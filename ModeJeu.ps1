@@ -1,0 +1,593 @@
+﻿# Mode jeu réversible. Utilise les fichiers .bat, et Config.psd1 pour les réglages.
+# Aucun type de démarrage de service n'est modifié : un redémarrage du PC suffit
+# toujours à revenir à l'état normal.
+param(
+    [ValidateSet('Simulation', 'Jeu', 'Restaurer', 'RestaurerServices', 'Lanceur', 'Fermer')]
+    [string]$Action = 'Simulation',
+    [string]$Lanceur,   # Id d'un lanceur de Config.psd1 : les services des autres sont arrêtés
+    [string]$Fermer,    # Noms séparés par | : ferme seulement ceux-là. Sans ce choix, toute la liste sauf les lignes Garder
+    [string]$Rouvrir,   # Noms séparés par | : rouvre seulement ceux-là. Sans ce choix, tous
+    [string]$Rapport,   # Fichier où écrire ce qui a été fait, pour la fenêtre de l'application
+    [switch]$SansPause
+)
+
+$ErrorActionPreference = 'Stop'
+$FichierConfig = Join-Path $PSScriptRoot 'Config.psd1'
+$FichierEtat = Join-Path $PSScriptRoot 'etat.json'
+$FichierJournal = Join-Path $PSScriptRoot 'journal.txt'   # compte rendu du dernier mode jeu
+
+# Garde-fou : jamais arrêtés, même si quelqu'un les ajoute dans Config.psd1.
+$ServicesProteges = @(
+    # Cœur de Windows
+    'RpcSs', 'RpcEptMapper', 'DcomLaunch', 'LSM', 'SamSs', 'Power', 'PlugPlay', 'ProfSvc', 'UserManager',
+    'BrokerInfrastructure', 'SystemEventsBroker', 'TimeBrokerSvc', 'CoreMessagingRegistrar', 'EventLog',
+    'EventSystem', 'SENS', 'Winmgmt', 'Schedule', 'CryptSvc', 'gpsvc', 'StateRepository', 'camsvc', 'Appinfo',
+    'TextInputManagementService', 'TrustedInstaller', 'msiserver', 'Themes', 'FontCache', 'WpnUserService',
+    'seclogon', 'StorSvc',
+    # Son, affichage, périphériques
+    'Audiosrv', 'AudioEndpointBuilder', 'hidserv', 'DeviceInstall', 'DeviceAssociationService',
+    'DispBrokerDesktopSvc', 'DisplayEnhancementService', 'GameInputSvc',
+    # Réseau
+    'Dhcp', 'Dnscache', 'nsi', 'netprofm', 'NlaSvc', 'Wcmsvc', 'WinHttpAutoProxySvc', 'NcbService',
+    'WlanSvc', 'LanmanWorkstation',
+    # Sécurité
+    'BFE', 'mpssvc', 'WinDefend', 'WdNisSvc', 'MDCoreSvc', 'Sense', 'wscsvc', 'SecurityHealthService',
+    'webthreatdefsvc', 'webthreatdefusersvc',
+    # Connexion aux comptes et jeux Xbox / Microsoft Store
+    'KeyIso', 'VaultSvc', 'TokenBroker', 'wlidsvc', 'ClipSVC', 'LicenseManager', 'AppXSvc',
+    'GamingServices', 'GamingServicesNet', 'XblAuthManager', 'XblGameSave', 'XboxNetApiSvc', 'XboxGipSvc'
+)
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class FinDeSession
+{
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr res);
+
+    // Même demande que lors d'un arrêt de Windows : les applis sauvegardent leur session.
+    // Renvoie false si une appli refuse (travail non enregistré).
+    public static bool Demander(int[] pids)
+    {
+        var voulus = new HashSet<uint>();
+        foreach (var p in pids) voulus.Add((uint)p);
+        var fenetres = new List<IntPtr>();
+        EnumWindows((h, l) => {
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            if (voulus.Contains(pid)) fenetres.Add(h);
+            return true;
+        }, IntPtr.Zero);
+
+        IntPtr res, fermeture = new IntPtr(1); // ENDSESSION_CLOSEAPP
+        foreach (var h in fenetres)
+            if (SendMessageTimeout(h, 0x0011, IntPtr.Zero, fermeture, 2, 3000, out res) != IntPtr.Zero && res == IntPtr.Zero)
+                return false;
+        foreach (var h in fenetres)
+            SendMessageTimeout(h, 0x0016, new IntPtr(1), fermeture, 2, 3000, out res);
+        return true;
+    }
+}
+'@
+
+# ------------------------------------------------------------------ Outils ------
+
+function Write-Titre([string]$Texte) { Write-Host "`n== $Texte" -ForegroundColor Cyan }
+function Write-Ok([string]$Texte) { Write-Host "  [OK] $Texte" -ForegroundColor Green }
+function Write-Info([string]$Texte) { Write-Host "  [--] $Texte" -ForegroundColor DarkGray }
+function Write-Alerte([string]$Texte) { Write-Host "  [!]  $Texte" -ForegroundColor Yellow }
+
+function Test-Admin {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Get-Demarrage { (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime() }
+
+function Get-RamUtilisee {
+    $os = Get-CimInstance Win32_OperatingSystem
+    [math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1MB, 1)
+}
+
+function Start-Eleve([string]$ActionEleve, [switch]$Attendre) {
+    $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Action {1}' -f $PSCommandPath, $ActionEleve
+    if ($Lanceur) { $arguments += " -Lanceur $Lanceur" }
+    if ($SansPause) { $arguments += ' -SansPause' }
+    Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments -Wait:$Attendre
+}
+
+# ------------------------------------------------------------------- Bilan ------
+
+# Ce qui a été fait, appli par appli et service par service. Pour un même service, le dernier résultat compte.
+# Applis : fermee, forcee, gardee, revenue, refus, echec, rouverte, dejaouverte, laissee, introuvable.
+# Services : pause (Detail = son type), revenu, reste, refus, demarre, relance, plustard, echec.
+$script:Bilan = @{ Applis = [ordered]@{}; Services = [ordered]@{}; Avant = $null; Apres = $null; Erreur = $null }
+function Add-Bilan([string]$Partie, [string]$Nom, [string]$Affichage, [string]$Resultat, [string]$Detail, [int]$Mo) {
+    $script:Bilan[$Partie][$Nom] = [ordered]@{ Nom = $Nom; Affichage = $Affichage; Resultat = $Resultat; Detail = $Detail; Mo = $Mo }
+}
+function Save-Bilan {
+    if (-not $Rapport) { return }
+    $b = $script:Bilan
+    [ordered]@{ Applis = @($b.Applis.Values); Services = @($b.Services.Values); Avant = $b.Avant; Apres = $b.Apres; Erreur = $b.Erreur } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $Rapport -Encoding UTF8
+}
+
+# -------------------------------------------------------------------- État ------
+
+function Read-Etat {
+    if (-not (Test-Path -LiteralPath $FichierEtat)) { return $null }
+    $json = Get-Content -LiteralPath $FichierEtat -Raw -Encoding UTF8 | ConvertFrom-Json
+    $demarrage = [datetime]::Parse($json.Demarrage, [Globalization.CultureInfo]::InvariantCulture, 'RoundtripKind')
+    [pscustomobject]@{
+        MemeDemarrage = [math]::Abs(((Get-Demarrage) - $demarrage.ToUniversalTime()).TotalMinutes) -lt 5
+        Services      = @($json.Services | Where-Object { $_ })
+        Applis        = @($json.Applis | Where-Object { $_ })
+    }
+}
+
+# Fusionne avec un état existant : relancer le mode jeu deux fois ne perd rien.
+function Save-Etat($Services, $Applis) {
+    $ancien = Read-Etat
+    $listeServices = @($Services | Select-Object Nom, Modele, Affichage)
+    $listeApplis = @($Applis | Select-Object Nom, Processus, Chemin, Arguments)
+    if ($ancien) {
+        if ($ancien.MemeDemarrage) {
+            $listeServices = @($ancien.Services) + @($listeServices | Where-Object { $_.Modele -notin $ancien.Services.Modele })
+        }
+        $listeApplis = @($ancien.Applis | Where-Object { $_.Nom -notin $listeApplis.Nom }) + $listeApplis
+    }
+    [pscustomobject]@{
+        Demarrage = (Get-Demarrage).ToString('o')
+        Services  = @($listeServices | Where-Object { $_ })
+        Applis    = @($listeApplis | Where-Object { $_ })
+    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $FichierEtat -Encoding UTF8
+}
+
+# ------------------------------------------------------------------ Applis ------
+
+function Get-ProcessusAppli($Appli) {
+    $session = (Get-Process -Id $PID).SessionId
+    Get-Process -Name $Appli.Processus -ErrorAction SilentlyContinue | Where-Object {
+        $chemin = $_.Path
+        ($Appli.Systeme -or $_.SessionId -eq $session) -and
+        (-not $Appli.Chemin -or @($Appli.Chemin | Where-Object { $chemin -like $_ }).Count -gt 0)
+    }
+}
+
+# Tout ce qu'on sait fermer et qui est ouvert : les applis, puis les lanceurs de jeux.
+function Get-ApplisOuvertes($Config) {
+    $lanceurs = foreach ($l in $Config.Lanceurs) { if ($l.Processus) { @{ Nom = "$(if ($l.Fenetre) { $l.Fenetre } else { $l.Nom })"; Processus = $l.Processus; Chemin = $l.Chemin; Arret = $l.Arret; Relancer = $false; Garder = $true; Lanceur = $l.Id } } }
+    foreach ($appli in @($Config.Applis) + @($lanceurs) | Where-Object { $_ }) {
+        $processus = @(Get-ProcessusAppli $appli)
+        if (-not $processus) { continue }
+        $principal = $processus | Where-Object { $_.Path } | Sort-Object StartTime | Select-Object -First 1
+        [pscustomobject]@{
+            Nom       = $appli.Nom
+            Processus = @($appli.Processus)
+            Chemin    = $principal.Path
+            Arguments = $appli.Arguments
+            Mo        = [int](($processus | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
+            Lanceur   = $appli.Lanceur
+            Config    = $appli
+        }
+    }
+}
+
+# Celles à fermer : le choix fait dans l'application, sinon toutes sauf les lignes « Garder » de Config.psd1.
+function Select-AFermer($Applis) {
+    if ($Fermer) { $noms = $Fermer -split '\|'; $Applis | Where-Object { $_.Nom -in $noms } }
+    else { $Applis | Where-Object { -not $_.Config.Garder } }
+}
+
+# Un jeu lancé par Steam tourne. Un outil comme Wallpaper Engine compte aussi : l'application laisse alors Steam ouvert, sauf si on lui demande de le fermer.
+function Test-JeuSteam { [bool](Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).RunningAppID }
+
+# Ferme une appli de Get-ApplisOuvertes et note le résultat.
+function Close-Appli($Appli) {
+    $processus = @(Get-ProcessusAppli $Appli.Config)
+    if (-not $processus) { Write-Ok "$($Appli.Nom), déjà fermée"; return Add-Bilan Applis $Appli.Nom $Appli.Nom 'fermee' '' $Appli.Mo }
+    if ($Appli.Config.Arret -and $Appli.Chemin) {
+        try {
+            Start-Process -FilePath $Appli.Chemin -ArgumentList $Appli.Config.Arret
+            $limite = (Get-Date).AddSeconds(15)
+            while ((Get-Date) -lt $limite -and @(Get-ProcessusAppli $Appli.Config).Count) { Start-Sleep -Milliseconds 300 }
+        }
+        catch { }
+        $processus = @(Get-ProcessusAppli $Appli.Config)
+        if (-not $processus) { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo)"; return Add-Bilan Applis $Appli.Nom $Appli.Nom 'fermee' '' $Appli.Mo }
+    }
+    # Rien à sauvegarder dans les petits programmes qu'on ne rouvre pas : inutile d'attendre.
+    $secondes = if ($Appli.Config.Relancer -eq $false -and -not $Appli.Lanceur) { 1 } else { 6 }
+    $resultat = Close-Processus $processus $secondes
+    switch -Wildcard ($resultat) {
+        'fermee' { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo)"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'fermee' '' $Appli.Mo }
+        'forcee*' { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo), fermée de force$($resultat.Substring(6))"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'forcee' '' $Appli.Mo }
+        'refus' { Write-Alerte "$($Appli.Nom) refuse de se fermer (travail non enregistré ?), laissée ouverte"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'refus' 'Refuse de se fermer (travail non enregistré ?) : laissé ouvert.' $Appli.Mo }
+        default { Write-Alerte "$($Appli.Nom) : impossible à fermer"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'echec' 'Impossible à fermer.' $Appli.Mo }
+    }
+}
+
+# Renvoie 'fermee', 'forcee (x processus sur y)', 'refus' ou 'echec'.
+function Close-Processus([Diagnostics.Process[]]$Processus, [int]$Secondes = 6, [switch]$SansForcer) {
+    if (-not [FinDeSession]::Demander([int[]]$Processus.Id)) { return 'refus' }
+    $limite = (Get-Date).AddSeconds($Secondes)
+    while ((Get-Date) -lt $limite -and @($Processus | Where-Object { -not $_.HasExited }).Count) { Start-Sleep -Milliseconds 250 }
+    $restants = @($Processus | Where-Object { -not $_.HasExited })
+    if (-not $restants) { return 'fermee' }
+    if ($SansForcer) { return 'refus' }
+    $restants | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 700
+    if (@($restants | Where-Object { -not $_.HasExited }).Count) { 'echec' } else { "forcee ($($restants.Count) processus sur $($Processus.Count))" }
+}
+
+function Test-AppliOuverte($Appli) { [bool](Get-Process -Name $Appli.Processus -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Appli.Chemin }) }
+
+function Start-Appli($Appli) {
+    $rate = { param($detail) Write-Alerte "$($Appli.Nom) : $detail"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'introuvable' "Pas rouvert : $detail." }
+    if (Test-AppliOuverte $Appli) {
+        Add-Bilan Applis $Appli.Nom $Appli.Nom 'dejaouverte'
+        return Write-Info "$($Appli.Nom) : déjà ouverte"
+    }
+    # Applis du Store : lancées par leur identifiant, pas par leur .exe
+    if ($Appli.Chemin -match '\\WindowsApps\\([^_\\]+)_[^\\]*__([^\\]+)\\') {
+        $famille = '{0}_{1}' -f $matches[1], $matches[2]
+        $id = (Get-StartApps | Where-Object { $_.AppID -like "$famille!*" } | Select-Object -First 1).AppID
+        if (-not $id) { return & $rate 'introuvable, à rouvrir à la main' }
+        Start-Process "shell:AppsFolder\$id"
+    }
+    elseif ($Appli.Chemin -and (Test-Path -LiteralPath $Appli.Chemin)) {
+        $options = @{ FilePath = $Appli.Chemin; WorkingDirectory = Split-Path $Appli.Chemin }
+        if ($Appli.Arguments) { $options.ArgumentList = $Appli.Arguments }
+        Start-Process @options
+    }
+    else { return & $rate 'introuvable (mise à jour ?), à rouvrir à la main' }
+    Write-Ok "$($Appli.Nom) rouverte"
+    Add-Bilan Applis $Appli.Nom $Appli.Nom 'rouverte'
+}
+
+# ---------------------------------------------------------------- Services ------
+
+# Les services par utilisateur ont un suffixe qui change à chaque session : CDPUserSvc_87730
+function Get-NomModele([string]$Nom) {
+    if ($Nom -match '^(.+)_[0-9a-f]{4,}$' -and (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Services\$($matches[1])")) { $matches[1] } else { $Nom }
+}
+
+# Renvoie $null si le fichier du service est illisible : dans le doute, on n'y touche pas.
+function Get-Editeur([string]$Commande) {
+    if ($Commande -match '^\s*"([^"]+)"' -or $Commande -match '^\s*(.+?\.exe)') {
+        $exe = [Environment]::ExpandEnvironmentVariables($matches[1]) -replace '^\\\\\?\\', ''
+        if (Test-Path -LiteralPath $exe) { return "$([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).CompanyName)".Trim() }
+    }
+    $null
+}
+
+function Test-VpnActif {
+    [bool](Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceDescription -match 'Nord' -and $_.Status -eq 'Up' })
+}
+
+# Renvoie tous les services en cours concernés, avec Raison remplie si on doit les laisser.
+function Get-ServicesConcernes($Config) {
+    $vpn = Test-VpnActif
+    $installation = [bool](Get-Process TiWorker, TrustedInstaller -ErrorAction SilentlyContinue)
+
+    $liste = @(foreach ($s in Get-CimInstance Win32_Service -Filter "State='Running'") {
+        $modele = Get-NomModele $s.Name
+        $raison = $null
+        if ($modele -in $ServicesProteges) { continue }
+        elseif ($modele -in $Config.ServicesWindows) { $type = 'Windows' }
+        elseif ($modele -in $Config.ServicesMiseAJour) {
+            $type = 'Mise à jour'
+            if ($installation) { $raison = 'une mise à jour Windows est en cours d''installation' }
+        }
+        else {
+            $editeur = Get-Editeur $s.PathName
+            if ($null -eq $editeur -or $editeur -like '*Microsoft*') { continue }
+            $type = 'Non Microsoft'
+            $garde = $Config.ServicesTiersAGarder | Where-Object { $s.Name -like $_ -or $s.DisplayName -like $_ -or $editeur -like $_ }
+            if ($garde) { $raison = 'gardé (Config.psd1)' }
+            elseif ($vpn -and $s.Name -like 'nord*') { $raison = 'VPN connecté' }
+        }
+        [pscustomobject]@{ Nom = $s.Name; Modele = $modele; Affichage = $s.DisplayName; Type = $type; Raison = $raison }
+    })
+
+    # Un service dont dépend un autre service qu'on garde n'est pas arrêté.
+    $aArreter = @($liste | Where-Object { -not $_.Raison }).Nom
+    foreach ($s in $liste | Where-Object { -not $_.Raison }) {
+        $bloquants = @((Get-Service -Name $s.Nom).DependentServices | Where-Object { $_.Status -ne 'Stopped' -and $_.Name -notin $aArreter })
+        if ($bloquants) { $s.Raison = "utilisé par $($bloquants.Name -join ', ')" }
+    }
+    $liste | Sort-Object Type, Nom
+}
+
+# ------------------------------------------------------- Lanceurs de jeux ------
+
+# Services Windows non Microsoft liés à un lanceur de Config.psd1, avec l'Id de ce lanceur.
+function Get-ServicesLanceurs($Config) {
+    foreach ($s in Get-CimInstance Win32_Service) {
+        $editeur = $null; $lu = $false
+        foreach ($l in $Config.Lanceurs) {
+            $lie = [bool]($l.Services | Where-Object { $s.Name -like $_ -or $s.DisplayName -like $_ })
+            if (-not $lie -and -not $lu) { $editeur = Get-Editeur $s.PathName; $lu = $true }
+            if (-not $lie -and $editeur -and $editeur -notlike '*Microsoft*') { $lie = [bool]($l.Services | Where-Object { $editeur -like $_ }) }
+            if (-not $lie) { continue }
+            # Partagé entre plusieurs lanceurs (EasyAntiCheat appartient à Epic mais sert partout) : jamais arrêté.
+            $motifs = @($Config.Lanceurs.Services)
+            $partage = [bool]($Config.ServicesTiersAGarder | Where-Object { $_ -notin $motifs } | Where-Object { $s.Name -like $_ -or $s.DisplayName -like $_ -or $editeur -like $_ })
+            [pscustomobject]@{ Nom = $s.Name; Modele = $s.Name; Affichage = $s.DisplayName; Lanceur = $l.Id; Partage = $partage; EnMarche = $s.State -eq 'Running'; Desactive = $s.StartMode -eq 'Disabled' }
+            break
+        }
+    }
+}
+
+function Test-Pilote([string]$Nom) {
+    Add-Type -AssemblyName System.ServiceProcess
+    try { [ServiceProcess.ServiceController]::new($Nom).Status -eq 'Running' } catch { $false }
+}
+
+# Ce qu'il faut arrêter et démarrer pour ne garder qu'un lanceur. Lecture seule, sans droits administrateur.
+function Get-PlanLanceur($Config, [string]$Id) {
+    $choisi = $Config.Lanceurs | Where-Object { $_.Id -eq $Id }
+    $plan = @{ Nom = $choisi.Nom; Arreter = @(); Demarrer = @(); Alertes = @(); Services = @() }
+    if (-not $choisi) { return $plan }
+    $plan.Services = @(Get-ServicesLanceurs $Config)
+    $plan.Arreter = @($plan.Services | Where-Object { $_.EnMarche -and -not $_.Partage -and $_.Lanceur -ne $Id })
+    foreach ($s in $plan.Services | Where-Object { $_.Lanceur -eq $Id -and $_.Desactive }) { $plan.Alertes += "$($s.Affichage) est désactivé dans Windows : $($choisi.Nom) risque de ne pas démarrer." }
+    if ($choisi.Pilote -and @($plan.Services | Where-Object { $_.Nom -in $choisi.Demarrer }) -and -not (Test-Pilote $choisi.Pilote)) {
+        $plan.Alertes += "Le pilote anti-triche de $($choisi.Nom) n'est pas chargé : le jeu demandera un redémarrage du PC."
+    }
+    else { $plan.Demarrer = @($plan.Services | Where-Object { $_.Nom -in $choisi.Demarrer -and -not $_.EnMarche -and -not $_.Desactive }) }
+    $plan
+}
+
+# À lancer en administrateur.
+function Set-Lanceur($Plan) {
+    Write-Titre "Services pour $($Plan.Nom)"
+    if ($Plan.Arreter) { Stop-Services $Plan.Arreter }
+    foreach ($s in $Plan.Demarrer) {
+        try { Start-Service -Name $s.Nom -ErrorAction Stop; Write-Ok "$($s.Affichage) ($($s.Nom)) démarré"; Add-Bilan Services $s.Nom $s.Affichage 'demarre' }
+        catch { $m = $_.Exception.GetBaseException().Message; Write-Alerte "$($s.Affichage) ($($s.Nom)) : $m"; Add-Bilan Services $s.Nom $s.Affichage 'refus' $m }
+    }
+    foreach ($a in $Plan.Alertes) { Write-Alerte $a }
+    if (-not $Plan.Arreter -and -not $Plan.Demarrer) { Write-Info 'rien à changer' }
+}
+
+function Wait-Services([string[]]$Noms, [string]$Statut, [int]$Secondes = 15) {
+    $limite = (Get-Date).AddSeconds($Secondes)
+    while ((Get-Date) -lt $limite -and @(Get-Service -Name $Noms -ErrorAction SilentlyContinue | Where-Object { $_.Status -ne $Statut }).Count) {
+        Start-Sleep -Milliseconds 300
+    }
+}
+
+function Stop-Services($Services) {
+    $erreurs = @{}
+    foreach ($s in $Services) {
+        try {
+            $service = Get-Service -Name $s.Nom
+            if ($service.Status -ne 'Stopped') { $service.Stop() }
+        }
+        catch { $erreurs[$s.Nom] = $_.Exception.GetBaseException().Message }
+    }
+    # Inutile d'attendre ceux qui ont refusé l'ordre.
+    $attendus = @($Services.Nom | Where-Object { -not $erreurs[$_] })
+    if ($attendus) { Wait-Services $attendus 'Stopped' }
+    $arretes = @(Get-Service -Name $Services.Nom -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Stopped' }).Name
+    Start-Sleep -Seconds 3   # laisse le temps à Windows de relancer ceux qu'il veut garder
+    foreach ($s in $Services) {
+        $statut = (Get-Service -Name $s.Nom -ErrorAction SilentlyContinue).Status
+        if ($statut -in $null, 'Stopped') { Write-Ok "$($s.Affichage) ($($s.Nom))"; Add-Bilan Services $s.Nom $s.Affichage 'pause' $s.Type }
+        elseif ($erreurs[$s.Nom]) { Write-Alerte "$($s.Affichage) ($($s.Nom)) : $($erreurs[$s.Nom])"; Add-Bilan Services $s.Nom $s.Affichage 'refus' $erreurs[$s.Nom] }
+        elseif ($s.Nom -in $arretes) { Write-Info "$($s.Affichage) ($($s.Nom)) : arrêté, puis relancé par Windows"; Add-Bilan Services $s.Nom $s.Affichage 'revenu' }
+        else { Write-Info "$($s.Affichage) ($($s.Nom)) : ne s'est pas arrêté"; Add-Bilan Services $s.Nom $s.Affichage 'reste' }
+    }
+}
+
+function Resolve-Service($Sauvegarde) {
+    $service = Get-Service -Name $Sauvegarde.Nom -ErrorAction SilentlyContinue
+    if (-not $service -and $Sauvegarde.Nom -ne $Sauvegarde.Modele) {
+        $service = Get-Service -Name "$($Sauvegarde.Modele)_*" -ErrorAction SilentlyContinue | Select-Object -First 1
+    }
+    $service
+}
+
+function Restore-Services($Sauvegardes) {
+    $services = @($Sauvegardes | ForEach-Object { Resolve-Service $_ } | Where-Object { $_ })
+    foreach ($service in $services) {
+        try { if ($service.Status -ne 'Running') { $service.Start() } } catch { }
+    }
+    if ($services) { Wait-Services $services.Name 'Running' }
+    foreach ($service in $services) {
+        $service.Refresh()
+        if ($service.Status -eq 'Running') { Write-Ok "$($service.DisplayName) ($($service.Name))" }
+        elseif ($service.StartType -eq 'Automatic') { Write-Alerte "$($service.DisplayName) ($($service.Name)) : pas redémarré" }
+        else { Write-Info "$($service.DisplayName) ($($service.Name)) : Windows le relancera quand il en aura besoin" }
+    }
+}
+
+# Tout ce qui tourne encore, écrit dans le journal seulement.
+function Add-ProcessusRestants {
+    $services = Get-CimInstance Win32_Service -Filter "State='Running'" | Group-Object ProcessId -AsHashTable -AsString
+    $table = Get-Process | Where-Object { $_.Id -gt 4 } | Sort-Object WorkingSet64 -Descending | ForEach-Object {
+        [pscustomobject]@{ Mo = [int]($_.WorkingSet64 / 1MB); Processus = $_.Name; Services = $services["$($_.Id)"].Name -join ', ' }
+    } | Format-Table -AutoSize -Wrap | Out-String -Width 180
+    Add-Content -LiteralPath $FichierJournal -Encoding UTF8 -Value "`r`n== Processus encore ouverts`r`n$($table.Trim())"
+}
+
+# ----------------------------------------------------------------- Actions ------
+
+function Invoke-Simulation {
+    $config = Import-PowerShellDataFile -LiteralPath $FichierConfig
+    Write-Host 'SIMULATION : rien n''est fermé ni arrêté.' -ForegroundColor Magenta
+    $ouvertes = @(Get-ApplisOuvertes $config)
+    $aFermer = @(Select-AFermer $ouvertes)
+    Write-Titre 'Applis qui seraient fermées'
+    foreach ($a in $aFermer) { Write-Ok "$($a.Nom) ($($a.Mo) Mo)" }
+    $laissees = @($ouvertes | Where-Object { $_.Nom -notin $aFermer.Nom })
+    if ($laissees) {
+        Write-Titre 'Applis laissées ouvertes'
+        foreach ($a in $laissees) { Write-Info "$($a.Nom) ($($a.Mo) Mo)" }
+    }
+    $services = @(Get-ServicesConcernes $config)
+    Write-Titre 'Services qui seraient arrêtés'
+    $services | Where-Object { -not $_.Raison } | ForEach-Object { Write-Ok "$($_.Affichage) ($($_.Nom)) - $($_.Type)" }
+    $plan = if ($Lanceur) { Get-PlanLanceur $config $Lanceur }
+    if ($plan) {
+        Write-Titre "Services des lanceurs, pour $($plan.Nom)"
+        foreach ($s in $plan.Arreter) { Write-Ok "$($s.Affichage) ($($s.Nom)) serait arrêté" }
+        foreach ($s in $plan.Demarrer) { Write-Ok "$($s.Affichage) ($($s.Nom)) serait démarré" }
+        foreach ($a in $plan.Alertes) { Write-Alerte $a }
+        if (-not $plan.Arreter -and -not $plan.Demarrer) { Write-Info 'rien à changer' }
+    }
+    Write-Titre 'Services laissés'
+    $services | Where-Object { $_.Raison } | ForEach-Object { Write-Info "$($_.Affichage) ($($_.Nom)) : $($_.Raison)" }
+}
+
+function Invoke-Jeu {
+    if (-not (Test-Admin)) {
+        try { Start-Eleve 'Jeu' } catch { Write-Alerte 'Autorisation administrateur refusée : rien n''a été changé.'; Wait-Touche }
+        return
+    }
+    $config = Import-PowerShellDataFile -LiteralPath $FichierConfig
+    $avant = Get-RamUtilisee
+    $presentes = @(Get-ApplisOuvertes $config)
+    $applis = @(Select-AFermer $presentes)
+    $services = @(Get-ServicesConcernes $config | Where-Object { -not $_.Raison })
+
+    $plan = if ($Lanceur) { Get-PlanLanceur $config $Lanceur }
+
+    # Sauvegarde AVANT de toucher à quoi que ce soit.
+    Save-Etat @($services + @($plan.Arreter) | Where-Object { $_ }) @($applis | Where-Object { $_.Config.Relancer -ne $false })
+    Start-Transcript -LiteralPath $FichierJournal -Force | Out-Null
+
+    Write-Titre 'Fermeture des applis'
+    if (-not $applis) { Write-Info 'aucune appli à fermer' }
+    foreach ($a in $applis) { Close-Appli $a }
+    foreach ($a in $presentes | Where-Object { $_.Nom -notin $applis.Nom }) { Write-Info "$($a.Nom) : laissée ouverte"; Add-Bilan Applis $a.Nom $a.Nom 'gardee' '' $a.Mo }
+
+    Write-Titre 'Arrêt des services'
+    if ($services) { Stop-Services $services } else { Write-Info 'aucun service à arrêter' }
+
+    # Certains sont relancés pendant que les autres s'arrêtent : on repasse une fois.
+    $revenus = @(Get-ServicesConcernes $config | Where-Object { -not $_.Raison })
+    if ($revenus) {
+        Write-Titre 'Deuxième passage'
+        Stop-Services $revenus
+    }
+
+    if ($plan) { Set-Lanceur $plan }
+
+    $ouvertes = @($applis | Where-Object { Get-ProcessusAppli $_.Config })
+    if ($ouvertes) {
+        Write-Titre 'Applis encore là'
+        foreach ($a in $ouvertes) {
+            Write-Info "$($a.Nom) : pas fermée, ou relancée par Windows"
+            if ($script:Bilan.Applis[$a.Nom].Resultat -in 'fermee', 'forcee') { Add-Bilan Applis $a.Nom $a.Nom 'revenue' '' $a.Mo }
+        }
+    }
+
+    $script:Bilan.Avant = $avant
+    $script:Bilan.Apres = Get-RamUtilisee
+    Write-Host ("`nMode jeu activé. Mémoire utilisée : {0} Go -> {1} Go" -f $avant, $script:Bilan.Apres) -ForegroundColor Green
+    Write-Host 'Pour tout remettre : "2 - RESTAURER.bat", ou redémarre simplement le PC.'
+    Stop-Transcript | Out-Null
+    Save-Bilan
+    Add-ProcessusRestants
+    Wait-Touche
+}
+
+# Changer de jeu sans refaire tout le Mode Jeu : seulement les services des lanceurs.
+function Invoke-Lanceur {
+    if (-not (Test-Admin)) { throw 'Droits administrateur nécessaires.' }
+    $plan = Get-PlanLanceur (Import-PowerShellDataFile -LiteralPath $FichierConfig) $Lanceur
+    $etat = Read-Etat
+    if ($etat -and $etat.MemeDemarrage -and $plan.Arreter) { Save-Etat $plan.Arreter @() }   # relancés au retour en Bureautique
+    Set-Lanceur $plan
+}
+
+# Ferme les lanceurs de jeux ou les applis choisis, sans rien d'autre. Sans droits administrateur.
+function Invoke-Fermer {
+    if (-not $Fermer) { return }
+    $applis = @(Select-AFermer (Get-ApplisOuvertes (Import-PowerShellDataFile -LiteralPath $FichierConfig)))
+    if (-not $applis) { return }
+    Write-Titre 'Fermeture'
+    foreach ($a in $applis) { Close-Appli $a }
+}
+
+function Invoke-Restaurer {
+    $etat = Read-Etat
+    if (-not $etat) { Write-Info 'Rien à restaurer : le mode jeu n''est pas activé.'; return Wait-Touche }
+
+    # Sinon Brave, Claude, etc. seraient rouverts avec les droits administrateur.
+    $uac = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA
+    if ((Test-Admin) -and $uac -ne 0) {
+        $script:Bilan.Erreur = 'Lance ce fichier par un double-clic normal, pas en tant qu''administrateur. Rien n''a été changé.'
+        Write-Alerte $script:Bilan.Erreur
+        Save-Bilan
+        return Wait-Touche
+    }
+
+    Write-Titre 'Services'
+    $manquants = @()
+    if (-not $etat.MemeDemarrage) { Write-Ok 'le PC a redémarré depuis, Windows a déjà tout relancé' }
+    elseif ($etat.Services) {
+        try { Start-Eleve 'RestaurerServices' -Attendre }
+        catch { $script:Bilan.Erreur = 'Autorisation administrateur refusée : rien n''a été changé.'; Write-Alerte $script:Bilan.Erreur; Save-Bilan; return Wait-Touche }
+        foreach ($s in $etat.Services) {
+            $service = Resolve-Service $s
+            if (-not $service) { continue }
+            Add-Bilan Services $service.Name $service.DisplayName $(if ($service.Status -eq 'Running') { 'relance' } elseif ($service.StartType -eq 'Automatic') { 'echec' } else { 'plustard' })
+        }
+        $manquants = @($etat.Services | ForEach-Object { Resolve-Service $_ } | Where-Object { $_.Status -ne 'Running' -and $_.StartType -eq 'Automatic' })
+        if ($manquants) { Write-Alerte "pas redémarrés : $($manquants.DisplayName -join ', '). Un redémarrage du PC règle ça." }
+        else { Write-Ok 'services relancés' }
+    }
+
+    Write-Titre 'Applis'
+    $noms = if ($Rouvrir) { $Rouvrir -split '\|' } else { $etat.Applis.Nom }
+    foreach ($a in $etat.Applis) {
+        if ($a.Nom -notin $noms) {
+            if (-not (Test-AppliOuverte $a)) { Write-Info "$($a.Nom) : laissée fermée"; Add-Bilan Applis $a.Nom $a.Nom 'laissee' }
+            continue
+        }
+        try { Start-Appli $a } catch { Write-Alerte "$($a.Nom) : $($_.Exception.Message)"; Add-Bilan Applis $a.Nom $a.Nom 'introuvable' $_.Exception.Message }
+    }
+    Invoke-Fermer
+
+    if (-not $manquants) { Remove-Item -LiteralPath $FichierEtat }
+    Save-Bilan
+    Write-Host "`nRestauration terminée." -ForegroundColor Green
+    Wait-Touche
+}
+
+function Invoke-RestaurerServices {
+    if (-not (Test-Admin)) { throw 'Droits administrateur nécessaires.' }
+    Write-Titre 'Relance des services'
+    Restore-Services (Read-Etat).Services
+    Start-Sleep -Seconds 2
+}
+
+function Wait-Touche { if (-not $SansPause) { [void](Read-Host "`nAppuie sur Entrée pour fermer") } }
+
+if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests
+
+try {
+    $Host.UI.RawUI.WindowTitle = "Mode jeu - $Action"
+    switch ($Action) {
+        'Simulation' { Invoke-Simulation; Wait-Touche }
+        'Jeu' { Invoke-Jeu }
+        'Restaurer' { Invoke-Restaurer }
+        'RestaurerServices' { Invoke-RestaurerServices }
+        'Lanceur' { Invoke-Lanceur; Save-Bilan; Wait-Touche }
+        'Fermer' { Invoke-Fermer; Save-Bilan; Wait-Touche }
+    }
+}
+catch {
+    $script:Bilan.Erreur = $_.Exception.Message
+    Save-Bilan
+    Write-Host "`nERREUR : $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Ligne $($_.InvocationInfo.ScriptLineNumber). En cas de doute, redémarre le PC : tout revient à la normale."
+    Wait-Touche
+    exit 1
+}

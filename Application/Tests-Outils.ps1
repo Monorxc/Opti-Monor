@@ -1,0 +1,308 @@
+﻿# Vérifie la vue « Au démarrage », l'onglet Outils, la confidentialité et le point de restauration.
+# Tout se passe dans une clé de registre et un dossier de test : aucun vrai programme n'est lancé, coupé ou installé.
+#   powershell -STA -File Tests-Outils.ps1
+#   powershell -STA -File Tests-Outils.ps1 -Captures C:\un\dossier    en plus, une image de la fenêtre à chaque étape
+param([string]$Captures)
+
+$ErrorActionPreference = 'Stop'
+$Temp = Join-Path ([IO.Path]::GetTempPath()) "OptiMonorOutils-$PID"
+$CleTest = "HKCU:\Software\OptiMonorTestOutils-$PID"
+$script:Echecs = 0
+
+function Test-Egal([string]$Nom, $Obtenu, $Attendu) {
+    if ("$Obtenu" -ceq "$Attendu") { Write-Host "  [OK] $Nom" -ForegroundColor Green }
+    else { $script:Echecs++; Write-Host "  [KO] $Nom : obtenu '$Obtenu', attendu '$Attendu'" -ForegroundColor Red }
+}
+function Wait-Fenetre([scriptblock]$Condition = { $false }, [double]$Secondes = 5) {
+    $limite = [datetime]::Now.AddSeconds($Secondes)
+    while ([datetime]::Now -lt $limite) {
+        $Fenetre.Dispatcher.Invoke([Action] { }, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        if (& $Condition) { return }
+        Start-Sleep -Milliseconds 20
+    }
+}
+function Invoke-Clic($Bouton) { $Bouton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Wait-Fenetre -Secondes 0.05 }
+function Invoke-Interrupteur($Bouton) { $Bouton.IsChecked = -not $Bouton.IsChecked; Invoke-Clic $Bouton }   # un vrai clic bascule d'abord le bouton
+function Save-Image([string]$Nom, [string]$Page) {
+    if (-not $Captures) { return }
+    foreach ($bas in $false, $true) {
+        if ($Page) { if ($bas) { $UI[$Page].ScrollToBottom() } else { $UI[$Page].ScrollToTop() } } elseif ($bas) { return }
+        Wait-Fenetre -Secondes 0.4
+        $racine = $Fenetre.Content
+        $image = [Windows.Media.Imaging.RenderTargetBitmap]::new([int]$racine.ActualWidth, [int]$racine.ActualHeight, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
+        $fond = [Windows.Media.DrawingVisual]::new(); $dessin = $fond.RenderOpen()
+        $dessin.DrawRectangle($Fenetre.Background, $null, [Windows.Rect]::new(0, 0, $racine.ActualWidth, $racine.ActualHeight)); $dessin.Close()
+        $image.Render($fond); $image.Render($racine)
+        $png = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($image))
+        $flux = [IO.File]::Create((Join-Path $Captures "$Nom$(if ($bas) { '-bas' }).png")); $png.Save($flux); $flux.Close()
+    }
+}
+# Les boutons d'une ligne : « Site, Installer ».
+function Get-Boutons($Ligne) { @($Ligne.Droite.Children | ForEach-Object { "$($_.Content)$(if (-not $_.IsEnabled) { ' (gris)' })" }) -join ', ' }
+function Get-Bouton($Ligne, [string]$Texte) { $Ligne.Droite.Children | Where-Object { $_.Content -eq $Texte } | Select-Object -First 1 }
+
+New-Item -ItemType Directory -Path $Temp | Out-Null
+try {
+    . (Join-Path $PSScriptRoot 'Application.ps1')
+    $Donnees = $Temp
+    foreach ($nom in 'Ecrans', 'Profils', 'Nettoyage', 'Resultat', 'Maj', 'Options', 'Barre', 'Bilan', 'Dernier', 'Suivi', 'Evenements', 'Conseils', 'Outils') { Set-Variable "Fichier$nom" (Join-Path $Temp "$nom.json") }
+    $script:Maj = $null; $script:OutilsPresents = $null
+    # Rien de ce qui est réel ne doit bouger ni s'ouvrir.
+    foreach ($f in 'Set-Alimentation', 'Start-Sommeil', 'Set-FrequenceSouris', 'Invoke-Winget', 'Open-Outil', 'Show-Dossier', 'Checkpoint-Computer', 'Enable-ComputerRestore') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
+    $script:Taches = @()
+    function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite, [switch]$Admin, [string]$Sortie) { $script:Taches += "$(if ($Admin) { 'admin ' })$($Arguments -replace '-File "[^"]*\\', '-File "')"; $script:Suite = $Ensuite; $script:Accepte }
+    $script:Accepte = $true
+    $script:Fonds = @()
+    function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, [int]$Secondes) { $script:Fonds += $Script; $script:SuiteFond = $Ensuite; 'en cours' }
+    function Read-Souris { }
+    function Read-Batteries { }
+    $script:PagesOuvertes = @()
+    function Open-Page([string]$Adresse) { $script:PagesOuvertes += $Adresse }
+    $Fenetre.Left = -5000; $Fenetre.Top = 0; $Fenetre.ShowInTaskbar = $false; $Fenetre.ShowActivated = $false; $Fenetre.WindowStartupLocation = 'Manual'
+    $Fenetre.Show(); $Fenetre.UpdateLayout()
+
+    # ------------------------------------------------------ Au démarrage ------
+    Write-Host 'Au démarrage : lire'
+    $programme = Join-Path $Temp 'Jeu Truc\truc.exe'; New-Item -ItemType Directory -Path (Split-Path $programme) | Out-Null; Copy-Item "$env:SystemRoot\System32\where.exe" $programme
+    $dossierDemarrage = Join-Path $Temp 'Demarrage'; New-Item -ItemType Directory -Path $dossierDemarrage | Out-Null
+    Set-Content -LiteralPath (Join-Path $dossierDemarrage 'desktop.ini') -Value 'x'; Set-Content -LiteralPath (Join-Path $dossierDemarrage 'mon script.cmd') -Value 'x'
+    $SourcesDemarrage.CU = @{ Cle = "$CleTest\Run"; Etats = "$CleTest\Etats" }
+    $SourcesDemarrage.LM = @{ Cle = "$CleTest\RunLM"; Etats = "$CleTest\EtatsLM"; Admin = $true }
+    $SourcesDemarrage.LM32 = @{ Cle = "$CleTest\Absent"; Etats = "$CleTest\EtatsLM32"; Admin = $true }
+    $SourcesDemarrage.DossierCU = @{ Dossier = $dossierDemarrage; Etats = "$CleTest\EtatsDossier" }
+    $SourcesDemarrage.DossierLM = @{ Dossier = (Join-Path $Temp 'absent'); Etats = "$CleTest\x"; Admin = $true }
+    $SourcesDemarrage.Store = @{ Cle = "$CleTest\Store" }
+    foreach ($c in 'Run', 'RunLM', 'Etats', 'EtatsLM', 'Store\40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet', 'Store\Societe.Appli_8wekyb3d8bbwe\Demarrage', 'Store\Societe.Appli_8wekyb3d8bbwe\AutreChose') { New-Item -Path "$CleTest\$c" -Force | Out-Null }
+    $run = @{
+        'Discord' = "`"$programme`" --processStart Discord.exe"; 'Truc' = "`"$programme`""; 'EpicGamesLauncher' = "`"$programme`" -silent"
+        'Disparu' = '"C:\Dossier inexistant\vieux.exe" /auto'; 'Cloud2BatteryMonitor' = $programme
+    }
+    foreach ($n in $run.Keys) { New-ItemProperty -LiteralPath "$CleTest\Run" -Name $n -Value $run[$n] | Out-Null }
+    New-ItemProperty -LiteralPath "$CleTest\RunLM" -Name 'SecurityHealth' -Value '%windir%\system32\SecurityHealthSystray.exe' -PropertyType ExpandString | Out-Null
+    New-ItemProperty -LiteralPath "$CleTest\Etats" -Name 'Discord' -Value ([byte[]](6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) | Out-Null
+    New-ItemProperty -LiteralPath "$CleTest\Etats" -Name 'Truc' -Value ([byte[]](3, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8)) | Out-Null
+    New-ItemProperty -LiteralPath "$CleTest\Etats" -Name 'Vieux reste' -Value ([byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) | Out-Null
+    foreach ($p in @('40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet', 2), @('Societe.Appli_8wekyb3d8bbwe\Demarrage', 4)) { New-ItemProperty -LiteralPath "$CleTest\Store\$($p[0])" -Name State -Value $p[1] | Out-Null; New-ItemProperty -LiteralPath "$CleTest\Store\$($p[0])" -Name UserEnabledStartupOnce -Value 1 | Out-Null }
+    $script:FausseTache = $true
+    function Get-EntreesTaches { New-EntreeDemarrage Tache '\MSIAfterburner' '"C:\Windows\System32\where.exe" /s' $script:FausseTache $false }
+
+    $vue = { param($quoi) @($UI["Liste$quoi"].Children | ForEach-Object { $b = $_; (@($LignesDemarrage.Values) + @($LignesCoupees.Values) | Where-Object { $_.Bloc -eq $b }).Nom.Text }) -join ', ' }
+    $UI.VueAcceleration.IsChecked = $true; $UI.OngletApplis.IsChecked = $true; Wait-Fenetre -Secondes 0.1   # charge aussi la liste des applis
+    $UI.VueDemarrage.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'ce qui se lance' (& $vue Demarrage) 'Appli, Discord, Disparu, EarTrumpet, Epic Games, HyperX Cloud 2 Battery Monitor, mon script, MSI Afterburner, Sécurité Windows'
+    Test-Egal 'ce qui est coupé' (& $vue Coupes) ([Diagnostics.FileVersionInfo]::GetVersionInfo($programme).FileDescription)
+    Test-Egal 'résumé' $UI.TexteDemarrage.Text '9 programmes se lancent avec Windows, dont 2 à couper sans risque.'
+    $l = $LignesDemarrage
+    Test-Egal 'programme disparu signalé' ($l.'CU|Disparu'.Description.Text -replace "`n", ' / ') 'C:\Dossier inexistant\vieux.exe / Le programme n''existe plus : c''est un reste, tu peux le couper.'
+    Test-Egal 'avis' "$($l.'CU|EpicGamesLauncher'.Conseil.Text) ; $($l.'CU|Disparu'.Conseil.Text) ; $($l.'LM|SecurityHealth'.Conseil.Text) ; $($l.'CU|Discord'.Conseil.Text)" 'Conseillé : couper ; Conseillé : couper ; Conseillé : garder ; Selon ton usage'
+    Test-Egal 'géré par une organisation' "$($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Etat.Text) $($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Bascule.IsEnabled)" 'Géré par une organisation False'
+    Test-Egal 'tâche planifiée' ($l.'Tache|\MSIAfterburner'.Description.Text -like '*Lancé par une tâche planifiée.') 'True'
+    $script = { param($c) $f = Get-FicheDemarrage (New-EntreeDemarrage CU 'Essai' $c $true $false); "$($f.Texte)$(if ($f.Souci) { ' !' })" }
+    Test-Egal 'un script lancé par PowerShell ou cmd' (@("`"conhost.exe`" --headless powershell.exe -NoProfile -WindowStyle Hidden -File `"$PSCommandPath`"", "powershell.exe -File $env:SystemRoot\absent.ps1", '"cmd.exe" /c echo rien', "`"$env:SystemRoot\System32\rundll32.exe`" `"$env:SystemRoot\System32\shell32.dll`",Essai") | ForEach-Object { & $script $_ }) "$PSCommandPath|$env:SystemRoot\absent.ps1 !|`"cmd.exe`" /c echo rien|$env:SystemRoot\System32\shell32.dll".Split('|')
+    Test-Egal 'Applis puis Événements : les titres clairs restent' (Find-Connu 'Microsoft-Windows-Kernel-Power' 41).Nom 'Arrêt brutal du PC'
+    Save-Image '1-demarrage' 'PageApplis'
+
+    Write-Host "`nAu démarrage : changer"
+    $octets = { param($n, $cle = 'Etats') $v = (Get-Item "$CleTest\$cle").GetValue($n); if ($v) { "$($v[0]) $([BitConverter]::ToInt64($v, 4) -gt 0) $($v.Count)" } else { 'rien' } }
+    Invoke-Interrupteur $l.'CU|Discord'.Bascule
+    Test-Egal 'couper, comme le Gestionnaire des tâches' "$(& $octets Discord) / $((Get-Item "$CleTest\Run").GetValue('Discord') -eq $run.Discord) / $($UI.Statut.Text)" '7 True 12 / True / Discord ne se lancera plus avec Windows. Tu peux le remettre ici quand tu veux.'
+    Test-Egal 'la ligne passe en bas' "$([bool]$LignesDemarrage.'CU|Discord') $([bool]$LignesCoupees.'CU|Discord') $($LignesCoupees.'CU|Discord'.Bascule.IsChecked)" 'False True False'
+    Invoke-Interrupteur $LignesCoupees.'CU|Discord'.Bascule
+    Test-Egal 'remettre comme avant' "$(& $octets Discord) / $($UI.Statut.Text)" '6 False 12 / Discord se lancera avec Windows.'
+    Invoke-Interrupteur $LignesDemarrage.'CU|EpicGamesLauncher'.Bascule
+    Test-Egal 'jamais réglé jusque-là' (& $octets EpicGamesLauncher) '3 True 12'
+    Invoke-Interrupteur $LignesDemarrage.'DossierCU|mon script.cmd'.Bascule
+    Test-Egal 'fichier du dossier Démarrage' "$(& $octets 'mon script.cmd' 'EtatsDossier') $(Test-Path -LiteralPath (Join-Path $dossierDemarrage 'mon script.cmd'))" '3 True 12 True'
+    Invoke-Interrupteur $LignesDemarrage.'Store|40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet'.Bascule
+    $store = Get-ItemProperty "$CleTest\Store\40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet"
+    Test-Egal 'appli du Store' "$($store.State) $($store.UserEnabledStartupOnce)" '1 1'
+    Invoke-Interrupteur $LignesDemarrage.'LM|SecurityHealth'.Bascule
+    Test-Egal 'pour tous les comptes : avec autorisation' "$($script:Taches -join '|') / $(& $octets SecurityHealth EtatsLM)" 'admin -File "Demarrage.ps1" -EntreeSource LM -EntreeNom "SecurityHealth" -EntreeEtat Coupe / rien'
+    Test-Egal 'la ligne attend la vraie réponse' $LignesDemarrage.'LM|SecurityHealth'.Bascule.IsChecked 'True'
+    Set-EntreeDemarrage LM SecurityHealth $false; & $script:Suite $null
+    Test-Egal 'une fois fait' "$([bool]$LignesCoupees.'LM|SecurityHealth') $($UI.Statut.Text)" 'True Sécurité Windows ne se lancera plus avec Windows. Tu peux le remettre ici quand tu veux.'
+    $script:Taches = @(); $script:Accepte = $false
+    Invoke-Interrupteur $LignesDemarrage.'Tache|\MSIAfterburner'.Bascule
+    Test-Egal 'autorisation refusée' "$($script:Taches -join '|') / $($LignesDemarrage.'Tache|\MSIAfterburner'.Bascule.IsChecked) / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Tache -EntreeNom "\MSIAfterburner" -EntreeEtat Coupe / True / Autorisation refusée : rien n''a changé pour MSI Afterburner.'
+    $script:Accepte = $true
+    $script:Occupe = $true; Update-Pied; $pendant = $UI.ListeDemarrage.IsEnabled; $script:Occupe = $false; Update-Pied
+    Test-Egal 'grisé pendant une tâche, puis de nouveau actif' "$pendant $($UI.ListeDemarrage.IsEnabled) $($UI.ListeCoupes.IsEnabled)" 'False True True'
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Demarrage.ps1') -EntreeSource Inconnue -EntreeNom x -EntreeEtat Coupe
+    Test-Egal 'lancé à part avec une mauvaise demande' $LASTEXITCODE '1'
+
+    # ------------------------------------------------------------ Outils ------
+    Write-Host "`nOutils : trouver"
+    $bureau = Join-Path $Temp 'Bureau'
+    $poser = { param($chemin, $date) $f = Join-Path $bureau $chemin; New-Item -ItemType Directory -Path (Split-Path $f) -Force | Out-Null; Copy-Item "$env:SystemRoot\System32\where.exe" $f; (Get-Item $f).LastWriteTime = [datetime]$date; $f }
+    $vieux = & $poser 'Outils\Autoruns.exe' '2019-06-28'; $recent = & $poser 'Suite\Autoruns64.exe' '2026-06-17'
+    foreach ($f in 'Suite\autorunsc.exe', 'Suite\autorunsc64.exe', 'Suite\Autoruns64a.exe', 'Suite\Autoruns.exe', 'node_modules\x\geek.exe', 'a\b\c\d\e\geek.exe') { [void](& $poser $f '2026-06-17') }
+    [void](& $poser 'geek (1).exe' '2020-01-01'); [void](& $poser 'AnyDesk.exe' '2025-12-11'); $hw = & $poser 'Programmes\HWiNFO64\HWiNFO64.EXE' '2026-05-26'; $ab = & $poser 'Programmes\Afterburner\MSIAfterburner.exe' '2025-09-29'
+    $installes = @(
+        [pscustomobject]@{ Nom = 'HWiNFO® 64'; Version = '8.48'; Dossier = (Split-Path $hw); Icone = "$hw,0"; Retrait = '' }
+        [pscustomobject]@{ Nom = 'MSI Afterburner 4.6.6'; Version = '4.6.6'; Dossier = ''; Icone = "`"$(Split-Path $ab)\uninstall.exe`""; Retrait = '' }
+        [pscustomobject]@{ Nom = 'Parsec'; Version = '150'; Dossier = 'C:\Nulle part'; Icone = ''; Retrait = 'MsiExec.exe /X{1}' }
+    )
+    $r = Find-Outils $installes @((Join-Path $bureau 'Outils'), (Join-Path $bureau 'Suite'), $bureau)
+    $dire = { param($cle) @($r[$cle] | ForEach-Object { "$(if ($_.Fichier) { Split-Path $_.Fichier -Leaf } else { 'introuvable' })$(if ($_.Installe) { '*' })" }) -join ', ' }
+    Test-Egal 'copies : la plus récente d''abord, une par dossier' (& $dire Autoruns) 'Autoruns64.exe, Autoruns.exe'
+    Test-Egal 'programme installé, par son icône ou son dossier' "$(& $dire HWiNFO) ; $(& $dire Afterburner)" 'HWiNFO64.EXE* ; MSIAfterburner.exe*'
+    Test-Egal 'installé mais programme introuvable' (& $dire Parsec) 'introuvable*'
+    Test-Egal 'ni trop profond, ni dans les dossiers de code' (& $dire Geek) 'geek (1).exe'
+    ConvertTo-Json -InputObject $r -Depth 4 | Set-Content -LiteralPath (Join-Path $Temp 'inventaire.json') -Encoding UTF8
+
+    Write-Host "`nOutils : réponse de winget"
+    $table = @(
+        'Échec de la tentative de mise à jour de la source : winget'
+        'Nom                                              ID                                             Version            Disponible'
+        '-------------------------------------------------------------------------------------------------------------------------------------'
+        '7-Zip 26.02 (x64)                                7zip.7zip                                      26.02              26.03'
+        'HWiNFO® 64                                       REALiX.HWiNFO                                  8.48               8.54'
+        'Microsoft Windows Desktop Runtime - 8.0.19 (x64) Microsoft.DotNet.DesktopRuntime.8              8.0.19             8.0.31'
+        'Ubisoft Connect                                  Ubisoft.Connect                                < 174.0.0.13368    174.0.0.13368'
+        'Un nom beaucoup trop long pour la fenêtre        Editeur.Logiciel.Au.Nom.Coup…                  1.0                2.0'
+        '19 mises à niveau disponibles.'
+        '2 package(s) a(ont) des numéros de version qui ne peuvent pas être déterminés. Utilisez --include-unknown pour afficher tous les résultats.'
+    )
+    $lus = @(ConvertFrom-TableWinget $table)
+    Test-Egal 'le tableau, ligne par ligne' (@($lus | ForEach-Object { "$($_.Nom)|$($_.Id)|$($_.Version)|$($_.Derniere)" }) -join ' ; ') '7-Zip 26.02 (x64)|7zip.7zip|26.02|26.03 ; HWiNFO® 64|REALiX.HWiNFO|8.48|8.54 ; Microsoft Windows Desktop Runtime - 8.0.19 (x64)|Microsoft.DotNet.DesktopRuntime.8|8.0.19|8.0.31 ; Ubisoft Connect|Ubisoft.Connect|avant 174.0.0.13368|174.0.0.13368'
+    Test-Egal 'rien à mettre à jour' @(ConvertFrom-TableWinget 'Aucun package installé ne correspond aux critères.').Count '0'
+
+    Write-Host "`nOnglet Outils"
+    $script:Carte = [pscustomobject]@{ Marque = 'AMD'; Nom = 'RX'; Version = '1' }
+    function Test-Winget { $true }
+    function Test-LogosActifs { $true }
+    function Get-ExeRevo { $programme }
+    function Get-VersionExe([string]$Fichier) { if ($Fichier) { '2.7.2' } }
+    ConvertTo-Json -InputObject ([ordered]@{ Date = '2026-12-22T20:00:00'; Revo = @{ Version = '2.7.5'; Page = 'https://www.revouninstaller.com/' }; Windows = @{ Installee = '2026-09-19T10:00:00' }; Winget = @{ Index = '2026-10-02'; Liste = $lus } }) -Depth 5 | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
+    $Rangees.MisesAJour.Lu = 'Partiel'
+    $UI.OngletOutils.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    $o = $LignesOutils
+    $dit = { param($l) @($l.Detail.Text, $l.Etat.Text | Where-Object { $_ }) -join ' / ' }
+    Test-Egal 'première ouverture : la recherche part toute seule' "$($script:Fonds -join ',') / $(& $dit $o.HWiNFO)" 'Outils.ps1 / Températures, fréquences et tensions en direct. / Recherche en cours...'
+    Copy-Item (Join-Path $Temp 'inventaire.json') $FichierOutils; & $script:SuiteFond $true; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'mise à jour disponible' "$(& $dit $o.HWiNFO) [$(Get-Boutons $o.HWiNFO)]" 'Températures, fréquences et tensions en direct. / Version 8.48. La 8.54 est disponible. [Télécharger sur le site, Mettre à jour, Ouvrir]'
+    Test-Egal 'pas sur ce PC' "$(& $dit $o.Occt) [$(Get-Boutons $o.Occt)]" 'Met le processeur, la mémoire et la carte graphique à l''épreuve, et compte les erreurs. / Pas sur ce PC. [Site, Installer]'
+    Test-Egal 'sans winget : le site' (Get-Boutons $o.UserDiag) 'Télécharger sur le site'
+    Test-Egal 'rien à trouver sur le PC' "$(& $dit $o.MemTest86) [$(Get-Boutons $o.MemTest86)]" 'Teste la mémoire depuis une clé USB, avant que Windows démarre. [Télécharger sur le site]'
+    Test-Egal 'plusieurs copies' "$($o.Autoruns.Etat.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $o.Autoruns)]" 'Version x, sans installation. Tu en as 2 copies, la plus vieille de 2019. [Voir les copies, Télécharger sur le site, Ouvrir]'
+    Test-Egal 'doublon signalé' ($o.Geek.Etat.Text -like '*Revo fait la même chose : un seul des deux suffit.') 'True'
+    Test-Egal 'deux accès à distance' ($o.Parsec.Etat.Text -like '*Garde seulement celui que tu utilises : c''est plus sûr.') 'True'
+    Test-Egal 'installé sans programme trouvé' (Get-Boutons $o.Parsec) ''
+    Test-Egal 'Revo garde ses deux boutons' (Get-Boutons $o.Revo) 'Télécharger sur le site, Mettre à jour, Ouvrir'
+    Test-Egal 'seulement ce qui va avec la carte' "$([bool]$o.AmdCleanup) $([bool]$o.NvCleanstall)" 'True False'
+    Test-Egal 'montré seulement s''il est là' "$($o.Cloud2.Bloc.Visibility) $($o.BatteryHub.Bloc.Visibility) $($o.Geek.Bloc.Visibility)" 'Collapsed Collapsed Visible'
+    Test-Egal 'compteur sur l''onglet' $UI.OngletOutils.Content 'Outils (1)'
+    Test-Egal 'liste de winget trop vieille' ($UI.TexteOutils.Text -like 'La liste de winget date du 02/10/2026 : Windows Update est bloqué sur ce PC*') 'True'
+    Test-Egal 'les autres logiciels' "$($script:LigneAutres.Detail.Text) [$(Get-Boutons $script:LigneAutres)]" '3 logiciels ont une version plus récente. Tu choisis lesquels mettre à jour. [Voir la liste]'
+    Save-Image '2-outils' 'PageOutils'
+    Invoke-Clic (Get-Bouton $o.Autoruns 'Voir les copies')
+    Test-Egal 'fenêtre des copies' "$($UI.TitreFiche.Text) / $(@($UI.LignesFiche.Children | ForEach-Object { ($_.FindName('Detail').Text -replace 'Version [\d.]+', 'Version x') }) -join ' ')" 'Autoruns : 2 copies / Version x, fichier du 17/06/2026. Version x, fichier du 28/06/2019.'
+    Save-Image '3-copies'
+    function Show-Dossier([string]$Fichier) { $script:Montre = $Fichier }
+    Invoke-Clic $UI.LignesFiche.Children[1].FindName('Droite').Children[0]
+    Test-Egal 'montrer la vieille copie' ($script:Montre -eq $vieux) 'True'
+    Close-Fiche
+    function Open-Outil([string]$Fichier) { $script:Ouvert = $Fichier }
+    Invoke-Clic (Get-Bouton $o.Autoruns 'Ouvrir')
+    Test-Egal 'ouvrir la plus récente' ($script:Ouvert -eq $recent) 'True'
+    Invoke-Clic (Get-Bouton $o.HWiNFO 'Télécharger sur le site')
+    Test-Egal 'aller sur le site' $script:PagesOuvertes[-1] 'https://www.hwinfo.com/download/'
+
+    $gardee = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
+    Complete-Recherche $false $true
+    Test-Egal 'bilan de la recherche : les deux onglets comptent' $UI.Statut.Text '5 mises à jour disponibles : 1 dans Matériel, 4 dans Outils.'
+    Complete-Recherche $false $false
+    Test-Egal 'recherche interrompue : pas « rien de nouveau »' $UI.Statut.Text 'La recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.'
+    '{"Date":"2026-12-22T20:00:00","Revo":{"Erreur":"pas de réponse"},"Pilote":{"Erreur":"pas de réponse"},"Windows":null,"Winget":{"Index":"2026-10-02","Liste":[]}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
+    Complete-Recherche $false $true
+    Test-Egal 'des sites muets : c''est dit' $UI.Statut.Text 'Rien de nouveau. 2 sites n''ont pas répondu : réessaie plus tard.'
+    Test-Egal 'winget n''a rien trouvé : tout est à jour' "$($script:LigneAutres.Detail.Text) [$(Get-Boutons $script:LigneAutres)]" 'Tout est à jour, d''après winget. []'
+    $gardee | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; Complete-Recherche $true
+    $geek = (Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq 'Geek' }; $avant = $script:OutilsPresents.Geek; $listes = $script:Maj.Winget.Liste
+    $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\WinGet\Packages\GeekUninstaller.GeekUninstaller_y\geek.exe'; Version = '1.5.2'; Date = ''; Installe = $false }); $script:Maj.Winget.Liste = @([pscustomobject]@{ Nom = 'Geek'; Id = @($geek.Winget)[0]; Version = '1.5.2'; Derniere = '1.5.3' })
+    Test-Egal 'outil rangé par winget : sa mise à jour est annoncée' (Get-EtatOutil $geek).Nouvelle '1.5.3'
+    $script:OutilsPresents.Geek = $avant; $script:Maj.Winget.Liste = $listes
+
+    Write-Host "`nInstaller avec winget"
+    $script:Winget = @()
+    function Invoke-Winget([string]$Id, [bool]$Nouveau) { $script:Winget += "$(if ($Nouveau) { 'install' } else { 'upgrade' }) $Id"; $script:FauxWinget = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }; $script:FauxWinget }
+    Invoke-Clic (Get-Bouton $o.HWiNFO 'Mettre à jour')
+    Test-Egal 'pendant' "$($script:Winget -join '|') / $($o.HWiNFO.Etat.Text) / $(Get-Boutons $o.Occt)" 'upgrade REALiX.HWiNFO / winget le télécharge chez l''éditeur. Son installation va s''ouvrir. / Site, Installer (gris)'
+    $script:Fonds = @(); $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
+    Test-Egal 'réussi : l''outil quitte la liste, le PC est relu' "$($UI.Statut.Text) / $($UI.OngletOutils.Content) / $($script:Fonds -join ',') / $(@((Get-Content $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json).Winget.Liste).Count)" 'HWiNFO : installation terminée. / Outils / Outils.ps1 / 3'
+    foreach ($cas in @(-1978335215, 'l''éditeur a changé son fichier depuis, winget l''a refusé par sécurité. Passe par le site.'), @(-2145844844, 'winget ne trouve plus cette version. Passe par le site.'), @(-1978335167, 'l''éditeur demande d''accepter ses conditions. Passe par le site pour les lire.'), @(-1978334964, 'l''installation n''est pas allée au bout. Si tu ne l''as pas annulée, passe par le site.')) {
+        Invoke-Clic (Get-Bouton $o.Occt 'Installer'); $script:FauxWinget.ExitCode = $cas[0]; $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
+        Test-Egal "échec $('{0:X8}' -f $cas[0])" $UI.Statut.Text "OCCT : $($cas[1])"
+    }
+    Test-Egal 'installer, pas mettre à jour' $script:Winget[-1] 'install OCBase.OCCT.Personal'
+    Invoke-Clic (Get-Bouton $script:LigneAutres 'Voir la liste')
+    Test-Egal 'liste des autres logiciels' (@($UI.LignesFiche.Children | ForEach-Object { "$($_.FindName('Nom').Text) : $($_.FindName('Avant').Text) → $($_.FindName('Apres').Text)" }) -join ' ; ') '7-Zip 26.02 (x64) : 26.02 → 26.03 ; Microsoft Windows Desktop Runtime - 8.0.19 (x64) : 8.0.19 → 8.0.31 ; Ubisoft Connect : avant 174.0.0.13368 → 174.0.0.13368'
+    Save-Image '4-autres'
+    Invoke-Clic $UI.LignesFiche.Children[0].FindName('Droite').Children[0]
+    Test-Egal 'en mettre un à jour ferme la fenêtre' "$($script:Winget[-1]) $($UI.Fiche.Visibility)" 'upgrade 7zip.7zip Collapsed'
+    $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
+    function Test-Winget { $false }
+    $script:WingetPresent = $false; Update-Outils
+    Test-Egal 'PC sans winget' "$(Get-Boutons $o.Occt) / $($UI.TexteOutils.Text -like 'winget n''est pas sur ce PC*')" 'Télécharger sur le site / True'
+    $script:WingetPresent = $true; Update-Outils
+
+    Write-Host "`nRecherche une fois par jour"
+    $contenu = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8; $essais = @()
+    foreach ($cas in "{`"Date`":`"$((Get-Date).AddHours(-2).ToString('s'))`",`"Windows`":null}", "{`"Date`":`"$((Get-Date).AddHours(-2).ToString('s'))`",`"Revo`":{`"Version`":`"2.7.5`"}}", "{`"Date`":`"$((Get-Date).AddHours(-30).ToString('s'))`",`"Windows`":null}") {
+        $cas | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; $script:Fonds = @(); $script:Recherche = $null
+        Start-RechercheAuto; $essais += $script:Fonds.Count
+    }
+    Test-Egal 'récente, écrite par l''ancienne version, d''hier' "$essais" '0 1 1'
+    $script:Recherche = $null; $contenu | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; Read-Maj; Update-Recherche; Update-Outils
+
+    Write-Host "`nWindows Update, confidentialité, point de restauration"
+    $UI.OngletMateriel.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'où en est Windows' "$($LignesMaj.Windows.Detail.Text -replace '^Windows 1[01] \S+ \([\d.]+\)', 'Windows') [$(Get-Boutons $LignesMaj.Windows)]" 'Windows. Dernière mise à jour installée le 19/09/2026. Elles sont bloquées sur ce PC : pense à les rouvrir de temps en temps pour les correctifs de sécurité. [Voir le réglage, Ouvrir Windows Update]'
+    Save-Image '5-materiel'
+    $script:DatePoint = [datetime]'2026-12-19T23:13:00'; $script:FauxProtege = $true
+    function Get-DernierPoint { $script:DatePoint }
+    function Test-Protection { $script:FauxProtege }
+    Invoke-Clic (Get-Bouton $LignesMaj.Windows 'Voir le réglage'); Wait-Fenetre -Secondes 0.1
+    $y = $Rangees.MisesAJour.Bloc.TranslatePoint([Windows.Point]::new(0, 0), $UI.Defilement).Y
+    Test-Egal 'voir le réglage' "$($UI.OngletReglages.IsChecked) $($y -ge 0 -and $y -lt $UI.Defilement.ActualHeight)" 'True True'
+    Test-Egal 'groupe Confidentialité' (@('Telemetrie', 'Publicite', 'Suggestions', 'RechercheWeb' | ForEach-Object { $Rangees[$_].Nom.Text }) -join ', ') 'Télémétrie, Publicité ciblée, Suggestions de Windows, Internet dans la recherche de Démarrer'
+    Test-Egal 'dernier point' ($script:LignePoint.Detail.Text -like '*Dernier point : le 19/12/2026 à 23:13.') 'True'
+    Save-Image '6-reglages' 'Defilement'
+    $script:Taches = @()
+    Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point')
+    $script:DatePoint = [datetime]'2026-12-22T23:30:00'; & $script:Suite $null
+    Test-Egal 'créer un point' "$($script:Taches -join '|') / $($UI.Statut.Text)" 'admin -File "Restauration.ps1" -CreerPoint / Point de restauration créé le 22/12/2026 à 23:30.'
+    Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point'); & $script:Suite $null
+    Test-Egal 'Windows n''a rien créé' $UI.Statut.Text 'Windows n''a pas créé le point de restauration.'
+    $script:FauxProtege = $false; Update-Restauration; $script:Taches = @()
+    function Confirm-Choix([string]$Texte) { $script:Question = $Texte; $script:Reponse }
+    $script:Reponse = $false; Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point')
+    Test-Egal 'protection coupée : rien sans accord' "$($script:Taches.Count) $($script:Question -like '*l''allumer sur le disque de Windows*')" '0 True'
+    $script:Reponse = $true; Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point')
+    Test-Egal 'avec accord' ($script:Taches -join '|') 'admin -File "Restauration.ps1" -CreerPoint -Proteger'
+    $CleRestauration = "$CleTest\Restauration"; New-Item -Path $CleRestauration -Force | Out-Null
+    $script:Vu = @()
+    function Checkpoint-Computer([string]$Description, [string]$RestorePointType) { $script:Vu += "point $((Get-ItemProperty $CleRestauration).SystemRestorePointCreationFrequency)"; if ($script:Rate) { throw 'raté' } }
+    function Enable-ComputerRestore([string]$Drive) { $script:Vu += "protege $Drive" }
+    New-PointRestauration $true
+    Test-Egal 'la limite de 24 h revient comme avant (absente)' "$($script:Vu -join ', ') / $((Get-Item $CleRestauration).GetValueNames().Count)" "protege $env:SystemDrive\, point 0 / 0"
+    New-ItemProperty -LiteralPath $CleRestauration -Name SystemRestorePointCreationFrequency -Value 60 | Out-Null; $script:Rate = $true
+    try { New-PointRestauration $false } catch { }
+    Test-Egal 'même après un échec' (Get-ItemProperty $CleRestauration).SystemRestorePointCreationFrequency '60'
+    $Fenetre.Close()
+
+    Write-Host "`nCe PC, en vrai (lecture seule)"
+    . (Join-Path $PSScriptRoot 'Demarrage.ps1'); . (Join-Path $PSScriptRoot 'Outils.ps1'); . (Join-Path $PSScriptRoot 'Restauration.ps1')
+    $chrono = [Diagnostics.Stopwatch]::StartNew()
+    $reels = @(Read-Demarrage)
+    Test-Egal 'programmes au démarrage' "$(@($reels | Where-Object { -not $_.Nom -or -not (Get-FicheDemarrage $_).Nom }).Count) sans nom, $($reels.Count -gt 0), $($chrono.ElapsedMilliseconds -lt 4000)" '0 sans nom, True, True'
+    Write-Host "       ($($reels.Count) entrées en $($chrono.ElapsedMilliseconds) ms : $(@($reels | Where-Object Actif | ForEach-Object { (Get-FicheDemarrage $_).Nom } | Sort-Object) -join ', '))"
+}
+catch { $script:Echecs++; Write-Host "  [KO] arrêt : $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red }
+finally {
+    Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $CleTest) { Remove-Item -LiteralPath $CleTest -Recurse -Force }
+}
+
+if ($script:Echecs) { Write-Host "`n$($script:Echecs) échec(s)" -ForegroundColor Red; exit 1 }
+Write-Host "`nTout est bon." -ForegroundColor Green

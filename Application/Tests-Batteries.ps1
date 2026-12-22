@@ -1,0 +1,170 @@
+﻿# Vérifie Lanceur\Batteries.exe : réponses des casques et des manettes, fusion des mesures, mémoire, couleurs et dessin.
+# Les réponses sont fabriquées ici. Seule la dernière étape lit les vrais appareils, sans rien leur changer.
+#   powershell -File Tests-Batteries.ps1
+param([string]$Exe = (Join-Path $PSScriptRoot 'Lanceur\Batteries.exe'))
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
+$Temp = Join-Path ([IO.Path]::GetTempPath()) "OptiMonorBatteries-$PID"
+$script:Echecs = 0
+
+function Test-Egal([string]$Nom, $Obtenu, $Attendu) {
+    if ("$Obtenu" -ceq "$Attendu") { Write-Host "  [OK] $Nom" -ForegroundColor Green }
+    else { $script:Echecs++; Write-Host "  [KO] $Nom : obtenu '$Obtenu', attendu '$Attendu'" -ForegroundColor Red }
+}
+
+$programme = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Exe))
+$partout = [Reflection.BindingFlags]'Static, Instance, Public, NonPublic'
+$T = @{}; foreach ($n in 'Batterie', 'Sources', 'Appareils', 'Hid', 'Casque', 'Logos', 'Programme') { $T[$n] = $programme.GetType($n) }
+function Invoke-Methode([string]$Type, [string]$Nom, [object[]]$Arguments) {
+    $m = $T[$Type].GetMethods($partout) | Where-Object { $_.Name -eq $Nom -and $_.GetParameters().Count -eq $Arguments.Count } | Select-Object -First 1
+    for ($i = 0; $i -lt $Arguments.Count; $i++) { if ($Arguments[$i] -is [psobject]) { $Arguments[$i] = $Arguments[$i].psobject.BaseObject } }
+    try { , $m.Invoke($null, $Arguments) } catch { throw $_.Exception.GetBaseException() }
+}
+function Get-Champ($Objet, [string]$Nom) { $Objet.GetType().GetField($Nom, $partout).GetValue($Objet) }
+function New-Batterie([string]$Nom, [string]$Type, [int]$Pourcent, [hashtable]$Plus = @{}) {
+    $b = [Activator]::CreateInstance($T.Batterie)
+    $b.Nom = $Nom; $b.Type = $Type; $b.Pourcent = $Pourcent; $b.Source = 'Opti Monor'
+    foreach ($c in $Plus.Keys) { if ($c -eq 'Age') { $b.Mesure = [datetime]::UtcNow.AddMinutes(-$Plus.Age).AddSeconds(-1) } else { $b.$c = $Plus[$c] } }
+    $b
+}
+function New-Liste([object[]]$Batteries) { $l = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($T.Batterie)); foreach ($b in $Batteries) { if ($b) { $l.Add($b.psobject.BaseObject) } }; , $l }
+function Format-Liste($Liste) { ($Liste | ForEach-Object { "$($_.Nom) $($_.Pourcent)$(if ($_.Charge) { '+' }) $($_.Source)" }) -join ', ' }
+# Une lecture par argument, l'une après l'autre, comme dans Sources.Lire.
+function Join-Lectures { $tout = New-Liste @(); foreach ($l in $args) { [void](Invoke-Methode Sources Fusionner @($tout, (New-Liste @($l)))) }; $tout }
+
+New-Item -ItemType Directory -Path "$Temp\Lanceur" | Out-Null
+try {
+    Write-Host "`nReconnaître un appareil"
+    $lu = { param($chemin) $a = [object[]]@($chemin, 0, 0); $m = $T.Hid.GetMethod('Identifier', $partout); $ok = $m.Invoke($null, $a); '{0} {1:X4}:{2:X4}' -f $ok, $a[1], $a[2] }
+    Test-Egal 'USB' (& $lu '\\?\hid#vid_0951&pid_1718&mi_03&col02#8&1#{4d1e55b2}') 'True 0951:1718'
+    Test-Egal 'Bluetooth' (& $lu '\\?\hid#{00001124-0000-1000-8000-00805f9b34fb}_vid&0002054c_pid&0df2#9&2#{4d1e55b2}') 'True 054C:0DF2'
+    Test-Egal 'autre chose' (& $lu '\\?\hid#acpi0011#3&1') 'False 0000:0000'
+
+    Write-Host "`nCasques HyperX"
+    $modeles = $T.Appareils.GetField('Modeles', $partout).GetValue($null)
+    function New-Reponse($Casque, [byte]$Numero, [string]$Octet, [byte]$Valeur) {
+        $r = New-Object byte[] 62; $debut = [byte[]](Get-Champ $Casque Debut)
+        $debut.CopyTo($r, 0); $r[(Get-Champ $Casque PlaceReponse)] = $Numero; $r[(Get-Champ $Casque $Octet)] = $Valeur
+        , $r
+    }
+    foreach ($c in $modeles) {
+        $nom = '{0} ({1:X4})' -f (Get-Champ $c Nom), (Get-Champ $c Vendeur)
+        $niveaux = [byte[]](Get-Champ $c Niveau); $charges = [byte[]](Get-Champ $c Charge)
+        $question = [byte[]](Invoke-Methode Appareils QuestionPour @($c, $niveaux[0]))
+        $r = [byte[]](New-Reponse $c $niveaux[0] OctetNiveau 64); $k = [byte[]](New-Reponse $c $charges[0] OctetCharge 1); $n = [byte[]](New-Reponse $c $charges[0] OctetCharge 0)
+        $reconnues = "$(Invoke-Methode Appareils EstReponse @($c, $niveaux, $r)) $(Invoke-Methode Appareils EstReponse @($c, $niveaux, $k)) $(Invoke-Methode Appareils EstReponse @($c, $charges, $k)) $(Invoke-Methode Appareils EstReponse @($c, $niveaux, (New-Object byte[] 62)))"
+        $decode = { param($niveau, $charge) $b = Invoke-Methode Appareils DecoderCasque @($c, 'HyperX Test', $niveau, $charge); if ($b) { "$($b.Pourcent)$(if ($b.Charge) { '+' })" } else { 'éteint' } }
+        $zero = [byte[]](New-Reponse $c $niveaux[0] OctetNiveau 0); $faux = [byte[]](New-Reponse $c $niveaux[0] OctetNiveau 200)
+        Test-Egal $nom "$($question[(Get-Champ $c Place)] -eq $niveaux[0]) / $reconnues / $(& $decode $r $n) $(& $decode $r $k) $(& $decode $r $null) $(& $decode $zero $n) $(& $decode $zero $k) $(& $decode $faux $n) $(& $decode $null $null)" 'True / True False True False / 64 64+ 64 éteint 0+ éteint éteint'
+    }
+    $doublons = @($modeles | ForEach-Object { $c = $_; Get-Champ $c Produits | ForEach-Object { "$(Get-Champ $c Vendeur):$_" } } | Group-Object | Where-Object { $_.Count -gt 1 })
+    Test-Egal 'un modèle par récepteur' $doublons.Count 0
+
+    Write-Host "`nManettes"
+    $manette = { param($produit, $taille, $premier, $place, $octet) $r = New-Object byte[] $taille; $r[0] = $premier; $r[$place] = $octet; $b = Invoke-Methode Appareils DecoderManette @([int]$produit, $r); if ($b) { "$($b.Nom) $($b.Pourcent)$(if ($b.Charge) { '+' })" } else { 'rien' } }
+    Test-Egal 'DualSense en USB' "$(& $manette 0x0CE6 64 1 53 0x17), $(& $manette 0x0CE6 64 1 53 0x2A), $(& $manette 0x0CE6 64 1 53 0x00)" 'Manette DualSense 75+, Manette DualSense 100+, Manette DualSense 5'
+    Test-Egal 'DualSense Edge en Bluetooth' (& $manette 0x0DF2 78 0x31 54 0x05) 'Manette DualSense Edge 55'
+    Test-Egal 'DualSense en erreur, message court' "$(& $manette 0x0CE6 64 1 53 0xA5), $(& $manette 0x0CE6 78 1 53 0x17)" 'rien, rien'
+    Test-Egal 'DualShock 4' "$(& $manette 0x09CC 64 1 30 0x1B), $(& $manette 0x05C4 78 0x11 32 0x05)" 'Manette DualShock 4 100+, Manette DualShock 4 55'
+
+    Write-Host "`nBluetooth"
+    Test-Egal 'même casque, plusieurs entrées' "$(Invoke-Methode Appareils AdresseDe @('BTHENUM\{0000110B}_VID&0001\7&2&0&AABBCCDDEEFF_C00000000')) $(Invoke-Methode Appareils AdresseDe @('BTHLE\DEV_AABBCCDDEEFF\8&1&0&aabbccddeeff'))" 'AABBCCDDEEFF AABBCCDDEEFF'
+    Test-Egal 'nom sans le jargon' "$(Invoke-Methode Appareils NomBluetooth @('WH-1000XM4 Hands-Free AG')), $(Invoke-Methode Appareils NomBluetooth @('Galaxy Buds Avrcp Transport'))" 'WH-1000XM4, Galaxy Buds'
+    Test-Egal 'type deviné' ((@('WH-1000XM4', 'Xbox Wireless Controller', 'MX Keys Keyboard', 'MX Master Mouse', 'Truc') | ForEach-Object { Invoke-Methode Sources GenreDe @($_) }) -join ' ') 'casque manette clavier souris autre'
+
+    Write-Host "`nLe même appareil vu par plusieurs logiciels"
+    $ghub = { New-Batterie 'PRO X2' 'souris' 80 @{ Logitech = $true; Source = 'G HUB' } }
+    $ancien = { param($age = 40) New-Batterie 'Appareil Logitech' 'souris' 92 @{ Logitech = $true; Source = 'BatteryHub'; Age = $age } }
+    Test-Egal 'souris : G HUB et BatteryHub' (Format-Liste (Join-Lectures (& $ghub) (& $ancien))) 'PRO X2 80 G HUB'
+    Test-Egal 'le nom retenu remplace « Appareil Logitech »' (Format-Liste (Join-Lectures (& $ancien) (New-Batterie 'PRO X2' 'souris' 85 @{ Logitech = $true; Source = 'G HUB'; Age = 300 }))) 'PRO X2 92 BatteryHub'
+    Test-Egal 'souris en veille : la mesure la plus récente gagne' (Format-Liste (Join-Lectures (New-Batterie 'PRO X2' 'souris' 85 @{ Logitech = $true; Source = 'G HUB'; Age = 300 }) (& $ancien))) 'PRO X2 92 BatteryHub'
+    Test-Egal 'casque : Opti Monor et Battery Hub' (Format-Liste (Join-Lectures (New-Batterie 'HyperX Cloud II Wireless' 'casque' 98) (New-Batterie 'HyperX Cloud II' 'casque' 90 @{ Source = 'Battery Hub'; Age = 9 }))) 'HyperX Cloud II Wireless 98 Opti Monor'
+    Test-Egal 'deux manettes identiques restent deux' @(Join-Lectures @((New-Batterie 'Manette DualSense' 'manette' 50), (New-Batterie 'Manette DualSense' 'manette' 70))).Count 2
+    $hub = { param($nom, $niveau, $age) New-Batterie $nom 'souris' $niveau @{ Logitech = $true; Source = 'Battery Hub'; Age = $age } }
+    Test-Egal 'deux souris Logitech dans Battery Hub : chacune sa mesure' (Format-Liste (Join-Lectures @((& $hub 'G502' 80 300), (& $hub 'PRO X2' 70 300)) @((& $hub 'G502' 60 0), (& $hub 'PRO X2' 50 0)))) 'G502 60 Battery Hub, PRO X2 50 Battery Hub'
+    Test-Egal 'une nouvelle souris ne remplace pas l''autre' (Format-Liste (Join-Lectures (& $hub 'G502' 80 300) @((& $hub 'PRO X2' 50 0), (& $hub 'G502' 60 0)))) 'G502 60 Battery Hub, PRO X2 50 Battery Hub'
+    $xbox = { param($nom, $niveau, $environ) New-Batterie $nom 'manette' $niveau @{ Source = 'Windows'; Environ = $environ } }
+    Test-Egal 'manette Xbox en Bluetooth : une seule, au niveau exact' (Format-Liste (Join-Lectures (& $xbox 'Xbox Wireless Controller' 73 $false) (& $xbox 'Manette Xbox' 60 $true))) 'Xbox Wireless Controller 73 Windows'
+    Test-Egal 'deux manettes Xbox, une seule en Bluetooth' (Format-Liste (Join-Lectures (& $xbox 'Xbox Wireless Controller' 73 $false) @((& $xbox 'Manette Xbox' 60 $true), (& $xbox 'Manette Xbox 2' 25 $true)))) 'Xbox Wireless Controller 73 Windows, Manette Xbox 2 25 Windows'
+    Test-Egal 'appareil oublié depuis des mois' (Format-Liste (Join-Lectures (& $ghub) (New-Batterie 'Vieux casque' 'casque' 40 @{ Source = 'Battery Hub'; Age = 137000 }))) 'PRO X2 80 G HUB'
+    Test-Egal 'deux casques différents restent deux' @(Join-Lectures (New-Batterie 'HyperX Cloud II Wireless' 'casque' 98) (New-Batterie 'WH-1000XM4' 'casque' 50 @{ Source = 'Windows' })).Count 2
+
+    Write-Host "`nMémoire"
+    $fichier = "$Temp\batteries.tsv"
+    [void](Invoke-Methode Sources Retenir @($fichier, (New-Liste @((New-Batterie "Casque`té" 'casque' 98 @{ Charge = $true; Age = 20 }), (New-Batterie 'Souris' 'souris' 40 @{ Logitech = $true; Source = 'G HUB' }), (New-Batterie 'Xbox' 'manette' 60 @{ Environ = $true }), (New-Batterie 'Vieux' 'autre' 9 @{ Age = 12000 })))))
+    $relus = @(Invoke-Methode Sources Rappeler @($fichier) | ForEach-Object { $_ })
+    Test-Egal 'relue, sans ce qui a plus d''une semaine' (($relus | ForEach-Object { "$($_.Nom) $($_.Pourcent) $($_.Charge) $($_.Logitech) $($_.Environ) $($_.Age)" }) -join ' | ') 'Casque é 98 True False False 20 | Souris 40 False True False 0 | Xbox 60 False False True 0'
+    Test-Egal 'un casque éteint n''est plus « en charge »' "$($relus[0].Veille) $($relus[0].EnCharge)" 'True False'
+    Add-Content -LiteralPath $fichier -Value "abîmé`tx", '', "A`tcasque`tzut`t0`t0`tx`t"
+    Test-Egal 'lignes abîmées ignorées' @(Invoke-Methode Sources Rappeler @($fichier) | ForEach-Object { $_ }).Count 3
+    Test-Egal 'aucun fichier provisoire oublié' @(Get-ChildItem $Temp -File).Count 1
+
+    Write-Host "`nCouleurs et dessin"
+    $teinte = { param($b, $clair) $c = Invoke-Methode Logos Teinte @($b, $clair); if ($c.R -gt $c.G + 60 -and $c.G -lt 110 -and $c.B -lt 110) { if ($c.G -gt 90 -and $c.B -lt 10) { 'orange' } else { 'rouge' } } elseif ($c.R -gt $c.B + 80) { 'orange' } elseif ($c.G -gt $c.R + 60) { 'vert' } elseif ($c.R -gt 200) { 'blanc' } else { 'noir' } }
+    foreach ($clair in $false, $true) {
+        $neutre = if ($clair) { 'noir' } else { 'blanc' }
+        $suite = foreach ($p in 0, 14, 15, 29, 30, 100) { & $teinte (New-Batterie 'x' 'souris' $p) $clair }
+        Test-Egal "barre $(if ($clair) { 'claire' } else { 'sombre' }) : 0, 14, 15, 29, 30, 100 %" "$suite / $(& $teinte (New-Batterie 'x' 'souris' 10 @{ Charge = $true }) $clair) $(& $teinte (New-Batterie 'x' 'souris' 10 @{ Charge = $true; Age = 30 }) $clair)" "rouge rouge orange orange $neutre $neutre / vert rouge"
+    }
+    $bleu = { param($c) if ($c.B -gt $c.R + 90 -and $c.B -gt $c.G + 40) { 'bleu' } else { 'autre' } }
+    $paire = { param($p, $charge = $false, $age = 0) $b = New-Batterie 'x' 'souris' $p @{ Charge = $charge; Age = $age }; "$(& $bleu (Invoke-Methode Logos TeinteDessin @($b, $false)))-$(& $bleu (Invoke-Methode Logos TeinteJauge @($b, $false)))-$(& $teinte $b $false)" }
+    Test-Egal 'dessin, jauge, pourcentage : bleus au-dessus de 50 %' "$(& $paire 100) $(& $paire 51) $(& $paire 50) $(& $paire 20)" 'bleu-bleu-blanc bleu-bleu-blanc autre-autre-blanc autre-autre-orange'
+    Test-Egal 'en charge : dessin bleu, le reste vert' "$(& $paire 98 $true) $(& $paire 8 $true) $(& $paire 8 $true 30)" 'bleu-autre-vert bleu-autre-vert autre-autre-rouge'
+    $formes = $T.Logos.GetField('Formes', $partout).GetValue($null); $xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml'))
+    Test-Egal 'mêmes dessins dans l''application' ((@($formes.Keys) | Sort-Object | Where-Object { $xaml.Contains('<Geometry x:Key="Forme-' + $_ + '">' + $formes[$_] + '</Geometry>') }) -join ' ') 'autre casque clavier manette souris'
+    $trois = New-Liste @((New-Batterie 'a' 'souris' 92), (New-Batterie 'b' 'casque' 98 @{ Charge = $true }), (New-Batterie 'c' 'manette' 9))
+    foreach ($e in 1.0, 1.5, 2.0) {
+        $h = [int](48 * $e); $image = Invoke-Methode Logos Dessiner @($trois, $h, [single]$e, $false, [Drawing.Color]::Empty)
+        $l = $image.Width / 3
+        $vus = foreach ($i in 0..2) { $c = @{ bleu = 0; vert = 0; rouge = 0; blanc = 0 }; for ($x = $i * $l; $x -lt ($i + 1) * $l; $x++) { for ($y = 0; $y -lt $h; $y++) { $p = $image.GetPixel($x, $y); if ($p.A -lt 200) { continue }; if ($p.B -gt $p.R + 90 -and $p.B -gt $p.G + 40) { $c.bleu++ } elseif ($p.G -gt $p.R + 60) { $c.vert++ } elseif ($p.R -gt $p.G + 60) { $c.rouge++ } elseif ($p.R -gt 200) { $c.blanc++ } } }; ('bleu', 'vert', 'rouge', 'blanc' | Where-Object { $c[$_] -gt 8 }) -join '+' }
+        Test-Egal "côte à côte, échelle $([int]($e * 100)) %" "$($image.Width) x $($image.Height) : $vus" "$([int](44 * $e) * 3) x $h : bleu+blanc bleu+vert rouge"
+        $image.Dispose()
+    }
+    Test-Egal 'petite barre : le pourcentage tient dedans' "$((Invoke-Methode Logos Dessiner @($trois, 30, [single]1, $false, [Drawing.Color]::Empty)).Height)" '30'
+    $image = Invoke-Methode Logos Dessiner @($trois, 48, [single]1, $false, [Drawing.Color]::FromArgb(28, 28, 28))
+    Test-Egal 'sur un bouton de la barre : fond uni' "$($image.GetPixel(0, 0).ToArgb() -eq [Drawing.Color]::FromArgb(28, 28, 28).ToArgb()) $($image.GetPixel(131, 47).A)" 'True 255'
+
+    Write-Host "`nPlace dans la barre"
+    function New-Reperes([object[][]]$Boutons) { $r = [Activator]::CreateInstance($programme.GetType('Reperes')); foreach ($b in $Boutons) { $r.Ajouter($b[0], $b[1], $b[2], $b[3], 960) }; $r }
+    $bouton = 'Taskbar.TaskListButtonAutomationPeer'
+    $cadre = @(@('Taskbar.TaskbarFrameAutomationPeer', 'TaskbarFrame', 0, 1920), @('SystemTray.OmniButton', '', 1830, 1908), @('SystemTray.NormalButton', '', 1442, 1500), @('ToggleButton', 'StartButton', 458, 503), @($bouton, 'a', 503, 547), @($bouton, 'b', 547, 1384))
+    $libre = New-Reperes $cadre
+    Test-Egal 'boutons repérés' "$($libre.Debut) $($libre.Fin) $($libre.Horloge)" '458 1384 1442'
+    $ecran = [Activator]::CreateInstance($programme.GetType('Win').GetNestedType('Rect')); $ecran.D = 1920; $ecran.H = 1032; $ecran.B = 1080
+    $place = { param($reperes, $gauche, $largeur = 132) Invoke-Methode Logos Position @($ecran, $reperes, 1442, $largeur, 4, $gauche) }
+    $meteo = New-Reperes ($cadre + , @('ToggleButton', 'WidgetsButton', 0, 150)); $calee = New-Reperes @(@('ToggleButton', 'StartButton', 6, 50), @($bouton, 'a', 50, 700))
+    Test-Egal 'près de l''horloge, à gauche, après la météo' "$(& $place $libre $false) $(& $place $libre $true) $(& $place $meteo $true)" '1306 8 158'
+    Test-Egal 'pas de place à gauche : près de l''horloge' "$(& $place $calee $true) $(& $place $libre $true 460) $(& $place (New-Reperes @()) $true)" '1306 978 1306'
+
+    Write-Host "`nAu survol"
+    Test-Egal 'textes au survol' ((@((New-Batterie 'Souris' 'souris' 92 @{ Heures = 81.6 }), (New-Batterie 'Casque' 'casque' 100 @{ Charge = $true }), (New-Batterie 'Casque' 'casque' 40 @{ Charge = $true }), (New-Batterie 'Xbox' 'manette' 60 @{ Environ = $true }), (New-Batterie 'Casque' 'casque' 40 @{ Age = 200 })) | ForEach-Object { (Invoke-Methode Logos Decrire @($_)) -replace "`n", ' : ' }) -join ' | ') 'Souris : 92 %, encore 82 h environ | Casque : 100 %, chargé | Casque : 40 %, en charge | Xbox : environ 60 % | Casque : 40 %, mesuré il y a 3 h'
+
+    Write-Host "`nRéglages des logos"
+    $reglages = "$Temp\batteries.json"; $T.Programme.GetField('reglages', $partout).SetValue($null, $reglages)
+    $lire = { param($texte) if ($null -ne $texte) { [IO.File]::WriteAllText($reglages, $texte); (Get-Item $reglages).LastWriteTimeUtc = $script:Date = $script:Date.AddSeconds(5) }; Invoke-Methode Programme LireReglages @() }
+    $script:Date = [datetime]::UtcNow.AddHours(-1)
+    Test-Egal 'pas de fichier, coupés, activés, en cours d''écriture' "$(& $lire $null) $(& $lire '{"Actif":false}') $(& $lire '{"Actif":true,"Masques":["S"],"Prevenir":false,"Gauche":true}') $(& $lire '{"Act')" 'False False True True'
+    Test-Egal 'écran masqué, sans message, à gauche' (('masques', 'prevenir', 'gauche' | ForEach-Object { $T.Programme.GetField($_, $partout).GetValue($null) }) -join ' ') 'S False True'
+
+    Remove-Item -LiteralPath $reglages
+    Test-Egal 'fichier absent un instant : les logos restent' "$(& $lire $null) $(& $lire $null) $(& $lire $null)" 'True True False'
+
+    Write-Host "`nPrévenir"
+    $T.Programme.GetField('prevenir', $partout).SetValue($null, $true)
+    $prevenir = { param($liste) @(Invoke-Methode Programme APrevenir @(, (New-Liste @($liste))) | ForEach-Object { $_ }).Count }
+    $faible = New-Batterie 'Manette DualSense' 'manette' 9; $pleine = New-Batterie 'Manette DualSense' 'manette' 80
+    Test-Egal 'une fois par décharge' "$(& $prevenir $faible) $(& $prevenir $faible) $(& $prevenir $pleine) $(& $prevenir $faible)" '1 0 0 1'
+    Test-Egal 'deux manettes identiques : pas de message en boucle' "$(& $prevenir @($pleine)) $(& $prevenir @($pleine, $faible)) $(& $prevenir @($pleine, $faible)) $(& $prevenir @($faible, $pleine))" '0 1 0 0'
+    Test-Egal 'en veille, en charge, 15 %' "$(& $prevenir (New-Batterie 'a' 'souris' 9 @{ Age = 60 })) $(& $prevenir (New-Batterie 'b' 'souris' 9 @{ Charge = $true })) $(& $prevenir (New-Batterie 'c' 'souris' 15))" '0 0 0'
+
+    Write-Host "`nLes vrais appareils (lecture seule)"
+    Copy-Item -LiteralPath $Exe "$Temp\Lanceur"
+    $duree = Measure-Command { $script:lignes = @(& "$Temp\Lanceur\Batteries.exe" lire | ForEach-Object { $_ }) }   # le tuyau fait attendre la fin
+    Test-Egal 'le programme répond' $LASTEXITCODE 0
+    Test-Egal "9 colonnes, niveau entre 0 et 100 ($($lignes.Count) appareils, $([int]$duree.TotalMilliseconds) ms)" @($lignes | Where-Object { $v = $_ -split "`t"; $v.Count -ne 9 -or [int]$v[2] -lt 0 -or [int]$v[2] -gt 100 -or $v[1] -notin 'souris', 'clavier', 'casque', 'manette', 'autre' }).Count 0
+}
+catch { $script:Echecs++; Write-Host "  [KO] arrêt : $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red }
+finally { Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue }
+
+if ($script:Echecs) { Write-Host "`n$($script:Echecs) échec(s)" -ForegroundColor Red; exit 1 }
+Write-Host "`nTout est bon." -ForegroundColor Green
