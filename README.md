@@ -7,7 +7,7 @@
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.4.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.5.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -26,7 +26,7 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Souris** | Fréquence de 125 à 8000 Hz et DPI, pour les souris Logitech avec G HUB |
 | **Écrans** | Fréquence et HDR de chaque écran |
 | **Batteries** | Niveau des souris, casques et manettes, avec des logos dans la barre des tâches, à la taille que tu veux |
-| **Barre des tâches** | L'icône d'Opti Monor et ses raccourcis au clic droit (modes, Hz et DPI de la souris), icônes toujours visibles à côté de l'horloge, taille de la barre et de ses icônes |
+| **Barre des tâches** | L'icône d'Opti Monor et ses raccourcis au clic droit (modes, Hz et DPI de la souris, quitter), icônes toujours visibles à côté de l'horloge, taille de la barre et de ses icônes |
 | **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
 | **Réglages** | Réglages Windows pour le jeu et la confidentialité, Windows Update, sécurité avec les risques expliqués, points de restauration |
 | **Applis** | Accélération matérielle, overlays en cours, programmes et services au démarrage |
