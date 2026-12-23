@@ -7,7 +7,7 @@
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.3.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.4.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -30,9 +30,10 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
 | **Réglages** | Réglages Windows pour le jeu et la confidentialité, Windows Update, sécurité avec les risques expliqués, points de restauration |
 | **Applis** | Accélération matérielle, overlays en cours, programmes et services au démarrage |
-| **Outils** | Logiciels utiles, à installer ou à mettre à jour |
+| **Outils** | Logiciels utiles : ceux que tu as déjà, puis ceux que tu peux installer |
+| **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour |
 | **Périphériques** | Périphériques audio et système à couper si tu ne t'en sers pas |
-| **Matériel** | Mises à jour d'Opti Monor, du pilote graphique et du BIOS, réglages AMD et NVIDIA |
+| **Carte graphique** | Réglages du pilote AMD ou NVIDIA |
 | **FPS** | Mesure un jeu avant et après un réglage, pour voir s'il change vraiment quelque chose |
 | **Nettoyage** | Fichiers temporaires et périphériques débranchés |
 | **Événements** | Plantages, erreurs et écrans bleus de Windows expliqués simplement, avec le pilote en cause quand le rapport le donne |
@@ -47,6 +48,10 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 ![Les profils](.github/images/profils.png)
 
 ![La souris : Hz et DPI](.github/images/souris.png)
+
+![Les mises à jour : Opti Monor, le pilote et les logiciels du PC](.github/images/mises-a-jour.png)
+
+![Les outils : ceux que tu as, puis ceux que tu peux installer](.github/images/outils.png)
 
 ![Les batteries](.github/images/batteries.png)
 
@@ -71,7 +76,7 @@ Si l'application ne s'ouvre plus alors que le mode Jeu est actif, double-clique 
 
 ## Internet et vie privée
 
-L'application n'a pas de compte et n'envoie rien sur toi. Une fois par jour, elle regarde sur les sites d'AMD ou de NVIDIA, de Revo Uninstaller, de GitHub et de winget s'il y a une nouvelle version. Tu peux couper cette recherche dans **Matériel**, avec « Rechercher à l'ouverture ».
+L'application n'a pas de compte et n'envoie rien sur toi. Une fois par jour, elle regarde sur les sites d'AMD ou de NVIDIA, de Revo Uninstaller, de GitHub et de winget s'il y a une nouvelle version. Tu peux couper cette recherche dans **Mises à jour**, avec « Rechercher à l'ouverture ».
 
 Tes profils et tes réglages restent sur ton PC, dans le dossier `Application\Donnees`.
 
