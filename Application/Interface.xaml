@@ -669,6 +669,7 @@
             <RadioButton x:Name="OngletBarreTaches" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE90E;" Content="Barre des tâches"/>
             <RadioButton x:Name="OngletAlimentation" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE945;" Content="Alimentation"/>
             <RadioButton x:Name="OngletReglages" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE713;" Content="Réglages"/>
+            <RadioButton x:Name="OngletConfidentialite" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE72E;" Content="Confidentialité"/>
             <Border Uid="Separation" Height="1" Background="{DynamicResource Trait}" Margin="12,8"/>
             <RadioButton x:Name="OngletApplis" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xECAA;" Content="Applis"/>
             <RadioButton x:Name="OngletOutils" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE90F;" Content="Outils"/>
@@ -806,6 +807,33 @@
         <StackPanel x:Name="Liste"/>
         <TextBlock Text="Revenir en arrière" Style="{StaticResource TitreBloc}"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeRestauration" Style="{StaticResource Liste}"/></Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Confidentialité : Confidentialite.ps1. Les réglages de Windows viennent de Reglages.psd1, ceux des applis de Applis.psd1 -->
+    <ScrollViewer x:Name="PageConfidentialite" Grid.Column="1" Style="{StaticResource Defilant}">
+      <StackPanel Style="{StaticResource Page}">
+        <TextBlock Text="Confidentialité" Style="{StaticResource TitrePage}"/>
+        <TextBlock Style="{StaticResource Explication}" Margin="0,8,0,16"
+                   Text="Ce que Windows et tes applis envoient ou retiennent sur toi. Un interrupteur allumé veut dire que c'est activé. Rien n'est coupé sans ton accord. Pour Windows, « Revenir à mon état d'origine », dans Réglages, remet tout comme avant."/>
+        <Border Style="{StaticResource Bloc}" Padding="18,14">
+          <DockPanel>
+            <TextBlock x:Name="IconeConfidentialite" DockPanel.Dock="Left" Style="{StaticResource Icone}" FontSize="24" Width="44"/>
+            <Button x:Name="BoutonToutCouper" DockPanel.Dock="Right" Content="Tout couper dans Windows" VerticalAlignment="Center" Margin="20,0,0,0"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="TitreConfidentialite" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
+              <TextBlock x:Name="DetailConfidentialite" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,3,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <StackPanel x:Name="ListeConfidentialite"/>
+        <TextBlock Text="Tes applis" Style="{StaticResource TitreBloc}"/>
+        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeConfApplis" Style="{StaticResource Liste}"/></Border>
+        <TextBlock Text="Rapports de plantage dans tes autres applis" Style="{StaticResource TitreBloc}"/>
+        <TextBlock x:Name="TexteRapporteurs" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="2,0,0,8"/>
+        <Border x:Name="CadreRapporteurs" Style="{StaticResource Bloc}" Visibility="Collapsed"><StackPanel x:Name="ListeRapporteurs" Style="{StaticResource Liste}"/></Border>
+        <TextBlock FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="2,18,0,0"
+                   Text="Et Opti Monor ? Il n'envoie aucune donnée sur toi. Il va sur Internet seulement pour chercher des mises à jour, installer ce que tu demandes ou ouvrir un site."/>
       </StackPanel>
     </ScrollViewer>
     <ScrollViewer x:Name="PageOutils" Grid.Column="1" Style="{StaticResource Defilant}">
@@ -1290,7 +1318,7 @@
           <Button x:Name="BoutonRetourVue" Margin="0,0,8,0"/>
           <Button x:Name="BoutonUtiliser" Style="{StaticResource Principal}" Content="Utiliser ce profil"/>
         </StackPanel>
-        <Button x:Name="SauverPied" DockPanel.Dock="Right" Content="Dans un autre profil…" ToolTip="Garder ce changement dans un autre profil aussi" Margin="16,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        <Button x:Name="SauverPied" DockPanel.Dock="Right" Content="Sauvegarder dans un profil…" ToolTip="Garder ce changement dans le profil de ton choix" Margin="16,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
         <StackPanel VerticalAlignment="Center">
           <TextBlock x:Name="Statut" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8"/>
           <TextBlock x:Name="TexteAttente" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8" Visibility="Collapsed"/>

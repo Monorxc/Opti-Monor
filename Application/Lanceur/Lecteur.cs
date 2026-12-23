@@ -5,7 +5,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Management.Automation;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
@@ -64,6 +66,38 @@ public static class Lecteur
         return Objet("Start", Convert.ToInt32(start.Valeur), "Differe", Convert.ToInt32(Lire(racine + @"\" + nom, "DelayedAutostart").Valeur ?? 0));
     }
 
+    // ------------------------------------------------------ Tâches planifiées ------
+
+    [ThreadStatic] static object planificateur;
+    public static IDictionary FaussesTaches;   // les tests : chemin de la tâche -> activée ou non
+
+    static object Appeler(object cible, string nom, BindingFlags genre, params object[] valeurs) { return cible.GetType().InvokeMember(nom, genre, null, cible, valeurs, CultureInfo.InvariantCulture); }
+
+    // Vrai si la tâche est activée, faux si elle est désactivée, rien si elle n'existe pas sur ce PC.
+    public static object Tache(string chemin)
+    {
+        if (FaussesTaches != null) return FaussesTaches[chemin];
+        try
+        {
+            if (planificateur == null)
+            {
+                var service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service"));
+                Appeler(service, "Connect", BindingFlags.InvokeMethod, Type.Missing, Type.Missing, Type.Missing, Type.Missing);
+                planificateur = service;
+            }
+            var coupe = chemin.LastIndexOf('\\');
+            var dossier = Appeler(planificateur, "GetFolder", BindingFlags.InvokeMethod, coupe > 0 ? chemin.Substring(0, coupe) : @"\");
+            var tache = Appeler(dossier, "GetTask", BindingFlags.InvokeMethod, chemin.Substring(coupe + 1));
+            return Convert.ToBoolean(Appeler(tache, "Enabled", BindingFlags.GetProperty));
+        }
+        catch (Exception e)
+        {
+            var vraie = e.GetBaseException();
+            if (!(vraie is FileNotFoundException) && !(vraie is DirectoryNotFoundException) && !(vraie is UnauthorizedAccessException)) planificateur = null;   // le planificateur a pu redémarrer
+            return null;
+        }
+    }
+
     // ------------------------------------------------------ État d'un réglage ------
 
     // Comme -eq dans PowerShell : 1 vaut « 1 », et les majuscules ne comptent pas.
@@ -81,6 +115,28 @@ public static class Lecteur
         var plusieurs = o as IEnumerable;
         if (plusieurs == null || o is string) yield break;
         foreach (var e in plusieurs) { var d = Nu(e) as IDictionary; if (d != null) yield return d; }
+    }
+
+    static IEnumerable<string> Textes(object o)
+    {
+        o = Nu(o);
+        var un = o as string;
+        if (un != null) { yield return un; yield break; }
+        var plusieurs = o as IEnumerable;
+        if (plusieurs != null) foreach (var e in plusieurs) yield return Texte(e);
+    }
+
+    // Un réglage peut n'avoir de sens qu'avec un programme : Presence donne ses dossiers ou ses fichiers, un seul suffit.
+    static bool Present(IDictionary reglage)
+    {
+        var demande = false;
+        foreach (var p in Textes(reglage["Presence"]))
+        {
+            demande = true;
+            var chemin = Environment.ExpandEnvironmentVariables(p);
+            if (File.Exists(chemin) || Directory.Exists(chemin)) return true;
+        }
+        return !demande;
     }
 
     // Un autre réglage de Windows peut couper celui-ci, quelle que soit sa propre valeur.
@@ -102,6 +158,7 @@ public static class Lecteur
             var v = Lire(Texte(garde["Chemin"]), Texte(garde["Nom"]));
             if (v.Existe && !Regex.IsMatch(Texte(v.Valeur), Texte(garde["Accepte"]), RegexOptions.IgnoreCase)) return "Verrouille";
         }
+        if (!Present(reglage)) return "Absent";
         if (CoupeAilleurs(reglage)) return "Desactive";
         if (Egal(reglage["Detection"], "Hyperviseur")) return "Hyperviseur";
 
@@ -111,7 +168,7 @@ public static class Lecteur
         {
             var v = Lire(Texte(c["Chemin"]), Texte(c["Nom"]));
             if (Vrai(c["NettoyageSeul"])) { if (c.Contains("Gene") && v.Existe && Egal(v.Valeur, c["Gene"])) genes++; }
-            else if (v.Existe && Egal(v.Valeur, c["Desactive"])) coupes++;
+            else if (v.Existe ? Egal(v.Valeur, c["Desactive"]) : Vrai(c["AbsentCoupe"])) coupes++;
             else actifs++;
         }
         foreach (var s in Lignes(reglage["Services"]))
@@ -122,6 +179,12 @@ public static class Lecteur
             if (Vrai(s["GarderActif"])) { if (coupe) genes++; }
             else if (coupe) coupes++;
             else actifs++;
+        }
+        foreach (var t in Textes(reglage["Taches"]))
+        {
+            var active = Tache(t);
+            if (active == null) continue;
+            if ((bool)active) actifs++; else coupes++;
         }
         foreach (var b in Lignes(reglage["Demarrage"]))
         {

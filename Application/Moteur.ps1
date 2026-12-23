@@ -28,8 +28,9 @@ function Get-Catalogue {
     $contenu = Import-PowerShellDataFile -LiteralPath $Catalogue
     foreach ($groupe in $contenu.Groupes) {
         foreach ($r in $groupe.Reglages) {
+            $r.Onglet = if ($groupe.Onglet) { $groupe.Onglet } else { 'OngletReglages' }
             # Sous HKCU, seule la partie « Policies » est réservée aux administrateurs.
-            $r.Admin = [bool]($r.Services -or $r.Demarrage -or $r.Fonctions -or @($r.Registre | Where-Object { $_ -and ($_.Chemin -notlike 'HKCU:*' -or $_.Chemin -like 'HKCU:\Software\Policies\*') }))
+            $r.Admin = [bool]($r.Services -or $r.Taches -or $r.Demarrage -or $r.Fonctions -or @($r.Registre | Where-Object { $_ -and ($_.Chemin -notlike 'HKCU:*' -or $_.Chemin -like 'HKCU:\Software\Policies\*') }))
         }
     }
     $contenu
@@ -189,6 +190,18 @@ function Stop-ServiceReglage([string]$Nom) {
     $true
 }
 
+# ------------------------------------------------------- Tâches planifiées ------
+
+# $true si elle est activée, $false si elle est désactivée, rien si elle n'existe pas sur ce PC.
+function Get-TachePlanifiee([string]$Chemin) { [Lecteur]::Tache($Chemin) }
+
+function Set-TachePlanifiee([string]$Chemin, [bool]$Active) {
+    $service = New-Object -ComObject Schedule.Service
+    $service.Connect()
+    try { $service.GetFolder((Split-Path $Chemin)).GetTask((Split-Path $Chemin -Leaf)).Enabled = $Active } catch { }   # protégée : c'est dit juste après
+    if ((Get-TachePlanifiee $Chemin) -ne $Active) { throw "la tâche $(Split-Path $Chemin -Leaf) n'a pas accepté le changement" }
+}
+
 # ------------------------------------------------- Démarrage de Windows, fonctions ------
 
 function Read-Bcd {
@@ -209,6 +222,13 @@ function Set-Bcd([string]$Nom, $Valeur) {
 function Get-Fonction([string]$Nom) {
     $f = Get-CimInstance Win32_OptionalFeature -Filter "Name='$Nom'"
     if ($f) { $f.InstallState -eq 1 }   # $null si la fonction n'existe pas sur cette édition
+}
+
+# Plusieurs d'un coup : Windows met presque aussi longtemps pour une que pour toutes.
+function Get-Fonctions([string[]]$Noms) {
+    $lues = @{}; foreach ($n in $Noms) { $lues[$n] = $null }
+    Get-CimInstance Win32_OptionalFeature -Filter (@($Noms | ForEach-Object { "Name='$_'" }) -join ' OR ') | ForEach-Object { $lues[$_.Name] = $_.InstallState -eq 1 }
+    $lues
 }
 
 function Set-Fonction([string]$Nom, [bool]$Active) {
@@ -247,6 +267,10 @@ function Get-Photo($Reglage) {
                 $d = Get-DemarrageService $s.Nom
                 if ($d) { [pscustomobject]@{ Nom = $s.Nom; Start = $d.Start; Differe = $d.Differe; Actif = (Get-Service -Name $s.Nom -ErrorAction SilentlyContinue).Status -eq 'Running' } }
             })
+        Taches    = @(foreach ($t in @($Reglage.Taches | Where-Object { $_ })) {
+                $active = Get-TachePlanifiee $t
+                if ($null -ne $active) { [pscustomobject]@{ Chemin = $t; Active = $active } }
+            })
         Demarrage = @(if ($Reglage.Demarrage) {
                 $bcd = Read-Bcd
                 foreach ($b in $Reglage.Demarrage) { [pscustomobject]@{ Nom = $b.Nom; Valeur = $bcd[$b.Nom] } }
@@ -258,16 +282,35 @@ function Get-Photo($Reglage) {
     }
 }
 
+# Une mise à jour de Windows, ou d'Opti Monor, a pu ajouter une tâche ou un service depuis la photo : sans lui, le retour à l'origine l'oublierait.
+function Complete-Photo($Photo, $Reglage) {
+    $maintenant = Get-Photo $Reglage; $cle = { param($e) "$($e.Chemin) $($e.Nom)" }; $ajoute = $false
+    foreach ($partie in 'Registre', 'Services', 'Taches', 'Demarrage', 'Fonctions') {
+        $deja = @($Photo.$partie | Where-Object { $_ }); $cles = @($deja | ForEach-Object { & $cle $_ })
+        $neufs = @($maintenant.$partie | Where-Object { $_ -and (& $cle $_) -notin $cles })
+        if ($neufs) { $Photo | Add-Member -Force -NotePropertyName $partie -NotePropertyValue @($deja + $neufs); $ajoute = $true }
+    }
+    $ajoute
+}
+
+# Un service ou une tâche a refusé : le reste est fait quand même, puis c'est dit.
+function Stop-SiRefus($Refus, [bool]$Fait) { if ($Refus.Count) { throw "$($Refus -join ', ')$(if ($Fait) { '. Le reste est fait' })" } }
+
+# Une valeur que Windows n'avait pas : dans la confidentialité, l'écrire serait donner un accord que la personne n'a jamais donné. On l'enlève.
+function Test-SansAccord($Reglage, $Cle, $Origine) { $Reglage.Onglet -eq 'OngletConfidentialite' -and $Origine -and -not $Origine.Existe -and -not $Cle.AbsentCoupe -and -not $Cle.NettoyageSeul }
+
 # $Origine : la photo d'avant le premier changement. Réactiver remet ce que la personne avait choisi, par exemple un UAC plus strict que celui
 # de Windows, pas une valeur moyenne. Renvoie les remarques éventuelles.
 function Set-Reglage($Reglage, [string]$Voulu, $Origine) {
     $activer = $Voulu -eq 'Active'
+    $refus = [Collections.Generic.List[string]]::new(); $fait = [bool]($Reglage.Registre -or $Reglage.Demarrage)
     foreach ($c in @($Reglage.Registre | Where-Object { $_ })) {
         if ($activer) {
-            # Absent = Windows applique déjà son défaut : inutile d'écrire.
-            if (-not (Get-Valeur $c.Chemin $c.Nom).Existe) { continue }
+            # Absent = Windows applique déjà son défaut : inutile d'écrire, sauf si ce défaut est « coupé ».
+            if (-not (Get-Valeur $c.Chemin $c.Nom).Existe) { if ($c.AbsentCoupe) { Set-Valeur $c.Chemin $c.Nom $c.Active }; continue }
             $o = $Origine.Registre | Where-Object { $_.Chemin -eq $c.Chemin -and $_.Nom -eq $c.Nom } | Select-Object -First 1
-            if ($o.Existe -and -not $c.NettoyageSeul -and "$($o.Valeur)" -ne "$($c.Desactive)") { Set-Valeur $c.Chemin $c.Nom $o.Valeur $o.Type } else { Set-Valeur $c.Chemin $c.Nom $c.Active }
+            if (Test-SansAccord $Reglage $c $o) { Set-Valeur $c.Chemin $c.Nom $null }
+            elseif ($o.Existe -and -not $c.NettoyageSeul -and "$($o.Valeur)" -ne "$($c.Desactive)") { Set-Valeur $c.Chemin $c.Nom $o.Valeur $o.Type } else { Set-Valeur $c.Chemin $c.Nom $c.Active }
         }
         elseif (-not $c.NettoyageSeul) { Set-Valeur $c.Chemin $c.Nom $c.Desactive }
     }
@@ -277,12 +320,16 @@ function Set-Reglage($Reglage, [string]$Voulu, $Origine) {
     foreach ($b in @($Reglage.Demarrage | Where-Object { $_ })) {
         Set-Bcd $b.Nom $(if ($activer) { $b.Active } else { $b.Desactive })
     }
+    foreach ($t in @($Reglage.Taches | Where-Object { $_ })) {
+        $lue = Get-TachePlanifiee $t
+        if ($null -ne $lue -and $lue -ne $activer) { try { Set-TachePlanifiee $t $activer; $fait = $true } catch { $refus.Add($_.Exception.Message) } }
+    }
 
     $services = @($Reglage.Services | Where-Object { $_ -and (Get-DemarrageService $_.Nom) })
     if ($activer) {
         foreach ($s in $services | Where-Object { (Get-DemarrageService $_.Nom).Start -eq 4 }) {
             $o = $Origine.Services | Where-Object { $_.Nom -eq $s.Nom -and $_.Start -in 2, 3 } | Select-Object -First 1
-            if ($o) { Set-DemarrageService $s.Nom $o.Start $o.Differe } else { Set-DemarrageService $s.Nom $Demarrages[$s.Active] ([int]($s.Active -eq 'AutoDiffere')) }
+            try { if ($o) { Set-DemarrageService $s.Nom $o.Start $o.Differe } else { Set-DemarrageService $s.Nom $Demarrages[$s.Active] ([int]($s.Active -eq 'AutoDiffere')) }; $fait = $true } catch { $refus.Add($_.Exception.Message) }
         }
         foreach ($s in $services | Where-Object { $_.Demarrer -or $_.Active -eq 'Auto' }) {
             $reel = Get-Service -Name $s.Nom -ErrorAction SilentlyContinue
@@ -293,30 +340,37 @@ function Set-Reglage($Reglage, [string]$Voulu, $Origine) {
     }
     else {
         foreach ($s in $services | Where-Object { -not $_.GarderActif }) {
-            Set-DemarrageService $s.Nom 4 0
+            try { Set-DemarrageService $s.Nom 4 0; $fait = $true } catch { $refus.Add($_.Exception.Message); continue }
             if (-not (Stop-ServiceReglage $s.Nom)) { "$($s.Nom) s'arrêtera au prochain redémarrage" }
         }
     }
+    Stop-SiRefus $refus $fait
 }
 
 function Restore-Reglage($Photo) {
+    $refus = [Collections.Generic.List[string]]::new(); $fait = [bool]($Photo.Registre -or $Photo.Demarrage)
     foreach ($c in @($Photo.Registre | Where-Object { $_ })) {
         if ($c.Existe) { Set-Valeur $c.Chemin $c.Nom $c.Valeur $c.Type } else { Set-Valeur $c.Chemin $c.Nom $null }
     }
     foreach ($s in @($Photo.Services | Where-Object { $_ })) {
         $d = Get-DemarrageService $s.Nom
         if (-not $d -or $d.Start -eq $s.Start) { continue }
-        Set-DemarrageService $s.Nom $s.Start $s.Differe
+        try { Set-DemarrageService $s.Nom $s.Start $s.Differe; $fait = $true } catch { $refus.Add($_.Exception.Message); continue }
         if ($s.Start -eq 4) { if (-not (Stop-ServiceReglage $s.Nom)) { "$($s.Nom) s'arrêtera au prochain redémarrage" } }
         elseif ($s.Start -eq 2 -or $s.Actif) {   # il tournait : Windows ne relance pas toujours lui-même un service « Manuel »
             $reel = Get-Service -Name $s.Nom -ErrorAction SilentlyContinue
             if ($reel) { try { Start-Service -InputObject $reel -WarningAction SilentlyContinue } catch { "$($s.Nom) démarrera au prochain redémarrage" } }
         }
     }
+    foreach ($t in @($Photo.Taches | Where-Object { $_ })) {
+        $lue = Get-TachePlanifiee $t.Chemin
+        if ($null -ne $lue -and $lue -ne $t.Active) { try { Set-TachePlanifiee $t.Chemin $t.Active; $fait = $true } catch { $refus.Add($_.Exception.Message) } }
+    }
     foreach ($b in @($Photo.Demarrage | Where-Object { $_ })) { Set-Bcd $b.Nom $b.Valeur }
     foreach ($f in @($Photo.Fonctions | Where-Object { $_ })) {
         if ((Get-Fonction $f.Nom) -ne $f.Active) { Set-Fonction $f.Nom $f.Active }
     }
+    Stop-SiRefus $refus $fait
 }
 
 # Actions : liste de @{ Id = ...; Voulu = 'Active' | 'Desactive' | 'Origine' }
@@ -342,6 +396,7 @@ function Invoke-Changements($Actions) {
             else {
                 # La sauvegarde est écrite sur le disque AVANT de toucher à quoi que ce soit.
                 if (-not $suivi.Origine[$a.Id]) { $suivi.Origine[$a.Id] = Get-Photo $r; Save-Suivi $suivi }
+                elseif (Complete-Photo $suivi.Origine[$a.Id] $r) { Save-Suivi $suivi }
                 $remarques = @(Set-Reglage $r $a.Voulu $suivi.Origine[$a.Id])
             }
             if ($r.Redemarrage) { $suivi.Redemarrage[$a.Id] = [pscustomobject]@{ Voulu = $a.Voulu; Demarrage = (Get-HeureDemarrage).ToString('o') } }

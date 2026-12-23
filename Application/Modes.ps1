@@ -140,7 +140,11 @@ function Get-ServicesARelancer([bool]$Autres) {
 
 # Les services, avant de changer de mode : ce qui sera mis en pause ou relancé.
 function Get-ServicesAvant {
-    if ($script:ModeVoulu -eq 'Bureau') { return Get-ServicesARelancer $false }
+    $changes = @(Get-LignesEffets $script:EffetsPassage 'Services' | Where-Object { -not $_.Groupe })
+    if ($script:ModeVoulu -eq 'Bureau') {
+        $relancer = @(Get-ServicesARelancer $false)
+        return $(if ($changes) { Join-Groupes ([ordered]@{ 'À relancer' = $relancer; 'Changés par les réglages du profil' = $changes }) } else { $relancer })
+    }
     $id = (Get-ProfilChoisi Jeu).Lanceur
     $plan = if ($id) { Read-PlanLanceur $id }
     $profil = Get-ProfilChoisi Jeu
@@ -157,6 +161,7 @@ function Get-ServicesAvant {
                 New-LigneChoix $c
             })
     }
+    $groupes['Changés par les réglages du profil'] = $changes
     $groupes['Laissés en marche'] = @(foreach ($s in $liste) { if ($s.Raison) { @{ Nom = $s.Affichage; Detail = $s.Raison } } })
     Join-Groupes $groupes
 }
@@ -212,6 +217,7 @@ function Complete-ChoixPassage {
     foreach ($c in $script:ChoixPassage) { $ou = if ($c.Onglet -eq 'Taches') { $taches } else { $groupes }; $ou[$c.Groupe] += @(New-LigneChoix $c) }
     if ($Mode -eq 'Jeu') { $taches['Laissés ouverts, utiles en jeu'] = @(Get-TachesLaissees) } else { $taches['Logiciels à relancer'] = @(Get-ServicesARelancer $true) }
     $change = $Mode -eq 'Jeu' -or $script:EnJeu -or $script:AppliARouvrir
+    $script:EffetsPassage = @(Get-EffetsProfil (Get-ProfilChoisi $Mode))
     Show-Fiche @{
         Titre   = Get-TitrePassage
         Onglets = @(
@@ -219,6 +225,7 @@ function Complete-ChoixPassage {
             @{ Nom = 'Applis'; Icone = $IconesParties.Applis; Lignes = @(Join-Groupes $groupes); Ouvert = $true; Vide = 'Aucune appli de la liste n''est ouverte.' }
             if ($change) { @{ Nom = 'Tâches'; Icone = $IconesParties.Taches; Lignes = @(Join-Groupes $taches); Vide = if ($Mode -eq 'Jeu') { 'Aucun autre programme n''est ouvert.' } else { 'Rien à rouvrir ni à relancer.' } } }
             if ($change) { @{ Nom = 'Services'; Icone = $IconesParties.Services; Lignes = { Get-ServicesAvant }; Vide = $(if ($Mode -eq 'Jeu') { 'Aucun service à mettre en pause.' } else { 'Rien à relancer : Windows s''en est déjà chargé.' }) } }
+            Get-OngletsEffets $script:EffetsPassage $(if ($change) { 'Services' })
         )
         Valider = Get-BoutonPassage
         Action  = { Start-Passage }
@@ -320,9 +327,9 @@ function Get-TachesApres($Bilan) {
     Get-ApplisApres $Bilan.Taches
 }
 
-# $Lanceurs : lignes des services de lanceurs changés par le profil lui-même.
-function Get-ServicesApres($Bilan, $Lanceurs) {
-    $groupes = [ordered]@{ 'À vérifier' = @($Lanceurs | Where-Object { $_.Souci }); 'Lanceurs de jeux' = @($Lanceurs | Where-Object { -not $_.Souci }); 'Relancés' = @() }
+# $Lanceurs : lignes des services de lanceurs changés par le profil lui-même. $Changes : ceux que ses réglages Windows coupent ou rallument.
+function Get-ServicesApres($Bilan, $Lanceurs, $Changes) {
+    $groupes = [ordered]@{ 'À vérifier' = @($Lanceurs | Where-Object { $_.Souci }); 'Lanceurs de jeux' = @($Lanceurs | Where-Object { -not $_.Souci }); 'Changés par les réglages du profil' = @($Changes); 'Relancés' = @() }
     foreach ($titre in $TypesServices.Values) { $groupes["$titre en pause"] = @() }
     $groupes['Restés en marche'] = @(); $groupes['Windows les relancera au besoin'] = @()
     foreach ($s in $Bilan.Services) {
@@ -341,16 +348,19 @@ function Get-ServicesApres($Bilan, $Lanceurs) {
     Join-Groupes $groupes
 }
 
-# Les onglets de la fenêtre avant → après. $Bilan : ce que ModeJeu.ps1 a fait, vide si le mode n'a pas changé.
-function Get-OngletsApres($Bilan, $Lignes) {
+# Les onglets de la fenêtre avant → après. $Bilan : ce que ModeJeu.ps1 a fait, vide si le mode n'a pas changé. $Effets : voir Effets.ps1.
+function Get-OngletsApres($Bilan, $Lignes, $Effets) {
     $lanceurs = @($Lignes | Where-Object { $_.Partie -eq 'Services' })
-    if (-not $Bilan -and -not $lanceurs) { return }
+    $changes = @(Get-LignesEffets $Effets 'Services' | Where-Object { -not $_.Groupe })
+    $details = @(Get-OngletsEffets $Effets 'Services')
+    if (-not $Bilan -and -not $lanceurs -and -not $changes -and -not $details) { return }
     @{ Nom = 'Réglages'; Icone = $IconesParties.Reglages; Lignes = @($Lignes | Where-Object { $_.Partie -ne 'Services' }); Vide = 'Rien à changer : tout était déjà en place.' }
     if ($Bilan) {
         @{ Nom = 'Applis'; Icone = $IconesParties.Applis; Lignes = @(Get-ApplisApres $Bilan.Applis); Vide = 'Rien à fermer ni à rouvrir.' }
         @{ Nom = 'Tâches'; Icone = $IconesParties.Taches; Lignes = @(Get-TachesApres $Bilan); Vide = 'Rien à fermer ni à rouvrir.' }
     }
-    @{ Nom = 'Services'; Icone = $IconesParties.Services; Lignes = @(Get-ServicesApres $Bilan $lanceurs); Vide = 'Rien à changer.' }
+    if ($Bilan -or $lanceurs -or $changes) { @{ Nom = 'Services'; Icone = $IconesParties.Services; Lignes = @(Get-ServicesApres $Bilan $lanceurs $changes); Vide = 'Rien à changer.' } }
+    $details
 }
 
 function Save-Dernier($Contenu) {

@@ -388,8 +388,12 @@ try {
 
     Write-Host "`nWindows Update, confidentialité, point de restauration"
     $UI.OngletMaj.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    $lus = $Rangees.ServiceMaj.Lu, $Rangees.MisesAJour.Lu; $Rangees.ServiceMaj.Lu = 'Active'; $Rangees.MisesAJour.Lu = 'Desactive'; Update-Recherche   # peu importe ceux de ce PC
     Test-Egal 'où en est Windows' "$($LignesMaj.Windows.Detail.Text -replace '^Windows 1[01] \S+ \([\d.]+\)', 'Windows') [$(Get-Boutons $LignesMaj.Windows)]" 'Windows. Dernière mise à jour installée le 19/09/2026. Elles sont bloquées sur ce PC : pense à les rouvrir de temps en temps pour les correctifs de sécurité. [Voir le réglage, Ouvrir Windows Update]'
     Save-Image '5-materiel'
+    $Rangees.ServiceMaj.Lu = 'Desactive'; Update-Recherche
+    Test-Egal 'service désactivé : c''est dit, et rien n''envoie vers une page en erreur' "$($LignesMaj.Windows.Detail.Text -replace '^.*2026\. ') [$(Get-Boutons $LignesMaj.Windows)]" 'Le service Windows Update est désactivé, même la recherche à la main ne marche pas : rallume-le de temps en temps pour les correctifs de sécurité. [Voir le réglage]'
+    $Rangees.ServiceMaj.Lu, $Rangees.MisesAJour.Lu = $lus; Update-Recherche
     $script:DatePoint = [datetime]'2026-12-19T23:13:00'; $script:FauxProtege = $true
     function Get-DernierPoint { $script:DatePoint }
     function Test-Protection { $script:FauxProtege }

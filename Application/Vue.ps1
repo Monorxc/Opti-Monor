@@ -7,7 +7,7 @@ $script:ProfilVu = $null       # Id du profil affiché ; $null = le profil actif
 $script:ActifVu = $null        # Id du profil actif au dernier affichage
 $script:ProfilModifie = $null  # Id du profil actif, changé dans l'onglet Profils et pas encore appliqué
 $ChoixEnAttente = [ordered]@{} # « Partie Id » -> changement pas encore appliqué. Ceux des réglages Windows sont retenus par leur ligne (Voulu).
-$OngletsProfil = 'OngletAccueil', 'OngletProfils', 'OngletSouris', 'OngletEcrans', 'OngletAlimentation', 'OngletReglages'
+$OngletsProfil = 'OngletAccueil', 'OngletProfils', 'OngletSouris', 'OngletEcrans', 'OngletAlimentation', 'OngletReglages', 'OngletConfidentialite'
 
 function Get-ProfilActif { Get-ProfilChoisi (Get-ModeActuel) }
 function Get-ProfilVu {
@@ -100,11 +100,12 @@ function Confirm-Attente([string]$Quoi, [scriptblock]$Suite, $Argument) {
     $lignes = @(Get-ChangementsAttente)
     if (-not $lignes) { return $true }
     $script:SuiteAttente = @{ Action = $Suite; Argument = $Argument }
+    $contenu = Get-ContenuAvant $lignes @(if (Test-VueActive) { Get-DemandesAttente $lignes })
     Show-Fiche @{
         Titre = if ($lignes.Count -gt 1) { "$($lignes.Count) changements ne sont pas encore appliqués" } else { 'Un changement n''est pas encore appliqué' }
         Texte = "Dans le profil « $((Get-ProfilVu).Nom) ». Que veux-tu en faire avant $Quoi ?"
-        Lignes = $lignes
-        Valider = 'Appliquer les paramètres'; Action = { Invoke-Parametres { & $script:SuiteAttente.Action $script:SuiteAttente.Argument } }
+        Lignes = $contenu.Lignes; Onglets = $contenu.Onglets
+        Valider = 'Appliquer les paramètres'; Action = { Invoke-Parametres { & $script:SuiteAttente.Action $script:SuiteAttente.Argument } -Vu }
         Autre = if ($lignes.Count -gt 1) { 'Les abandonner' } else { 'L''abandonner' }; ActionAutre = { Clear-EnAttente; Update-Vue; & $script:SuiteAttente.Action $script:SuiteAttente.Argument }
         Fermer = 'Annuler'
     }
@@ -113,16 +114,19 @@ function Confirm-Attente([string]$Quoi, [scriptblock]$Suite, $Argument) {
 
 # --------------------------------------------- « Appliquer les paramètres » ------
 
-# $Ensuite est lancé si tout a marché, à la place du compte rendu.
-function Invoke-Parametres([scriptblock]$Ensuite) {
+function Get-DemandesAttente($Changements) { foreach ($c in $Changements) { if ($c.Partie -eq 'Reglage') { @{ Id = $c.Id; Voulu = $c.Valeur } } } }
+
+# $Ensuite est lancé si tout a marché, à la place du compte rendu. $Vu : la fenêtre qui montre ce qui va changer vient d'être acceptée.
+function Invoke-Parametres([scriptblock]$Ensuite, [switch]$Vu) {
     if ($script:Occupe -or $script:Essai) { return }
     $changements = @(Get-ChangementsAttente)
     if (-not $changements) { return }
     $profil = Get-ProfilVu
     if (-not (Test-VueActive)) { return Save-ProfilVu $profil $changements $Ensuite }
 
-    $demandes = @($changements | Where-Object { $_.Partie -eq 'Reglage' } | ForEach-Object { @{ Id = $_.Id; Voulu = $_.Valeur } })
-    if (-not (Confirm-Demandes $demandes)) { return }
+    # Un réglage de Windows touche à des services ou au registre : tout est montré avant. La souris et les écrans changent tout de suite.
+    $demandes = @(Get-DemandesAttente $changements)
+    if ($demandes -and -not $Vu) { return Show-AvantParametres $changements $demandes $Ensuite }
     $cible = New-Avant
     foreach ($c in $changements) {
         switch ($c.Partie) {
@@ -172,18 +176,23 @@ function Complete-Parametres($p) {
     $garde = if ($gardes) { " Gardé dans « $($p.Profil.Nom) »." }
     $attente = @($Rangees.Values | Where-Object { $_.Attente } | ForEach-Object { $_.Reglage.Nom })
     $lignes = @($p.Lignes)
+    $enPartie = [bool](Get-Bouges $p.Effets)
     $texte = if ($lignes.Count -eq 1 -and $faits) { "$($lignes[0].Nom) : $($lignes[0].Avant) → $($lignes[0].Apres).$garde" }
     elseif ($lignes.Count -eq 1) { "$($lignes[0].Nom) : $($lignes[0].Souci)" }
     elseif ($faits.Count -gt 1) { "$($faits.Count) changements appliqués.$garde" }
     elseif ($faits) { "1 changement appliqué.$garde" }
+    elseif ($enPartie) { 'Appliqué en partie.' }
     else { 'Rien n''a été changé.' }
     Set-Statut $texte $gardes
     if ($p.Ensuite -and $faits.Count -eq $p.Parametres.Count) { return & $p.Ensuite }
-    if ($lignes.Count -lt 2 -and -not ($faits -and $lignes[0].Souci)) { return }
+    # Un service ou une tâche a changé : la fenêtre montre ce que Windows répond maintenant.
+    $details = @($p.Effets | Where-Object { $_.Partie -ne 'Registre' -or $_.Souci })
+    if ($lignes.Count -lt 2 -and -not $details -and -not ($faits -and $lignes[0].Souci)) { return }
     Show-Fiche @{
-        Titre  = if ($faits.Count -eq $p.Parametres.Count) { 'Paramètres appliqués' } elseif ($faits) { 'Une partie des paramètres est appliquée' } else { 'Rien n''a été changé' }
+        Titre  = if ($faits.Count -eq $p.Parametres.Count) { 'Paramètres appliqués' } elseif ($faits -or $enPartie) { 'Une partie des paramètres est appliquée' } else { 'Rien n''a été changé' }
         Texte  = "$(if ($faits.Count -gt 1) { "$($faits.Count) changements.$garde" } elseif ($faits) { "1 changement.$garde" })$(if ($attente) { " Redémarre le PC pour finir : $($attente -join ', ')." })".Trim()
         Lignes = $lignes
+        Onglets = @(Get-OngletsReglages $lignes $p.Effets)
         Sauver = $gardes
         Garde  = $p.Profil.Id
     }

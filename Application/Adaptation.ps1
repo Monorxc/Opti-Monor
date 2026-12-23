@@ -125,9 +125,10 @@ function Get-PlafondSouris { if ([Environment]::ProcessorCount -ge 12) { [int]::
 
 # ------------------------------------------------------------ Les propositions ------
 
-# Les réglages de Windows qui ne suivent pas le conseil donné pour ce PC.
+# Les réglages de Windows qui ne suivent pas le conseil donné pour ce PC. Ce qui touche à la vie privée se choisit dans son onglet.
 function Get-Proposees {
     foreach ($c in $Rangees.Values) {
+        if ($c.Reglage.Onglet -eq 'OngletConfidentialite') { continue }
         $p = Get-ConseilPc $c.Reglage
         if (-not $p.Etat -or $c.Attente -or $c.Lu -in $p.Etat, 'Absent', 'Verrouille', 'Inconnu') { continue }
         if ($p.Etat -eq 'Active' -and (Test-CoupeAilleurs $c.Reglage)) { continue }   # à rallumer ailleurs dans Windows

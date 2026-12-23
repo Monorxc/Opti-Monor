@@ -490,7 +490,7 @@ function Resolve-Service($Sauvegarde) {
 }
 
 function Restore-Services($Sauvegardes) {
-    $services = @($Sauvegardes | ForEach-Object { Resolve-Service $_ } | Where-Object { $_ })
+    $services = @($Sauvegardes | ForEach-Object { Resolve-Service $_ } | Where-Object { $_ -and $_.StartType -ne 'Disabled' })   # désactivé entre-temps : il reste coupé
     foreach ($service in $services) {
         try { if ($service.Status -ne 'Running') { $service.Start() } } catch { }
     }
@@ -650,7 +650,7 @@ function Invoke-Restaurer {
         catch { $script:Bilan.Erreur = 'Autorisation administrateur refusée : rien n''a été changé.'; Write-Alerte $script:Bilan.Erreur; Save-Bilan; return Wait-Touche }
         foreach ($s in $etat.Services) {
             $service = Resolve-Service $s
-            if (-not $service) { continue }
+            if (-not $service -or $service.StartType -eq 'Disabled') { continue }
             Add-BilanService ([pscustomobject]@{ Nom = $service.Name; Affichage = $service.DisplayName; Type = $s.Type; Programme = $s.Programme }) $(if ($service.Status -eq 'Running') { 'relance' } elseif ($service.StartType -eq 'Automatic') { 'echec' } else { 'plustard' })
         }
         $manquants = @($etat.Services | ForEach-Object { Resolve-Service $_ } | Where-Object { $_.Status -ne 'Running' -and $_.StartType -eq 'Automatic' })

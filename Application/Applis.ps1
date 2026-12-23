@@ -9,9 +9,10 @@ param(
     [string]$CatalogueApplis = (Join-Path $PSScriptRoot 'Applis.psd1')
 )
 
-$Genres = @{
-    Acceleration = @{ Nom = 'Accélération matérielle'; Active = 'activée'; Desactive = 'désactivée' }
-    Overlay      = @{ Nom = 'Overlay'; Active = 'activé'; Desactive = 'désactivé' }
+$Genres = [ordered]@{
+    Acceleration    = @{ Nom = 'Accélération matérielle'; Active = 'activée'; Desactive = 'désactivée' }
+    Overlay         = @{ Nom = 'Overlay'; Active = 'activé'; Desactive = 'désactivé' }
+    Confidentialite = @{ Nom = 'Envoi de données'; Active = 'activé'; Desactive = 'désactivé' }   # voir Confidentialite.ps1
 }
 
 # ---------------------------------------------------- Programmes installés ------
@@ -136,7 +137,7 @@ function Set-ValeurJson([string]$Texte, $Reglage, [string]$Voulu) {
     $net = if ($Reglage.Commentaires) { Hide-Commentaires $Texte } else { $Texte }
     $noms = @($Reglage.Cle -split '/')
     $departs = @(0)
-    if ($noms.Count -gt 1) { $departs = @([regex]::Matches($net, "`"$([regex]::Escape($noms[0]))`"\s*:\s*\{") | ForEach-Object { $_.Index + $_.Length }) }
+    if ($noms.Count -gt 1) { $departs = @([regex]::Matches($net, "`"$([regex]::Escape($noms[-2]))`"\s*:\s*\{") | ForEach-Object { $_.Index + $_.Length }) }
     $remplacements = @(
         # La valeur est déjà là : on la remplace.
         $motif = [regex]::new("`"$([regex]::Escape($noms[-1]))`"\s*:\s*(`"(?:[^`"\\]|\\.)*`"|[\w.+-]+)")
@@ -144,7 +145,7 @@ function Set-ValeurJson([string]$Texte, $Reglage, [string]$Voulu) {
         # Sinon on l'ajoute en premier, avec la même mise en page que la suite.
         $racine = $net.IndexOf('{') + 1
         $ajouts = @(if ($noms.Count -gt 1) { foreach ($d in $departs) { @{ Place = $d; Texte = "`"$($noms[-1])`"" } } })
-        $ajouts += @{ Place = $racine; Texte = $(if ($noms.Count -gt 1) { "`"$($noms[0])`"" } else { "`"$($noms[-1])`"" }); Complet = $noms.Count -gt 1 }
+        if ($noms.Count -le 2) { $ajouts += @{ Place = $racine; Texte = $(if ($noms.Count -gt 1) { "`"$($noms[0])`"" } else { "`"$($noms[-1])`"" }); Complet = $noms.Count -gt 1 } }
         foreach ($a in $ajouts) {
             $marge = [regex]::new('\G\s*').Match($net, $a.Place).Value
             if ($marge -match '^([ \t]*\r?\n)[\s\S]*?([ \t]*)$') { $marge = $matches[1].TrimStart(' ', "`t") + $matches[2] }
@@ -211,6 +212,11 @@ function Get-FichiersReglage($Reglage) {
         elseif (Test-Path -LiteralPath $chemin) { $chemin }
     }
 }
+# Creer : ce programme marche sans fichier de réglages, tout y est alors d'office. Le fichier est créé au premier changement.
+function Get-FichierACreer($Reglage) {
+    if (-not $Reglage.Creer) { return }
+    foreach ($f in $Reglage.Fichier) { $chemin = Resolve-Chemin $f; if ($chemin -and (Test-Path -LiteralPath (Split-Path $chemin) -PathType Container)) { return $chemin } }
+}
 
 # ------------------------------------------------------------ Lire et changer ------
 
@@ -231,9 +237,9 @@ function Get-EtatAppli($Reglage) {
             if ($Reglage.Format -eq 'Registre') { foreach ($n in $Reglage.Cle) { @{ V = (Get-Valeur $Reglage.Chemin $n).Valeur } } }
             else { foreach ($f in Get-FichiersReglage $Reglage) { @{ V = Get-ValeurTexte (Read-Texte $f).Texte $Reglage } } }
         )
-        if (-not $valeurs) { return 'Absent' }
+        if (-not $valeurs) { return $(if (Get-FichierACreer $Reglage) { 'Active' } else { 'Absent' }) }
         $oui = "$(Get-ValeurVoulue $Reglage $true)"; $non = "$(Get-ValeurVoulue $Reglage $false)"
-        $etats = @($valeurs | ForEach-Object { if ($null -eq $_.V -or "$($_.V)" -eq $oui) { 'Active' } elseif ("$($_.V)" -eq $non) { 'Desactive' } else { 'Inconnu' } } | Select-Object -Unique)
+        $etats = @($valeurs | ForEach-Object { if ($null -eq $_.V -or "$($_.V)" -eq $oui) { 'Active' } elseif ("$($_.V)" -eq $non) { 'Desactive' } elseif ("$($_.V)" -in $Reglage.EnPartie) { 'Partiel' } else { 'Inconnu' } } | Select-Object -Unique)
         if ($etats.Count -eq 1) { $etats[0] } elseif ('Inconnu' -in $etats) { 'Inconnu' } else { 'Partiel' }
     }
     catch { 'Inconnu' }
@@ -254,9 +260,12 @@ function Set-EtatAppli($Reglage, [bool]$Actif) {
         'Registre' { foreach ($n in $Reglage.Cle) { Set-Valeur $Reglage.Chemin $n $voulu } }
         default {
             $fichiers = @(Get-FichiersReglage $Reglage)
+            if (-not $fichiers -and ($nouveau = Get-FichierACreer $Reglage)) { [IO.File]::WriteAllText($nouveau, "{`r`n}`r`n"); $fichiers = @($nouveau) }
             if (-not $fichiers) { throw 'ouvre-le une première fois, puis réessaie' }
             foreach ($f in $fichiers) {
+                if ((Get-Item -LiteralPath $f -Force).LinkType -eq 'SymbolicLink') { throw 'son fichier de réglages est un lien vers un autre : change-le dans l''appli' }
                 $lu = Read-Texte $f
+                if ($Reglage.Format -eq 'Json' -and -not $lu.Texte.Trim()) { $lu.Texte = "{`r`n}`r`n" }   # vide : comme s'il n'y avait encore aucun réglage
                 $actuelle = Get-ValeurTexte $lu.Texte $Reglage
                 if ($actuelle -ceq $voulu -or ($Actif -and $null -eq $actuelle)) { continue }
                 $nouveau = Set-ValeurTexte $lu.Texte $Reglage $voulu
@@ -330,7 +339,8 @@ $script:Releve = $null                    # dernier relevé complet : @{ Cartes;
 $script:Ouverts = @()
 $script:Identites = @{}
 $script:DemandeAppli = $null
-$LignesAcceleration = [ordered]@{}; $LignesOverlay = [ordered]@{}; $LignesSansReglage = [ordered]@{}; $LignesDirect = [ordered]@{}; $LignesWindows = [ordered]@{}; $LignesInconnus = [ordered]@{}
+$LignesAcceleration = [ordered]@{}; $LignesOverlay = [ordered]@{}; $LignesConfidentialite = [ordered]@{}; $LignesSansReglage = [ordered]@{}; $LignesDirect = [ordered]@{}; $LignesWindows = [ordered]@{}; $LignesInconnus = [ordered]@{}
+$LignesGenre = @{ Acceleration = $LignesAcceleration; Overlay = $LignesOverlay; Confidentialite = $LignesConfidentialite }
 
 # Moteurs de la carte graphique, avec des mots simples. L'ordre compte.
 $NomsMoteurs = [ordered]@{ 'Decode' = 'lecture vidéo'; 'Encode' = 'enregistrement vidéo'; 'Codec|JPEG|Video' = 'vidéo'; '3D' = '3D'; 'Copy' = 'copie'; 'Compute' = 'calcul' }
@@ -516,19 +526,28 @@ function Update-RangeeAppli($Rangee, [string]$Genre) {
     $Rangee.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($etat -in 'Partiel', 'Inconnu') { 'Alerte' } else { 'Texte' }))
 }
 
-# Les lignes des deux premières vues, une fois pour toutes. Appelé aussi par la recherche.
+function Get-ActionGenre([string]$Genre) {
+    switch ($Genre) {
+        'Acceleration' { { param($id, $actif) Invoke-Appli $id 'Acceleration' $actif } }
+        'Overlay' { { param($id, $actif) Invoke-Appli $id 'Overlay' $actif } }
+        'Confidentialite' { { param($id, $actif) Invoke-Appli $id 'Confidentialite' $actif } }
+    }
+}
+
+# Les lignes des deux premières vues, et celles de l'onglet Confidentialité, une fois pour toutes. Appelé aussi par la recherche.
 function Add-Applis {
     if (-not $script:Connus) {
         $script:Connus = Get-CatalogueApplis
-        foreach ($genre in 'Acceleration', 'Overlay') {
-            $lignes = if ($genre -eq 'Acceleration') { $LignesAcceleration } else { $LignesOverlay }
-            $panneau = if ($genre -eq 'Acceleration') { $UI.ListeAcceleration }   # ceux des overlays : Update-Presences
+        foreach ($genre in $Genres.Keys) {
+            $lignes = $LignesGenre[$genre]
+            $panneau = switch ($genre) { 'Acceleration' { $UI.ListeAcceleration } 'Confidentialite' { $UI.ListeConfApplis } }   # ceux des overlays : Update-Presences
             # Ce qui se change d'un clic d'abord.
             foreach ($p in @($script:Connus.Programmes | Where-Object { $_[$genre].Format }) + @($script:Connus.Programmes | Where-Object { $_[$genre] -and -not $_[$genre].Format })) {
                 $r = $p[$genre]
-                $action = if ($r.Format) { if ($genre -eq 'Acceleration') { { param($id, $actif) Invoke-Appli $id 'Acceleration' $actif } } else { { param($id, $actif) Invoke-Appli $id 'Overlay' $actif } } }
+                $action = if ($r.Format) { Get-ActionGenre $genre }
                 $c = New-Rangee $p.Nom $(if ($r.Format) { $r.Detail } else { $r.Aide }) $p.Id $action
                 $c.Programme = $p
+                if ($genre -eq 'Confidentialite' -and -not $r.Format) { Set-Texte $c.Etat 'À vérifier dans l''appli' }
                 if ($r.Ouvrir) {
                     $bouton = New-Bouton $r.Bouton $r.Ouvrir { param($cible) try { Start-Process -FilePath ([Environment]::ExpandEnvironmentVariables($cible)) } catch { Set-Statut 'Ce programme n''a pas pu être ouvert.' } }
                     [Windows.Controls.Grid]::SetColumn($bouton, 2)
@@ -566,8 +585,7 @@ function Switch-Vue {
 
 # L'interrupteur a été touché : dans la liste, ou dans la vue en direct.
 function Invoke-Appli([string]$Id, [string]$Genre, [bool]$Actif) {
-    $lignes = if ($Genre -eq 'Acceleration') { $LignesAcceleration } else { $LignesOverlay }
-    $c = $lignes[$Id]; $p = $c.Programme; $r = $p[$Genre]; $g = $Genres[$Genre]
+    $c = $LignesGenre[$Genre][$Id]; $p = $c.Programme; $r = $p[$Genre]; $g = $Genres[$Genre]
     if ($r.Format -eq 'Moteur') { return Start-Changements @(@{ Id = $r.Cle; Voulu = $(if ($Actif) { 'Active' } else { 'Desactive' }) }) { param($resultats) Show-Applis; Show-Resultats $resultats } }
 
     $avant = switch ($c.Lu) { 'Active' { $g.Active } 'Desactive' { $g.Desactive } default { 'en partie' } }
@@ -602,7 +620,7 @@ function Start-ChangementAppli {
 }
 
 function Complete-ChangementAppli([string]$Erreur) {
-    Show-Applis
+    if ($script:DemandeAppli.Genre -eq 'Confidentialite') { Show-Confidentialite } else { Show-Applis }
     Update-BasculesDirect
     $d = $script:DemandeAppli
     Set-Statut $(if ($Erreur) { "$($d.Nom) n'a pas été changé : $($Erreur.TrimEnd('.'))." } else { "$($d.Texte) $($d.Suite)".Trim() })

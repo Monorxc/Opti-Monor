@@ -24,6 +24,7 @@ function Invoke-Clic($Bouton) { $Bouton.RaiseEvent([Windows.RoutedEventArgs]::ne
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($c in $Rangees.Values) { $c.Reglage.Admin = $false }   # jamais le vrai moteur en administrateur
     foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }
     $Donnees = $Temp
     $FichierConfig = Join-Path $Temp 'Config.psd1'; Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot) 'Config.psd1') $FichierConfig

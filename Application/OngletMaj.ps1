@@ -218,10 +218,12 @@ function Set-LigneMaj($Ligne, $Suivi) {
                 $etat = $Rangees.MisesAJour.Lu
                 $derniere = if ($script:Maj.Windows.Installee) { [datetime]$script:Maj.Windows.Installee }
                 $bloquees = $etat -in 'Desactive', 'Partiel'
+                $sansService = $Rangees.ServiceMaj.Lu -eq 'Desactive'   # Windows répondrait par une erreur : inutile d'y envoyer
                 $sujet = if ($derniere) { 'Elles' } else { 'Les mises à jour' }
-                Set-Detail $Ligne "$(Get-VersionWindows)$(if ($derniere) { '. Dernière mise à jour installée le {0:dd/MM/yyyy}' -f $derniere }).$(if ($bloquees) { " $sujet sont bloquées sur ce PC : pense à les rouvrir de temps en temps pour les correctifs de sécurité." } elseif ($etat -eq 'Verrouille') { " $sujet sont gérées par ton organisation." })" -Alerte:($bloquees -and $derniere -and ([datetime]::Now - $derniere).TotalDays -gt 60)
-                if ($bloquees) { New-Bouton 'Voir le réglage' $null { Open-Reglage MisesAJour } }
-                New-Bouton 'Ouvrir Windows Update' $null { try { Start-Process -FilePath 'ms-settings:windowsupdate' } catch { Set-Statut 'Windows Update n''a pas été ouvert.' } }
+                Set-Detail $Ligne "$(Get-VersionWindows)$(if ($derniere) { '. Dernière mise à jour installée le {0:dd/MM/yyyy}' -f $derniere }).$(if ($sansService) { " Le service Windows Update est désactivé, même la recherche à la main ne marche pas : rallume-le de temps en temps pour les correctifs de sécurité." } elseif ($bloquees) { " $sujet sont bloquées sur ce PC : pense à les rouvrir de temps en temps pour les correctifs de sécurité." } elseif ($etat -eq 'Verrouille') { " $sujet sont gérées par ton organisation." })" -Alerte:(($bloquees -or $sansService) -and $derniere -and ([datetime]::Now - $derniere).TotalDays -gt 60)
+                if ($sansService) { New-Bouton 'Voir le réglage' $null { Open-Reglage ServiceMaj } }
+                elseif ($bloquees) { New-Bouton 'Voir le réglage' $null { Open-Reglage MisesAJour } }
+                if (-not $sansService) { New-Bouton 'Ouvrir Windows Update' $null { try { Start-Process -FilePath 'ms-settings:windowsupdate' } catch { Set-Statut 'Windows Update n''a pas été ouvert.' } } }
             }
             'Outil' {
                 New-Rafraichir $Suivi.Cle $Suivi.Nom Winget
@@ -251,7 +253,7 @@ function Update-LignesMaj {
     $w = $script:Maj.Winget
     Set-Texte $UI.TexteMaj $(if (-not (Test-WingetPresent)) { 'winget n''est pas sur ce PC : tes logiciels ne peuvent pas être vérifiés. Il est gratuit dans le Microsoft Store, sous le nom « Programme d''installation d''application ».' }
         elseif ($w.Erreur) { "Tes logiciels n'ont pas pu être vérifiés : $($w.Erreur)." }
-        elseif ($w.Index -and ([datetime]::Now - [datetime]$w.Index).TotalDays -gt 30) { "La liste de winget date du $(([datetime]$w.Index).ToString('dd/MM/yyyy'))$(if ($Rangees.MisesAJour.Lu -in 'Desactive', 'Partiel') { ' : Windows Update est bloqué sur ce PC, elle ne se rafraîchit plus' }). S'il n'arrive pas à installer un logiciel, passe par son site." })
+        elseif ($w.Index -and ([datetime]::Now - [datetime]$w.Index).TotalDays -gt 30) { "La liste de winget date du $(([datetime]$w.Index).ToString('dd/MM/yyyy'))$(if ($Rangees.MisesAJour.Lu -in 'Desactive', 'Partiel' -or $Rangees.ServiceMaj.Lu -eq 'Desactive') { ' : Windows Update est bloqué sur ce PC, elle ne se rafraîchit plus' }). S'il n'arrive pas à installer un logiciel, passe par son site." })
 }
 
 # Deux chemins : si l'un ne marche pas, il reste l'autre.

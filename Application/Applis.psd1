@@ -5,6 +5,8 @@
     #
     #  Acceleration : le réglage d'accélération matérielle du programme lui-même.
     #  Overlay      : son affichage par-dessus les jeux.
+    #  Confidentialite : l'envoi de données d'utilisation ou de plantage, dans l'onglet Confidentialité.
+    #                 Creer = le fichier de réglages peut être créé s'il n'existe pas. EnPartie = valeurs qui n'en coupent qu'une partie.
     #  N'ajouter ici qu'un réglage vérifié. Sans Format, la ligne n'a pas d'interrupteur :
     #  Aide dit où le changer, Ouvrir ajoute un bouton.
     #
@@ -19,12 +21,14 @@
         # ------------------------------------------------------------ Navigateurs ------
         @{
             Id = 'Brave'; Nom = 'Brave'; Processus = @('brave'); Arguments = '--restore-last-session'; Fermer = 'Session'; Forcer = $true
+            Confidentialite = @{ Format = 'Json'; Fichier = '%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Local State'; Cle = 'brave/p3a/enabled'; Detail = 'Statistiques d''utilisation anonymes (P3A). Le reste se coupe dans Brave : Paramètres > Confidentialité et sécurité > Collecte de données.' }
             Exe          = @('%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe', '%ProgramFiles%\BraveSoftware\Brave-Browser\Application\brave.exe')
             Avertir      = 'Tes onglets reviendront tout seuls.'
             Acceleration = @{ Format = 'Json'; Fichier = '%LOCALAPPDATA%\BraveSoftware\Brave-Browser\User Data\Local State'; Cle = 'hardware_acceleration_mode/enabled'; Detail = 'Utile pour les vidéos en ligne : sans elle, le processeur fait tout le travail.' }
         }
         @{
             Id = 'Chrome'; Nom = 'Google Chrome'; Processus = @('chrome'); Arguments = '--restore-last-session'; Fermer = 'Session'; Forcer = $true
+            Confidentialite = @{ Aide = 'Dans Chrome : Paramètres > Google et vous > Synchronisation et services Google, « Aider à améliorer les fonctionnalités et les performances de Chrome ».' }
             Exe          = @('%ProgramFiles%\Google\Chrome\Application\chrome.exe', '%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe', '%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe')
             Avertir      = 'Tes onglets reviendront tout seuls.'
             Acceleration = @{ Format = 'Json'; Fichier = '%LOCALAPPDATA%\Google\Chrome\User Data\Local State'; Cle = 'hardware_acceleration_mode/enabled'; Detail = 'Utile pour les vidéos en ligne : sans elle, le processeur fait tout le travail.' }
@@ -37,6 +41,7 @@
         }
         @{
             Id = 'Firefox'; Nom = 'Firefox'; Processus = @('firefox'); Fermer = 'Session'; Forcer = $true
+            Confidentialite = @{ Format = 'Ligne'; Fichier = '{Firefox}\prefs.js'; Avant = 'user_pref("datareporting.healthreport.uploadEnabled", '; Apres = ');'; Oui = 'true'; Non = 'false'; Detail = 'Données techniques et d''utilisation envoyées à Mozilla.' }
             Exe          = @('%ProgramFiles%\Mozilla Firefox\firefox.exe', '%ProgramFiles(x86)%\Mozilla Firefox\firefox.exe', '%LOCALAPPDATA%\Mozilla Firefox\firefox.exe')
             Avertir      = 'Si tes onglets ne reviennent pas : menu Historique, « Restaurer la session précédente ».'
             Acceleration = @{ Format = 'Ligne'; Fichier = '{Firefox}\prefs.js'; Avant = 'user_pref("layers.acceleration.disabled", '; Apres = ');'; Oui = 'false'; Non = 'true'; Detail = 'Utile pour les vidéos en ligne : sans elle, le processeur fait tout le travail.' }
@@ -63,6 +68,7 @@
         # ------------------------------------------------- Discussion, musique, outils ------
         @{
             Id = 'Discord'; Nom = 'Discord'; Processus = @('Discord'); Fermer = 'Session'; Forcer = $true
+            Confidentialite = @{ Aide = 'Dans Discord : Paramètres utilisateur > Données et confidentialité, « Utiliser les données pour améliorer Discord ».'; Ouvrir = 'discord://'; Bouton = 'Ouvrir Discord' }
             Exe          = @('%LOCALAPPDATA%\Discord\Update.exe')
             Avertir      = 'Si tu es en vocal, tu seras déconnecté quelques secondes.'
             Acceleration = @{ Format = 'Json'; Fichier = '%APPDATA%\discord\settings.json'; Cle = 'enableHardwareAcceleration'; Detail = 'Peut être coupée sans gêne. Les partages d''écran demandent alors plus au processeur.' }
@@ -83,12 +89,14 @@
         }
         @{
             Id = 'VSCode'; Nom = 'Visual Studio Code'; Processus = @('Code'); Fermer = 'Fenetre'
+            Confidentialite = @{ Format = 'Json'; Fichier = '%APPDATA%\Code\User\settings.json'; Commentaires = $true; Creer = $true; SansFermer = $true; Cle = 'telemetry.telemetryLevel'; Oui = '"all"'; Non = '"off"'; EnPartie = @('"error"', '"crash"'); Detail = 'Utilisation, erreurs et plantages envoyés à Microsoft. Certaines extensions ont leur propre réglage.' }
             Exe          = @('%LOCALAPPDATA%\Programs\Microsoft VS Code\Code.exe', '%ProgramFiles%\Microsoft VS Code\Code.exe')
             Avertir      = 'Enregistre d''abord ton travail.'
             Acceleration = @{ Format = 'Json'; Fichier = '%USERPROFILE%\.vscode\argv.json'; Commentaires = $true; Cle = 'disable-hardware-acceleration'; Oui = 'false'; Non = 'true'; Detail = 'Concerne seulement l''affichage de l''éditeur.' }
         }
         @{
             Id = 'Claude'; Nom = 'Claude'; Processus = @('claude'); Motifs = @('*\WindowsApps\Claude_*', '*\AnthropicClaude\*')
+            Confidentialite = @{ Aide = 'Dans Claude : Paramètres > Confidentialité, l''option qui permet d''utiliser tes conversations pour améliorer Claude.' }
             Presence     = @('%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc', '%LOCALAPPDATA%\AnthropicClaude')
             Acceleration = @{ Aide = 'Se règle dans Claude lui-même, normalement dans son menu Aide (Help).' }
         }
@@ -138,11 +146,13 @@
         # ------------------------------------------- Carte graphique, Windows, FPS ------
         @{
             Id = 'Amd'; Nom = 'AMD Software'; Processus = @('RadeonSoftware', 'AMDRSServ', 'AMDRSSrcExt')
+            Confidentialite = @{ Aide = 'Dans AMD Software : la roue dentée > Préférences, le programme « AMD User Experience ». Il ne marche que si tu l''as accepté à l''installation.'; Ouvrir = '%ProgramFiles%\AMD\CNext\CNext\RadeonSoftware.exe'; Bouton = 'Ouvrir AMD Software' }
             Exe          = @('%ProgramFiles%\AMD\CNext\CNext\RadeonSoftware.exe')
             Overlay      = @{ Processus = @('amdow'); Format = 'Registre'; Chemin = 'HKCU:\Software\AMD\DVR'; Cle = @('ShowRSOverlay'); Oui = 'true'; Non = 'false'; SansFermer = $true; Suite = 'AMD Software en tiendra compte après un redémarrage du PC.'; Detail = 'Alt + R en jeu : mesures et réglages AMD.' }
         }
         @{
             Id = 'Nvidia'; Nom = 'NVIDIA App'; Processus = @('NVIDIA App')
+            Confidentialite = @{ Aide = 'Dans NVIDIA App : regarde les données d''utilisation et de plantage dans ses paramètres.'; Ouvrir = '%ProgramFiles%\NVIDIA Corporation\NVIDIA App\CEF\NVIDIA App.exe'; Bouton = 'Ouvrir NVIDIA App' }
             Exe          = @('%ProgramFiles%\NVIDIA Corporation\NVIDIA App\CEF\NVIDIA App.exe')
             Overlay      = @{ Processus = @('NVIDIA Overlay'); Aide = 'Alt + Z en jeu. Se coupe dans les paramètres de NVIDIA App.'; Ouvrir = '%ProgramFiles%\NVIDIA Corporation\NVIDIA App\CEF\NVIDIA App.exe'; Bouton = 'Ouvrir NVIDIA App' }
         }
@@ -165,6 +175,28 @@
             Id = 'Overwolf'; Nom = 'Overwolf'; Processus = @('Overwolf', 'OverwolfBrowser')
             Exe          = @('%ProgramFiles(x86)%\Overwolf\OverwolfLauncher.exe')
             Overlay      = @{ Aide = 'Chaque appli Overwolf a son propre overlay. Ferme Overwolf pour tous les couper.' }
+        }
+
+        # ------------------------------------- Seulement dans l'onglet Confidentialité ------
+        @{
+            Id = 'Winget'; Nom = 'winget (installation d''applis)'; Processus = @()
+            Presence        = @('%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState')
+            Confidentialite = @{ Format = 'Json'; Fichier = '%LOCALAPPDATA%\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\settings.json'; Commentaires = $true; Creer = $true; SansFermer = $true; Cle = 'telemetry/disable'; Oui = 'false'; Non = 'true'; Detail = 'L''outil de Microsoft dont se sert l''onglet Outils. Coupé, il marche pareil.' }
+        }
+        @{
+            Id = 'ChatGPT'; Nom = 'ChatGPT / Codex'; Processus = @()
+            Presence        = @('%LOCALAPPDATA%\Packages\OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0', '%LOCALAPPDATA%\Packages\OpenAI.Codex_2p2nqsd0c76g0')
+            Confidentialite = @{ Aide = 'Dans ChatGPT : Paramètres > Gestion des données, « Améliorer le modèle pour tous ».' }
+        }
+        @{
+            Id = 'GHub'; Nom = 'Logitech G HUB'; Processus = @()
+            Presence        = @('%ProgramFiles%\LGHUB\lghub.exe')
+            Confidentialite = @{ Aide = 'Dans les paramètres de G HUB : cherche le partage de données d''utilisation avec Logitech.'; Ouvrir = '%ProgramFiles%\LGHUB\lghub.exe'; Bouton = 'Ouvrir G HUB' }
+        }
+        @{
+            Id = 'Office'; Nom = 'Word, Excel, PowerPoint'; Processus = @()
+            Presence        = @('%ProgramFiles%\Microsoft Office\root\Office16', '%ProgramFiles(x86)%\Microsoft Office\root\Office16')
+            Confidentialite = @{ Aide = 'Dans Word ou Excel : Fichier > Compte > Gérer les paramètres, les données de diagnostic facultatives.' }
         }
     )
 

@@ -31,9 +31,9 @@ try {
     }
     # ModeJeu.ps1 : pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig.
     $ScriptModeJeu = Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1'
-    foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Souris', 'Profils', 'Vue', 'Modes', 'Nettoyage',
+    foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
         'MisesAJour', 'CarteGraphique', 'OngletMaj', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches',
-        'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Demarrage', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche',
+        'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche',
         'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation') {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
     }
@@ -59,6 +59,7 @@ $Pages = [ordered]@{
     OngletRecherche     = @{ Page = 'PageRecherche'; Ouvrir = { Show-PageRecherche } }
     OngletAccueil       = @{ Page = 'PageAccueil'; Ouvrir = { Show-Accueil } }
     OngletReglages      = @{ Page = 'Defilement'; Ouvrir = { Update-Restauration; Show-Securite } }
+    OngletConfidentialite = @{ Page = 'PageConfidentialite'; Ouvrir = { Show-Confidentialite } }
     OngletEcrans        = @{ Page = 'PageEcrans'; Ouvrir = { Open-Ecrans } }
     OngletSouris        = @{ Page = 'PageSouris'; Ouvrir = { Open-Souris } }
     OngletProfils       = @{ Page = 'PageProfils'; Ouvrir = { Show-Profils } }
@@ -75,7 +76,8 @@ $Pages = [ordered]@{
     OngletEvenements    = @{ Page = 'PageEvenements'; Ouvrir = { Show-Evenements } }
     OngletConseils      = @{ Page = 'PageConseils'; Ouvrir = { Show-Conseils } }
 }
-$OngletsRelus = 'OngletApplis', 'OngletMateriel', 'OngletMaj', 'OngletPeripheriques'   # relus à chaque retour sur la fenêtre
+$ListesReglages = @{ OngletReglages = 'Liste'; OngletConfidentialite = 'ListeConfidentialite' }   # où vont les groupes de Reglages.psd1
+$OngletsRelus = 'OngletApplis', 'OngletConfidentialite', 'OngletMateriel', 'OngletMaj', 'OngletPeripheriques'   # relus à chaque retour sur la fenêtre
 $script:Occupe = $false
 $script:Affichage = $false
 $script:Tache = $null
@@ -98,8 +100,9 @@ function Add-Rangees {
     $contenu = Get-Catalogue
     foreach ($groupe in $contenu.Groupes) {
         $lignes = [Windows.Controls.StackPanel]@{ Style = $Fenetre.FindResource('Liste') }
-        [void]$UI.Liste.Children.Add([Windows.Controls.TextBlock]@{ Text = $groupe.Nom; Style = $Fenetre.FindResource('TitreBloc') })
-        [void]$UI.Liste.Children.Add([Windows.Controls.Border]@{ Child = $lignes; Style = $Fenetre.FindResource('Bloc') })
+        $liste = $UI[$ListesReglages[$(if ($groupe.Onglet) { $groupe.Onglet } else { 'OngletReglages' })]]
+        [void]$liste.Children.Add([Windows.Controls.TextBlock]@{ Text = $groupe.Nom; Style = $Fenetre.FindResource('TitreBloc') })
+        [void]$liste.Children.Add([Windows.Controls.Border]@{ Child = $lignes; Style = $Fenetre.FindResource('Bloc') })
         foreach ($id in $groupe.Lignes) { [void]$lignes.Children.Add((New-LigneSecurite $id).Bloc) }
         foreach ($r in $groupe.Reglages) {
             $c = New-Rangee $r.Nom $r.Description $r.Id { param($id) Invoke-Bascule $id }
@@ -113,9 +116,10 @@ function Add-Rangees {
 
 function Invoke-Bascule([string]$Id) {
     $c = $Rangees[$Id]
-    # En partie, inconnu, ou pas dans le profil affiché : le premier clic propose d'activer.
-    $voulu = if ((Get-DepartRangee $c) -notin 'Active', 'Desactive' -and -not $c.Voulu) { 'Active' } elseif ($c.Bascule.IsChecked) { 'Active' } else { 'Desactive' }
+    # En partie, inconnu, ou pas dans le profil affiché : le premier clic propose d'activer. Dans Confidentialité, de couper.
+    $voulu = if ((Get-DepartRangee $c) -notin 'Active', 'Desactive' -and -not $c.Voulu) { if ($c.Reglage.Onglet -eq 'OngletConfidentialite') { 'Desactive' } else { 'Active' } } elseif ($c.Bascule.IsChecked) { 'Active' } else { 'Desactive' }
     Set-Voulu $c $voulu
+    if ($c.Voulu -eq 'Active') { Read-FonctionsReglage $c.Reglage }
     Set-Statut ''
     Update-Pied
 }
@@ -213,6 +217,7 @@ function Update-Pied {
     Update-PiedBatteries
     Update-PiedAlimentation
     Update-PiedApplis
+    Update-PiedConfidentialite
     Update-PiedPeripheriques
     Update-PiedAdaptation
     Update-PiedAccueil
@@ -317,7 +322,8 @@ function Show-Resultats($Resultats) {
     Update-Etats
     $attente = @($Rangees.Values | Where-Object { $_.Attente } | ForEach-Object { $_.Reglage.Nom })
     $faits = @($Resultats | Where-Object { $_.Ok }).Count
-    $texte = if ($faits -gt 1) { "$faits changements appliqués." } elseif ($faits) { '1 changement appliqué.' } else { 'Aucun changement appliqué.' }
+    $effets = @(Compare-Effets $script:EffetsPrevus $Resultats)
+    $texte = if ($faits -gt 1) { "$faits changements appliqués." } elseif ($faits) { '1 changement appliqué.' } elseif (Get-Bouges $effets) { 'Appliqué en partie.' } else { 'Aucun changement appliqué.' }
     if ($attente) { $texte += " Redémarre le PC pour finir : $($attente -join ', ')." }
     Set-Statut $texte
 
@@ -325,17 +331,20 @@ function Show-Resultats($Resultats) {
     $profil = Get-ProfilChoisi (Get-ModeActuel)
     $changements = @($Resultats | Where-Object { $_.Ok -and $Rangees[$_.Id] -and (Test-ReglageProfil $Rangees[$_.Id].Reglage) -and $Rangees[$_.Id].Lu -in 'Active', 'Desactive' } | ForEach-Object { @{ Partie = 'Reglage'; Id = $_.Id; Valeur = $Rangees[$_.Id].Lu } })
     $script:AGarder = @($changements | Where-Object { -not $profil.Reglages.Inclus -or $profil.Reglages.Etats[$_.Id] -ne $_.Valeur })
+    $lignes = @(foreach ($r in $Resultats) {
+            $c = $Rangees[$r.Id]
+            $nom = if ($c) { $c.Reglage.Nom } else { $r.Nom }
+            if ($r.Ok -and $c) { @{ Nom = $nom; Avant = Format-EtatReglage $script:AvantReglages[$r.Id]; Apres = Format-EtatReglage $c.Lu; Souci = $(if ($r.Message) { $r.Message } elseif ($c.Attente) { 'Au prochain redémarrage.' }) } }
+            else { @{ Nom = $nom; Souci = $r.Message } }
+        })
     Show-Fiche @{
         Titre = 'Réglages appliqués'; Texte = $texte
-        Lignes = @(foreach ($r in $Resultats) {
-                $c = $Rangees[$r.Id]
-                $nom = if ($c) { $c.Reglage.Nom } else { $r.Nom }
-                if ($r.Ok -and $c) { @{ Nom = $nom; Avant = Format-EtatReglage $script:AvantReglages[$r.Id]; Apres = Format-EtatReglage $c.Lu; Souci = $(if ($r.Message) { $r.Message } elseif ($c.Attente) { 'Au prochain redémarrage.' }) } }
-                else { @{ Nom = $nom; Souci = $r.Message } }
-            })
+        Lignes = $lignes
+        Onglets = @(Get-OngletsReglages $lignes $effets)
         Autre = $(if ($script:AGarder) { "Garder aussi dans « $($profil.Nom) »" })
         ActionAutre = { $profil = Get-ProfilChoisi (Get-ModeActuel); Add-AuProfil $profil $script:AGarder; Set-Statut "Enregistré dans le profil « $($profil.Nom) »." }
         Sauver = $changements
+        Garde  = $(if (-not $script:AGarder) { $profil.Id })   # il les avait déjà tous
     }
 }
 
@@ -344,6 +353,7 @@ function Start-Changements($Demandes, [scriptblock]$Fin) {
     $script:FinChangements = $Fin
     $script:AvantReglages = @{}
     foreach ($d in $Demandes) { $script:AvantReglages[$d.Id] = $Rangees[$d.Id].Lu }
+    $script:EffetsPrevus = @(Get-Effets $Demandes)   # l'état d'avant, à comparer une fois le travail fait
     $directs = @($Demandes | Where-Object { -not $Rangees[$_.Id].Reglage.Admin })
     $admin = @($Demandes | Where-Object { $Rangees[$_.Id].Reglage.Admin })
     $script:Resultats = @(if ($directs) { Invoke-Changements $directs })
@@ -382,16 +392,6 @@ function Complete-Changements {
 
 function Confirm-Choix([string]$Texte) { [Windows.MessageBox]::Show($Fenetre, $Texte, 'Opti Monor', 'OKCancel', 'Warning', 'Cancel') -eq 'OK' }
 
-# Certains réglages ont un avertissement : $true si la personne veut continuer. $Demandes : liste de @{ Id; Voulu }.
-function Confirm-Demandes($Demandes) {
-    $alertes = @(foreach ($d in $Demandes) {
-            $r = $Rangees[$d.Id].Reglage
-            $alerte = if ($d.Voulu -eq 'Active') { $r.AlerteActiver } else { $r.AlerteDesactiver }
-            if ($alerte) { "$($r.Nom)`n$alerte" }
-        })
-    -not $alertes -or (Confirm-Choix (($alertes -join "`n`n") + "`n`nContinuer ?"))
-}
-
 function Invoke-Origine {
     $origine = (Read-Suivi).Origine
     $demandes = @($Rangees.Keys | Where-Object { $origine[$_] } | ForEach-Object { @{ Id = $_; Voulu = 'Origine' } })
@@ -409,12 +409,12 @@ foreach ($nom in 'ModeBureau', 'PetitBureau') { $UI[$nom].Add_Click({ Show-Passa
 $UI.LienListe.Add_Click({ Start-Process notepad.exe -ArgumentList "`"$FichierConfig`"" })
 $UI.LienDernier.Add_Click({ Show-Dernier })
 $UI.BoutonConseil.Add_Click({
-        foreach ($c in $Rangees.Values) { $etat = (Get-ConseilPc $c.Reglage).Etat; if ($etat) { Set-Voulu $c $etat } }
+        foreach ($c in $Rangees.Values) { if ($c.Reglage.Onglet -ne 'OngletReglages') { continue }; $etat = (Get-ConseilPc $c.Reglage).Etat; if ($etat) { Set-Voulu $c $etat } }
         Update-Pied
         Set-Statut $(if (@($Rangees.Values | Where-Object { $_.Voulu })) { 'Vérifie les lignes marquées, puis applique.' } elseif (Test-VueActive) { 'Tes réglages suivent déjà les conseils.' } else { 'Ce profil suit déjà les conseils.' })
     })
 $UI.BoutonTout.Add_Click({
-        foreach ($c in $Rangees.Values) { if (-not $c.Reglage.SurDemande -and $c.Lu -ne 'Inconnu') { Set-Voulu $c 'Active' } }
+        foreach ($c in $Rangees.Values) { if ($c.Reglage.Onglet -eq 'OngletReglages' -and -not $c.Reglage.SurDemande -and $c.Lu -ne 'Inconnu') { Set-Voulu $c 'Active' } }
         Update-Pied
         Set-Statut 'Vérifie les lignes marquées, puis applique. La virtualisation s''active à part.'
     })
@@ -445,6 +445,7 @@ Connect-Batteries
 Connect-Evenements
 Connect-Conseils
 Connect-Applis
+Connect-Confidentialite
 Connect-Outils
 Connect-Peripheriques
 Connect-Accueil

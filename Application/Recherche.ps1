@@ -238,7 +238,7 @@ function Open-Trouve($Entree) {
 }
 
 # Montre un réglage Windows depuis un autre onglet.
-function Open-Reglage([string]$Id) { Open-Trouve @{ Titre = $Rangees[$Id].Reglage.Nom; Onglet = 'OngletReglages'; Vue = ''; Cible = $Rangees[$Id].Bloc } }
+function Open-Reglage([string]$Id) { Open-Trouve @{ Titre = $Rangees[$Id].Reglage.Nom; Onglet = $Rangees[$Id].Reglage.Onglet; Vue = ''; Cible = $Rangees[$Id].Bloc } }
 
 # La ligne du résultat : la même si elle est toujours là, sinon celle qui porte le même titre.
 function Find-Visee($Entree) {

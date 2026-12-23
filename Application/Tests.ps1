@@ -160,6 +160,11 @@ try {
     Test-Egal 'l''heure du démarrage reste connue' ([math]::Abs(((Get-HeureDemarrage) - $parWindows).TotalMinutes) -lt 5) 'True'
     Remove-Item function:Get-CimInstance
 
+    Write-Host "`nLes tests eux-mêmes"
+    # Un clic sur « Appliquer » dans un test ne doit jamais demander une vraie autorisation administrateur.
+    $libres = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'Tests-*.ps1' | Where-Object { $t = [IO.File]::ReadAllText($_.FullName); $t.Contains(". (Join-Path `$PSScriptRoot 'Application.ps1')") -and $t -notmatch 'Reglage\.Admin = \$false|function Start-Tache|''Start-Tache''' } | ForEach-Object { $_.Name })
+    Test-Egal 'aucun ne peut lancer le vrai moteur en administrateur' ($libres -join ', ') ''
+
     Write-Host "`nScripts lancés à part, sans Application.ps1"
     # Une fonction qui manque là ne se voit que chez la personne qui clique : ces scripts tournent en administrateur ou en arrière-plan.
     $Appel = [Management.Automation.Language.CommandAst]; $Nommee = [Management.Automation.Language.FunctionDefinitionAst]; $Variable = [Management.Automation.Language.VariableExpressionAst]
@@ -206,7 +211,24 @@ try {
     Test-Egal 'recherche web : réservée aux administrateurs, le reste de HKCU non' "$(($tous | Where-Object { $_.Id -eq 'RechercheWeb' }).Admin) $(($tous | Where-Object { $_.Id -eq 'AccelerationSouris' }).Admin)" 'True False'
     # Jamais l'antivirus, ni EnableLUA : sans lui, les applis du Store ne s'ouvrent plus.
     Test-Egal 'aucun réglage ne coupe l''antivirus' @($tous | ForEach-Object { $_.Registre } | Where-Object { $_ -and ($_.Chemin -match 'Windows Defender' -or $_.Nom -match 'EnableLUA|DisableAntiSpyware|Realtime|Tamper') }).Count 0
-    Test-Egal 'aucun service vital désactivable' @($services | Where-Object { -not $_.GarderActif -and $_.Nom -in $vitaux }).Count 0
+    # Un seul est permis, wuauserv : par son propre interrupteur, avec un avertissement, et jamais par le code d'un ami.
+    Test-Egal 'aucun service vital désactivable, sauf Windows Update par son interrupteur' (@($tous | Where-Object { $_.Id -ne 'ServiceMaj' } | ForEach-Object { $_.Services } | Where-Object { $_ -and -not $_.GarderActif -and $_.Nom -in $vitaux }).Count) 0
+    $sm = $tous | Where-Object { $_.Id -eq 'ServiceMaj' }; $ma = $tous | Where-Object { $_.Id -eq 'MisesAJour' }
+    Test-Egal 'Service Windows Update : averti, hors partage, coupe wuauserv et UsoSvc' "$($sm.AlerteDesactiver -like 'Risque : *') $($sm.HorsPartage) $(@($sm.Services | Where-Object { -not $_.GarderActif } | ForEach-Object { $_.Nom }) -join ',')" 'True True wuauserv,UsoSvc'
+    # Les vrais réglages, sur de faux services : ceux de ce PC ne sont ni arrêtés ni modifiés
+    $vraiArret = ${function:Stop-ServiceReglage}; $script:Arretes = @(); function Stop-ServiceReglage([string]$Nom) { $script:Arretes += $Nom; $true }
+    foreach ($s in @('wuauserv', 3), @('UsoSvc', 2), @('BITS', 3), @('DoSvc', 2), @('WSearch', 2)) { [void](New-Item "$RacineServices\$($s[0])" -Force); Set-ItemProperty "$RacineServices\$($s[0])" Start $s[1] -Type DWord }
+    $lireStart = { @('wuauserv', 'UsoSvc', 'BITS', 'DoSvc', 'WSearch' | ForEach-Object { (Get-DemarrageService $_).Start }) -join ' ' }
+    $faux = { param($r) $c = @{} + $r; $c.Registre = @(); $c.Garde = $null; $c }   # le registre de ce PC reste intact
+    [void]@(Set-Reglage (& $faux $sm) 'Desactive' $null)
+    Test-Egal 'coupé : le service et son chef d''orchestre, pas les autres' "$(& $lireStart) $(Get-EtatReglage $sm @{})" '4 4 3 2 2 Desactive'
+    [void]@(Set-Reglage (& $faux $ma) 'Active' $null)
+    Test-Egal '« Windows Update automatique » rallumé : le service revient avec' "$(& $lireStart) $(Get-EtatReglage $sm @{})" '3 2 3 2 2 Active'
+    $rs = $tous | Where-Object { $_.Id -eq 'Recherche' }
+    [void]@(Set-Reglage $rs 'Desactive' $null); $coupeR = "$(& $lireStart) $(Get-EtatReglage $rs @{})"; [void]@(Set-Reglage $rs 'Active' $null)
+    Test-Egal 'Windows Search : désactivé, puis remis' "$coupeR / $(& $lireStart)" '3 2 3 2 4 Desactive / 3 2 3 2 2'
+    Test-Egal 'et arrêtés tout de suite' ($script:Arretes -join ',') 'wuauserv,UsoSvc,WSearch'
+    ${function:Stop-ServiceReglage} = $vraiArret
     Test-Egal 'chaque valeur de registre sait se désactiver' @($tous | ForEach-Object { $_.Registre } | Where-Object { $_ -and -not $_.NettoyageSeul -and $null -eq $_.Desactive }).Count 0
 
     if ($Admin) {

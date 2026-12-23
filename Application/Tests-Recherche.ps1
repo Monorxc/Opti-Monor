@@ -72,7 +72,7 @@ try {
     Update-Index
     $sansTitre = @($script:IndexRecherche | Where-Object { -not $_.Titre -or -not $_.Lieu -or -not $Pages[$_.Onglet] })
     Test-Egal 'Chaque réglage a un nom et un endroit' $sansTitre.Count 0
-    Test-Egal 'Tous les réglages Windows y sont' @($script:IndexRecherche | Where-Object { $_.Onglet -eq 'OngletReglages' -and $_.Cible -is [Windows.Controls.Border] -and $_.Cible -in $Rangees.Values.Bloc }).Count $Rangees.Count
+    Test-Egal 'Tous les réglages Windows y sont' @($script:IndexRecherche | Where-Object { $_.Onglet -in 'OngletReglages', 'OngletConfidentialite' -and $_.Cible -is [Windows.Controls.Border] -and $_.Cible -in $Rangees.Values.Bloc }).Count @($Rangees.Values | Where-Object { -not ($_.Reglage.Presence -and $_.Lu -eq 'Absent') }).Count   # sauf ceux d'un programme qui n'est pas là
     $doublons = @($script:IndexRecherche | Group-Object { "$($_.Onglet)|$($_.Vue)|$($_.Simple)" } | Where-Object { $_.Count -gt 1 })
     Test-Egal 'Aucun doublon' ($doublons.Name -join ', ') ''
     # Chaque mot ajouté dans Recherche.psd1 porte sur un titre qui existe dans l'application.
@@ -82,7 +82,7 @@ try {
     Test-Egal 'Les onglets et les vues aussi' (@($script:TextesRecherche.Entrees | Where-Object { -not $Pages[$_.Onglet] -or ($_.Vue -and -not $UI[$_.Vue]) } | ForEach-Object { $_.Titre }) -join ', ') ''
     $ligne = New-Ligne 'Mon outil' 'À quoi il sert' @((New-Bouton 'Site' '' { }), (New-Choix 'Choix' @(@{ Texte = 'Rouge'; Valeur = 1 }) 1 '' { }))
     Test-Egal 'Titre et explication d''abord, boutons ignorés' ((Get-TextesLigne $ligne.Bloc) -join '|') 'Mon outil|À quoi il sert|Rouge'
-    foreach ($cas in @('bluetooth', 'Bluetooth'), @('BLUETOOTH', 'Bluetooth'), @('wifi', 'Wi-Fi'), @('wi-fi', 'Wi-Fi'), @('4000 hz', 'Fréquence de la souris'), @('hdr', 'HDR'), @('ecran bleu', 'Écrans bleus'), @('mode alimentation', 'Mode d''alimentation'), @('autorun', 'Autoruns'), @('windows update', 'Windows Update automatique'), @('imprimante', 'Impression'), @('bloquer les mises à jour', 'Windows Update automatique'), @('gaming', 'Passer en mode Jeu')) {
+    foreach ($cas in @('bluetooth', 'Bluetooth'), @('BLUETOOTH', 'Bluetooth'), @('wifi', 'Wi-Fi'), @('wi-fi', 'Wi-Fi'), @('4000 hz', 'Fréquence de la souris'), @('hdr', 'HDR'), @('ecran bleu', 'Écrans bleus'), @('mode alimentation', 'Mode d''alimentation'), @('autorun', 'Autoruns'), @('windows search', 'Windows Search (indexation)'), @('indexation', 'Windows Search (indexation)'), @('wuauserv', 'Service Windows Update'), @('windows update', 'Windows Update automatique'), @('imprimante', 'Impression'), @('bloquer les mises à jour', 'Windows Update automatique'), @('gaming', 'Passer en mode Jeu')) {
         Test-Egal "« $($cas[0]) »" (Find-Reglages $cas[0] | Select-Object -First 1).Titre $cas[1]
     }
     Test-Egal 'Faute de frappe' "$((Find-Reglages 'bluetoht' | Select-Object -First 1).Titre) $script:Corrige" 'Bluetooth bluetooth'
@@ -132,25 +132,26 @@ try {
 
     # ------------------------------------------------- Champ d'une section ------
     Write-Host 'Champ d''une section'
-    Test-Egal 'Les sections qui ont un champ' (($Filtres.Keys | Sort-Object) -replace '^Onglet' -join ' ') 'Alimentation Applis BarreTaches Batteries Conseils Evenements Maj Materiel Nettoyage Outils Peripheriques Profils Reglages'
+    Test-Egal 'Les sections qui ont un champ' (($Filtres.Keys | Sort-Object) -replace '^Onglet' -join ' ') 'Alimentation Applis BarreTaches Batteries Confidentialite Conseils Evenements Maj Materiel Nettoyage Outils Peripheriques Profils Reglages'
     $UI.OngletReglages.IsChecked = $true
-    $tous = Get-Visibles $Rangees
+    $ici = [ordered]@{}; foreach ($id in $Rangees.Keys) { if ($Rangees[$id].Reglage.Onglet -eq 'OngletReglages') { $ici[$id] = $Rangees[$id] } }
+    $tous = Get-Visibles $ici
     $Filtres.OngletReglages.Champ.Text = 'xbox'
-    Test-Egal 'Ne montre que ce qui correspond' (Get-Visibles $Rangees) 'XboxEnregistrement XboxServices'
+    Test-Egal 'Ne montre que ce qui correspond' (Get-Visibles $ici) 'XboxEnregistrement XboxServices'
     $titres = @($UI.Liste.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Visibility -eq 'Visible' })
     Test-Egal 'Les groupes vides s''effacent' ($titres.Text -join ', ') 'Jeux'
     Test-Egal 'Leurs cadres aussi' @($UI.Liste.Children | Where-Object { $_ -is [Windows.Controls.Border] -and $_.Visibility -eq 'Visible' }).Count 1
     Save-Image '03-section'
     $Filtres.OngletReglages.Champ.Text = 'windows'
-    Test-Egal 'Le nom d''un groupe compte' ((Get-Visibles $Rangees) -match '\bMisesAJour\b.*\bVirtualisation\b') $true
+    Test-Egal 'Le nom d''un groupe compte' ((Get-Visibles $ici) -match '\bMisesAJour\b.*\bVirtualisation\b') $true
     $Filtres.OngletReglages.Champ.Text = 'zzzzzz'
-    Test-Egal 'Rien ici : le dit et propose partout' "$(Get-Visibles $Rangees)|$($Filtres.OngletReglages.Message.Visibility) $($Filtres.OngletReglages.Texte.Text)" '|Visible Rien ici pour « zzzzzz ».'
+    Test-Egal 'Rien ici : le dit et propose partout' "$(Get-Visibles $ici)|$($Filtres.OngletReglages.Message.Visibility) $($Filtres.OngletReglages.Texte.Text)" '|Visible Rien ici pour « zzzzzz ».'
     Save-Image '04-section-rien'
     $Filtres.OngletReglages.Champ.Text = ''
-    Test-Egal 'Champ vide : tout revient' "$(Get-Visibles $Rangees)|$($Filtres.OngletReglages.Message.Visibility)|$(@($UI.Liste.Children | Where-Object { $_.Visibility -ne 'Visible' }).Count)" "$tous|Collapsed|0"
+    Test-Egal 'Champ vide : tout revient' "$(Get-Visibles $ici)|$($Filtres.OngletReglages.Message.Visibility)|$(@($UI.Liste.Children | Where-Object { $_.Visibility -ne 'Visible' }).Count)" "$tous|Collapsed|0"
     $Filtres.OngletReglages.Champ.Text = 'souris'
     $UI.OngletSouris.IsChecked = $true
-    Test-Egal 'Changer d''onglet efface le filtre' "$($Filtres.OngletReglages.Champ.Text)|$(Get-Visibles $Rangees)" "|$tous"
+    Test-Egal 'Changer d''onglet efface le filtre' "$($Filtres.OngletReglages.Champ.Text)|$(Get-Visibles $ici)" "|$tous"
     $UI.OngletReglages.IsChecked = $true
     $Filtres.OngletReglages.Champ.Text = 'hdr'
     $Filtres.OngletReglages.Partout.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Wait-Fenetre { -not $script:MinuteurFrappe.IsEnabled } 2

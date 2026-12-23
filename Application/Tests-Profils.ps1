@@ -144,6 +144,8 @@ try {
     $script:FauxEtats = @{}
     foreach ($id in $Rangees.Keys) { $script:FauxEtats[$id] = 'Active' }
     function Get-EtatReglage($Reglage, $Suivi) { $script:FauxEtats[$Reglage.Id] }
+    function Get-ServicesWindows { }
+    function Get-EffetsReglage { }   # le détail dans Windows : Tests-Effets.ps1
     function Read-Suivi { @{ Origine = @{}; Redemarrage = @{}; Demarrage = @{} } }
     function Invoke-Changements($Actions) { foreach ($a in $Actions) { $script:FauxEtats[$a.Id] = $a.Voulu; [pscustomobject]@{ Id = $a.Id; Nom = $a.Id; Voulu = $a.Voulu; Ok = $true; Message = '' } } }
 
@@ -506,7 +508,7 @@ try {
     $Colonnes.Jeu.Nom.Text = ' jeu '; Invoke-Clic $Colonnes.Jeu.ValiderNom
     Test-Egal 'nom déjà pris' $UI.Statut.Text 'Un profil « jeu » existe déjà.'
     $Colonnes.Jeu.Nom.Text = 'Épée & Bouclier'; Invoke-Clic $Colonnes.Jeu.ValiderNom
-    Test-Egal 'créé et choisi' "$((Get-ProfilChoisi Jeu).Nom) $($UI.ProfilJeu.Text)" 'Épée & Bouclier Règle : souris 4000 Hz, First screen 500 Hz sans HDR, Second screen 60 Hz, 13 réglages Windows.'
+    Test-Egal 'créé et choisi' "$((Get-ProfilChoisi Jeu).Nom) $($UI.ProfilJeu.Text)" 'Épée & Bouclier Règle : souris 4000 Hz, First screen 500 Hz sans HDR, Second screen 60 Hz, 14 réglages Windows.'
     Set-Pc 1000 60 Active Active
     Select-Bouton Jeu 'Jeu'
     Test-Egal 'choisir ne change rien tout de suite' (Get-Pc) '1000 60 Active Active'
@@ -631,12 +633,15 @@ try {
     $UI.OngletReglages.IsChecked = $true
     Set-Voulu $Rangees.Bluetooth 'Desactive'; Update-Pied
     Test-Egal 'un interrupteur prépare seulement' "$($script:FauxEtats.Bluetooth) $($UI.BoutonAppliquer.Content) / $($UI.TexteAttente.Text)" "Active Appliquer les paramètres / $($Rangees.Bluetooth.Reglage.Nom) : activé → désactivé."
-    Invoke-Clic $UI.BoutonAppliquer
+    Invoke-Clic $UI.BoutonAppliquer; Invoke-Clic $UI.ValiderFiche
     Test-Egal 'appliqué, gardé dans le profil du moment, dit en bas' "$($script:FauxEtats.Bluetooth) $((Get-ProfilActif).Reglages.Etats.Bluetooth) $(Get-Fiche) / $($UI.Statut.Text)" "Desactive Desactive fermée / $($Rangees.Bluetooth.Reglage.Nom) : activé → désactivé. Gardé dans « Bureautique »."
-    Test-Egal 'proposé pour un autre' "$($UI.SauverPied.Visibility) $($UI.SauverPied.Content)" 'Visible Dans un autre profil…'
+    Test-Egal 'proposé pour un autre' "$($UI.SauverPied.Visibility) $($UI.SauverPied.Content)" 'Visible Sauvegarder dans un profil…'
     Save-Image '7b-applique'
     Invoke-Clic $UI.SauverPied
-    Test-Egal 'le profil qui l''a déjà n''est pas dans la liste' "$($UI.SauverFiche.Visibility) $(($UI.ListeSauver.Items | ForEach-Object { $_.Content }) -join ', ') / $($UI.ListeSauver.SelectedItem.Content)" "Visible Jeu / Jeu"
+    Test-Egal 'le profil actuel en premier, et choisi' "$($UI.SauverFiche.Visibility) $(($UI.ListeSauver.Items | ForEach-Object { $_.Content }) -join ', ') / $($UI.ListeSauver.SelectedItem.Content)" "Visible Bureautique (actuel), Jeu / Bureautique (actuel)"
+    Test-Egal 'il a déjà ce changement : c''est dit' "$($UI.BoutonSauver.IsEnabled) $($UI.TexteSauver.Text)" 'False Déjà gardé dans « Bureautique », ton profil actuel. Choisis-en un autre pour l''y ajouter aussi.'
+    Select-Menu $UI.ListeSauver 'Jeu'
+    Test-Egal 'un autre profil peut le recevoir' "$($UI.BoutonSauver.IsEnabled) [$($UI.TexteSauver.Text)]" 'True []'
     Invoke-Clic $UI.BoutonSauver
     Test-Egal 'sauvegardé dans l''autre, la fenêtre reste' "$((Get-ProfilChoisi Jeu).Reglages.Etats.Bluetooth) $($UI.TexteSauver.Text) $($UI.Fiche.Visibility)" 'Desactive Sauvegardé dans « Jeu ». Visible'
     Invoke-Clic $UI.PlusSauver

@@ -37,10 +37,14 @@ function Get-Bas {
     if ($UI.SauverPied.Visibility -eq 'Visible') { $boutons += $UI.SauverPied.Content }
     "$(if ($UI.TexteAttente.Visibility -eq 'Visible') { $UI.TexteAttente.Text } else { $UI.Statut.Text }) [$($boutons -join '] [')]"
 }
-function Get-Fiche {
+function Get-Fiche([string]$Onglet) {
     if ($UI.Fiche.Visibility -ne 'Visible') { return 'fermée' }
-    "$($UI.TitreFiche.Text) / " + (@($UI.LignesFiche.Children | ForEach-Object { $t = $_.FindName('Nom').Text; if ($_.FindName('Apres').Text) { $t += " : $($_.FindName('Avant').Text) → $($_.FindName('Apres').Text)" }; if ($_.FindName('Souci').Text) { $t += " ! $($_.FindName('Souci').Text)" }; $t }) -join ' | ')
+    if ($Onglet) { ($UI.OngletsFiche.Children | Where-Object { $_.Tag.Nom -eq $Onglet }).IsChecked = $true }
+    "$($UI.TitreFiche.Text) / " + (@($UI.LignesFiche.Children | ForEach-Object { if ($_.Tag -eq 'Groupe') { return "[$($_.Text)]" }; if ($_.Tag -eq 'Vide') { return $_.Text }; $t = $_.FindName('Nom').Text; if ($Onglet -and $_.FindName('Detail').Text) { $t += " ($($_.FindName('Detail').Text))" }; if ($_.FindName('Apres').Text) { $t += " : $($_.FindName('Avant').Text) → $($_.FindName('Apres').Text)" }; if ($_.FindName('Souci').Text) { $t += " ! $($_.FindName('Souci').Text)" }; $t }) -join ' | ')
 }
+function Get-OngletsFiche { ($UI.OngletsFiche.Children | ForEach-Object { "$(if ($_.IsChecked) { '*' })$($_.Tag.Nom)$(if ($_.Tag.Compte.Text) { " $($_.Tag.Compte.Text)" })" }) -join ', ' }
+# « Appliquer les paramètres », puis « Appliquer » dans la fenêtre qui montre ce que ça change dans Windows.
+function Invoke-Appliquer { Invoke-Clic $UI.BoutonAppliquer; if ($UI.ValiderFiche.Content -ne 'Appliquer') { throw 'la fenêtre « avant » ne s''est pas ouverte' }; Invoke-Clic $UI.ValiderFiche }
 function Get-Pc { "$($script:FausseSouris.Frequence) $($script:Faux[0].Frequence) $($script:Faux[0].Hdr) $($script:FausseAlim.Ecran) $($script:FauxEtats.Bluetooth)" }
 function Save-Image([string]$Nom) {
     if (-not $Captures) { return }
@@ -80,6 +84,13 @@ try {
     function Set-FrequenceDirecte { }
     $script:FauxEtats = @{}; foreach ($id in $Rangees.Keys) { $script:FauxEtats[$id] = 'Active' }
     function Get-EtatReglage($Reglage, $Suivi) { $script:FauxEtats[$Reglage.Id] }
+    # Le détail dans Windows : Tests-Effets.ps1. Ici, un seul service, celui de Bluetooth.
+    function Get-ServicesWindows { }
+    function Get-EffetsReglage($Reglage, [string]$Voulu, $Services, $Suivi, $Prevus) {
+        if ($Reglage.Id -ne 'Bluetooth' -or -not $script:AvecEffets) { return }
+        $mots = @{ Active = 'en marche, manuel'; Desactive = 'arrêté, désactivé' }
+        @{ Cle = 'Services bthserv'; Partie = 'Services'; Id = 'Bluetooth'; Reglage = $Reglage.Nom; Nom = 'Service Bluetooth'; Detail = 'bthserv'; Avant = $mots[$script:FauxEtats.Bluetooth]; Apres = $mots[$Voulu] }
+    }
     function Read-Suivi { @{ Origine = @{}; Redemarrage = @{}; Demarrage = @{} } }
     function Invoke-Changements($Actions) { $script:Ordre += 'reglages'; foreach ($a in $Actions) { $ok = $a.Id -ne $script:Refuse; if ($ok) { $script:FauxEtats[$a.Id] = $a.Voulu }; [pscustomobject]@{ Id = $a.Id; Nom = $a.Id; Voulu = $a.Voulu; Ok = $ok; Message = $(if (-not $ok) { 'refus de Windows' }) } } }
     foreach ($c in $Rangees.Values) { $c.Reglage.Admin = $false }
@@ -180,27 +191,36 @@ try {
     $UI.OngletBatteries.IsChecked = $true
     Test-Egal 'un onglet sans profil n''en parle pas, le point reste' "$(Get-Bas) $(Get-Vu)" 'rien Bureau : Bureautique *'
     $UI.OngletAccueil.IsChecked = $true
-    Invoke-Clic $UI.BoutonAppliquer
+    $script:AvecEffets = $true; Invoke-Clic $UI.BoutonAppliquer
+    Test-Egal 'd''abord montré, rien n''est fait' "$($UI.TitreFiche.Text) [$(Get-OngletsFiche)] $($UI.ValiderFiche.Content) / $(Get-Pc) $($script:Ordre.Count)" 'Appliquer ces 6 changements ? [*Réglages 6, Services 1] Appliquer / 1000 60 False 300 Active 0'
+    Test-Egal 'dit où dans Windows' $UI.TexteFiche.Text 'Rien n''est encore fait. Dans Windows, ça change 1 service.'
+    Test-Egal 'le service, avant et après' (Get-Fiche 'Services') "Appliquer ces 6 changements ? / Service Bluetooth (bthserv) : en marche, manuel → arrêté, désactivé"
+    Save-Image '5-avant'
+    Invoke-Clic $UI.FermerFiche
+    Test-Egal 'annuler : rien n''est fait, tout attend encore' "$(Get-Pc) $($script:Ordre.Count) / $(Get-Vu)" '1000 60 False 300 Active 0 / Bureau : Bureautique *'
+    $script:AvecEffets = $false; Invoke-Appliquer
     Test-Egal 'une fréquence jamais vue s''essaie' "$(Get-Bas) $($UI.ChoixVue.IsEnabled)" 'Garder 144 Hz sur First screen ? [Revenir à 60 Hz] [Garder 144 Hz] False'
     Invoke-Clic $UI.BoutonGarder; Wait-Libre
     Test-Egal 'tout est fait, dans l''ordre' "$(Get-Pc) $($script:FauxEtats[$seul.Reglage.Id]) / $($script:Ordre -join ', ')" '4000 144 True 0 Desactive Desactive / souris, alimentation, hdr, ecran 144, ecran 144, reglages'
     Test-Egal 'gardé dans le profil, sauf ce qui vaut pour tout le PC' "$($bureau.Souris.Frequence) $($bureau.Ecrans.Liste[0].Frequence) $($bureau.Ecrans.Liste[0].Hdr) $($bureau.Alimentation.Ecran) $($bureau.Reglages.Etats.Bluetooth) [$($bureau.Reglages.Etats[$seul.Reglage.Id])]" '4000 144 True 0 Desactive []'
     Test-Egal 'compte rendu' "$(Get-Fiche) / $($UI.TexteFiche.Text)" "Paramètres appliqués / Souris : 1000 Hz → 4000 Hz | Extinction de l'écran : 5 min → jamais | First screen, HDR : HDR désactivé → HDR activé | First screen : 60 Hz → 144 Hz | $($seul.Reglage.Nom) : activé → désactivé | $bt : activé → désactivé / 6 changements. Gardé dans « Bureautique »."
-    Test-Egal 'proposé pour un autre profil, sans celui qui les a' "$($UI.SauverFiche.Visibility) $(($UI.ListeSauver.Items | ForEach-Object { $_.Content }) -join ', ')" 'Visible Test 2 (Bureautique), Jeu'
+    Test-Egal 'proposé pour un profil, l''actuel en premier' "$($UI.SauverFiche.Visibility) $(($UI.ListeSauver.Items | ForEach-Object { $_.Content }) -join ', ')" 'Visible Bureautique (actuel), Test 2 (Bureautique), Jeu'
     Save-Image '5-applique'
     Invoke-Clic $UI.FermerFiche
-    Test-Egal 'puis plus rien n''attend' "$(Get-Vu) $(Get-Bas)" 'Bureau : Bureautique 6 changements appliqués. Gardé dans « Bureautique ». [Dans un autre profil…]'
+    Test-Egal 'puis plus rien n''attend' "$(Get-Vu) $(Get-Bas)" 'Bureau : Bureautique 6 changements appliqués. Gardé dans « Bureautique ». [Sauvegarder dans un profil…]'
 
     Write-Host "`nQuand ça se passe mal"
-    $UI.OngletReglages.IsChecked = $true; $script:Refuse = 'Bluetooth'; Set-Interrupteur Bluetooth; Invoke-Clic $UI.BoutonAppliquer
+    $UI.OngletReglages.IsChecked = $true; $script:Refuse = 'Bluetooth'; Set-Interrupteur Bluetooth; Invoke-Appliquer
     Test-Egal 'refusé : dit, pas gardé, prêt à réessayer' "$($bureau.Reglages.Etats.Bluetooth) $($Rangees.Bluetooth.Etat.Text) / $(Get-Bas)" "Desactive Sera activé / $bt : refus de Windows [Annuler] [Appliquer les paramètres]"
-    Set-Interrupteur XboxEnregistrement; Invoke-Clic $UI.BoutonAppliquer
+    Set-Interrupteur XboxEnregistrement; Invoke-Appliquer
     Test-Egal 'une partie seulement' "$(Get-Fiche) / $($UI.TexteFiche.Text) / $(Get-Vu)" "Une partie des paramètres est appliquée / $($Rangees.XboxEnregistrement.Reglage.Nom) : activé → désactivé | $bt ! refus de Windows / 1 changement. Gardé dans « Bureautique ». / Bureau : Bureautique *"
     Invoke-Clic $UI.FermerFiche; $script:Refuse = ''; Invoke-Clic $UI.BoutonAnnuler
-    $alerte = $Rangees.Bluetooth.Reglage.AlerteActiver; $Rangees.Bluetooth.Reglage.AlerteActiver = 'attention'; $script:Reponse = $false
+    $alerte = $Rangees.Bluetooth.Reglage.AlerteActiver; $Rangees.Bluetooth.Reglage.AlerteActiver = 'attention'
     Set-Interrupteur Bluetooth; Invoke-Clic $UI.BoutonAppliquer
-    Test-Egal 'avertissement refusé : rien n''est fait, le choix reste' "$($script:Question -like '*attention*') $($script:FauxEtats.Bluetooth) $($Rangees.Bluetooth.Voulu)" 'True Desactive Active'
-    $script:Reponse = $true; $Rangees.Bluetooth.Reglage.AlerteActiver = $alerte; Invoke-Clic $UI.BoutonAnnuler
+    Test-Egal 'l''avertissement est dans la fenêtre d''avant' "$((Get-Fiche) -like '*! attention') $($script:FauxEtats.Bluetooth)" 'True Desactive'
+    Invoke-Clic $UI.FermerFiche
+    Test-Egal 'avertissement refusé : rien n''est fait, le choix reste' "$($script:FauxEtats.Bluetooth) $($Rangees.Bluetooth.Voulu)" 'Desactive Active'
+    $Rangees.Bluetooth.Reglage.AlerteActiver = $alerte; Invoke-Clic $UI.BoutonAnnuler
 
     Write-Host "`nL'onglet Profils"
     $UI.OngletProfils.IsChecked = $true; Set-Statut ''

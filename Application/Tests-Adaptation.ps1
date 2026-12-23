@@ -35,6 +35,7 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($c in $Rangees.Values) { $c.Reglage.Admin = $false }   # jamais le vrai moteur en administrateur
     foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }
     $Donnees = $Temp
 
@@ -104,17 +105,18 @@ try {
     Show-Fiche @{ Titre = 'Autre'; Texte = 'x' }; Start-Adaptation; Test-Egal 'ni par-dessus une autre fenêtre' $UI.TitreFiche.Text 'Autre'; Close-Fiche
     Test-Egal 'et rien n''est encore noté' (Test-Path $FichierAdaptation) 'False'
     Start-Adaptation
-    Test-Egal 'la fenêtre s''ouvre toute seule' (Read-Fiche) '[Réglages conseillés pour ton PC] == Conseillé sur ce PC, Enregistrement Xbox (Game DVR) > désactivé [x], Mode Jeu de Windows > activé [x], Télémétrie > désactivé [x], == À toi de voir : laisse-les si c''est voulu, Windows Update automatique > activé, Indexation de la recherche > activé'
-    Test-Egal 'un bouton qui compte' "$($UI.ValiderFiche.Content) $($UI.ValiderFiche.IsEnabled) $($UI.FermerFiche.Content)" 'Appliquer ces 3 réglages True Plus tard'
+    Test-Egal 'la fenêtre s''ouvre toute seule' (Read-Fiche) '[Réglages conseillés pour ton PC] == Conseillé sur ce PC, Enregistrement Xbox (Game DVR) > désactivé [x], Mode Jeu de Windows > activé [x], == À toi de voir : laisse-les si c''est voulu, Windows Update automatique > activé, Windows Search (indexation) > activé'
+    Test-Egal 'un bouton qui compte' "$($UI.ValiderFiche.Content) $($UI.ValiderFiche.IsEnabled) $($UI.FermerFiche.Content)" 'Appliquer ces 2 réglages True Plus tard'
     Save-Image '2-propositions'
-    $script:Proposees.Telemetrie.Bascule.IsChecked = $false; $script:Proposees.ModeJeuWindows.Bascule.IsChecked = $false
+    Test-Egal 'la vie privée se choisit dans son onglet, pas ici' $script:Proposees.Contains('Telemetrie') 'False'
+    $script:Proposees.ModeJeuWindows.Bascule.IsChecked = $false
     Test-Egal 'un seul coché' $UI.ValiderFiche.Content 'Appliquer ce réglage'
     $script:Proposees.XboxEnregistrement.Bascule.IsChecked = $false; Test-Egal 'rien de coché' "$($UI.ValiderFiche.Content) $($UI.ValiderFiche.IsEnabled)" 'Appliquer False'
     $script:Proposees.XboxEnregistrement.Bascule.IsChecked = $true; $script:Proposees.Recherche.Bascule.IsChecked = $true
     Invoke-Clic $UI.ValiderFiche
     Test-Egal 'seulement ce qui est coché est appliqué' ($script:Demandes -join ', ') 'XboxEnregistrement=Desactive, Recherche=Active'
     Start-Adaptation; Test-Egal 'elle ne revient pas au lancement suivant' $UI.Fiche.Visibility 'Collapsed'
-    Test-Egal 'la ligne de l''Accueil' "$($UI.LienPc.IsEnabled) $($UI.LienPc.Tag)" 'True Core i5-12400F, GeForce RTX 4070, 16 Go. 3 réglages sont conseillés ici.'
+    Test-Egal 'la ligne de l''Accueil' "$($UI.LienPc.IsEnabled) $($UI.LienPc.Tag)" 'True Core i5-12400F, GeForce RTX 4070, 16 Go. 2 réglages sont conseillés ici.'
     Show-Fiche @{ Titre = 'Autre'; Texte = 'x'; Valider = 'OK' }; Test-Egal 'le bouton des autres fenêtres marche toujours' $UI.ValiderFiche.IsEnabled 'True'; Close-Fiche
 
     Write-Host "`nÀ faire toi-même"

@@ -80,12 +80,14 @@ try {
     Update-Etats
 
     Write-Host "`nLe catalogue"
-    $catalogue = Import-PowerShellDataFile -LiteralPath $CatalogueApplis
-    $soucis = @(foreach ($p in $catalogue.Programmes) {
-            if (-not $p.Id -or -not $p.Nom -or -not $p.Processus -or -not ($p.Exe -or $p.Presence) -or -not ($p.Acceleration -or $p.Overlay)) { "$($p.Id) incomplet" }
-            foreach ($genre in 'Acceleration', 'Overlay') {
+    $lesApplis = (Import-PowerShellDataFile -LiteralPath $CatalogueApplis).Programmes   # pas « $catalogue » : c'est déjà un texte dans Moteur.ps1
+    $soucis = @(foreach ($p in $lesApplis) {
+            if (-not $p.Id -or -not $p.Nom -or -not ($p.Exe -or $p.Presence) -or -not ($p.Acceleration -or $p.Overlay -or $p.Confidentialite)) { "$($p.Id) incomplet" }
+            foreach ($genre in $Genres.Keys) {
                 $r = $p[$genre]
                 if (-not $r) { continue }
+                if ($r.Format -and -not $r.SansFermer -and -not $p.Processus) { "$($p.Id) : sans programme à fermer" }
+                if ($r.Creer -and $r.Format -ne 'Json') { "$($p.Id) : fichier à créer" }
                 if ($r.Format -and $r.Format -notin 'Json', 'Ligne', 'Yaml', 'Vdf', 'Registre', 'RegistreNom', 'Moteur') { "$($p.Id) : format $($r.Format)" }
                 if ([bool]$r.Format -eq [bool]$r.Aide) { "$($p.Id) : un réglage ou une aide" }
                 if ($r.Format -and -not $r.Cle -and -not $r.Avant) { "$($p.Id) : sans clé" }
@@ -93,8 +95,8 @@ try {
                 if ($r.Format -eq 'Moteur' -and -not $Rangees[$r.Cle]) { "$($p.Id) : réglage $($r.Cle) inconnu" }
             }
         })
-    Test-Egal 'complet et cohérent' ($soucis -join ', ') ''
-    Test-Egal 'identifiants uniques' @($catalogue.Programmes.Id | Group-Object | Where-Object { $_.Count -gt 1 }).Count 0
+    Test-Egal 'complet et cohérent' "$($lesApplis.Count -gt 20) $($soucis -join ', ')" 'True '
+    Test-Egal 'identifiants uniques' @($lesApplis | ForEach-Object { $_.Id } | Group-Object | Where-Object { $_.Count -gt 1 }).Count 0
 
     Write-Host "`nChanger une seule valeur dans un fichier"
     $j = @{ Format = 'Json'; Cle = 'hardware_acceleration_mode/enabled' }

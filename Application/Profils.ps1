@@ -370,6 +370,7 @@ function Start-ReglagesProfil {
             $nom = $Rangees[$r.Id].Reglage.Nom
             if ($r.Ok) { Add-Passage $nom (Format-EtatReglage $script:Passage.AvantReglages[$r.Id]) (Format-EtatReglage $r.Voulu) $(if ($r.Message) { $r.Message } elseif ($Rangees[$r.Id].Attente) { 'Au prochain redémarrage.' }) } else { Add-Passage $nom '' '' $r.Message }
         }
+        $script:Passage.Effets = @(Compare-Effets $script:EffetsPrevus $resultats)
         $faits = @($resultats | Where-Object { $_.Ok } | ForEach-Object { $_.Id })
         Add-ARefaire @($script:Passage.AvantReglages.Keys | Where-Object { $_ -notin $faits } | ForEach-Object { "Reglages $_" })
         Start-LanceurProfil
@@ -419,7 +420,7 @@ function Complete-Profil {
         Texte   = $p.Debut
         Vide    = 'Rien à changer : tout est déjà en place.'
         Lignes  = $p.Lignes
-        Onglets = @(Get-OngletsApres $p.Bilan $p.Lignes)
+        Onglets = @(Get-OngletsApres $p.Bilan $p.Lignes $p.Effets)
     }
     if ($p.Bilan) { Save-Dernier $contenu }
     Show-Fiche $contenu
@@ -544,18 +545,20 @@ function Select-Profil([string]$Mode, [string]$Id) {
     if (-not $change) { return }
     $profil = Get-ProfilChoisi $Mode
     $lignes = @(Get-Apercu $profil)
+    $effets = @(Get-EffetsProfil $profil)
+    $onglets = @(if ($effets) { Get-OngletsApres $null $lignes $effets })
     Update-Profils
     if ($Mode -eq (Get-ModeActuel)) {
         Set-Statut "Profil « $($profil.Nom) » choisi."
         Show-Fiche @{
-            Titre = "Passer au profil « $($profil.Nom) »"; Texte = 'Voici ce qui va changer sur ton PC.'; Lignes = $lignes
+            Titre = "Passer au profil « $($profil.Nom) »"; Texte = 'Voici ce qui va changer sur ton PC.'; Lignes = $lignes; Onglets = $onglets
             Valider = $(if ($lignes) { 'Appliquer maintenant' }); Action = { Start-Profil (Get-ProfilChoisi (Get-ModeActuel)) '' }; Fermer = $(if ($lignes) { 'Plus tard' } else { 'Fermer' })
             Vide = 'Rien : tout est déjà en place.'
         }
     }
     else {
         Set-Statut "Profil « $($profil.Nom) » choisi : il s'appliquera en passant en mode $($NomsModes[$Mode])."
-        Show-Fiche @{ Titre = "Profil « $($profil.Nom) » choisi"; Texte = "Il s'appliquera quand tu passeras en mode $($NomsModes[$Mode]). Voici ce qu'il changera."; Lignes = $lignes; Vide = 'Rien par rapport à maintenant.' }
+        Show-Fiche @{ Titre = "Profil « $($profil.Nom) » choisi"; Texte = "Il s'appliquera quand tu passeras en mode $($NomsModes[$Mode]). Voici ce qu'il changera."; Lignes = $lignes; Onglets = $onglets; Vide = 'Rien par rapport à maintenant.' }
     }
 }
 
@@ -650,17 +653,17 @@ function Add-AuProfil($Profil, $Changements) {
 
 function Format-NomProfil($Profil) { if ($Profil.Nom -eq $NomsModes[$Profil.Mode]) { $Profil.Nom } else { "$($Profil.Nom) ($($NomsModes[$Profil.Mode]))" } }
 
-# La liste de tous les profils : ceux du mode en cours d'abord. $Garde : celui qui a déjà ces changements, inutile de le proposer.
+# La liste de tous les profils : l'actuel en premier, puis ceux de son mode, puis les autres. $Garde : celui qui a déjà ces changements.
 function Show-Sauver($Changements, [string]$Id, [string]$Garde) {
     $script:ASauver = @($Changements | Where-Object { $_ })
+    if ($Garde) { $script:DejaGardes = @($Garde) } elseif (-not $Id) { $script:DejaGardes = @() }   # $Id : un profil vient d'être créé, la liste est la même
     $UI.SauverFiche.Visibility = if ($script:ASauver) { 'Visible' } else { 'Collapsed' }
     if (-not $script:ASauver) { return }
-    $actuel = Get-ModeActuel
+    $actuel = Get-ModeActuel; $actif = Get-ProfilActif
     $modes = @($actuel) + @('Jeu', 'Bureau' | Where-Object { $_ -ne $actuel })
-    $proposes = @($modes | ForEach-Object { Get-ProfilsMode $_ } | Where-Object { $_.Id -ne $Garde })
-    # Au départ : le profil actif, ou celui de l'autre mode s'il les a déjà.
-    if (-not $Id) { $Id = @($modes | ForEach-Object { $script:Profils.Choix[$_] } | Where-Object { $_ -ne $Garde })[0] }
-    Set-Choix $UI.ListeSauver @($proposes | ForEach-Object { @{ Texte = Format-NomProfil $_; Valeur = $_.Id } }) $Id
+    $proposes = @($actif) + @($modes | ForEach-Object { Get-ProfilsMode $_ } | Where-Object { $_.Id -ne $actif.Id })
+    if (-not $Id) { $Id = $actif.Id }
+    Set-Choix $UI.ListeSauver @($proposes | ForEach-Object { @{ Texte = $(if ($_.Id -eq $actif.Id) { "$($_.Nom) (actuel)" } else { Format-NomProfil $_ }); Valeur = $_.Id } }) $Id
     Set-Choix $UI.ModeSauver @($modes | ForEach-Object { @{ Texte = "Mode $($NomsModes[$_])"; Valeur = $_ } }) $actuel
     Switch-SaisieSauver $false
 }
@@ -669,15 +672,26 @@ function Switch-SaisieSauver([bool]$Ouverte) {
     $UI.SaisieSauver.Visibility = if ($Ouverte) { 'Visible' } else { 'Collapsed' }
     $UI.ChoixSauver.Visibility = if ($Ouverte) { 'Collapsed' } else { 'Visible' }
     $UI.NomSauver.Text = ''
-    Set-Texte $UI.TexteSauver $(if ($Ouverte) { 'Donne-lui un nom, par exemple celui du jeu. Il partira de tes réglages actuels.' })
+    if ($Ouverte) { Set-Texte $UI.TexteSauver 'Donne-lui un nom, par exemple celui du jeu. Il partira de tes réglages actuels.' } else { Update-TexteSauver }
     [void]$(if ($Ouverte) { $UI.NomSauver } else { $UI.ListeSauver }).Focus()
+}
+
+function Get-ProfilSauver { $script:Profils.Liste | Where-Object { $_.Id -eq $UI.ListeSauver.SelectedItem.Tag } | Select-Object -First 1 }
+
+# Le profil choisi dans la liste a-t-il déjà ce changement ? Alors il n'y a rien à sauvegarder.
+function Update-TexteSauver {
+    $profil = Get-ProfilSauver
+    $deja = $profil -and $profil.Id -in $script:DejaGardes
+    $UI.BoutonSauver.IsEnabled = -not $deja
+    Set-Texte $UI.TexteSauver $(if ($deja) { "Déjà gardé dans « $($profil.Nom) »$(if ($profil.Id -eq (Get-ProfilActif).Id) { ', ton profil actuel' }). Choisis-en un autre pour l'y ajouter aussi." })
 }
 
 function Save-Changements {
     if ($script:Occupe -or $script:Essai) { return }
-    $profil = $script:Profils.Liste | Where-Object { $_.Id -eq $UI.ListeSauver.SelectedItem.Tag } | Select-Object -First 1
+    $profil = Get-ProfilSauver
     if (-not $profil) { return }
     Add-AuProfil $profil $script:ASauver
+    $script:DejaGardes += $profil.Id; Update-TexteSauver
     Set-Texte $UI.TexteSauver "Sauvegardé dans « $($profil.Nom) »."
 }
 
@@ -695,13 +709,14 @@ function Add-ProfilSauver {
 
 function Connect-Sauver {
     foreach ($nom in 'ListeSauver', 'ModeSauver') { $UI[$nom].Tag = @{ Options = '' } }
+    $UI.ListeSauver.Add_SelectionChanged({ Update-TexteSauver })
     $UI.BoutonSauver.Add_Click({ Save-Changements })
     $UI.PlusSauver.Add_Click({ Switch-SaisieSauver $true })
     $UI.AnnulerSauver.Add_Click({ Switch-SaisieSauver $false })
     $UI.CreerSauver.Add_Click({ Add-ProfilSauver })
     $UI.NomSauver.Add_KeyDown({ param($source, $e) if ($e.Key -eq 'Return') { $e.Handled = $true; Add-ProfilSauver } })
     $UI.SauverPied.Add_Click({
-            Show-Fiche @{ Titre = 'Garder dans un autre profil'; Texte = 'Le profil choisi remettra ce réglage à chaque passage dans son mode.'; Lignes = $script:Changements; Sauver = $script:Changements; Garde = (Get-ProfilActif).Id }
+            Show-Fiche @{ Titre = 'Sauvegarder dans un profil'; Texte = 'Le profil choisi remettra ce réglage à chaque passage dans son mode.'; Lignes = $script:Changements; Sauver = $script:Changements; Garde = (Get-ProfilActif).Id }
         })
 }
 

@@ -140,6 +140,10 @@ class Faux : Form
     Test-Egal 'à rouvrir : ni le lanceur, ni le petit programme de fond, ni ce qu''une appli rouvrira elle-même' (($etat.Applis | ForEach-Object { "$($_.Nom)$(if ($_.Tache) { ' (tâche)' })" }) -join ', ') 'Docile, Bavarde, Butée, OmtSeul.exe (tâche), OmtTravail.exe (tâche)'
     Test-Egal 'services à relancer, avec leur type' "$($etat.Services[0].Type) $($etat.Services[0].Programme)" 'Windows omt.exe'
     foreach ($n in 'OmtBute', 'OmtTravail', 'OmtPilote') { Get-Faux $n | Stop-Process -Force }
+    foreach ($n in 'OmtA', 'OmtD') { $script:Faux[$n].Status = 'Stopped'; $script:Faux[$n] | Add-Member ScriptMethod Start { $this.Status = 'Running' }; $script:Faux[$n] | Add-Member ScriptMethod Refresh { } }
+    $script:Faux['OmtA'].StartType = 'Disabled'
+    Restore-Services @([pscustomobject]@{ Nom = 'OmtA'; Modele = 'OmtA' }, [pscustomobject]@{ Nom = 'OmtD'; Modele = 'OmtD' }) *> $null
+    Test-Egal 'au retour, un service désactivé entre-temps reste coupé, les autres repartent' "$($script:Faux['OmtA'].Status) $($script:Faux['OmtD'].Status)" 'Stopped Running'
 
     Write-Host "`nRevenir en Bureautique (vrai lancement du script, sans service)"
     $etat.Services = @(); $etat | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $FichierEtat -Encoding UTF8
