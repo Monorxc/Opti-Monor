@@ -7,7 +7,7 @@
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.5.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.6.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -98,7 +98,7 @@ Un souci ? Ouvre une [Issue](https://github.com/Monorxc/Opti-Monor/issues) et jo
 
 ## Pour les développeurs
 
-L'application est en PowerShell 5.1 et WPF, avec quelques petits programmes en C# dans `Application\Lanceur`. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`.
+L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`.
 
 ## Contributeurs
 
