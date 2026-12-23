@@ -91,6 +91,7 @@ try {
     $couleur = { param($cle) "$($Fenetre.FindResource($cle).Color)" }
     $menuSombre = & $couleur 'FondMenu'
     Save-Image 'sombre'
+    Update-Apparence
     Invoke-Clic $BoutonsApparence['Theme Clair']; Invoke-Clic $BoutonsApparence['Degrade Rouge']; Wait-Fenetre -Secondes 0.1
     Test-Egal 'clair, dégradé rouge : tout de suite' "$(& $etat) $(& $couleur 'Texte') $($Couleurs.Bureau) $($BoutonsApparence['Theme Clair'].IsChecked) $($BoutonsApparence['Theme Sombre'].IsChecked)" 'Clair Rouge 45 #FF1B1D22 #1C67B8 True False'
     Save-Image 'clair'

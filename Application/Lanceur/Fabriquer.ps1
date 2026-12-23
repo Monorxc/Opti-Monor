@@ -49,7 +49,7 @@ foreach ($i in $images) { $b.Write([byte[]]$i.Octets) }
 $exe = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'Opti Monor.exe'
 & (Join-Path $net 'csc.exe') /nologo /target:winexe /optimize+ /codepage:65001 "/out:$exe" `
     "/win32icon:$(Join-Path $PSScriptRoot 'Logo.ico')" "/win32manifest:$(Join-Path $PSScriptRoot 'OptiMonor.manifest')" `
-    "/reference:$([psobject].Assembly.Location)" @($wpf | ForEach-Object { "/reference:$_" }) @('OptiMonor', 'Logo', 'Ouverture', 'Cadre' | ForEach-Object { Join-Path $PSScriptRoot "$_.cs" })
+    "/reference:$([psobject].Assembly.Location)" @($wpf | ForEach-Object { "/reference:$_" }) "/reference:$(Join-Path $net 'System.Management.dll')" @('OptiMonor', 'Logo', 'Ouverture', 'Cadre', 'Chargeur', 'Lecteur', 'Elements', 'Palette', 'Profils', 'Affichage', 'Programmes' | ForEach-Object { Join-Path $PSScriptRoot "$_.cs" })
 if ($LASTEXITCODE) { throw 'La fabrication du .exe a échoué.' }
 
 foreach ($nom in 'Carte', 'Lecture', 'Energie', 'Systeme', 'Fps') {

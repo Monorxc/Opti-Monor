@@ -32,11 +32,7 @@ function ConvertTo-Memoire($Valeur) { if ($Valeur -isnot [byte[]]) { [long]$Vale
 
 # Windows garde la fiche d'une carte retirée. Deux façons de savoir si elle est encore là : sa liste des cartes qui affichent, refaite à chaque
 # démarrage et lue tout de suite ; ou celle des périphériques, plus lente, pour la carte d'un portable qui calcule sans être reliée à un écran.
-function Read-CartesAffichees {
-    $liste = Get-Item -LiteralPath 'HKLM:\HARDWARE\DEVICEMAP\VIDEO' -ErrorAction SilentlyContinue
-    if (-not $liste) { return }
-    $liste.GetValueNames() | ForEach-Object { "$($liste.GetValue($_))" } | Where-Object { $_ -like '*\0000' } | ForEach-Object { (Get-ItemProperty -LiteralPath ($_ -replace '^\\Registry\\Machine\\', 'HKLM:\') -ErrorAction SilentlyContinue).MatchingDeviceId }
-}
+function Read-CartesAffichees { [Lecteur]::CartesAffichees() }
 
 function Read-CartesPresentes { try { Get-PnpDevice -Class Display -PresentOnly -ErrorAction SilentlyContinue | ForEach-Object { "$((Get-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Enum\$($_.InstanceId)" -ErrorAction SilentlyContinue).Driver)" -replace '^.*\\' } | Where-Object { $_ } } catch { } }
 function Test-CartePresente($Cle) {
@@ -47,8 +43,9 @@ function Test-CartePresente($Cle) {
 
 # La carte graphique de jeu : une carte dédiée passe avant le circuit intégré au processeur.
 function Get-MarqueCarte($Cle) { if ($Cle.MatchingDeviceId -match 'VEN_10DE') { 'NVIDIA' } elseif ($Cle.MatchingDeviceId -match 'VEN_1002') { 'AMD' } else { 'Autre' } }
+function Read-FichesCartes { [Lecteur]::FichesCartes() }
 function Get-CarteGraphique {
-    $cles = @(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | Where-Object { $_.DriverDesc -and $_.MatchingDeviceId -like 'PCI\*' } |
+    $cles = @(Read-FichesCartes | Where-Object { $_.DriverDesc -and $_.MatchingDeviceId -like 'PCI\*' } |
             Sort-Object @{ Expression = { (Get-MarqueCarte $_) -ne 'Autre' }; Descending = $true }, @{ Expression = { ConvertTo-Memoire $_.'HardwareInformation.qwMemorySize' }; Descending = $true })
     if (-not $cles) { return }
     $cle = if ($cles.Count -gt 1) { $cles | Where-Object { Test-CartePresente $_ } | Select-Object -First 1 }
@@ -222,6 +219,7 @@ if ($MyInvocation.InvocationName -eq '.') { return }   # chargé par l'applicati
 
 $ErrorActionPreference = 'Stop'
 if ($Rechercher -and $Vers) {
+    if (-not ('Lecteur' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Lanceur\Lecteur.cs'))) }   # déjà dans Opti Monor.exe, mais la recherche tourne à part
     $trouve = Search-MisesAJour $Seulement
     if ($Seulement) { $avant = try { Get-Content -LiteralPath $Vers -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }; $trouve = Join-MisesAJour $avant $trouve }
     ConvertTo-Json -InputObject $trouve -Depth 5 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8

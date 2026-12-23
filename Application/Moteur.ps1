@@ -16,7 +16,13 @@ $ErrorActionPreference = 'Stop'
 $FichierSuivi = Join-Path $Donnees 'suivi.json'         # états d'origine, redémarrages en attente
 $FichierResultat = Join-Path $Donnees 'resultat.json'   # compte rendu du dernier passage administrateur
 
+# La lecture du registre est en C# (Lanceur\Lecteur.cs), déjà compilée dans Opti Monor.exe. Relancé en administrateur, ce script la compile.
+if (-not $Bios -and -not ('Lecteur' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Lanceur\Lecteur.cs'))) }
+
 # ---------------------------------------------------------------- Catalogue ------
+
+# Dans l'application, les catalogues (.psd1) sont lus par Lanceur\Chargeur.cs : la commande de PowerShell met près d'un dixième de seconde à se réveiller.
+if ('Chargeur' -as [type]) { function Import-PowerShellDataFile { [CmdletBinding()] param([string]$LiteralPath) [Chargeur]::Donnees($LiteralPath) } }
 
 function Get-Catalogue {
     $contenu = Import-PowerShellDataFile -LiteralPath $Catalogue
@@ -90,6 +96,7 @@ function Read-JsonGarde([string]$Fichier) {
 # -------------------------------------------------------------------- Suivi ------
 
 function ConvertTo-Table($Objet) {
+    if ('Profils' -as [type]) { return [Profils]::EnTable($Objet) }
     $table = @{}
     if ($Objet) { foreach ($p in $Objet.PSObject.Properties) { $table[$p.Name] = $p.Value } }
     $table
@@ -135,21 +142,8 @@ function Test-MemeDemarrage([string]$Date) {
 
 # ----------------------------------------------------------------- Registre ------
 
-$script:AutreCompte = $false   # vrai quand HKCU: mène au registre d'un autre compte (voir -Sid)
-
-# Lue directement : avec Get-Item, c'est dix fois plus long, et la fenêtre en lit plus de cent en s'ouvrant.
-function Get-Valeur([string]$Chemin, [string]$Nom) {
-    $cle = try {
-        if ($Chemin -like 'HKLM:\*') { [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($Chemin.Substring(6)) }
-        elseif ($Chemin -like 'HKCU:\*' -and -not $script:AutreCompte) { [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($Chemin.Substring(6)) }
-        else { Get-Item -LiteralPath $Chemin -ErrorAction SilentlyContinue }
-    }
-    catch { }   # clé protégée : comme absente
-    if ($cle -and $Nom -in $cle.GetValueNames()) {
-        [pscustomobject]@{ Existe = $true; Valeur = $cle.GetValue($Nom); Type = "$($cle.GetValueKind($Nom))" }
-    }
-    else { [pscustomobject]@{ Existe = $false; Valeur = $null; Type = $null } }
-}
+# @{ Existe; Valeur; Type }. Lue directement : avec Get-Item, c'est dix fois plus long, et la fenêtre en lit plus de cent en s'ouvrant.
+function Get-Valeur([string]$Chemin, [string]$Nom) { [Lecteur]::Valeur($Chemin, $Nom) }
 
 function Set-Valeur([string]$Chemin, [string]$Nom, $Valeur, [string]$Type) {
     if ($null -eq $Valeur) {
@@ -165,11 +159,8 @@ function Set-Valeur([string]$Chemin, [string]$Nom, $Valeur, [string]$Type) {
 
 $Demarrages = @{ Auto = 2; AutoDiffere = 2; Manuel = 3; Desactive = 4 }
 
-function Get-DemarrageService([string]$Nom) {
-    $start = Get-Valeur "$RacineServices\$Nom" 'Start'
-    if (-not $start.Existe) { return $null }   # service absent de ce PC
-    [pscustomobject]@{ Start = [int]$start.Valeur; Differe = [int](Get-Valeur "$RacineServices\$Nom" 'DelayedAutostart').Valeur }
-}
+# @{ Start; Differe }, ou rien si le service est absent de ce PC.
+function Get-DemarrageService([string]$Nom) { [Lecteur]::Service($RacineServices, $Nom) }
 
 function Set-DemarrageService([string]$Nom, [int]$Start, [int]$Differe) {
     if ($RacineServices -like 'HKLM:*') {
@@ -225,46 +216,21 @@ function Set-Fonction([string]$Nom, [bool]$Active) {
     else { Disable-WindowsOptionalFeature -Online -FeatureName $Nom -NoRestart -WarningAction SilentlyContinue | Out-Null }
 }
 
-function Test-Hyperviseur { (Get-CimInstance Win32_ComputerSystem -Property HypervisorPresent -OperationTimeoutSec 5).HypervisorPresent }
+# L'application l'a demandé à Windows dès son départ (Lanceur\Chargeur.cs).
+function Test-Hyperviseur {
+    if ('Chargeur' -as [type]) { $lu = [Chargeur]::Hyperviseur(); if ($null -ne $lu) { return $lu } }
+    (Get-CimInstance Win32_ComputerSystem -Property HypervisorPresent -OperationTimeoutSec 5).HypervisorPresent
+}
 
 # ---------------------------------------------------------- État d'un réglage ------
 
 # Un autre réglage de Windows peut couper celui-ci, quelle que soit sa propre valeur.
-function Test-CoupeAilleurs($Reglage) { $c = $Reglage.CoupeSi; if ($c) { $v = Get-Valeur $c.Chemin $c.Nom; $v.Existe -and $v.Valeur -eq $c.Valeur } }
+function Test-CoupeAilleurs($Reglage) { [Lecteur]::CoupeAilleurs($Reglage) }
 
 # Active, Desactive, Partiel, Inconnu, Absent (rien de tout ça sur ce PC) ou Verrouille.
 function Get-EtatReglage($Reglage, $Suivi) {
-    if ($Reglage.Garde) {
-        $v = Get-Valeur $Reglage.Garde.Chemin $Reglage.Garde.Nom
-        if ($v.Existe -and $v.Valeur -notmatch $Reglage.Garde.Accepte) { return 'Verrouille' }
-    }
-    if (Test-CoupeAilleurs $Reglage) { return 'Desactive' }
-    if ($Reglage.Detection -eq 'Hyperviseur') {
-        if (Test-Hyperviseur) { return 'Active' } else { return 'Desactive' }
-    }
-
-    # Ce que "désactiver" écrirait, puis ce qui doit seulement ne pas gêner.
-    $etats = @(); $genes = 0
-    foreach ($c in @($Reglage.Registre | Where-Object { $_ })) {
-        $v = Get-Valeur $c.Chemin $c.Nom
-        if ($c.NettoyageSeul) { if ($c.ContainsKey('Gene') -and $v.Existe -and $v.Valeur -eq $c.Gene) { $genes++ } }
-        else { $etats += if ($v.Existe -and $v.Valeur -eq $c.Desactive) { 'Desactive' } else { 'Active' } }
-    }
-    foreach ($s in @($Reglage.Services | Where-Object { $_ })) {
-        $d = Get-DemarrageService $s.Nom
-        if (-not $d) { continue }
-        if ($s.GarderActif) { if ($d.Start -eq 4) { $genes++ } }
-        else { $etats += if ($d.Start -eq 4) { 'Desactive' } else { 'Active' } }
-    }
-    foreach ($b in @($Reglage.Demarrage | Where-Object { $_ })) {
-        if (-not $Suivi.Demarrage.Count) { return 'Inconnu' }
-        $etats += if ("$($Suivi.Demarrage[$b.Nom])" -eq "$($b.Desactive)") { 'Desactive' } else { 'Active' }
-    }
-
-    $etats = @($etats | Select-Object -Unique)
-    if (-not $etats) { 'Absent' }
-    elseif ($etats.Count -gt 1 -or ($etats[0] -eq 'Active' -and $genes)) { 'Partiel' }
-    else { $etats[0] }
+    $etat = [Lecteur]::Etat($Reglage, $Suivi.Demarrage, $RacineServices)
+    if ($etat -ne 'Hyperviseur') { $etat } elseif (Test-Hyperviseur) { 'Active' } else { 'Desactive' }
 }
 
 # ------------------------------------------------------------- Changements ------
@@ -403,7 +369,7 @@ if ($Bios) {
 }
 
 # Sans droits administrateur, l'autorisation passe par un autre compte : HKCU doit rester celui de la personne qui demande.
-if ($Sid) { Remove-PSDrive HKCU; New-PSDrive -Name HKCU -PSProvider Registry -Root "HKEY_USERS\$Sid" | Out-Null; $script:AutreCompte = $true }
+if ($Sid) { Remove-PSDrive HKCU; New-PSDrive -Name HKCU -PSProvider Registry -Root "HKEY_USERS\$Sid" | Out-Null; [Lecteur]::Compte = $Sid }
 
 try {
     $actions = @(

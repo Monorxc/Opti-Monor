@@ -170,7 +170,7 @@ try {
     Write-Host "`nPC dont une partie de Windows est en panne (WMI)"
     $sansWmi = "function Get-CimInstance { [CmdletBinding()] param([Parameter(ValueFromRemainingArguments)]`$Reste) Write-Error 'Classe non valide' }; . '$($PSScriptRoot -replace "'", "''")\Application.ps1'; Update-Etats; 'ouverte, ' + (`$Rangees.Count -gt 20) + ', ' + `$Rangees.Virtualisation.Etat.Text"
     $copie = Join-Path $Temp 'Panne'; [void][IO.Directory]::CreateDirectory("$copie\Application\Lanceur")   # sa liste d'erreurs va dans une copie
-    Copy-Item -Path "$PSScriptRoot\*.ps1", "$PSScriptRoot\*.psd1", "$PSScriptRoot\*.xaml" -Destination "$copie\Application"; Copy-Item -Path "$PSScriptRoot\Lanceur\*" -Destination "$copie\Application\Lanceur"; Copy-Item -Path "$(Split-Path $PSScriptRoot)\*.ps1", "$(Split-Path $PSScriptRoot)\*.psd1" -Destination $copie
+    Copy-Item -Path "$PSScriptRoot\*.ps1", "$PSScriptRoot\*.psd1", "$PSScriptRoot\*.xaml" -Destination "$copie\Application"; Copy-Item -Path "$PSScriptRoot\Lanceur\*" -Destination "$copie\Application\Lanceur"; Copy-Item -Path "$(Split-Path $PSScriptRoot)\*.ps1", "$(Split-Path $PSScriptRoot)\*.psd1", "$(Split-Path $PSScriptRoot)\Opti Monor.exe" -Destination $copie   # le .exe contient les parties en C#
     $ouverture = @(& powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -Command $sansWmi.Replace(($PSScriptRoot -replace "'", "''"), ("$copie\Application" -replace "'", "''")))
     Test-Egal 'l''application s''ouvre, l''état illisible est dit inconnu' $ouverture[-1] 'ouverte, True, État inconnu'
     Test-Egal 'et l''erreur est notée' ((Get-Content -LiteralPath "$copie\Application\Donnees\erreurs.txt" -Raw -Encoding UTF8) -like '*Classe non valide*') 'True'

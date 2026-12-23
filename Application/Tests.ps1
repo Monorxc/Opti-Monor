@@ -175,7 +175,7 @@ try {
     }
     $absentes = { param($noeud, $charges, [bool]$haut)
         $ici = & $definies $charges; $vues = @{}; $file = [Collections.Generic.Queue[string]]::new(); foreach ($n in & $appelees $noeud $haut) { if ($n) { $file.Enqueue($n) } }
-        while ($file.Count) { $n = $file.Dequeue(); if ($vues[$n]) { continue }; $vues[$n] = $true; if ($ici[$n]) { foreach ($m in & $appelees $ici[$n]) { if ($m) { $file.Enqueue($m) } } } elseif ($toutes[$n]) { $n } }
+        while ($file.Count) { $n = $file.Dequeue(); if ($vues[$n]) { continue }; $vues[$n] = $true; if ($ici[$n]) { foreach ($m in & $appelees $ici[$n]) { if ($m) { $file.Enqueue($m) } } } elseif ($toutes[$n] -and $n -ne 'Import-PowerShellDataFile') { $n } }   # celle-là, PowerShell l'a déjà : l'application a juste la sienne, plus rapide
     }
     $charge = '(?m)^\s*\. \(Join-Path .*''(\w+\.ps1)''\)'
     $seuls = @($arbres.Keys | Where-Object { $_ -ne 'Application.ps1' -and $arbres[$_].ParamBlock } | Sort-Object)

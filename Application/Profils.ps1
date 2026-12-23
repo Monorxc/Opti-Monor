@@ -15,41 +15,13 @@ $script:LanceurActif = ''      # dernier lanceur appliqué depuis l'ouverture
 
 # ----------------------------------------------------------- Lire, écrire ------
 
-function New-Profil([string]$Nom, [string]$Mode, [string]$Lanceur) {
-    [pscustomobject]@{
-        Id       = [guid]::NewGuid().ToString('N').Substring(0, 8)
-        Nom      = $Nom
-        Mode     = $Mode
-        Date     = $null
-        Souris   = [pscustomobject]@{ Frequence = $null; Dpi = $null }          # Dpi : vide ou 0 = ne pas changer
-        Ecrans   = [pscustomobject]@{ Liste = @() }                          # @{ Id; Titre; Frequence; Hdr = $true, $false ou $null }
-        Alimentation = @{}                                                   # Ecran, Veille ou Mode -> valeur (voir Alimentation.ps1) ; absent = ne pas changer
-        Reglages = [pscustomobject]@{ Inclus = $true; Etats = @{} }          # Id -> Active | Desactive
-        Lanceur  = $Lanceur                                                  # Id dans Config.psd1, vide = tous
-        Applis   = @{}                                                       # choix faits en changeant de mode : nom -> Fermer, Garder, Rouvrir ou Laisser
-        Taches   = @{}                                                       # pareil pour les autres programmes : clé de Get-Taches (ModeJeu.ps1) -> les mêmes mots
-        Services = @{}                                                       # services à ne pas mettre en pause : nom -> nom affiché
-    }
-}
+# Ce que contient un profil est décrit dans Lanceur\Profils.cs.
+function New-Profil([string]$Nom, [string]$Mode, [string]$Lanceur) { [Profils]::Nouveau($Nom, $Mode, $Lanceur) }
 
 function New-Avant { @{ Souris = $null; Dpi = $null; Ecrans = @{}; Hdr = @{}; Alimentation = @{}; Reglages = @{} } }
 
 # Met un profil lu sur le disque au format actuel. Une ligne coupée dans l'ancien format devient « Ne pas changer ».
-function Convert-Profil($Lu) {
-    $p = New-Profil $Lu.Nom $Lu.Mode "$($Lu.Lanceur)"
-    $p.Id = $Lu.Id
-    $p.Date = $Lu.Date
-    $p.Souris.Frequence = if ($Lu.Souris.Inclus -eq $false) { $NePasChanger } else { $Lu.Souris.Frequence }
-    $p.Souris.Dpi = $Lu.Souris.Dpi
-    $p.Ecrans.Liste = @($Lu.Ecrans.Liste | Where-Object { $_ } | ForEach-Object {
-            [pscustomobject]@{ Id = $_.Id; Titre = $_.Titre; Frequence = $(if ($Lu.Ecrans.Inclus -eq $false) { $NePasChanger } else { $_.Frequence }); Hdr = $_.Hdr }
-        })
-    $p.Alimentation = ConvertTo-Table $Lu.Alimentation
-    $p.Reglages.Inclus = $Lu.Reglages.Inclus -ne $false
-    $p.Reglages.Etats = ConvertTo-Table $Lu.Reglages.Etats
-    foreach ($partie in 'Applis', 'Taches', 'Services') { $p.$partie = ConvertTo-Table $Lu.$partie }
-    $p
-}
+function Convert-Profil($Lu) { [Profils]::Convertir($Lu) }
 
 function Read-Profils {
     $p = @{ Liste = @(); Choix = @{}; Avant = New-Avant; Modeles = @() }

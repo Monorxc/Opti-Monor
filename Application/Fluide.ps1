@@ -116,6 +116,7 @@ $Preparations = @(
     { if ($null -eq $script:NomsInstalles) { Read-Apart Get-ProgrammesInstalles { param($lecture) if (-not $lecture.Erreur -and $null -eq $script:NomsInstalles) { $script:NomsInstalles = @($lecture.Lu | ForEach-Object { $_.Nom }) } } } }
     { Initialize-Colonne Bureau }
     { Initialize-Colonne Jeu }
+    { Update-Apparence }
     { Add-Applis }
     { if (-not $LignesOutils.Count) { Add-Outils; Update-Outils } }
     { if (-not $script:Evenements) { Read-Evenements }; Update-Evenements }

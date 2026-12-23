@@ -247,7 +247,7 @@ try {
     Test-Egal 'de nouveau grande' (& $forme) 'menu 224, tuiles 4, profils 2, bas Visible'
 
     Write-Host "`nPremier passage en Mode Jeu, sans avoir rien enregistré"
-    Test-Egal 'logo et icône chargés' "$([bool]$Fenetre.Icon) $([bool]$UI.Logo.Source)" 'True True'
+    Show-Icone; Test-Egal 'logo et icône chargés' "$([bool]$Fenetre.Icon) $([bool]$UI.Logo.Source)" 'True True'
     Invoke-Clic $UI.ModeJeu
     Test-Egal 'souris au maximum, le reste intact' (Get-Pc) '8000 60 Active Active'
     Test-Egal 'la tuile de l''accueil suit' $UI.ValeurSouris.Text '8000 Hz'
@@ -772,7 +772,7 @@ try {
     # Une GTX 1080 Ti retirée sans désinstaller son pilote : elle a plus de mémoire que la carte qui l'a remplacée. Et un portable, dont la carte
     # NVIDIA calcule sans être reliée à un écran : elle n'est que dans la liste des périphériques.
     $script:Fiches = @([pscustomobject]@{ PSChildName = '0000'; DriverDesc = 'NVIDIA GeForce GTX 1080 Ti'; MatchingDeviceId = 'PCI\VEN_10DE&DEV_1B06'; 'HardwareInformation.qwMemorySize' = 11GB; DriverVersion = '32.0.15.6094' }, [pscustomobject]@{ PSChildName = '0001'; DriverDesc = 'AMD Radeon RX 9060 XT'; MatchingDeviceId = 'PCI\VEN_1002&DEV_7590'; 'HardwareInformation.qwMemorySize' = 8GB; RadeonSoftwareVersion = '26.12.1' }, [pscustomobject]@{ DriverDesc = 'Écran virtuel'; MatchingDeviceId = 'ROOT\X' })
-    $vraiesListes = ${function:Read-CartesAffichees}, ${function:Read-CartesPresentes}; function Get-ItemProperty { $script:Fiches }
+    $vraiesListes = ${function:Read-CartesAffichees}, ${function:Read-CartesPresentes}; $vraiesFiches = ${function:Read-FichesCartes}; function Read-FichesCartes { $script:Fiches }
     function Read-CartesAffichees { $script:Affichees }
     function Read-CartesPresentes { $script:Lentes++; $script:Branchees }
     $quelleCarte = { param($affichees, $branchees) $script:Affichees = $affichees; $script:Branchees = $branchees; $script:CartesPresentes = $null; $script:Lentes = 0; "$((& $vraieCarte).Nom -replace '^.* (GTX|RX)', '$1') ($($script:Lentes))" }
@@ -780,7 +780,7 @@ try {
     Test-Egal 'portable : la carte de jeu, même reliée à aucun écran' (& $quelleCarte @('PCI\VEN_1002&DEV_7590') @('0000', '0001')) 'GTX 1080 Ti (1)'
     Test-Egal 'les deux sont là : pas besoin de la liste lente' (& $quelleCarte @('PCI\VEN_10DE&DEV_1B06', 'PCI\VEN_1002&DEV_7590') @()) 'GTX 1080 Ti (0)'
     Test-Egal 'Windows ne répond pas : la plus grosse' (& $quelleCarte @() @()) 'GTX 1080 Ti (1)'
-    Remove-Item function:Get-ItemProperty; Set-Item function:Read-CartesAffichees $vraiesListes[0]; Set-Item function:Read-CartesPresentes $vraiesListes[1]; $script:CartesPresentes = $null
+    Set-Item function:Read-FichesCartes $vraiesFiches; Set-Item function:Read-CartesAffichees $vraiesListes[0]; Set-Item function:Read-CartesPresentes $vraiesListes[1]; $script:CartesPresentes = $null
     $deCePc = & $vraieCarte
     Test-Egal 'ce PC : les deux listes la connaissent' "$([bool]$deCePc.Nom) $(@(Read-CartesAffichees | Where-Object { $_ -like 'PCI\*' }).Count -ge 1) $(@(Read-CartesPresentes | Where-Object { $_ -match '^\d{4}$' }).Count -ge 1)" 'True True True'
     Test-Egal 'mémoire de la carte : nombre ou octets bruts' "$(ConvertTo-Memoire 25769803776) $(ConvertTo-Memoire ([BitConverter]::GetBytes([long]12884901888))) $(ConvertTo-Memoire ([byte[]](1, 2))) $(ConvertTo-Memoire $null)" '25769803776 12884901888 0 0'

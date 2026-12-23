@@ -44,6 +44,7 @@ class Faux : Form
     function Start-Faux([string]$Nom, [string]$Avec) { $o = @{}; if ($Avec) { $o.ArgumentList = $Avec }; $p = Start-Process (Get-ChildItem $Temp -Recurse -Filter "$Nom.exe").FullName -PassThru @o; [void]$p.WaitForInputIdle(5000) }
 
     Copy-Item (Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1') $Temp
+    [void](New-Item -ItemType Directory "$Temp\Application\Lanceur"); Copy-Item (Join-Path $PSScriptRoot 'Lanceur\Programmes.cs') "$Temp\Application\Lanceur"
     [IO.File]::WriteAllText("$Temp\Config.psd1", @'
 @{
     Applis = @(

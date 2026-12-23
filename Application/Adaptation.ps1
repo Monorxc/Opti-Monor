@@ -238,10 +238,7 @@ function Show-Adaptation {
 $FichierPc = Join-Path $Donnees 'pc.json'   # pour quel Windows les états d'origine ont été notés
 
 # Le numéro que Windows se donne en s'installant, brouillé : le vrai n'est écrit nulle part.
-function Read-IdentiteWindows {
-    $numero = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Cryptography' -Name MachineGuid).MachineGuid
-    [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes("Opti Monor $numero")), 0, 8) -replace '-'
-}
+function Read-IdentiteWindows { [Lecteur]::IdentiteWindows() }
 
 # Dossier copié depuis un autre PC, ou Windows réinstallé : l'état d'origine noté là-bas serait faux ici. Il est mis de côté, pas effacé.
 # Profils, mesures et choix restent. Renvoie $true si c'est le cas.

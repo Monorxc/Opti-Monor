@@ -1,5 +1,5 @@
 ﻿# L'apparence : thème sombre ou clair, dégradé, transparence, flou, et le cadre de la fenêtre. Chargé par Application.ps1.
-# Toutes les couleurs de l'application sont ici, sauf celles des logos de la barre des tâches (Lanceur\Batteries.cs).
+# Les couleurs de chaque thème sont dans Lanceur\Palette.cs, celles des logos de la barre des tâches dans Lanceur\Batteries.cs.
 # Le choix est dans Donnees\apparence.json ; Lanceur\Ouverture.cs y lit « Ouverture ».
 
 $FichierApparence = Join-Path $Donnees 'apparence.json'
@@ -8,63 +8,10 @@ $script:Apparence = $ApparenceDepart.Clone()
 $BoutonsApparence = @{}        # valeur -> bouton, pour le thème et le dégradé
 $Couleurs = @{ Bureau = '#6FB1EA'; Jeu = '#FF8A5B' }   # les deux modes ; suivent le thème
 
-function New-Pinceau([string]$Couleur) { $p = [Windows.Media.BrushConverter]::new().ConvertFromString($Couleur); if ($p.CanFreeze) { $p.Freeze() }; $p }
-
-# La même couleur, plus ou moins transparente. $Force : de 0 (invisible) à 1.
-function Set-Alpha([string]$Couleur, [double]$Force) { '#{0:X2}{1}' -f [int](255 * [math]::Max(0.0, [math]::Min(1.0, $Force))), $Couleur.Substring($Couleur.Length - 6) }
-
-# $Dessus posé sur $Dessous, en une seule couleur. Un dégradé entre deux transparences différentes serait plus clair au milieu.
-function Add-Couleur([string]$Dessous, [string]$Dessus) {
-    $a = [Windows.Media.ColorConverter]::ConvertFromString($Dessous); $b = [Windows.Media.ColorConverter]::ConvertFromString($Dessus)
-    $reste = $a.ScA * (1 - $b.ScA); $total = $b.ScA + $reste
-    '#{0:X2}{1:X2}{2:X2}{3:X2}' -f [int](255 * $total), [int](($b.R * $b.ScA + $a.R * $reste) / $total), [int](($b.G * $b.ScA + $a.G * $reste) / $total), [int](($b.B * $b.ScA + $a.B * $reste) / $total)
-}
-
-# Une grande tache de lumière. $X, $Y : son centre, de 0 à 1.
-function New-Halo([string]$Couleur, [double]$Force, [double]$X, [double]$Y, [double]$Largeur, [double]$Hauteur) {
-    $h = [Windows.Media.RadialGradientBrush]@{ Center = [Windows.Point]::new($X, $Y); GradientOrigin = [Windows.Point]::new($X, $Y); RadiusX = $Largeur; RadiusY = $Hauteur }
-    foreach ($e in @(0, 1), @(0.4, 0.62), @(0.72, 0.2), @(1, 0)) { $h.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.ColorConverter]::ConvertFromString((Set-Alpha $Couleur ($Force * $e[1]))), $e[0])) }
-    $h.Freeze()
-    $h
-}
-
-function New-Degrade([string]$Debut, [string]$Fin, [double]$Ou = 1) {
-    $d = [Windows.Media.LinearGradientBrush]::new([Windows.Media.ColorConverter]::ConvertFromString($Debut), [Windows.Media.ColorConverter]::ConvertFromString($Fin), [Windows.Point]::new(0, 0), [Windows.Point]::new(1, 1))
-    $d.GradientStops[1].Offset = $Ou
-    $d.Freeze()
-    $d
-}
-
-# Clé -> couleur ou pinceau. $t : la transparence, de 0 à 0,8.
-function Get-Palette([bool]$Clair, [string]$Degrade, [double]$t) {
-    $chaud = if ($Degrade -eq 'Rouge') { if ($Clair) { '#FF5E70' } else { '#F0384E' } } else { if ($Clair) { '#FF9450' } else { '#FF7430' } }
-    $lumiere = if ($Degrade -eq 'Aucun') { 0 } else { 1 }
-    $p = if ($Clair) {
-        @{
-            Fond = '#E8EDF3'; FondMenu = Set-Alpha '#FFFFFF' (1 - $t * 0.9); Panneau = Set-Alpha '#FFFFFF' (1 - $t * 0.75); Flottant = '#FFFFFF'; Creux = '#D9FFFFFF'; Dalle = '#F2FFFFFF'; Voile = '#6B1B2433'
-            Survol = '#101E2D46'; SurvolFort = '#1E1E2D46'; Choisi = '#241E2D46'; OngletSurvol = '#0D1E2D46'; OngletChoisi = '#171E2D46'
-            Trait = '#1C1E2D46'; Bord = '#4D1E2D46'; BordBouton = '#2B1E2D46'; BordFort = '#801E2D46'
-            Texte = '#1B1D22'; Discret = '#4B505A'; SurAccent = '#FFFFFF'; AccentBureau = '#1C67B8'; AccentJeu = '#B93C0C'
-            Alerte = '#774B00'; Haute = '#006DB5'; Charge = '#2A762F'; Basse = '#9A5200'; Critique = '#C0261B'
-            Encre = New-Degrade '#1C6FD0' '#D9480F'
-            HaloHaut = New-Halo '#6C98FF' (0.42 * $lumiere) 0 0 0.8 0.75; HaloBas = New-Halo $chaud (0.32 * $lumiere) 1 1 0.75 0.7
-        }
-    }
-    else {
-        @{
-            Fond = '#101218'; FondMenu = Set-Alpha '#171A21' (1 - $t); Panneau = Set-Alpha '#1F232C' (1 - $t); Flottant = '#20242D'; Creux = '#4D000000'; Dalle = '#C7080A0E'; Voile = '#A806080C'
-            Survol = '#17FFFFFF'; SurvolFort = '#26FFFFFF'; Choisi = '#30FFFFFF'; OngletSurvol = '#0FFFFFFF'; OngletChoisi = '#1FFFFFFF'
-            Trait = '#1AFFFFFF'; Bord = '#42FFFFFF'; BordBouton = '#24FFFFFF'; BordFort = '#73FFFFFF'
-            Texte = '#F1F2F4'; Discret = '#B4B8C2'; SurAccent = '#14151A'; AccentBureau = '#6FB1EA'; AccentJeu = '#FF8A5B'
-            Alerte = '#E9B44C'; Haute = '#00B4FF'; Charge = '#6CCB5F'; Basse = '#FFB03A'; Critique = '#FF6F64'
-            Encre = New-Degrade '#5DB2FF' '#FF7A3D'
-            HaloHaut = New-Halo '#2F7DF2' (0.42 * $lumiere) 0 0 0.8 0.75; HaloBas = New-Halo $chaud (0.3 * $lumiere) 1 1 0.75 0.7
-        }
-    }
-    foreach ($mode in 'Bureau', 'Jeu') { $p["Fond$mode"] = New-Degrade (Add-Couleur $p.Panneau (Set-Alpha $p["Accent$mode"] $(if ($Clair) { 0.2 } else { 0.3 }))) $p.Panneau 0.85 }
-    $p.FondEcran = 'Transparent'
-    $p
-}
+function New-Pinceau([string]$Couleur) { [Palette]::Pinceau($Couleur) }
+function Set-Alpha([string]$Couleur, [double]$Force) { [Palette]::Alpha($Couleur, $Force) }               # $Force : de 0 (invisible) à 1
+function Add-Couleur([string]$Dessous, [string]$Dessus) { [Palette]::Ajouter($Dessous, $Dessus) }         # $Dessus posé sur $Dessous
+function Get-Palette([bool]$Clair, [string]$Degrade, [double]$t) { [Palette]::Creer($Clair, $Degrade, $t) }   # clé -> couleur ou pinceau
 
 # ---------------------------------------------------- Le fond d'écran, flouté ------
 
@@ -90,15 +37,7 @@ function Get-ImageFondEcran {
 }
 
 # Jusqu'où l'image peut se voir sans gêner la lecture : le point le plus gênant de l'image décide.
-function Get-ForceFondEcran($Image, [bool]$Clair) {
-    $petite = [Windows.Media.Imaging.TransformedBitmap]::new($Image, [Windows.Media.ScaleTransform]::new(0.1, 0.1))
-    $points = [byte[]]::new($petite.PixelWidth * $petite.PixelHeight * 4)
-    $petite.CopyPixels($points, $petite.PixelWidth * 4, 0)
-    $gris = for ($i = 0; $i -lt $points.Count; $i += 4) { 0.114 * $points[$i] + 0.587 * $points[$i + 1] + 0.299 * $points[$i + 2] }
-    $mesure = $gris | Measure-Object -Minimum -Maximum
-    $ecart = if ($Clair) { (236 - 204) / [math]::Max(1, 236 - $mesure.Minimum) } else { (72 - 18) / [math]::Max(1, $mesure.Maximum - 18) }
-    [math]::Max(0.1, [math]::Min(0.7, $ecart))
-}
+function Get-ForceFondEcran($Image, [bool]$Clair) { [Palette]::ForceFond($Image, $Clair) }
 
 # Le thème de Windows, pour « Comme Windows ». Sans réponse : sombre.
 function Get-ThemeWindows { if ((Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme) { 'Clair' } else { 'Sombre' } }
@@ -112,8 +51,7 @@ function Set-Couleurs {
         if (-not $script:ImageFond) { $script:ImageFond = Get-ImageFondEcran }
         if ($script:ImageFond) { $palette.FondEcran = [Windows.Media.ImageBrush]@{ ImageSource = $script:ImageFond; Stretch = 'UniformToFill'; Opacity = Get-ForceFondEcran $script:ImageFond $clair } }
     }
-    $livre = [Windows.ResourceDictionary]::new()
-    foreach ($cle in $palette.Keys) { $livre[$cle] = if ($palette[$cle] -is [string]) { New-Pinceau $palette[$cle] } else { $palette[$cle] } }
+    $livre = [Palette]::Livre($palette)
     $Fenetre.Resources.MergedDictionaries.Clear()
     $Fenetre.Resources.MergedDictionaries.Add($livre)
     foreach ($mode in 'Bureau', 'Jeu') {
@@ -154,6 +92,7 @@ function Set-Apparence([string]$Cle, $Valeur) {
 function Update-DessinsApparence { Update-TuileBatteries; if ($UI.OngletBatteries.IsChecked) { Show-Batteries } }
 
 function Update-Apparence {
+    Initialize-Apparence
     $a = $script:Apparence
     foreach ($cle in $BoutonsApparence.Keys) { $partie, $valeur = $cle -split ' '; $BoutonsApparence[$cle].IsChecked = $a[$partie] -eq $valeur }
     $avant = $script:Affichage; $script:Affichage = $true
@@ -197,10 +136,9 @@ function Start-Fondu {
     $glisse.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, [Windows.Media.Animation.DoubleAnimation]@{ From = 10; To = 0; Duration = $duree; EasingFunction = $doux; FillBehavior = 'Stop' })
 }
 
-function Connect-Apparence {
-    $script:Apparence = Read-Apparence
-    $script:MinuteurApparence = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(400) }
-    $script:MinuteurApparence.Add_Tick({ $script:MinuteurApparence.Stop(); Write-Json $FichierApparence $script:Apparence })
+# Le contenu du panneau, créé la première fois qu'on l'ouvre.
+function Initialize-Apparence {
+    if ($BoutonsApparence.Count) { return }
     foreach ($c in @{ Hote = 'ChoixTheme'; Partie = 'Theme'; Valeurs = [ordered]@{ Sombre = 'Sombre'; Clair = 'Clair'; Windows = 'Windows' } }, @{ Hote = 'ChoixDegrade'; Partie = 'Degrade'; Valeurs = [ordered]@{ Orange = 'Orange'; Rouge = 'Rouge'; Aucun = 'Aucun' } }) {
         foreach ($valeur in $c.Valeurs.Keys) {
             $bouton = [Windows.Controls.Primitives.ToggleButton]@{ Content = $c.Valeurs[$valeur]; Tag = @{ Cle = $c.Partie; Valeur = $valeur }; Style = $Fenetre.FindResource('Frequence') }
@@ -226,6 +164,12 @@ function Connect-Apparence {
         [void]$UI.CurseursApparence.Children.Add($rangee)
     }
     foreach ($cle in 'FondEcran', 'Ouverture') { [void]$UI.BasculesApparence.Children.Add($script:ReglagesApparence[$cle].Bloc) }
+}
+
+function Connect-Apparence {
+    $script:Apparence = Read-Apparence
+    $script:MinuteurApparence = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(400) }
+    $script:MinuteurApparence.Add_Tick({ $script:MinuteurApparence.Stop(); Write-Json $FichierApparence $script:Apparence })
     $UI.ApparenceDepart.Add_Click({ $script:Apparence = $ApparenceDepart.Clone(); Set-Apparence Theme $script:Apparence.Theme })
 
     $UI.BoutonApparence.Add_Click({ Update-Apparence; $UI.PanneauApparence.IsOpen = $true })

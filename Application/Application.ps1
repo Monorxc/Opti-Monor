@@ -22,46 +22,25 @@ function Write-Erreur($Erreur) {
 }
 
 try {
-    . (Join-Path $PSScriptRoot 'Moteur.ps1')
+    # Les parties en C# (dossier Lanceur) sont dans Opti Monor.exe, qui a déjà tout préparé. Sans lui (les tests), elles sont prises dans ce fichier.
+    if (-not ('Chargeur' -as [type])) { try { [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path (Split-Path $PSScriptRoot) 'Opti Monor.exe'))) } catch { } }
+    # Un .exe d'avant la 1.6 ne les a pas : une mise à jour coupée au milieu, par exemple. Windows les compile, l'ouverture est juste plus lente.
+    if (-not ('Chargeur' -as [type])) {
+        $morceaux = 'Chargeur', 'Lecteur', 'Elements', 'Palette', 'Profils', 'Affichage', 'Programmes' | ForEach-Object { Join-Path $PSScriptRoot "Lanceur\$_.cs" }
+        Add-Type -Path $morceaux -ReferencedAssemblies (@([Windows.Window], [Windows.Media.Brush], [Windows.Threading.Dispatcher], [Windows.Markup.XamlReader], [Xaml.XamlReader], [psobject] | ForEach-Object { $_.Assembly.Location } | Sort-Object -Unique) + 'System.Core', 'System.Management')
+    }
+    # ModeJeu.ps1 : pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig.
     $ScriptModeJeu = Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1'
-    . $ScriptModeJeu   # pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig
-    . (Join-Path $PSScriptRoot 'Fluide.ps1')
-    . (Join-Path $PSScriptRoot 'Controles.ps1')
-    . (Join-Path $PSScriptRoot 'Apparence.ps1')
-    . (Join-Path $PSScriptRoot 'Ecrans.ps1')
-    . (Join-Path $PSScriptRoot 'Souris.ps1')
-    . (Join-Path $PSScriptRoot 'Profils.ps1')
-    . (Join-Path $PSScriptRoot 'Vue.ps1')
-    . (Join-Path $PSScriptRoot 'Modes.ps1')
-    . (Join-Path $PSScriptRoot 'Nettoyage.ps1')
-    . (Join-Path $PSScriptRoot 'MisesAJour.ps1')
-    . (Join-Path $PSScriptRoot 'CarteGraphique.ps1')
-    . (Join-Path $PSScriptRoot 'OngletMaj.ps1')
-    . (Join-Path $PSScriptRoot 'Materiel.ps1')
-    . (Join-Path $PSScriptRoot 'Telechargement.ps1')
-    . (Join-Path $PSScriptRoot 'RevoSetup.ps1')
-    . (Join-Path $PSScriptRoot 'MajApp.ps1')
-    . (Join-Path $PSScriptRoot 'Batteries.ps1')
-    . (Join-Path $PSScriptRoot 'BarreTaches.ps1')
-    . (Join-Path $PSScriptRoot 'Alimentation.ps1')
-    . (Join-Path $PSScriptRoot 'Evenements.ps1')
-    . (Join-Path $PSScriptRoot 'Conseils.ps1')
-    . (Join-Path $PSScriptRoot 'Applis.ps1')
-    . (Join-Path $PSScriptRoot 'Demarrage.ps1')
-    . (Join-Path $PSScriptRoot 'Outils.ps1')
-    . (Join-Path $PSScriptRoot 'Restauration.ps1')
-    . (Join-Path $PSScriptRoot 'Peripheriques.ps1')
-    . (Join-Path $PSScriptRoot 'Accueil.ps1')
-    . (Join-Path $PSScriptRoot 'Recherche.ps1')
-    . (Join-Path $PSScriptRoot 'Securite.ps1')
-    . (Join-Path $PSScriptRoot 'Partage.ps1')
-    . (Join-Path $PSScriptRoot 'Jeux.ps1')
-    . (Join-Path $PSScriptRoot 'Automatique.ps1')
-    . (Join-Path $PSScriptRoot 'Fps.ps1')
-    . (Join-Path $PSScriptRoot 'Adaptation.ps1')
+    foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Souris', 'Profils', 'Vue', 'Modes', 'Nettoyage',
+        'MisesAJour', 'CarteGraphique', 'OngletMaj', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches',
+        'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Demarrage', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche',
+        'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation') {
+        . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
+    }
 
     $xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml'))
-    $Fenetre = [Windows.Markup.XamlReader]::Parse($xaml)
+    $Fenetre = [Chargeur]::Fenetre()
+    if (-not $Fenetre) { $Fenetre = [Windows.Markup.XamlReader]::Parse($xaml) }
 }
 catch {
     Write-Erreur $_
@@ -72,11 +51,7 @@ catch {
     exit 1
 }
 
-# Tous les éléments nommés de la fenêtre. Ceux qui sont à l'intérieur des styles n'en font pas partie : FindName les ignore.
-$UI = @{}
-foreach ($m in [regex]::Matches($xaml, 'x:Name="(\w+)"')) { $element = $Fenetre.FindName($m.Groups[1].Value); if ($element) { $UI[$m.Groups[1].Value] = $element } }
-# Le style « Bloc » cache les listes vides en regardant leur hauteur. Posé avant que la liste existe, il ne la voit pas : on le repose.
-foreach ($e in $UI.Values) { if ($e -is [Windows.Controls.Panel] -and $e.Parent -is [Windows.Controls.Border] -and $e.Parent.Style -eq $Fenetre.FindResource('Bloc')) { $e.Parent.Style = $null; $e.Parent.Style = $Fenetre.FindResource('Bloc') } }
+$UI = [Elements]::Nommes($Fenetre, $xaml)   # tous les éléments nommés de la fenêtre
 
 $Rangees = [ordered]@{}      # Id -> réglage, contrôles, état lu, état voulu
 # Onglet -> page, et ce qu'il faut relire en l'ouvrant
@@ -499,11 +474,10 @@ $Fenetre.Dispatcher.Add_UnhandledException({ param($source, $e) $e.Handled = $tr
 # Petits écrans, ou textes agrandis dans Windows : la fenêtre doit pouvoir devenir plus petite que son minimum habituel.
 foreach ($sens in 'Height', 'Width') { foreach ($taille in "Min$sens", $sens) { $Fenetre.$taille = [math]::Min($Fenetre.$taille, [Windows.SystemParameters]::WorkArea.$sens) } }
 if ($version = Get-VersionOptiMonor) { $UI.TexteVersion.Text = "Version $version" }
-$icone = Join-Path $PSScriptRoot 'Lanceur\Logo.ico'
-if (Test-Path -LiteralPath $icone) {
-    $Fenetre.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri]$icone)
-    $UI.Logo.Source = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $PSScriptRoot 'Lanceur\Logo.png'))
-}
+$FichierLogo = Join-Path $PSScriptRoot 'Lanceur\Logo.png'
+if ([IO.File]::Exists($FichierLogo)) { $UI.Logo.Source = [Chargeur]::Logo($FichierLogo) }
+# Jusque-là, Windows montre celle de Opti Monor.exe : la même.
+function Show-Icone { try { $Fenetre.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $DossierScripts 'Lanceur\Logo.ico')) } catch { } }
 
 Add-Rangees
 Update-Mode
@@ -511,7 +485,18 @@ Update-Etats
 Update-Profils
 if ($Automatique) { return Start-SansFenetre }
 Switch-Onglet
-if ($MyInvocation.InvocationName -ne '.') { $Fenetre.Add_ContentRendered({ $script:Fluide = $true; Start-Fondu; Show-Accueil; Show-MajFaite; Show-AutrePc; Show-Abimes; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation }) }
+if ($MyInvocation.InvocationName -ne '.') {
+    $Fenetre.Add_ContentRendered({
+            $script:Fluide = $true
+            Start-Fondu
+            Show-MajFaite; Show-AutrePc; Show-Abimes
+            [void]$Fenetre.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action] { Read-Accueil })
+            $MinuteurOuverture.Start()
+        })
+    # Le reste attend la fin du fondu, pour ne pas le saccader.
+    $MinuteurOuverture = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(320) }
+    $MinuteurOuverture.Add_Tick({ $MinuteurOuverture.Stop(); Show-Icone; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation })
+}
 
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests
 [void]$Fenetre.ShowDialog()

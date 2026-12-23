@@ -1,35 +1,12 @@
 ﻿# Éléments communs aux onglets : une ligne, un menu déroulant, un interrupteur, et la petite fenêtre « avant → après ».
 # Chargé par Application.ps1.
 
-$ModeleLigne = @'
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        BorderBrush="{DynamicResource Trait}" BorderThickness="0,1,0,0" Padding="0,12,0,13">
-  <DockPanel x:Name="Contenu">
-    <TextBlock x:Name="Icone" DockPanel.Dock="Left" Style="{DynamicResource Icone}" FontSize="20" Width="38" Visibility="Collapsed"/>
-    <StackPanel x:Name="Droite" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="20,0,0,0"/>
-    <StackPanel VerticalAlignment="Center">
-      <TextBlock x:Name="Titre" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock x:Name="Detail" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,2,0,0"/>
-    </StackPanel>
-  </DockPanel>
-</Border>
-'@
+# Les briques elles-mêmes sont en C# (Lanceur\Elements.cs). Un clic revient ici. $Action reçoit la donnée posée avec la brique, puis sa nouvelle valeur.
+[Elements]::Agir = { param($action, $donnee, $valeur) if (-not $script:Affichage) { Invoke-Apres $action @($donnee, $valeur) } }
+[Elements]::Cliquer = { param($action, $donnee) & $action $donnee }
 
 # $Controles : ce qui va à droite de la ligne. Côte à côte avec -Horizontal, sinon l'un sous l'autre.
-function New-Ligne([string]$Titre, [string]$Detail, $Controles, [switch]$Horizontal) {
-    $bloc = [Windows.Markup.XamlReader]::Parse($ModeleLigne)
-    $bloc.Uid = 'Ligne'   # pour la recherche
-    $ligne = @{ Bloc = $bloc; Titre = $bloc.FindName('Titre'); Detail = $bloc.FindName('Detail'); Droite = $bloc.FindName('Droite') }
-    $ligne.Titre.Text = $Titre
-    Set-Detail $ligne $Detail
-    if ($Horizontal) { $ligne.Droite.Orientation = 'Horizontal' }
-    foreach ($c in $Controles) {
-        if (-not $c) { continue }
-        if ($ligne.Droite.Children.Count) { $c.Margin = if ($Horizontal) { '8,0,0,0' } else { '0,6,0,0' } }
-        [void]$ligne.Droite.Children.Add($c)
-    }
-    $ligne
-}
+function New-Ligne([string]$Titre, [string]$Detail, $Controles, [switch]$Horizontal) { [Elements]::Ligne($Titre, $Detail, $Controles, $Horizontal) }
 
 function Set-Icone($Ligne, [string]$Icone, [string]$Couleur) {
     $bloc = $Ligne.Bloc.FindName('Icone')
@@ -38,70 +15,15 @@ function Set-Icone($Ligne, [string]$Icone, [string]$Couleur) {
 }
 
 # Le dessin d'un appareil en trait lumineux, le même que dans la barre des tâches. $Type : souris, clavier, casque, manette, autre. $Teinte : un pinceau d'Interface.xaml.
-function New-Forme([string]$Type, [double]$Taille, [string]$Teinte, [string]$Marge = '0') {
-    $forme = [Windows.Controls.Grid]@{ Width = 24; Height = 24; Margin = $Marge; VerticalAlignment = 'Center'; LayoutTransform = [Windows.Media.ScaleTransform]::new($Taille / 24, $Taille / 24) }
-    # Un voile à l'intérieur (pas dans l'arceau du casque, qui est ouvert), puis le tracé, puis ce qui est rempli.
-    foreach ($partie in $(if ($Type -ne 'casque') { 'Voile' }), 'Trait', 'Plein') {
-        $cle = if ($partie -eq 'Voile') { "Trait-$Type" } else { "$partie-$Type" }
-        if (-not $partie -or -not $Fenetre.Resources.Contains($cle)) { continue }
-        $dessin = [Windows.Shapes.Path]@{ StrokeThickness = 1.65; StrokeLineJoin = 'Round'; StrokeStartLineCap = 'Round'; StrokeEndLineCap = 'Round'; Tag = $partie }
-        if ($partie -eq 'Voile') { $dessin.Opacity = 0.14 }
-        $dessin.SetResourceReference([Windows.Shapes.Path]::DataProperty, $cle)
-        $dessin.SetResourceReference($(if ($partie -eq 'Trait') { [Windows.Shapes.Shape]::StrokeProperty } else { [Windows.Shapes.Shape]::FillProperty }), $Teinte)
-        [void]$forme.Children.Add($dessin)
-    }
-    $forme.Effect = [Windows.Media.Effects.DropShadowEffect]@{ ShadowDepth = 0; BlurRadius = 9; Color = $Fenetre.FindResource($Teinte).Color }
-    $forme
-}
+function New-Forme([string]$Type, [double]$Taille, [string]$Teinte, [string]$Marge = '0') { [Elements]::Dessin($Type, $Taille, $Teinte, $Marge) }
 
-function Set-Detail($Ligne, [string]$Texte, [switch]$Alerte) {
-    $Ligne.Detail.Text = $Texte
-    $Ligne.Detail.Visibility = if ($Texte) { 'Visible' } else { 'Collapsed' }
-    $Ligne.Detail.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($Alerte) { 'Alerte' } else { 'Discret' }))
-}
+function Set-Detail($Ligne, [string]$Texte, [switch]$Alerte) { [Elements]::Detail($Ligne.Detail, $Texte, $Alerte) }
 
 # Une ligne complète : nom, explication, état, interrupteur. $Action reçoit ($Tag, $true ou $false). Sans action, pas d'interrupteur.
-$ModeleRangee = @'
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        BorderBrush="{DynamicResource Trait}" BorderThickness="0,1,0,0">
-  <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <Border x:Name="Marque" Width="3" HorizontalAlignment="Left" Margin="-12,10,0,10" CornerRadius="1.5" Background="{DynamicResource Accent}" Visibility="Hidden"/>
-    <StackPanel Margin="0,12,20,13">
-      <TextBlock x:Name="Nom" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock x:Name="Description" Foreground="{DynamicResource Discret}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
-    </StackPanel>
-    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
-      <TextBlock x:Name="Etat" TextAlignment="Right" FontSize="13" TextWrapping="Wrap"/>
-      <TextBlock x:Name="Conseil" TextAlignment="Right" FontSize="12" Foreground="{DynamicResource Discret}"/>
-    </StackPanel>
-    <ToggleButton x:Name="Bascule" Grid.Column="2" Style="{DynamicResource Bascule}" VerticalAlignment="Center"/>
-  </Grid>
-</Border>
-'@
-
-function New-Rangee([string]$Nom, [string]$Description, $Tag, [scriptblock]$Action) {
-    $bloc = [Windows.Markup.XamlReader]::Parse($ModeleRangee)
-    $bloc.Uid = 'Ligne'   # pour la recherche
-    $c = @{ Bloc = $bloc; Lu = $null; Voulu = $null; Attente = $false }
-    foreach ($n in 'Marque', 'Nom', 'Description', 'Etat', 'Conseil', 'Bascule') { $c[$n] = $bloc.FindName($n) }
-    $c.Nom.Text = $Nom
-    $c.Description.Text = $Description
-    foreach ($n in 'Etat', 'Conseil') { Set-Texte $c[$n] '' }
-    $c.Bascule.Tag = @{ Donnee = $Tag; Action = $Action }
-    if (-not $Action) { $c.Bascule.Visibility = 'Hidden' }   # garde sa place, pour que les textes restent alignés
-    [Windows.Automation.AutomationProperties]::SetName($c.Bascule, $Nom)
-    # Checked/Unchecked plutôt que Click : marche aussi au clavier et avec un lecteur d'écran.
-    $c.Bascule.Add_Checked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $true) } })
-    $c.Bascule.Add_Unchecked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $false) } })
-    $c
-}
+function New-Rangee([string]$Nom, [string]$Description, $Tag, [scriptblock]$Action) { [Elements]::Rangee($Nom, $Description, $Tag, $Action) }
 
 # Un texte vide ne prend pas de place.
-function Set-Texte($Bloc, [string]$Texte) {
-    if ($Bloc.Text -cne $Texte) { $Bloc.Text = $Texte }
-    $Bloc.Visibility = if ($Texte) { 'Visible' } else { 'Collapsed' }
-}
+function Set-Texte($Bloc, [string]$Texte) { [Elements]::MettreTexte($Bloc, $Texte) }
 
 # Range des lignes déjà créées : un titre et un cadre par partie, avec des sous-titres s'il en faut. Une partie vide ne se montre pas.
 # $Parties : @{ Nom; Groupes = @(@{ Nom; Cles }) }. Rien ne bouge tant que l'ordre est le même : une ligne ne saute pas sous la souris.
@@ -138,48 +60,12 @@ function Sync-Lignes($Panneau, $Lignes, $Elements, [scriptblock]$Creer, [scriptb
 }
 
 # Menu déroulant. $Action reçoit ($Tag, valeur choisie) quand c'est l'utilisateur qui change.
-function New-Choix([string]$Nom, $Options, $Valeur, $Tag, [scriptblock]$Action, [double]$Largeur = 188) {
-    $menu = [Windows.Controls.ComboBox]@{ Width = $Largeur; Tag = @{ Donnee = $Tag; Action = $Action; Options = '' } }
-    [Windows.Automation.AutomationProperties]::SetName($menu, $Nom)
-    Set-Choix $menu $Options $Valeur
-    $menu.Add_SelectionChanged({ param($source)
-            if ($script:Affichage -or -not $source.SelectedItem) { return }
-            Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $source.SelectedItem.Tag)
-        })
-    # La molette fait défiler la page : sans ça, elle changerait le réglage au passage.
-    $menu.Add_PreviewMouseWheel({ param($source, $e)
-            if ($source.IsDropDownOpen) { return }
-            $e.Handled = $true
-            $suite = [Windows.Input.MouseWheelEventArgs]::new($e.MouseDevice, $e.Timestamp, $e.Delta)
-            $suite.RoutedEvent = [Windows.UIElement]::MouseWheelEvent
-            $source.Parent.RaiseEvent($suite)
-        })
-    $menu
-}
+function New-Choix([string]$Nom, $Options, $Valeur, $Tag, [scriptblock]$Action, [double]$Largeur = 188) { [Elements]::Menu($Nom, $Options, $Valeur, $Tag, $Action, $Largeur) }
 
 # $Options : liste de @{ Texte; Valeur }. Une valeur absente de la liste y est ajoutée, pour ne rien cacher.
-function Set-Choix($Menu, $Options, $Valeur) {
-    $avant = $script:Affichage
-    $script:Affichage = $true
-    $liste = @($Options)
-    if (-not @($liste | Where-Object { "$($_.Valeur)" -eq "$Valeur" })) { $liste += @{ Texte = "$Valeur (indisponible)"; Valeur = $Valeur } }
-    $signature = ($liste | ForEach-Object { "$($_.Texte)=$($_.Valeur)" }) -join '|'
-    if ($Menu.Tag.Options -ne $signature) {
-        $Menu.Items.Clear()
-        foreach ($o in $liste) { [void]$Menu.Items.Add([Windows.Controls.ComboBoxItem]@{ Content = $o.Texte; Tag = $o.Valeur }) }
-        $Menu.Tag.Options = $signature
-    }
-    $Menu.SelectedIndex = @(0..($liste.Count - 1) | Where-Object { "$($liste[$_].Valeur)" -eq "$Valeur" })[0]
-    $script:Affichage = $avant
-}
+function Set-Choix($Menu, $Options, $Valeur) { [Elements]::Remplir($Menu, $Options, $Valeur) }
 
-function New-Bascule([string]$Nom, [bool]$Actif, $Tag, [scriptblock]$Action) {
-    $bouton = [Windows.Controls.Primitives.ToggleButton]@{ IsChecked = $Actif; Tag = @{ Donnee = $Tag; Action = $Action }; Style = $Fenetre.FindResource('Bascule'); HorizontalAlignment = 'Right'; VerticalAlignment = 'Center' }
-    [Windows.Automation.AutomationProperties]::SetName($bouton, $Nom)
-    $bouton.Add_Checked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $true) } })
-    $bouton.Add_Unchecked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $false) } })
-    $bouton
-}
+function New-Bascule([string]$Nom, [bool]$Actif, $Tag, [scriptblock]$Action) { [Elements]::Bascule($Nom, $Actif, $Tag, $Action) }
 
 # Une ligne à faire glisser, avec sa valeur à droite. $Action reçoit la valeur, seulement quand elle a changé.
 $ModeleCurseur = @'
@@ -229,50 +115,13 @@ function New-Curseur([string]$Nom, [int]$Mini, [int]$Maxi, [int]$Valeur, [string
 }
 
 # $Actif : $true, $false, ou $null pour « en partie ». Ne déclenche pas l'action.
-function Set-Bascule($Bouton, $Actif) {
-    $avant = $script:Affichage
-    $script:Affichage = $true; $Bouton.IsChecked = $Actif; $script:Affichage = $avant
-}
+function Set-Bascule($Bouton, $Actif) { [Elements]::PoserBascule($Bouton, $Actif) }
 
-function New-Bouton([string]$Texte, $Tag, [scriptblock]$Action, [switch]$Principal) {
-    $bouton = [Windows.Controls.Button]@{ Content = $Texte; Tag = @{ Donnee = $Tag; Action = $Action }; VerticalAlignment = 'Center' }
-    if ($Principal) { $bouton.Style = $Fenetre.FindResource('Principal') }
-    $bouton.Add_Click({ param($source) & $source.Tag.Action $source.Tag.Donnee })
-    $bouton
-}
+function New-Bouton([string]$Texte, $Tag, [scriptblock]$Action, [switch]$Principal) { [Elements]::Bouton($Texte, $Tag, $Action, $Principal) }
 
 # ------------------------------------------- Petite fenêtre « avant → après » ------
 
-$ModeleChange = @'
-<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        BorderBrush="{DynamicResource Trait}" BorderThickness="0,1,0,0" Padding="0,9,10,10">
-  <StackPanel>
-    <DockPanel>
-      <StackPanel x:Name="Droite" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
-      <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-        <StackPanel x:Name="Libelle" Margin="0,0,12,0" VerticalAlignment="Center">
-          <TextBlock x:Name="Nom" TextWrapping="Wrap"/>
-          <TextBlock x:Name="Detail" TextWrapping="Wrap" FontSize="13" Margin="0,1,0,0" Foreground="{DynamicResource Discret}"/>
-        </StackPanel>
-        <TextBlock x:Name="Avant" Grid.Column="1" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource Discret}"/>
-        <TextBlock x:Name="Fleche" Grid.Column="2" Text="→" TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Discret}"/>
-        <TextBlock x:Name="Apres" Grid.Column="3" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"/>
-      </Grid>
-    </DockPanel>
-    <TextBlock x:Name="Souci" TextWrapping="Wrap" FontSize="13" Margin="0,3,0,0" Foreground="{DynamicResource Alerte}"/>
-  </StackPanel>
-</Border>
-'@
-
-function New-LigneFiche($Ligne) {
-    if ($Ligne.Groupe) { return [Windows.Controls.TextBlock]@{ Text = $Ligne.Groupe; FontWeight = 'SemiBold'; TextWrapping = 'Wrap'; Margin = '0,18,0,8'; Tag = 'Groupe' } }
-    $bloc = [Windows.Markup.XamlReader]::Parse($ModeleChange)
-    foreach ($nom in 'Nom', 'Detail', 'Avant', 'Apres', 'Souci') { Set-Texte $bloc.FindName($nom) "$($Ligne.$nom)" }
-    if (-not $Ligne.Apres) { foreach ($nom in 'Avant', 'Fleche') { $bloc.FindName($nom).Visibility = 'Collapsed' }; [Windows.Controls.Grid]::SetColumnSpan($bloc.FindName('Libelle'), 4) }
-    foreach ($c in $Ligne.Controle) { if ($c) { [void]$bloc.FindName('Droite').Children.Add($c) } }
-    $bloc
-}
+function New-LigneFiche($Ligne) { [Elements]::LigneFiche($Ligne) }
 
 # Affiche les lignes d'un onglet, ou celles de toute la fenêtre. Créées une seule fois : les interrupteurs gardent leur position.
 function Show-LignesFiche($Partie) {

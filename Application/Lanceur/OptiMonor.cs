@@ -10,13 +10,14 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 
 [assembly: AssemblyTitle("Opti Monor")]
 [assembly: AssemblyProduct("Opti Monor")]
 [assembly: AssemblyDescription("Opti Monor")]
-[assembly: AssemblyVersion("1.5.0.0")]
-[assembly: AssemblyFileVersion("1.5.0.0")]   // affichée en bas du menu
+[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyFileVersion("1.6.0.0")]   // affichée en bas du menu
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 static class OptiMonorLanceur
@@ -34,6 +35,7 @@ static class OptiMonorLanceur
             var dossier = AppDomain.CurrentDomain.BaseDirectory;
             var script = Path.Combine(dossier, @"Application\Application.ps1");
             if (!File.Exists(script)) return Erreur("Il manque le dossier « Application » à côté de Opti Monor.exe.\n\nSi tu viens de télécharger l'application : clic droit sur le fichier ZIP, « Extraire tout », puis ouvre Opti Monor.exe dans le dossier extrait.");
+            Chargeur.Commencer(dossier);   // les scripts s'analysent sur les autres cœurs pendant ce temps
             if (!automatique && Ouverture.Voulue(dossier)) Ouverture.Commencer();   // le logo, le temps du chargement
             if (!automatique) LaisserFinir();
             try
@@ -45,7 +47,9 @@ static class OptiMonorLanceur
                 {
                     espace.ApartmentState = ApartmentState.STA;
                     espace.ThreadOptions = PSThreadOptions.UseCurrentThread;
-                    espace.Open();
+                    var ouvert = Task.Run(() => espace.Open());   // PowerShell se prépare pendant que la fenêtre se lit ici
+                    Chargeur.LireFenetre(dossier);
+                    ouvert.Wait();
                     Runspace.DefaultRunspace = espace;
                     using (var ps = PowerShell.Create())
                     {

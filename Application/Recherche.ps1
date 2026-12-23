@@ -332,39 +332,16 @@ function Set-Filtre([string]$Onglet, [string]$Texte) {
 
 # Un champ à droite du titre de la section, et le message quand il ne trouve rien.
 function Add-ChampSection([string]$Onglet) {
-    $racine = $UI[$Pages[$Onglet].Page].Content
-    $champ = [Windows.Controls.TextBox]@{ Style = $Fenetre.FindResource('Recherche'); Tag = 'Rechercher ici'; Width = 220; Margin = '16,0,0,0'; VerticalAlignment = 'Center' }
-    [Windows.Automation.AutomationProperties]::SetName($champ, "Rechercher dans $(Get-NomOnglet $Onglet)")
-    [Windows.Controls.DockPanel]::SetDock($champ, 'Right')
-    $premier = $racine.Children[0]
-    if ($premier -is [Windows.Controls.DockPanel]) { $champ.Margin = '16,0,12,0'; $premier.Children.Insert($premier.Children.Count - 1, $champ) }   # à gauche des boutons
-    else {
-        $rang = [Windows.Controls.DockPanel]::new()
-        $racine.Children.RemoveAt(0)
-        [void]$rang.Children.Add($champ); [void]$rang.Children.Add($premier)
-        $racine.Children.Insert(0, $rang)
-    }
-    $message = [Windows.Controls.DockPanel]@{ Margin = '0,14,0,4'; Visibility = 'Collapsed'; LastChildFill = $false }
-    $texte = [Windows.Controls.TextBlock]@{ VerticalAlignment = 'Center'; Margin = '0,0,16,0' }
     $partout = New-Bouton 'Chercher partout' '' { param($quoi) $UI.ChampRecherche.Text = $quoi; Open-Recherche }
-    [void]$message.Children.Add($texte); [void]$message.Children.Add($partout)
-    $racine.Children.Insert(1, $message)
-    $Filtres[$Onglet] = @{ Champ = $champ; Message = $message; Texte = $texte; Partout = $partout; Caches = @(); Panneaux = $null; Empreinte = '' }
-    $champ.Uid = $Onglet
-    $champ.Add_TextChanged({ param($source)
-            if (-not $script:TextesRecherche) { $script:TextesRecherche = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'Recherche.psd1') }
-            Set-Filtre $source.Uid $source.Text
-        })
-    Connect-Effacer $champ
+    $Filtres[$Onglet] = [Elements]::ChampSection($UI[$Pages[$Onglet].Page].Content, $Onglet, (Get-NomOnglet $Onglet), $partout)
+}
+[Elements]::Filtrer = { param($onglet, $texte)
+    if (-not $script:TextesRecherche) { $script:TextesRecherche = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'Recherche.psd1') }
+    Set-Filtre $onglet $texte
 }
 
 # La croix du champ, et la touche Échap.
-function Connect-Effacer($Champ) {
-    [void]$Champ.ApplyTemplate()
-    $croix = $Champ.Template.FindName('Effacer', $Champ)
-    if ($croix) { $croix.Tag = $Champ; $croix.Add_Click({ param($source) $source.Tag.Text = ''; [void]$source.Tag.Focus() }) }
-    $Champ.Add_PreviewKeyDown({ param($source, $e) if ($e.Key -eq 'Escape' -and $source.Text) { $e.Handled = $true; $source.Text = '' } })
-}
+function Connect-Effacer($Champ) { [Elements]::Effacer($Champ) }
 
 # Selon la place : le champ dans le menu, ou une icône qui ouvre la page de recherche. Appelé par Update-Menu.
 function Update-PlaceRecherche([bool]$Etroit) {
