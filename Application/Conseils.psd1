@@ -123,7 +123,7 @@
         }
         Defender        = @{
             Nom       = 'Couper Microsoft Defender'
-            Intro     = 'Windows empêche les programmes de couper son antivirus, pour que les virus ne puissent pas le faire. Opti Monor ouvre donc la bonne page, et c''est toi qui appuies.'
+            Intro     = 'Le plus simple : l''interrupteur « Antivirus Microsoft Defender » dans l''onglet Réglages. Windows ne le laisse couper que si la « protection contre les falsifications » est coupée ; sinon, les boutons ci-dessous ouvrent la bonne page, et c''est toi qui appuies.'
             Page      = @{ Texte = 'Ouvrir Sécurité Windows'; Adresse = 'windowsdefender://threatsettings' }
             SansCases = $true
             Risques   = @(

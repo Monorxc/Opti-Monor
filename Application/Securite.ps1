@@ -1,12 +1,13 @@
-﻿# Onglet Réglages : ce qu'un programme ne peut pas couper lui-même. Chargé par Application.ps1.
-# Defender se coupe dans Sécurité Windows, l'IOMMU et le Boost dans le BIOS : la ligne dit où on en est, et le guide explique le risque
-# avant d'emmener au bon endroit. SmartScreen et l'UAC sont de vrais interrupteurs, dans Reglages.psd1.
+﻿# Onglet Réglages : ce qu'un programme ne peut pas toujours couper lui-même. Chargé par Application.ps1.
+# Defender est un vrai interrupteur (Reglages.psd1, Defender = $true) : il coupe la protection en temps réel, mais seulement si la protection
+# contre les falsifications est coupée dans Windows ; sinon l'interrupteur reste gris et les boutons dessous emmènent au bon endroit.
+# L'IOMMU et le Boost se règlent dans le BIOS : la ligne dit où on en est, et le guide explique le risque. SmartScreen et l'UAC sont dans Reglages.psd1.
 
 $LignesSecurite = [ordered]@{}
 $TextesSecurite = @{
     Defender = @{
         Nom     = 'Antivirus Microsoft Defender'
-        Texte   = 'Analyse tes fichiers et tes téléchargements. Windows empêche les programmes de le couper : le guide t''emmène au bon interrupteur.'
+        Texte   = 'Analyse tes fichiers et tes téléchargements en temps réel. Le couper ne donne aucun FPS en plus : mieux vaut exclure ton dossier de jeux (bouton ci-dessous).'
         Conseil = 'Conseillé : activé'
     }
     Iommu    = @{
@@ -47,10 +48,27 @@ function New-LigneSecurite([string]$Id) {
     $c
 }
 
-function Set-EtatSecurite([string]$Id, $Actif) {
-    $c = $LignesSecurite[$Id]
+function Set-EtatLigne($c, $Actif) {
     Set-Texte $c.Etat $(if ($null -eq $Actif) { 'État inconnu' } elseif ($Actif) { 'Activé' } else { 'Désactivé' })
     $c.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($Actif) { 'Texte' } else { 'Alerte' }))
+}
+function Set-EtatSecurite([string]$Id, $Actif) { Set-EtatLigne $LignesSecurite[$Id] $Actif }
+
+# L'interrupteur Defender est une vraie rangée (Add-Rangees) : on lui ajoute, une seule fois, des boutons directs sous sa description.
+function Connect-Securite {
+    $c = $Rangees['Defender']
+    if (-not $c -or $script:BoutonsDefender) { return }
+    $barre = [Windows.Controls.StackPanel]@{ Orientation = 'Horizontal'; Margin = '0,7,0,0' }
+    foreach ($b in @(
+            @{ Texte = 'Sécurité Windows'; Page = 'windowsdefender://threatsettings' }
+            @{ Texte = 'Exclure un dossier'; Page = 'windowsdefender://exclusions' }
+            @{ Texte = 'Le guide complet'; Page = '' })) {
+        $bouton = [Windows.Controls.Button]@{ Content = $b.Texte; Tag = $b.Page; Style = $Fenetre.FindResource('Lien'); Margin = '0,0,16,0' }
+        $bouton.Add_Click({ param($source) if ($source.Tag) { Open-PageWindows $source.Tag } else { Show-Guide Defender } })
+        [void]$barre.Children.Add($bouton)
+    }
+    [void]$c.Description.Parent.Children.Add($barre)
+    $script:BoutonsDefender = $barre
 }
 
 function Read-Securite {
@@ -66,22 +84,27 @@ function Show-LuSecurite($Lu) {
     $microsoft = $AntivirusMicrosoft
     $defender = $antivirus | Where-Object { $_.Nom -match $microsoft } | Select-Object -First 1
     $autre = $antivirus | Where-Object { $_.Actif -and $_.Nom -notmatch $microsoft } | Select-Object -First 1
-    $c = $LignesSecurite.Defender
-    $texte = $TextesSecurite.Defender.Texte
-    if ($autre) {
-        $c.Nom.Text = "Antivirus $($autre.Nom)"
-        $texte = 'Il remplace Microsoft Defender, qui s''est mis en retrait. Il se coupe dans son propre menu.'
-        Set-EtatSecurite Defender $true
+    $c = $Rangees['Defender']
+    if ($c) {
+        $texte = $TextesSecurite.Defender.Texte
+        if ($autre) {
+            $c.Nom.Text = "Antivirus $($autre.Nom)"
+            $texte = 'Il remplace Microsoft Defender, qui s''est mis en retrait. Il se coupe dans son propre menu, pas ici.'
+            $actif = $true
+        }
+        else {
+            $c.Nom.Text = $TextesSecurite.Defender.Nom
+            $actif = $(if ($defender) { $defender.Actif })
+            $eteint = $antivirus | Where-Object { $_.Nom -notmatch $microsoft } | Select-Object -First 1
+            if ($eteint -and -not $defender.Actif) { $texte = "$($eteint.Nom) est installé mais ne te protège pas en ce moment : il est coupé, ou son abonnement est fini. Relance-le, ou désinstalle-le pour que Defender reprenne sa place." }
+            elseif ($defender.Actif -and -not $Lu.Protege) { $texte += ' La « protection contre les falsifications » est coupée : l''interrupteur ci-dessous peut donc le couper.' }
+            elseif ($defender.Actif) { $texte += ' La « protection contre les falsifications » est active : Windows le garde allumé. Pour pouvoir le couper ici, coupe-la d''abord dans Sécurité Windows.' }
+        }
+        Set-Texte $c.Description $texte
+        # Sur la vue du PC, l'état vient de l'antivirus lu ici. Sur un autre profil, Update-Rangee ajoute « , pour tout le PC ».
+        if (Test-VueActive) { Set-EtatLigne $c $actif } else { Update-Rangee $c }
+        if ($script:BoutonsDefender) { $script:BoutonsDefender.Visibility = if ($autre) { 'Collapsed' } else { 'Visible' } }
     }
-    else {
-        $c.Nom.Text = $TextesSecurite.Defender.Nom
-        Set-EtatSecurite Defender $(if ($defender) { $defender.Actif })
-        $eteint = $antivirus | Where-Object { $_.Nom -notmatch $microsoft } | Select-Object -First 1
-        if ($eteint -and -not $defender.Actif) { $texte = "$($eteint.Nom) est installé mais ne te protège pas en ce moment : il est coupé, ou son abonnement est fini. Relance-le, ou désinstalle-le pour que Defender reprenne sa place." }
-        if ($defender.Actif -and -not $Lu.Protege) { $texte += ' La « protection contre les falsifications » est coupée : un virus pourrait l''éteindre.' }
-    }
-    Set-Texte $c.Description $texte
-    $c.Bloc.Child.Children[$c.Bloc.Child.Children.Count - 1].Visibility = if ($autre) { 'Hidden' } else { 'Visible' }
 
     Set-EtatSecurite Iommu $Lu.Iommu
 

@@ -601,12 +601,13 @@ class Logos : NativeWindow
     public static Color TeinteDessin(Batterie b, bool clair) { return b.EnCharge || b.Pourcent > 50 ? Bleu(clair) : Teinte(b, clair); }
     // La jauge : bleue au-dessus de 50 %, sinon comme le pourcentage.
     public static Color TeinteJauge(Batterie b, bool clair) { return !b.EnCharge && b.Pourcent > 50 ? Bleu(clair) : Teinte(b, clair); }
-    // Le pourcentage : vert en charge, rouge sous 15 %, orange sous 30 %, sinon la couleur du texte de la barre. Les mêmes seuils que l'onglet Batteries.
+    // Le pourcentage : vert en charge, rouge sous 15 %, orange sous 30 %, jaune jusqu'à 50 %, sinon la couleur du texte de la barre. Les mêmes seuils que l'onglet Batteries.
     public static Color Teinte(Batterie b, bool clair)
     {
         if (b.EnCharge) return clair ? Color.FromArgb(16, 124, 16) : Color.FromArgb(108, 203, 95);
         if (b.Pourcent < 15) return clair ? Color.FromArgb(196, 43, 28) : Color.FromArgb(255, 98, 87);
         if (b.Pourcent < 30) return clair ? Color.FromArgb(157, 93, 0) : Color.FromArgb(255, 176, 58);
+        if (b.Pourcent <= 50) return clair ? Color.FromArgb(128, 106, 0) : Color.FromArgb(255, 226, 60);
         return clair ? Color.FromArgb(26, 26, 26) : Color.White;
     }
 

@@ -162,12 +162,12 @@ function Complete-Batteries($Liste, [string]$Erreur) {
 }
 
 # Les mêmes couleurs que dans la barre des tâches (Teinte, TeinteDessin et TeinteJauge dans Lanceur\Batteries.cs).
-# Le pourcentage : vert en charge, rouge sous 15 %, orange sous 30 %.
+# Le pourcentage : vert en charge, rouge sous 15 %, orange sous 30 %, jaune jusqu'à 50 %.
 function Get-TeinteBatterie($Batterie) {
-    if ($Batterie.Charge -and -not $Batterie.Veille) { 'Charge' } elseif ($Batterie.Pourcent -lt 15) { 'Critique' } elseif ($Batterie.Pourcent -lt 30) { 'Basse' } else { 'Texte' }
+    if ($Batterie.Charge -and -not $Batterie.Veille) { 'Charge' } elseif ($Batterie.Pourcent -lt 15) { 'Critique' } elseif ($Batterie.Pourcent -lt 30) { 'Basse' } elseif ($Batterie.Pourcent -le 50) { 'Moyenne' } else { 'Texte' }
 }
 # Au-dessus de 50 %, le dessin et la jauge sont bleus. En charge, le dessin est bleu aussi, mais la jauge reste verte.
-function Get-TeinteJauge($Batterie) { $t = Get-TeinteBatterie $Batterie; if ($t -eq 'Texte' -and $Batterie.Pourcent -gt 50) { 'Haute' } else { $t } }
+function Get-TeinteJauge($Batterie) { $t = Get-TeinteBatterie $Batterie; if ($t -eq 'Texte') { 'Haute' } else { $t } }
 function Get-TeinteDessin($Batterie) { $t = Get-TeinteJauge $Batterie; if ($t -eq 'Charge') { 'Haute' } else { $t } }
 
 function Format-Age([int]$Minutes) {

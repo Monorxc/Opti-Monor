@@ -128,8 +128,18 @@
         }
         @{
             Nom      = 'Sécurité : couper a un risque, sans FPS en plus'
-            Lignes   = @('Defender')   # sans interrupteur : Securite.ps1
             Reglages = @(
+                @{
+                    # Pas de registre ni de service : Defender se coupe par Set-MpPreference (Moteur.ps1), et seulement si la protection contre les falsifications est coupée.
+                    Id               = 'Defender'
+                    Defender         = $true
+                    HorsProfil       = $true
+                    Guide            = 'Defender'
+                    Nom              = 'Antivirus Microsoft Defender'
+                    Description      = 'Analyse tes fichiers et tes téléchargements en temps réel. Le couper ne donne aucun FPS en plus : mieux vaut exclure ton dossier de jeux (bouton ci-dessous).'
+                    Conseil          = 'Active'
+                    AlerteDesactiver = 'Risque : plus rien n''analyse tes fichiers ni tes téléchargements en temps réel, et un virus récent passe sans alerte. Windows la remet souvent au redémarrage ; ne la coupe que le temps d''un besoin précis, puis rallume-la.'
+                }
                 @{
                     Id               = 'SmartScreen'
                     HorsProfil       = $true

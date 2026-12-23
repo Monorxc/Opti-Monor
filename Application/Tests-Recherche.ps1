@@ -130,6 +130,37 @@ try {
     $script:Visee = @{ Entree = (New-Entree 'Nulle part' '' 'OngletAlimentation' '' '' '' $null); Fin = [datetime]::Now.AddSeconds(-1) }
     Test-Egal 'Ligne introuvable : abandonne sans erreur' "$(Show-Visee) $script:Visee" 'True '
 
+    # ------------------------------------------------ Retour et avancer ------
+    Write-Host 'Retour et avancer'
+    $Visites.Clear(); $script:Visite = -1
+    function Get-Trajet { "$(Get-Onglet) $($UI.BoutonRetour.IsEnabled) $($UI.BoutonAvancer.IsEnabled)" }
+    function Invoke-Fleche([string]$Nom) { $UI[$Nom].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Wait-Fenetre -Secondes 0.05 }
+    $UI.OngletAccueil.IsChecked = $true
+    Test-Egal 'Au départ, les deux flèches sont grisées' (Get-Trajet) 'Accueil False False'
+    $UI.OngletSouris.IsChecked = $true; $UI.OngletEcrans.IsChecked = $true
+    Test-Egal 'Deux onglets plus loin : retour possible' (Get-Trajet) 'Ecrans True False'
+    Test-Egal 'Au survol, elle dit où elle va' "$($UI.BoutonRetour.ToolTip)|$($UI.BoutonAvancer.ToolTip)" 'Retour : Souris (Alt + ←)|'
+    Invoke-Fleche BoutonRetour
+    Test-Egal 'Retour' "$(Get-Trajet), $($UI.PageSouris.Visibility), $($UI.BoutonAvancer.ToolTip)" 'Souris True True, Visible, Avancer : Écrans (Alt + →)'
+    Invoke-Fleche BoutonRetour; Test-Egal 'Encore : jusqu''au premier' (Get-Trajet) 'Accueil False True'
+    Move-Visite -1; Test-Egal 'Pas plus loin' (Get-Trajet) 'Accueil False True'
+    Invoke-Fleche BoutonAvancer; Invoke-Fleche BoutonAvancer; Test-Egal 'Avancer deux fois' (Get-Trajet) 'Ecrans True False'
+    Invoke-Fleche BoutonRetour; $UI.OngletProfils.IsChecked = $true
+    Test-Egal 'Ouvrir un onglet après un retour oublie la suite' "$(Get-Trajet) $(($Visites | ForEach-Object { $_.Onglet -replace '^Onglet' }) -join ' ')" 'Profils True False Accueil Souris Profils'
+    Set-Frappe 'bluetooth'; Invoke-Aller; $UI.OngletFps.IsChecked = $true; Invoke-Fleche BoutonRetour
+    Test-Egal 'Retour au réglage trouvé' "$(Get-Trajet)|$($UI.ChampRecherche.Text)" 'Reglages True True|'
+    Invoke-Fleche BoutonRetour
+    Test-Egal 'puis aux résultats, avec les mêmes mots' "$(Get-Trajet) $($UI.ChampRecherche.Text) $(Get-Resultats 1)" 'Recherche True True bluetooth Bluetooth [Réglages › Bureautique et appareils]'
+    Invoke-Fleche BoutonRetour; Test-Egal 'puis à l''onglet d''avant, champ vidé' "$(Get-Trajet)|$($UI.ChampRecherche.Text)" 'Profils True True|'
+    Set-Frappe 'mpo'; Set-Frappe ''
+    Test-Egal 'Une recherche effacée ne compte pas' "$(Get-Trajet) $(($Visites | ForEach-Object { $_.Onglet -replace '^Onglet' }) -join ' ')" 'Profils True False Accueil Souris Profils'
+    $UI.Fiche.Visibility = 'Visible'; Move-Visite -1; $la = Get-Onglet; $UI.Fiche.Visibility = 'Collapsed'
+    Test-Egal 'Rien derrière une petite fenêtre ouverte' $la 'Profils'
+    $bouton = { param($cote) $e = [Windows.Input.MouseButtonEventArgs]::new([Windows.Input.Mouse]::PrimaryDevice, 0, $cote); $e.RoutedEvent = [Windows.Input.Mouse]::PreviewMouseDownEvent; $UI.Racine.RaiseEvent($e); Get-Onglet }
+    Test-Egal 'Les boutons de côté de la souris' "$(& $bouton XButton1) $(& $bouton XButton1) $(& $bouton XButton2) $(& $bouton Left)" 'Souris Accueil Souris Souris'
+    foreach ($i in 1..40) { $UI.OngletFps.IsChecked = $true; $UI.OngletProfils.IsChecked = $true }
+    Test-Egal 'Pas plus de 50 onglets retenus' "$($Visites.Count) $script:Visite" '50 49'
+
     # ------------------------------------------------- Champ d'une section ------
     Write-Host 'Champ d''une section'
     Test-Egal 'Les sections qui ont un champ' (($Filtres.Keys | Sort-Object) -replace '^Onglet' -join ' ') 'Alimentation Applis BarreTaches Batteries Confidentialite Conseils Evenements Maj Materiel Nettoyage Outils Peripheriques Profils Reglages'

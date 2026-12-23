@@ -30,7 +30,7 @@ function Get-Catalogue {
         foreach ($r in $groupe.Reglages) {
             $r.Onglet = if ($groupe.Onglet) { $groupe.Onglet } else { 'OngletReglages' }
             # Sous HKCU, seule la partie « Policies » est réservée aux administrateurs.
-            $r.Admin = [bool]($r.Services -or $r.Taches -or $r.Demarrage -or $r.Fonctions -or @($r.Registre | Where-Object { $_ -and ($_.Chemin -notlike 'HKCU:*' -or $_.Chemin -like 'HKCU:\Software\Policies\*') }))
+            $r.Admin = [bool]($r.Services -or $r.Taches -or $r.Demarrage -or $r.Fonctions -or $r.Defender -or @($r.Registre | Where-Object { $_ -and ($_.Chemin -notlike 'HKCU:*' -or $_.Chemin -like 'HKCU:\Software\Policies\*') }))
         }
     }
     $contenu
@@ -242,6 +242,41 @@ function Test-Hyperviseur {
     (Get-CimInstance Win32_ComputerSystem -Property HypervisorPresent -OperationTimeoutSec 5).HypervisorPresent
 }
 
+# ----------------------------------------------------- Microsoft Defender ------
+# La protection en temps réel ne se coupe par programme que si la « protection contre les falsifications » est déjà coupée dans Windows.
+# Ses services (WinDefend...) sont protégés par Windows : rien ne peut les arrêter, c'est pourquoi on ne touche qu'à la protection en temps réel.
+
+# État lu dans Windows. Microsoft = $true seulement si Defender est l'antivirus principal (pas en retrait derrière un autre). Les tests la remplacent.
+function Read-DefenderReel {
+    try {
+        $s = Get-CimInstance -Namespace root/Microsoft/Windows/Defender -ClassName MSFT_MpComputerStatus -OperationTimeoutSec 5 -ErrorAction Stop
+        @{ Present = $true; RealTime = [bool]$s.RealTimeProtectionEnabled; Tamper = [bool]$s.IsTamperProtected; Microsoft = ("$($s.AMRunningMode)" -eq 'Normal') }
+    }
+    catch { @{ Present = $false; RealTime = $false; Tamper = $false; Microsoft = $false } }
+}
+
+# Lu une fois toutes les 3 s au plus : la fenêtre en appelle beaucoup, et un vrai changement passe par une relance administrateur (bien plus longue).
+$script:DefenderCache = $null
+function Get-DefenderReel {
+    if (-not $script:DefenderCache -or ([datetime]::Now - $script:DefenderCache.Quand).TotalSeconds -gt 3) {
+        $v = try { Read-DefenderReel } catch { @{ Present = $false; RealTime = $false; Tamper = $false; Microsoft = $false } }
+        $v.Quand = [datetime]::Now; $script:DefenderCache = $v
+    }
+    $script:DefenderCache
+}
+function Reset-DefenderCache { $script:DefenderCache = $null }
+
+# Allume ou coupe la protection en temps réel. Les tests la remplacent pour ne jamais toucher au vrai Defender.
+function Set-DefenderTempsReel([bool]$Actif) { Set-MpPreference -DisableRealtimeMonitoring (-not $Actif) -ErrorAction Stop }
+
+# Active, Desactive, Verrouille (protégé par Windows ou par un autre antivirus : rien à faire ici) ou Absent.
+function Get-EtatDefender {
+    $r = Get-DefenderReel
+    if (-not $r.Present) { 'Absent' }
+    elseif ($r.Tamper -or -not $r.Microsoft) { 'Verrouille' }
+    elseif ($r.RealTime) { 'Active' } else { 'Desactive' }
+}
+
 # ---------------------------------------------------------- État d'un réglage ------
 
 # Un autre réglage de Windows peut couper celui-ci, quelle que soit sa propre valeur.
@@ -249,6 +284,7 @@ function Test-CoupeAilleurs($Reglage) { [Lecteur]::CoupeAilleurs($Reglage) }
 
 # Active, Desactive, Partiel, Inconnu, Absent (rien de tout ça sur ce PC) ou Verrouille.
 function Get-EtatReglage($Reglage, $Suivi) {
+    if ($Reglage.Defender) { return Get-EtatDefender }
     $etat = [Lecteur]::Etat($Reglage, $Suivi.Demarrage, $RacineServices)
     if ($etat -ne 'Hyperviseur') { $etat } elseif (Test-Hyperviseur) { 'Active' } else { 'Desactive' }
 }
@@ -257,7 +293,7 @@ function Get-EtatReglage($Reglage, $Suivi) {
 
 # Photo de tout ce que le réglage peut toucher, prise avant le premier changement.
 function Get-Photo($Reglage) {
-    [pscustomobject]@{
+    $photo = [pscustomobject]@{
         Date      = (Get-Date).ToString('s')
         Registre  = @(foreach ($c in @($Reglage.Registre | Where-Object { $_ })) {
                 $v = Get-Valeur $c.Chemin $c.Nom
@@ -280,6 +316,9 @@ function Get-Photo($Reglage) {
                 if ($null -ne $active) { [pscustomobject]@{ Nom = $f; Active = $active } }
             })
     }
+    # Seulement pour Defender : sinon la propriété, nulle, se sérialise en {} et le retour en arrière la croirait présente.
+    if ($Reglage.Defender) { $photo | Add-Member -NotePropertyName Defender -NotePropertyValue ([pscustomobject]@{ RealTime = [bool](Get-DefenderReel).RealTime }) }
+    $photo
 }
 
 # Une mise à jour de Windows, ou d'Opti Monor, a pu ajouter une tâche ou un service depuis la photo : sans lui, le retour à l'origine l'oublierait.
@@ -303,6 +342,19 @@ function Test-SansAccord($Reglage, $Cle, $Origine) { $Reglage.Onglet -eq 'Onglet
 # de Windows, pas une valeur moyenne. Renvoie les remarques éventuelles.
 function Set-Reglage($Reglage, [string]$Voulu, $Origine) {
     $activer = $Voulu -eq 'Active'
+    if ($Reglage.Defender) {
+        Reset-DefenderCache
+        $r = Read-DefenderReel
+        if (-not $r.Present) { throw 'Microsoft Defender est introuvable sur ce PC' }
+        if (-not $r.Microsoft) { throw 'un autre antivirus protège le PC : coupe-le depuis son propre menu, pas ici' }
+        if ($r.Tamper) { throw 'la protection contre les falsifications empêche de couper Defender ; coupe-la d''abord dans Sécurité Windows, puis réessaie' }
+        if ($r.RealTime -ne $activer) {
+            Set-DefenderTempsReel $activer
+            Start-Sleep -Milliseconds 500; Reset-DefenderCache
+            if ((Read-DefenderReel).RealTime -ne $activer) { throw 'Windows a aussitôt rétabli la protection (la protection contre les falsifications est peut-être encore active)' }
+        }
+        return
+    }
     $refus = [Collections.Generic.List[string]]::new(); $fait = [bool]($Reglage.Registre -or $Reglage.Demarrage)
     foreach ($c in @($Reglage.Registre | Where-Object { $_ })) {
         if ($activer) {
@@ -348,6 +400,15 @@ function Set-Reglage($Reglage, [string]$Voulu, $Origine) {
 }
 
 function Restore-Reglage($Photo) {
+    if ($Photo.Defender) {
+        Reset-DefenderCache
+        $r = Read-DefenderReel
+        if ($r.Present -and $r.Microsoft -and -not $r.Tamper -and $r.RealTime -ne [bool]$Photo.Defender.RealTime) {
+            try { Set-DefenderTempsReel ([bool]$Photo.Defender.RealTime); Start-Sleep -Milliseconds 500; Reset-DefenderCache }
+            catch { throw "Microsoft Defender n'a pas accepté le retour en arrière : $($_.Exception.Message)" }
+        }
+        return
+    }
     $refus = [Collections.Generic.List[string]]::new(); $fait = [bool]($Photo.Registre -or $Photo.Demarrage)
     foreach ($c in @($Photo.Registre | Where-Object { $_ })) {
         if ($c.Existe) { Set-Valeur $c.Chemin $c.Nom $c.Valeur $c.Type } else { Set-Valeur $c.Chemin $c.Nom $null }
@@ -384,7 +445,7 @@ function Invoke-Changements($Actions) {
         $resultat = [pscustomobject]@{ Id = $a.Id; Nom = "$($r.Nom)"; Voulu = $a.Voulu; Ok = $true; Message = '' }
         try {
             if (-not $r) { throw 'réglage inconnu' }
-            if ((Get-EtatReglage $r $suivi) -eq 'Verrouille') { throw 'géré par une organisation, laissé tel quel' }
+            if (-not $r.Defender -and (Get-EtatReglage $r $suivi) -eq 'Verrouille') { throw 'géré par une organisation, laissé tel quel' }
             if ($a.Voulu -eq 'Active' -and (Test-CoupeAilleurs $r)) { throw $r.CoupeSi.Raison }
 
             if ($a.Voulu -eq 'Origine') {

@@ -686,6 +686,12 @@
       </DockPanel>
     </Border>
 
+    <!-- Retour et avancer d'un onglet à l'autre, dans la bande du haut : Navigation.ps1 -->
+    <StackPanel x:Name="Trajet" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="26,0,0,0" WindowChrome.IsHitTestVisibleInChrome="True">
+      <Button x:Name="BoutonRetour" Style="{StaticResource Rafraichir}" Content="&#xE72B;" IsEnabled="False" AutomationProperties.Name="Retour"/>
+      <Button x:Name="BoutonAvancer" Style="{StaticResource Rafraichir}" Content="&#xE72A;" IsEnabled="False" Margin="2,0,0,0" AutomationProperties.Name="Avancer"/>
+    </StackPanel>
+
     <!-- Recherche : Recherche.ps1 -->
     <ScrollViewer x:Name="PageRecherche" Grid.Column="1" Style="{StaticResource Defilant}">
       <StackPanel Style="{StaticResource Page}">
@@ -952,7 +958,7 @@
           <TextBlock Text="Batteries" Style="{StaticResource TitrePage}"/>
         </DockPanel>
         <TextBlock Style="{StaticResource Explication}">
-          <Run Text="En bleu"/><Run Foreground="{DynamicResource Haute}" Text=" ●"/><Run Text=" au-dessus de 50 %, en orange"/><Run Foreground="{DynamicResource Basse}" Text=" ●"/><Run Text=" sous 30 %, en rouge"/><Run Foreground="{DynamicResource Critique}" Text=" ●"/><Run Text=" sous 15 %, en vert"/><Run Foreground="{DynamicResource Charge}" Text=" ●"/><Run Text=" pendant la charge. En pâle : l'appareil est éteint ou en veille, c'est sa dernière mesure."/>
+          <Run Text="En bleu"/><Run Foreground="{DynamicResource Haute}" Text=" ●"/><Run Text=" au-dessus de 50 %, en jaune"/><Run Foreground="{DynamicResource Moyenne}" Text=" ●"/><Run Text=" de 30 à 50 %, en orange"/><Run Foreground="{DynamicResource Basse}" Text=" ●"/><Run Text=" sous 30 %, en rouge"/><Run Foreground="{DynamicResource Critique}" Text=" ●"/><Run Text=" sous 15 %, en vert"/><Run Foreground="{DynamicResource Charge}" Text=" ●"/><Run Text=" pendant la charge. En pâle : l'appareil est éteint ou en veille, c'est sa dernière mesure."/>
         </TextBlock>
         <WrapPanel x:Name="CartesBatteries" Margin="0,0,-14,0"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeBatteries" Style="{StaticResource Liste}"/></Border>

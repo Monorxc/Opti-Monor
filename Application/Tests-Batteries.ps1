@@ -100,15 +100,15 @@ try {
     Test-Egal 'aucun fichier provisoire oublié' @(Get-ChildItem $Temp -File).Count 1
 
     Write-Host "`nCouleurs et dessin"
-    $teinte = { param($b, $clair) $c = Invoke-Methode Logos Teinte @($b, $clair); if ($c.R -gt $c.G + 60 -and $c.G -lt 110 -and $c.B -lt 110) { if ($c.G -gt 90 -and $c.B -lt 10) { 'orange' } else { 'rouge' } } elseif ($c.R -gt $c.B + 80) { 'orange' } elseif ($c.G -gt $c.R + 60) { 'vert' } elseif ($c.R -gt 200) { 'blanc' } else { 'noir' } }
+    $teinte = { param($b, $clair) $c = Invoke-Methode Logos Teinte @($b, $clair); if ($c.R -gt $c.G + 60 -and $c.G -lt 110 -and $c.B -lt 110) { if ($c.G -gt 90 -and $c.B -lt 10) { 'orange' } else { 'rouge' } } elseif ($c.R -gt $c.B + 80) { if ($c.R - $c.G -lt 40) { 'jaune' } else { 'orange' } } elseif ($c.G -gt $c.R + 60) { 'vert' } elseif ($c.R -gt 200) { 'blanc' } else { 'noir' } }
     foreach ($clair in $false, $true) {
         $neutre = if ($clair) { 'noir' } else { 'blanc' }
-        $suite = foreach ($p in 0, 14, 15, 29, 30, 100) { & $teinte (New-Batterie 'x' 'souris' $p) $clair }
-        Test-Egal "barre $(if ($clair) { 'claire' } else { 'sombre' }) : 0, 14, 15, 29, 30, 100 %" "$suite / $(& $teinte (New-Batterie 'x' 'souris' 10 @{ Charge = $true }) $clair) $(& $teinte (New-Batterie 'x' 'souris' 10 @{ Charge = $true; Age = 30 }) $clair)" "rouge rouge orange orange $neutre $neutre / vert rouge"
+        $suite = foreach ($p in 0, 14, 15, 29, 30, 50, 51, 100) { & $teinte (New-Batterie 'x' 'souris' $p) $clair }
+        Test-Egal "barre $(if ($clair) { 'claire' } else { 'sombre' }) : 0, 14, 15, 29, 30, 50, 51, 100 %" "$suite / $(& $teinte (New-Batterie 'x' 'souris' 10 @{ Charge = $true }) $clair) $(& $teinte (New-Batterie 'x' 'souris' 10 @{ Charge = $true; Age = 30 }) $clair)" "rouge rouge orange orange jaune jaune $neutre $neutre / vert rouge"
     }
     $bleu = { param($c) if ($c.B -gt $c.R + 90 -and $c.B -gt $c.G + 40) { 'bleu' } else { 'autre' } }
     $paire = { param($p, $charge = $false, $age = 0) $b = New-Batterie 'x' 'souris' $p @{ Charge = $charge; Age = $age }; "$(& $bleu (Invoke-Methode Logos TeinteDessin @($b, $false)))-$(& $bleu (Invoke-Methode Logos TeinteJauge @($b, $false)))-$(& $teinte $b $false)" }
-    Test-Egal 'dessin, jauge, pourcentage : bleus au-dessus de 50 %' "$(& $paire 100) $(& $paire 51) $(& $paire 50) $(& $paire 20)" 'bleu-bleu-blanc bleu-bleu-blanc autre-autre-blanc autre-autre-orange'
+    Test-Egal 'dessin, jauge, pourcentage : bleus au-dessus de 50 %' "$(& $paire 100) $(& $paire 51) $(& $paire 50) $(& $paire 20)" 'bleu-bleu-blanc bleu-bleu-blanc autre-autre-jaune autre-autre-orange'
     Test-Egal 'en charge : dessin bleu, le reste vert' "$(& $paire 98 $true) $(& $paire 8 $true) $(& $paire 8 $true 30)" 'bleu-autre-vert bleu-autre-vert autre-autre-rouge'
     $formes = $T.Logos.GetField('Formes', $partout).GetValue($null); $xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml'))
     Test-Egal 'mêmes dessins dans l''application' ((@($formes.Keys) | Sort-Object | Where-Object { $xaml.Contains('<Geometry x:Key="Trait-' + $_ + '">' + $formes[$_][0] + '</Geometry>') -and (-not $formes[$_][1] -or $xaml.Contains('<Geometry x:Key="Plein-' + $_ + '">' + $formes[$_][1] + '</Geometry>')) }) -join ' ') 'autre casque clavier manette souris'

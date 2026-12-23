@@ -62,7 +62,7 @@ public static class Palette
             p["Survol"] = "#101E2D46"; p["SurvolFort"] = "#1E1E2D46"; p["Choisi"] = "#241E2D46"; p["OngletSurvol"] = "#0D1E2D46"; p["OngletChoisi"] = "#171E2D46";
             p["Trait"] = "#1C1E2D46"; p["Bord"] = "#4D1E2D46"; p["BordBouton"] = "#2B1E2D46"; p["BordFort"] = "#801E2D46";
             p["Texte"] = "#1B1D22"; p["Discret"] = "#4B505A"; p["SurAccent"] = "#FFFFFF"; p["AccentBureau"] = "#1C67B8"; p["AccentJeu"] = "#B93C0C";
-            p["Alerte"] = "#774B00"; p["Haute"] = "#006DB5"; p["Charge"] = "#2A762F"; p["Basse"] = "#9A5200"; p["Critique"] = "#C0261B";
+            p["Alerte"] = "#774B00"; p["Haute"] = "#006DB5"; p["Charge"] = "#2A762F"; p["Moyenne"] = "#7A6500"; p["Basse"] = "#9A5200"; p["Critique"] = "#C0261B";
             p["Encre"] = Degrade("#1C6FD0", "#D9480F", 1);
             p["HaloHaut"] = Halo("#6C98FF", 0.42 * lumiere, 0, 0, 0.8, 0.75); p["HaloBas"] = Halo(chaud, 0.32 * lumiere, 1, 1, 0.75, 0.7);
         }
@@ -72,7 +72,7 @@ public static class Palette
             p["Survol"] = "#17FFFFFF"; p["SurvolFort"] = "#26FFFFFF"; p["Choisi"] = "#30FFFFFF"; p["OngletSurvol"] = "#0FFFFFFF"; p["OngletChoisi"] = "#1FFFFFFF";
             p["Trait"] = "#1AFFFFFF"; p["Bord"] = "#42FFFFFF"; p["BordBouton"] = "#24FFFFFF"; p["BordFort"] = "#73FFFFFF";
             p["Texte"] = "#F1F2F4"; p["Discret"] = "#B4B8C2"; p["SurAccent"] = "#14151A"; p["AccentBureau"] = "#6FB1EA"; p["AccentJeu"] = "#FF8A5B";
-            p["Alerte"] = "#E9B44C"; p["Haute"] = "#00B4FF"; p["Charge"] = "#6CCB5F"; p["Basse"] = "#FFB03A"; p["Critique"] = "#FF6F64";
+            p["Alerte"] = "#E9B44C"; p["Haute"] = "#00B4FF"; p["Charge"] = "#6CCB5F"; p["Moyenne"] = "#FFE23C"; p["Basse"] = "#FFB03A"; p["Critique"] = "#FF6F64";
             p["Encre"] = Degrade("#5DB2FF", "#FF7A3D", 1);
             p["HaloHaut"] = Halo("#2F7DF2", 0.42 * lumiere, 0, 0, 0.8, 0.75); p["HaloBas"] = Halo(chaud, 0.3 * lumiere, 1, 1, 0.75, 0.7);
         }

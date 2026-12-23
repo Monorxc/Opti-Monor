@@ -428,7 +428,10 @@ try {
     $neutre = { param($nom, $mode) $p = New-Profil $nom $mode; $p.Souris.Frequence = 0; $p.Date = '2026-01-01T00:00:00'; $p }
     $faux = @{ Liste = @((& $neutre 'Bureautique' 'Bureau'), (& $neutre 'Essai' 'Jeu')); Modeles = $true; Avant = New-Avant }; $faux.Choix = @{ Bureau = $faux.Liste[0].Id; Jeu = $faux.Liste[1].Id }
     $faux | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$app\Donnees\profils.json" -Encoding UTF8
+    # Une mise à jour en cours, celle de Tests-MiseAJour.ps1 par exemple, tient le même verrou : l'application attendrait son tour.
+    $libre = { $v = $null; $pris = [Threading.Mutex]::TryOpenExisting('OptiMonor.Automatique', [ref]$v); if ($v) { $v.Dispose() }; -not $pris }
     $tour = { param($sens)
+        for ($i = 0; $i -lt 300 -and -not (& $libre); $i++) { Start-Sleep -Milliseconds 100 }
         Write-Json "$app\Donnees\demande.json" @{ Sens = $sens; Nom = 'Jeu test'; Profil = '' }
         $p = Start-Process -FilePath "$copie\Opti Monor.exe" -ArgumentList automatique -PassThru; [void]$p.Handle
         if (-not $p.WaitForExit(30000)) { $p.Kill(); 'bloqué'; return }

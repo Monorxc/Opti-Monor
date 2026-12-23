@@ -457,22 +457,52 @@ try {
     function Test-AntiFalsification { $script:FausseProtection }
     function Read-Iommu { $script:FauxIommu }
     function Show-FausseSecurite($Antivirus, $Protection, $Iommu) { $script:FauxAntivirus = $Antivirus; $script:FausseProtection = $Protection; $script:FauxIommu = $Iommu; Update-Securite }
-    $lire = { param($id) "$($LignesSecurite[$id].Nom.Text) : $($LignesSecurite[$id].Etat.Text)" }
+    $ligneSec = { param($id) if ($Rangees[$id]) { $Rangees[$id] } else { $LignesSecurite[$id] } }
+    $lire = { param($id) $c = & $ligneSec $id; "$($c.Nom.Text) : $($c.Etat.Text)" }
     Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $true }) $true $true
-    Test-Egal 'tout est allumé' "$(& $lire Defender), $(& $lire Iommu), $($LignesSecurite.Defender.Description.Text -like '*falsifications*')" 'Antivirus Microsoft Defender : Activé, IOMMU : Activé, False'
+    Test-Egal 'tout est allumé' "$(& $lire Defender), $(& $lire Iommu), $($Rangees.Defender.Description.Text -like '*falsifications*')" 'Antivirus Microsoft Defender : Activé, IOMMU : Activé, True'
+    Test-Egal 'protection active : dit comment pouvoir la couper ici' ($Rangees.Defender.Description.Text -like '*coupe-la d''abord dans Sécurité Windows*') 'True'
     Test-Egal 'processeur bridé : le Boost ne sert à rien' "$($LignesSecurite.Boost.Bloc.Visibility) $($LignesSecurite.Boost.Description.Text -like 'Ton processeur est bridé*')" 'Visible True'
     Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $true }) $false $false
-    Test-Egal 'falsification et IOMMU coupés : c''est dit' "$($LignesSecurite.Defender.Description.Text -like '*« protection contre les falsifications » est coupée*') $(& $lire Iommu)" 'True IOMMU : Désactivé'
+    Test-Egal 'falsification coupée : l''interrupteur peut couper Defender' "$($Rangees.Defender.Description.Text -like '*l''interrupteur ci-dessous peut donc le couper*') $(& $lire Iommu)" 'True IOMMU : Désactivé'
     Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $false }, @{ Nom = 'Bitdefender Antivirus'; Actif = $true }) $true $true
-    Test-Egal 'Bitdefender n''est pas Defender' "$(& $lire Defender) $($LignesSecurite.Defender.Bloc.Child.Children[$LignesSecurite.Defender.Bloc.Child.Children.Count - 1].Visibility)" 'Antivirus Bitdefender Antivirus : Activé Hidden'
+    Test-Egal 'Bitdefender n''est pas Defender : boutons cachés' "$(& $lire Defender) $($script:BoutonsDefender.Visibility)" 'Antivirus Bitdefender Antivirus : Activé Collapsed'
     Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $false }) $true $true
     Test-Egal 'Defender coupé' (& $lire Defender) 'Antivirus Microsoft Defender : Désactivé'
     Test-Egal 'antivirus : actif, coupé, en pause, expiré' ((0x61100, 0x60100, 0x62100, 0x43000 | ForEach-Object { Test-AntivirusActif $_ }) -join ' ') 'True False False False'
     $script:FauxAntivirus = @(@{ Nom = 'McAfee'; Actif = $false }, @{ Nom = 'Windows Defender'; Actif = $false }); Update-Securite
-    Test-Egal 'antivirus expiré : dit' "$($LignesSecurite.Defender.Etat.Text) / $($LignesSecurite.Defender.Description.Text)" 'Désactivé / McAfee est installé mais ne te protège pas en ce moment : il est coupé, ou son abonnement est fini. Relance-le, ou désinstalle-le pour que Defender reprenne sa place.'
+    Test-Egal 'antivirus expiré : dit' "$($Rangees.Defender.Etat.Text) / $($Rangees.Defender.Description.Text)" 'Désactivé / McAfee est installé mais ne te protège pas en ce moment : il est coupé, ou son abonnement est fini. Relance-le, ou désinstalle-le pour que Defender reprenne sa place.'
     function Read-Antivirus { throw 'service arrêté' }; function Read-Iommu { throw 'absent' }
     Update-Securite
     Test-Egal 'Windows ne répond pas : inconnu, pas « désactivé »' "$(& $lire Defender), $(& $lire Iommu)" 'Antivirus Microsoft Defender : État inconnu, IOMMU : État inconnu'
+
+    Write-Host "`nRéglages : interrupteur Defender (sans toucher au vrai antivirus)"
+    function Read-DefenderReel { $script:FauxDefender }
+    $etatDef = { Reset-DefenderCache; Get-EtatDefender }
+    $script:FauxDefender = @{ Present = $true; RealTime = $true; Tamper = $false; Microsoft = $true }
+    Test-Egal 'protection active, falsification coupée : réglable' (& $etatDef) 'Active'
+    $script:FauxDefender = @{ Present = $true; RealTime = $false; Tamper = $false; Microsoft = $true }
+    Test-Egal 'déjà coupée : on peut la rallumer' (& $etatDef) 'Desactive'
+    $script:FauxDefender = @{ Present = $true; RealTime = $true; Tamper = $true; Microsoft = $true }
+    Test-Egal 'protection contre les falsifications active : interrupteur gris' (& $etatDef) 'Verrouille'
+    $script:FauxDefender = @{ Present = $true; RealTime = $false; Tamper = $false; Microsoft = $false }
+    Test-Egal 'un autre antivirus est en charge : interrupteur gris' (& $etatDef) 'Verrouille'
+    $script:FauxDefender = @{ Present = $false }
+    Test-Egal 'pas de Defender : absent' (& $etatDef) 'Absent'
+    $script:AppelsDefender = @(); function Set-DefenderTempsReel([bool]$Actif) { $script:AppelsDefender += $Actif; $script:FauxDefender.RealTime = $Actif }
+    $reglageDef = @(Get-Reglages | Where-Object { $_.Defender })[0]
+    $script:FauxDefender = @{ Present = $true; RealTime = $true; Tamper = $false; Microsoft = $true }; Reset-DefenderCache
+    $photoDef = Get-Photo $reglageDef
+    Reset-DefenderCache; Set-Reglage $reglageDef 'Desactive' $photoDef
+    Test-Egal 'couper appelle Set-MpPreference une fois, protection coupée' "$($script:AppelsDefender -join ',') $((Read-DefenderReel).RealTime)" 'False False'
+    Reset-DefenderCache; Restore-Reglage $photoDef
+    Test-Egal 'le retour en arrière rallume la protection' "$($script:AppelsDefender -join ',') $((Read-DefenderReel).RealTime)" 'False,True True'
+    $script:FauxDefender = @{ Present = $true; RealTime = $true; Tamper = $true; Microsoft = $true }; $script:AppelsDefender = @()
+    $refusDef = try { Reset-DefenderCache; Set-Reglage $reglageDef 'Desactive' $photoDef; '' } catch { $_.Exception.Message }
+    Test-Egal 'falsification active : refus clair, rien touché' "$($refusDef -like '*falsifications*') $($script:AppelsDefender.Count)" 'True 0'
+    function Read-DefenderReel { throw 'namespace absent' }
+    Test-Egal 'Defender illisible : absent, sans planter' (& $etatDef) 'Absent'
+    Remove-Item function:Read-DefenderReel, function:Set-DefenderTempsReel; Reset-DefenderCache
     Test-Egal 'couper demande confirmation, et le dit' "$(@('SmartScreen', 'Uac', 'MisesAJour' | Where-Object { $Rangees[$_].Reglage.AlerteDesactiver -like 'Risque : *' }).Count) $(@('SmartScreen', 'Uac' | Where-Object { $Rangees[$_].Reglage.HorsProfil }).Count)" '3 2'
     $script:DemandeReglage = $null
     function Open-Trouve($Trouve) { $script:DemandeReglage = "$($Trouve.Titre) $($Trouve.Onglet)" }

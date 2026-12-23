@@ -33,7 +33,7 @@ try {
     $ScriptModeJeu = Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1'
     foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
         'MisesAJour', 'CarteGraphique', 'OngletMaj', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches',
-        'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche',
+        'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche', 'Navigation',
         'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation') {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
     }
@@ -89,6 +89,7 @@ function Switch-Onglet {
     $UI.Fiche.Visibility = 'Collapsed'
     if (-not $script:Essai -and -not $script:Occupe) { Set-Statut '' }
     if ($ouverte -ne 'OngletApplis') { Stop-Direct }
+    Add-Visite $ouverte
     Reset-Recherche $ouverte
     Update-Pied
     Start-Onglet $ouverte
@@ -147,7 +148,7 @@ function Update-Rangee($c) {
         'Partiel' { 'Activé en partie' }
         'Inconnu' { 'État inconnu' }
         'Absent' { 'Absent de ce PC' }
-        'Verrouille' { 'Géré par ton organisation' }
+        'Verrouille' { if ($c.Reglage.Defender) { 'Protégé par Windows' } else { 'Géré par ton organisation' } }
     }
     $couleur = if ($c.Lu -in 'Partiel', 'Inconnu') { 'Alerte' } else { 'Texte' }
     if ($c.Attente) { $texte = 'Redémarre le PC pour finir'; $couleur = 'Alerte' }
@@ -319,6 +320,7 @@ function Get-FichierSortie { New-DossierDonnees; Join-Path $Donnees 'sortie.txt'
 
 function Show-Resultats($Resultats) {
     foreach ($r in $Resultats) { if ($r.Ok -and $Rangees[$r.Id]) { $Rangees[$r.Id].Voulu = $null } }
+    Reset-DefenderCache   # un changement administrateur a pu couper ou rallumer Defender : relire l'état réel
     Update-Etats
     $attente = @($Rangees.Values | Where-Object { $_.Attente } | ForEach-Object { $_.Reglage.Nom })
     $faits = @($Resultats | Where-Object { $_.Ok }).Count
@@ -386,6 +388,7 @@ function Start-Changements($Demandes, [scriptblock]$Fin) {
 function Complete-Changements {
     if (-not $script:FinChangements) { return Show-Resultats $script:Resultats }
     foreach ($r in $script:Resultats) { if ($r.Ok -and $Rangees[$r.Id]) { $Rangees[$r.Id].Voulu = $null } }
+    Reset-DefenderCache
     Update-Etats
     & $script:FinChangements $script:Resultats
 }
@@ -450,6 +453,7 @@ Connect-Outils
 Connect-Peripheriques
 Connect-Accueil
 Connect-Recherche
+Connect-Navigation
 Connect-Fiche
 Connect-Sauver
 Connect-Partage
@@ -481,6 +485,7 @@ if ([IO.File]::Exists($FichierLogo)) { $UI.Logo.Source = [Chargeur]::Logo($Fichi
 function Show-Icone { try { $Fenetre.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $DossierScripts 'Lanceur\Logo.ico')) } catch { } }
 
 Add-Rangees
+Connect-Securite
 Update-Mode
 Update-Etats
 Update-Profils

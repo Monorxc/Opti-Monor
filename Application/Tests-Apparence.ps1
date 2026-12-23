@@ -50,7 +50,7 @@ try {
         foreach ($h in $p.HaloHaut, $p.HaloBas) {
             $sous = Add-Couleur $p.Fond "$($h.GradientStops[0].Color)"
             foreach ($f in $sous, (Add-Couleur $sous $p.Panneau), (Add-Couleur $sous $p.FondMenu), $p.Flottant) {
-                foreach ($c in 'Texte', 'Discret', 'Alerte', 'AccentBureau', 'AccentJeu', 'Charge', 'Basse', 'Critique') {
+                foreach ($c in 'Texte', 'Discret', 'Alerte', 'AccentBureau', 'AccentJeu', 'Charge', 'Moyenne', 'Basse', 'Critique') {
                     $v = & $contraste $p[$c] $f; $cle = "$(if ($clair) { 'clair' } else { 'sombre' }) $c"
                     if (-not $pires[$cle] -or $v -lt $pires[$cle].V) { $pires[$cle] = @{ V = $v; Ou = "$d $t $f" } }
                 }
