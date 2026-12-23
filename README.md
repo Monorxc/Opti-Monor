@@ -7,7 +7,7 @@
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.2.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.3.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -23,10 +23,10 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | Onglet | À quoi il sert |
 |---|---|
 | **Accueil** et **Profils** | Un profil par usage ou par jeu : souris, écrans, alimentation, réglages Windows, applis à fermer. Il peut s'appliquer tout seul au lancement d'un jeu, et se partager avec un ami |
-| **Souris** | Fréquence de 125 à 8000 Hz, pour les souris Logitech avec G HUB |
+| **Souris** | Fréquence de 125 à 8000 Hz et DPI, pour les souris Logitech avec G HUB |
 | **Écrans** | Fréquence et HDR de chaque écran |
 | **Batteries** | Niveau des souris, casques et manettes, avec des logos dans la barre des tâches, à la taille que tu veux |
-| **Barre des tâches** | Icônes toujours visibles à côté de l'horloge, taille de la barre et de ses icônes |
+| **Barre des tâches** | L'icône d'Opti Monor et ses raccourcis au clic droit (modes, Hz et DPI de la souris), icônes toujours visibles à côté de l'horloge, taille de la barre et de ses icônes |
 | **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
 | **Réglages** | Réglages Windows pour le jeu et la confidentialité, Windows Update, sécurité avec les risques expliqués, points de restauration |
 | **Applis** | Accélération matérielle, overlays en cours, programmes et services au démarrage |
@@ -42,13 +42,17 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 
 ![Le thème clair](.github/images/theme-clair.png)
 
-![Avant de passer en mode Jeu, tu choisis ce qui se ferme](.github/images/mode-jeu.png)
+![Avant de passer en mode Jeu, tu coches les applis, les tâches et les services à fermer](.github/images/mode-jeu.png)
 
 ![Les profils](.github/images/profils.png)
+
+![La souris : Hz et DPI](.github/images/souris.png)
 
 ![Les batteries](.github/images/batteries.png)
 
 ![La barre des tâches](.github/images/barre-des-taches.png)
+
+<p align="center"><img src=".github/images/menu-icone.png" alt="Le clic droit sur l'icône d'Opti Monor, à côté de l'horloge"></p>
 
 ![Les FPS avant et après un réglage](.github/images/fps.png)
 
@@ -56,10 +60,10 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 
 ## Ce qui change sur ton PC
 
-- **Mode Jeu :** l'application te montre d'abord ce qui va se fermer et les services mis en pause. Aucun service n'est désactivé : repasse en Bureautique, ou redémarre le PC, et tout revient.
+- **Mode Jeu :** l'application te montre d'abord les applis, les tâches et les services concernés, et tu coches ce qui se ferme. Aucun service n'est désactivé : repasse en Bureautique, ou redémarre le PC, et tout revient.
 - **Réglages Windows :** chacun peut être remis comme avant. Windows demande ton autorisation quand il faut être administrateur.
 - **Sécurité :** les interrupteurs de SmartScreen et des demandes d'autorisation (UAC) sont là, avec leurs risques. Defender se coupe seulement dans Windows : l'application t'y emmène. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
-- **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il s'installe seulement si tu cliques sur « Installer ». Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
+- **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il se met en place la première fois que tu changes une taille, pas avant. Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
 - **Nettoyage :** les fichiers temporaires sont vraiment supprimés, ça ne s'annule pas.
 - **BIOS :** l'application n'y touche jamais, elle explique seulement quoi faire.
 
@@ -84,8 +88,8 @@ Un souci ? Ouvre une [Issue](https://github.com/Monorxc/Opti-Monor/issues) et jo
 ## Mettre à jour ou désinstaller
 
 - **Mettre à jour :** quand une version sort, un bouton apparaît en bas du menu. Un clic, et l'application se remplace et se rouvre. Le fichier reçu est comparé à l'empreinte donnée par GitHub, et tes profils sont gardés.
-- **Tu as la 2.0 ?** La numérotation a changé : la 1.2 est plus récente et la remplace. La 2.0 n'a pas de bouton de mise à jour. Coupe les logos dans **Batteries**, ferme Opti Monor, puis extrais la nouvelle version par-dessus l'ancienne. Tes profils sont gardés. Si tu as modifié la liste du mode Jeu, `Config.psd1`, garde-en une copie avant.
-- **Désinstaller :** repasse en Bureautique, remets les réglages que tu veux annuler, coupe les logos dans **Batteries**, « Changer de profil tout seul » dans **Profils** et « Toujours visibles » dans **Barre des tâches**. Si tu as installé TrayCompact, clique aussi sur « Enlever » dans cet onglet, puis supprime le dossier.
+- **Tu as la toute première version ?** Elle s'appelle 1.0 ici, mais elle affiche 2.0. Elle n'a pas de bouton de mise à jour. Coupe les logos dans **Batteries**, ferme Opti Monor, puis extrais la nouvelle version par-dessus l'ancienne. Tes profils sont gardés. Si tu as modifié la liste du mode Jeu, `Config.psd1`, garde-en une copie avant.
+- **Désinstaller :** repasse en Bureautique, remets les réglages que tu veux annuler, coupe les logos dans **Batteries**, « Changer de profil tout seul » dans **Profils**, « Toujours visibles » et « Icône d'Opti Monor » dans **Barre des tâches**. Si tu as changé la taille de la barre, clique aussi sur « Enlever » dans cet onglet, puis supprime le dossier.
 
 ## Pour les développeurs
 
