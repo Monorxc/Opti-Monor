@@ -3,6 +3,10 @@
 <p align="center">Application d'optimisation pour Windows, avec un mode Jeu et un mode Bureautique : un clic pour passer de l'un à l'autre, et tu reviens en arrière quand tu veux.<br>Elle affiche aussi la batterie de ta souris, de ton casque et de ta manette dans la barre des tâches.</p>
 <p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/latest"><b>Télécharger Opti Monor</b></a></p>
 
+**Opti Monor en une minute** (les appareils montrés sont des exemples) :
+
+https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
+
 ![L'accueil d'Opti Monor](.github/images/accueil.png)
 
 ## Installer
