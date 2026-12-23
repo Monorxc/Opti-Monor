@@ -464,7 +464,7 @@ try {
     Test-Egal 'protection active : dit comment pouvoir la couper ici' ($Rangees.Defender.Description.Text -like '*coupe-la d''abord dans Sécurité Windows*') 'True'
     Test-Egal 'processeur bridé : le Boost ne sert à rien' "$($LignesSecurite.Boost.Bloc.Visibility) $($LignesSecurite.Boost.Description.Text -like 'Ton processeur est bridé*')" 'Visible True'
     Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $true }) $false $false
-    Test-Egal 'falsification coupée : l''interrupteur peut couper Defender' "$($Rangees.Defender.Description.Text -like '*l''interrupteur ci-dessous peut donc le couper*') $(& $lire Iommu)" 'True IOMMU : Désactivé'
+    Test-Egal 'falsification coupée : l''interrupteur peut couper Defender' "$($Rangees.Defender.Description.Text -like '*l''interrupteur à droite peut donc le couper*') $(& $lire Iommu)" 'True IOMMU : Désactivé'
     Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $false }, @{ Nom = 'Bitdefender Antivirus'; Actif = $true }) $true $true
     Test-Egal 'Bitdefender n''est pas Defender : boutons cachés' "$(& $lire Defender) $($script:BoutonsDefender.Visibility)" 'Antivirus Bitdefender Antivirus : Activé Collapsed'
     Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $false }) $true $true

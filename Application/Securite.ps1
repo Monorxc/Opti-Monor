@@ -97,7 +97,7 @@ function Show-LuSecurite($Lu) {
             $actif = $(if ($defender) { $defender.Actif })
             $eteint = $antivirus | Where-Object { $_.Nom -notmatch $microsoft } | Select-Object -First 1
             if ($eteint -and -not $defender.Actif) { $texte = "$($eteint.Nom) est installé mais ne te protège pas en ce moment : il est coupé, ou son abonnement est fini. Relance-le, ou désinstalle-le pour que Defender reprenne sa place." }
-            elseif ($defender.Actif -and -not $Lu.Protege) { $texte += ' La « protection contre les falsifications » est coupée : l''interrupteur ci-dessous peut donc le couper.' }
+            elseif ($defender.Actif -and -not $Lu.Protege) { $texte += ' La « protection contre les falsifications » est coupée : l''interrupteur à droite peut donc le couper.' }
             elseif ($defender.Actif) { $texte += ' La « protection contre les falsifications » est active : Windows le garde allumé. Pour pouvoir le couper ici, coupe-la d''abord dans Sécurité Windows.' }
         }
         Set-Texte $c.Description $texte
