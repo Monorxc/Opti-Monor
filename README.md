@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.6.1.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.7.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -32,7 +32,8 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Batteries** | Niveau des souris, casques et manettes, avec des logos dans la barre des tâches, à la taille que tu veux |
 | **Barre des tâches** | L'icône d'Opti Monor et ses raccourcis au clic droit (modes, Hz et DPI de la souris, quitter), icônes toujours visibles à côté de l'horloge, taille de la barre et de ses icônes |
 | **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
-| **Réglages** | Réglages Windows pour le jeu et la confidentialité, Windows Update, sécurité avec les risques expliqués, points de restauration |
+| **Réglages** | Réglages Windows pour le jeu, services de Windows Update et de Windows Search, sécurité avec les risques expliqués, points de restauration |
+| **Confidentialité** | Ce que Windows et tes applis envoient : diagnostics, publicité, historique. Un interrupteur par ligne, ou tout couper d'un coup dans Windows |
 | **Applis** | Accélération matérielle, overlays en cours, programmes et services au démarrage |
 | **Outils** | Logiciels utiles : ceux que tu as déjà, puis ceux que tu peux installer |
 | **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour |
@@ -48,6 +49,10 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 ![Le thème clair](.github/images/theme-clair.png)
 
 ![Avant de passer en mode Jeu, tu coches les applis, les tâches et les services à fermer](.github/images/mode-jeu.png)
+
+![Le détail de ce qui va changer dans Windows, avant d'appliquer](.github/images/avant-apres.png)
+
+![La confidentialité : ce que Windows et tes applis envoient](.github/images/confidentialite.png)
 
 ![Les profils](.github/images/profils.png)
 
@@ -72,7 +77,9 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 ## Ce qui change sur ton PC
 
 - **Mode Jeu :** l'application te montre d'abord les applis, les tâches et les services concernés, et tu coches ce qui se ferme. Une appli que tu gardes ouverte garde aussi ses services. Aucun service n'est désactivé : repasse en Bureautique, ou redémarre le PC, et tout revient.
-- **Réglages Windows :** chacun peut être remis comme avant. Windows demande ton autorisation quand il faut être administrateur.
+- **Réglages Windows :** dans **Réglages** et **Confidentialité**, avant d'appliquer, l'application te montre les services, les tâches planifiées et les valeurs du registre qui vont changer, avec l'avant et l'après. Rien n'est fait sans ton accord, et chaque réglage peut être remis comme avant. Windows demande ton autorisation quand il faut être administrateur.
+- **Windows Update :** tu peux empêcher l'installation automatique, ou couper tout le service. Sans lui, plus de correctifs de sécurité ni de Microsoft Store : rallume-le de temps en temps. Windows le remet parfois tout seul.
+- **Confidentialité :** Brave, Visual Studio Code et winget se coupent directement dans l'application. Pour les autres, elle t'indique où regarder.
 - **Sécurité :** les interrupteurs de SmartScreen et des demandes d'autorisation (UAC) sont là, avec leurs risques. Defender se coupe seulement dans Windows : l'application t'y emmène. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
 - **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il se met en place la première fois que tu changes une taille, pas avant. Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
 - **Nettoyage :** les fichiers temporaires sont vraiment supprimés, ça ne s'annule pas.
