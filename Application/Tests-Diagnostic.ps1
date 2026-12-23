@@ -264,7 +264,7 @@ try {
     Show-RapportBleu $script:Evenements.Bleus[0].Date
     $aller = $UI.LignesFiche.Children | Where-Object { $_.Tag -ne 'Groupe' -and $_.FindName('Nom').Text -eq 'Mets le pilote graphique à jour' }
     Invoke-Clic $aller.FindName('Droite').Children[0]
-    Test-Egal 'une solution ouvre son onglet' "$($UI.OngletMateriel.IsChecked) $($UI.Fiche.Visibility)" 'True Collapsed'
+    Test-Egal 'une solution ouvre son onglet' "$($UI.OngletMaj.IsChecked) $($UI.Fiche.Visibility)" 'True Collapsed'
     $UI.OngletEvenements.IsChecked = $true
     Show-Plantages
     Test-Egal 'arrêt brutal : ce qui avait changé avant' ((Get-Fiche) -like '*arrêt brutal (Windows n''a noté aucune cause*Changé 5 h avant : pilotes AMD (carte graphique, son).)*') 'True'
@@ -395,7 +395,7 @@ try {
     Test-Egal 'processeur bridé d''usine' ($LignesConseils.Eviter.BoostX3D.Detail.Text -like 'Ton processeur est bridé d''usine*') 'True'
     Save-Image '2-conseils'
     Invoke-Clic (& $bouton Faire Bios)
-    Test-Egal 'BIOS : ouvre l''onglet Matériel' $UI.OngletMateriel.IsChecked 'True'
+    Test-Egal 'BIOS : ouvre l''onglet Mises à jour' $UI.OngletMaj.IsChecked 'True'
     $UI.OngletConseils.IsChecked = $true
 
     Write-Host "`nConseils : guide et suivi"

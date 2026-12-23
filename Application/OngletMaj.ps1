@@ -1,0 +1,304 @@
+﻿# Onglet Mises à jour : ce qui est à mettre à jour, ce qui est à jour, puis ce que l'application ne peut pas vérifier (BIOS, Windows,
+# outils sans installation). Chargé par Application.ps1. La recherche tourne à part (MisesAJour.ps1), sans bloquer la fenêtre.
+# Rien n'est installé en silence : l'application dit ce qui est disponible, puis ouvre le bon logiciel, la page officielle ou
+# l'installation de l'éditeur (RevoSetup.ps1 pour Revo, winget pour les autres : Outils.ps1).
+
+$FichierMaj = Join-Path $Donnees 'mises-a-jour.json'
+$FichierOptions = Join-Path $Donnees 'options.json'
+$script:CarteMere = $null
+$script:Maj = $null              # dernier résultat de recherche
+$script:Recherche = $null        # recherche en cours
+$script:RechercheUne = $null     # recherche pour une seule ligne en cours : @{ Cle; Nom; Source }
+$LignesMaj = [ordered]@{}        # Cle -> ligne, rangée dans la section qui lui convient
+$PartiesMaj = [ordered]@{ Dispo = 'À mettre à jour'; AJour = 'À jour'; Inconnu = 'Pas vérifié'; Main = 'À vérifier toi-même' }
+
+# --------------------------------------------------------------- Options ------
+
+function Read-Options {
+    $o = @{ RechercheAuto = $true }
+    if (Test-Path -LiteralPath $FichierOptions) { try { $lu = ConvertTo-Table (Get-Content -LiteralPath $FichierOptions -Raw -Encoding UTF8 | ConvertFrom-Json); foreach ($cle in $lu.Keys) { $o[$cle] = $lu[$cle] } } catch { } }
+    $o
+}
+function Save-Options($Options) { Write-Json $FichierOptions $Options }
+
+function Open-Page([string]$Adresse) {
+    if ($Adresse -notlike 'https://*') { return }
+    try { Start-Process -FilePath $Adresse } catch { Set-Statut "Impossible d'ouvrir la page : $($_.Exception.Message)" }
+}
+
+# -------------------------------------------------------------- Recherche ------
+
+function Read-Maj {
+    $script:Maj = $null
+    if (Test-Path -LiteralPath $FichierMaj) { try { $script:Maj = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } }
+    # La 1.2 a remplacé la 2.0 : ce vieux numéro n'est pas une nouveauté. L'entrée enlevée, la recherche se refait tout de suite.
+    if ($script:Maj.OptiMonor.Version -eq '2.0') { $script:Maj.PSObject.Properties.Remove('OptiMonor') }
+}
+
+# Une fois par jour à l'ouverture, si l'option est activée.
+function Start-RechercheAuto {
+    Read-Maj
+    Update-OngletMaj
+    Update-BoutonMaj
+    if (-not (Read-Options).RechercheAuto) { return }
+    $derniere = [datetime]::MinValue
+    # Un fichier écrit par une version précédente (sans Opti Monor lui-même) est à refaire tout de suite.
+    if ($script:Maj.Date -and $script:Maj.PSObject.Properties['OptiMonor']) { [void][datetime]::TryParse($script:Maj.Date, [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$derniere) }
+    if (([datetime]::Now - $derniere).TotalHours -ge 24) { Start-Recherche $true }
+}
+
+function Start-Recherche([bool]$Auto) {
+    if ($script:Recherche -or $script:RechercheUne) { return }
+    $script:RechercheAuto = $Auto
+    try { $script:Recherche = Start-Fond 'MisesAJour.ps1' "-Rechercher -Vers `"$FichierMaj`"" { param($ok) $script:Recherche = $null; Complete-Recherche $script:RechercheAuto $ok } 150 }
+    catch { return Set-Statut "Recherche impossible : $($_.Exception.Message)" }
+    Update-Recherche
+}
+
+# La petite flèche ronde d'une ligne : chercher pour elle seule. Source : ce que MisesAJour.ps1 doit relire. winget répond pour tous les
+# logiciels à la fois, presque aussi vite que pour un seul.
+function New-Rafraichir([string]$Cle, [string]$Nom, [string]$Source) {
+    $bouton = New-Bouton "$([char]0xE72C)" @{ Cle = $Cle; Nom = $Nom; Source = $Source } { param($demande) Start-RechercheUne $demande }
+    $bouton.Style = $Fenetre.FindResource('Rafraichir')
+    $bouton.ToolTip = "Rechercher une mise à jour de $Nom"
+    [Windows.Automation.AutomationProperties]::SetName($bouton, $bouton.ToolTip)
+    $bouton.IsEnabled = -not $script:Recherche -and -not $script:RechercheUne
+    if ($script:RechercheUne.Cle -eq $Cle) {
+        $bouton.Tag.Tourne = $true; $bouton.Opacity = 1
+        $tour = [Windows.Media.RotateTransform]::new(); $bouton.RenderTransform = $tour
+        if ([Windows.SystemParameters]::ClientAreaAnimation) { $tour.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, [Windows.Media.Animation.DoubleAnimation]@{ From = 0; To = 360; Duration = [timespan]::FromSeconds(1); RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever }) }
+    }
+    $bouton
+}
+
+function Start-RechercheUne($Demande) {
+    if ($script:Recherche -or $script:RechercheUne) { return }
+    $script:RechercheUne = $Demande
+    try { [void](Start-Fond 'MisesAJour.ps1' "-Rechercher -Seulement $($Demande.Source) -Vers `"$FichierMaj`"" { param($ok) $d = $script:RechercheUne; $script:RechercheUne = $null; Complete-RechercheUne $d $ok } 90) }
+    catch { $script:RechercheUne = $null; return Set-Statut "Recherche impossible : $($_.Exception.Message)" }
+    Set-Statut "$($Demande.Nom) : recherche d'une mise à jour..."
+    if ($Demande.Source -eq 'Winget') { Start-Inventaire }   # la version installée a pu changer
+    Update-Recherche
+}
+function Complete-RechercheUne($Demande, [bool]$Reussie) {
+    Read-Maj
+    Update-Recherche
+    $etat = if ($Demande.Source -ne 'Winget') { Get-EtatMaj $Demande.Source } else {
+        $o = Get-EtatOutil ((Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq $Demande.Cle })
+        @{ Cle = $Demande.Cle; Installee = $o.Copie.Version; Derniere = $(if ($o.Nouvelle) { $o.Nouvelle } else { $o.Copie.Version }); Nouveau = [bool]$o.Nouvelle; Erreur = $script:Maj.Winget.Erreur }
+    }
+    if ($etat.Erreur) { $etat.Derniere = '' }
+    Set-Statut $(if ($Reussie) { "$($Demande.Nom) : $((Format-EtatMaj $etat) -replace '^V', 'v')" } else { "$($Demande.Nom) : la recherche n'est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie." })
+}
+
+# Partout où l'état des mises à jour se voit.
+function Update-Recherche {
+    Update-LignesMaj
+    Update-BoutonMaj
+    Update-PiedMaj
+    if ($UI.OngletAccueil.IsChecked) { Update-TuileMaj }
+    if ($UI.OngletNettoyage.IsChecked) { Show-Revo }
+    if ($UI.OngletOutils.IsChecked) { Update-Outils }
+}
+
+function Complete-Recherche([bool]$Auto, [bool]$Reussie = $true) {
+    Read-Maj
+    Update-Recherche
+    if ($Auto) { return }
+    if (-not $Reussie) { return Set-Statut 'La recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.' }
+    $total = @(Get-MajDisponibles).Count
+    $pannes = @('OptiMonor', 'Pilote', 'Revo', 'Winget' | Where-Object { $script:Maj.$_.Erreur -and ($_ -ne 'Winget' -or (Test-Winget)) }).Count   # winget absent n'est pas une panne
+    $texte = if ($total -gt 1) { "$total mises à jour disponibles." } elseif ($total) { '1 mise à jour disponible.' } elseif (-not $pannes) { 'Recherche terminée : rien de nouveau.' } else { 'Rien de nouveau.' }
+    Set-Statut "$texte$(if ($pannes -gt 1) { " $pannes sites n'ont pas répondu : réessaie plus tard." } elseif ($pannes) { ' Un site n''a pas répondu : réessaie plus tard.' })"
+}
+
+# Où en est un logiciel : @{ Installee; Derniere; Nouveau; Erreur; Page }
+function Get-EtatMaj([string]$Nom) {
+    $installee = switch ($Nom) { 'OptiMonor' { Get-VersionOptiMonor } 'Pilote' { $script:Carte.Version } 'Revo' { Get-VersionExe (Get-ExeRevo) } }
+    $lu = if ($script:Maj) { $script:Maj.$Nom }
+    @{ Cle = $Nom; Installee = "$installee"; Derniere = "$($lu.Version)"; Page = "$($lu.Page)"; Erreur = "$($lu.Erreur)"; Nouveau = [bool]($installee -and $lu.Version -and (Test-PlusRecent $lu.Version $installee)) }
+}
+
+function Format-EtatMaj($Etat) {
+    if ($script:Recherche -or ($Etat.Cle -and $script:RechercheUne.Cle -eq $Etat.Cle)) { return "Installé : $(if ($Etat.Installee) { $Etat.Installee } else { 'non' }). Recherche en cours..." }
+    if (-not $Etat.Installee) { return "Pas installé.$(if ($Etat.Derniere) { " Dernière version : $($Etat.Derniere)." })" }
+    $texte = "Version $($Etat.Installee)"
+    if ($Etat.Nouveau) { "$texte. La version $($Etat.Derniere) est disponible." }
+    elseif ($Etat.Derniere) { "$texte, à jour." }
+    elseif ($Etat.Erreur) { "$texte. Recherche impossible : $($Etat.Erreur)." }
+    elseif ($Etat.Page) { "$texte. Cette carte a un pilote à part : compare le numéro sur la page officielle." }
+    else { "$texte. Pas encore vérifié." }
+}
+
+# ------------------------------------------------------------ Ce qui est suivi ------
+
+# Tout ce que l'onglet montre, dans l'ordre : @{ Cle; Nom; Genre; Section; Etat; Outil; Id }.
+function Get-SuivisMaj {
+    if (-not $script:Carte) { $script:Carte = Get-CarteGraphique }
+    $ranger = { param($e) if ($e.Nouveau) { 'Dispo' } elseif ($e.Derniere) { 'AJour' } else { 'Inconnu' } }
+
+    $e = Get-EtatMaj OptiMonor
+    @{ Cle = 'OptiMonor'; Nom = 'Opti Monor'; Genre = 'OptiMonor'; Etat = $e; Section = & $ranger $e }
+
+    $connue = $script:Carte.Marque -in 'AMD', 'NVIDIA'
+    $e = Get-EtatMaj Pilote
+    @{ Cle = 'Pilote'; Nom = "Pilote $(if ($connue) { $script:Carte.Marque } else { 'graphique' })"; Genre = 'Pilote'; Etat = $e; Section = $(if (-not $connue -or ($e.Page -and -not $e.Derniere -and -not $e.Erreur)) { 'Main' } else { & $ranger $e }) }
+
+    $e = Get-EtatMaj Revo
+    if ($e.Installee) { @{ Cle = 'Revo'; Nom = 'Revo Uninstaller'; Genre = 'Revo'; Etat = $e; Section = & $ranger $e } }
+
+    @{ Cle = 'Bios'; Nom = 'BIOS de la carte mère'; Genre = 'Bios'; Section = 'Main' }
+    @{ Cle = 'Windows'; Nom = 'Windows'; Genre = 'Windows'; Section = 'Main' }
+
+    $w = $script:Maj.Winget
+    foreach ($o in (Get-CatalogueOutils).Categories.Outils) {
+        if ($o.Cle -eq 'Revo' -or $o.MajSeul -or ($o.Carte -and $o.Carte -ne $script:Carte.Marque)) { continue }
+        $t = Get-EtatOutil $o
+        if (-not $t.Copie) { continue }
+        $installee = if ($t.Copie.Version) { $t.Copie.Version } else { 'inconnue' }
+        if ($t.Suivi -and (Test-WingetPresent)) {
+            $e = @{ Cle = $o.Cle; Installee = $installee; Derniere = $(if ($t.Nouvelle) { $t.Nouvelle } elseif ($w -and -not $w.Erreur) { $installee }); Nouveau = [bool]$t.Nouvelle; Erreur = "$($w.Erreur)" }
+            @{ Cle = $o.Cle; Nom = $o.Nom; Genre = 'Outil'; Etat = $e; Section = & $ranger $e; Outil = $o; Id = $t.Id }
+        }
+        elseif ($o.Site) { @{ Cle = $o.Cle; Nom = $o.Nom; Genre = 'Site'; Etat = @{ Installee = $installee; Installe = $t.Copie.Installe }; Section = 'Main'; Outil = $o } }
+    }
+
+    # Les autres logiciels du PC : winget ne donne que ceux qui ont une version plus récente.
+    foreach ($a in Get-AutresMaj | Sort-Object Nom) { @{ Cle = "winget:$($a.Id)"; Nom = $a.Nom; Genre = 'Autre'; Section = 'Dispo'; Id = $a.Id; Etat = @{ Installee = $a.Version; Derniere = $a.Derniere; Nouveau = $true } } }
+}
+function Get-MajDisponibles { Get-SuivisMaj | Where-Object { $_.Section -eq 'Dispo' } }
+
+# Petit compteur sur l'onglet, visible depuis les autres.
+function Update-OngletMaj($Suivis = @(Get-SuivisMaj)) {
+    $nombre = @($Suivis | Where-Object { $_.Section -eq 'Dispo' }).Count
+    $UI.OngletMaj.Content = if ($nombre) { "Mises à jour ($nombre)" } else { 'Mises à jour' }
+}
+
+# ------------------------------------------------------------------ Les lignes ------
+
+function Get-VersionWindows {
+    $v = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    "Windows $(if ([int]$v.CurrentBuild -ge 22000) { 11 } else { 10 }) $($v.DisplayVersion) ($($v.CurrentBuild).$($v.UBR))"
+}
+
+function Set-Actions($Ligne, $Boutons) {
+    $Ligne.Droite.Children.Clear()
+    foreach ($b in $Boutons) { if ($b) { if ($Ligne.Droite.Children.Count) { $b.Margin = '8,0,0,0' }; [void]$Ligne.Droite.Children.Add($b) } }
+}
+
+function Set-LigneMaj($Ligne, $Suivi) {
+    $e = $Suivi.Etat
+    $page = { param($adresse) Open-Page $adresse }
+    $demande = @{ Id = $Suivi.Id; Nom = $Suivi.Nom; Cle = $Suivi.Cle; Nouveau = $false }
+    $Ligne.Titre.Text = $Suivi.Nom
+    if ($Suivi.Genre -in 'OptiMonor', 'Pilote', 'Revo', 'Outil', 'Autre') { Set-Detail $Ligne (Format-EtatMaj $e) }   # le titre de la partie dit déjà ce qui est à mettre à jour
+    if ($script:Installation -and $script:Installation.Cle -eq $Suivi.Cle) { Set-Detail $Ligne 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
+
+    Set-Actions $Ligne @(switch ($Suivi.Genre) {
+            'OptiMonor' { New-Rafraichir OptiMonor 'Opti Monor' OptiMonor; Get-ActionOptiMonor $e }
+            'Pilote' {
+                # AMD Software et NVIDIA App savent l'installer proprement, on leur laisse ce travail.
+                $connue = $script:Carte.Marque -in 'AMD', 'NVIDIA'
+                Set-Detail $Ligne $(if ($connue) { "$($script:Carte.Nom). $(Format-EtatMaj $e)" } else { "$($script:Carte.Nom). La recherche marche seulement avec les cartes AMD et NVIDIA." })
+                $logiciel = Get-LogicielCarte
+                if ($connue) { New-Rafraichir Pilote $Suivi.Nom Pilote }
+                if ($e.Page) { New-Bouton 'Page officielle' $e.Page $page }
+                if ($e.Nouveau -and $logiciel) { New-Bouton "Mettre à jour avec $($logiciel.Nom)" $logiciel { param($l) Open-Logiciel $l; Set-Statut "Dans $($l.Nom), clique sur la mise à jour proposée." } }
+            }
+            'Revo' { New-Rafraichir Revo 'Revo Uninstaller' Revo; Get-ActionRevo $e }
+            'Bios' {
+                # Les sites des fabricants refusent la lecture par un programme, la comparaison se fait à l'œil.
+                $cm = $script:CarteMere
+                Set-Detail $Ligne "$(Get-NomCarteMere $cm). BIOS $($cm.Bios)$(if ($cm.Date) { ' du {0:dd/MM/yyyy}' -f $cm.Date }). Les fabricants bloquent la vérification automatique : ouvre la page et compare le numéro.$(if ($script:Chiffre) { ' Ton disque est chiffré : avant une mise à jour, note ta clé BitLocker.' })"
+                if ($script:Chiffre) { New-Bouton 'Voir ma clé' $PageCle $page }
+                New-Bouton 'Voir les BIOS' (Get-PageBios $cm) $page
+            }
+            'Windows' {
+                # L'application dit où on en est, elle n'installe rien.
+                $etat = $Rangees.MisesAJour.Lu
+                $derniere = if ($script:Maj.Windows.Installee) { [datetime]$script:Maj.Windows.Installee }
+                $bloquees = $etat -in 'Desactive', 'Partiel'
+                $sujet = if ($derniere) { 'Elles' } else { 'Les mises à jour' }
+                Set-Detail $Ligne "$(Get-VersionWindows)$(if ($derniere) { '. Dernière mise à jour installée le {0:dd/MM/yyyy}' -f $derniere }).$(if ($bloquees) { " $sujet sont bloquées sur ce PC : pense à les rouvrir de temps en temps pour les correctifs de sécurité." } elseif ($etat -eq 'Verrouille') { " $sujet sont gérées par ton organisation." })" -Alerte:($bloquees -and $derniere -and ([datetime]::Now - $derniere).TotalDays -gt 60)
+                if ($bloquees) { New-Bouton 'Voir le réglage' $null { Open-Reglage MisesAJour } }
+                New-Bouton 'Ouvrir Windows Update' $null { try { Start-Process -FilePath 'ms-settings:windowsupdate' } catch { Set-Statut 'Windows Update n''a pas été ouvert.' } }
+            }
+            'Outil' {
+                New-Rafraichir $Suivi.Cle $Suivi.Nom Winget
+                if ($e.Nouveau) { New-Bouton 'Télécharger sur le site' $Suivi.Outil.Site $page; New-BoutonWinget $demande }
+            }
+            'Autre' { New-BoutonWinget $demande }
+            'Site' {
+                Set-Detail $Ligne "Version $($e.Installee)$(if (-not $e.Installe) { ', sans installation' }). Compare le numéro sur le site."
+                New-Bouton 'Télécharger sur le site' $Suivi.Outil.Site $page
+            }
+        })
+}
+
+function Update-LignesMaj {
+    $suivis = @(Get-SuivisMaj)
+    Update-OngletMaj $suivis
+    if (-not $UI.OngletMaj.IsChecked) { return }   # refait en ouvrant l'onglet
+    foreach ($s in $suivis) {
+        if (-not $LignesMaj.Contains($s.Cle)) { $LignesMaj[$s.Cle] = New-Ligne $s.Nom '' @() -Horizontal }
+        Set-LigneMaj $LignesMaj[$s.Cle] $s
+    }
+    Set-Parties $UI.ListeMaj @(foreach ($nom in $PartiesMaj.Keys) { @{ Nom = $PartiesMaj[$nom]; Groupes = @(@{ Nom = ''; Cles = @($suivis | Where-Object { $_.Section -eq $nom } | ForEach-Object { $_.Cle }) }) } }) $LignesMaj
+
+    $UI.DateRecherche.Text = if ($script:Recherche) { 'Recherche sur les sites officiels...' }
+    elseif ($script:Maj.Date) { 'Dernière recherche le {0:dd/MM/yyyy à HH:mm}.' -f [datetime]::Parse($script:Maj.Date, [Globalization.CultureInfo]::InvariantCulture) }
+    else { 'Pas encore de recherche.' }
+    $w = $script:Maj.Winget
+    Set-Texte $UI.TexteMaj $(if (-not (Test-WingetPresent)) { 'winget n''est pas sur ce PC : tes logiciels ne peuvent pas être vérifiés. Il est gratuit dans le Microsoft Store, sous le nom « Programme d''installation d''application ».' }
+        elseif ($w.Erreur) { "Tes logiciels n'ont pas pu être vérifiés : $($w.Erreur)." }
+        elseif ($w.Index -and ([datetime]::Now - [datetime]$w.Index).TotalDays -gt 30) { "La liste de winget date du $(([datetime]$w.Index).ToString('dd/MM/yyyy'))$(if ($Rangees.MisesAJour.Lu -in 'Desactive', 'Partiel') { ' : Windows Update est bloqué sur ce PC, elle ne se rafraîchit plus' }). S'il n'arrive pas à installer un logiciel, passe par son site." })
+}
+
+# Deux chemins : si l'un ne marche pas, il reste l'autre.
+function Get-ActionRevo($Etat, [switch]$Principal) {
+    if ($Etat.Installee -and -not $Etat.Nouveau) { return }
+    New-Bouton 'Télécharger sur le site' $PageRevo { param($a) Open-Page $a; Set-Statut 'Prends la version gratuite (Freeware), puis lance le fichier. Tes réglages de Revo sont gardés.' }
+    $bouton = New-Bouton $(if ($Etat.Installee) { 'Mettre à jour' } else { 'Installer' }) $Etat.Derniere { param($version) Start-SetupRevo $version } -Principal:$Principal
+    $bouton.IsEnabled = -not $script:Reception
+    $bouton
+}
+
+# ------------------------------------------------------ Revo, onglet Nettoyage ------
+
+function Show-Revo {
+    $e = Get-EtatMaj Revo
+    $exe = Get-ExeRevo
+    $UI.ListeRevo.Children.Clear()
+    $boutons = @(
+        if ($e.Installee) { New-Rafraichir Revo 'Revo Uninstaller' Revo }
+        Get-ActionRevo $e -Principal
+        if ($exe) { New-Bouton 'Ouvrir Revo' $exe { param($f) try { Start-Process -FilePath $f } catch { Set-Statut 'Revo Uninstaller n''a pas été ouvert.' } } -Principal:(-not $e.Nouveau) }
+    )
+    $ligne = New-Ligne 'Revo Uninstaller' (Format-EtatMaj $e) $boutons -Horizontal
+    [void]$UI.ListeRevo.Children.Add($ligne.Bloc)
+}
+
+# ----------------------------------------------------------------- Onglet ------
+
+function Show-Maj {
+    if (-not $script:CarteMere) { $script:CarteMere = Get-CarteMere; $script:Chiffre = Test-DisqueChiffre }
+    $script:Carte = Get-CarteGraphique   # relu à chaque fois : le pilote a pu être mis à jour
+    if (-not $script:Maj) { Read-Maj }
+    if (-not $UI.ListeOptionsMaj.Children.Count) {
+        $bascule = New-Bascule 'Rechercher à l''ouverture' ([bool](Read-Options).RechercheAuto) $null { param($rien, $actif) $o = Read-Options; $o.RechercheAuto = $actif; Save-Options $o }
+        [void]$UI.ListeOptionsMaj.Children.Add((New-Ligne 'Rechercher à l''ouverture' 'Une fois par jour, sans rien installer. Un chiffre apparaît sur l''onglet s''il y a du nouveau.' $bascule).Bloc)
+    }
+    if (([datetime]::Now - $script:DateInventaire).TotalMinutes -gt 5) { Start-Inventaire }   # un logiciel a pu être installé ou enlevé
+    Update-LignesMaj
+}
+
+function Update-PiedMaj {
+    $UI.BoutonRechercher.IsEnabled = -not $script:Recherche -and -not $script:RechercheUne
+    $UI.BoutonRechercher.Content = if ($script:Recherche) { 'Recherche en cours...' } else { 'Rechercher les mises à jour' }
+}
+
+function Connect-Maj {
+    $UI.BoutonRechercher.Add_Click({ Start-Inventaire; Start-Recherche $false })
+    # De retour d'AMD Software, de l'installation d'un logiciel : la version a pu changer.
+    $Fenetre.Add_Activated({ if ($UI.OngletMaj.IsChecked -and -not $script:Occupe) { Show-Maj } })
+}

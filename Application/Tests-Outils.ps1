@@ -1,4 +1,4 @@
-﻿# Vérifie la vue « Au démarrage », l'onglet Outils, la confidentialité et le point de restauration.
+﻿# Vérifie la vue « Au démarrage », les onglets Outils et Mises à jour, la confidentialité et le point de restauration.
 # Tout se passe dans une clé de registre et un dossier de test : aucun vrai programme n'est lancé, coupé ou installé.
 #   powershell -STA -File Tests-Outils.ps1
 #   powershell -STA -File Tests-Outils.ps1 -Captures C:\un\dossier    en plus, une image de la fenêtre à chaque étape
@@ -251,27 +251,39 @@ try {
     function Get-VersionExe([string]$Fichier) { if ($Fichier) { '2.7.2' } }
     ConvertTo-Json -InputObject ([ordered]@{ Date = '2026-12-22T20:00:00'; Revo = @{ Version = '2.7.5'; Page = 'https://www.revouninstaller.com/' }; Windows = @{ Installee = '2026-09-19T10:00:00' }; Winget = @{ Index = '2026-10-02'; Liste = $lus } }) -Depth 5 | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
     $Rangees.MisesAJour.Lu = 'Partiel'
+    # « Sur ton PC (2) : [Diagnostic] HWiNFO ; ... », dans l'ordre de l'écran.
+    function Get-Rangement($Panneau) { @(foreach ($e in $Panneau.Children) { if ($e -is [Windows.Controls.TextBlock]) { $e.Text } else { @($e.Child.Children | ForEach-Object { if ($_ -is [Windows.Controls.TextBlock]) { "[$($_.Text)]" } else { $_.FindName('Titre').Text } }) -join ' ' } }) -join ' / ' }
+    $fleche = [string][char]0xE72C
     $UI.OngletOutils.IsChecked = $true; Wait-Fenetre -Secondes 0.1
     $o = $LignesOutils
     $dit = { param($l) @($l.Detail.Text, $l.Etat.Text | Where-Object { $_ }) -join ' / ' }
-    Test-Egal 'première ouverture : la recherche part toute seule' "$($script:Fonds -join ',') / $(& $dit $o.HWiNFO)" 'Outils.ps1 / Températures, fréquences et tensions en direct. / Recherche en cours...'
+    Test-Egal 'première ouverture : le PC est lu, et rien ne passe pour absent en attendant' "$($script:Fonds -join ',') / $($UI.TexteOutils.Text) / $($UI.ListeOutils.Children.Count)" 'Outils.ps1 / Je regarde ce qui est déjà sur ton PC... / 0'
     Copy-Item (Join-Path $Temp 'inventaire.json') $FichierOutils; & $script:SuiteFond $true; Wait-Fenetre -Secondes 0.1
-    Test-Egal 'mise à jour disponible' "$(& $dit $o.HWiNFO) [$(Get-Boutons $o.HWiNFO)]" 'Températures, fréquences et tensions en direct. / Version 8.48. La 8.54 est disponible. [(o), Télécharger sur le site, Mettre à jour, Ouvrir]'
-    Test-Egal 'pas sur ce PC' "$(& $dit $o.Occt) [$(Get-Boutons $o.Occt)]" 'Met le processeur, la mémoire et la carte graphique à l''épreuve, et compte les erreurs. / Pas sur ce PC. [Site, Installer]'
+    Test-Egal 'sur ton PC d''abord, puis ce qui n''est pas installé' (Get-Rangement $UI.ListeOutils) 'Sur ton PC (7) / [Diagnostic] HWiNFO [Nettoyage] Revo Uninstaller Geek Uninstaller [Réglages de Windows] Autoruns [Pilotes et carte graphique] MSI Afterburner [Accès à distance] AnyDesk Parsec / Pas installés (14) / [Diagnostic] CrystalDiskInfo WhoCrashed UserDiag LatencyMon [Tests de stabilité] OCCT CoreCycler MemTest86 [Nettoyage] Device Cleanup Tool [Réglages de Windows] O&O ShutUp10++ Winaero Tweaker [Pilotes et carte graphique] Display Driver Uninstaller (DDU) AMD Cleanup Utility [Périphériques] Logitech G HUB DSX'
+    Test-Egal 'plus de texte d''attente' $UI.TexteOutils.Visibility 'Collapsed'
+    Test-Egal 'mise à jour disponible' "$(& $dit $o.HWiNFO) [$(Get-Boutons $o.HWiNFO)]" 'Températures, fréquences et tensions en direct. / Version 8.48. La 8.54 est disponible. [Mettre à jour, Ouvrir]'
+    Test-Egal 'pas sur ce PC' "$(& $dit $o.Occt) [$(Get-Boutons $o.Occt)]" 'Met le processeur, la mémoire et la carte graphique à l''épreuve, et compte les erreurs. [Site, Installer]'
     Test-Egal 'sans winget : le site' (Get-Boutons $o.UserDiag) 'Télécharger sur le site'
     Test-Egal 'rien à trouver sur le PC' "$(& $dit $o.MemTest86) [$(Get-Boutons $o.MemTest86)]" 'Teste la mémoire depuis une clé USB, avant que Windows démarre. [Télécharger sur le site]'
-    Test-Egal 'plusieurs copies' "$($o.Autoruns.Etat.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $o.Autoruns)]" 'Version x, sans installation. Tu en as 2 copies, la plus vieille de 2019. [Voir les copies, Télécharger sur le site, Ouvrir]'
+    Test-Egal 'plusieurs copies' "$($o.Autoruns.Etat.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $o.Autoruns)]" 'Version x, sans installation. Tu en as 2 copies, la plus vieille de 2019. [Voir les copies, Ouvrir]'
     Test-Egal 'doublon signalé' ($o.Geek.Etat.Text -like '*Revo fait la même chose : un seul des deux suffit.') 'True'
     Test-Egal 'deux accès à distance' ($o.Parsec.Etat.Text -like '*Garde seulement celui que tu utilises : c''est plus sûr.') 'True'
-    Test-Egal 'installé sans programme trouvé' (Get-Boutons $o.Parsec) '(o)'
-    Test-Egal 'Revo garde ses deux boutons' (Get-Boutons $o.Revo) '(o), Télécharger sur le site, Mettre à jour, Ouvrir'
+    Test-Egal 'installé sans programme trouvé : rien à ouvrir' (Get-Boutons $o.Parsec) ''
+    Test-Egal 'Revo : à jour et ouvrir' (Get-Boutons $o.Revo) 'Mettre à jour, Ouvrir'
     Test-Egal 'seulement ce qui va avec la carte' "$([bool]$o.AmdCleanup) $([bool]$o.NvCleanstall)" 'True False'
-    Test-Egal 'montré seulement s''il est là' "$($o.Cloud2.Bloc.Visibility) $($o.Geek.Bloc.Visibility)" 'Collapsed Visible'
+    Test-Egal 'montré seulement s''il est là' "$([bool]$o.Cloud2.Bloc.Parent) $([bool]$o.Geek.Bloc.Parent)" 'False True'
     Test-Egal 'plus de Battery Hub' "[$($o.BatteryHub)]" '[]'
-    Test-Egal 'compteur sur l''onglet' $UI.OngletOutils.Content 'Outils (1)'
-    Test-Egal 'liste de winget trop vieille' ($UI.TexteOutils.Text -like 'La liste de winget date du 02/10/2026 : Windows Update est bloqué sur ce PC*') 'True'
-    Test-Egal 'les autres logiciels' "$($script:LigneAutres.Detail.Text) [$(Get-Boutons $script:LigneAutres)]" '3 logiciels ont une version plus récente. Tu choisis lesquels mettre à jour. [Voir la liste]'
     Save-Image '2-outils' 'PageOutils'
+    Set-ChampFiltre OngletOutils 'crystal'; Wait-Fenetre -Secondes 0.1
+    $vus = { @($UI.ListeOutils.Children | ForEach-Object { if ($_.Visibility -ne 'Visible') { return }; if ($_ -is [Windows.Controls.TextBlock]) { $_.Text } else { @($_.Child.Children | Where-Object { $_.Visibility -eq 'Visible' } | ForEach-Object { if ($_ -is [Windows.Controls.TextBlock]) { "[$($_.Text)]" } else { $_.FindName('Titre').Text } }) -join ' ' } }) -join ' / ' }
+    Test-Egal 'filtrer : le bloc et la catégorie restent avec la ligne' (& $vus) 'Pas installés (14) / [Diagnostic] CrystalDiskInfo'
+    Save-Image '2b-outils-filtre'
+    Set-ChampFiltre OngletOutils ''; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'filtre vidé : tout revient' ((& $vus) -eq (Get-Rangement $UI.ListeOutils)) 'True'
+    $script:Fonds = @(); $UI.OngletAccueil.IsChecked = $true; $UI.OngletOutils.IsChecked = $true
+    $script:Inventaire = $null; $script:DateInventaire = (Get-Date).AddMinutes(-6); $UI.OngletAccueil.IsChecked = $true; $UI.OngletOutils.IsChecked = $true
+    Test-Egal 'revenir : le PC est relu, mais pas plus d''une fois toutes les 5 minutes' ($script:Fonds -join ',') 'Outils.ps1'
+    $script:Inventaire = $null
     Invoke-Clic (Get-Bouton $o.Autoruns 'Voir les copies')
     Test-Egal 'fenêtre des copies' "$($UI.TitreFiche.Text) / $(@($UI.LignesFiche.Children | ForEach-Object { ($_.FindName('Detail').Text -replace 'Version [\d.]+', 'Version x') }) -join ' ')" 'Autoruns : 2 copies / Version x, fichier du 17/06/2026. Version x, fichier du 28/06/2019.'
     Save-Image '3-copies'
@@ -282,60 +294,88 @@ try {
     function Open-Outil([string]$Fichier) { $script:Ouvert = $Fichier }
     Invoke-Clic (Get-Bouton $o.Autoruns 'Ouvrir')
     Test-Egal 'ouvrir la plus récente' ($script:Ouvert -eq $recent) 'True'
-    Invoke-Clic (Get-Bouton $o.HWiNFO 'Télécharger sur le site')
-    Test-Egal 'aller sur le site' $script:PagesOuvertes[-1] 'https://www.hwinfo.com/download/'
+    Invoke-Clic (Get-Bouton $o.UserDiag 'Télécharger sur le site')
+    Test-Egal 'aller sur le site' $script:PagesOuvertes[-1] 'https://userdiag.com/'
+
+    Write-Host "`nOnglet Mises à jour"
+    Test-Egal 'le nombre se voit depuis les autres onglets' "$($UI.OngletMaj.Content) / $($UI.OngletOutils.Content) / $($UI.OngletMateriel.Content)" 'Mises à jour (5) / Outils / Carte graphique'
+    Invoke-Clic $UI.BoutonOutils; Wait-Fenetre -Secondes 0.1
+    $m = $LignesMaj
+    Test-Egal '« Voir les mises à jour » y mène' $UI.OngletMaj.IsChecked 'True'
+    Test-Egal 'rangé par ce qu''il y a à faire' (Get-Rangement $UI.ListeMaj) 'À mettre à jour (5) / Revo Uninstaller HWiNFO 7-Zip 26.02 (x64) Microsoft Windows Desktop Runtime - 8.0.19 (x64) Ubisoft Connect / À jour (2) / MSI Afterburner Parsec / Pas vérifié (2) / Opti Monor Pilote AMD / À vérifier toi-même (5) / BIOS de la carte mère Windows Geek Uninstaller Autoruns AnyDesk'
+    Test-Egal 'un outil à mettre à jour : les deux chemins' "$($m.HWiNFO.Detail.Text) [$(Get-Boutons $m.HWiNFO)]" 'Version 8.48. La version 8.54 est disponible. [(o), Télécharger sur le site, Mettre à jour]'
+    Test-Egal 'Revo aussi' (Get-Boutons $m.Revo) '(o), Télécharger sur le site, Mettre à jour'
+    Test-Egal 'un autre logiciel du PC' "$($m.'winget:7zip.7zip'.Detail.Text) [$(Get-Boutons $m.'winget:7zip.7zip')]" 'Version 26.02. La version 26.03 est disponible. [Mettre à jour]'
+    Test-Egal 'à jour : seulement la flèche' "$($m.Parsec.Detail.Text) [$(Get-Boutons $m.Parsec)]" 'Version 150, à jour. [(o)]'
+    Test-Egal 'sans installation : à comparer sur le site' "$($m.Geek.Detail.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $m.Geek)]" 'Version x, sans installation. Compare le numéro sur le site. [Télécharger sur le site]'
+    Test-Egal 'liste de winget trop vieille' ($UI.TexteMaj.Text -like 'La liste de winget date du 02/10/2026 : Windows Update est bloqué sur ce PC*') 'True'
+    Save-Image '4-maj' 'PageMaj'
+    Invoke-Clic (Get-Bouton $m.HWiNFO 'Télécharger sur le site')
+    Test-Egal 'aller sur le site de l''outil' $script:PagesOuvertes[-1] 'https://www.hwinfo.com/download/'
+    Set-ChampFiltre OngletMaj '7-zip'; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'filtrer : les autres parties s''effacent' (@($UI.ListeMaj.Children | Where-Object { $_.Visibility -eq 'Visible' -and $_ -is [Windows.Controls.TextBlock] } | ForEach-Object { $_.Text }) -join ' ') 'À mettre à jour (5)'
+    Set-ChampFiltre OngletMaj ''
+    $UI.OngletAccueil.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'la tuile de l''accueil compte pareil' "$($UI.ValeurMaj.Text) / $($UI.DetailTuileMaj.Text)" '5 disponibles / Revo Uninstaller, HWiNFO et 3 autres'
+    Invoke-Clic $UI.TuileMaj
+    Test-Egal 'et ouvre l''onglet' $UI.OngletMaj.IsChecked 'True'
 
     $gardee = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
+    $script:Fonds = @(); Invoke-Clic $UI.BoutonRechercher
+    Test-Egal 'pendant la recherche : les lignes restent à leur place' "$($script:Fonds -join ',') / $($UI.BoutonRechercher.Content) $($UI.BoutonRechercher.IsEnabled) / $($m.HWiNFO.Detail.Text) / $($UI.ListeMaj.Children[0].Text)" 'Outils.ps1,MisesAJour.ps1 / Recherche en cours... False / Installé : 8.48. Recherche en cours... / À mettre à jour (5)'
+    $script:Recherche = $null; $script:Inventaire = $null
     Complete-Recherche $false $true
-    Test-Egal 'bilan de la recherche : les deux onglets comptent' $UI.Statut.Text '5 mises à jour disponibles : 1 dans Matériel, 4 dans Outils.'
+    Test-Egal 'bilan de la recherche' $UI.Statut.Text '5 mises à jour disponibles.'
     Complete-Recherche $false $false
     Test-Egal 'recherche interrompue : pas « rien de nouveau »' $UI.Statut.Text 'La recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.'
     '{"Date":"2026-12-22T20:00:00","Revo":{"Erreur":"pas de réponse"},"Pilote":{"Erreur":"pas de réponse"},"Windows":null,"Winget":{"Index":"2026-10-02","Liste":[]}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
     Complete-Recherche $false $true
     Test-Egal 'des sites muets : c''est dit' $UI.Statut.Text 'Rien de nouveau. 2 sites n''ont pas répondu : réessaie plus tard.'
-    Test-Egal 'winget n''a rien trouvé : tout est à jour' "$($script:LigneAutres.Detail.Text) [$(Get-Boutons $script:LigneAutres)]" 'Tout est à jour, d''après winget. []'
+    Test-Egal 'winget n''a rien trouvé : tout est à jour' "$($UI.OngletMaj.Content) / $($UI.ListeMaj.Children[0].Text) / $($m.HWiNFO.Detail.Text)" 'Mises à jour / À jour (3) / Version 8.48, à jour.'
     $gardee | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; Complete-Recherche $true
     $geek = (Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq 'Geek' }; $avant = $script:OutilsPresents.Geek; $listes = $script:Maj.Winget.Liste
     $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\WinGet\Packages\GeekUninstaller.GeekUninstaller_y\geek.exe'; Version = '1.5.2'; Date = ''; Installe = $false }); $script:Maj.Winget.Liste = @([pscustomobject]@{ Nom = 'Geek'; Id = @($geek.Winget)[0]; Version = '1.5.2'; Derniere = '1.5.3' })
     Test-Egal 'outil rangé par winget : sa mise à jour est annoncée' (Get-EtatOutil $geek).Nouvelle '1.5.3'
-    $script:OutilsPresents.Geek = $avant; $script:Maj.Winget.Liste = $listes
+    $script:OutilsPresents.Geek = $avant; $script:Maj.Winget.Liste = $listes; Update-Recherche
 
     Write-Host "`nLa flèche ronde d'un logiciel"
     $garde = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
-    $script:Fonds = @(); Invoke-Clic (Get-Bouton $o.HWiNFO ([string][char]0xE72C))
-    Test-Egal 'pendant : lui seul le dit' "$($script:Fonds -join ',') / $($UI.Statut.Text) / $($o.HWiNFO.Etat.Text) / $($o.Revo.Etat.Text) / $(Get-Boutons $o.HWiNFO) / $($UI.BoutonOutils.IsEnabled)" 'MisesAJour.ps1,Outils.ps1 / HWiNFO : recherche d''une mise à jour... / Version 8.48. Recherche en cours... / Version 2.7.2. La 2.7.5 est disponible. / (o) (gris), Télécharger sur le site, Mettre à jour, Ouvrir / False'
+    $script:Fonds = @(); Invoke-Clic (Get-Bouton $m.HWiNFO $fleche)
+    Test-Egal 'pendant : lui seul le dit' "$($script:Fonds -join ',') / $($UI.Statut.Text) / $($m.HWiNFO.Detail.Text) / $($m.Revo.Detail.Text) / $(Get-Boutons $m.HWiNFO) / $($UI.BoutonRechercher.IsEnabled)" 'MisesAJour.ps1,Outils.ps1 / HWiNFO : recherche d''une mise à jour... / Installé : 8.48. Recherche en cours... / Version 2.7.2. La version 2.7.5 est disponible. / (o) (gris), Télécharger sur le site, Mettre à jour / False'
     $script:Inventaire = $null; $demande = $script:RechercheUne; $script:RechercheUne = $null; Complete-RechercheUne $demande $true
     Test-Egal 'du nouveau' $UI.Statut.Text 'HWiNFO : version 8.48. La version 8.54 est disponible.'
     $script:RechercheUne = $null; $garde -replace '8\.54', '8.48' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
     Complete-RechercheUne @{ Cle = 'HWiNFO'; Nom = 'HWiNFO'; Source = 'Winget' } $true
-    Test-Egal 'rien de nouveau' "$($UI.Statut.Text) / $(Get-Boutons $o.HWiNFO)" 'HWiNFO : version 8.48, à jour. / (o), Ouvrir'
+    Test-Egal 'rien de nouveau : il passe dans « À jour »' "$($UI.Statut.Text) / $(Get-Boutons $m.HWiNFO) / $((Get-Rangement $UI.ListeMaj) -replace ' / Pas vérifié.*')" 'HWiNFO : version 8.48, à jour. / (o) / À mettre à jour (4) / Revo Uninstaller 7-Zip 26.02 (x64) Microsoft Windows Desktop Runtime - 8.0.19 (x64) Ubisoft Connect / À jour (3) / HWiNFO MSI Afterburner Parsec'
     '{"Winget":{"Erreur":"winget n''a pas répondu, code 1"}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
     Complete-RechercheUne @{ Cle = 'HWiNFO'; Nom = 'HWiNFO'; Source = 'Winget' } $true
-    Test-Egal 'winget muet : c''est dit' $UI.Statut.Text 'HWiNFO : version 8.48. Recherche impossible : winget n''a pas répondu, code 1.'
+    Test-Egal 'winget muet : c''est dit' "$($UI.Statut.Text) / $($UI.TexteMaj.Text)" 'HWiNFO : version 8.48. Recherche impossible : winget n''a pas répondu, code 1. / Tes logiciels n''ont pas pu être vérifiés : winget n''a pas répondu, code 1.'
     $garde | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; Read-Maj; Update-Recherche
 
     Write-Host "`nInstaller avec winget"
     $script:Winget = @()
     function Invoke-Winget([string]$Id, [bool]$Nouveau) { $script:Winget += "$(if ($Nouveau) { 'install' } else { 'upgrade' }) $Id"; $script:FauxWinget = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }; $script:FauxWinget }
-    Invoke-Clic (Get-Bouton $o.HWiNFO 'Mettre à jour')
-    Test-Egal 'pendant' "$($script:Winget -join '|') / $($o.HWiNFO.Etat.Text) / $(Get-Boutons $o.Occt)" 'upgrade REALiX.HWiNFO / winget le télécharge chez l''éditeur. Son installation va s''ouvrir. / Site, Installer (gris)'
+    Invoke-Clic (Get-Bouton $m.HWiNFO 'Mettre à jour')
+    Test-Egal 'pendant : un seul à la fois' "$($script:Winget -join '|') / $($m.HWiNFO.Detail.Text) / $(Get-Boutons $m.'winget:7zip.7zip')" 'upgrade REALiX.HWiNFO / winget le télécharge chez l''éditeur. Son installation va s''ouvrir. / Mettre à jour (gris)'
     $script:Fonds = @(); $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
-    Test-Egal 'réussi : l''outil quitte la liste, le PC est relu' "$($UI.Statut.Text) / $($UI.OngletOutils.Content) / $($script:Fonds -join ',') / $(@((Get-Content $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json).Winget.Liste).Count)" 'HWiNFO : installation terminée. / Outils / Outils.ps1 / 3'
+    Test-Egal 'réussi : il n''est plus à mettre à jour, le PC est relu' "$($UI.Statut.Text) / $($UI.OngletMaj.Content) / $($script:Fonds -join ',') / $(@((Get-Content $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json).Winget.Liste).Count)" 'HWiNFO : installation terminée. / Mises à jour (4) / Outils.ps1 / 3'
+    $script:Inventaire = $null
+    Invoke-Clic (Get-Bouton $m.'winget:7zip.7zip' 'Mettre à jour')
+    Test-Egal 'un autre logiciel' "$($script:Winget[-1]) / $($m.'winget:7zip.7zip'.Detail.Text)" 'upgrade 7zip.7zip / winget le télécharge chez l''éditeur. Son installation va s''ouvrir.'
+    $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
+    Test-Egal 'il quitte la liste' "$($UI.OngletMaj.Content) $((Get-Rangement $UI.ListeMaj) -like '*7-Zip*')" 'Mises à jour (3) False'
+    $script:Inventaire = $null
+    $UI.OngletOutils.IsChecked = $true; Wait-Fenetre -Secondes 0.1
     foreach ($cas in @(-1978335215, 'l''éditeur a changé son fichier depuis, winget l''a refusé par sécurité. Passe par le site.'), @(-2145844844, 'winget ne trouve plus cette version. Passe par le site.'), @(-1978335167, 'l''éditeur demande d''accepter ses conditions. Passe par le site pour les lire.'), @(-1978334964, 'l''installation n''est pas allée au bout. Si tu ne l''as pas annulée, passe par le site.')) {
         Invoke-Clic (Get-Bouton $o.Occt 'Installer'); $script:FauxWinget.ExitCode = $cas[0]; $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
         Test-Egal "échec $('{0:X8}' -f $cas[0])" $UI.Statut.Text "OCCT : $($cas[1])"
     }
     Test-Egal 'installer, pas mettre à jour' $script:Winget[-1] 'install OCBase.OCCT.Personal'
-    Invoke-Clic (Get-Bouton $script:LigneAutres 'Voir la liste')
-    Test-Egal 'liste des autres logiciels' (@($UI.LignesFiche.Children | ForEach-Object { "$($_.FindName('Nom').Text) : $($_.FindName('Avant').Text) → $($_.FindName('Apres').Text)" }) -join ' ; ') '7-Zip 26.02 (x64) : 26.02 → 26.03 ; Microsoft Windows Desktop Runtime - 8.0.19 (x64) : 8.0.19 → 8.0.31 ; Ubisoft Connect : avant 174.0.0.13368 → 174.0.0.13368'
-    Save-Image '4-autres'
-    Invoke-Clic $UI.LignesFiche.Children[0].FindName('Droite').Children[0]
-    Test-Egal 'en mettre un à jour ferme la fenêtre' "$($script:Winget[-1]) $($UI.Fiche.Visibility)" 'upgrade 7zip.7zip Collapsed'
-    $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
-    function Test-Winget { $false }
     $script:WingetPresent = $false; Update-Outils
     Test-Egal 'PC sans winget' "$(Get-Boutons $o.Occt) / $($UI.TexteOutils.Text -like 'winget n''est pas sur ce PC*')" 'Télécharger sur le site / True'
-    $script:WingetPresent = $true; Update-Outils
+    $UI.OngletMaj.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'sans winget : les outils se comparent sur leur site' "$($m.Afterburner.Detail.Text) [$(Get-Boutons $m.Afterburner)] / $($UI.TexteMaj.Text -like 'winget n''est pas sur ce PC*')" 'Version 4.6.6. Compare le numéro sur le site. [Télécharger sur le site] / True'
+    $script:WingetPresent = $true; Update-Recherche
 
     Write-Host "`nRecherche une fois par jour"
     $contenu = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8; $essais = @()
@@ -347,7 +387,7 @@ try {
     $script:Recherche = $null; $contenu | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; Read-Maj; Update-Recherche; Update-Outils
 
     Write-Host "`nWindows Update, confidentialité, point de restauration"
-    $UI.OngletMateriel.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    $UI.OngletMaj.IsChecked = $true; Wait-Fenetre -Secondes 0.1
     Test-Egal 'où en est Windows' "$($LignesMaj.Windows.Detail.Text -replace '^Windows 1[01] \S+ \([\d.]+\)', 'Windows') [$(Get-Boutons $LignesMaj.Windows)]" 'Windows. Dernière mise à jour installée le 19/09/2026. Elles sont bloquées sur ce PC : pense à les rouvrir de temps en temps pour les correctifs de sécurité. [Voir le réglage, Ouvrir Windows Update]'
     Save-Image '5-materiel'
     $script:DatePoint = [datetime]'2026-12-19T23:13:00'; $script:FauxProtege = $true

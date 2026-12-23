@@ -349,7 +349,7 @@ try {
     $script:Passages = @(); function Show-Passage([string]$Mode) { $script:Passages += $Mode }
     $script:Cherche = 0; function Start-Recherche([bool]$Auto) { $script:Cherche++ }
     $choisir = { param($action) [IO.File]::WriteAllText($FichierRaccourci, "{`"Action`":`"$action`"}"); Invoke-Raccourci; ($Pages.Keys | Where-Object { $UI[$_].IsChecked }) }
-    Test-Egal 'chaque choix ouvre le bon endroit' "$(& $choisir Jeu) $(& $choisir Bureau) $(& $choisir MisesAJour) $(& $choisir Icone) / $($script:Passages) / $($script:Cherche) $(Test-Path $FichierRaccourci)" 'OngletAccueil OngletAccueil OngletMateriel OngletBarreTaches / Jeu Bureau / 1 False'
+    Test-Egal 'chaque choix ouvre le bon endroit' "$(& $choisir Jeu) $(& $choisir Bureau) $(& $choisir MisesAJour) $(& $choisir Icone) / $($script:Passages) / $($script:Cherche) $(Test-Path $FichierRaccourci)" 'OngletAccueil OngletAccueil OngletMaj OngletBarreTaches / Jeu Bureau / 1 False'
     $script:Passages = @(); $script:Occupe = $true; [void](& $choisir Jeu); $attend = "$(Test-Path $FichierRaccourci) $($script:Passages.Count)"
     $script:Occupe = $false; Invoke-Raccourci
     Test-Egal 'occupée : il attend, puis passe' "$attend / $(Test-Path $FichierRaccourci) $($script:Passages)" 'True 0 / False Jeu'

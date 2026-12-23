@@ -143,7 +143,7 @@
         '0x7E'  = @{ Nom = 'SYSTEM_THREAD_EXCEPTION_NOT_HANDLED'; Texte = 'un pilote'; Genre = 'Pilote' }
         '0x9F'  = @{ Nom = 'DRIVER_POWER_STATE_FAILURE'; Texte = 'un pilote resté bloqué pendant une mise en veille, un réveil ou un arrêt'; Genre = 'Pilote'
             Faire = @(
-                @{ Nom = 'Mets à jour le réseau, le Wi-Fi et la carte graphique'; Detail = 'Ce sont les appareils que Windows endort et réveille le plus souvent.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+                @{ Nom = 'Mets à jour le réseau, le Wi-Fi et la carte graphique'; Detail = 'Ce sont les appareils que Windows endort et réveille le plus souvent.'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
                 @{ Nom = 'Débranche les appareils USB dont tu ne te sers pas'; Detail = 'Si ça ne recommence plus, rebranche-les un par un.' }
             )
         }

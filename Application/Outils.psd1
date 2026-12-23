@@ -8,6 +8,7 @@
     #  Site      : page officielle
     #  Carte     : AMD | NVIDIA : montré seulement avec cette carte graphique
     #  SiPresent : $true = montré seulement s'il est sur le PC
+    #  MajSeul   : $true = il se met à jour tout seul, rien à dire dans l'onglet Mises à jour
     #  Doublon   : à dire quand un autre outil fait la même chose. Avec = son Cle, ou 'Logos' pour ceux d'Opti Monor.
     # ============================================================================
     Categories = @(
@@ -59,7 +60,7 @@
             Nom    = 'Périphériques'
             Outils = @(
                 @{ Cle = 'GHub'; Nom = 'Logitech G HUB'; Texte = 'Souris, claviers et casques Logitech. Opti Monor s''en sert pour changer la fréquence de la souris.'; Motif = '^Logitech G HUB'; Fichier = '^lghub\.exe$'; Winget = @('Logitech.GHUB'); Site = 'https://www.logitechg.com/en-us/software/ghub' }
-                @{ Cle = 'Dsx'; Nom = 'DSX'; Texte = 'Manette PS5 sur PC : gâchettes, vibrations et batterie. Steam le met à jour tout seul.'; Motif = '^DSX$'; Fichier = '^DSX\.exe$'; Site = 'https://store.steampowered.com/app/1812620/' }
+                @{ Cle = 'Dsx'; Nom = 'DSX'; Texte = 'Manette PS5 sur PC : gâchettes, vibrations et batterie. Steam le met à jour tout seul.'; Motif = '^DSX$'; Fichier = '^DSX\.exe$'; MajSeul = $true; Site = 'https://store.steampowered.com/app/1812620/' }
                 @{ Cle = 'Cloud2'; Nom = 'HyperX Cloud 2 Battery Monitor'; Texte = 'Batterie du casque dans la barre des tâches.'; Fichier = '^Cloud2BatteryMonitor.*\.exe$'; SiPresent = $true; Doublon = @{ Avec = 'Logos'; Texte = 'En double avec les logos d''Opti Monor.' } }
             )
         }

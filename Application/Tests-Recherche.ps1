@@ -78,7 +78,7 @@ try {
     # Chaque mot ajouté dans Recherche.psd1 porte sur un titre qui existe dans l'application.
     $sources = (Get-ChildItem -LiteralPath $PSScriptRoot -File | Where-Object { $_.Name -match '\.(ps1|psd1|xaml)$' -and $_.Name -notmatch '^(Recherche|Tests)' } | ForEach-Object { [IO.File]::ReadAllText($_.FullName) }) -join "`n"
     Test-Egal 'Les mots ajoutés visent de vrais titres' (@($script:TextesRecherche.Mots.Keys | Where-Object { -not $sources.Contains($_) -and -not $sources.Contains($_.Replace('''', '''''')) }) -join ', ') ''
-    Test-Egal 'Les cibles existent dans la fenêtre' (@($script:TextesRecherche.Entrees | Where-Object { $_.Cible -and -not $UI[$_.Cible] } | ForEach-Object { $_.Cible }) -join ', ') ''
+    Test-Egal 'Les cibles existent dans la fenêtre' (@($script:TextesRecherche.Entrees | Where-Object { $_.Cible -and -not $UI[$_.Cible] -and $_.Cible -notin @(Get-SuivisMaj | ForEach-Object { $_.Nom }) } | ForEach-Object { $_.Cible }) -join ', ') ''
     Test-Egal 'Les onglets et les vues aussi' (@($script:TextesRecherche.Entrees | Where-Object { -not $Pages[$_.Onglet] -or ($_.Vue -and -not $UI[$_.Vue]) } | ForEach-Object { $_.Titre }) -join ', ') ''
     $ligne = New-Ligne 'Mon outil' 'À quoi il sert' @((New-Bouton 'Site' '' { }), (New-Choix 'Choix' @(@{ Texte = 'Rouge'; Valeur = 1 }) 1 '' { }))
     Test-Egal 'Titre et explication d''abord, boutons ignorés' ((Get-TextesLigne $ligne.Bloc) -join '|') 'Mon outil|À quoi il sert|Rouge'
@@ -132,7 +132,7 @@ try {
 
     # ------------------------------------------------- Champ d'une section ------
     Write-Host 'Champ d''une section'
-    Test-Egal 'Les sections qui ont un champ' (($Filtres.Keys | Sort-Object) -replace '^Onglet' -join ' ') 'Alimentation Applis BarreTaches Batteries Conseils Evenements Materiel Nettoyage Outils Peripheriques Profils Reglages'
+    Test-Egal 'Les sections qui ont un champ' (($Filtres.Keys | Sort-Object) -replace '^Onglet' -join ' ') 'Alimentation Applis BarreTaches Batteries Conseils Evenements Maj Materiel Nettoyage Outils Peripheriques Profils Reglages'
     $UI.OngletReglages.IsChecked = $true
     $tous = Get-Visibles $Rangees
     $Filtres.OngletReglages.Champ.Text = 'xbox'

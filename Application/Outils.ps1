@@ -1,4 +1,5 @@
-﻿# Onglet Outils : des logiciels utiles rangés par catégorie, ceux du PC et ceux qu'on peut ajouter. Chargé par Application.ps1.
+﻿# Onglet Outils : des logiciels utiles rangés par catégorie, d'abord ceux du PC, puis ceux qu'on peut ajouter. Leurs mises à jour sont
+# réunies avec les autres dans OngletMaj.ps1. Chargé par Application.ps1.
 # Relancé à part pour chercher ce qui est déjà sur le PC, sans figer la fenêtre :
 #   Outils.ps1 -Chercher -Vers <fichier.json>
 # « Installer » et « Mettre à jour » passent par winget, l'outil de Microsoft : il prend le programme chez l'éditeur, vérifie que
@@ -106,6 +107,7 @@ $FichierOutils = Join-Path $Donnees 'outils.json'
 $LignesOutils = [ordered]@{}
 $script:OutilsPresents = $null           # dernier inventaire
 $script:Inventaire = $null       # recherche sur le PC en cours
+$script:DateInventaire = [datetime]::MinValue
 $script:Installation = $null     # winget au travail : @{ Id; Nom; Cle; Processus }
 
 function Read-Outils {
@@ -114,10 +116,12 @@ function Read-Outils {
 }
 function Start-Inventaire {
     if ($script:Inventaire) { return }
-    try { $script:Inventaire = Start-Fond 'Outils.ps1' "-Chercher -Vers `"$FichierOutils`"" { $script:Inventaire = $null; Read-Outils; Update-Outils } 60 } catch { Write-Erreur $_ }
+    $script:DateInventaire = [datetime]::Now
+    try { $script:Inventaire = Start-Fond 'Outils.ps1' "-Chercher -Vers `"$FichierOutils`"" { $script:Inventaire = $null; Read-Outils; Update-Recherche } 60 } catch { Write-Erreur $_ }
 }
 
 function Test-Winget { [bool](Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue) }
+function Test-WingetPresent { if ($null -eq $script:WingetPresent) { $script:WingetPresent = Test-Winget }; $script:WingetPresent }   # cherché une seule fois
 function Test-LogosActifs { [bool](Read-Barre).Actif }
 
 # @{ Copie; Copies; Nouvelle; Id; Doublon } : ce que la ligne doit dire de cet outil.
@@ -142,10 +146,8 @@ function Get-EtatOutil($Outil) {
 
 function Format-EtatOutil($Outil, $Etat) {
     if ($script:Installation.Cle -eq $Outil.Cle) { return 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
-    if (-not $Outil.Fichier -and $Outil.Cle -ne 'Revo') { return '' }
-    if ($script:RechercheUne.Cle -eq $Outil.Cle) { return "Version $($Etat.Copie.Version). Recherche en cours..." }
     $c = $Etat.Copie
-    if (-not $c) { return $(if ($script:OutilsPresents -or $Outil.Cle -eq 'Revo') { 'Pas sur ce PC.' } else { 'Recherche en cours...' }) }
+    if (-not $c) { return '' }
     $texte = if ($c.Version) { "Version $($c.Version)" } else { 'Sur ce PC' }
     if (-not $c.Installe) { $texte += ', sans installation' }
     if ($Etat.Nouvelle) { $texte += ". La $($Etat.Nouvelle) est disponible" }
@@ -156,57 +158,50 @@ function Format-EtatOutil($Outil, $Etat) {
     "$texte.$(if ($Etat.Doublon) { " $($Etat.Doublon)" })"
 }
 
-function Get-ActionsOutil($Outil, $Etat) {
-    $c = $Etat.Copie
-    if ($Etat.Suivi -and $script:WingetPresent) { New-Rafraichir $Outil.Cle $Outil.Nom Winget }
-    if ($Etat.Copies.Count -gt 1) { New-Bouton 'Voir les copies' $Outil { param($o) Show-Copies $o } }
-    if ($Outil.Cle -eq 'Revo') { Get-ActionRevo (Get-EtatMaj Revo) }
-    else {
-        if ($Outil.Site -and (-not $c.Installe -or $Etat.Nouvelle)) { New-Bouton $(if ($Outil.Winget -and $script:WingetPresent -and -not $c) { 'Site' } else { 'Télécharger sur le site' }) $Outil.Site { param($a) Open-Page $a } }
-        if ($script:WingetPresent -and $Etat.Id -and ($Etat.Nouvelle -or -not $c)) {
-            $b = New-Bouton $(if ($c) { 'Mettre à jour' } else { 'Installer' }) @{ Id = $Etat.Id; Nom = $Outil.Nom; Cle = $Outil.Cle; Nouveau = -not $c } { param($d) Start-Winget $d } -Principal:([bool]$c)
-            $b.IsEnabled = -not $script:Installation
-            $b
-        }
-    }
-    if ($c.Fichier) { New-Bouton 'Ouvrir' $c.Fichier { param($f) Open-Outil $f } -Principal:(-not $Etat.Nouvelle) }
+# $Demande : @{ Id; Nom; Cle; Nouveau }
+function New-BoutonWinget($Demande) {
+    $b = New-Bouton $(if ($Demande.Nouveau) { 'Installer' } else { 'Mettre à jour' }) $Demande { param($d) Start-Winget $d }
+    $b.IsEnabled = -not $script:Installation
+    $b
 }
 
+function Get-ActionsOutil($Outil, $Etat) {
+    $c = $Etat.Copie
+    $winget = $Etat.Id -and (Test-WingetPresent)
+    $demande = @{ Id = $Etat.Id; Nom = $Outil.Nom; Cle = $Outil.Cle; Nouveau = -not $c }
+    if (-not $c) {
+        if ($Outil.Cle -eq 'Revo') { return Get-ActionRevo (Get-EtatMaj Revo) }
+        if ($Outil.Site) { New-Bouton $(if ($winget) { 'Site' } else { 'Télécharger sur le site' }) $Outil.Site { param($a) Open-Page $a } }
+        if ($winget) { New-BoutonWinget $demande }
+        return
+    }
+    if ($Etat.Copies.Count -gt 1) { New-Bouton 'Voir les copies' $Outil { param($o) Show-Copies $o } }
+    if ($Etat.Nouvelle) { if ($Outil.Cle -eq 'Revo') { Get-ActionRevo (Get-EtatMaj Revo) | Select-Object -Last 1 } elseif ($winget) { New-BoutonWinget $demande } }
+    if ($c.Fichier) { New-Bouton 'Ouvrir' $c.Fichier { param($f) Open-Outil $f } }
+}
+
+# Ce qui est sur le PC d'abord, puis le reste. Pas de liste tant qu'on ne sait pas : un outil installé ne doit pas passer pour absent.
 function Update-Outils {
     if (-not $LignesOutils.Count) { return }
+    $connu = $script:OutilsPresents -or -not $script:Inventaire
+    $ici = @{ Nom = 'Sur ton PC'; Groupes = @() }; $absents = @{ Nom = 'Pas installés'; Groupes = @() }
     foreach ($categorie in (Get-CatalogueOutils).Categories) {
+        $cles = @{ Ici = @(); Absents = @() }
         foreach ($o in $categorie.Outils) {
             $ligne = $LignesOutils[$o.Cle]
-            if (-not $ligne) { continue }
+            if (-not $ligne -or -not $connu) { continue }
             $e = Get-EtatOutil $o
-            $ligne.Bloc.Visibility = if ($o.SiPresent -and -not $e.Copie) { 'Collapsed' } else { 'Visible' }
-            $etat = Format-EtatOutil $o $e
-            Set-Texte $ligne.Etat $etat
+            if ($e.Copie) { $cles.Ici += $o.Cle } elseif (-not $o.SiPresent) { $cles.Absents += $o.Cle }
+            Set-Texte $ligne.Etat (Format-EtatOutil $o $e)
             $ligne.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($e.Nouvelle) { 'Alerte' } else { 'Discret' }))
             Set-Actions $ligne @(Get-ActionsOutil $o $e)
         }
+        $ici.Groupes += @{ Nom = $categorie.Nom; Cles = $cles.Ici }
+        $absents.Groupes += @{ Nom = $categorie.Nom; Cles = $cles.Absents }
     }
-    Update-LigneAutres
-    Update-EnteteOutils
-}
-
-function Get-OutilsAJour { (Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -ne 'Revo' -and (Get-EtatOutil $_).Nouvelle } }   # Revo est déjà compté dans Matériel
-# Le nombre d'outils à mettre à jour, visible depuis les autres onglets.
-function Update-OngletOutils {
-    $nombre = @(Get-OutilsAJour).Count
-    $UI.OngletOutils.Content = if ($nombre) { "Outils ($nombre)" } else { 'Outils' }
-}
-
-function Update-EnteteOutils {
-    Update-OngletOutils
-    $UI.BoutonOutils.IsEnabled = -not $script:Recherche -and -not $script:RechercheUne
-    $UI.BoutonOutils.Content = if ($script:Recherche) { 'Recherche en cours...' } else { 'Rechercher les mises à jour' }
-    $w = $script:Maj.Winget
-    $texte = if (-not $script:WingetPresent) { 'winget n''est pas sur ce PC : les boutons ouvrent les sites des éditeurs. Il est gratuit dans le Microsoft Store, sous le nom « Programme d''installation d''application ».' }
-    elseif (-not $w) { 'Pas encore de recherche de mises à jour.' }
-    elseif ($w.Erreur) { "Mises à jour : recherche impossible ($($w.Erreur))." }
-    elseif ($w.Index -and ([datetime]::Now - [datetime]$w.Index).TotalDays -gt 30) { "La liste de winget date du $(([datetime]$w.Index).ToString('dd/MM/yyyy'))$(if ($Rangees.MisesAJour.Lu -in 'Desactive', 'Partiel') { ' : Windows Update est bloqué sur ce PC, elle ne se rafraîchit plus' }). S'il n'arrive pas à installer un outil, passe par le site." }
-    Set-Texte $UI.TexteOutils $texte
+    Set-Parties $UI.ListeOutils @($ici, $absents) $LignesOutils
+    Set-Texte $UI.TexteOutils $(if (-not $connu) { 'Je regarde ce qui est déjà sur ton PC...' }
+        elseif (-not (Test-WingetPresent)) { 'winget n''est pas sur ce PC : les boutons ouvrent les sites des éditeurs. Il est gratuit dans le Microsoft Store, sous le nom « Programme d''installation d''application ».' })
 }
 
 # ---------------------------------------------------- Ouvrir, voir les copies ------
@@ -250,7 +245,7 @@ function Start-Winget($Demande) {
     try { $p = Invoke-Winget $Demande.Id ([bool]$Demande.Nouveau) } catch { return Set-Statut "winget n'a pas démarré : $($_.Exception.Message)" }
     $script:Installation = @{ Id = $Demande.Id; Nom = $Demande.Nom; Cle = "$($Demande.Cle)"; Processus = $p }
     Set-Statut "$($Demande.Nom) : winget le télécharge chez l'éditeur. Son installation va s'ouvrir, suis-la jusqu'au bout."
-    Update-Outils
+    Update-Recherche
     $minuteur = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(500) }
     $minuteur.Add_Tick({ param($source)
             if (-not $script:Installation.Processus.HasExited) { return }
@@ -271,7 +266,7 @@ function Complete-Winget([int]$Code) {
         }
         Start-Inventaire
     }
-    Update-Outils
+    Update-Recherche
     Set-Statut $(switch ('{0:X8}' -f $Code) {
             '00000000' { "$($i.Nom) : installation terminée." }
             '8A150011' { "$($i.Nom) : l'éditeur a changé son fichier depuis, winget l'a refusé par sécurité. Passe par le site." }
@@ -284,49 +279,23 @@ function Complete-Winget([int]$Code) {
 
 # ------------------------------------------- Les autres logiciels du PC ------
 
+# Ceux que winget peut mettre à jour et qui ne sont pas dans le catalogue : montrés dans l'onglet Mises à jour.
 function Get-AutresMaj {
     $connus = @((Get-CatalogueOutils).Categories.Outils | ForEach-Object { $_.Winget })
     @($script:Maj.Winget.Liste | Where-Object { $_ -and $_.Id -notin $connus -and $_.Id -notlike 'RevoUninstaller.*' -and $_.Id -notlike '*BatteryHub*' -and $_.Id -ne 'Microsoft.AppInstaller' })   # Revo a sa ligne ; Opti Monor affiche déjà les batteries ; winget lui-même passe par le Microsoft Store
-}
-function Update-LigneAutres {
-    if (-not $script:LigneAutres) {
-        $script:LigneAutres = New-Ligne 'Mises à jour de tes autres logiciels' '' @() -Horizontal
-        [void]$UI.ListeLogiciels.Children.Add($script:LigneAutres.Bloc)
-    }
-    $n = @(Get-AutresMaj).Count
-    $montre = $script:WingetPresent -and $script:Maj.Winget -and -not $script:Maj.Winget.Erreur
-    Set-Detail $script:LigneAutres $(if (-not $montre) { 'La recherche les trouvera avec winget.' } elseif ($n -gt 1) { "$n logiciels ont une version plus récente. Tu choisis lesquels mettre à jour." } elseif ($n) { 'Un logiciel a une version plus récente.' } else { 'Tout est à jour, d''après winget.' })
-    Set-Actions $script:LigneAutres @(if ($n) { New-Bouton 'Voir la liste' $null { Show-AutresMaj } })
-}
-function Show-AutresMaj {
-    Show-Fiche @{
-        Titre  = 'Tes autres logiciels'
-        Texte  = 'Un à la fois : winget prend le programme chez l''éditeur et ouvre son installation. Rien ne presse, sauf pour ce qui va sur Internet.'
-        Lignes = @(Get-AutresMaj | Sort-Object Nom | ForEach-Object {
-                $b = New-Bouton 'Mettre à jour' @{ Id = $_.Id; Nom = $_.Nom; Nouveau = $false } { param($d) Close-Fiche; Start-Winget $d }
-                $b.Margin = '14,0,0,0'
-                $b.IsEnabled = -not $script:Installation
-                @{ Nom = $_.Nom; Avant = $_.Version; Apres = $_.Derniere; Controle = $b }
-            })
-        Vide   = 'Tout est à jour.'
-    }
 }
 
 # ---------------------------------------------------------------- Onglet ------
 
 function Add-Outils {
     foreach ($categorie in (Get-CatalogueOutils).Categories) {
-        $lignes = [Windows.Controls.StackPanel]@{ Style = $Fenetre.FindResource('Liste') }
         foreach ($o in $categorie.Outils) {
             if ($o.Carte -and $o.Carte -ne $script:Carte.Marque) { continue }
             $ligne = New-Ligne $o.Nom $o.Texte @() -Horizontal
             $ligne.Etat = [Windows.Controls.TextBlock]@{ FontSize = $ligne.Detail.FontSize; TextWrapping = 'Wrap' }   # où il en est, sous l'explication
             [void]$ligne.Detail.Parent.Children.Add($ligne.Etat)
             $LignesOutils[$o.Cle] = $ligne
-            [void]$lignes.Children.Add($ligne.Bloc)
         }
-        [void]$UI.ListeOutils.Children.Add([Windows.Controls.TextBlock]@{ Text = $categorie.Nom; Style = $Fenetre.FindResource('TitreBloc') })
-        [void]$UI.ListeOutils.Children.Add([Windows.Controls.Border]@{ Child = $lignes; Style = $Fenetre.FindResource('Bloc') })
     }
     foreach ($o in (Get-CatalogueOutils).Windows) {
         $cible = if ($o.Commande) { $o.Commande } else { Join-Path $PSScriptRoot $o.Chemin }
@@ -345,13 +314,12 @@ function Add-Outils {
 function Show-Outils {
     if (-not $script:Carte) { $script:Carte = Get-CarteGraphique }
     if (-not $script:Maj) { Read-Maj }
-    $premiere = -not $LignesOutils.Count
-    if ($premiere) { $script:WingetPresent = Test-Winget; Read-Outils; Add-Outils }
+    if (-not $LignesOutils.Count) { Read-Outils; Add-Outils }
+    if (([datetime]::Now - $script:DateInventaire).TotalMinutes -gt 5) { Start-Inventaire }   # un logiciel a pu être installé ou enlevé
     Update-Outils
-    if ($premiere) { Start-Inventaire }
 }
 
 function Connect-Outils {
-    Read-Outils   # ce qui a été trouvé la dernière fois : l'onglet montre son compteur dès l'ouverture
-    $UI.BoutonOutils.Add_Click({ Start-Inventaire; Start-Recherche $false })
+    Read-Outils   # ce qui a été trouvé la dernière fois : le compteur de l'onglet Mises à jour est juste dès l'ouverture
+    $UI.BoutonOutils.Add_Click({ $UI.OngletMaj.IsChecked = $true })
 }

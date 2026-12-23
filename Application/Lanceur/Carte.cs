@@ -1,4 +1,4 @@
-﻿// Lit et change les réglages 3D de la carte graphique, pour l'onglet Matériel. Fabriqué par Fabriquer.ps1.
+﻿// Lit et change les réglages 3D de la carte graphique, pour l'onglet Carte graphique. Fabriqué par Fabriquer.ps1.
 //   Carte.exe lire AMD|NVIDIA                    une ligne par réglage : clé, possible, valeur, min, max
 //   Carte.exe regler AMD|NVIDIA <clé> <valeur>   rien si c'est fait, sinon le message d'erreur et le code 1
 // Programme à part : si le pilote le fait planter, la fenêtre de l'application reste ouverte.

@@ -103,6 +103,28 @@ function Set-Texte($Bloc, [string]$Texte) {
     $Bloc.Visibility = if ($Texte) { 'Visible' } else { 'Collapsed' }
 }
 
+# Range des lignes déjà créées : un titre et un cadre par partie, avec des sous-titres s'il en faut. Une partie vide ne se montre pas.
+# $Parties : @{ Nom; Groupes = @(@{ Nom; Cles }) }. Rien ne bouge tant que l'ordre est le même : une ligne ne saute pas sous la souris.
+function Set-Parties($Panneau, $Parties, $Lignes) {
+    $ordre = @($Parties | ForEach-Object { $_.Nom; $_.Groupes | ForEach-Object { $_.Nom; $_.Cles } }) -join '|'
+    if ($Panneau.Tag -ceq $ordre) { return }
+    $Panneau.Tag = $ordre
+    foreach ($e in $Panneau.Children) { if ($e -is [Windows.Controls.Border]) { $e.Child.Children.Clear() } }
+    $Panneau.Children.Clear()
+    foreach ($p in $Parties) {
+        $nombre = @($p.Groupes | ForEach-Object { $_.Cles } | Where-Object { $_ }).Count
+        if (-not $nombre) { continue }
+        $liste = [Windows.Controls.StackPanel]@{ Style = $Fenetre.FindResource('Liste') }
+        foreach ($g in $p.Groupes) {
+            if (-not $g.Cles) { continue }
+            if ($g.Nom) { [void]$liste.Children.Add([Windows.Controls.TextBlock]@{ Text = $g.Nom; Style = $Fenetre.FindResource('SousTitre') }) }
+            foreach ($cle in $g.Cles) { [void]$liste.Children.Add($Lignes[$cle].Bloc) }
+        }
+        [void]$Panneau.Children.Add([Windows.Controls.TextBlock]@{ Text = "$($p.Nom) ($nombre)"; Style = $Fenetre.FindResource('TitreBloc'); Uid = 'Partie' })
+        [void]$Panneau.Children.Add([Windows.Controls.Border]@{ Child = $liste; Style = $Fenetre.FindResource('Bloc') })
+    }
+}
+
 # Met une liste à jour sans la reconstruire. L'ordre ne change que si une ligne arrive ou part : rien ne saute sous la souris.
 function Sync-Lignes($Panneau, $Lignes, $Elements, [scriptblock]$Creer, [scriptblock]$Remplir) {
     $cles = @($Elements | ForEach-Object { $_.Cle })

@@ -45,8 +45,11 @@ function Update-BoutonMaj {
     $e = Get-EtatMaj OptiMonor
     $UI.BoutonMajApp.Visibility = if ($e.Nouveau) { 'Visible' } else { 'Collapsed' }
     $UI.BoutonMajApp.IsEnabled = -not $script:Reception
-    $UI.TexteMajApp.Text = "Version $($e.Derniere) disponible"
-    Update-Menu   # le bouton prend la place du numéro de version
+    $UI.BoutonMajApp.ToolTip = "Opti Monor $($e.Derniere) : voir les nouveautés et mettre à jour"
+    $enCours = $script:Recherche -or $script:RechercheUne.Cle -eq 'OptiMonor'
+    $UI.TexteVersion.Text = "Version $($e.Installee)$(if ($enCours) { ', recherche...' } elseif ($e.Derniere -and -not $e.Nouveau) { ', à jour' })"
+    $UI.PlaceRafraichirApp.Child = New-Rafraichir OptiMonor 'Opti Monor' OptiMonor
+    Update-Menu   # menu réduit : seulement les icônes
 }
 
 function Get-ActionOptiMonor($Etat) {

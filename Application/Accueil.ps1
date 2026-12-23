@@ -72,11 +72,11 @@ function Update-TuileBatteries {
 }
 
 function Update-TuileMaj {
-    $etats = [ordered]@{ 'Opti Monor' = Get-EtatMaj OptiMonor; "Pilote $($script:Carte.Marque)" = Get-EtatMaj Pilote; 'Revo Uninstaller' = Get-EtatMaj Revo }
-    $nouveaux = @($etats.Keys | Where-Object { $etats[$_].Nouveau })
-    $rates = @($etats.Keys | Where-Object { $etats[$_].Installee -and $etats[$_].Erreur })
+    $suivis = @(Get-SuivisMaj)
+    $nouveaux = @($suivis | Where-Object { $_.Section -eq 'Dispo' } | ForEach-Object { $_.Nom })
+    $rates = @($suivis | Where-Object { $_.Genre -in 'OptiMonor', 'Pilote', 'Revo' -and $_.Etat.Installee -and $_.Etat.Erreur } | ForEach-Object { $_.Nom })
     $UI.ValeurMaj.Text = if ($script:Recherche) { 'Recherche...' } elseif ($nouveaux.Count -gt 1) { "$($nouveaux.Count) disponibles" } elseif ($nouveaux) { '1 disponible' } elseif (-not $script:Maj) { 'Pas vérifié' } elseif ($rates) { 'À vérifier' } else { 'À jour' }
-    $UI.DetailTuileMaj.Text = if ($nouveaux) { $nouveaux -join ', ' } elseif ($rates) { "Pas de réponse : $($rates -join ', ')" } elseif ($script:Maj.Date) { 'Vérifié le {0:dd/MM à HH:mm}' -f [datetime]::Parse($script:Maj.Date, [Globalization.CultureInfo]::InvariantCulture) } else { 'Pilote graphique, BIOS et logiciels' }
+    $UI.DetailTuileMaj.Text = if ($nouveaux.Count -gt 3) { "$($nouveaux[0..1] -join ', ') et $($nouveaux.Count - 2) autres" } elseif ($nouveaux) { $nouveaux -join ', ' } elseif ($rates) { "Pas de réponse : $($rates -join ', ')" } elseif ($script:Maj.Date) { 'Vérifié le {0:dd/MM à HH:mm}' -f [datetime]::Parse($script:Maj.Date, [Globalization.CultureInfo]::InvariantCulture) } else { 'Pilote graphique et logiciels' }
 }
 
 function Update-Tuiles { Update-TuileSouris; Update-TuileEcrans; Update-TuileBatteries; Update-TuileMaj }
@@ -90,7 +90,7 @@ function Show-Accueil {
 function Read-Accueil {
     if ($script:Occupe -or $script:Essai -or -not $UI.OngletAccueil.IsChecked) { return }
     $script:LuAccueil = [datetime]::Now
-    if (-not $script:Maj) { Read-Maj; [void](Update-OngletMateriel) }
+    if (-not $script:Maj) { Read-Maj; Update-OngletMaj }
     Update-Souris
     Show-Ecrans
     Update-Profils
@@ -120,8 +120,9 @@ function Update-Menu {
     }
     foreach ($f in $Filtres.Values) { $f.Champ.Width = if ($page -ge 780) { 220 } elseif ($page -ge 660) { 170 } else { 140 } }
     foreach ($nom in 'NomBureau', 'NomJeu') { $UI[$nom].FontSize = if ($page -ge 650) { 25 } else { 20 } }
-    $UI.TexteVersion.Visibility = if ($etroit -or $UI.BoutonMajApp.Visibility -eq 'Visible') { 'Collapsed' } else { 'Visible' }
-    $UI.TexteMajApp.Visibility = if ($etroit) { 'Collapsed' } else { 'Visible' }
+    foreach ($nom in 'TexteVersion', 'TexteMajApp') { $UI[$nom].Visibility = if ($etroit) { 'Collapsed' } else { 'Visible' } }
+    $UI.IconeMajApp.Visibility = if ($etroit) { 'Visible' } else { 'Collapsed' }
+    $UI.LigneVersion.HorizontalAlignment = if ($etroit) { 'Center' } else { 'Left' }
     if ($etroit -eq $script:MenuEtroit) { return }
     $script:MenuEtroit = $etroit
     $UI.Menu.Width = if ($etroit) { 64 } else { 224 }
@@ -157,7 +158,7 @@ function Connect-Accueil {
     }
 
     foreach ($nom in 'Souris', 'Ecrans', 'Batteries') { $UI["Tuile$nom"].Tag = "Onglet$nom" }
-    $UI.TuileMaj.Tag = 'OngletMateriel'
+    $UI.TuileMaj.Tag = 'OngletMaj'
     foreach ($nom in 'TuileSouris', 'TuileEcrans', 'TuileBatteries', 'TuileMaj') { $UI[$nom].Add_Click({ param($source) $UI[$source.Tag].IsChecked = $true }) }
     $UI.Racine.Add_SizeChanged({ Update-Menu })
     $UI.DefilementMenu.Add_SizeChanged({ Update-HauteurOnglets })

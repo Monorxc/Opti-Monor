@@ -72,12 +72,12 @@
 
     Genres = @{
         Graphique    = @(
-            @{ Nom = 'Mets le pilote graphique à jour'; Detail = 'S''il vient de changer, remets plutôt la version d''avant.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets le pilote graphique à jour'; Detail = 'S''il vient de changer, remets plutôt la version d''avant.'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
             @{ Nom = 'Enlève l''undervolt ou l''overclocking de la carte'; Detail = 'Le temps de voir si ça recommence.' }
             @{ Nom = 'Si ça continue, réinstalle le pilote proprement'; Detail = 'DDU efface l''ancien en entier.'; Bouton = 'Ouvrir Outils'; Onglet = 'OngletOutils' }
         )
         Reseau       = @(
-            @{ Nom = 'Mets à jour le pilote réseau ou Wi-Fi'; Detail = 'Il est sur la page de ta carte mère, ou sur celle de ton portable.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour le pilote réseau ou Wi-Fi'; Detail = 'Il est sur la page de ta carte mère, ou sur celle de ton portable.'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
             @{ Nom = 'Essaie sans VPN'; Detail = 'Beaucoup de VPN ajoutent leur propre pilote réseau.' }
             @{ Nom = 'Change de connexion pour comparer'; Detail = 'Le câble si tu es en Wi-Fi, ou l''inverse.' }
         )
@@ -86,18 +86,18 @@
             @{ Nom = 'Si ça continue, désinstalle-le le temps de tester'; Detail = 'Le fermer ne suffit pas : son pilote reste chargé.' }
         )
         Bluetooth    = @(
-            @{ Nom = 'Mets à jour le pilote Bluetooth'; Detail = 'Il est sur la page de ta carte mère, ou sur celle de ton portable.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour le pilote Bluetooth'; Detail = 'Il est sur la page de ta carte mère, ou sur celle de ton portable.'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
             @{ Nom = 'Coupe le Bluetooth si tu ne t''en sers pas'; Detail = 'L''interrupteur est dans l''onglet Réglages.'; Bouton = 'Ouvrir Réglages'; Onglet = 'OngletReglages' }
         )
         Audio        = @(
-            @{ Nom = 'Mets à jour le pilote du son'; Detail = 'Celui de la carte mère, de la carte graphique ou du casque.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour le pilote du son'; Detail = 'Celui de la carte mère, de la carte graphique ou du casque.'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
             @{ Nom = 'Débranche le casque ou la carte son USB'; Detail = 'Quelques jours, pour comparer.' }
             @{ Nom = 'Coupe les sorties audio dont tu ne te sers pas'; Detail = 'Par exemple le son des écrans.'; Bouton = 'Ouvrir Périphériques'; Onglet = 'OngletPeripheriques' }
         )
         Usb          = @(
             @{ Nom = 'Débranche les appareils USB dont tu ne te sers pas'; Detail = 'Si les plantages s''arrêtent, rebranche-les un par un.' }
             @{ Nom = 'Change de prise USB'; Detail = 'Directement sur la carte mère, sans rallonge ni multiprise USB.' }
-            @{ Nom = 'Mets à jour les pilotes de la carte mère et le BIOS'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour les pilotes de la carte mère et le BIOS'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
         )
         Peripherique = @(
             @{ Nom = 'Mets ce logiciel à jour'; Detail = 'Son pilote est mis à jour en même temps.' }
@@ -106,16 +106,16 @@
         Disque       = @(
             @{ Nom = 'Copie d''abord tes fichiers importants ailleurs'; Detail = 'Un disque qui fatigue peut lâcher sans prévenir.' }
             @{ Nom = 'Vérifie la santé du disque'; Detail = 'CrystalDiskInfo doit afficher « Correct ».'; Bouton = 'Ouvrir Outils'; Onglet = 'OngletOutils' }
-            @{ Nom = 'Mets à jour le BIOS'; Detail = 'Il corrige parfois la gestion des SSD.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour le BIOS'; Detail = 'Il corrige parfois la gestion des SSD.'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
         )
         CarteMere    = @(
-            @{ Nom = 'Mets à jour le BIOS et les pilotes de la carte mère'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour le BIOS et les pilotes de la carte mère'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
             @{ Nom = 'S''ils viennent de changer, reviens en arrière'; Detail = 'Avec un point de restauration, dans l''onglet Réglages.'; Bouton = 'Ouvrir Réglages'; Onglet = 'OngletReglages' }
         )
         AntiTriche   = @(
             @{ Nom = 'Répare ou réinstalle le jeu'; Detail = 'Son anti-triche se réinstalle avec lui.' }
             @{ Nom = 'Ferme les outils de réglage pendant que tu joues'; Detail = 'Afterburner, FanControl ou l''éclairage RGB : les anti-triche les supportent mal.' }
-            @{ Nom = 'Mets à jour le BIOS'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour le BIOS'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
         )
         Antivirus    = @(
             @{ Nom = 'Mets l''antivirus à jour' }
@@ -137,14 +137,14 @@
         Materiel     = @(
             @{ Nom = 'Remets le processeur et la mémoire aux réglages d''usine'; Detail = 'Ni undervolt, ni PBO, ni EXPO. S''il ne plante plus, remets-les un par un.'; Bouton = 'Ouvrir Conseils'; Onglet = 'OngletConseils' }
             @{ Nom = 'Surveille les températures'; Detail = 'Avec HWiNFO, pendant un jeu.'; Bouton = 'Ouvrir Outils'; Onglet = 'OngletOutils' }
-            @{ Nom = 'Mets à jour le BIOS'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour le BIOS'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
         )
         Windows      = @(
             @{ Nom = 'Répare les fichiers de Windows'; Detail = 'Dans un terminal ouvert en administrateur, tape : sfc /scannow' }
             @{ Nom = 'Vérifie la santé du disque'; Detail = 'CrystalDiskInfo doit afficher « Correct ».'; Bouton = 'Ouvrir Outils'; Onglet = 'OngletOutils' }
         )
         Pilote       = @(
-            @{ Nom = 'Mets à jour la carte graphique, le réseau et la carte mère'; Detail = 'Ce sont les pilotes le plus souvent en cause.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+            @{ Nom = 'Mets à jour la carte graphique, le réseau et la carte mère'; Detail = 'Ce sont les pilotes le plus souvent en cause.'; Bouton = 'Voir les mises à jour'; Onglet = 'OngletMaj' }
             @{ Nom = 'Débranche ou désinstalle ce que tu as ajouté récemment'; Detail = 'Un appareil, un VPN, un antivirus, un outil d''éclairage...' }
             @{ Nom = 'Si ça recommence, rouvre cette page'; Detail = 'Avec deux rapports, on voit si le même pilote revient.' }
         )

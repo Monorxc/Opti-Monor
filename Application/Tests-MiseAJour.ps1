@@ -98,10 +98,11 @@ try {
 
     Write-Host "`nProposer"
     & $annoncer
-    $UI.OngletMateriel.IsChecked = $true; Update-Recherche
-    Test-Egal 'dans Matériel, en premier' "$($UI.ListeMaj.Children[0].FindName('Titre').Text) : $($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)]" 'Opti Monor : Version 2.1. La version 2.2 est disponible. [(o), Télécharger sur le site, Mettre à jour]'
-    Test-Egal 'en bas du menu, à la place du numéro' "$($UI.BoutonMajApp.Visibility) $($UI.TexteMajApp.Text) $($UI.TexteVersion.Visibility)" 'Visible Version 2.2 disponible Collapsed'
-    Test-Egal 'compté sur l''onglet' $UI.OngletMateriel.Content 'Matériel (1)'
+    $script:OutilsPresents = $null; $script:DateInventaire = [datetime]::MaxValue   # les outils du vrai PC n'ont rien à faire ici
+    $UI.OngletMaj.IsChecked = $true; Update-Recherche
+    Test-Egal 'dans « Mises à jour », en premier' "$($UI.ListeMaj.Children[0].Text) $($UI.ListeMaj.Children[1].Child.Children[0].FindName('Titre').Text) : $($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)]" 'À mettre à jour (1) Opti Monor : Version 2.1. La version 2.2 est disponible. [(o), Télécharger sur le site, Mettre à jour]'
+    Test-Egal 'en bas du menu, sous le numéro' "$($UI.TexteVersion.Text) $($UI.TexteVersion.Visibility) / $($UI.BoutonMajApp.Visibility) $($UI.TexteMajApp.Text) / $($UI.BoutonMajApp.ToolTip)" 'Version 2.1 Visible / Visible Nouvelle mise à jour disponible / Opti Monor 2.2 : voir les nouveautés et mettre à jour'
+    Test-Egal 'compté sur l''onglet' $UI.OngletMaj.Content 'Mises à jour (1)'
     Save-Image '1-proposer'
     Invoke-Clic $UI.BoutonMajApp
     Test-Egal 'fenêtre des nouveautés' (Get-TexteFiche) 'Opti Monor 2.2 est disponible / Tu as la version 2.1. L''application se ferme, se remplace et se rouvre en quelques secondes. Tes profils et tes réglages sont gardés. / Écrans bleus (Le pilote en cause.) | Recherche (Voir la page.) | Sans titre ()'
@@ -114,7 +115,7 @@ try {
     Test-Egal 'ce qui tourne depuis le dossier, et la liste modifiée' $UI.Statut.Text 'Prends le fichier ZIP « Opti-Monor ». Coupe les logos dans Batteries et « Changer de profil tout seul » dans Profils, ferme Opti Monor, puis extrais-le par-dessus l''ancien dossier. Tu as modifié la liste du mode Jeu : garde avant une copie de Config.psd1.'
     function Read-Barre { @{ Actif = $false; Jeux = $false } }; [IO.File]::WriteAllText("$DossierApplication\Config.psd1", 'liste 2.1'); Set-Statut ''
     $Fenetre.Width = 900; Wait-Fenetre -Secondes 0.3
-    Test-Egal 'menu réduit : seulement l''icône' "$($UI.BoutonMajApp.Visibility) $($UI.TexteMajApp.Visibility)" 'Visible Collapsed'
+    Test-Egal 'menu réduit : seulement l''icône' "$($UI.BoutonMajApp.Visibility) $($UI.TexteMajApp.Visibility) $($UI.IconeMajApp.Visibility) $($UI.TexteVersion.Visibility)" 'Visible Collapsed Visible Collapsed'
     Save-Image '3-menu-reduit'
     $Fenetre.Width = 1180; Wait-Fenetre -Secondes 0.3
 
@@ -126,7 +127,7 @@ try {
     & $annoncer '2.2' ''; Start-MajApp
     Test-Egal 'pas d''empreinte : refusé' $UI.Statut.Text 'GitHub n''a pas donné l''empreinte du fichier, impossible de le vérifier. Essaie « Télécharger sur le site ».'
     & $annoncer '2.1'; Update-Recherche
-    Test-Egal 'à jour : les nouveautés restent lisibles' "$($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)] $($UI.BoutonMajApp.Visibility) $($UI.TexteVersion.Visibility)" 'Version 2.1, à jour. [(o), Nouveautés] Collapsed Visible'
+    Test-Egal 'à jour : les nouveautés restent lisibles' "$($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)] $($UI.BoutonMajApp.Visibility) $($UI.TexteVersion.Text)" 'Version 2.1, à jour. [(o), Nouveautés] Collapsed Version 2.1, à jour'
 
     Write-Host "`nRecevoir"
     $script:Lances = @(); $vraiRemplacement = ${function:Start-Remplacement}

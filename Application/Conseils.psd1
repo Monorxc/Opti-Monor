@@ -53,7 +53,7 @@
             Exemple = 'BIOS d''origine, EXPO coupé'
             Etapes  = @(
                 @{ Nom = 'Regarde l''onglet Événements'; Detail = 'Il dit si c''est un écran bleu, un arrêt brutal ou un pilote. Un PC éteint au bouton ou à la multiprise compte aussi comme un arrêt.' }
-                @{ Nom = 'Mets à jour le BIOS et le pilote graphique'; Detail = 'Dans l''onglet Matériel. C''est gratuit et ça règle beaucoup de plantages.' }
+                @{ Nom = 'Mets à jour le BIOS et le pilote graphique'; Detail = 'Dans l''onglet Mises à jour. C''est gratuit et ça règle beaucoup de plantages.' }
                 @{ Nom = 'Remets les réglages d''origine'; Detail = 'Dans le BIOS, garde seulement EXPO ou XMP. Remets aussi la carte graphique par défaut dans son logiciel.' }
                 @{ Nom = 'Mémoire : 1 heure'; Detail = 'OCCT (Memory) ou MemTest86. À la moindre erreur, coupe EXPO ou XMP et recommence.' }
                 @{ Nom = 'Processeur : 30 minutes'; Detail = 'OCCT (CPU). Surveille la température avec HWiNFO.' }

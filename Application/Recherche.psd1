@@ -90,13 +90,14 @@
         @{ Titre = 'Ce qui utilise la carte graphique'; Detail = 'En direct, appli par appli.'; Onglet = 'OngletApplis'; Vue = 'VueDirect'; Cible = 'PanneauDirect'; Mots = 'gpu engine dxva checker processus' }
         @{ Titre = 'Programmes et services au démarrage de Windows'; Detail = 'Cocher ou décocher ce qui se lance tout seul.'; Onglet = 'OngletApplis'; Vue = 'VueDemarrage'; Cible = 'PanneauDemarrage'; Mots = 'autoruns autorun lancer allumage startup applications tâches services discord steam epic' }
 
-        # ---- Outils, périphériques, matériel ----
-        @{ Titre = 'Outils utiles'; Detail = 'Installer, ouvrir et mettre à jour les logiciels pour un PC de jeu.'; Onglet = 'OngletOutils'; Cible = 'ListeOutils'; Mots = 'winget installer logiciel hwinfo afterburner ddu occt autoruns whocrashed crystaldiskinfo anydesk parsec' }
+        # ---- Outils, mises à jour, périphériques, carte graphique ----
+        @{ Titre = 'Outils utiles'; Detail = 'Ouvrir ceux que tu as, installer les autres.'; Onglet = 'OngletOutils'; Cible = 'ListeOutils'; Mots = 'winget installer logiciel hwinfo afterburner ddu occt autoruns whocrashed crystaldiskinfo anydesk parsec' }
         @{ Titre = 'Contrôleurs audio, vidéo et jeu'; Detail = 'Couper les sorties et les micros en double.'; Onglet = 'OngletPeripheriques'; Mots = 'son haut-parleurs micro casque hdmi realtek doublon gestionnaire' }
         @{ Titre = 'Périphériques système'; Detail = 'Six appareils virtuels dont beaucoup de PC se passent.'; Onglet = 'OngletPeripheriques'; Mots = 'bus énumérateur composite racine umbus ndis virtuel lecteur iso hyper-v bureau à distance rdp gestionnaire' }
-        @{ Titre = 'Mise à jour d''Opti Monor'; Detail = 'La version installée, la dernière, et ce qu''elle apporte.'; Onglet = 'OngletMateriel'; Cible = 'ListeMaj'; Mots = 'nouvelle version maj github nouveautés télécharger application logiciel' }
-        @{ Titre = 'Pilote de la carte graphique'; Detail = 'Version installée et mise à jour.'; Onglet = 'OngletMateriel'; Cible = 'ListeMaj'; Mots = 'driver amd nvidia intel radeon geforce adrenalin maj' }
-        @{ Titre = 'BIOS de la carte mère'; Detail = 'Version installée et page du fabricant.'; Onglet = 'OngletMateriel'; Cible = 'ListeMaj'; Mots = 'uefi firmware asrock asus msi gigabyte maj' }
+        @{ Titre = 'Mise à jour d''Opti Monor'; Detail = 'La version installée, la dernière, et ce qu''elle apporte.'; Onglet = 'OngletMaj'; Cible = 'Opti Monor'; Mots = 'nouvelle version maj github nouveautés télécharger application logiciel' }
+        @{ Titre = 'Pilote de la carte graphique'; Detail = 'Version installée et mise à jour.'; Onglet = 'OngletMaj'; Cible = 'ListeMaj'; Mots = 'driver amd nvidia intel radeon geforce adrenalin maj' }
+        @{ Titre = 'BIOS de la carte mère'; Detail = 'Version installée et page du fabricant.'; Onglet = 'OngletMaj'; Mots = 'uefi firmware asrock asus msi gigabyte maj' }
+        @{ Titre = 'Mises à jour de tes logiciels'; Detail = 'Ce que winget peut mettre à jour sur ton PC, un logiciel à la fois.'; Onglet = 'OngletMaj'; Cible = 'ListeMaj'; Mots = 'winget nouvelle version maj update logiciel programme application' }
         @{ Titre = 'Réglages de la carte graphique'; Detail = 'Anti-lag, synchronisation verticale, limite de FPS... reliés au pilote.'; Onglet = 'OngletMateriel'; Cible = 'ListeCarte'; Mots = 'amd nvidia radeon geforce vsync freesync gsync fps chill boost rsr sharpening' }
 
         # ---- Nettoyage, événements, conseils ----

@@ -33,6 +33,7 @@ try {
     . (Join-Path $PSScriptRoot 'Nettoyage.ps1')
     . (Join-Path $PSScriptRoot 'MisesAJour.ps1')
     . (Join-Path $PSScriptRoot 'CarteGraphique.ps1')
+    . (Join-Path $PSScriptRoot 'OngletMaj.ps1')
     . (Join-Path $PSScriptRoot 'Materiel.ps1')
     . (Join-Path $PSScriptRoot 'Telechargement.ps1')
     . (Join-Path $PSScriptRoot 'RevoSetup.ps1')
@@ -88,6 +89,7 @@ $Pages = [ordered]@{
     OngletAlimentation  = @{ Page = 'PageAlimentation'; Ouvrir = { Show-Alimentation } }
     OngletApplis        = @{ Page = 'PageApplis'; Ouvrir = { Show-Applis } }
     OngletOutils        = @{ Page = 'PageOutils'; Ouvrir = { Show-Outils } }
+    OngletMaj           = @{ Page = 'PageMaj'; Ouvrir = { Show-Maj } }
     OngletPeripheriques = @{ Page = 'PagePeripheriques'; Ouvrir = { Show-Peripheriques } }
     OngletMateriel      = @{ Page = 'PageMateriel'; Ouvrir = { Show-Materiel } }
     OngletFps           = @{ Page = 'PageFps'; Ouvrir = { Update-Fps } }
@@ -228,7 +230,7 @@ function Update-Pied {
     Update-PiedSouris
     Update-PiedProfils
     Update-PiedNettoyage
-    Update-PiedMateriel
+    Update-PiedMaj
     Update-PiedBatteries
     Update-PiedAlimentation
     Update-PiedApplis
@@ -456,6 +458,7 @@ Connect-Vue
 Connect-Apparence
 if ($script:AutrePc) { $script:Profils.Avant = New-Avant; Save-Profils }
 Connect-Nettoyage
+Connect-Maj
 Connect-Materiel
 Connect-SetupRevo
 Connect-MajApp

@@ -38,6 +38,13 @@
       <Setter Property="FontSize" Value="18"/>
       <Setter Property="Margin" Value="2,28,0,10"/>
     </Style>
+    <!-- Une catégorie à l'intérieur d'un cadre : Set-Parties -->
+    <Style x:Key="SousTitre" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="Margin" Value="0,20,0,8"/>
+    </Style>
     <Style x:Key="Explication" TargetType="TextBlock">
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="Foreground" Value="{DynamicResource Discret}"/>
@@ -641,9 +648,13 @@
               </Button>
             </UniformGrid>
           </Border>
-          <TextBlock x:Name="TexteVersion" FontSize="12" Foreground="{DynamicResource Discret}" Margin="4,10,0,0" TextTrimming="CharacterEllipsis"/>
-          <Button x:Name="BoutonMajApp" Visibility="Collapsed" Height="30" Padding="6,0" Margin="0,8,0,0" Foreground="{DynamicResource Accent}" ToolTip="Nouvelle version d'Opti Monor : voir les nouveautés et mettre à jour" AutomationProperties.Name="Mettre à jour Opti Monor">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" Style="{StaticResource Icone}" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/><TextBlock x:Name="TexteMajApp" FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"/></StackPanel>
+          <!-- La version, sa petite flèche pour chercher, et juste dessous ce qui est disponible : Update-BoutonMaj -->
+          <StackPanel x:Name="LigneVersion" Orientation="Horizontal" Margin="0,6,0,0">
+            <TextBlock x:Name="TexteVersion" FontSize="12" Foreground="{DynamicResource Discret}" Margin="4,0,2,0" VerticalAlignment="Center"/>
+            <Border x:Name="PlaceRafraichirApp"/>
+          </StackPanel>
+          <Button x:Name="BoutonMajApp" Visibility="Collapsed" Height="32" Padding="4,0" Margin="0,4,0,0" Foreground="{DynamicResource Accent}" AutomationProperties.Name="Nouvelle mise à jour d'Opti Monor disponible">
+            <StackPanel Orientation="Horizontal"><TextBlock x:Name="IconeMajApp" Text="&#xE896;" Style="{StaticResource Icone}" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/><TextBlock x:Name="TexteMajApp" Text="Nouvelle mise à jour disponible" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
           </Button>
         </StackPanel>
         <ScrollViewer x:Name="DefilementMenu" VerticalScrollBarVisibility="Hidden" Focusable="False">
@@ -661,8 +672,9 @@
             <Border Uid="Separation" Height="1" Background="{DynamicResource Trait}" Margin="12,8"/>
             <RadioButton x:Name="OngletApplis" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xECAA;" Content="Applis"/>
             <RadioButton x:Name="OngletOutils" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE90F;" Content="Outils"/>
+            <RadioButton x:Name="OngletMaj" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE895;" Content="Mises à jour"/>
             <RadioButton x:Name="OngletPeripheriques" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE772;" Content="Périphériques"/>
-            <RadioButton x:Name="OngletMateriel" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE950;" Content="Matériel"/>
+            <RadioButton x:Name="OngletMateriel" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE950;" Content="Carte graphique"/>
             <RadioButton x:Name="OngletFps" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xEC4A;" Content="FPS"/>
             <Border Uid="Separation" Height="1" Background="{DynamicResource Trait}" Margin="12,8"/>
             <RadioButton x:Name="OngletNettoyage" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xEA99;" Content="Nettoyage"/>
@@ -800,14 +812,12 @@
       <StackPanel Style="{StaticResource Page}">
         <TextBlock Text="Outils" Style="{StaticResource TitrePage}"/>
         <DockPanel Margin="0,8,0,8">
-          <Button x:Name="BoutonOutils" DockPanel.Dock="Right" Style="{StaticResource Principal}" Content="Rechercher les mises à jour" VerticalAlignment="Center" Margin="24,0,0,0"/>
+          <Button x:Name="BoutonOutils" DockPanel.Dock="Right" Content="Voir les mises à jour" VerticalAlignment="Center" Margin="24,0,0,0"/>
           <TextBlock Style="{StaticResource Explication}" Margin="0"
-                     Text="De bons outils pour un PC de jeu, rangés par usage. « Installer » et « Mettre à jour » passent par winget, l'outil de Microsoft : il prend le programme chez l'éditeur, puis ouvre son installation."/>
+                     Text="De bons outils pour un PC de jeu : d'abord ceux que tu as, puis ceux que tu peux ajouter. « Installer » passe par winget, l'outil de Microsoft : il prend le programme chez l'éditeur, puis ouvre son installation."/>
         </DockPanel>
         <TextBlock x:Name="TexteOutils" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,4,0,0"/>
         <StackPanel x:Name="ListeOutils"/>
-        <TextBlock Text="Autres logiciels" Style="{StaticResource TitreBloc}"/>
-        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeLogiciels" Style="{StaticResource Liste}"/></Border>
         <TextBlock Text="Déjà dans Windows" Style="{StaticResource TitreBloc}"/>
         <WrapPanel x:Name="Outils"/>
       </StackPanel>
@@ -1029,19 +1039,29 @@
       </StackPanel>
     </ScrollViewer>
 
-    <!-- Matériel : Materiel.ps1 (mises à jour, puis réglages AMD ou NVIDIA) -->
-    <ScrollViewer x:Name="PageMateriel" Grid.Column="1" Style="{StaticResource Defilant}">
+    <!-- Mises à jour : OngletMaj.ps1 -->
+    <ScrollViewer x:Name="PageMaj" Grid.Column="1" Style="{StaticResource Defilant}">
       <StackPanel Style="{StaticResource Page}">
-        <TextBlock Text="Matériel" Style="{StaticResource TitrePage}"/>
-        <DockPanel Margin="0,18,0,12">
-          <Button x:Name="BoutonRechercher" DockPanel.Dock="Right" Style="{StaticResource Principal}" Content="Rechercher les mises à jour" VerticalAlignment="Center"/>
-          <StackPanel>
-            <TextBlock Text="Mises à jour" Style="{StaticResource TitreBloc}" Margin="2,0,0,0"/>
-            <TextBlock x:Name="DateRecherche" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="2,3,0,0"/>
+        <TextBlock Text="Mises à jour" Style="{StaticResource TitrePage}"/>
+        <DockPanel Margin="0,8,0,0">
+          <Button x:Name="BoutonRechercher" DockPanel.Dock="Right" Style="{StaticResource Principal}" Content="Rechercher les mises à jour" VerticalAlignment="Center" Margin="24,0,0,0"/>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Style="{StaticResource Explication}" Margin="0" Text="Rien ne s'installe sans toi. La petite flèche ronde cherche pour une seule ligne."/>
+            <TextBlock x:Name="DateRecherche" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,3,0,0"/>
           </StackPanel>
         </DockPanel>
-        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeMaj" Style="{StaticResource Liste}"/></Border>
-        <DockPanel Margin="0,30,0,12">
+        <TextBlock x:Name="TexteMaj" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,8,0,0"/>
+        <StackPanel x:Name="ListeMaj"/>
+        <TextBlock Text="Option" Style="{StaticResource TitreBloc}"/>
+        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeOptionsMaj" Style="{StaticResource Liste}"/></Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Carte graphique : Materiel.ps1 (réglages AMD ou NVIDIA) -->
+    <ScrollViewer x:Name="PageMateriel" Grid.Column="1" Style="{StaticResource Defilant}">
+      <StackPanel Style="{StaticResource Page}">
+        <TextBlock Text="Carte graphique" Style="{StaticResource TitrePage}"/>
+        <DockPanel Margin="0,18,0,12">
           <Button x:Name="BoutonPilote" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="20,0,0,0"/>
           <StackPanel>
             <TextBlock x:Name="TitreCarte" Style="{StaticResource TitreBloc}" Margin="2,0,0,0"/>

@@ -75,10 +75,11 @@ function Get-TextesLigne($Element) {
 function Get-Lignes($Element, $Etat, $Panneaux) {
     if ($Element.Name -and $VuesApplis[$Element.Name]) { $Etat.Vue = $VuesApplis[$Element.Name]; $Etat.Groupe = ''; $Etat.Numero++ }
     elseif ($Element.Visibility -ne 'Visible' -and $Etat.Niveau -and $Element.Name -notin 'ResultatEvenements', 'BlocNormaux') { return }
-    if ($Element.Uid -eq 'Ligne') { return @{ Type = 'Ligne'; Element = $Element; Groupe = $Etat.Groupe; Numero = $Etat.Numero; Vue = $Etat.Vue } }
+    if ($Element.Uid -eq 'Ligne') { return @{ Type = 'Ligne'; Element = $Element; Groupe = $Etat.Groupe; Numero = $Etat.Numero; Partie = $Etat.Partie; Vue = $Etat.Vue } }
     if ($Element -is [Windows.Controls.TextBlock]) {
-        $titre = $Element.Style -eq $StyleTitre
-        if ($titre) { $Etat.Groupe = $Element.Text; $Etat.Numero++ }
+        $titre = $Element.Style -in $StylesTitre
+        if ($titre) { $Etat.Groupe = $Element.Text -replace ' \(\d+\)$'; $Etat.Numero++ }
+        if ($Element.Uid -eq 'Partie') { $Etat.Partie++; return @{ Type = 'Partie'; Element = $Element; Partie = $Etat.Partie } }   # « Sur ton PC » : reste tant qu'une de ses lignes reste
         return @{ Type = $(if ($titre) { 'Titre' } else { 'Texte' }); Element = $Element; Groupe = $Etat.Groupe; Numero = $Etat.Numero; Vue = $Etat.Vue }
     }
     if ($Element -is [Windows.Controls.Primitives.ButtonBase]) { return @{ Type = $(if ($Element -is [Windows.Controls.Button]) { 'Bouton' } else { 'Vue' }); Element = $Element; Groupe = $Etat.Groupe; Numero = $Etat.Numero; Vue = $Etat.Vue } }
@@ -88,9 +89,9 @@ function Get-Lignes($Element, $Etat, $Panneaux) {
     $Etat.Niveau--
 }
 function Read-Section([string]$Onglet) {
-    $StyleTitre = $Fenetre.FindResource('TitreBloc')
+    $StylesTitre = @('TitreBloc', 'SousTitre' | ForEach-Object { $Fenetre.FindResource($_) })
     $panneaux = [Collections.Generic.List[object]]::new()
-    $lignes = @(Get-Lignes $UI[$Pages[$Onglet].Page].Content @{ Groupe = ''; Numero = 0; Vue = ''; Niveau = 0 } $panneaux)
+    $lignes = @(Get-Lignes $UI[$Pages[$Onglet].Page].Content @{ Groupe = ''; Numero = 0; Partie = 0; Vue = ''; Niveau = 0 } $panneaux)
     @{ Lignes = $lignes; Panneaux = $panneaux }
 }
 function Get-NomOnglet([string]$Onglet) { "$($UI[$Onglet].Content)" -replace ' \(\d+\)$' }
@@ -302,13 +303,14 @@ function Set-Filtre([string]$Onglet, [string]$Texte) {
     $section = Read-Section $Onglet
     $lignes = @($section.Lignes | Where-Object { $_.Type -eq 'Ligne' })
     $gardees = [Collections.Generic.HashSet[int]]::new()   # les groupes qui gardent au moins une ligne
+    $parties = [Collections.Generic.HashSet[int]]::new()
     $enPlus = $script:TextesRecherche.Mots
     $cacher = @(
         foreach ($l in $lignes) {
             $textes = @(Get-TextesLigne $l.Element)
-            if (Test-Mots (Get-TexteCherche "$($textes -join ' ') $($l.Groupe) $(if ($textes) { $enPlus[$textes[0]] })") $mots) { [void]$gardees.Add($l.Numero) } else { $l.Element }
+            if (Test-Mots (Get-TexteCherche "$($textes -join ' ') $($l.Groupe) $(if ($textes) { $enPlus[$textes[0]] })") $mots) { [void]$gardees.Add($l.Numero); [void]$parties.Add($l.Partie) } else { $l.Element }
         }
-        foreach ($l in $section.Lignes) { if ($l.Type -in 'Titre', 'Texte' -and $l.Numero -and -not $gardees.Contains($l.Numero)) { $l.Element } }
+        foreach ($l in $section.Lignes) { if ($(if ($l.Type -eq 'Partie') { -not $parties.Contains($l.Partie) } else { $l.Type -in 'Titre', 'Texte' -and $l.Numero -and -not $gardees.Contains($l.Numero) })) { $l.Element } }
     )
     $cacheur = { param($e) @{ Element = $e; Choisie = $e.ReadLocalValue([Windows.UIElement]::VisibilityProperty) -ne [Windows.DependencyProperty]::UnsetValue }; $e.Visibility = 'Collapsed' }
     $f.Caches = @(foreach ($e in $cacher) { & $cacheur $e })

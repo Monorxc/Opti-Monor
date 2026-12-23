@@ -164,7 +164,7 @@ function Get-Points($e) {
     if ($e.Bios.Bios) {
         $date = if ($e.Bios.Date) { " du {0:dd/MM/yyyy}" -f $e.Bios.Date }
         $recent = $e.Bios.Date -and ([datetime]::Now - $e.Bios.Date).TotalDays -lt 180
-        New-Point $(if ($recent) { 'Fait' } else { 'Faire' }) Bios 'BIOS à jour' $(if ($recent) { "Version $($e.Bios.Bios)$date : elle est récente." } else { "Tu as la version $($e.Bios.Bios)$date. Regarde s'il y a plus récent : une mise à jour règle souvent des plantages.$(if ($e.Chiffre) { ' Ton disque est chiffré : note d''abord ta clé BitLocker.' })" }) @{ Texte = 'Vérifier'; Donnee = 'OngletMateriel'; Action = $onglet }
+        New-Point $(if ($recent) { 'Fait' } else { 'Faire' }) Bios 'BIOS à jour' $(if ($recent) { "Version $($e.Bios.Bios)$date : elle est récente." } else { "Tu as la version $($e.Bios.Bios)$date. Regarde s'il y a plus récent : une mise à jour règle souvent des plantages.$(if ($e.Chiffre) { ' Ton disque est chiffré : note d''abord ta clé BitLocker.' })" }) @{ Texte = 'Vérifier'; Donnee = 'OngletMaj'; Action = $onglet }
     }
     $actuelle = [int]($e.Barrettes | Where-Object { $_.Actuelle } | ForEach-Object { $_.Actuelle } | Measure-Object -Minimum).Minimum
     if ($actuelle) {
@@ -213,7 +213,7 @@ function Get-Points($e) {
         if ($integree -and $carte) { New-Point Tester Integree 'Puce graphique intégrée' "« $($integree[0].Nom) » est active en plus de ta carte. La couper enlève un pilote et libère un peu de mémoire." (New-Guide Integree) }
         # Intel : seulement les puces de PC fixe, celles des portables (HX, H, U, P) n'ont pas ce défaut.
         if ($ryzen) { New-Point Tester UndervoltCpu 'Undervolt du processeur' "Moins de chaleur, et des fréquences mieux tenues.$attendre" (New-Guide UndervoltCpu) }
-        elseif ($e.Processeur -match 'i[579]-1[34]\d{3}(?![HUP])') { New-Point Faire Intel 'Réglages d''usine Intel' 'Les Core de 13e et 14e génération peuvent s''abîmer avec un ancien BIOS. Mets-le à jour, puis choisis « Intel Default Settings » dans le BIOS.' @{ Texte = 'Vérifier'; Donnee = 'OngletMateriel'; Action = $onglet } }
+        elseif ($e.Processeur -match 'i[579]-1[34]\d{3}(?![HUP])') { New-Point Faire Intel 'Réglages d''usine Intel' 'Les Core de 13e et 14e génération peuvent s''abîmer avec un ancien BIOS. Mets-le à jour, puis choisis « Intel Default Settings » dans le BIOS.' @{ Texte = 'Vérifier'; Donnee = 'OngletMaj'; Action = $onglet } }
         if ($carte.Marque -eq 'AMD' -and $carte.Nom -match 'RX [5679]\d{3}') { New-Point Tester UndervoltAmd 'Undervolt de la carte graphique' "Moins de chaleur et de bruit, avec autant de FPS ou un peu plus. Puis la mémoire.$attendre" (New-Guide UndervoltAmd) }
         elseif ($carte.Marque -eq 'NVIDIA' -and $carte.Nom -match 'RTX|GTX 1') { New-Point Tester UndervoltNvidia 'Undervolt de la carte graphique' "Moins de chaleur et de bruit, avec autant de FPS.$attendre" (New-Guide UndervoltNvidia) }
         New-Point Tester TimingsRam 'Timings de la mémoire' "En tout dernier : $(if ($x3d) { 'quelques % au mieux avec un processeur X3D' } else { 'quelques % de FPS' }), et beaucoup de tests.$attendre" (New-Guide TimingsRam)

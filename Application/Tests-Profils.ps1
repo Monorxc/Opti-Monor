@@ -709,8 +709,9 @@ try {
     function Set-OptionCarte([string]$Marque, [string]$Cle, [int]$Valeur) { if ($Cle -eq 'LimiteFps' -and $Valeur -eq 60) { throw 'refus pilote' }; $script:Pilote[$Cle] = $Valeur; if ($Cle -eq 'Chill' -and $Valeur) { $script:Pilote.AntiLag = 0 } }
     '{"Date":"2026-12-22T10:00:00","Revo":{"Version":"2.7.5","Page":"https://r"},"Pilote":{"Version":"26.12.1","Page":"https://a"}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
     Read-Maj
-    $UI.OngletMateriel.IsChecked = $true
-    Test-Egal 'compteur sur l''onglet' $UI.OngletMateriel.Content 'Matériel (2)'
+    $script:OutilsPresents = $null; $script:DateInventaire = [datetime]::MaxValue   # les outils du vrai PC n'ont rien à faire ici
+    $UI.OngletMaj.IsChecked = $true
+    Test-Egal 'compteur sur l''onglet' $UI.OngletMaj.Content 'Mises à jour (2)'
     Test-Egal 'pilote' $LignesMaj.Pilote.Detail.Text 'Carte AMD. Version 26.11.1. La version 26.12.1 est disponible.'
     Test-Egal 'boutons du pilote' (($LignesMaj.Pilote.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ') '(o), Page officielle, Mettre à jour avec AMD Software'
     Test-Egal 'Revo : deux chemins' "$($LignesMaj.Revo.Detail.Text) $(($LignesMaj.Revo.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ')" 'Version 2.7.2.0. La version 2.7.5 est disponible. (o), Télécharger sur le site, Mettre à jour'
@@ -732,7 +733,7 @@ try {
     Test-Egal 'signé par un autre : supprimé, jamais ouvert' (& $cliquerRevo) '2 False False Téléchargement impossible : le fichier reçu n''est pas signé par Revo, il a été supprimé. Essaie « Télécharger sur le site ».'
     Set-Content -LiteralPath (Join-Path $Temp 'faux.exe') -Value 'pas signé'
     Test-Egal 'fichier sans signature refusé' (Test-Editeur (Join-Path $Temp 'faux.exe') $EditeurRevo) 'False'
-    Test-Egal 'plus de ligne Battery Hub : Opti Monor affiche déjà les batteries' "$($LignesMaj.Keys)" 'OptiMonor Pilote Bios Windows Revo'
+    Test-Egal 'plus de ligne Battery Hub : Opti Monor affiche déjà les batteries' "$($LignesMaj.Keys)" 'OptiMonor Pilote Revo Bios Windows'
     $vraiFond = ${function:Start-Fond}; function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, [int]$Secondes) { $script:Lance = "$Script $($Arguments -replace ' -Vers.*')"; $script:Suite = $Ensuite }
     $fleche = { param($ligne) $LignesMaj[$ligne].Droite.Children | Where-Object { $_.Content -eq [string][char]0xE72C } }
     Invoke-Clic (& $fleche Pilote)
@@ -743,7 +744,7 @@ try {
     Test-Egal 'du nouveau' "$($UI.Statut.Text) / $((& $fleche Pilote).IsEnabled) $([bool](& $fleche Pilote).Tag.Tourne) $($UI.BoutonRechercher.IsEnabled)" 'Pilote AMD : version 26.11.1. La version 26.12.1 est disponible. / True False True'
     $garde = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
     Invoke-Clic (& $fleche Revo); $garde -replace '2\.7\.5', '2.7.2' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; & $script:Suite $true
-    Test-Egal 'rien de nouveau' "$($UI.Statut.Text) / $($UI.OngletMateriel.Content)" 'Revo Uninstaller : version 2.7.2.0, à jour. / Matériel (1)'
+    Test-Egal 'rien de nouveau' "$($UI.Statut.Text) / $($UI.OngletMaj.Content)" 'Revo Uninstaller : version 2.7.2.0, à jour. / Mises à jour (1)'
     Invoke-Clic (& $fleche Revo); $garde | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; & $script:Suite $false
     Test-Egal 'la recherche n''aboutit pas' $UI.Statut.Text 'Revo Uninstaller : la recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.'
     ${function:Start-Fond} = $vraiFond
@@ -785,7 +786,8 @@ try {
     Test-Egal 'mémoire de la carte : nombre ou octets bruts' "$(ConvertTo-Memoire 25769803776) $(ConvertTo-Memoire ([BitConverter]::GetBytes([long]12884901888))) $(ConvertTo-Memoire ([byte[]](1, 2))) $(ConvertTo-Memoire $null)" '25769803776 12884901888 0 0'
     Test-Egal 'NVIDIA : numéro de version' (('32.0.15.6094', '32.0.16.142', '32.0.16.2147', '31.0.15.1', '') | ForEach-Object { "[$(Get-VersionPilote NVIDIA @{ DriverVersion = $_ })]" }) '[560.94] [601.42] [621.47] [500.01] []'
 
-    Write-Host "`nMatériel : réglages de la carte"
+    Write-Host "`nCarte graphique : réglages de la carte"
+    $UI.OngletMateriel.IsChecked = $true
     Test-Egal 'réglages montrés' (($LignesCarte.Values | ForEach-Object { $_.Titre.Text }) -join ', ') 'Radeon Anti-Lag, Radeon Chill, Synchronisation verticale, Limite de FPS, Radeon Boost'
     Test-Egal 'pas disponible sur la carte' $LignesCarte.Boost.Controle.IsEnabled 'False'
     $LignesCarte.AntiLag.Controle.IsChecked = $true

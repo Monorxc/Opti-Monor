@@ -140,7 +140,7 @@ function Invoke-Raccourci {
     [IO.File]::Delete($FichierRaccourci)
     switch ($action) {
         { $_ -in 'Jeu', 'Bureau' } { Update-Mode; $UI.OngletAccueil.IsChecked = $true; Show-Passage $action }
-        'MisesAJour' { $UI.OngletMateriel.IsChecked = $true; Start-Recherche $false }
+        'MisesAJour' { $UI.OngletMaj.IsChecked = $true; Start-Recherche $false }
         'Icone' { $UI.OngletBarreTaches.IsChecked = $true }
     }
 }
