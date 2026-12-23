@@ -346,6 +346,50 @@ try {
     Invoke-Clic $UI.FermerFiche; $script:JeuSteam = $false; Invoke-Clic $UI.ModeJeu
     Test-Egal 'sinon les autres lanceurs se ferment' ((Get-Fiche) -like '*Steam*= Se ferme') 'True'
     Invoke-Clic $UI.FermerFiche; Select-Menu $MenusProfil.Jeu 'Jeu'; Invoke-Clic $UI.FermerFiche
+
+    Write-Host "`nLe service d'une appli suit son interrupteur"
+    $p = Get-ProfilChoisi Jeu; $avantLien = @{}; foreach ($partie in 'Applis', 'Taches', 'Services') { $avantLien[$partie] = $p.$partie; $p.$partie = @{} }
+    $vraisServices = ${function:Get-ServicesConcernes}
+    function Get-ServicesConcernes { foreach ($s in @('Cowork', 'Claude (service en arrière-plan)', 'Claude'), @('Nord', 'nordvpn-service', 'NordVPN'), @('Seul', 'Service seul', '')) { [pscustomobject]@{ Nom = $s[0]; Modele = $s[0]; Affichage = $s[1]; Appli = $s[2]; Type = 'Non Microsoft'; Raison = $null; Programme = "$($s[0]).exe"; Mo = 20 } } }
+    $script:FauxApplis = @(New-Fausse 'Claude' 900 @{}); $script:FaussesTaches = @(New-FausseTache 'bash.exe (Claude)' 10 'Claude')
+    Set-FauxBilan @() @() 9 6.3 ''; $script:Muet = $true
+    $lu = { $t = Get-Fiche 'Tâches'; $a = (Get-Fiche Applis) -match 'Claude \(.*\) = (\S+ \S+)'; "appli $($matches[1]), $((@('Claude \(service en arrière-plan\)', 'nordvpn-service', 'Service seul', 'bash') | ForEach-Object { if ($t -match "$_ \([^=]*\) = (\S+ \S+)") { $matches[1] } }) -join ', ')" }
+    $mettre = { param($onglet, $nom, $actif) [void](Get-Fiche $onglet); Set-ChoixFiche $nom $actif }
+    $valider = { Invoke-Clic $UI.ValiderFiche; $fait = "$($script:Lancements[-1] -replace '^.*-Fermer|-Action.*')".Trim(); Close-Fiche; $script:FauxJeu = $false; Update-Mode; $fait }
+    $retenu = { $p = Get-ProfilChoisi Jeu; "$($p.Applis.Claude) / $(@($p.Services.Keys) -join ',') / $(@($p.Taches.Keys) -join ',')" }
+    $claude = 'Claude (service en arrière-plan)'
+    Invoke-Clic $UI.ModeJeu
+    Test-Egal 'au départ, tout se ferme' (& $lu) 'appli Se ferme, Se ferme, Se ferme, Se ferme, Se ferme'
+    Test-Egal 'la ligne dit ce que c''est' ((Get-Fiche 'Tâches') -like '*| Claude (service en arrière-plan) (Cowork.exe, 20 Mo. Va avec Claude.) = Se ferme |*') 'True'
+    & $mettre Applis Claude $false
+    Test-Egal 'Claude décoché : son service et ses programmes aussi, pas les autres' (& $lu) 'appli Reste ouvert, Reste ouvert, Se ferme, Se ferme, Reste ouvert'
+    [void](Get-Fiche 'Tâches'); Save-Image '5e-service-suit'
+    & $mettre Applis Claude $true
+    Test-Egal 'recoché : ils reviennent' (& $lu) 'appli Se ferme, Se ferme, Se ferme, Se ferme, Se ferme'
+    & $mettre 'Tâches' $claude $false
+    Test-Egal 'le service seul : ni l''appli ni ses programmes ne bougent' (& $lu) 'appli Se ferme, Reste ouvert, Se ferme, Se ferme, Se ferme'
+    & $mettre Applis Claude $false; & $mettre Applis Claude $true
+    Test-Egal 'réglé à la main : il ne suit plus' (& $lu) 'appli Se ferme, Reste ouvert, Se ferme, Se ferme, Se ferme'
+    & $mettre Applis Claude $false
+    Test-Egal 'Claude gardé : son service est laissé en marche' (& $valider) '"|" -Taches "|" -Laisser "Cowork"'
+    Test-Egal 'retenu une seule fois, avec l''appli' (& $retenu) 'Garder /  / '
+    Invoke-Clic $UI.ModeJeu
+    Test-Egal 'la fois suivante, les deux restent' (& $lu) 'appli Reste ouvert, Reste ouvert, Se ferme, Se ferme, Reste ouvert'
+    & $mettre 'Tâches' $claude $true
+    Test-Egal 'fermer seulement le service reste possible' "$(& $valider) $(& $retenu)" '"|" -Taches "|" Garder /  / Claude (service en arrière-plan)'
+    Invoke-Clic $UI.ModeJeu
+    Test-Egal 'et ce choix est retenu' (& $lu) 'appli Reste ouvert, Se ferme, Se ferme, Se ferme, Reste ouvert'
+    & $mettre Applis Claude $true
+    Test-Egal 'les deux d''accord : plus rien à retenir pour le service' "$(& $valider) $(& $retenu)" '"Claude" -Taches "bash.exe (Claude)" Fermer /  / '
+    $p = Get-ProfilChoisi Jeu; $p.Applis['Claude'] = 'Garder'; $p.Services['Cowork'] = 'Claude'   # les deux décochés avec la 1.6
+    Invoke-Clic $UI.ModeJeu; $ancien = & $lu; & $mettre Applis Claude $true
+    Test-Egal 'décochés tous les deux avec une ancienne version : il suit quand même' "$ancien / $(& $lu) / $(& $valider) $(& $retenu)" 'appli Reste ouvert, Reste ouvert, Se ferme, Se ferme, Reste ouvert / appli Se ferme, Se ferme, Se ferme, Se ferme, Se ferme / "Claude" -Taches "bash.exe (Claude)" Fermer /  / '
+    $p = Get-ProfilChoisi Jeu; $p.Applis = @{ NordVPN = 'Garder' }; $p.Services = @{ Absent = 'Service absent' }
+    Invoke-Clic $UI.ModeJeu
+    Test-Egal 'appli gardée mais pas ouverte : son service reste aussi' "$(& $lu) / $(& $valider)" 'appli Se ferme, Se ferme, Reste ouvert, Se ferme, Se ferme / "Claude" -Taches "bash.exe (Claude)" -Laisser "Absent|Nord"'
+    $p = Get-ProfilChoisi Jeu; foreach ($partie in 'Applis', 'Taches', 'Services') { $p.$partie = $avantLien[$partie] }; Save-Profils; Update-Profils
+    ${function:Get-ServicesConcernes} = $vraisServices
+
     Set-FauxBilan @() @() 9 6.3 'liste illisible'; $script:FauxApplis = @(); $script:FaussesTaches = @(); $script:AutresServices = $false; $script:Muet = $true
     Invoke-Clic $UI.ModeJeu
     Test-Egal 'échec : la raison est donnée' "$($UI.Statut.Text) $(Get-Fiche)" 'Le Mode Jeu ne s''est pas activé. liste illisible fermée'

@@ -337,6 +337,12 @@ try {
     Test-Egal 'puis elle passe' "$(Test-Path $FichierDemande) $($script:FausseSouris.Frequence)" 'False 8000'
     [IO.File]::WriteAllText($FichierDemande, '{ abîmé'); Invoke-Demande
     Test-Egal 'demande illisible : jetée' (Test-Path $FichierDemande) 'False'
+    function Get-ApplisOuvertes { [pscustomobject]@{ Nom = 'Brave'; Mo = 10; Config = @{}; Lanceur = '' } }
+    Show-Passage Jeu; $annulee = $UI.TitreFiche.Text; Close-Fiche
+    function Get-ApplisOuvertes { }
+    $fin = try { & $demander Fin Fortnite ''; $script:FausseSouris.Frequence } catch { "bloquée : $($_.Exception.Message)" }
+    try { & $demander Jeu Fortnite '' } catch { }
+    Test-Egal 'fenêtre « Passer en mode Jeu » annulée : le changement automatique marche encore' "$annulee / $fin $($script:FausseSouris.Frequence) $([bool]$script:Passage)" 'Passer en mode Jeu / 2000 8000 False'
     $script:PressePapiers = 'OPTIMONOR1; nom=Ami; mode=jeu; souris=1000; FIN'; Invoke-Clic $UI.BoutonImporter; $texteJeu = $UI.TexteFiche.Text; Invoke-Clic $UI.FermerFiche
     $script:PressePapiers = 'OPTIMONOR1; nom=Ami; mode=bureau; souris=1000; FIN'; Invoke-Clic $UI.BoutonImporter; $texteBureau = $UI.TexteFiche.Text; Invoke-Clic $UI.FermerFiche
     Test-Egal 'importer quand le changement automatique est activé : c''est dit' "$($texteJeu -like '*il s''appliquera au prochain jeu que tu ouvriras.*') $($texteBureau -like '*il s''appliquera quand ton jeu se fermera.*')" 'True True'

@@ -7,7 +7,7 @@ $DossierApplication = (Split-Path $PSScriptRoot).TrimEnd('\')
 $DossierMaj = Join-Path $Donnees 'maj'
 $FichierMajFaite = Join-Path $Donnees 'maj.json'   # le résultat, écrit par Remplacer.ps1 et montré à la réouverture
 # Config.psd1 tel qu'il est livré. Différent sur ce PC : l'utilisateur l'a modifié, et sa liste est gardée.
-$EmpreinteListe = '6AE49BA93B7F154B8A2DF2EE9702A0A959A70A67BED1F35455922B97F02E8145'
+$EmpreinteListe = 'EBC5459E0F2CA1CD6B321FBC21455EC463D0413C08598E1453B272074B7BB2E7'
 
 function Get-VersionOptiMonor {
     $exe = Join-Path $DossierApplication 'Opti Monor.exe'

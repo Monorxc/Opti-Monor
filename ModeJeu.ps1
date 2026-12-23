@@ -225,6 +225,9 @@ function Close-Processus([Diagnostics.Process[]]$Processus, [int]$Secondes = 6, 
     if (@($restants | Where-Object { -not $_.HasExited }).Count) { 'echec' } else { "forcee ($($restants.Count) processus sur $($Processus.Count))" }
 }
 
+# Les applis laissées ouvertes, dont on laisse aussi les services. Avec l'application, c'est elle qui donne la liste (-Laisser).
+function Get-ApplisGardees($Ouvertes, $AFermer) { if (-not $Taches) { @($Ouvertes | Where-Object { $_.Nom -notin $AFermer.Nom } | ForEach-Object { $_.Nom }) } }
+
 function Test-AppliOuverte($Appli) { [bool](Get-Process -Name $Appli.Processus -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Appli.Chemin }) }
 
 function Start-Appli($Appli) {
@@ -343,15 +346,25 @@ function Test-VpnActif {
     [bool]([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.Description -match 'Nord' -and $_.OperationalStatus -eq 'Up' })
 }
 
-# Renvoie tous les services en cours concernés, avec Raison remplie si on doit les laisser. Programme et Mo : pour ceux des autres logiciels.
-function Get-ServicesConcernes($Config) {
+# L'appli de Config.psd1 à qui appartient un service : par son nom (Services), ou parce que son programme est dans le dossier de l'appli (Chemin).
+function Get-AppliService($Config, $Service) {
+    $exe = Get-ExeService $Service.PathName
+    foreach ($a in $Config.Applis) {
+        if ($a.Services | Where-Object { $Service.Name -like $_ -or $Service.DisplayName -like $_ }) { return $a.Nom }
+        if ($exe -and ($a.Chemin | Where-Object { $_ -and $exe -like $_ })) { return $a.Nom }
+    }
+}
+
+# Renvoie tous les services en cours concernés, avec Raison remplie si on doit les laisser. Programme, Mo et Appli : pour ceux des autres logiciels.
+# $Gardees : les applis qui restent ouvertes. Leurs services restent avec elles.
+function Get-ServicesConcernes($Config, [string[]]$Gardees) {
     $vpn = Test-VpnActif
     $installation = [bool](Get-Process TiWorker, TrustedInstaller -ErrorAction SilentlyContinue)
     $editeurs = @{}
 
     $liste = @(foreach ($s in Get-CimInstance Win32_Service -Filter "State='Running'") {
         $modele = Get-NomModele $s.Name
-        $raison = $null; $programme = ''; $mo = 0
+        $raison = $null; $programme = ''; $mo = 0; $appli = ''; $affichage = $s.DisplayName
         if ($modele -in $ServicesProteges) { continue }
         elseif ($modele -in $Config.ServicesWindows) { $type = 'Windows' }
         elseif ($modele -in $Config.ServicesMiseAJour) {
@@ -367,9 +380,13 @@ function Get-ServicesConcernes($Config) {
             $garde = $Config.ServicesTiersAGarder | Where-Object { $s.Name -like $_ -or $s.DisplayName -like $_ -or $editeur -like $_ }
             if ($garde) { $raison = 'gardé (Config.psd1)' }
             elseif ($vpn -and $s.Name -like 'nord*') { $raison = 'VPN connecté' }
+            $appli = "$(Get-AppliService $Config $s)"
+            if (-not $raison -and $appli -and $appli -in $Gardees) { $raison = "$appli reste ouvert" }
+            # Le service de Claude s'appelle aussi « Claude » : on les croirait pareils.
+            if ($affichage -and $appli.IndexOf($affichage, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $affichage = "$affichage (service en arrière-plan)" }
         }
         if (-not $raison -and $modele -in ($Laisser -split '\|')) { $raison = 'ton choix' }
-        [pscustomobject]@{ Nom = $s.Name; Modele = $modele; Affichage = $s.DisplayName; Type = $type; Raison = $raison; Programme = $programme; Mo = $mo }
+        [pscustomobject]@{ Nom = $s.Name; Modele = $modele; Affichage = $affichage; Type = $type; Raison = $raison; Programme = $programme; Mo = $mo; Appli = $appli }
     })
 
     # Un service dont dépend un autre service qu'on garde n'est pas arrêté.
@@ -517,7 +534,7 @@ function Invoke-Simulation {
     }
     Write-Titre 'Autres programmes, laissés ouverts (l''application permet de les cocher)'
     foreach ($t in $liste | Where-Object { $_.Cle -notin $avecElles.Cle }) { Write-Info "$($t.Nom) ($($t.Exe), $($t.Mo) Mo)" }
-    $services = @(Get-ServicesConcernes $config)
+    $services = @(Get-ServicesConcernes $config (Get-ApplisGardees $ouvertes $aFermer))
     Write-Titre 'Services qui seraient arrêtés'
     $services | Where-Object { -not $_.Raison } | ForEach-Object { Write-Ok "$($_.Affichage) ($($_.Nom)) - $($_.Type)" }
     $plan = if ($Lanceur) { Get-PlanLanceur $config $Lanceur }
@@ -545,7 +562,8 @@ function Invoke-Jeu {
     $aFermer = @(Select-Taches $liste $applis)
     $processus = @{}   # pris tout de suite : une fois son appli fermée, on ne saurait plus qui avait ouvert quoi
     foreach ($t in $aFermer) { $processus[$t.Cle] = @(Get-Process -Id $t.Ids -ErrorAction SilentlyContinue); foreach ($p in $processus[$t.Cle]) { try { [void]$p.Handle } catch { } } }
-    $services = @(Get-ServicesConcernes $config | Where-Object { -not $_.Raison })
+    $gardees = @(Get-ApplisGardees $presentes $applis)
+    $services = @(Get-ServicesConcernes $config $gardees | Where-Object { -not $_.Raison })
 
     $plan = if ($Lanceur) { Get-PlanLanceur $config $Lanceur }
 
@@ -566,7 +584,7 @@ function Invoke-Jeu {
     if ($services) { Stop-Services $services } else { Write-Info 'aucun service à arrêter' }
 
     # Certains sont relancés pendant que les autres s'arrêtent : on repasse une fois.
-    $revenus = @(Get-ServicesConcernes $config | Where-Object { -not $_.Raison })
+    $revenus = @(Get-ServicesConcernes $config $gardees | Where-Object { -not $_.Raison })
     if ($revenus) {
         Write-Titre 'Deuxième passage'
         Stop-Services $revenus

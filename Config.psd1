@@ -13,6 +13,8 @@
     # Processus = nom dans le Gestionnaire des tâches (onglet Détails), sans .exe
     # Garder = $true : laissée ouverte, sauf si tu choisis de la fermer dans l'application.
     # Note = ce que l'application affiche à côté du nom.
+    # Services = ses services Windows, montrés dans l'onglet « Tâches » : ils se ferment ou restent avec elle.
+    # Inutile quand Chemin contient déjà le dossier de leur programme (Claude, ChatGPT).
     # N'ajoute pas de logiciel où tu peux avoir un travail non enregistré
     # (DaVinci Resolve, LibreOffice, VS Code...) : une appli qui ne répond pas
     # à la demande de fermeture est fermée de force.
@@ -25,10 +27,10 @@
         @{ Nom = 'ChatGPT / Codex';  Processus = @('ChatGPT', 'Codex'); Chemin = @('*\WindowsApps\OpenAI.*'); Note = 'Ses tâches en cours s''arrêtent aussi.' }
         @{ Nom = 'Google Drive';     Processus = @('GoogleDriveFS'); Arguments = '--startup_mode'; Note = 'Ses lecteurs disparaissent pendant le jeu.' }
         @{ Nom = 'uTorrent Web';     Processus = @('utweb') }
-        @{ Nom = 'Wallpaper Engine'; Processus = @('wallpaper64', 'wallpaper32') }
+        @{ Nom = 'Wallpaper Engine'; Processus = @('wallpaper64', 'wallpaper32'); Services = @('Wallpaper Engine*') }
         @{ Nom = 'Mobile connecté';  Processus = @('PhoneExperienceHost') }
         # Vpn = $true : laissé ouvert tant que le VPN est connecté, sinon le jeu perdrait Internet.
-        @{ Nom = 'NordVPN';          Processus = @('NordVPN', 'NordVPNApp'); Vpn = $true; Note = 'Ses services sont dans « Tâches ».' }
+        @{ Nom = 'NordVPN';          Processus = @('NordVPN', 'NordVPNApp'); Services = @('nord*'); Vpn = $true; Note = 'Ses services le suivent, dans « Tâches ».' }
         @{ Nom = 'Edge';             Processus = @('msedge'); Arguments = '--restore-last-session'; Note = 'Tes onglets reviennent.' }
         @{ Nom = 'Chrome';           Processus = @('chrome'); Arguments = '--restore-last-session'; Note = 'Tes onglets reviennent.' }
         @{ Nom = 'Opera';            Processus = @('opera');  Arguments = '--restore-last-session'; Note = 'Tes onglets reviennent.' }

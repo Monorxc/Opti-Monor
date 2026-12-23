@@ -87,6 +87,9 @@ class Faux : Form
     $Fermer = ''; $appliVpn = [pscustomobject]@{ Nom = 'V'; Config = @{ Vpn = $true } }
     function Test-VpnActif { $true }; $connecte = @(Select-AFermer $appliVpn).Count
     function Test-VpnActif { $false }
+    $Fermer = 'Docile'; $Taches = ''; $aFermer = @(Select-AFermer $ouvertes); $gardees = (Get-ApplisGardees $ouvertes $aFermer) -join ', '; $Taches = '|'
+    Test-Egal 'services laissés avec les applis gardées, sauf si l''application a déjà choisi' "$gardees / $(@(Get-ApplisGardees $ouvertes $aFermer).Count)" 'Bavarde, Butée, Fond, Lanceur / 0'
+    $Fermer = ''; $Taches = ''
     Test-Egal 'VPN connecté : son appli reste ouverte' "$connecte $(@(Select-AFermer $appliVpn).Count)" '0 1'
 
     Write-Host "`nLes tâches"
@@ -171,6 +174,20 @@ $Laisser = $s[0].Modele
 '@, [Text.UTF8Encoding]::new($true))
     $lus = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Temp\lire.ps1" -Config (Join-Path (Split-Path $PSScriptRoot) 'Config.psd1')
     Test-Egal 'un service laissé en marche sur demande' $lus 'True ton choix'
+    [IO.File]::WriteAllText("$Temp\relier.ps1", @'
+param($Config)
+. "$PSScriptRoot\ModeJeu.ps1"
+$c = Import-PowerShellDataFile -LiteralPath $Config
+function Get-Editeur { 'Omt' }
+function Test-VpnActif { $false }
+function Get-Service { }
+function Get-CimInstance { foreach ($s in @('CoworkVMService', 'Claude', '"C:\Program Files\WindowsApps\Claude_1.2_x64__abc\app\resources\cowork-svc.exe"'), @('CodexSandbox', 'ChatGPT', '"C:\Program Files\WindowsApps\OpenAI.Codex_2_x64__abc\app\sandbox.exe"'), @('NordUpdaterService', 'NordSec Update Service', '"C:\Program Files\NordUpdater\NordUpdateService.exe"'), @('Autre', 'Autre', 'C:\Autre\autre.exe')) { [pscustomobject]@{ Name = $s[0]; DisplayName = $s[1]; PathName = $s[2]; ProcessId = 0 } } }
+$lire = { param($gardees) (Get-ServicesConcernes $c $gardees | ForEach-Object { "$($_.Affichage) [$($_.Appli)]$(if ($_.Raison) { " $($_.Raison)" })" }) -join ', ' }
+"$(& $lire) / $(& $lire @('Claude', 'Autre'))".Normalize([Text.NormalizationForm]::FormD) -replace '\p{M}'
+'@, [Text.UTF8Encoding]::new($true))
+    $lus = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Temp\relier.ps1" -Config (Join-Path (Split-Path $PSScriptRoot) 'Config.psd1')
+    $debut = 'Autre [], ChatGPT (service en arriere-plan) [ChatGPT / Codex], Claude (service en arriere-plan) [Claude]'
+    Test-Egal 'chaque service connaît son appli, et reste avec elle' $lus "$debut, NordSec Update Service [NordVPN] / $debut Claude reste ouvert, NordSec Update Service [NordVPN]"
 
     Write-Host "`nLa vraie configuration"
     $vraie = Import-PowerShellDataFile -LiteralPath (Join-Path (Split-Path $PSScriptRoot) 'Config.psd1')

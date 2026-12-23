@@ -9,6 +9,7 @@ $AutreLogiciel = 'Non Microsoft'
 $script:ModeVoulu = ''
 $script:ChoixPassage = @()
 $script:ServicesPassage = @()
+$script:LecturesPassage = $null   # ce que Windows répond pour remplir la fenêtre. Pas $script:Passage : celui-là veut dire qu'un profil est en train de s'appliquer.
 
 # Range des lignes sous des titres. Un groupe vide n'est pas montré.
 function Join-Groupes($Groupes) { foreach ($titre in $Groupes.Keys) { $lignes = @($Groupes[$titre] | Where-Object { $_ }); if ($lignes) { @{ Groupe = $titre }; $lignes } } }
@@ -49,13 +50,33 @@ function Get-ChoixPassage([string]$Mode, $Ouvertes) {
     }
 }
 
+# La ligne d'une appli dans l'onglet « Applis », si elle est ouverte.
+function Get-LigneAppli([string]$Nom) { if ($Nom) { foreach ($c in $script:ChoixPassage) { if (-not $c.Partie -and $c.Nom -eq $Nom) { return $c } } } }
+
+# Retient le choix d'un service seulement s'il diffère de ce qui se ferait sans lui : le service d'une appli continue ainsi de la suivre.
+function Set-ChoixService($Profil, $Choix) {
+    $appli = Get-LigneAppli $Choix.Appli
+    $habitude = if ($appli) { $appli.Coche } else { $Choix.Habitude -ne $false }
+    $Profil.Services.Remove($Choix.Cle); $Profil.Taches.Remove($Choix.Nom)
+    if ($Choix.Coche -and -not $habitude) { $Profil.Taches[$Choix.Nom] = 'Fermer' }
+    elseif ($habitude -and -not $Choix.Coche) { $Profil.Services[$Choix.Cle] = $Choix.Nom }
+}
+
 # Ce que le Gestionnaire des tâches montre en plus des applis : les logiciels qui tournent en arrière-plan (des services, comme NordVPN),
 # ce que tes applis ont ouvert, et tous tes autres programmes. À appeler après Get-ChoixPassage.
 function Get-ChoixTaches($Taches) {
     $profil = Get-ProfilChoisi Jeu
     foreach ($s in $script:ServicesPassage) {
         if ($s.Type -ne $AutreLogiciel -or $s.Raison) { continue }
-        @{ Nom = $s.Affichage; Groupe = 'Logiciels en arrière-plan'; Onglet = 'Taches'; Partie = 'Services'; Cle = $s.Modele; Sens = 'Fermer'; Exe = $s.Programme; Mo = $s.Mo; Coche = -not $profil.Services[$s.Modele] }
+        # Le service d'une appli suit son interrupteur : garder Claude garde aussi le sien. Un choix différent, fait à la main, passe avant.
+        $appli = Get-LigneAppli $s.Appli
+        $habitude = if ($appli) { $appli.Coche } else { -not $s.Appli -or $profil.Applis[$s.Appli] -ne 'Garder' }
+        $ferme = if ($profil.Services[$s.Modele]) { $false } else { $habitude -or $profil.Taches[$s.Affichage] -eq 'Fermer' }
+        @{
+            Nom = $s.Affichage; Groupe = 'Logiciels en arrière-plan'; Onglet = 'Taches'; Partie = 'Services'; Cle = $s.Modele; Sens = 'Fermer'; Exe = $s.Programme; Mo = $s.Mo
+            Note = $(if ($s.Appli) { "Va avec $($s.Appli)." }); Appli = $s.Appli; Habitude = $habitude
+            Suit = $(if ($appli -and $ferme -eq $habitude) { $appli.Nom }); Coche = $ferme
+        }
     }
     $fermees = @($script:ChoixPassage | Where-Object { $_.Coche } | ForEach-Object { $_.Nom })
     foreach ($t in $Taches) {
@@ -84,8 +105,9 @@ function New-LigneChoix($Choix) {
     @{ Nom = $Choix.Nom; Detail = (@($(if ($Choix.Exe -or $Choix.Mo) { "$(@($Choix.Exe, $(if ($Choix.Mo) { Format-Taille ([long]$Choix.Mo * 1MB) }) | Where-Object { $_ }) -join ', ')." }), $Choix.Note) | Where-Object { $_ }) -join ' '; Controle = @($Choix.Texte, $Choix.Bascule) }
 }
 
-# Les programmes ouverts par une appli suivent son interrupteur, sauf ceux qu'on a réglés soi-même.
+# Les programmes ouverts par une appli et ses services suivent son interrupteur, sauf ceux qu'on a réglés soi-même.
 function Update-Suivants($Appli) {
+    if ($Appli.Partie) { return }   # une tâche ou un service : rien ne les suit, même s'ils ont le nom de l'appli
     foreach ($c in $script:ChoixPassage) {
         if (-not $c.Suit -or $c.Suit -ne $Appli.Nom -or $c.Change) { continue }
         $c.Coche = $Appli.Coche
@@ -148,9 +170,9 @@ function Show-Passage([string]$Mode) {
     Stop-Lectures Read-Ouverts, Get-ServicesConcernes   # demandées pour l'autre mode, puis annulées
     # La fenêtre s'ouvre tout de suite et se remplit dès que Windows a répondu. La fermer entre-temps annule tout.
     if ($script:Fluide) { Show-AttentePassage }
-    $script:Passage = @{ Fiche = $script:ActionsFiche; Ouverts = $null; Services = $(if ($Mode -ne 'Jeu') { @{ Lu = @(); Erreur = '' } }) }
-    if ($Mode -eq 'Jeu') { Read-Apart Get-ServicesConcernes { param($lecture) $script:Passage.Services = $lecture; Complete-ChoixPassage } @(, $script:ConfigLanceurs) }
-    Read-Apart Read-Ouverts { param($lecture) $script:Passage.Ouverts = $lecture; Complete-ChoixPassage } @($script:ConfigLanceurs, ($Mode -eq 'Jeu'))
+    $script:LecturesPassage = @{ Fiche = $script:ActionsFiche; Ouverts = $null; Services = $(if ($Mode -ne 'Jeu') { @{ Lu = @(); Erreur = '' } }) }
+    if ($Mode -eq 'Jeu') { Read-Apart Get-ServicesConcernes { param($lecture) $script:LecturesPassage.Services = $lecture; Complete-ChoixPassage } @(, $script:ConfigLanceurs) }
+    Read-Apart Read-Ouverts { param($lecture) $script:LecturesPassage.Ouverts = $lecture; Complete-ChoixPassage } @($script:ConfigLanceurs, ($Mode -eq 'Jeu'))
 }
 
 function Get-TitrePassage {
@@ -174,7 +196,7 @@ function Show-AttentePassage {
 
 # Les deux lectures sont-elles arrivées ? Les choix se montrent alors.
 function Complete-ChoixPassage {
-    $p = $script:Passage
+    $p = $script:LecturesPassage
     if (-not $p.Ouverts -or -not $p.Services) { return }
     if ($script:Fluide -and ($UI.Fiche.Visibility -ne 'Visible' -or -not [object]::ReferenceEquals($p.Fiche, $script:ActionsFiche))) { return }   # annulé, ou une autre fenêtre l'a remplacée
     if ($erreur = @($p.Ouverts.Erreur, $p.Services.Erreur | Where-Object { $_ })[0]) { $UI.Fiche.Visibility = 'Collapsed'; throw $erreur }
@@ -210,8 +232,10 @@ function Complete-ChoixPassage {
 function Start-Passage {
     $profil = Get-ProfilChoisi $script:ModeVoulu
     $changes = @($script:ChoixPassage | Where-Object { $_.Change })
+    $services = @($script:ChoixPassage | Where-Object { $_.Partie -eq 'Services' })
+    if ($changes) { foreach ($c in $services) { if ($c.Change -or $c.Appli) { Set-ChoixService $profil $c } } }   # celui d'une appli aussi : elle a pu changer
     foreach ($c in $changes) {
-        if ($c.Partie -eq 'Services') { if ($c.Coche) { $profil.Services.Remove($c.Cle) } else { $profil.Services[$c.Cle] = $c.Nom }; continue }
+        if ($c.Partie -eq 'Services') { continue }
         $choix = if ($c.Coche) { $c.Sens } elseif ($c.Sens -eq 'Fermer') { 'Garder' } else { 'Laisser' }
         if ($c.Partie -eq 'Taches') { $profil.Taches[$c.Cle] = $choix } else { $profil.Applis[$c.Nom] = $choix }
     }
@@ -227,7 +251,10 @@ function Start-Passage {
     if ($script:ModeVoulu -eq 'Jeu') {
         $lanceur = if ($profil.Lanceur) { " -Lanceur `"$($profil.Lanceur)`"" }
         $taches = & $liste @($script:ChoixPassage | Where-Object { $_.Partie -eq 'Taches' -and $_.Coche } | ForEach-Object { $_.Cle })
-        $laisser = if ($profil.Services.Count) { " -Laisser `"$(@($profil.Services.Keys | Sort-Object) -join '|')`"" }
+        # Ceux qu'on voit : leur interrupteur. Les autres (onglet « Services » pas ouvert...) : ce que le profil a retenu.
+        $montres = @($services | ForEach-Object { $_.Cle })
+        $garder = @(@($profil.Services.Keys | Where-Object { $_ -notin $montres }) + @($services | Where-Object { -not $_.Coche } | ForEach-Object { $_.Cle }) | Sort-Object)
+        $laisser = if ($garder) { " -Laisser `"$($garder -join '|')`"" }
         [void](Start-Tache -Admin 'Fermeture des applis et mise en pause des services...' "$lancer -Taches `"$taches`"$laisser -Action Jeu$lanceur" { Complete-Passage })
     }
     elseif ($script:EnJeu -or $script:AppliARouvrir) { [void](Start-Tache 'Relance des services et réouverture des applis...' "$lancer -Action Restaurer -Rouvrir `"$(& $noms 'Rouvrir')`"" { Complete-Passage }) }
