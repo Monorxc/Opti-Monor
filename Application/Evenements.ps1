@@ -8,13 +8,17 @@ $CatalogueEvenements = Join-Path $PSScriptRoot 'Evenements.psd1'
 $MaximumLu = 20000          # au-delà, les plus anciens sont laissés
 $script:MessagesConnus = $null
 $script:ConnusTrouves = @{}
+. (Join-Path $PSScriptRoot 'EcransBleus.ps1')
 
 # ------------------------------------------------------------------ Lire ------
 
-# Seul point de contact avec le journal : les tests le remplacent.
+# Seul point de contact avec le journal : les tests le remplacent. Un message dont Windows n'a plus le texte fait une erreur, mais les
+# autres arrivent quand même : seule une lecture qui ne donne rien du tout est une panne. Et aucun message, ce n'est pas une erreur.
 function Read-Journal($Filtre, [int]$Maximum = 500, [switch]$Ancien) {
-    try { Get-WinEvent -FilterHashtable $Filtre -MaxEvents $Maximum -Oldest:$Ancien -ErrorAction Stop }
-    catch { if ($_.FullyQualifiedErrorId -notlike 'NoMatching*') { throw } }   # aucun message : ce n'est pas une erreur
+    $panne = $null; $erreurs = $null
+    $lus = @(try { Get-WinEvent -FilterHashtable $Filtre -MaxEvents $Maximum -Oldest:$Ancien -ErrorAction SilentlyContinue -ErrorVariable erreurs } catch { $panne = $_ })
+    if (-not $lus -and -not ($erreurs.FullyQualifiedErrorId -like 'NoMatching*')) { if ($panne) { throw $panne } elseif ($erreurs) { throw $erreurs[0] } }
+    $lus
 }
 
 function Get-Connus { if (-not $script:MessagesConnus) { $script:MessagesConnus = Import-PowerShellDataFile -LiteralPath $CatalogueEvenements }; $script:MessagesConnus }
@@ -62,16 +66,21 @@ function Read-ErreursMaterielles {
 # Une erreur du matériel ou du pilote graphique notée autour d'un plantage en fait partie : elle s'ajoute à sa ligne
 # (Materiel et Pilote = combien) au lieu de compter pour un plantage de plus.
 function Get-Plantages {
-    $bleus = @(Read-Journal @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WER-SystemErrorReporting'; Id = 1001 } | ForEach-Object { @{ Date = $_.TimeCreated; Code = ConvertTo-CodeErreur $_.Properties[0].Value; Vu = $false } })
+    $bleus = @(Read-Journal @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WER-SystemErrorReporting'; Id = 1001 } | ForEach-Object {
+            $dit = "$($_.Properties[0].Value)"
+            @{ Date = $_.TimeCreated; Code = ConvertTo-CodeErreur $dit; Parametres = @([regex]::Matches($dit, '0x[0-9a-fA-F]+') | Select-Object -Skip 1 | ForEach-Object { $_.Value }); Fichier = $(if ($_.Properties.Count -gt 1) { "$($_.Properties[1].Value)" }); Vu = $false }
+        })
     $arrets = @(
         foreach ($e in Read-Journal @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41 }) {
             $code = ConvertTo-CodeErreur $e.Properties[0].Value
             # Le rapport d'un écran bleu s'écrit juste après, au même démarrage. Il ne sert qu'une fois : deux écrans bleus peuvent se suivre.
             $rapport = $bleus | Where-Object { $ecart = ($_.Date - $e.TimeCreated).TotalMinutes; -not $_.Vu -and $ecart -gt -1 -and $ecart -lt 15 } | Sort-Object { $_.Date } | Select-Object -First 1
             if ($rapport) { $rapport.Vu = $true; if (-not $code) { $code = $rapport.Code } }
-            @{ Date = $e.TimeCreated; Code = $code; Nombre = 1; Type = $(if ($code) { 'EcranBleu' } elseif ([long]"0$($e.Properties[6].Value)") { 'Bouton' } else { 'Arret' }) }
+            $p = @{ Date = $e.TimeCreated; Code = $code; Nombre = 1; Type = $(if ($code) { 'EcranBleu' } elseif ([long]"0$($e.Properties[6].Value)") { 'Bouton' } else { 'Arret' }) }
+            if ($code) { $p.Fichier = $rapport.Fichier; $p.Parametres = @(if ($rapport.Parametres) { $rapport.Parametres } else { 1..4 | ForEach-Object { '0x{0:x}' -f $e.Properties[$_].Value } }) }
+            $p
         }
-        foreach ($b in $bleus) { if (-not $b.Vu) { @{ Date = $b.Date; Code = $b.Code; Nombre = 1; Type = 'EcranBleu' } } }
+        foreach ($b in $bleus) { if (-not $b.Vu) { @{ Date = $b.Date; Code = $b.Code; Nombre = 1; Type = 'EcranBleu'; Fichier = $b.Fichier; Parametres = $b.Parametres } } }
     )
     $parJour = [ordered]@{}
     foreach ($m in @(Read-ErreursMaterielles) + @(Read-Journal @{ LogName = 'System'; ProviderName = 'Display'; Id = 4101 })) {
@@ -85,7 +94,8 @@ function Get-Plantages {
     $arrets + @($parJour.Values) | Sort-Object { $_.Date } -Descending | Select-Object -First 200 | ForEach-Object { $_.Date = $_.Date.ToString('s'); $_ }
 }
 
-function Get-AnalyseEvenements {
+# $Precedente : le fichier de la dernière analyse, pour les rapports d'écran bleu lus ce jour-là avec une autorisation.
+function Get-AnalyseEvenements([string]$Precedente) {
     $maintenant = [datetime]::Now
     $lus = @(Read-Journal @{ LogName = 'System', 'Application'; Level = 1, 2, 3; StartTime = $maintenant.AddDays(-30) } $MaximumLu)
     $groupes = [ordered]@{}
@@ -102,12 +112,15 @@ function Get-AnalyseEvenements {
         if ($g.Dates.Count -lt 12) { $g.Dates += $e.TimeCreated.ToString('s') }
     }
     $premier = Read-Journal @{ LogName = 'System' } 1 -Ancien
+    $plantages = @(Get-Plantages)
     [ordered]@{
         Date      = $maintenant.ToString('s')
         Depuis    = $(if ($premier) { $premier.TimeCreated.ToString('s') })
         Total     = $lus.Count
         Complet   = $lus.Count -lt $MaximumLu
-        Plantages = @(Get-Plantages)
+        Plantages = $plantages
+        Bleus     = @(Get-EcransBleus $plantages $(if ($Precedente) { try { (Get-Content -LiteralPath $Precedente -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).Bleus } catch { } }))
+        Changements = @(Get-NouveauxPilotes)
         Groupes   = @($groupes.Values)
     }
 }
@@ -115,7 +128,7 @@ function Get-AnalyseEvenements {
 if ($MyInvocation.InvocationName -ne '.') {   # lancé à part
     $ErrorActionPreference = 'Stop'
     if ($Analyser -and $Vers) {
-        ConvertTo-Json -InputObject (Get-AnalyseEvenements) -Depth 5 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8
+        ConvertTo-Json -InputObject (Get-AnalyseEvenements $Vers) -Depth 5 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8
         Move-Item -LiteralPath "$Vers.tmp" -Destination $Vers -Force
     }
     return
@@ -256,6 +269,7 @@ function Update-Evenements {
         $UI["Detail$($t.Nom)"].Text = $debut
     }
     if ($s.Pilotes) { $UI.DetailMateriels.Text = "$debut. Pilote graphique relancé : $($s.Pilotes) fois" }
+    Update-EcransBleus
 
     $groupes = @($a.Groupes | Where-Object { $_.($script:Periode) } | ForEach-Object { @{ Cle = $_.Cle; Groupe = $_; Dit = Get-Explication $_ } })
     # Notés deux fois par Windows : un arrêt brutal, et le plantage d'un programme .NET.
@@ -323,9 +337,10 @@ function Show-Plantages {
         Texte = "Tout ce que Windows a gardé depuis le $('{0:dd/MM/yyyy}' -f $s.Depuis). L'heure est celle du redémarrage."
         Vide = 'Aucun plantage : tout va bien.'
         Lignes = @(foreach ($p in $liste) {
-                $moment = Format-Moment (ConvertTo-Moment $p.Date)
+                $date = ConvertTo-Moment $p.Date; $moment = Format-Moment $date
+                $bleu = if ($p.Type -eq 'EcranBleu') { Get-BleuDe $p.Date }
                 $detail = switch ($p.Type) {
-                    'EcranBleu' { Get-TexteCode $p.Code }
+                    'EcranBleu' { "$(Get-TexteCode $p.Code)$(if ($bleu.Pilote) { " $(Get-PisteBleu $bleu)" })" }
                     'Bouton' { 'Quelqu''un a gardé le bouton appuyé, sans doute parce que le PC ne répondait plus.' }
                     'Arret' { 'Windows n''a noté aucune cause : coupure de courant, bouton de l''alimentation ou blocage complet.' }
                     'Materiel' { "$(Format-Fois $p.Nombre) ce jour-là. Signe classique d'un undervolt, d'un overclocking ou d'un EXPO trop poussé." }
@@ -334,8 +349,9 @@ function Show-Plantages {
                 if ($p.Type -notin 'Materiel', 'Pilote') {
                     if ($p.Materiel) { $detail += ' Au même moment, Windows a noté une erreur du processeur ou de la mémoire.' }
                     if ($p.Pilote) { $detail += ' Au même moment, la carte graphique n''a pas répondu à temps.' }
+                    $detail += Get-TexteAvant $date 3
                 }
-                @{ Nom = "$($moment.Substring(0, 1).ToUpper())$($moment.Substring(1)) : $($NomsPlantages[$p.Type])"; Detail = $detail }
+                @{ Nom = "$($moment.Substring(0, 1).ToUpper())$($moment.Substring(1)) : $($NomsPlantages[$p.Type])"; Detail = $detail; Controle = $(if ($bleu) { New-Bouton 'Rapport' $bleu.Date { param($d) Show-RapportBleu $d } }) }
             })
     }
 }

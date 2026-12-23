@@ -7,9 +7,10 @@ $CleDemarrage = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 # Les choix faits dans l'onglet « Applications de démarrage » du Gestionnaire des tâches : premier octet impair = désactivé.
 $CleAutorisations = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
 $NomDemarrage = 'Opti Monor Batteries'
-# Logiciels qui affichent eux aussi des batteries dans la barre des tâches. Clé = nom du processus.
+# Logiciels qui affichent eux aussi des batteries. Clé = nom du processus, Demarrage = son nom dans la liste de démarrage de Windows, Exe = où il s'installe.
 $AutresLogiciels = [ordered]@{
-    BatteryHub             = @{ Nom = 'BatteryHub'; Demarrage = 'WirelessBattery' }
+    BatteryHub             = @{ Nom = 'BatteryHub'; Demarrage = 'WirelessBattery'; Exe = { "$env:ProgramFiles\BatteryHub\BatteryHub.exe" } }
+    'Battery Hub'          = @{ Nom = 'Battery Hub'; Demarrage = 'electron.app.Battery Hub'; Exe = { Get-ExeBatteryHub } }
     Cloud2BatteryMonitorUI = @{ Nom = 'HyperX Cloud 2 Battery Monitor'; Demarrage = 'Cloud2BatteryMonitor' }
 }
 $script:Batteries = $null          # dernière lecture, $null tant qu'il n'y en a pas eu
@@ -75,16 +76,35 @@ function Stop-AnciensLogos {
 # Sans effet s'ils tournent déjà.
 function Start-Logos { Stop-AnciensLogos; [void][Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = $ExeBatteries; UseShellExecute = $false }) }
 
-# Démarre les logos maintenant et à chaque ouverture de Windows, ou les arrête (le programme s'arrête en lisant le fichier).
-function Set-Demarrage([bool]$Actif) {
-    if ($Actif) {
-        Set-ItemProperty -LiteralPath $CleDemarrage -Name $NomDemarrage -Value "`"$ExeBatteries`""
-        Remove-ItemProperty -LiteralPath $CleAutorisations -Name $NomDemarrage -ErrorAction SilentlyContinue   # coupé un jour dans le Gestionnaire des tâches
-        Start-Logos
-    }
-    else { Remove-ItemProperty -LiteralPath $CleDemarrage -Name $NomDemarrage -ErrorAction SilentlyContinue; Stop-AnciensLogos }
+# Le lancement avec Windows. Une tâche planifiée part dès l'ouverture de session, alors que la liste « Applications de démarrage » attend
+# son tour, parfois une demi-minute. Si Windows refuse la tâche, les logos passent par cette liste.
+function Get-Planificateur { $s = New-Object -ComObject Schedule.Service; $s.Connect(); $s.GetFolder('\') }
+function Get-TacheLogos {
+    $moi = [Security.SecurityElement]::Escape([Security.Principal.WindowsIdentity]::GetCurrent().Name)
+    @"
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Author>Opti Monor</Author><Description>Affiche les batteries dans la barre des tâches et applique le profil des jeux. Se règle dans Opti Monor, onglets Batteries et Profils.</Description></RegistrationInfo>
+  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>$moi</UserId></LogonTrigger></Triggers>
+  <Principals><Principal id="Author"><UserId>$moi</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>5</Priority></Settings>
+  <Actions Context="Author"><Exec><Command>$([Security.SecurityElement]::Escape($ExeBatteries))</Command><Arguments>demarrage</Arguments></Exec></Actions>
+</Task>
+"@
 }
-function Get-CommandeDemarrage { "$((Get-ItemProperty -LiteralPath $CleDemarrage -ErrorAction SilentlyContinue).$NomDemarrage)" }
+function Set-Demarrage([bool]$Actif) {
+    Remove-ItemProperty -LiteralPath $CleDemarrage -Name $NomDemarrage -ErrorAction SilentlyContinue   # l'ancienne façon de faire
+    if (-not $Actif) { try { (Get-Planificateur).DeleteTask($NomDemarrage, 0) } catch { }; return }
+    try { [void](Get-Planificateur).RegisterTask($NomDemarrage, (Get-TacheLogos), 6, $null, $null, 3) }   # 6 = créer ou remplacer, 3 = dans la session ouverte
+    catch {
+        Set-ItemProperty -LiteralPath $CleDemarrage -Name $NomDemarrage -Value "`"$ExeBatteries`" demarrage"
+        Remove-ItemProperty -LiteralPath $CleAutorisations -Name $NomDemarrage -ErrorAction SilentlyContinue   # coupé un jour dans le Gestionnaire des tâches
+    }
+}
+# Le programme que Windows lancera, vide s'il n'y en a pas.
+function Get-CommandeDemarrage {
+    try { return "$((Get-Planificateur).GetTask("\$NomDemarrage").Definition.Actions.Item(1).Path)" } catch { }
+    ''
+}
 
 # Boutons au centre (Windows 11) : le début de la barre est vide.
 function Test-BarreCentree { [Environment]::OSVersion.Version.Build -ge 22000 -and (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -ErrorAction SilentlyContinue).TaskbarAl -ne 0 }
@@ -98,29 +118,30 @@ function Read-AutresLogiciels {
     foreach ($cle in $AutresLogiciels.Keys) {
         $a = $AutresLogiciels[$cle]
         $commande = "$($demarrage.($a.Demarrage))"
-        $ouvert = [bool](Get-Process -Name $cle -ErrorAction SilentlyContinue)
-        if (-not $commande -and -not $ouvert) { continue }   # pas sur ce PC
+        $processus = @(Get-Process -Name $cle -ErrorAction SilentlyContinue)[0]
+        $exe = if ($commande -match '^\s*"([^"]+)"' -or $commande -match '^\s*(.+?\.exe)') { $matches[1] } elseif ($processus.Path) { $processus.Path } elseif ($a.Exe) { & $a.Exe }
+        if (-not $processus -and -not ($exe -and [IO.File]::Exists($exe))) { continue }   # pas sur ce PC
         $octets = $choix.($a.Demarrage)
-        @{ Cle = $cle; Nom = $a.Nom; Commande = $commande; Ouvert = $ouvert; Demarre = [bool]($commande -and -not ($octets -and $octets[0] % 2)) }
+        @{ Cle = $cle; Nom = $a.Nom; Commande = $commande; Exe = $exe; Ouvert = [bool]$processus; Demarre = [bool]($commande -and -not ($octets -and $octets[0] % 2)) }
     }
 }
 
-# Ferme le logiciel et l'empêche de démarrer avec Windows, ou l'inverse. Comme dans le Gestionnaire des tâches :
-# sa ligne de démarrage reste en place, elle est seulement mise en pause.
-function Set-AutreLogiciel($Autre, [bool]$Actif) {
-    if ($Autre.Commande) {
-        $octets = New-Object byte[] 12
-        $octets[0] = if ($Actif) { 2 } else { 3 }
-        if (-not $Actif) { [BitConverter]::GetBytes([datetime]::Now.ToFileTime()).CopyTo($octets, 4) }
-        if (-not (Test-Path -LiteralPath $CleAutorisations)) { [void](New-Item -Path $CleAutorisations) }
-        Set-ItemProperty -LiteralPath $CleAutorisations -Name $AutresLogiciels[$Autre.Cle].Demarrage -Value $octets -Type Binary
-    }
-    if (-not $Actif) { Get-Process -Name $Autre.Cle -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill(); [void]$_.WaitForExit(3000) } }
-    elseif ($Autre.Commande -match '^\s*"([^"]+)"\s*(.*)$' -or $Autre.Commande -match '^\s*(.+?\.exe)\s*(.*)$') {
-        $options = @{ FilePath = $matches[1] }
-        if ($matches[2]) { $options.ArgumentList = $matches[2] }
-        Start-Process @options
-    }
+# L'ouvre maintenant, ou le ferme.
+function Set-AutreOuvert($Autre, [bool]$Ouvrir) {
+    if (-not $Ouvrir) { Get-Process -Name $Autre.Cle -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill(); [void]$_.WaitForExit(3000) }; return }
+    $options = @{ FilePath = $Autre.Exe }
+    if ($Autre.Commande -match '\.exe"?\s+(\S.*)$') { $options.ArgumentList = $matches[1] }
+    Start-Process @options
+}
+# L'ouvre avec Windows, ou plus. Comme le Gestionnaire des tâches : sa ligne de démarrage reste en place, elle est seulement mise en pause.
+function Set-AutreDemarrage($Autre, [bool]$Actif) {
+    $nom = $AutresLogiciels[$Autre.Cle].Demarrage
+    if (-not $Autre.Commande) { if ($Actif) { Set-ItemProperty -LiteralPath $CleDemarrage -Name $nom -Value "`"$($Autre.Exe)`"" } else { return } }
+    $octets = New-Object byte[] 12
+    $octets[0] = if ($Actif) { 2 } else { 3 }
+    if (-not $Actif) { [BitConverter]::GetBytes([datetime]::Now.ToFileTime()).CopyTo($octets, 4) }
+    if (-not (Test-Path -LiteralPath $CleAutorisations)) { [void](New-Item -Path $CleAutorisations) }
+    Set-ItemProperty -LiteralPath $CleAutorisations -Name $nom -Value $octets -Type Binary
 }
 
 # ---------------------------------------------------------------- Lecture ------
@@ -164,34 +185,38 @@ function Format-Source($Batterie) { "Lu par $($Batterie.Source) $(Format-Age $Ba
 # ---------------------------------------------------------------- Options ------
 
 function Read-Barre {
-    $b = @{ Actif = $false; Prevenir = $true; Gauche = $false; Masques = @() }
-    if (Test-Path -LiteralPath $FichierBarre) {
-        try {
-            $lu = Get-Content -LiteralPath $FichierBarre -Raw -Encoding UTF8 | ConvertFrom-Json
-            $b.Actif = [bool]$lu.Actif; $b.Prevenir = $lu.Prevenir -ne $false; $b.Gauche = [bool]$lu.Gauche; $b.Masques = @($lu.Masques | Where-Object { $_ })
-        }
-        catch { }
-    }
+    $b = @{ Actif = $false; Demarrage = $true; Prevenir = $true; Gauche = $false; Taille = $null; Masques = @(); Jeux = $false; Icones = $false }   # Jeux : voir Automatique.ps1. Icones : voir BarreTaches.ps1
+    if ($lu = Read-JsonGarde $FichierBarre) { $b.Actif = [bool]$lu.Actif; $b.Demarrage = $lu.Demarrage -ne $false; $b.Prevenir = $lu.Prevenir -ne $false; $b.Gauche = [bool]$lu.Gauche; $b.Taille = $lu.Taille; $b.Masques = @($lu.Masques | Where-Object { $_ }); $b.Jeux = [bool]$lu.Jeux; $b.Icones = [bool]$lu.Icones }
     $b
 }
 
+# Le programme des logos relit ce fichier chaque seconde.
 function Save-Barre($Barre) {
-    New-DossierDonnees
-    # Écrit à côté puis remplace : le programme des logos relit ce fichier chaque seconde.
-    @{ Actif = [bool]$Barre.Actif; Prevenir = [bool]$Barre.Prevenir; Gauche = [bool]$Barre.Gauche; Masques = [string[]]@($Barre.Masques) } | ConvertTo-Json | Set-Content -LiteralPath "$FichierBarre.tmp" -Encoding UTF8
-    Move-Item -LiteralPath "$FichierBarre.tmp" -Destination $FichierBarre -Force
+    Write-Json $FichierBarre -Garder @{ Actif = [bool]$Barre.Actif; Demarrage = [bool]$Barre.Demarrage; Prevenir = [bool]$Barre.Prevenir; Gauche = [bool]$Barre.Gauche; Taille = $Barre.Taille; Masques = [string[]]@($Barre.Masques); Jeux = [bool]$Barre.Jeux; Icones = [bool]$Barre.Icones }
 }
+
+# Le même programme affiche les logos, voit les jeux s'ouvrir et garde les icônes visibles.
+function Test-DemarrageVoulu($Barre) { ($Barre.Actif -and $Barre.Demarrage) -or $Barre.Jeux -or $Barre.Icones }
 
 function Set-LogosBarre([bool]$Actif) {
     $b = Read-Barre
     $b.Actif = $Actif
     try {
         Save-Barre $b
-        Set-Demarrage $Actif
-        Set-Statut $(if ($Actif) { 'Les logos arrivent dans la barre des tâches. Ils reviendront à chaque démarrage de Windows.' } else { 'Logos retirés de la barre des tâches.' })
+        Set-Demarrage (Test-DemarrageVoulu $b)
+        if ($Actif) { Start-Logos } else { Stop-AnciensLogos }   # ceux de cette copie s'arrêtent tout seuls, en lisant le fichier
+        Set-Statut $(if (-not $Actif) { 'Logos retirés de la barre des tâches.' } elseif ($b.Demarrage) { 'Les logos arrivent dans la barre des tâches. Ils reviendront à chaque démarrage de Windows.' } else { 'Les logos arrivent dans la barre des tâches.' })
     }
     catch { Set-Statut "Les logos n'ont pas pu être changés : $($_.Exception.Message)" }
     Update-Barres
+}
+
+function Set-DemarrageLogos([bool]$Actif) {
+    $b = Read-Barre
+    $b.Demarrage = $Actif
+    Save-Barre $b
+    try { Set-Demarrage (Test-DemarrageVoulu $b); Set-Statut $(if ($Actif) { 'Les logos s''afficheront dès l''ouverture de Windows.' } else { 'Les logos ne s''afficheront plus tout seuls au démarrage de Windows.' }) }
+    catch { Set-Statut "Le démarrage des logos n'a pas pu être changé : $($_.Exception.Message)" }
 }
 
 function Set-LogosEcran([string]$Id, [bool]$Actif) {
@@ -209,6 +234,18 @@ function Set-PlaceLogos([bool]$Gauche) {
     Set-Statut $(if ($Gauche) { 'Logos au début de la barre des tâches.' } else { 'Logos à côté de l''horloge.' })
 }
 
+# 0 : la taille des icônes à côté de l'horloge, même quand elle change. Sinon en pixels, comme Mini, Maxi et Origine dans Lanceur\Batteries.cs.
+# Tant que rien n'est choisi, les logos suivent les icônes seulement si TrayCompact, qui les règle, est ouvert.
+function Test-TrayCompact { [bool](Get-Process -Name TrayCompact -ErrorAction SilentlyContinue) }
+function Get-TailleLogos($Barre) { if ($null -ne $Barre.Taille) { $Barre.Taille } elseif (Test-TrayCompact) { 0 } else { $TailleLogos.Depart } }
+$TailleLogos = @{ Mini = 14; Maxi = 32; Depart = 20 }
+function Set-TailleLogos([int]$Taille) {
+    $b = Read-Barre
+    $b.Taille = $Taille
+    Save-Barre $b
+    Set-Statut $(if ($Taille) { "Logos en $Taille pixels." } else { 'Logos à la même taille que les icônes de la barre des tâches.' })
+}
+
 function Set-Prevenir([bool]$Actif) {
     $b = Read-Barre
     $b.Prevenir = $Actif
@@ -218,8 +255,14 @@ function Set-Prevenir([bool]$Actif) {
 
 # À l'ouverture : les logos reviennent s'ils s'étaient arrêtés. Si le dossier de l'application a été déplacé, Windows les cherche encore à l'ancien endroit.
 function Repair-Demarrage {
-    if (-not (Read-Barre).Actif) { return }
-    try { if ((Get-CommandeDemarrage) -eq "`"$ExeBatteries`"") { Start-Logos } else { Set-Demarrage $true } } catch { }
+    $b = Read-Barre
+    if (-not $b.Actif -and -not $b.Jeux -and -not $b.Icones) { return }
+    try {
+        if ($b.Actif -and ($b.Jeux -or $b.Icones) -and -not $b.Demarrage) { Save-Barre $b }   # lancé par Windows, il n'attendait que ça pour montrer les logos
+        Start-Logos
+        if ((Test-DemarrageVoulu $b) -and (Get-CommandeDemarrage) -ne $ExeBatteries) { Set-Demarrage $true }
+    }
+    catch { Write-Erreur $_ }
 }
 
 # ----------------------------------------------------------------- Onglet ------
@@ -246,6 +289,7 @@ function Get-Arc([double]$Pourcent) {
 
 function New-CarteBatterie($b) {
     $bloc = [Windows.Markup.XamlReader]::Parse($ModeleAnneau)
+    $bloc.Uid = 'Ligne'   # pour la recherche
     $bloc.FindName('Jauge').Data = Get-Arc $b.Pourcent
     $bloc.FindName('Jauge').SetResourceReference([Windows.Shapes.Shape]::StrokeProperty, (Get-TeinteJauge $b))
     $forme = New-Forme $b.Type 46 (Get-TeinteDessin $b)
@@ -286,8 +330,12 @@ function Update-ListeBatteries {
 function Update-Barres {
     $barre = Read-Barre
     $UI.ListeBarres.Children.Clear()
-    $general = New-Ligne 'Afficher les logos' 'Un petit logo par appareil à côté de l''horloge, avec son pourcentage. Ils restent même quand Opti Monor est fermé, et reviennent à chaque démarrage de Windows.' (New-Bascule 'Afficher les logos dans la barre des tâches' $barre.Actif $null { param($rien, $actif) Set-LogosBarre $actif })
+    $general = New-Ligne 'Afficher les logos' 'Un petit logo par appareil à côté de l''horloge, avec son pourcentage. Ils restent même quand Opti Monor est fermé.' (New-Bascule 'Afficher les logos dans la barre des tâches' $barre.Actif $null { param($rien, $actif) Set-LogosBarre $actif })
     [void]$UI.ListeBarres.Children.Add($general.Bloc)
+
+    $bascule = New-Bascule 'Afficher les logos au démarrage de Windows' $barre.Demarrage $null { param($rien, $actif) Set-DemarrageLogos $actif }
+    $bascule.IsEnabled = $barre.Actif
+    [void]$UI.ListeBarres.Children.Add((New-Ligne 'Les afficher au démarrage de Windows' 'Ils apparaissent dès l''ouverture de session, avec les derniers niveaux connus, puis se mettent à jour.' $bascule).Bloc)
 
     if (Test-BarreCentree) {
         $bascule = New-Bascule 'Mettre les logos à gauche' $barre.Gauche $null { param($rien, $actif) Set-PlaceLogos $actif }
@@ -311,30 +359,47 @@ function Update-Barres {
         [void]$UI.ListeBarres.Children.Add($ligne.Bloc)
     }
 
+    $taille = Get-TailleLogos $barre
+    $bascule = New-Bascule 'Logos à la même taille que les icônes' (-not $taille) $null { param($rien, $actif) Set-TailleLogos $(if ($actif) { 0 } else { $TailleLogos.Depart }); Update-Barres }
+    $bascule.IsEnabled = $barre.Actif
+    [void]$UI.ListeBarres.Children.Add((New-Ligne 'Même taille que les icônes de la barre' 'Les logos suivent la taille des icônes à côté de l''horloge. Coupe cette ligne pour choisir toi-même.' $bascule).Bloc)
+    if ($taille) {
+        $curseur = New-Curseur 'Taille des logos' $TailleLogos.Mini $TailleLogos.Maxi $taille 'px' { param($taille) Set-TailleLogos $taille }
+        $curseur.IsEnabled = $barre.Actif
+        [void]$UI.ListeBarres.Children.Add((New-Ligne 'Taille des logos' 'De 14 à 32 pixels, sans jamais dépasser de la barre des tâches.' $curseur).Bloc)
+    }
+
     $bascule = New-Bascule 'Prévenir quand une batterie est faible' $barre.Prevenir $null { param($rien, $actif) Set-Prevenir $actif }
     $bascule.IsEnabled = $barre.Actif
     [void]$UI.ListeBarres.Children.Add((New-Ligne 'Prévenir quand une batterie est faible' 'Une notification Windows sous 15 %, une seule fois par décharge.' $bascule).Bloc)
 }
 
-# Les deux logiciels remplacés par les logos d'Opti Monor. Rien n'est désinstallé.
+# Les autres logiciels de batterie installés. Rien n'est désinstallé.
 function Update-AutresLogiciels {
     $UI.ListeAutres.Children.Clear()
     $autres = @(Read-AutresLogiciels)
     foreach ($a in $autres) {
-        $actif = $a.Ouvert -or $a.Demarre
-        $detail = if ($a.Ouvert -and $a.Demarre) { 'Ouvert, et démarre avec Windows.' } elseif ($a.Ouvert) { 'Ouvert.' } elseif ($a.Demarre) { 'Fermé, mais démarre avec Windows.' } else { 'Fermé, ne démarre plus avec Windows.' }
-        if ($actif) { $detail += ' Il affiche ses propres logos : ferme-le pour ne pas les voir en double.' }
-        $bouton = if ($actif) { New-Bouton 'Fermer et ne plus démarrer' $a { param($autre) Invoke-AutreLogiciel $autre $false } } elseif ($a.Commande) { New-Bouton 'Le remettre' $a { param($autre) Invoke-AutreLogiciel $autre $true } }
-        [void]$UI.ListeAutres.Children.Add((New-Ligne $a.Nom $detail $bouton).Bloc)
+        $detail = if ($a.Ouvert) { 'Ouvert. S''il affiche ses propres logos, tu les vois en double.' } else { 'Fermé.' }
+        $bouton = New-Bouton $(if ($a.Ouvert) { 'Fermer' } else { 'Ouvrir' }) $a { param($autre) Invoke-AutreLogiciel $autre (-not $autre.Ouvert) }
+        $ligne = New-Ligne $a.Nom $detail $bouton
+        [void]$UI.ListeAutres.Children.Add($ligne.Bloc)
+        $bascule = New-Bascule "Ouvrir $($a.Nom) au démarrage de Windows" $a.Demarre $a { param($autre, $actif) Invoke-AutreDemarrage $autre $actif }
+        [void]$UI.ListeAutres.Children.Add((New-Ligne "Ouvrir $($a.Nom) au démarrage de Windows" '' $bascule).Bloc)
     }
     $UI.AutresBatteries.Visibility = if ($autres) { 'Visible' } else { 'Collapsed' }
 }
 
-function Invoke-AutreLogiciel($Autre, [bool]$Actif) {
+function Invoke-AutreLogiciel($Autre, [bool]$Ouvrir) {
     try {
-        Set-AutreLogiciel $Autre $Actif
-        Set-Statut $(if ($Actif) { "$($Autre.Nom) est relancé et démarrera avec Windows." } else { "$($Autre.Nom) est fermé et ne démarrera plus avec Windows. « Le remettre » fait l'inverse." })
+        Set-AutreOuvert $Autre $Ouvrir
+        Set-Statut $(if ($Ouvrir) { "$($Autre.Nom) est ouvert." } elseif ($Autre.Demarre) { "$($Autre.Nom) est fermé. Il se rouvrira au prochain démarrage de Windows, sauf si tu coupes la ligne du dessous." } else { "$($Autre.Nom) est fermé." })
     }
+    catch { Set-Statut "$($Autre.Nom) n'a pas pu être changé : $($_.Exception.GetBaseException().Message)" }
+    Update-AutresLogiciels
+}
+
+function Invoke-AutreDemarrage($Autre, [bool]$Actif) {
+    try { Set-AutreDemarrage $Autre $Actif; Set-Statut $(if ($Actif) { "$($Autre.Nom) s'ouvrira avec Windows." } else { "$($Autre.Nom) ne s'ouvrira plus avec Windows." }) }
     catch { Set-Statut "$($Autre.Nom) n'a pas pu être changé : $($_.Exception.GetBaseException().Message)" }
     Update-AutresLogiciels
 }

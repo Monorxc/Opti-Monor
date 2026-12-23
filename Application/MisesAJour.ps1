@@ -1,4 +1,4 @@
-﻿# Recherche des mises à jour : pilote AMD ou NVIDIA, Revo Uninstaller, Battery Hub, Windows, et les autres logiciels avec winget.
+﻿# Recherche des mises à jour : Opti Monor, pilote AMD ou NVIDIA, Revo Uninstaller, Battery Hub, Windows, et les autres logiciels avec winget.
 # Chargé par Application.ps1, et relancé à part pour ne pas figer la fenêtre pendant que les sites répondent :
 #   -Rechercher -Vers <fichier.json>    écrit ce qui a été trouvé
 # Ce script lit seulement des pages : il ne télécharge et n'installe rien. Rien n'est envoyé aux sites, à part
@@ -9,6 +9,8 @@ $SiteRevo = 'https://www.revouninstaller.com/version-history/'
 $SiteBatteryHub = 'https://github.com/battery-hub/battery-hub/releases/latest'
 $ApiBatteryHub = 'https://api.github.com/repos/battery-hub/battery-hub/releases/latest'
 $SiteAmd = 'https://www.amd.com/en/support/downloads/drivers.html'
+$ApiOptiMonor = 'https://api.github.com/repos/Monorxc/Opti-Monor/releases/latest'
+$FichiersOptiMonor = 'https://github.com/Monorxc/Opti-Monor/releases/download/'
 
 # ---------------------------------------------------------- Ce qui est installé ------
 
@@ -29,22 +31,39 @@ function Get-VersionExe([string]$Fichier) { if ($Fichier) { ([Diagnostics.FileVe
 # La mémoire de la carte : la plupart des pilotes notent un nombre, certains les octets bruts.
 function ConvertTo-Memoire($Valeur) { if ($Valeur -isnot [byte[]]) { [long]$Valeur } elseif ($Valeur.Length -ge 8) { [BitConverter]::ToInt64($Valeur, 0) } else { 0 } }
 
-# La carte graphique de jeu : une carte dédiée passe avant le circuit intégré au processeur.
-function Get-CarteGraphique {
-    $cles = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue
-    $cartes = @(foreach ($cle in $cles) {
-            if (-not $cle.DriverDesc -or $cle.MatchingDeviceId -notlike 'PCI\*') { continue }
-            $marque = if ($cle.MatchingDeviceId -match 'VEN_10DE') { 'NVIDIA' } elseif ($cle.MatchingDeviceId -match 'VEN_1002') { 'AMD' } else { 'Autre' }
-            [pscustomobject]@{ Marque = $marque; Nom = $cle.DriverDesc; Memoire = ConvertTo-Memoire $cle.'HardwareInformation.qwMemorySize'; Version = Get-VersionPilote $marque $cle }
-        })
-    $cartes | Sort-Object @{ Expression = { $_.Marque -ne 'Autre' }; Descending = $true }, @{ Expression = { $_.Memoire }; Descending = $true } | Select-Object -First 1
+# Windows garde la fiche d'une carte retirée. Deux façons de savoir si elle est encore là : sa liste des cartes qui affichent, refaite à chaque
+# démarrage et lue tout de suite ; ou celle des périphériques, plus lente, pour la carte d'un portable qui calcule sans être reliée à un écran.
+function Read-CartesAffichees {
+    $liste = Get-Item -LiteralPath 'HKLM:\HARDWARE\DEVICEMAP\VIDEO' -ErrorAction SilentlyContinue
+    if (-not $liste) { return }
+    $liste.GetValueNames() | ForEach-Object { "$($liste.GetValue($_))" } | Where-Object { $_ -like '*\0000' } | ForEach-Object { (Get-ItemProperty -LiteralPath ($_ -replace '^\\Registry\\Machine\\', 'HKLM:\') -ErrorAction SilentlyContinue).MatchingDeviceId }
 }
 
-# AMD : numéro du logiciel (26.12.1). NVIDIA : les cinq derniers chiffres de la version Windows (32.0.15.6094 = 560.94).
+function Read-CartesPresentes { try { Get-PnpDevice -Class Display -PresentOnly -ErrorAction SilentlyContinue | ForEach-Object { "$((Get-ItemProperty -LiteralPath "HKLM:\SYSTEM\CurrentControlSet\Enum\$($_.InstanceId)" -ErrorAction SilentlyContinue).Driver)" -replace '^.*\\' } | Where-Object { $_ } } catch { } }
+function Test-CartePresente($Cle) {
+    if ($Cle.MatchingDeviceId -in @(Read-CartesAffichees)) { return $true }
+    if ($null -eq $script:CartesPresentes) { $script:CartesPresentes = @(Read-CartesPresentes) }   # une seule fois : on ne change pas de carte sans éteindre le PC
+    $Cle.PSChildName -in $script:CartesPresentes
+}
+
+# La carte graphique de jeu : une carte dédiée passe avant le circuit intégré au processeur.
+function Get-MarqueCarte($Cle) { if ($Cle.MatchingDeviceId -match 'VEN_10DE') { 'NVIDIA' } elseif ($Cle.MatchingDeviceId -match 'VEN_1002') { 'AMD' } else { 'Autre' } }
+function Get-CarteGraphique {
+    $cles = @(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue | Where-Object { $_.DriverDesc -and $_.MatchingDeviceId -like 'PCI\*' } |
+            Sort-Object @{ Expression = { (Get-MarqueCarte $_) -ne 'Autre' }; Descending = $true }, @{ Expression = { ConvertTo-Memoire $_.'HardwareInformation.qwMemorySize' }; Descending = $true })
+    if (-not $cles) { return }
+    $cle = if ($cles.Count -gt 1) { $cles | Where-Object { Test-CartePresente $_ } | Select-Object -First 1 }
+    if (-not $cle) { $cle = $cles[0] }
+    $marque = Get-MarqueCarte $cle
+    [pscustomobject]@{ Marque = $marque; Nom = $cle.DriverDesc; Memoire = ConvertTo-Memoire $cle.'HardwareInformation.qwMemorySize'; Version = Get-VersionPilote $marque $cle; Vega = $cle.MatchingDeviceId -match 'DEV_(15D8|15DD|15E7|1636|1638|164C)' }
+}
+
+# AMD : numéro du logiciel (26.12.1). NVIDIA : les cinq derniers chiffres de la version Windows (32.0.15.6094 = 560.94, et 32.0.16.142 = 601.42 :
+# Windows enlève les zéros).
 function Get-VersionPilote([string]$Marque, $Cle) {
     if ($Marque -eq 'AMD') { return "$($Cle.RadeonSoftwareVersion)" }
-    $chiffres = "$($Cle.DriverVersion)" -replace '\D'
-    if ($Marque -eq 'NVIDIA' -and $chiffres.Length -ge 5) { return $chiffres.Substring($chiffres.Length - 5, 3) + '.' + $chiffres.Substring($chiffres.Length - 2) }
+    $v = "$($Cle.DriverVersion)" -as [version]
+    if ($Marque -eq 'NVIDIA' -and $v -and $v.Revision -ge 0) { $n = ($v.Build % 10) * 10000 + $v.Revision; return '{0}.{1:00}' -f [math]::Floor($n / 100), ($n % 100) }
     "$($Cle.DriverVersion)"
 }
 
@@ -54,18 +73,30 @@ function Get-CarteMere {
     $intel = (Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0' -ErrorAction SilentlyContinue).VendorIdentifier -eq 'GenuineIntel'
     $date = [datetime]::MinValue
     $lue = [datetime]::TryParseExact("$($b.BIOSReleaseDate)", 'MM/dd/yyyy', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$date)
-    [pscustomobject]@{ Marque = "$($b.BaseBoardManufacturer)".Trim(); Modele = "$($b.BaseBoardProduct)".Trim(); Bios = "$($b.BIOSVersion)".Trim(); Date = $(if ($lue) { $date }); Intel = $intel }
+    [pscustomobject]@{ Marque = "$($b.BaseBoardManufacturer)".Trim(); Modele = "$($b.BaseBoardProduct)".Trim(); Bios = "$($b.BIOSVersion)".Trim(); Date = $(if ($lue) { $date }); Intel = $intel
+        Pc = "$($b.SystemManufacturer)".Trim(); Produit = $(if ($b.SystemManufacturer -eq 'LENOVO' -and $b.SystemVersion) { "$($b.SystemVersion) ($($b.SystemProductName))" } else { "$($b.SystemProductName)".Trim() }) }   # Lenovo met un code à la place du nom
+}
+
+# PC de marque et portables : le BIOS vient de la marque du PC, et le nom de leur carte mère est un code interne.
+$PagesMarques = [ordered]@{ '^(HP\b|Hewlett)' = 'https://support.hp.com/fr-fr/drivers'; 'Dell|Alienware' = 'https://www.dell.com/support'; 'Lenovo' = 'https://pcsupport.lenovo.com'; '^(Acer|Gateway|Packard Bell)' = 'https://www.acer.com/fr-fr/support' }
+function Test-NomPc($Carte) { $Carte.Produit -and "$($Carte.Pc) $($Carte.Produit)" -notmatch 'To Be Filled|System (manufacturer|Product)|Default string|O\.E\.M|Not Applicable' }
+# Le nom à chercher sur le site du fabricant.
+function Get-NomCarteMere($Carte) {
+    if ((Test-NomPc $Carte) -and ($Carte.Modele -match '^MS-\w+$' -or ($PagesMarques.Keys | Where-Object { $Carte.Marque -match $_ }))) { return "$($Carte.Pc) $($Carte.Produit)" }
+    "$($Carte.Marque) $($Carte.Modele)".Trim()
 }
 
 # Page officielle des BIOS de cette carte mère. ASRock, MSI et Gigabyte refusent la lecture par un programme :
 # l'application ouvre la bonne page, et c'est à l'utilisateur de comparer.
 function Get-PageBios($Carte) {
     $modele = $Carte.Modele
+    foreach ($m in $PagesMarques.Keys) { if ($Carte.Marque -match $m) { return $PagesMarques[$m] } }
+    if ($modele -match '^MS-\w+$') { return 'https://www.msi.com/support' }   # portable MSI
     if ($Carte.Marque -like '*ASRock*') { return "https://www.asrock.com/mb/$(if ($Carte.Intel) { 'Intel' } else { 'AMD' })/$([uri]::EscapeDataString(($modele -replace '/')))/index.asp#BIOS" }
     if ($Carte.Marque -like '*ASUS*') { return "https://www.asus.com/supportonly/$([uri]::EscapeDataString($modele))/helpdesk_bios/" }
     if ($Carte.Marque -like '*Micro-Star*' -or $Carte.Marque -like '*MSI*') { return "https://www.msi.com/Motherboard/$([uri]::EscapeDataString((($modele -replace '\s*\(.*\)').Trim() -replace '\s+', '-')))/support#bios" }
     if ($Carte.Marque -like '*Gigabyte*') { return "https://www.gigabyte.com/Search?kw=$([uri]::EscapeDataString($modele))" }
-    "https://www.google.com/search?q=$([uri]::EscapeDataString("$($Carte.Marque) $modele BIOS"))"
+    "https://www.google.com/search?q=$([uri]::EscapeDataString("$(if (Test-NomPc $Carte) { "$($Carte.Pc) $($Carte.Produit)" } else { "$($Carte.Marque) $modele" }) BIOS"))"
 }
 
 # ----------------------------------------------------------------- Comparer ------
@@ -102,6 +133,8 @@ function Get-DernierAmd($Carte) {
         $pages += "$SiteAmd/graphics/radeon-rx/radeon-rx-$($matches[1])000-series/amd-radeon-rx-$modele.html"
     }
     if ($Carte.Nom -match 'RX\s*\d{4}|Radeon\(TM\) Graphics|Radeon \d{3}M') { $pages += "$SiteAmd/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html" }
+    # Une RX 580 ou une puce Vega ont un pilote à part : les comparer aux autres proposerait une mise à jour qui n'existe pas.
+    if ($Carte.Vega -or -not $pages) { return @{ Version = ''; Page = 'https://www.amd.com/fr/support/download/drivers.html' } }
     foreach ($page in $pages) {
         try { $texte = Get-Page $page } catch { continue }
         $m = [regex]::Match($texte, 'Adrenalin\s+(\d+\.\d+(?:\.\d+)?)[^<]{0,20}Recommended')
@@ -114,10 +147,12 @@ function Get-DernierAmd($Carte) {
 function Get-DernierNvidia($Carte) {
     $nom = ($Carte.Nom -replace '^NVIDIA\s+').Trim()
     $liste = [xml](Get-Page 'https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3')
-    $produit = $liste.LookupValueSearch.LookupValues.LookupValue | Where-Object { ("$($_.Name)" -replace '^NVIDIA\s+').Trim() -eq $nom } | Select-Object -Last 1
-    if (-not $produit) { throw "NVIDIA ne connaît pas « $nom »" }
+    $noms = @($nom, ($nom -replace '\s+\d+ ?GB\b' -replace '\s+with Max-Q Design'))   # la liste de NVIDIA ne connaît pas « GTX 1060 6GB », seulement « GTX 1060 »
+    $produit = foreach ($n in $noms) { $liste.LookupValueSearch.LookupValues.LookupValue | Where-Object { ("$($_.Name)" -replace '^NVIDIA\s+').Trim() -eq $n } | Select-Object -Last 1 }
+    $produit = @($produit)[0]
+    if (-not $produit) { return @{ Version = ''; Page = 'https://www.nvidia.com/fr-fr/drivers/' } }   # carte absente de sa liste
     $adresse = 'https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup' +
-    "&psid=$($produit.ParentID)&pfid=$($produit.Value)&osID=135&languageCode=1036&isWHQL=1&dch=1&sort1=0&numberOfResults=1"
+    "&psid=$($produit.ParentID)&pfid=$($produit.Value)&osID=$(if ([Environment]::OSVersion.Version.Build -ge 22000) { 135 } else { 57 })&languageCode=1036&isWHQL=1&dch=1&sort1=0&numberOfResults=1"
     $info = @((Get-Page $adresse | ConvertFrom-Json).IDS)[0].downloadInfo
     if (-not $info.Version) { throw 'NVIDIA n''a pas donné de version pour cette carte' }
     @{ Version = "$($info.Version)"; Page = $(if ($info.DetailsURL) { [uri]::UnescapeDataString($info.DetailsURL) } else { 'https://www.nvidia.com/fr-fr/drivers/' }) }
@@ -134,6 +169,14 @@ function Get-DernierBatteryHub {
     $r = Get-Page $ApiBatteryHub | ConvertFrom-Json
     if (-not $r.tag_name) { throw 'GitHub n''a pas donné de version' }
     @{ Version = "$($r.tag_name)".TrimStart('v'); Page = $SiteBatteryHub }
+}
+
+# Empreinte : calculée par GitHub sur le fichier publié. L'application s'en sert pour vérifier qu'elle a reçu exactement le même.
+function Get-DernierOptiMonor {
+    $r = Get-Page $ApiOptiMonor | ConvertFrom-Json
+    if (-not $r.tag_name) { throw 'GitHub n''a pas donné de version' }
+    $f = @($r.assets | Where-Object { $_.name -match '^Opti-Monor-[\d.]+\.zip$' -and "$($_.browser_download_url)".StartsWith($FichiersOptiMonor) })[0]
+    @{ Version = "$($r.tag_name)".TrimStart('v'); Page = "$($r.html_url)"; Fichier = "$($f.browser_download_url)"; Empreinte = "$($f.digest)" -replace '^sha256:'; Notes = "$($r.body)" }
 }
 
 # winget répond par un tableau, dans la langue de Windows. Chaque ligne se lit par la fin :
@@ -166,7 +209,7 @@ function Get-DerniereWindows {
 function Search-MisesAJour {
     $carte = Get-CarteGraphique
     $r = [ordered]@{ Date = (Get-Date).ToString('s') }
-    $sources = [ordered]@{ Revo = { Get-DernierRevo }; BatteryHub = { Get-DernierBatteryHub }; Windows = { Get-DerniereWindows }; Winget = { Get-MajWinget } }
+    $sources = [ordered]@{ OptiMonor = { Get-DernierOptiMonor }; Revo = { Get-DernierRevo }; BatteryHub = { Get-DernierBatteryHub }; Windows = { Get-DerniereWindows }; Winget = { Get-MajWinget } }
     if ($carte.Marque -eq 'AMD') { $sources.Pilote = { Get-DernierAmd $carte } }
     elseif ($carte.Marque -eq 'NVIDIA') { $sources.Pilote = { Get-DernierNvidia $carte } }
     foreach ($nom in @($sources.Keys)) { $r[$nom] = try { & $sources[$nom] } catch { @{ Erreur = $_.Exception.GetBaseException().Message } } }

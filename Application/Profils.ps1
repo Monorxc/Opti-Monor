@@ -49,30 +49,30 @@ function Convert-Profil($Lu) {
 }
 
 function Read-Profils {
-    $p = @{ Liste = @(); Choix = @{}; Avant = New-Avant; Modeles = $false }
-    if (Test-Path -LiteralPath $FichierProfils) {
+    $p = @{ Liste = @(); Choix = @{}; Avant = New-Avant; Modeles = @() }
+    $json = Read-JsonGarde $FichierProfils
+    $script:DateProfils = [IO.File]::GetLastWriteTimeUtc($FichierProfils)
+    if ($json) {
         try {
-            $json = Get-Content -LiteralPath $FichierProfils -Raw -Encoding UTF8 | ConvertFrom-Json
             $p.Liste = @($json.Liste | Where-Object { $_.Id -and $_.Nom -and $_.Mode -in 'Jeu', 'Bureau' } | ForEach-Object { Convert-Profil $_ })
             $p.Choix = ConvertTo-Table $json.Choix
             $p.Avant = @{ Souris = $json.Avant.Souris; Ecrans = ConvertTo-Table $json.Avant.Ecrans; Hdr = ConvertTo-Table $json.Avant.Hdr; Alimentation = ConvertTo-Table $json.Avant.Alimentation; Reglages = ConvertTo-Table $json.Avant.Reglages }
-            $p.Modeles = [bool]$json.Modeles
+            $p.Modeles = @(if ($json.Modeles -is [bool]) { if ($json.Modeles) { 'Epic', 'Steam', 'Riot' } } else { $json.Modeles | Where-Object { $_ } })   # avant la 2.1 : les trois d'un coup
         }
         catch {
-            # Fichier abîmé : gardé de côté, on repart des profils de base.
+            # Contenu qu'on ne comprend pas : gardé de côté, on repart des profils de base.
             Move-Item -LiteralPath $FichierProfils -Destination "$FichierProfils.abime" -Force
-            $p = @{ Liste = @(); Choix = @{}; Avant = New-Avant; Modeles = $false }
+            $script:Abimes += @{ Fichier = $FichierProfils; Repris = $false }
+            $p = @{ Liste = @(); Choix = @{}; Avant = New-Avant; Modeles = @() }
         }
     }
     foreach ($mode in 'Bureau', 'Jeu') {
         if (-not @($p.Liste | Where-Object { $_.Mode -eq $mode })) { $p.Liste += New-Profil $NomsModes[$mode] $mode }
     }
-    # Fortnite, Steam et Riot Games : ajoutés une seule fois, pour pouvoir les supprimer.
-    if (-not $p.Modeles) {
-        foreach ($l in Get-Lanceurs | Where-Object { $_.Profil }) {
-            if (-not @($p.Liste | Where-Object { $_.Mode -eq 'Jeu' -and $_.Nom -eq $l.Profil })) { $p.Liste += New-Profil $l.Profil 'Jeu' $l.Id }
-        }
-        $p.Modeles = $true
+    # Fortnite, Steam et Riot Games : ajoutés quand leur lanceur est installé, et une seule fois, pour pouvoir les supprimer.
+    foreach ($l in Get-Lanceurs | Where-Object { $_.Profil -and $_.Id -notin $p.Modeles -and (Test-TraceLanceur $_.Id) }) {
+        if (-not @($p.Liste | Where-Object { $_.Mode -eq 'Jeu' -and $_.Nom -eq $l.Profil })) { $p.Liste += New-Profil $l.Profil 'Jeu' $l.Id }
+        $p.Modeles += $l.Id
     }
     foreach ($mode in 'Bureau', 'Jeu') {
         if ($p.Choix[$mode] -notin @($p.Liste | Where-Object { $_.Mode -eq $mode }).Id) { $p.Choix[$mode] = @($p.Liste | Where-Object { $_.Mode -eq $mode })[0].Id }
@@ -81,35 +81,36 @@ function Read-Profils {
 }
 
 function Save-Profils {
-    New-DossierDonnees
-    # Écrit à côté puis remplace : une coupure de courant ne peut pas abîmer les profils.
-    $script:Profils | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$FichierProfils.tmp" -Encoding UTF8
-    Move-Item -LiteralPath "$FichierProfils.tmp" -Destination $FichierProfils -Force
+    Write-Json $FichierProfils $script:Profils -Garder
+    $script:DateProfils = [IO.File]::GetLastWriteTimeUtc($FichierProfils)
+    Save-Veille   # le profil de chaque jeu a pu changer (Automatique.ps1)
+}
+
+# Un changement fait sans fenêtre (Automatique.ps1) a pu noter ou remettre des valeurs pendant que cette fenêtre s'ouvrait.
+function Update-Avant {
+    if ([IO.File]::Exists($FichierProfils) -and [IO.File]::GetLastWriteTimeUtc($FichierProfils) -ne $script:DateProfils) { $script:Profils.Avant = (Read-Profils).Avant }
 }
 
 function Get-ProfilsMode([string]$Mode) { @($script:Profils.Liste | Where-Object { $_.Mode -eq $Mode }) }
 function Get-ProfilChoisi([string]$Mode) { $script:Profils.Liste | Where-Object { $_.Id -eq $script:Profils.Choix[$Mode] } | Select-Object -First 1 }
 function Get-ModeActuel { if ($script:EnJeu) { 'Jeu' } else { 'Bureau' } }
 
-# Jamais encore enregistré : la souris au maximum en jeu, à 1000 Hz en bureautique.
+# Jamais encore enregistré : la souris au maximum en jeu (moins sur un petit processeur), à 1000 Hz en bureautique.
 function Set-SourisParDefaut {
     if (-not $script:Souris) { return }
     $change = $false
     foreach ($profil in $script:Profils.Liste | Where-Object { -not $_.Date -and $null -eq $_.Souris.Frequence }) {
-        $plafond = if ($profil.Mode -eq 'Jeu') { [int]::MaxValue } else { 1000 }
+        $plafond = if ($profil.Mode -eq 'Jeu') { Get-PlafondSouris } else { 1000 }
         $choix = $script:Souris.Frequences | Where-Object { $_ -le $plafond } | Select-Object -Last 1
         if ($choix) { $profil.Souris.Frequence = $choix; $change = $true }
     }
     if ($change) { Save-Profils }
 }
 
-# Réglages Windows qu'un profil peut retenir, avec ce que montre l'interrupteur.
+# Réglages Windows qu'un profil peut retenir, dans l'état du PC. Un changement pas encore appliqué ne compte pas.
 function Get-ReglagesActuels {
     $etats = @{}
-    foreach ($c in $Rangees.Values) {
-        $etat = if ($c.Voulu) { $c.Voulu } else { $c.Lu }
-        if ((Test-ReglageProfil $c.Reglage) -and $etat -in 'Active', 'Desactive') { $etats[$c.Reglage.Id] = $etat }
-    }
+    foreach ($c in $Rangees.Values) { if ((Test-ReglageProfil $c.Reglage) -and $c.Lu -in 'Active', 'Desactive') { $etats[$c.Reglage.Id] = $c.Lu } }
     $etats
 }
 
@@ -171,6 +172,9 @@ function Get-Cible($Profil) {
     $cible
 }
 
+# Windows nomme souvent 59 ou 60 Hz, 143 ou 144 Hz le même vrai mode.
+function Test-MemeFrequence([int]$Une, [int]$Autre) { [math]::Abs($Une - $Autre) -le 1 }
+
 # Ce que le profil changerait maintenant, sans rien toucher.
 function Get-Apercu($Profil) {
     Update-Etats
@@ -182,7 +186,7 @@ function Get-Apercu($Profil) {
     foreach ($c in $Cartes.Values) {
         $id = $c.Ecran.Id
         if ($cible.Hdr.ContainsKey($id) -and $c.Ecran.HdrPossible -and $cible.Hdr[$id] -ne [bool]$c.Ecran.Hdr) { @{ Nom = "$($c.Titre), HDR"; Avant = Format-Hdr $c.Ecran.Hdr; Apres = Format-Hdr $cible.Hdr[$id] } }
-        if ($cible.Ecrans[$id] -and $cible.Ecrans[$id] -ne $c.Ecran.Frequence) { @{ Nom = $c.Titre; Avant = "$($c.Ecran.Frequence) Hz"; Apres = "$($cible.Ecrans[$id]) Hz" } }
+        if ($cible.Ecrans[$id] -and -not (Test-MemeFrequence $cible.Ecrans[$id] $c.Ecran.Frequence)) { @{ Nom = $c.Titre; Avant = "$($c.Ecran.Frequence) Hz"; Apres = "$($cible.Ecrans[$id]) Hz" } }
     }
     if ($cible.Alimentation.Count) { $script:Alimentation = $null; Get-EcartsAlimentation $cible.Alimentation }
     foreach ($d in Get-DemandesReglages $cible.Reglages) { @{ Nom = $Rangees[$d.Id].Reglage.Nom; Avant = Format-EtatReglage $Rangees[$d.Id].Lu; Apres = Format-EtatReglage $d.Voulu } }
@@ -202,11 +206,13 @@ function Get-DemandesReglages($Cible) {
 function Get-Lanceurs {
     if ($null -eq $script:Lanceurs) {
         # Une erreur de saisie dans Config.psd1 ne doit pas empêcher l'application de s'ouvrir.
-        $script:ConfigLanceurs = try { Import-PowerShellDataFile -LiteralPath $FichierConfig } catch { @{} }
+        $script:ConfigLanceurs = try { Import-PowerShellDataFile -LiteralPath $FichierConfig -ErrorAction Stop } catch { @{} }
         $script:Lanceurs = @($script:ConfigLanceurs.Lanceurs | Where-Object { $_ })
     }
     $script:Lanceurs
 }
+# Ce que propose le menu d'un profil : les lanceurs installés sur ce PC, et celui que le profil a déjà.
+function Get-OptionsLanceur([string]$Choisi) { @(@{ Texte = 'Tous les lanceurs'; Valeur = '' }) + @(Get-Lanceurs | Where-Object { $_.Id -eq $Choisi -or (Test-LanceurPresent $_) } | ForEach-Object { @{ Texte = $_.Nom; Valeur = $_.Id } }) }
 function Get-NomLanceur([string]$Id) { if ($Id) { ($script:Lanceurs | Where-Object { $_.Id -eq $Id }).Nom } else { 'Tous les lanceurs' } }
 function Read-PlanLanceur([string]$Id) { [void](Get-Lanceurs); Get-PlanLanceur $script:ConfigLanceurs $Id }
 
@@ -224,8 +230,10 @@ function Read-EtatsLanceurs {
 function Save-Avant($Cible) {
     $avant = $script:Profils.Avant
     if ($Cible.Souris -and $script:Souris -and -not $avant.Souris) { $avant.Souris = $script:Souris.Frequence }
-    foreach ($id in $Cible.Ecrans.Keys) { if ($Cartes[$id] -and -not $avant.Ecrans[$id]) { $avant.Ecrans[$id] = $Cartes[$id].Ecran.Frequence } }
-    foreach ($id in $Cible.Hdr.Keys) { if ($Cartes[$id].Ecran.HdrPossible -and -not $avant.Hdr.ContainsKey($id)) { $avant.Hdr[$id] = [bool]$Cartes[$id].Ecran.Hdr } }
+    # Changer le HDR peut faire baisser la fréquence : elle est notée aussi. Un écran que le jeu a déjà changé lui-même n'est pas touché, donc pas noté.
+    $hdr = @($Cible.Hdr.Keys | Where-Object { $e = $Cartes[$_].Ecran; $e.HdrPossible -and -not $e.Temporaire -and [bool]$e.Hdr -ne $Cible.Hdr[$_] })
+    foreach ($id in @($Cible.Ecrans.Keys) + $hdr) { $e = $Cartes[$id].Ecran; if ($e -and -not $e.Temporaire -and -not $avant.Ecrans[$id]) { $avant.Ecrans[$id] = $e.Frequence } }
+    foreach ($id in $hdr) { if (-not $avant.Hdr.ContainsKey($id)) { $avant.Hdr[$id] = [bool]$Cartes[$id].Ecran.Hdr } }
     if ($Cible.Alimentation.Count) {
         $a = Get-Alimentation
         if ($Cible.Alimentation.Mode -and $a.Mode -and -not $avant.Alimentation.Mode) { $avant.Alimentation.Secteur = $a.Secteur }
@@ -235,54 +243,82 @@ function Save-Avant($Cible) {
     Save-Profils
 }
 
-# Des réglages du profil Jeu sont encore en place : le retour en Bureautique n'a pas été fait.
+# Des réglages du profil Jeu sont encore en place, et peuvent être remis tout de suite : une souris éteinte ou un écran débranché attend son retour.
 function Test-Avant {
     $a = $script:Profils.Avant
-    [bool]($a.Souris -or $a.Ecrans.Count -or $a.Hdr.Count -or $a.Alimentation.Count -or $a.Reglages.Count)
+    $ecrans = @(@($a.Ecrans.Keys) + @($a.Hdr.Keys) | Where-Object { $_ -and $Cartes[[string]$_] })
+    [bool](($a.Souris -and $script:Souris) -or $ecrans.Count -or $a.Alimentation.Count -or $a.Reglages.Count)
+}
+
+# De retour en Bureautique : chaque valeur d'avant le jeu a fini de servir une fois remise. Celles qui n'ont pas pu l'être attendent le prochain essai.
+function Clear-Avant($Passage) {
+    $avant = $script:Profils.Avant
+    $reste = @($Passage.ARefaire) + @($Passage.Laisses | ForEach-Object { "Reglages $($_.Id)" })
+    if ('Alimentation Mode' -in $reste) { $reste += 'Alimentation Secteur' }
+    if ('Souris' -notin $reste) { $avant.Souris = $null }
+    foreach ($partie in 'Ecrans', 'Hdr', 'Alimentation', 'Reglages') { foreach ($id in @($avant[$partie].Keys)) { if ("$partie $id" -notin $reste) { $avant[$partie].Remove($id) } } }
+    Save-Profils
 }
 
 # $Partie : l'onglet de la fenêtre avant → après où montrer la ligne.
 function Add-Passage([string]$Nom, [string]$Avant, [string]$Apres, [string]$Souci, [string]$Partie = 'Reglages') { $script:Passage.Lignes += @{ Partie = $Partie; Nom = $Nom; Avant = $Avant; Apres = $Apres; Souci = $Souci } }
 
-# La partie Alimentation d'un profil. Ce qui n'a pas pris est noté comme un souci : au retour en Bureautique, les valeurs
-# d'avant le jeu sont alors gardées pour le prochain essai.
+# À remettre une autre fois : « Souris », « Ecrans <id> », « Hdr <id> », « Alimentation <clé> » ou « Reglages <id> ». Voir Clear-Avant.
+function Add-ARefaire([string[]]$Cles) { $script:Passage.ARefaire += $Cles }
+
+# La partie Alimentation d'un profil.
 function Set-AlimentationProfil($Profil, $Cible) {
     $a = Get-Alimentation
-    if (-not $script:Alimentation) { return Add-Passage 'Alimentation' '' '' 'Windows n''a pas répondu : rien n''a été changé.' }
+    if (-not $script:Alimentation) { Add-ARefaire @($Cible.Keys | ForEach-Object { "Alimentation $_" }); return Add-Passage 'Alimentation' '' '' 'Windows n''a pas répondu : rien n''a été changé.' }
     # Un portable a un mode pour le secteur et un pour la batterie, et Windows ne laisse changer que celui du moment.
     if ($Profil.Mode -eq 'Bureau' -and $Cible.Secteur -and $Cible.Secteur -ne $a.Secteur) {
         Add-Passage $NomsAlimentation.Mode '' '' "$(if ($Cible.Secteur -eq '1') { 'Rebranche' } else { 'Débranche' }) le PC, puis applique encore ce profil : le jeu a été lancé $(if ($Cible.Secteur -eq '1') { 'sur secteur' } else { 'sur batterie' }), et ce mode-là n'est pas encore remis."
+        Add-ARefaire 'Alimentation Mode'
         if (-not $Profil.Alimentation.Mode) { $Cible.Remove('Mode') }
     }
     $ecarts = @(Get-EcartsAlimentation $Cible)
     if (-not $ecarts) { return }
     $valeurs = @{}
     foreach ($e in $ecarts) { $valeurs[$e.Id] = $e.Valeur }
-    try { Set-Alimentation $valeurs } catch { Add-Passage 'Alimentation' '' '' $_.Exception.GetBaseException().Message; $ecarts = @() }
+    try { Set-Alimentation $valeurs } catch { Add-Passage 'Alimentation' '' '' $_.Exception.GetBaseException().Message; Add-ARefaire @($ecarts | ForEach-Object { "Alimentation $($_.Id)" }); $ecarts = @() }
     $script:Alimentation = $null
     $a = Get-Alimentation
-    foreach ($e in $ecarts) { if ($a[$e.Id] -eq $e.Valeur) { Add-Passage $e.Nom $e.Avant $e.Apres '' } else { Add-Passage $e.Nom '' '' 'Windows n''a pas gardé ce changement.' } }
+    foreach ($e in $ecarts) { if ($a[$e.Id] -eq $e.Valeur) { Add-Passage $e.Nom $e.Avant $e.Apres '' } else { Add-Passage $e.Nom '' '' 'Windows n''a pas gardé ce changement.'; Add-ARefaire "Alimentation $($e.Id)" } }
     if ($UI.OngletAlimentation.IsChecked) { Show-Alimentation }
 }
 
 # $Debut : phrase affichée avant le bilan du profil. $Bilan : ce que ModeJeu.ps1 vient de faire, si le mode a changé.
-function Start-Profil($Profil, [string]$Debut, $Bilan) {
+# $Jeu : le jeu qui vient de s'ouvrir ou de se fermer. Rien ne s'affiche alors par-dessus lui, pas même une demande d'autorisation.
+function Start-Profil($Profil, [string]$Debut, $Bilan, [string]$Jeu) {
     if ($script:Occupe -or $script:Essai) { return }
+    Update-Avant
     Update-Etats
     Update-Souris
     Set-SourisParDefaut   # premier usage : la souris n'avait pas encore été lue
     $cible = Get-Cible $Profil
+    $laisses = @(if ($Jeu) { Remove-ReglagesAdmin $cible })
     if ($cible.Ecrans.Count -or $cible.Hdr.Count) { Show-Ecrans }
     if ($cible.Alimentation.Count) { $script:Alimentation = $null }   # à relire : elle a pu être changée dans Windows
-    if ($Profil.Mode -eq 'Jeu') { Save-Avant $cible }
-    $script:Passage = @{ Profil = $Profil; Debut = $Debut; Cible = $cible; Bilan = $Bilan; Lignes = @(); AFaire = [Collections.Queue]::new() }
+    $script:ProfilModifie = $null
+    Start-Cible $Profil $cible @{ Debut = $Debut; Bilan = $Bilan; Jeu = $Jeu; Laisses = $laisses }
+}
+
+# Fait ce que demande $Cible (voir Get-Cible), une partie après l'autre. $Suivi : ce que Complete-Profil devra savoir,
+# ou Parametres et Demandes pour « Appliquer les paramètres » (Vue.ps1).
+function Start-Cible($Profil, $Cible, $Suivi) {
+    if ($Profil.Mode -eq 'Jeu') { Save-Avant $Cible }
+    $script:Passage = @{ Profil = $Profil; Cible = $Cible; Heure = [datetime]::Now; Lignes = @(); ARefaire = @(); AFaire = [Collections.Queue]::new() } + $Suivi
+    $Jeu = $Suivi.Jeu
     # Le HDR d'abord : l'activer peut changer les fréquences acceptées par l'écran.
     foreach ($id in $cible.Hdr.Keys) { $script:Passage.AFaire.Enqueue(@{ Id = $id; Hdr = $true; Valeur = $cible.Hdr[$id] }) }
     foreach ($id in $cible.Ecrans.Keys) { $script:Passage.AFaire.Enqueue(@{ Id = $id; Hdr = $false; Valeur = [int]$cible.Ecrans[$id] }) }
 
     if ($cible.Souris) {
-        if (-not $script:Souris) { Add-Passage 'Souris' '' '' $UI.TexteSansSouris.Text }
-        elseif ($script:Souris.Integree) { Add-Passage 'Souris' '' '' 'Mode mémoire intégrée : désactive-le dans G HUB.' }
+        if (-not $script:Souris) {
+            if ($script:EtatSouris -ne 'SansGHub') { Add-ARefaire 'Souris' }
+            if ($script:EtatSouris -ne 'SansGHub' -or -not $Jeu) { Add-Passage 'Souris' '' '' $UI.TexteSansSouris.Text }   # sans G HUB, inutile de le redire à chaque jeu
+        }
+        elseif ($script:Souris.Integree) { Add-Passage 'Souris' '' '' 'Mode mémoire intégrée : désactive-le dans G HUB.'; Add-ARefaire 'Souris' }
         elseif ($cible.Souris -notin $script:Souris.Frequences) { Add-Passage 'Souris' '' '' "$($cible.Souris) Hz n'existe pas sur $($script:Souris.Nom)." }
         elseif ($cible.Souris -ne $script:Souris.Frequence) {
             $ancienne = $script:Souris.Frequence
@@ -290,7 +326,7 @@ function Start-Profil($Profil, [string]$Debut, $Bilan) {
                 $remarque = Set-FrequenceSouris $script:Souris $cible.Souris
                 Add-Passage 'Souris' "$ancienne Hz" "$($cible.Souris) Hz" $remarque
             }
-            catch { Add-Passage 'Souris' '' '' $_.Exception.GetBaseException().Message }
+            catch { Add-Passage 'Souris' '' '' $_.Exception.GetBaseException().Message; Add-ARefaire 'Souris' }
             Update-Souris
         }
     }
@@ -303,28 +339,38 @@ function Start-EcranProfil {
     while ($script:Passage.AFaire.Count) {
         $d = $script:Passage.AFaire.Dequeue()
         $c = $Cartes[$d.Id]
-        if (-not $c) { continue }   # débranché
+        $cle = "$(if ($d.Hdr) { 'Hdr' } else { 'Ecrans' }) $($d.Id)"
+        if (-not $c) { Add-ARefaire $cle; continue }   # débranché : à remettre quand il reviendra
+        if ($script:Passage.Jeu -and $c.Ecran.Temporaire) {
+            # Plein écran exclusif : changer la fréquence rendrait la résolution du jeu définitive, et pourrait le faire quitter le plein écran.
+            Add-ARefaire $cle
+            if (-not @($script:Passage.Lignes | Where-Object { $_.Nom -eq $c.Titre })) { Add-Passage $c.Titre '' '' 'Le jeu règle lui-même cet écran : rien n''y a été changé.' }
+            continue
+        }
         $suite = { param($erreur)
             $e = $script:Passage.Ecran
-            if ($erreur) { Add-Passage $e.Nom '' '' $erreur } else { Add-Passage $e.Nom $e.Avant $e.Apres '' }
+            if ($erreur) { Add-Passage $e.Nom '' '' $erreur; Add-ARefaire $e.Cle } else { Add-Passage $e.Nom $e.Avant $e.Apres '' }
             Update-Ecrans   # le HDR a pu changer la fréquence ou la liste proposée
             Start-EcranProfil
         }
         if ($d.Hdr) {
             if (-not $c.Ecran.HdrPossible -or [bool]$c.Ecran.Hdr -eq $d.Valeur) { continue }
-            $script:Passage.Ecran = @{ Nom = "$($c.Titre), HDR"; Avant = Format-Hdr $c.Ecran.Hdr; Apres = Format-Hdr $d.Valeur }
+            $script:Passage.Ecran = @{ Nom = "$($c.Titre), HDR"; Avant = Format-Hdr $c.Ecran.Hdr; Apres = Format-Hdr $d.Valeur; Cle = $cle }
             return Start-ChangementHdr $d.Id $c.Ecran.Peripherique $d.Valeur $suite
         }
-        if ($c.Ecran.Frequence -eq $d.Valeur) { continue }
-        if ($d.Valeur -notin $c.Ecran.Frequences) { Add-Passage $c.Titre '' '' "$($d.Valeur) Hz n'est pas proposé à cette résolution."; continue }
-        $script:Passage.Ecran = @{ Nom = $c.Titre; Avant = "$($c.Ecran.Frequence) Hz"; Apres = "$($d.Valeur) Hz" }
-        return Start-Changement $d.Id $c.Ecran.Peripherique $d.Valeur $true $suite
+        if (Test-MemeFrequence $c.Ecran.Frequence $d.Valeur) { continue }
+        $frequence = $c.Ecran.Frequences | Where-Object { Test-MemeFrequence $_ $d.Valeur } | Sort-Object { [math]::Abs($_ - $d.Valeur) } | Select-Object -First 1
+        if (-not $frequence) { Add-Passage $c.Titre '' '' "$($d.Valeur) Hz n'est pas proposé à cette résolution."; continue }
+        $script:Passage.Ecran = @{ Nom = $c.Titre; Avant = "$($c.Ecran.Frequence) Hz"; Apres = "$frequence Hz"; Cle = $cle }
+        # Choisie à l'instant, et jamais vue sur cet écran : elle s'essaie. L'habituelle est déjà connue pour marcher.
+        if ($script:Passage.Parametres -and $frequence -ne $script:Habituelles[$d.Id]) { return Start-Essai $d.Id $frequence $suite }
+        return Start-Changement $d.Id $c.Ecran.Peripherique $frequence $true $suite
     }
     Start-ReglagesProfil
 }
 
 function Start-ReglagesProfil {
-    $demandes = @(Get-DemandesReglages $script:Passage.Cible.Reglages)
+    $demandes = @(if ($script:Passage.Parametres) { $script:Passage.Demandes } else { Get-DemandesReglages $script:Passage.Cible.Reglages })
     if (-not $demandes) { return Start-LanceurProfil }
     $script:Passage.AvantReglages = @{}
     foreach ($d in $demandes) { $script:Passage.AvantReglages[$d.Id] = $Rangees[$d.Id].Lu }
@@ -332,17 +378,20 @@ function Start-ReglagesProfil {
         param($resultats)
         foreach ($r in $resultats) {
             $nom = $Rangees[$r.Id].Reglage.Nom
-            if ($r.Ok) { Add-Passage $nom (Format-EtatReglage $script:Passage.AvantReglages[$r.Id]) (Format-EtatReglage $r.Voulu) $r.Message } else { Add-Passage $nom '' '' $r.Message }
+            if ($r.Ok) { Add-Passage $nom (Format-EtatReglage $script:Passage.AvantReglages[$r.Id]) (Format-EtatReglage $r.Voulu) $(if ($r.Message) { $r.Message } elseif ($Rangees[$r.Id].Attente) { 'Au prochain redémarrage.' }) } else { Add-Passage $nom '' '' $r.Message }
         }
+        $faits = @($resultats | Where-Object { $_.Ok } | ForEach-Object { $_.Id })
+        Add-ARefaire @($script:Passage.AvantReglages.Keys | Where-Object { $_ -notin $faits } | ForEach-Object { "Reglages $_" })
         Start-LanceurProfil
     }
 }
 
 # Ne demande les droits administrateur que s'il y a vraiment un service à arrêter ou à lancer.
 function Start-LanceurProfil {
+    if ($script:Passage.Parametres) { return Complete-Profil }
     $lanceur = $script:Passage.Profil.Lanceur
     if ($script:Passage.Profil.Mode -ne 'Jeu') { $script:LanceurActif = ''; return Complete-Profil }
-    if (-not $lanceur) { return Complete-Profil }
+    if (-not $lanceur -or $script:Passage.Jeu) { return Complete-Profil }
     $script:Passage.AvantLanceurs = Read-EtatsLanceurs
     $plan = Read-PlanLanceur $lanceur
     $script:Passage.AlertesLanceur = $plan.Alertes
@@ -364,15 +413,17 @@ function Complete-LanceurProfil {
 function Complete-Profil {
     $p = $script:Passage
     $script:Passage = $null
+    if ($p.Parametres) { return Complete-Parametres $p }
     $rates = @($p.Lignes | Where-Object { -not $_.Apres })
     $faits = @($p.Lignes | Where-Object { $_.Apres })
-    # De retour en Bureautique sans accroc : les valeurs d'avant le jeu ont fini de servir.
-    if ($p.Profil.Mode -eq 'Bureau' -and -not $rates) { $script:Profils.Avant = New-Avant; Save-Profils }
+    if ($p.Profil.Mode -eq 'Bureau') { Clear-Avant $p }
     $bilan = if ($faits.Count -gt 1) { "$($faits.Count) modifications" } elseif ($faits) { '1 modification' } elseif ($rates) { 'rien n''a pu être changé' } else { 'tout est déjà en place' }
+    if ($p.Jeu) { Complete-Automatique $p $faits $rates }   # avant Update-Mode : la partie est peut-être finie
     Update-Mode
     Set-Statut "$($p.Debut) Profil « $($p.Profil.Nom) » : $bilan.".Trim()
     Update-Profils
     if ($UI.OngletAccueil.IsChecked) { Update-Tuiles }
+    if ($p.Jeu) { return Update-LignesAutomatique }
     $contenu = @{
         Titre   = "Profil « $($p.Profil.Nom) » appliqué"
         Texte   = $p.Debut
@@ -404,6 +455,7 @@ $ModeleColonne = @'
       <Button x:Name="Appliquer" Style="{DynamicResource Principal}" Content="Appliquer maintenant" Margin="0,8,0,0"/>
       <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
         <Button x:Name="Renommer" Style="{DynamicResource Lien}" Content="Renommer" Margin="0,0,20,0"/>
+        <Button x:Name="Partager" Style="{DynamicResource Lien}" Content="Partager" Margin="0,0,20,0"/>
         <Button x:Name="Supprimer" Style="{DynamicResource Lien}" Content="Supprimer"/>
       </StackPanel>
     </StackPanel>
@@ -414,19 +466,19 @@ $ModeleColonne = @'
 function Add-Colonne([string]$Mode, $Hote) {
     $bloc = [Windows.Markup.XamlReader]::Parse($ModeleColonne)
     $k = @{ Bloc = $bloc; Mode = $Mode; Renomme = $false; Lignes = [ordered]@{}; Structure = '' }
-    foreach ($nom in 'Choix', 'Saisie', 'Nom', 'ValiderNom', 'AnnulerNom', 'NomProfil', 'Date', 'Enregistrer', 'Appliquer', 'Renommer', 'Supprimer') {
+    foreach ($nom in 'Choix', 'Saisie', 'Nom', 'ValiderNom', 'AnnulerNom', 'NomProfil', 'Date', 'Enregistrer', 'Appliquer', 'Renommer', 'Partager', 'Supprimer') {
         $k[$nom] = $bloc.FindName($nom)
         if ($k[$nom] -is [Windows.Controls.Control]) { $k[$nom].Tag = $Mode }
     }
     $k.Hote = $bloc.FindName('Lignes')
     $bloc.FindName('Titre').Text = $NomsModes[$Mode]
-    # La colonne garde la couleur de son mode, quel que soit le mode en cours.
-    $bloc.Resources['Accent'] = New-Pinceau $Couleurs[$Mode]
+    # La colonne garde la couleur de son mode, quel que soit le mode en cours : voir Set-Couleurs.
     [Windows.Automation.AutomationProperties]::SetName($k.Nom, "Nom du profil $($NomsModes[$Mode])")
 
     $k.Enregistrer.Add_Click({ param($source) Invoke-Enregistrer $source.Tag })
-    $k.Appliquer.Add_Click({ param($source) Start-Profil (Get-ProfilChoisi $source.Tag) '' })
+    $k.Appliquer.Add_Click({ param($source) Invoke-ProfilColonne $source.Tag })
     $k.Renommer.Add_Click({ param($source) Show-Saisie $source.Tag $true })
+    $k.Partager.Add_Click({ param($source) Show-Partage $source.Tag })
     $k.Supprimer.Add_Click({ param($source) Remove-Profil $source.Tag })
     $k.ValiderNom.Add_Click({ param($source) Complete-Saisie $source.Tag })
     $k.AnnulerNom.Add_Click({ param($source) Hide-Saisie $source.Tag })
@@ -438,13 +490,29 @@ function Add-Colonne([string]$Mode, $Hote) {
     [void]$Hote.Children.Add($bloc)
 }
 
+# Le profil que montre une colonne : celui qui est affiché s'il est de ce mode, sinon celui que ce mode utilise.
+function Get-ProfilColonne([string]$Mode) { $p = Get-ProfilVu; if ($p.Mode -eq $Mode) { $p } else { Get-ProfilChoisi $Mode } }
+
+# « Appliquer maintenant » : le profil montré devient aussi celui de son mode.
+function Invoke-ProfilColonne([string]$Mode) {
+    if ($script:Occupe -or $script:Essai -or -not (Confirm-Attente 'd''appliquer ce profil' { param($m) Invoke-ProfilColonne $m } $Mode)) { return }
+    $profil = Get-ProfilColonne $Mode
+    if ($script:Profils.Choix[$Mode] -ne $profil.Id) { $script:Profils.Choix[$Mode] = $profil.Id; Save-Profils }
+    $script:ProfilVu = $null
+    Update-Vue
+    Start-Profil $profil ''
+}
+
+# $Valeur = $null : le profil n'y touchera plus.
 function Set-ValeurProfil($Profil, $Cible, $Valeur) {
+    if ($null -eq $Valeur -and $Cible.Partie -in 'Souris', 'Frequence') { $Valeur = $NePasChanger }
     switch ($Cible.Partie) {
         'Souris' { $Profil.Souris.Frequence = $Valeur }
         'Lanceur' { $Profil.Lanceur = "$Valeur" }
         'Alimentation' { if ("$Valeur") { $Profil.Alimentation[$Cible.Id] = "$Valeur" } else { $Profil.Alimentation.Remove($Cible.Id) } }
         'Reglages' { $Profil.Reglages.Inclus = $Valeur }
         'Reglage' {   # un seul réglage Windows
+            if ($null -eq $Valeur) { $Profil.Reglages.Etats.Remove($Cible.Id); break }
             if (-not $Profil.Reglages.Inclus) { $Profil.Reglages.Inclus = $true; $Profil.Reglages.Etats = @{} }   # le profil n'en suivait aucun : les anciens ne doivent pas revenir avec lui
             $Profil.Reglages.Etats[$Cible.Id] = $Valeur
         }
@@ -461,20 +529,28 @@ function Set-ValeurProfil($Profil, $Cible, $Valeur) {
 
 # Un choix dans un menu : enregistré tout de suite dans le profil, appliqué au prochain passage ou sur demande.
 function Set-PartieProfil($Cible, $Valeur) {
-    $profil = Get-ProfilChoisi $Cible.Mode
+    $profil = Get-ProfilColonne $Cible.Mode
+    if ($profil.Id -eq (Get-ProfilVu).Id) { $ChoixEnAttente.Remove("$($Cible.Partie) $($Cible.Id)".Trim()) }   # il remplace ce qui attendait dans un autre onglet
     Set-ValeurProfil $profil $Cible $Valeur
     Save-Profils
-    Update-Profils
-    Set-Statut $(if ($Cible.Mode -eq (Get-ModeActuel)) { "Enregistré dans « $($profil.Nom) ». Clique sur « Appliquer maintenant » pour l'utiliser tout de suite." } else { "Enregistré dans « $($profil.Nom) » : s'appliquera en passant en mode $($NomsModes[$Cible.Mode])." })
+    $actif = $profil.Id -eq (Get-ProfilActif).Id
+    if ($actif) { $script:ProfilModifie = if (@(Get-Apercu $profil)) { $profil.Id } }   # « Appliquer les paramètres » apparaît en bas
+    Set-Statut $(if (-not $actif) { "Enregistré dans « $($profil.Nom) »$(if ($profil.Mode -ne (Get-ModeActuel)) { " : s'appliquera en passant en mode $($NomsModes[$Cible.Mode])" })." })
+    Update-Vue
 }
 
 function Select-Profil([string]$Mode, [string]$Id) {
     if ($script:Occupe -or $script:Essai) { return Update-Profils }
     $change = $script:Profils.Choix[$Mode] -ne $Id
+    if (-not $change -and (Test-VueActive)) { return Update-Profils }   # déjà choisi, et déjà affiché
+    if ($Mode -eq (Get-ModeActuel) -or -not (Test-VueActive)) {   # sinon ce que montrent les autres onglets ne bouge pas
+        if (-not (Confirm-Attente 'de changer de profil' { param($q) Select-Profil $q.Mode $q.Id } @{ Mode = $Mode; Id = $Id })) { return Update-Profils }
+        $script:ProfilVu = $null   # ils suivent de nouveau le profil actif
+    }
     $script:Profils.Choix[$Mode] = $Id
-    Update-Profils
-    if (-not $change) { return }
     Save-Profils
+    Update-Vue
+    if (-not $change) { return }
     $profil = Get-ProfilChoisi $Mode
     $lignes = @(Get-Apercu $profil)
     Update-Profils
@@ -494,27 +570,29 @@ function Select-Profil([string]$Mode, [string]$Id) {
 
 function Invoke-Enregistrer([string]$Mode) {
     if ($script:Occupe -or $script:Essai) { return }
-    $profil = Get-ProfilChoisi $Mode
+    $profil = Get-ProfilColonne $Mode
     $avant = Get-ContenuProfil $profil
     [void](Save-DansProfil $profil)
-    Update-Profils
-    $attente = @($Rangees.Values | Where-Object { $_.Voulu }).Count
+    if ($script:ProfilModifie -eq $profil.Id) { $script:ProfilModifie = $null }   # il contient maintenant l'état du PC
+    Update-Vue
+    $attente = @(Get-ChangementsAttente).Count
     Set-Statut "Réglages actuels enregistrés dans « $($profil.Nom) »."
     Show-Fiche @{
         Titre  = "Enregistré dans « $($profil.Nom) »"
-        Texte  = "Ce que le profil retient, avant et après.$(if ($attente) { ' Les interrupteurs pas encore appliqués sont compris.' })"
+        Texte  = "Ce que le profil retient, avant et après.$(if ($attente) { ' Les changements pas encore appliqués ne sont pas compris.' })"
         Lignes = @(Compare-Contenus $avant (Get-ContenuProfil $profil))
         Vide   = 'Rien de nouveau : il contenait déjà ces réglages.'
     }
 }
 
 function Remove-Profil([string]$Mode) {
-    $profil = Get-ProfilChoisi $Mode
+    $profil = Get-ProfilColonne $Mode
     if ((Get-ProfilsMode $Mode).Count -lt 2 -or -not (Confirm-Choix "Supprimer le profil « $($profil.Nom) » ?")) { return }
+    if ($profil.Id -eq (Get-ProfilVu).Id) { Clear-EnAttente; $script:ProfilVu = $null }
     $script:Profils.Liste = @($script:Profils.Liste | Where-Object { $_.Id -ne $profil.Id })
-    $script:Profils.Choix[$Mode] = (Get-ProfilsMode $Mode)[0].Id
+    if ($script:Profils.Choix[$Mode] -eq $profil.Id) { $script:Profils.Choix[$Mode] = (Get-ProfilsMode $Mode)[0].Id }
     Save-Profils
-    Update-Profils
+    Update-Vue
     Set-Statut "Profil « $($profil.Nom) » supprimé."
 }
 
@@ -522,7 +600,7 @@ function Remove-Profil([string]$Mode) {
 function Show-Saisie([string]$Mode, [bool]$Renomme) {
     $k = $Colonnes[$Mode]
     $k.Renomme = $Renomme
-    $k.Nom.Text = if ($Renomme) { (Get-ProfilChoisi $Mode).Nom } else { '' }
+    $k.Nom.Text = if ($Renomme) { (Get-ProfilColonne $Mode).Nom } else { '' }
     $k.ValiderNom.Content = if ($Renomme) { 'Renommer' } else { 'Créer' }
     $k.Saisie.Visibility = 'Visible'
     [void]$k.Nom.Focus()
@@ -550,20 +628,21 @@ function Complete-Saisie([string]$Mode) {
     if ($script:Occupe -or $script:Essai) { return }
     $k = $Colonnes[$Mode]
     $nom = $k.Nom.Text.Trim()
-    $erreur = Get-ErreurNom $nom $Mode $(if ($k.Renomme) { $script:Profils.Choix[$Mode] })
+    $erreur = Get-ErreurNom $nom $Mode $(if ($k.Renomme) { (Get-ProfilColonne $Mode).Id })
     if ($erreur) { return Set-Statut $erreur }
     Hide-Saisie $Mode
     if ($k.Renomme) {
-        (Get-ProfilChoisi $Mode).Nom = $nom
+        (Get-ProfilColonne $Mode).Nom = $nom
         Save-Profils
         Set-Statut "Profil renommé en « $nom »."
     }
     else {
         $script:Profils.Choix[$Mode] = (Add-Profil $nom $Mode).Id
+        if (-not @(Get-ChangementsAttente)) { $script:ProfilVu = $script:Profils.Choix[$Mode] }   # les autres onglets le montrent, prêt à être réglé
         Save-Profils
         Set-Statut "Profil « $nom » créé avec tes réglages actuels."
     }
-    Update-Profils
+    Update-Vue
 }
 
 # ------------------------------------ Sauvegarder un changement déjà fait ------
@@ -580,14 +659,17 @@ function Add-AuProfil($Profil, $Changements) {
 
 function Format-NomProfil($Profil) { if ($Profil.Nom -eq $NomsModes[$Profil.Mode]) { $Profil.Nom } else { "$($Profil.Nom) ($($NomsModes[$Profil.Mode]))" } }
 
-# La liste de tous les profils : ceux du mode en cours d'abord.
-function Show-Sauver($Changements, [string]$Id) {
+# La liste de tous les profils : ceux du mode en cours d'abord. $Garde : celui qui a déjà ces changements, inutile de le proposer.
+function Show-Sauver($Changements, [string]$Id, [string]$Garde) {
     $script:ASauver = @($Changements | Where-Object { $_ })
     $UI.SauverFiche.Visibility = if ($script:ASauver) { 'Visible' } else { 'Collapsed' }
     if (-not $script:ASauver) { return }
     $actuel = Get-ModeActuel
     $modes = @($actuel) + @('Jeu', 'Bureau' | Where-Object { $_ -ne $actuel })
-    Set-Choix $UI.ListeSauver @($modes | ForEach-Object { Get-ProfilsMode $_ } | ForEach-Object { @{ Texte = Format-NomProfil $_; Valeur = $_.Id } }) $(if ($Id) { $Id } else { $script:Profils.Choix[$actuel] })
+    $proposes = @($modes | ForEach-Object { Get-ProfilsMode $_ } | Where-Object { $_.Id -ne $Garde })
+    # Au départ : le profil actif, ou celui de l'autre mode s'il les a déjà.
+    if (-not $Id) { $Id = @($modes | ForEach-Object { $script:Profils.Choix[$_] } | Where-Object { $_ -ne $Garde })[0] }
+    Set-Choix $UI.ListeSauver @($proposes | ForEach-Object { @{ Texte = Format-NomProfil $_; Valeur = $_.Id } }) $Id
     Set-Choix $UI.ModeSauver @($modes | ForEach-Object { @{ Texte = "Mode $($NomsModes[$_])"; Valeur = $_ } }) $actuel
     Switch-SaisieSauver $false
 }
@@ -628,7 +710,7 @@ function Connect-Sauver {
     $UI.CreerSauver.Add_Click({ Add-ProfilSauver })
     $UI.NomSauver.Add_KeyDown({ param($source, $e) if ($e.Key -eq 'Return') { $e.Handled = $true; Add-ProfilSauver } })
     $UI.SauverPied.Add_Click({
-            Show-Fiche @{ Titre = 'Sauvegarder dans un profil'; Texte = 'Le profil choisi remettra ce réglage à chaque passage dans son mode.'; Lignes = $script:Changements; Sauver = $script:Changements }
+            Show-Fiche @{ Titre = 'Garder dans un autre profil'; Texte = 'Le profil choisi remettra ce réglage à chaque passage dans son mode.'; Lignes = $script:Changements; Sauver = $script:Changements; Garde = (Get-ProfilActif).Id }
         })
 }
 
@@ -676,8 +758,7 @@ function New-LignesColonne($k, $Ecrans) {
     $k.Lignes.Alimentation = New-Ligne 'Alimentation' '' $menus
     $k.Lignes.Alimentation.Menus = $menus
     if ($mode -eq 'Jeu' -and @(Get-Lanceurs).Count) {
-        $options = @(@{ Texte = 'Tous les lanceurs'; Valeur = '' }) + @(Get-Lanceurs | ForEach-Object { @{ Texte = $_.Nom; Valeur = $_.Id } })
-        $menu = New-Choix "Lanceur de jeux, $suffixe" $options '' @{ Mode = $mode; Partie = 'Lanceur' } $agir
+        $menu = New-Choix "Lanceur de jeux, $suffixe" (Get-OptionsLanceur) '' @{ Mode = $mode; Partie = 'Lanceur' } $agir
         $k.Lignes.Lanceur = New-Ligne 'Lanceur de jeux' '' $menu
         $k.Lignes.Lanceur.Menu = $menu
     }
@@ -692,11 +773,11 @@ function Update-Profils {
     if (-not $script:Profils) { return }
     Set-SourisParDefaut
     foreach ($mode in $Colonnes.Keys) {
-        $profil = Get-ProfilChoisi $mode
-        $UI["Profil$mode"].Text = Format-ResumeProfil $profil
-        if ($UI.OngletProfils.IsChecked) { Update-Colonne $Colonnes[$mode] $profil }
+        $UI["Profil$mode"].Text = Format-ResumeProfil (Get-ProfilChoisi $mode)
+        if ($UI.OngletProfils.IsChecked) { Update-Colonne $Colonnes[$mode] (Get-ProfilColonne $mode) }
     }
     Update-MenusProfil
+    Update-ChoixVue
 }
 
 # Les choix d'applis faits en changeant de mode.
@@ -724,7 +805,8 @@ function Update-Colonne($k, $Profil) {
     $mode = $k.Mode
     $k.Choix.Children.Clear()
     foreach ($p in Get-ProfilsMode $mode) {
-        $bouton = [Windows.Controls.Primitives.ToggleButton]@{ Content = $p.Nom; IsChecked = $p.Id -eq $Profil.Id; Tag = @{ Mode = $mode; Id = $p.Id }; MaxWidth = 220; Style = $Fenetre.FindResource('Frequence') }
+        $utilise = $p.Id -ne $Profil.Id -and $p.Id -eq $script:Profils.Choix[$mode]   # un autre profil que celui de ce mode est montré
+        $bouton = [Windows.Controls.Primitives.ToggleButton]@{ Content = "$($p.Nom)$(if ($utilise) { ' (choisi)' })"; IsChecked = $p.Id -eq $Profil.Id; Tag = @{ Mode = $mode; Id = $p.Id }; MaxWidth = 220; Style = $Fenetre.FindResource('Frequence') }
         $bouton.Add_Click({ param($source) Select-Profil $source.Tag.Mode $source.Tag.Id })
         [void]$k.Choix.Children.Add($bouton)
     }
@@ -755,7 +837,7 @@ function Update-Colonne($k, $Profil) {
     Set-Choix $menus[2] (@(@{ Texte = 'Mode : ne pas changer'; Valeur = '' }) + @(Get-OptionsMode 'Mode : ' $Profil.Alimentation.Mode)) "$($Profil.Alimentation.Mode)"
     Set-Detail $k.Lignes.Alimentation 'Délai avant d''éteindre l''écran, puis avant la mise en veille.'
     if ($k.Lignes.Lanceur) {
-        Set-Choix $k.Lignes.Lanceur.Menu (@(@{ Texte = 'Tous les lanceurs'; Valeur = '' }) + @(Get-Lanceurs | ForEach-Object { @{ Texte = $_.Nom; Valeur = $_.Id } })) $Profil.Lanceur
+        Set-Choix $k.Lignes.Lanceur.Menu (Get-OptionsLanceur $Profil.Lanceur) $Profil.Lanceur
         Set-Detail $k.Lignes.Lanceur $(if ($Profil.Lanceur) { 'Les services des autres lanceurs sont arrêtés.' } else { 'Aucun service de lanceur n''est arrêté.' })
     }
     Set-Detail $k.Lignes.Applis (Format-ApplisProfil $Profil)
@@ -772,9 +854,10 @@ function Show-Profils {
     if (-not $script:Souris) { Update-Souris }
     if (-not $Cartes.Count) { Show-Ecrans }   # pour proposer les fréquences de chaque écran
     Update-Profils
+    Show-Automatique
 }
 
-function Update-PiedProfils { $UI.ListeProfils.IsEnabled = -not $script:Occupe -and -not $script:Essai }
+function Update-PiedProfils { foreach ($nom in 'ListeProfils', 'BoutonImporter', 'ListeAutomatique') { $UI[$nom].IsEnabled = -not $script:Occupe -and -not $script:Essai } }
 
 function Connect-Profils {
     $script:Profils = Read-Profils

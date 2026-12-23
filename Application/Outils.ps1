@@ -312,7 +312,7 @@ function Show-AutresMaj {
 
 function Add-Outils {
     foreach ($categorie in (Get-CatalogueOutils).Categories) {
-        $lignes = [Windows.Controls.StackPanel]@{ Margin = '0,-1,0,0' }
+        $lignes = [Windows.Controls.StackPanel]@{ Style = $Fenetre.FindResource('Liste') }
         foreach ($o in $categorie.Outils) {
             if ($o.Carte -and $o.Carte -ne $script:Carte.Marque) { continue }
             $ligne = New-Ligne $o.Nom $o.Texte @() -Horizontal

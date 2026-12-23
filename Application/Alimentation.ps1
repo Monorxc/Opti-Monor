@@ -1,5 +1,5 @@
 ﻿# Onglet Alimentation : quand l'écran s'éteint, quand le PC se met en veille, et la puissance que Windows autorise.
-# Chaque choix s'applique tout de suite, sans droits administrateur, et peut suivre un profil.
+# Rien ne demande de droits administrateur. Les durées et le mode suivent les profils (Vue.ps1) ; le plan vaut pour tout le PC et change tout de suite.
 # Chargé par Application.ps1. Lanceur\Energie.exe parle à Windows.
 #
 # Une durée est en secondes, 0 = jamais. Sur un PC portable elle s'écrit « secteur,batterie ».
@@ -76,18 +76,26 @@ function Get-OptionsMode([string]$Debut, [string]$Actuel) {
 
 # $Cible : @{ Cle; Cote } où Cote dit quelle durée changer sur un portable (0 = secteur, 1 = batterie).
 function Set-ChoixAlimentation($Cible, [string]$Valeur) {
-    if ($script:Occupe -or $script:Essai) { return Show-Alimentation }
-    $avant = $script:Alimentation
-    $cle = $Cible.Cle
-    $nouvelle = $Valeur
-    if ($cle -in 'Ecran', 'Veille' -and $avant.Portable) { $v = $avant[$cle] -split ','; $v[$Cible.Cote] = $Valeur; $nouvelle = $v -join ',' }
-    try { Set-Alimentation @{ $cle = $nouvelle } } catch { $erreur = $_.Exception.GetBaseException().Message; Show-Alimentation; return Set-Statut "Windows n'a pas gardé ce changement : $erreur" }
-    Show-Alimentation
+    if ($script:Occupe -or $script:Essai) { return Update-LignesAlimentation }
     $a = $script:Alimentation
-    if ($cle -eq 'Plan') { return Set-Statut "Plan « $(($a.Plans | Where-Object { $_.Actif }).Nom) » actif. Chaque plan a ses propres durées." }
-    if ($a[$cle] -ne $nouvelle) { return Set-Statut "Windows n'a pas gardé ce changement ($($NomsAlimentation[$cle]))." }
-    Set-Statut "$($NomsAlimentation[$cle]) : $(Format-Alimentation $cle $nouvelle)." (Get-ChangementAlimentation $cle $avant[$cle] $nouvelle)
+    $cle = $Cible.Cle
+    if ($cle -eq 'Plan') {
+        try { Set-Alimentation @{ Plan = $Valeur } } catch { $erreur = $_.Exception.GetBaseException().Message; Show-Alimentation; return Set-Statut "Windows n'a pas gardé ce changement : $erreur" }
+        Show-Alimentation
+        return Set-Statut "Plan « $(($script:Alimentation.Plans | Where-Object { $_.Actif }).Nom) » actif. Chaque plan a ses propres durées."
+    }
+    $nouvelle = $Valeur
+    if ($Valeur -and $cle -in 'Ecran', 'Veille' -and $a.Portable) {
+        $depart = Get-ValeurVue Alimentation $cle $a[$cle]
+        $v = Split-Duree $(if ($depart) { $depart } else { $a[$cle] })
+        $v[$Cible.Cote] = $Valeur
+        $nouvelle = $v -join ','
+    }
+    Set-EnAttente Alimentation $cle $NomsAlimentation[$cle] $(if ($nouvelle) { $nouvelle }) $a[$cle]
+    Update-LignesAlimentation
 }
+# Sur secteur, puis sur batterie. Un profil fait sur un PC fixe n'a qu'une durée : elle vaut pour les deux.
+function Split-Duree([string]$Duree) { $v = $Duree -split ','; if ($v.Count -lt 2) { $v[0], $v[0] } else { $v[0], $v[1] } }
 
 # Le programme se termine en erreur si Windows refuse la veille : sans ça, le clic ne ferait rien, sans rien dire.
 function Invoke-Sommeil([string]$Action) {
@@ -144,27 +152,38 @@ function Show-Alimentation {
     catch { Set-Texte $UI.TexteAlimentation $_.Exception.GetBaseException().Message; $UI.ListesAlimentation.Visibility = 'Collapsed'; return }
     Set-Texte $UI.TexteAlimentation ''
     $UI.ListesAlimentation.Visibility = 'Visible'
-    $a = $script:Alimentation
-    if (-not $LignesAlimentation.Count -or $script:AlimentationPortable -ne $a.Portable) { New-LignesAlimentation }
+    if (-not $LignesAlimentation.Count -or $script:AlimentationPortable -ne $script:Alimentation.Portable) { New-LignesAlimentation }
+    Update-LignesAlimentation
+}
+
+# Montre l'état de Windows, ou ce que retient le profil affiché s'il n'est pas actif.
+function Update-LignesAlimentation {
+    $reel = $script:Alimentation
+    $actif = Test-VueActive
+    $a = $reel.Clone()
+    foreach ($cle in $NomsAlimentation.Keys) { $a[$cle] = "$(Get-ValeurVue Alimentation $cle $reel[$cle])" }
+    $rien = @(if (-not $actif) { @{ Texte = 'Pas dans ce profil'; Valeur = '' } })
+    $encore = { param($cle) if ($actif -and $a[$cle] -ne $reel[$cle]) { "Encore : $(Format-Alimentation $cle $reel[$cle]). " } }
 
     foreach ($cle in 'Ecran', 'Veille') {
-        $valeurs = $a[$cle] -split ','
+        $valeurs = if ($a[$cle]) { Split-Duree $a[$cle] } else { '', '' }
         for ($i = 0; $i -lt $LignesAlimentation[$cle].Menus.Count; $i++) {
             $debut = if ($a.Portable) { @('Secteur : ', 'Batterie : ')[$i] } else { '' }
-            Set-Choix $LignesAlimentation[$cle].Menus[$i] @(Get-OptionsDuree $debut $valeurs[$i]) $valeurs[$i]
+            Set-Choix $LignesAlimentation[$cle].Menus[$i] (@($rien) + @(Get-OptionsDuree $debut $valeurs[$i])) $valeurs[$i]
         }
     }
+    Set-Detail $LignesAlimentation.Veille.Ligne "$(& $encore Veille)Tout se met en pause, tes applis restent ouvertes."
     foreach ($bloc in $LignesAlimentation.Veille.Ligne.Bloc, $LignesAlimentation.dormir.Bloc) { $bloc.Visibility = if ($a.VeillePossible) { 'Visible' } else { 'Collapsed' } }
     # L'écran doit s'éteindre avant la mise en veille, sinon son réglage ne sert à rien.
     $durees = @(@($a.Ecran, $a.Veille) | ForEach-Object { [long]"0$(($_ -split ',')[0])" })
-    Set-Detail $LignesAlimentation.Ecran.Ligne $(if ($durees[1] -and $a.VeillePossible -and (-not $durees[0] -or $durees[0] -gt $durees[1])) { "Le PC se met en veille avant, au bout de $(Format-Duree $durees[1])." } else { 'Les programmes continuent. Un mouvement de souris le rallume.' })
+    Set-Detail $LignesAlimentation.Ecran.Ligne $("$(& $encore Ecran)" + $(if ($durees[1] -and $a.VeillePossible -and (-not $durees[0] -or $durees[0] -gt $durees[1])) { "Le PC se met en veille avant, au bout de $(Format-Duree $durees[1])." } else { 'Les programmes continuent. Un mouvement de souris le rallume.' }))
 
-    $LignesAlimentation.Mode.Menus[0].IsEnabled = [bool]$a.Mode
-    Set-Choix $LignesAlimentation.Mode.Menus[0] $(if ($a.Mode) { @(Get-OptionsMode '' $a.Mode) } else { @(@{ Texte = 'Selon le plan'; Valeur = '' }) }) $a.Mode
-    Set-Detail $LignesAlimentation.Mode.Ligne $(if ($a.Mode) { '« Équilibré » suffit sur un PC fixe : en jeu, le processeur monte déjà au maximum.' } else { 'Se choisit avec le plan « Utilisation normale ».' })
-    $actif = $a.Plans | Where-Object { $_.Actif } | Select-Object -First 1
-    Set-Choix $LignesAlimentation.Plan.Menus[0] @($a.Plans | ForEach-Object { @{ Texte = $_.Nom; Valeur = $_.Id } }) $actif.Id
-    Set-Detail $LignesAlimentation.Plan.Ligne '« Utilisation normale » est conseillé, même pour jouer. « Haute performance » et « Ultimate » chauffent plus, sans gain visible en FPS.'
+    $LignesAlimentation.Mode.Menus[0].IsEnabled = [bool]$reel.Mode
+    Set-Choix $LignesAlimentation.Mode.Menus[0] $(if ($reel.Mode) { @($rien) + @(Get-OptionsMode '' $a.Mode) } else { @(@{ Texte = 'Selon le plan'; Valeur = '' }) }) $(if ($reel.Mode) { $a.Mode })
+    Set-Detail $LignesAlimentation.Mode.Ligne $(if ($reel.Mode) { "$(& $encore Mode)« Équilibré » suffit sur un PC fixe : en jeu, le processeur monte déjà au maximum." } else { 'Se choisit avec le plan « Utilisation normale ».' })
+    $LignesAlimentation.Plan.Menus[0].IsEnabled = $actif
+    Set-Choix $LignesAlimentation.Plan.Menus[0] @($a.Plans | ForEach-Object { @{ Texte = $_.Nom; Valeur = $_.Id } }) ($a.Plans | Where-Object { $_.Actif } | Select-Object -First 1).Id
+    Set-Detail $LignesAlimentation.Plan.Ligne "$(if (-not $actif) { 'Vaut pour tout le PC : ne se change qu''avec le profil actif. ' })« Utilisation normale » est conseillé, même pour jouer. « Haute performance » et « Ultimate » chauffent plus, sans gain visible en FPS."
 }
 
 function Update-PiedAlimentation { $UI.ListesAlimentation.IsEnabled = -not $script:Occupe -and -not $script:Essai }

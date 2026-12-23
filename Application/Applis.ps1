@@ -330,7 +330,7 @@ $script:Releve = $null                    # dernier relevé complet : @{ Cartes;
 $script:Ouverts = @()
 $script:Identites = @{}
 $script:DemandeAppli = $null
-$LignesAcceleration = [ordered]@{}; $LignesOverlay = [ordered]@{}; $LignesSansReglage = [ordered]@{}; $LignesDirect = [ordered]@{}; $LignesWindows = [ordered]@{}
+$LignesAcceleration = [ordered]@{}; $LignesOverlay = [ordered]@{}; $LignesSansReglage = [ordered]@{}; $LignesDirect = [ordered]@{}; $LignesWindows = [ordered]@{}; $LignesInconnus = [ordered]@{}
 
 # Moteurs de la carte graphique, avec des mots simples. L'ordre compte.
 $NomsMoteurs = [ordered]@{ 'Decode' = 'lecture vidéo'; 'Encode' = 'enregistrement vidéo'; 'Codec|JPEG|Video' = 'vidéo'; '3D' = '3D'; 'Copy' = 'copie'; 'Compute' = 'calcul' }
@@ -429,6 +429,7 @@ $ModeleDirect = @'
 
 function New-LigneDirect($Groupe) {
     $bloc = [Windows.Markup.XamlReader]::Parse($ModeleDirect)
+    $bloc.Uid = 'Ligne'   # pour la recherche
     $l = @{ Bloc = $bloc }
     foreach ($n in 'Nom', 'Detail', 'Charge', 'Memoire', 'Droite') { $l[$n] = $bloc.FindName($n) }
     $l.Nom.Text = $Groupe.Nom
@@ -481,10 +482,26 @@ function Update-Presences {
         $memoire = ($groupes | Where-Object { $_.Programme.Id -eq $id -and $_.Genre -eq 'Acceleration' }).Memoire
         Set-Texte $LignesAcceleration[$id].Conseil $(if ($id -notin $script:Ouverts) { 'Fermé' } elseif ($memoire -ge 1MB) { "$(Format-Taille ([long]$memoire)) de mémoire vidéo" } else { 'Ouvert' })
     }
+    # Un overlay est en marche s'il est affiché, ou si son programme est ouvert sans qu'il soit coupé : il se montrera dans le jeu.
+    $places = @{ $true = 0; $false = 0 }
     foreach ($id in $LignesOverlay.Keys) {
-        $visible = @($groupes | Where-Object { $_.Programme.Id -eq $id -and $_.Dessus }).Count
-        Set-Texte $LignesOverlay[$id].Conseil $(if ($visible) { 'Affiché en ce moment' } elseif ($id -in $script:Ouverts) { 'Ouvert' } else { 'Fermé' })
+        $c = $LignesOverlay[$id]; $ouvert = $id -in $script:Ouverts
+        $visible = [bool]@($groupes | Where-Object { $_.Programme.Id -eq $id -and $_.Dessus }).Count
+        $marche = $visible -or ($ouvert -and $c.Lu -notin 'Desactive', 'Absent')
+        Set-Texte $c.Conseil $(if ($visible) { 'Affiché en ce moment' } elseif (-not $ouvert) { 'Fermé' } elseif ($marche -and $c.Lu) { 'Prêt pour ton prochain jeu' } else { 'Ouvert' })
+        $c.Conseil.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($visible) { 'Accent' } else { 'Discret' }))
+        $panneau = if ($marche) { $UI.OverlaysEnMarche } else { $UI.ListeOverlays }
+        if ($c.Bloc.Parent -ne $panneau) {
+            if ($c.Bloc.Parent) { $c.Bloc.Parent.Children.Remove($c.Bloc) }
+            $panneau.Children.Insert($places[$marche], $c.Bloc)   # toujours dans le même ordre
+        }
+        $places[$marche]++
     }
+    # Et ce qui s'affiche par-dessus le reste sans être dans le catalogue.
+    $inconnus = @($groupes | Where-Object { $_.Dessus -and $_.Genre -ne 'Overlay' -and -not $LignesOverlay.Contains("$($_.Programme.Id)") -and $_.Nom -notlike 'Opti Monor*' })
+    Sync-Lignes $UI.OverlaysInconnus $LignesInconnus $inconnus { param($g) New-Rangee $g.Nom 'Pas de réglage connu : ça se coupe dans l''appli elle-même.' $null $null } { param($l) Set-Texte $l.Conseil 'Affiché en ce moment'; $l.Conseil.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, 'Accent') }
+    $UI.AucunEnMarche.Visibility = if ($places[$true] + $LignesInconnus.Count) { 'Collapsed' } else { 'Visible' }
+    $UI.TitreOverlays.Visibility = if ($places[$false]) { 'Visible' } else { 'Collapsed' }
 }
 
 function Update-RangeeAppli($Rangee, [string]$Genre) {
@@ -499,12 +516,13 @@ function Update-RangeeAppli($Rangee, [string]$Genre) {
     $Rangee.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($etat -in 'Partiel', 'Inconnu') { 'Alerte' } else { 'Texte' }))
 }
 
-function Show-Applis {
+# Les lignes des deux premières vues, une fois pour toutes. Appelé aussi par la recherche.
+function Add-Applis {
     if (-not $script:Connus) {
         $script:Connus = Get-CatalogueApplis
         foreach ($genre in 'Acceleration', 'Overlay') {
             $lignes = if ($genre -eq 'Acceleration') { $LignesAcceleration } else { $LignesOverlay }
-            $panneau = if ($genre -eq 'Acceleration') { $UI.ListeAcceleration } else { $UI.ListeOverlays }
+            $panneau = if ($genre -eq 'Acceleration') { $UI.ListeAcceleration }   # ceux des overlays : Update-Presences
             # Ce qui se change d'un clic d'abord.
             foreach ($p in @($script:Connus.Programmes | Where-Object { $_[$genre].Format }) + @($script:Connus.Programmes | Where-Object { $_[$genre] -and -not $_[$genre].Format })) {
                 $r = $p[$genre]
@@ -517,12 +535,17 @@ function Show-Applis {
                     [void]$c.Bloc.Child.Children.Add($bouton)
                 }
                 $lignes[$p.Id] = $c
-                [void]$panneau.Children.Add($c.Bloc)
+                if ($panneau) { [void]$panneau.Children.Add($c.Bloc) }
             }
         }
+        Update-Presences   # range les overlays
         $UI.AucunOverlay.Visibility = if ($LignesOverlay.Count) { 'Collapsed' } else { 'Visible' }
         $UI.AucuneAcceleration.Visibility = if ($LignesAcceleration.Count) { 'Collapsed' } else { 'Visible' }
     }
+}
+
+function Show-Applis {
+    Add-Applis
     $script:Ouverts = @(Get-Ouverts)
     foreach ($id in $LignesAcceleration.Keys) { Update-RangeeAppli $LignesAcceleration[$id] 'Acceleration' }
     foreach ($id in $LignesOverlay.Keys) { Update-RangeeAppli $LignesOverlay[$id] 'Overlay' }
@@ -591,7 +614,7 @@ function Update-BasculesDirect { foreach ($g in $script:Releve.Groupes.Values) {
 
 function Update-PiedApplis {
     $libre = -not $script:Occupe -and -not $script:Essai
-    foreach ($n in 'ListeAcceleration', 'ListeOverlays', 'ListeDirect', 'ListeDemarrage', 'ListeCoupes') { $UI[$n].IsEnabled = $libre }
+    foreach ($n in 'ListeAcceleration', 'OverlaysEnMarche', 'ListeOverlays', 'ListeDirect', 'ListeDemarrage', 'ListeServices', 'ListeCoupes') { $UI[$n].IsEnabled = $libre }
 }
 
 function Connect-Applis {

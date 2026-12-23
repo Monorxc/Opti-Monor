@@ -48,7 +48,9 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
+    function Update-Jeux { }
     foreach ($nom in 'Ecrans', 'Profils', 'Nettoyage', 'Resultat', 'Maj', 'Options', 'Barre', 'Bilan', 'Dernier', 'Suivi', 'Evenements', 'Conseils') { Set-Variable "Fichier$nom" (Join-Path $Temp "$nom.json") }
     # Rien de ce qui est réel ne doit bouger ni s'ouvrir.
     function Set-Alimentation { throw 'interdit pendant les tests' }
@@ -93,6 +95,14 @@ try {
         New-Message 'Logiciel Y' 7 3 1 $null ''
         New-Message 'EventLog' 6005 4 2000
     )
+    $script:FauxDossier = Join-Path $Temp 'Minidump'; [void](New-Item -ItemType Directory -Path $script:FauxDossier)
+    function Get-DossierRapports { $script:FauxDossier }
+    # Le vrai Read-Journal, avec un faux Windows : des messages, et l'erreur qui les accompagne.
+    function Get-WinEvent { [CmdletBinding()] param($FilterHashtable, $MaxEvents, [switch]$Oldest) $script:FauxLus; if ($script:FausseErreur) { Write-Error -Message $script:FausseErreur -ErrorId $script:FausseErreur }; if ($script:FaussePanne) { throw $script:FaussePanne } }
+    $journalFaux = { param($lus, $erreur, $panne) $script:FauxLus = $lus; $script:FausseErreur = $erreur; $script:FaussePanne = $panne; try { "$(@(Read-Journal @{}).Count)" } catch { "panne : $($_.Exception.Message)" } }
+    Test-Egal 'un message sans texte n''empêche pas de lire les autres' "$(& $journalFaux (1, 2, 3) 'Texte introuvable') / $(& $journalFaux @() 'NoMatchingEventsFound') / $(& $journalFaux @() 'NoMatchingProvidersFound' 'Paramètre incorrect') / $(& $journalFaux @() 'Journal illisible') / $(& $journalFaux @() '' 'service arrêté')" '3 / 0 / 0 / panne : Journal illisible / panne : service arrêté'
+    Remove-Item function:Get-WinEvent
+    Test-Egal 'disques : retiré sans éjecter, réparé, abîmé' ((140, 130, 55, 211 | ForEach-Object { (Find-Connu 'Microsoft-Windows-Ntfs' $_).Gravite }) -join ', ') 'Surveiller, Normal, Grave, Grave'
     function Read-Journal($Filtre, [int]$Maximum = 500, [switch]$Ancien) {
         $script:FauxJournal | Where-Object {
             (-not $Filtre.ProviderName -or $_.ProviderName -in $Filtre.ProviderName) -and (-not $Filtre.Id -or $_.Id -in $Filtre.Id) -and
@@ -124,6 +134,162 @@ try {
     Invoke-Clic $UI.FermerFiche
     $script:FauxJournal = @(foreach ($i in 1..600) { New-Message $materiel 17 3 ($i / 10) }) + @(New-Message $materiel 19 3 200)
     Test-Egal 'une vraie erreur derrière 600 messages sans conséquence' (& $direPlantages) 'Materiel  x1'
+
+    Write-Host "`nÉcrans bleus : lire les rapports"
+    # Un petit rapport comme Windows les écrit. Même format que les vrais, vérifié avec le débogueur de Microsoft.
+    function ConvertTo-Adresse([string]$Texte) { [Convert]::ToUInt64($Texte, 16) }
+    function New-FauxRapport([string]$Nom, $R) {
+        $entete = [byte[]]::new(0x2080)
+        $u32 = { param($p, $v) [BitConverter]::GetBytes([uint32]$v).CopyTo($entete, $p) }; $u64 = { param($p, $v) [BitConverter]::GetBytes([uint64]$v).CopyTo($entete, $p) }
+        [Text.Encoding]::ASCII.GetBytes('PAGEDU64').CopyTo($entete, 0)
+        & $u32 0x38 $R.Code; & $u32 0xF98 4; & $u64 0xFA8 $R.Date.ToFileTimeUtc(); & $u64 0x1030 ([uint64](13320 * 1e7))
+        for ($i = 0; $i -lt 4; $i++) { & $u64 (0x40 + 8 * $i) $R.Parametres[$i] }
+        $suite = [IO.MemoryStream]::new(); $e = [IO.BinaryWriter]::new($suite); $ici = { 0x2080 + $suite.Position }
+        & $u32 0x2028 (& $ici); & $u32 0x202C (8 * @($R.Pile).Count); foreach ($v in $R.Pile) { $e.Write([uint64]$v) }
+        $noms = @{}; foreach ($m in $script:FauxModules) { $noms[$m.Nom] = & $ici; $e.Write([uint32]$m.Nom.Length); $e.Write([Text.Encoding]::Unicode.GetBytes($m.Nom)); while ($suite.Position % 8) { $e.Write([byte]0) } }
+        & $u32 0x2030 (& $ici); & $u32 0x2034 $script:FauxModules.Count
+        foreach ($m in $script:FauxModules) { $l = [byte[]]::new(0x90); [BitConverter]::GetBytes([uint32]$noms[$m.Nom]).CopyTo($l, 0); [BitConverter]::GetBytes([uint64]$m.Base).CopyTo($l, 0x38); [BitConverter]::GetBytes([uint32]0x10000).CopyTo($l, 0x48); [BitConverter]::GetBytes([uint32]777).CopyTo($l, 0x88); $e.Write($l) }
+        if ($R.Designe) { & $u32 0x2040 $noms[$R.Designe] }
+        if ($R.Memoire) {
+            & $u32 0x2078 (& $ici); & $u32 0x207C $R.Memoire.Count; $ou = (& $ici) + 16 * $R.Memoire.Count
+            foreach ($a in $R.Memoire.Keys) { $e.Write([uint64]$a); $e.Write([uint32]$ou); $e.Write([uint32]8); $ou += 8 }
+            foreach ($a in $R.Memoire.Keys) { $e.Write([uint64]$R.Memoire[$a]) }
+        }
+        $chemin = Join-Path $script:FauxDossier $Nom; [IO.File]::WriteAllBytes($chemin, [byte[]]($entete + $suite.ToArray())); $chemin
+    }
+    $n = 0; $script:FauxModules = @(foreach ($m in 'ntoskrnl.exe', 'hal.dll', 'tcpip.sys', 'UsbHub3.sys', 'nvlddmkm.sys', 'RTCore64.sys', 'inconnu.sys', 'bidule.sys') { $n++; @{ Nom = $m; Base = ConvertTo-Adresse ('fffff800{0:x2}000000' -f (16 + $n)) } })
+    $dans = { param($nom, $plus = 0x123) ($script:FauxModules | Where-Object { $_.Nom -eq $nom }).Base + [uint64]$plus }
+    function Get-InfosPilote([string]$Nom) { if ($Nom -eq 'inconnu.sys') { @{ Editeur = 'Truc Inc.'; Description = 'Pilote Truc'; Version = '1.2.0.0'; Chemin = 'C:\x'; Marque = 777 } } elseif ($Nom -eq 'bidule.sys') { } else { @{ Editeur = 'X'; Description = 'X'; Version = '3.4.0.0'; Chemin = 'C:\x'; Marque = $script:FausseMarque } } }
+    $script:FausseMarque = 777; $script:FauxJournal = @(); $quand = [datetime]::Today.AddDays(-3).AddHours(2)
+    # Un écran bleu, tel qu'il ressort de l'analyse : pilote, preuve, état.
+    $lireBleu = { param($r) Get-ChildItem -LiteralPath $script:FauxDossier | Remove-Item; if (-not $r.Date) { $r.Date = $quand }; if (-not $r.Pile) { $r.Pile = @() }; [void](New-FauxRapport 'a.dmp' $r); @(Get-EcransBleus @())[0] | ForEach-Object { "$($_.Code) $($_.Etat) $($_.Pilote.Fichier) $($_.Pilote.Preuve)" } }
+    $nt = & $dans 'ntoskrnl.exe'
+    Test-Egal 'code fautif dans un pilote ajouté' (& $lireBleu @{ Code = 0xD1; Parametres = @(40, 2, 0, (& $dans 'inconnu.sys')); Pile = @($nt, (& $dans 'tcpip.sys')) }) '0xD1 Lu inconnu.sys Adresse'
+    Test-Egal 'code fautif dans Windows, appelé par un pilote ajouté' (& $lireBleu @{ Code = 0xD1; Parametres = @(40, 2, 0, (& $dans 'tcpip.sys')); Pile = @($nt, (& $dans 'inconnu.sys')) }) '0xD1 Lu inconnu.sys Pile'
+    Test-Egal 'aucun pilote ajouté : la partie de Windows' (& $lireBleu @{ Code = 0xD1; Parametres = @(40, 2, 0, (& $dans 'tcpip.sys')); Pile = @($nt) }) '0xD1 Lu tcpip.sys Adresse'
+    Test-Egal 'seulement le noyau : personne' (& $lireBleu @{ Code = 0x1E; Parametres = @(0, $nt, 0, 0); Pile = @($nt, (& $dans 'hal.dll')) }) '0x1E Lu  '
+    Test-Egal 'carte graphique bloquée' (& $lireBleu @{ Code = 0x116; Parametres = @(1, (& $dans 'nvlddmkm.sys'), 0, 0) }) '0x116 Lu nvlddmkm.sys Adresse'
+    Test-Egal 'désigné par Windows : passe avant la pile' (& $lireBleu @{ Code = 0xA; Parametres = @(1, 2, 3, 4); Pile = @((& $dans 'RTCore64.sys'), $nt); Designe = 'inconnu.sys' }) '0xA Lu inconnu.sys Windows'
+    Test-Egal 'juste après la fin d''un pilote : pas lui' (& $lireBleu @{ Code = 0xA; Parametres = @(1, 2, 3, (& $dans 'inconnu.sys' 0x10000)) }) '0xA Lu  '
+    $veille = @{}; foreach ($m in @('ffff948900000b8', 'ffff948900001000'), @('ffff948900001028', 'ffff948900002000'), @('ffff948900002008', 'ffff948900003000')) { $veille[(ConvertTo-Adresse $m[0].Replace('ffff948900000b8', 'ffff9489000000b8'))] = ConvertTo-Adresse $m[1] }
+    $veille[(ConvertTo-Adresse 'ffff948900003018')] = & $dans 'UsbHub3.sys' 0
+    Test-Egal 'veille : l''appareil bloqué, pas la pile' (& $lireBleu @{ Code = 0x9F; Parametres = @(3, (ConvertTo-Adresse 'ffff948900009000'), 0, (ConvertTo-Adresse 'ffff948900000000')); Pile = @((& $dans 'RTCore64.sys')); Memoire = $veille }) '0x9F Lu UsbHub3.sys Appareil'
+    Test-Egal 'veille : appareil absent du rapport' (& $lireBleu @{ Code = 0x9F; Parametres = @(3, 5, 0, 7); Pile = @((& $dans 'RTCore64.sys')) }) '0x9F Lu RTCore64.sys Pile'
+    Test-Egal 'erreur du matériel : aucun pilote accusé' (& $lireBleu @{ Code = 0x124; Parametres = @(0, 0, 0, 0); Pile = @((& $dans 'nvlddmkm.sys')) }) '0x124 Lu  '
+    # Mémoire abîmée : le pilote qui passait par là est la victime. Et une adresse visée n'est pas celle du code fautif.
+    Test-Egal 'mémoire : le pilote de la pile n''est pas accusé' (((0x1A, 0x4E, 0x12B, 0x109 | ForEach-Object { & $lireBleu @{ Code = $_; Parametres = @((& $dans 'RTCore64.sys'), 0, 0, 0); Pile = @((& $dans 'inconnu.sys')) } }) -join ',') -replace '\s+(?=,|$)') '0x1A Lu,0x4E Lu,0x12B Lu,0x109 Lu'
+    Test-Egal 'mémoire ou pilote (0x50) : seulement le code fautif' "$(& $lireBleu @{ Code = 0x50; Parametres = @((& $dans 'RTCore64.sys'), 0, (& $dans 'inconnu.sys'), 0); Pile = @() }) / $(& $lireBleu @{ Code = 0x50; Parametres = @((& $dans 'RTCore64.sys'), 0, $nt, 0); Pile = @((& $dans 'RTCore64.sys')) })" '0x50 Lu inconnu.sys Adresse / 0x50 Lu  '
+    Test-Egal 'écriture interdite (0xBE) : pas celui dont la mémoire était visée' (& $lireBleu @{ Code = 0xBE; Parametres = @((& $dans 'RTCore64.sys'), 0, 0, 0); Pile = @($nt, (& $dans 'inconnu.sys')) }) '0xBE Lu inconnu.sys Pile'
+    Test-Egal 'adresse visée et code fautif (0xD1) : le code' (& $lireBleu @{ Code = 0xD1; Parametres = @((& $dans 'RTCore64.sys'), 2, 0, (& $dans 'inconnu.sys')); Pile = @() }) '0xD1 Lu inconnu.sys Adresse'
+    $null = & $lireBleu @{ Code = 0x124; Parametres = @(0, 0, 0, 0) }
+    $b = @(Get-EcransBleus @())[0]
+    Test-Egal 'date et durée lues dans le rapport' "$($b.Moment) $($b.Allume) $($b.Exact)" "$($quand.ToString('s')) 13320 True"
+    Test-Egal 'pas de pilote : un vrai vide dans le fichier' ((ConvertTo-Json -InputObject $b -Depth 5 -Compress) -match '"Pilote":null') 'True'
+    $chemin = New-FauxRapport 'a.dmp' @{ Code = 0xD1; Parametres = @(40, 2, 0, (& $dans 'inconnu.sys')); Pile = @($nt); Date = $quand }
+    $octets = [IO.File]::ReadAllBytes($chemin); [IO.File]::WriteAllBytes($chemin, [byte[]]$octets[0..0x2150])
+    Test-Egal 'rapport coupé : le code quand même' (@(Get-EcransBleus @())[0] | ForEach-Object { "$($_.Code) $($_.Etat)" }) '0xD1 EnTete'
+    # Une taille de pile et une date absurdes, dans un fichier d'un Mo : ni attente sans fin, ni rapport perdu.
+    $octets = [byte[]]($octets + [byte[]]::new(1MB)); [BitConverter]::GetBytes([uint32]::MaxValue).CopyTo($octets, 0x202C); [BitConverter]::GetBytes([uint64]::MaxValue).CopyTo($octets, 0xFA8); [IO.File]::WriteAllBytes($chemin, $octets)
+    $chrono = [Diagnostics.Stopwatch]::StartNew(); $b = @(Get-EcransBleus @())[0]
+    Test-Egal 'rapport abîmé : lu quand même, sans tout bloquer' "$($b.Code) $($b.Etat) $($b.Pilote.Fichier) $($chrono.Elapsed.TotalSeconds -lt 8)" '0xD1 Lu inconnu.sys True'
+    [IO.File]::WriteAllText($chemin, 'pas un rapport'); [IO.File]::WriteAllBytes((Join-Path $script:FauxDossier 'vide.dmp'), [byte[]]@())
+    Test-Egal 'faux fichiers : ignorés' @(Get-EcransBleus @()).Count 0
+
+    Write-Host "`nÉcrans bleus : relier au journal"
+    Get-ChildItem -LiteralPath $script:FauxDossier | Remove-Item
+    $script:FauxModules | Where-Object { $_.Nom -eq 'nvlddmkm.sys' } | Out-Null
+    [void](New-FauxRapport 'un.dmp' @{ Code = 0x116; Parametres = @(1, (& $dans 'nvlddmkm.sys'), 0, 0); Pile = @(); Date = $quand })
+    [void](New-FauxRapport 'deux.dmp' @{ Code = 0x3B; Parametres = @(1, (& $dans 'nvlddmkm.sys'), 0, 0); Pile = @((& $dans 'RTCore64.sys')); Date = $quand.AddDays(1) })
+    $faux = { param($jours, $code, $fichier) @{ Type = 'EcranBleu'; Date = $quand.AddDays($jours).AddMinutes(1).ToString('s'); Code = $code; Fichier = $fichier; Parametres = @('0x1') } }
+    $script:FauxJournal = @([pscustomobject]@{ ProviderName = 'Windows Error Reporting'; Id = 1001; Level = 4; TimeCreated = $quand.AddDays(-1).AddMinutes(5); Properties = @('LKD_0xD1_IMAGE_inconnu.sys_x', 0, 'BlueScreen', '', '', '', '' | ForEach-Object { [pscustomobject]@{ Value = $_ } }) })
+    $bleus = @(Get-EcransBleus @((& $faux 0 '0x116' 'C:\Windows\Minidump\un.dmp'), (& $faux 1 '0x3B' 'C:\Windows\MEMORY.DMP'), (& $faux -1 '0xD1' 'C:\Windows\Minidump\parti.dmp'), (& $faux -2 '0x1A' ''), @{ Type = 'Arret'; Date = $quand.ToString('s') }))
+    Test-Egal 'par le nom, par la date, effacé, sans fichier' (($bleus | ForEach-Object { "$($_.Code) $($_.Etat) $($_.Pilote.Fichier) $($_.Pilote.Preuve)".Trim() }) -join ', ') '0x3B Lu nvlddmkm.sys Adresse, 0x116 Lu nvlddmkm.sys Adresse, 0xD1 Efface inconnu.sys Microsoft, 0x1A Efface'
+    Test-Egal 'un autre pilote en marche' ($bleus[0].Autres -join ', ') 'MSI Afterburner (RTCore64.sys)'
+    $script:FausseMarque = 888
+    Test-Egal 'pilote remplacé depuis' ((Get-EcransBleus @()) | Where-Object { $_.Code -eq '0x116' }).Pilote.Change 'True'
+    $avant = (ConvertTo-Json -InputObject @{ Bleus = @(Get-EcransBleus @((& $faux 0 '0x116' 'C:\Windows\Minidump\un.dmp'))) } -Depth 5 | ConvertFrom-Json).Bleus
+    function Get-DossierRapports { throw 'accès refusé' }
+    Test-Egal 'dossier protégé : à lire avec une autorisation' (@(Get-EcransBleus @((& $faux 0 '0x116' 'C:\x\un.dmp')))[0].Etat) 'Refuse'
+    Test-Egal 'déjà lu avec une autorisation : gardé, seul le nouveau est à lire' ((Get-EcransBleus @((& $faux 0 '0x116' 'C:\Windows\Minidump\un.dmp'), (& $faux 2 '0x1A' 'C:\x\neuf.dmp')) $avant | ForEach-Object { "$($_.Code) $($_.Etat) $($_.Pilote.Fichier)".Trim() }) -join ', ') '0x1A Refuse, 0x116 Lu nvlddmkm.sys'
+    function Get-DossierRapports { $script:FauxDossier }
+
+    Write-Host "`nÉcrans bleus : ce qui avait changé avant"
+    $pilote = { param($heures, $appareil, $paquet, $version, $editeur, $classe, $inf = 'oem1.inf', $windows = $false) [pscustomobject]@{ Id = 400; Level = 4; TimeCreated = $quand.AddHours(-$heures); Properties = @($appareil, $inf, $classe, '', $version, $editeur, $windows, '', '', '', '', $true, 0, '', $paquet | ForEach-Object { [pscustomobject]@{ Value = $_ } }) } }
+    $graphique = '{4d36e968-e325-11ce-bfc1-08002be10318}'; $son = '{4D36E96C-E325-11CE-BFC1-08002BE10318}'
+    $script:FauxJournal = @(
+        & $pilote 900 'PCI\1' 'u01.inf_amd64_x' '1.0' 'Advanced Micro Devices, Inc.' $graphique
+        & $pilote 899 'SWD\VPN' 'vpn.inf_amd64_x' '5.0' 'Machin VPN Ltd.' '{4d36e972-e325-11ce-bfc1-08002be10318}'
+        & $pilote 40 'SWD\VPN' 'vpn.inf_amd64_x' '5.0' 'Machin VPN Ltd.' '{4d36e972-e325-11ce-bfc1-08002be10318}'   # recréé à chaque démarrage
+        & $pilote 30 'USB\9' 'usb.inf_amd64_x' '10.0' 'Microsoft' '{36fc9e60-c465-11cf-8056-444553540000}' 'usb.inf' $true
+        & $pilote 4 'PCI\1' 'u02.inf_amd64_x' '2.0' 'Advanced Micro Devices, Inc.' $graphique
+        & $pilote 3.9 'HDAUDIO\1' 'atihd.inf_amd64_x' '2.1' 'AMD' $son
+        & $pilote 100 'PCI\7' 'wifi.inf_amd64_x' '3.0' 'Intel Corporation' '{4d36e972-e325-11ce-bfc1-08002be10318}'
+        & $pilote 50 'PCI\7' 'wifi.inf_amd64_x' '2.9' 'Intel Corporation' '{4d36e972-e325-11ce-bfc1-08002be10318}'
+        & $pilote 20 'PCI\7' 'wifi.inf_amd64_x' '3.0' 'Intel Corporation' '{4d36e972-e325-11ce-bfc1-08002be10318}'   # retour à l'ancien
+        [pscustomobject]@{ ProviderName = 'Microsoft-Windows-WindowsUpdateClient'; Id = 19; Level = 4; TimeCreated = $quand.AddHours(-60); Properties = @([pscustomobject]@{ Value = '2026-12 Mise à jour cumulative (KB5099999)' }) }
+        [pscustomobject]@{ ProviderName = 'Microsoft-Windows-WindowsUpdateClient'; Id = 19; Level = 4; TimeCreated = $quand.AddHours(-2); Properties = @([pscustomobject]@{ Value = 'Microsoft Defender Antivirus - KB2267602' }) }
+    )
+    $changes = @(Get-NouveauxPilotes)
+    Test-Egal 'regroupés par installation, sans le bruit' (($changes | ForEach-Object { "$($_.Editeur) $($_.Classes -join '+') $($_.Noms.Count)" }) -join ', ') 'Intel réseau 1, Windows  1, Intel réseau 1, Intel réseau 1, AMD carte graphique+son 2'
+    Test-Egal 'nom de l''éditeur raccourci' (('Advanced Micro Devices, Inc.', 'NVIDIA Corporation', 'Intel(R) Corporation', 'Machin VPN Ltd.', 'WireGuard LLC', 'Truc') | ForEach-Object { Format-Editeur $_ }) 'AMD NVIDIA Intel Machin VPN WireGuard Truc'
+
+    Write-Host "`nÉcrans bleus : à l'écran"
+    $script:FausseMarque = 777
+    $bleus = @(Get-EcransBleus @((& $faux 0 '0x116' 'C:\Windows\Minidump\un.dmp'), (& $faux 1 '0x3B' 'C:\Windows\MEMORY.DMP'), (& $faux -1 '0x9F' 'C:\Windows\Minidump\parti.dmp')))
+    $script:Evenements = ConvertTo-Json -Depth 6 -InputObject @{ Date = $maintenant.ToString('s'); Depuis = $quand.AddDays(-60).ToString('s'); Total = 1; Complet = $true; Groupes = @(); Bleus = $bleus; Changements = $changes
+        Plantages = @((& $faux 1 '0x3B'), (& $faux 0 '0x116'), @{ Type = 'Arret'; Date = $quand.AddHours(1).ToString('s'); Code = ''; Nombre = 1 }, (& $faux -1 '0x9F')) } | ConvertFrom-Json
+    $Rangees.RapportsPlantage.Lu = 'Active'
+    $UI.OngletEvenements.IsChecked = $true
+    $ligneBleue = { param($i) @($UI.ListeBleus.Children)[$i] | ForEach-Object { "$($_.FindName('Titre').Text) | $($_.FindName('Detail').Text)" } }
+    Test-Egal 'une ligne par écran bleu' "$($UI.BlocBleus.Visibility) $($UI.ListeBleus.Children.Count)" 'Visible 3'
+    Test-Egal 'le même pilote revient : c''est dit' $UI.ConclusionBleus.Text 'Pilote graphique NVIDIA revient dans 2 écrans bleus sur 3 : commence par lui.'
+    Test-Egal 'pilote et changement, en une ligne' ((& $ligneBleue 1) -replace '^Écran bleu le \d\d/\d\d à 02:00') ' | Pilote probable : Pilote graphique NVIDIA (nvlddmkm.sys). Changé 4 h avant : pilotes AMD (carte graphique, son).'
+    Test-Egal 'rapport effacé : la piste du code' ((& $ligneBleue 2) -like '*| Piste : un pilote resté bloqué pendant une mise en veille*Changé 26 h avant : pilotes Intel (réseau).') 'True'
+    Save-Image '1d-ecrans-bleus'
+    Invoke-Clic (@($UI.ListeBleus.Children)[2].FindName('Droite').Children[0])
+    $lu = Get-Fiche
+    Test-Egal 'rapport : pas trouvé, et pourquoi' ($lu -like '*Pas trouvé (Le rapport de Windows n''existe plus*') 'True'
+    Test-Egal 'rapport : ce code a ses propres conseils' ($lu -like '*Mets à jour le réseau, le Wi-Fi et la carte graphique*Débranche les appareils USB*Mets à jour la carte graphique, le réseau*') 'True'
+    Save-Image '1e-rapport-efface'
+    Invoke-Clic $UI.FermerFiche
+    Invoke-Clic (@($UI.ListeBleus.Children)[0].FindName('Droite').Children[0])
+    $lu = Get-Fiche
+    Test-Egal 'rapport : pilote, preuve, autres, changements' ($lu -like '*Pilote graphique NVIDIA (nvlddmkm.sys, version 3.4.0.0, X)*Pourquoi lui (L''erreur s''est produite dans son code.)*Aussi en marche à ce moment (MSI Afterburner*Pilotes AMD (carte graphique, son) (28 h avant*Enlève l''undervolt*Le PC tournait depuis 4 h*') 'True'
+    Save-Image '1f-rapport'
+    Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'chercher : le code et le pilote' $script:PagesOuvertes[-1] 'https://www.google.com/search?q=0x3B%20SYSTEM_SERVICE_EXCEPTION%20nvlddmkm.sys%20Windows'
+    $script:EtatPc = @{ Processeur = 'Processeur X'; Cartes = @(@{ Nom = 'Carte Y' }); Bios = [pscustomobject]@{ Marque = 'ASRock'; Modele = 'B650'; Bios = '3.50' } }
+    $copie = Get-TexteRapportBleu $script:Evenements.Bleus[0].Date
+    Test-Egal 'copie : complète, sans rien de personnel' "$($copie -like '*0x3B SYSTEM_SERVICE_EXCEPTION*nvlddmkm.sys*Changé 28 h avant*ASRock B650 BIOS 3.50*') $($copie -match '\\Users\\' -or $copie -match [regex]::Escape($env:COMPUTERNAME))" 'True False'
+    Show-RapportBleu $script:Evenements.Bleus[0].Date
+    $aller = $UI.LignesFiche.Children | Where-Object { $_.Tag -ne 'Groupe' -and $_.FindName('Nom').Text -eq 'Mets le pilote graphique à jour' }
+    Invoke-Clic $aller.FindName('Droite').Children[0]
+    Test-Egal 'une solution ouvre son onglet' "$($UI.OngletMateriel.IsChecked) $($UI.Fiche.Visibility)" 'True Collapsed'
+    $UI.OngletEvenements.IsChecked = $true
+    Show-Plantages
+    Test-Egal 'arrêt brutal : ce qui avait changé avant' ((Get-Fiche) -like '*arrêt brutal (Windows n''a noté aucune cause*Changé 5 h avant : pilotes AMD (carte graphique, son).)*') 'True'
+    Invoke-Clic $UI.FermerFiche
+    $script:Evenements.Bleus = @(); $Rangees.RapportsPlantage.Lu = 'Desactive'; Update-Evenements
+    function Start-Changements($Demandes, [scriptblock]$Fin) { $script:Demande = "$($Demandes.Id) $($Demandes.Voulu)" }
+    Test-Egal 'aucun rapport gardé par Windows : propose de les garder' "$($UI.BlocBleus.Visibility) $((& $ligneBleue 0) -like 'Windows ne garde aucun rapport*')" 'Visible True'
+    Invoke-Clic (@($UI.ListeBleus.Children)[0].FindName('Droite').Children[0])
+    Test-Egal 'les garder' $script:Demande 'RapportsPlantage Active'
+    $Rangees.RapportsPlantage.Lu = 'Active'; Update-Evenements
+    Test-Egal 'rien à dire : pas de bloc' $UI.BlocBleus.Visibility 'Collapsed'
+    Test-Egal 'chaque conseil mène à un vrai onglet' @((Get-SavoirBleus).Genres.Values + @((Get-Connus).Codes.Values.Faire) | ForEach-Object { $_ } | Where-Object { $_.Onglet -and -not $UI[$_.Onglet] }).Count 0
+    Test-Egal 'chaque genre a ses conseils' @(@((Get-SavoirBleus).Pilotes.Genre) + @((Get-Connus).Codes.Values.Genre) | Where-Object { $_ -and -not (Get-SavoirBleus).Genres[$_] }).Count 0
+    Remove-Item function:Get-InfosPilote; $script:EtatPc = $null; $script:PagesOuvertes = @()
+    $UI.OngletSouris.IsChecked = $true
+
+    Write-Host "`nNettoyage : garder les rapports"
+    $cases = 'HKCU:\Software\OptiMonorTestDiag'
+    try {
+        [void](New-Item "$cases\System error minidump files" -Force); [void](New-Item "$cases\System error memory dump files" -Force)
+        foreach ($c in 'minidump', 'memory dump') { [void](New-ItemProperty "$cases\System error $c files" -Name StateFlags0050 -Value 2 -PropertyType DWord) }
+        Test-Egal 'petits rapports gardés, gros fichier effacé' "$(Protect-Rapports $cases) / $((Get-ItemProperty "$cases\System error minidump files").StateFlags0050) $((Get-ItemProperty "$cases\System error memory dump files").StateFlags0050)" '[OK] Rapports d''écran bleu gardés, pour l''onglet Événements / 0 2'
+        Test-Egal 'déjà gardés : rien à dire' "$(Protect-Rapports $cases)" ''
+    }
+    finally { Remove-Item $cases -Recurse -Force -ErrorAction SilentlyContinue }
     $script:FauxJournal = $journal; $script:Evenements = $null
 
     Write-Host "`nÉvénements : catalogue"
@@ -188,11 +354,12 @@ try {
 
     Write-Host "`nConseils : reconnaître le matériel"
     Test-Egal 'vitesse annoncée par la référence' ((@('CMH32GX5M2B6000Z30', 'F5-6000J3038F16G', 'F4-3600C16-16GTZNC', 'KF560C30-16', 'KF436C17BB/8', 'CT16G4DFRA32A', 'CT16G4DFD8266', '') | ForEach-Object { "$(Get-VitesseAnnoncee $_)" }) -join '/') '6000/6000/3600/6000/3600///'
+    Test-Egal 'mémoire notée à moitié par certains BIOS' ((@(1600, 26), @(3200, 26), @(3000, 34), @(4800, 34), @(3600, 34), @(1600, 24), @(0, 0) | ForEach-Object { ConvertTo-VitesseMemoire $_[0] $_[1] }) -join '/') '3200/3200/6000/4800/3600/1600/0'
     $integrees = 'AMD Radeon(TM) Graphics', 'AMD Radeon 780M Graphics', 'AMD Radeon(TM) RX Vega 11 Graphics', 'Intel(R) UHD Graphics 770', 'Intel(R) Iris(R) Xe Graphics', 'Intel(R) Arc(TM) Graphics'
     $vraies = 'AMD Radeon RX 7900 XTX', 'AMD Radeon RX 6700M', 'NVIDIA GeForce RTX 4070', 'Intel(R) Arc(TM) A770 Graphics'
     Test-Egal 'puce intégrée ou vraie carte' "$(@($integrees | Where-Object { Test-CarteIntegree @{ Nom = $_ } }).Count) $(@($vraies | Where-Object { Test-CarteIntegree @{ Nom = $_ } }).Count)" '6 0'
     $guides = (Get-TextesConseils).Guides
-    Test-Egal 'guides complets' (@($guides.Values | Where-Object { -not $_.Nom -or -not $_.Intro -or @($_.Etapes).Count -lt 4 -or @($_.Etapes | Where-Object { -not $_.Nom }).Count -or @($_.Etapes.Nom | Select-Object -Unique).Count -ne @($_.Etapes).Count }).Count) 0
+    Test-Egal 'guides complets' (@($guides.Values | Where-Object { -not $_.Nom -or -not $_.Intro -or @($_.Etapes).Count -lt $(if ($_.Risques) { 3 } else { 4 }) -or @($_.Risques | Where-Object { $_ -and (-not $_.Nom -or -not $_.Detail) }).Count -or @($_.Etapes | Where-Object { -not $_.Nom }).Count -or @($_.Etapes.Nom | Select-Object -Unique).Count -ne @($_.Etapes).Count }).Count) 0
 
     Write-Host "`nConseils : onglet"
     function Start-Analyse { $script:Lancees++; ConvertTo-Json -InputObject $script:FausseAnalyse -Depth 5 | Set-Content -LiteralPath $FichierEvenements -Encoding UTF8; Complete-Analyse $true }
@@ -263,6 +430,56 @@ try {
     Invoke-Clic (& $etape 'Réglage stable')
     Test-Egal 'arrêter l''essai' "$((Get-SuiviConseil UndervoltCpu).Debut)|$((Get-SuiviConseil UndervoltCpu).Anciens.Count)|$((Get-Fiche) -like 'Ce que tu as réglé*[[]Essais d''avant]*« -5 »*« -10 »*')" '|2|True'
     Invoke-Clic $UI.FermerFiche
+
+    Write-Host "`nConseils : ce qui est risqué, expliqué puis guidé"
+    $script:PagesWindows = @()
+    function Open-PageWindows([string]$Adresse) { $script:PagesWindows += $Adresse }
+    Invoke-Clic (& $bouton Eviter Iommu)
+    $lu = (Get-Fiche) -split ' \| '
+    Test-Egal 'IOMMU : les risques avant les étapes' "$($UI.TitreFiche.Text) / $(@($lu | Where-Object { $_ -like '*Les risques*' }).Count) $([array]::IndexOf(@($UI.LignesFiche.Children | ForEach-Object { if ($_.Tag -eq 'Groupe') { $_.Text } else { $_.FindName('Nom').Text } }), 'Comment faire') -gt 1) / $($UI.AutreFiche.Content)" 'Désactiver l''IOMMU / 1 True / Redémarrer dans le BIOS'
+    Invoke-Clic (& $etape 'VALORANT*')
+    Test-Egal 'la page de Riot' $script:PagesOuvertes[-1] 'https://support.riotgames.com/en-us/riot/support-tools/enabling-iommu'
+    Save-Image '2f-iommu'
+    Invoke-Clic (& $bouton Eviter BoostX3D)
+    Test-Egal 'Boost : guide et suivi' "$($UI.TitreFiche.Text) / $(@($UI.OngletsFiche.Children).Count)" 'Boost +200 MHz du processeur / 2'
+    Save-Image '2g-boost'
+    Show-Guide Defender
+    Test-Egal 'Defender : pas de cases, ni de BIOS' "$(@($UI.LignesFiche.Children | Where-Object { $_.Tag -ne 'Groupe' } | ForEach-Object { $_.FindName('Droite').Children } | Where-Object { $_ -is [Windows.Controls.Primitives.ToggleButton] }).Count) $($UI.AutreFiche.Visibility)" '0 Collapsed'
+    Save-Image '2h-defender'
+    Invoke-Clic (& $etape '1. Mieux*')
+    Test-Egal 'exclure le dossier de jeux' $script:PagesWindows[-1] 'windowsdefender://exclusions'
+    Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'ouvre Sécurité Windows' $script:PagesWindows[-1] 'windowsdefender://threatsettings'
+    if ($UI.Fiche.Visibility -eq 'Visible') { Invoke-Clic $UI.FermerFiche }
+
+    Write-Host "`nRéglages : sécurité"
+    function Read-Antivirus { $script:FauxAntivirus }
+    function Test-AntiFalsification { $script:FausseProtection }
+    function Read-Iommu { $script:FauxIommu }
+    function Show-FausseSecurite($Antivirus, $Protection, $Iommu) { $script:FauxAntivirus = $Antivirus; $script:FausseProtection = $Protection; $script:FauxIommu = $Iommu; Update-Securite }
+    $lire = { param($id) "$($LignesSecurite[$id].Nom.Text) : $($LignesSecurite[$id].Etat.Text)" }
+    Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $true }) $true $true
+    Test-Egal 'tout est allumé' "$(& $lire Defender), $(& $lire Iommu), $($LignesSecurite.Defender.Description.Text -like '*falsifications*')" 'Antivirus Microsoft Defender : Activé, IOMMU : Activé, False'
+    Test-Egal 'processeur bridé : le Boost ne sert à rien' "$($LignesSecurite.Boost.Bloc.Visibility) $($LignesSecurite.Boost.Description.Text -like 'Ton processeur est bridé*')" 'Visible True'
+    Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $true }) $false $false
+    Test-Egal 'falsification et IOMMU coupés : c''est dit' "$($LignesSecurite.Defender.Description.Text -like '*« protection contre les falsifications » est coupée*') $(& $lire Iommu)" 'True IOMMU : Désactivé'
+    Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $false }, @{ Nom = 'Bitdefender Antivirus'; Actif = $true }) $true $true
+    Test-Egal 'Bitdefender n''est pas Defender' "$(& $lire Defender) $($LignesSecurite.Defender.Bloc.Child.Children[$LignesSecurite.Defender.Bloc.Child.Children.Count - 1].Visibility)" 'Antivirus Bitdefender Antivirus : Activé Hidden'
+    Show-FausseSecurite @(@{ Nom = 'Windows Defender'; Actif = $false }) $true $true
+    Test-Egal 'Defender coupé' (& $lire Defender) 'Antivirus Microsoft Defender : Désactivé'
+    Test-Egal 'antivirus : actif, coupé, en pause, expiré' ((0x61100, 0x60100, 0x62100, 0x43000 | ForEach-Object { Test-AntivirusActif $_ }) -join ' ') 'True False False False'
+    $script:FauxAntivirus = @(@{ Nom = 'McAfee'; Actif = $false }, @{ Nom = 'Windows Defender'; Actif = $false }); Update-Securite
+    Test-Egal 'antivirus expiré : dit' "$($LignesSecurite.Defender.Etat.Text) / $($LignesSecurite.Defender.Description.Text)" 'Désactivé / McAfee est installé mais ne te protège pas en ce moment : il est coupé, ou son abonnement est fini. Relance-le, ou désinstalle-le pour que Defender reprenne sa place.'
+    function Read-Antivirus { throw 'service arrêté' }; function Read-Iommu { throw 'absent' }
+    Update-Securite
+    Test-Egal 'Windows ne répond pas : inconnu, pas « désactivé »' "$(& $lire Defender), $(& $lire Iommu)" 'Antivirus Microsoft Defender : État inconnu, IOMMU : État inconnu'
+    Test-Egal 'couper demande confirmation, et le dit' "$(@('SmartScreen', 'Uac', 'MisesAJour' | Where-Object { $Rangees[$_].Reglage.AlerteDesactiver -like 'Risque : *' }).Count) $(@('SmartScreen', 'Uac' | Where-Object { $Rangees[$_].Reglage.HorsProfil }).Count)" '3 2'
+    $script:DemandeReglage = $null
+    function Open-Trouve($Trouve) { $script:DemandeReglage = "$($Trouve.Titre) $($Trouve.Onglet)" }
+    Invoke-Clic (& $bouton Eviter Securite)
+    Test-Egal 'Conseils renvoie aux interrupteurs' $script:DemandeReglage 'SmartScreen OngletReglages'
+    Remove-Item function:Open-Trouve; . (Join-Path $PSScriptRoot 'Recherche.ps1')
+    $UI.OngletConseils.IsChecked = $true
 
     Write-Host "`nConseils : redémarrer dans le BIOS"
     function Start-Bios { $script:DemandesBios++ }

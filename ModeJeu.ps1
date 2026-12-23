@@ -119,8 +119,12 @@ function Save-Bilan {
 
 function Read-Etat {
     if (-not (Test-Path -LiteralPath $FichierEtat)) { return $null }
-    $json = Get-Content -LiteralPath $FichierEtat -Raw -Encoding UTF8 | ConvertFrom-Json
-    $demarrage = [datetime]::Parse($json.Demarrage, [Globalization.CultureInfo]::InvariantCulture, 'RoundtripKind')
+    try {
+        $json = Get-Content -LiteralPath $FichierEtat -Raw -Encoding UTF8 | ConvertFrom-Json
+        $demarrage = [datetime]::Parse($json.Demarrage, [Globalization.CultureInfo]::InvariantCulture, 'RoundtripKind')
+    }
+    catch [IO.IOException] { throw }
+    catch { Move-Item -LiteralPath $FichierEtat -Destination "$FichierEtat.abime" -Force; return $null }   # abîmé par un arrêt brusque du PC : sans ça, le mode Jeu ne se lancerait plus
     [pscustomobject]@{
         MemeDemarrage = [math]::Abs(((Get-Demarrage) - $demarrage.ToUniversalTime()).TotalMinutes) -lt 5
         Services      = @($json.Services | Where-Object { $_ })
@@ -143,7 +147,10 @@ function Save-Etat($Services, $Applis) {
         Demarrage = (Get-Demarrage).ToString('o')
         Services  = @($listeServices | Where-Object { $_ })
         Applis    = @($listeApplis | Where-Object { $_ })
-    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $FichierEtat -Encoding UTF8
+    } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$FichierEtat.tmp" -Encoding UTF8
+    # Poussé jusqu'au disque avant de prendre la place de l'ancien : un écran bleu en plein jeu ne fait pas perdre les applis à rouvrir.
+    $flux = [IO.File]::Open("$FichierEtat.tmp", 'Open', 'ReadWrite'); try { $flux.Flush($true) } finally { $flux.Dispose() }
+    Move-Item -LiteralPath "$FichierEtat.tmp" -Destination $FichierEtat -Force
 }
 
 # ------------------------------------------------------------------ Applis ------

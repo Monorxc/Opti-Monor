@@ -60,6 +60,12 @@ function Test-CasesDisque {
     [bool]($cles | Where-Object { $_.GetValue(('StateFlags{0:0000}' -f $CasesDisque)) -eq 2 })
 }
 
+# Les petits rapports d'écran bleu restent : l'onglet Événements y trouve le pilote en cause. Le gros MEMORY.DMP, lui, peut partir.
+function Protect-Rapports([string]$Cases = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches') {
+    $cle = "$Cases\System error minidump files"; $nom = 'StateFlags{0:0000}' -f $CasesDisque
+    if ((Get-ItemProperty -LiteralPath $cle -ErrorAction SilentlyContinue).$nom -eq 2) { Set-ItemProperty -LiteralPath $cle -Name $nom -Value 0; '[OK] Rapports d''écran bleu gardés, pour l''onglet Événements' }
+}
+
 function Get-EspaceLibre { [math]::Round((Get-PSDrive $env:SystemDrive.Substring(0, 1)).Free / 1GB, 1) }
 
 function Invoke-Nettoyage([string[]]$Liste, [string]$Utilisateur) {
@@ -82,6 +88,7 @@ function Invoke-Nettoyage([string[]]$Liste, [string]$Utilisateur) {
     if ('Disque' -in $Liste) {
         '== Nettoyage de disque Windows'
         if (-not (Test-CasesDisque)) { Start-Process cleanmgr.exe -ArgumentList "/sageset:$CasesDisque" -Wait }   # premier usage : choix des cases
+        Protect-Rapports
         if (Test-CasesDisque) {
             Start-Process cleanmgr.exe -ArgumentList "/sagerun:$CasesDisque" -Wait
             '[OK] Terminé'

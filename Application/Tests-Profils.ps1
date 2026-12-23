@@ -23,6 +23,8 @@ function Wait-Fenetre([scriptblock]$Condition = { $false }, [double]$Secondes = 
 function Wait-Libre { Wait-Fenetre { -not $script:Occupe -and -not $script:Passage } }
 function Invoke-Clic($Bouton) { $Bouton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)); Wait-Libre }
 function Select-Souris([int]$Hz) { $b = $UI.FrequencesSouris.Children | Where-Object { $_.Tag -eq $Hz }; $b.IsChecked = -not $b.IsChecked }
+# Choisir, puis « Appliquer les paramètres ».
+function Set-SourisTest([int]$Hz) { Select-Souris $Hz; Invoke-Clic $UI.BoutonAppliquer }
 function Select-Bouton([string]$Mode, [string]$Nom) { Invoke-Clic ($Colonnes[$Mode].Choix.Children | Where-Object { $_.Content -eq $Nom }) }
 function Set-Pc([int]$Souris, [int]$Ecran, [string]$Dvr, [string]$Bluetooth) {
     $script:FausseSouris.Frequence = $Souris; $script:Faux[0].Frequence = $Ecran
@@ -64,7 +66,9 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
+    function Update-Jeux { }
     $FichierEcrans = Join-Path $Temp 'ecrans.json'
     $FichierProfils = Join-Path $Temp 'profils.json'
     $FichierNettoyage = Join-Path $Temp 'nettoyage.txt'
@@ -103,13 +107,16 @@ try {
     }
     function Read-Batteries { Complete-Batteries $script:FaussesBatteries $script:PanneBatteries }
     function Read-AutresLogiciels { $script:FauxAutres }
-    function Set-AutreLogiciel($Autre, [bool]$Actif) { $script:ChangesAutres += "$($Autre.Cle) $Actif"; $Autre.Ouvert = $Actif; $Autre.Demarre = $Actif }
-    function Set-Demarrage([bool]$Actif) { $script:Demarrages += $Actif; $script:CommandeLogos = if ($Actif) { "`"$ExeBatteries`"" } else { '' } }
+    function Set-AutreOuvert($Autre, [bool]$Ouvrir) { $script:ChangesAutres += "$($Autre.Cle) ouvert $Ouvrir"; $Autre.Ouvert = $Ouvrir }
+    function Set-AutreDemarrage($Autre, [bool]$Actif) { $script:ChangesAutres += "$($Autre.Cle) démarrage $Actif"; $Autre.Demarre = $Actif }
+    function Set-Demarrage([bool]$Actif) { $script:Demarrages += $Actif; $script:CommandeLogos = if ($Actif) { $ExeBatteries } else { '' } }
     function Get-CommandeDemarrage { $script:CommandeLogos }
     $script:Relances = 0
     function Start-Logos { $script:Relances++ }
+    function Stop-AnciensLogos { }
     function Test-BarrePartout { $script:Partout }
     function Test-BarreCentree { $script:Centree }
+    $script:AvecTrayCompact = $true; function Test-TrayCompact { $script:AvecTrayCompact }
 
     $script:Faux = @(
         [pscustomobject]@{ Id = 'P'; Peripherique = '\\.\P'; Nom = 'Ecran jeu'; Largeur = 2560; Hauteur = 1440; Frequence = 60; Frequences = [int[]](60, 144, 240, 500); Principal = $true; X = 0; Y = 0; HdrPossible = $true; Hdr = $false }
@@ -324,12 +331,14 @@ try {
     Test-Egal 'changer d''onglet ferme la petite fenêtre' (Get-Fiche) 'fermée'
     Test-Egal 'fréquences proposées' (($UI.FrequencesSouris.Children | ForEach-Object { $_.Tag }) -join ' ') '125 250 500 1000 2000 4000 8000'
     Select-Souris 4000
-    Test-Egal 'changement' "$($script:FausseSouris.Frequence) $($UI.NombreSouris.Text) $(($UI.FrequencesSouris.Children | Where-Object { $_.IsChecked }).Content) $($UI.Statut.Text)" '4000 4000 4000 Hz Souris : 1000 Hz → 4000 Hz.'
+    Test-Egal 'un clic prépare seulement' "$($script:FausseSouris.Frequence) $($UI.NombreSouris.Text) $($UI.DetailSouris.Text) $($UI.TexteAttente.Text)" '1000 4000 Encore à 1000 Hz pour l''instant. Souris : 1000 Hz → 4000 Hz.'
+    Invoke-Clic $UI.BoutonAppliquer
+    Test-Egal 'changement' "$($script:FausseSouris.Frequence) $($UI.NombreSouris.Text) $(($UI.FrequencesSouris.Children | Where-Object { $_.IsChecked }).Content) $($UI.Statut.Text)" '4000 4000 4000 Hz Souris : 1000 Hz → 4000 Hz. Gardé dans « Bureautique ».'
     Save-Image '2-souris'
-    $script:RefusSouris = 500; Select-Souris 500
-    Test-Egal 'refus' "$($UI.NombreSouris.Text) $(($UI.FrequencesSouris.Children | Where-Object { $_.IsChecked }).Content) $($UI.Statut.Text)" '4000 4000 Hz Souris : refus souris'
+    $script:RefusSouris = 500; Set-SourisTest 500
+    Test-Egal 'refus' "$($UI.NombreSouris.Text) $(($UI.FrequencesSouris.Children | Where-Object { $_.IsChecked }).Content) $($UI.Statut.Text) $((Get-ProfilActif).Souris.Frequence)" '4000 4000 Hz Souris : refus souris 4000'
     $script:FausseSouris.Integree = $true; Update-Souris; Select-Souris 1000
-    Test-Egal 'mode mémoire intégrée : pas touché' $script:FausseSouris.Frequence 4000
+    Test-Egal 'mode mémoire intégrée : pas touché' "$($script:FausseSouris.Frequence) $($UI.ChoixReglages.Visibility)" '4000 Collapsed'
     $script:FausseSouris.Integree = $false
     $script:GHub = $false; Update-Souris
     Test-Egal 'G HUB fermé ou absent' "$($UI.CarteSouris.Visibility) $($UI.SansSouris.Visibility) $($script:EtatSouris -in 'Ferme', 'SansGHub')" 'Collapsed Visible True'
@@ -432,10 +441,30 @@ try {
     $script:RefusUac = $false
     $script:GHub = $false; Invoke-Clic $UI.ModeBureau
     Test-Egal 'souris injoignable : le reste revient' (Get-Pc) '8000 60 Active Active'
-    Test-Egal 'la valeur d''avant est gardée pour plus tard' "$(Test-Avant) $((Get-Fiche) -like 'Souris ! *')" 'True True'
+    Test-Egal 'sa valeur d''avant est gardée, et seulement elle' "$($script:Profils.Avant.Souris) [$(@($script:Profils.Avant.Ecrans.Keys) + @($script:Profils.Avant.Reglages.Keys))] $((Get-Fiche) -like 'Souris ! *')" '1000 [] True'
+    Test-Egal 'rien à proposer tant que la souris n''est pas là' "$(Test-Avant) $($UI.ModeBureau.Content)" 'False Réappliquer ce profil'
     Save-Image '7-souci'
-    $script:GHub = $true; Invoke-Clic $UI.ModeBureau
+    $script:GHub = $true; Update-Souris; Update-CartesModes
+    Test-Egal 'elle revient : la remise est proposée' "$(Test-Avant) $($UI.ModeBureau.Content)" 'True Remettre mes réglages de bureau'
+    Invoke-Clic $UI.ModeBureau
     Test-Egal 'deuxième essai' "$(Get-Pc) $(Test-Avant)" '1000 60 Active Active False'
+    # L'écran éteint pendant le retour reprend sa fréquence quand il revient.
+    $deux = $script:Faux
+    Invoke-Clic $Colonnes.Jeu.Appliquer; $script:Faux = @($deux[1]); $script:Faux[0].Principal = $true; Show-Ecrans; Invoke-Clic $UI.ModeBureau
+    Test-Egal 'écran débranché au retour : sa fréquence n''est pas oubliée' "$($deux[0].Frequence) $($script:Profils.Avant.Ecrans.P) $(Test-Avant)" '240 60 False'
+    $deux[1].Principal = $false; $script:Faux = $deux; Show-Ecrans; Invoke-Clic $UI.ModeBureau
+    Test-Egal 'rebranché : elle est remise' "$($deux[0].Frequence) $(Test-Avant)" '60 False'
+    # 59 et 60 Hz, 143 et 144 Hz : le même vrai mode.
+    $script:Faux[0].Frequence = 144; Show-Ecrans; $script:Profils.Avant.Ecrans.P = 59; Save-Profils; Invoke-Clic $UI.ModeBureau
+    Test-Egal '59 Hz noté, 60 Hz proposé : remis' "$($script:Faux[0].Frequence) $((Get-Fiche) -like '*First screen : 144 Hz → 60 Hz*') $(Test-Avant)" '60 True False'
+    $script:Faux[0].Frequence = 144; Show-Ecrans; $script:Profils.Avant.Ecrans.P = 143; Save-Profils; Invoke-Clic $UI.ModeBureau
+    Test-Egal '143 Hz noté, 144 Hz en place : rien à faire' "$($script:Faux[0].Frequence) $((Get-Fiche) -like '*First screen*') $(Test-Avant)" '144 False False'
+    # Certains écrans baissent leur fréquence en HDR.
+    $jeu = Get-ProfilChoisi Jeu; $ecrans = $jeu.Ecrans.Liste; $jeu.Ecrans.Liste = @([pscustomobject]@{ Id = 'P'; Titre = 'First screen'; Frequence = 0; Hdr = $true })
+    $vraiHdr = ${function:Start-Hdr}; function Start-Hdr([string]$Peripherique, [bool]$Actif) { $e = $script:Faux | Where-Object { $_.Peripherique -eq $Peripherique }; $e.Hdr = $Actif; if ($Actif) { $e.Frequence = 60 }; [pscustomobject]@{ IsCompleted = $true; IsFaulted = $false; Result = $null } }
+    Invoke-Clic $Colonnes.Jeu.Appliquer; $pendant = "$($script:Faux[0].Hdr) $($script:Faux[0].Frequence)"; Invoke-Clic $UI.ModeBureau
+    Test-Egal 'profil avec seulement le HDR : la fréquence d''avant revient aussi' "$pendant / $($script:Faux[0].Hdr) $($script:Faux[0].Frequence)" 'True 60 / False 144'
+    ${function:Start-Hdr} = $vraiHdr; $jeu.Ecrans.Liste = $ecrans; $script:Faux[0].Frequence = 60; Show-Ecrans; Save-Profils
     $script:Faux[0].Frequences = [int[]](60, 144); Invoke-Clic $Colonnes.Jeu.Appliquer
     Test-Egal 'fréquence d''écran disparue : signalée, pas tentée' "$($script:Faux[0].Frequence) $((Get-Fiche) -like '*First screen ! 240 Hz n''est pas proposé*')" '60 True'
     Test-Egal 'une fréquence indisponible reste visible dans le menu' (Get-Texte $Colonnes.Jeu.Lignes['Ecran P'].Menu) '240 (indisponible)'
@@ -453,8 +482,24 @@ try {
     Test-Egal 'supprimé, le dernier ne peut pas l''être' "$((Get-ProfilsMode Jeu).Nom) $($Colonnes.Jeu.Supprimer.Visibility)" 'Jeu Collapsed'
     Test-Egal 'réglages à redémarrage exclus' @((Get-ProfilChoisi Jeu).Reglages.Etats.Keys | Where-Object { $Rangees[$_].Reglage.Redemarrage }).Count 0
     Test-Egal 'les profils fournis ne reviennent pas une fois supprimés' ((Read-Profils).Liste.Nom -join ', ') 'Bureautique, Jeu'
-    Set-Content -LiteralPath $FichierProfils -Value 'abîmé {'
-    Test-Egal 'fichier abîmé : gardé de côté' "$((Read-Profils).Liste.Count) $(Test-Path "$FichierProfils.abime")" '5 True'
+    Save-Profils
+    Test-Egal 'la version d''avant est gardée, sans fichier oublié' "$(Test-Path "$FichierProfils.bak") $(Test-Path "$FichierProfils.tmp")" 'True False'
+    $script:Abimes = @(); [IO.File]::WriteAllBytes($FichierProfils, [byte[]]::new(3000))   # ce que laisse un écran bleu en pleine écriture
+    Test-Egal 'fichier abîmé : la version d''avant prend sa place' "$((Read-Profils).Liste.Nom -join ', ') $(Test-Path "$FichierProfils.abime") $((Read-Json $FichierProfils).Liste.Count)" 'Bureautique, Jeu True 2'
+    Show-Abimes
+    Test-Egal 'et c''est dit, une fois' "$($UI.Statut.Text) $(@($script:Abimes).Count)" 'Le PC s''est sans doute arrêté au mauvais moment : la dernière copie a été reprise pour tes profils. 0'
+    Set-Statut ''; Remove-Item -LiteralPath $FichierProfils; Test-Egal 'fichier disparu pendant l''échange : pareil' ((Read-Profils).Liste.Nom -join ', ') 'Bureautique, Jeu'
+    foreach ($f in $FichierProfils, "$FichierProfils.bak") { Set-Content -LiteralPath $f -Value 'abîmé {' }
+    Test-Egal 'les deux abîmés : on repart des profils de base' "$((Read-Profils).Liste.Count) $(@(Get-TexteAbimes) -join ' ')" '5 Le PC s''est sans doute arrêté au mauvais moment, et une partie de tes données n''a pas pu être relue : tes profils.'
+    $script:Abimes = @(); Save-Profils; Save-Profils
+    $verrou = Start-Job { param($f) $flux = [IO.File]::Open($f, 'Open', 'Read', 'None'); 'pris'; Start-Sleep -Milliseconds 900; $flux.Dispose() } -ArgumentList $FichierProfils
+    Wait-Fenetre { try { [IO.File]::Open($FichierProfils, 'Open', 'Read', 'ReadWrite').Dispose(); $false } catch { $true } } 20
+    Test-Egal 'fichier seulement occupé : on attend, rien n''est mis de côté' "$((Read-Profils).Liste.Nom -join ', ') $(@($script:Abimes).Count)" 'Bureautique, Jeu 0'
+    [void](Wait-Job $verrou); Remove-Job $verrou
+    # Un changement fait sans fenêtre pendant que celle-ci s'ouvrait : ses valeurs d'avant ne sont pas perdues.
+    $ailleurs = Read-Json $FichierProfils; $ailleurs.Avant.Souris = 500; Write-Json $FichierProfils $ailleurs; Update-Avant
+    Test-Egal 'valeurs d''avant notées par un autre passage : reprises' "$($script:Profils.Avant.Souris) $($script:Profils.Liste.Count)" '500 2'
+    $script:Profils.Avant = New-Avant; Save-Profils; Remove-Item -LiteralPath "$FichierProfils.bak"
     # Profils de la version précédente : interrupteurs « Inclus », ni HDR ni lanceur.
     '{"Liste":[{"Id":"a","Nom":"Vieux","Mode":"Bureau","Date":"2026-12-22T15:35:45","Souris":{"Inclus":false,"Frequence":1000},"Ecrans":{"Inclus":true,"Liste":[{"Id":"P","Titre":"First screen","Frequence":240}]},"Reglages":{"Inclus":false,"Etats":{"Bluetooth":"Desactive"}}},{"Id":"b","Nom":"Steam","Mode":"Jeu","Date":null,"Souris":{"Inclus":true,"Frequence":4000},"Ecrans":{"Inclus":true,"Liste":[]},"Reglages":{"Inclus":true,"Etats":{}}}],"Choix":{"Bureau":"a","Jeu":"b"},"Avant":{"Souris":null,"Ecrans":{},"Reglages":{}}}' | Set-Content -LiteralPath $FichierProfils -Encoding UTF8
     $vieux = Read-Profils
@@ -465,14 +510,15 @@ try {
     Set-Pc 1000 60 Active Active
     $UI.OngletReglages.IsChecked = $true
     Set-Voulu $Rangees.Bluetooth 'Desactive'; Update-Pied
-    Test-Egal 'un interrupteur prépare seulement' "$($script:FauxEtats.Bluetooth) $($UI.BoutonAppliquer.Content)" 'Active Appliquer 1 changement'
+    Test-Egal 'un interrupteur prépare seulement' "$($script:FauxEtats.Bluetooth) $($UI.BoutonAppliquer.Content) / $($UI.TexteAttente.Text)" "Active Appliquer les paramètres / $($Rangees.Bluetooth.Reglage.Nom) : activé → désactivé."
     Invoke-Clic $UI.BoutonAppliquer
-    Test-Egal 'appliqué, avec avant/après' "$($script:FauxEtats.Bluetooth) / $(Get-Fiche)" "Desactive / $($Rangees.Bluetooth.Reglage.Nom) : activé → désactivé"
-    Test-Egal 'proposé pour le profil en cours' "$($UI.AutreFiche.Visibility) $($UI.AutreFiche.Content)" "Visible Garder aussi dans « $((Get-ProfilChoisi Bureau).Nom) »"
+    Test-Egal 'appliqué, gardé dans le profil du moment, dit en bas' "$($script:FauxEtats.Bluetooth) $((Get-ProfilActif).Reglages.Etats.Bluetooth) $(Get-Fiche) / $($UI.Statut.Text)" "Desactive Desactive fermée / $($Rangees.Bluetooth.Reglage.Nom) : activé → désactivé. Gardé dans « Bureautique »."
+    Test-Egal 'proposé pour un autre' "$($UI.SauverPied.Visibility) $($UI.SauverPied.Content)" 'Visible Dans un autre profil…'
     Save-Image '7b-applique'
-    Test-Egal 'ou pour un autre profil : tous sont dans la liste, celui du mode est choisi' "$($UI.SauverFiche.Visibility) $(($UI.ListeSauver.Items | ForEach-Object { $_.Content }) -join ', ') / $($UI.ListeSauver.SelectedItem.Content)" "Visible Bureautique, Jeu / Bureautique"
-    Select-Menu $UI.ListeSauver 'Jeu'; Invoke-Clic $UI.BoutonSauver
-    Test-Egal 'sauvegardé dans l''autre, la fenêtre reste' "$((Get-ProfilChoisi Jeu).Reglages.Etats.Bluetooth) $((Get-ProfilChoisi Bureau).Reglages.Etats.Bluetooth) $($UI.TexteSauver.Text) $($UI.Fiche.Visibility)" 'Desactive Active Sauvegardé dans « Jeu ». Visible'
+    Invoke-Clic $UI.SauverPied
+    Test-Egal 'le profil qui l''a déjà n''est pas dans la liste' "$($UI.SauverFiche.Visibility) $(($UI.ListeSauver.Items | ForEach-Object { $_.Content }) -join ', ') / $($UI.ListeSauver.SelectedItem.Content)" "Visible Jeu / Jeu"
+    Invoke-Clic $UI.BoutonSauver
+    Test-Egal 'sauvegardé dans l''autre, la fenêtre reste' "$((Get-ProfilChoisi Jeu).Reglages.Etats.Bluetooth) $($UI.TexteSauver.Text) $($UI.Fiche.Visibility)" 'Desactive Sauvegardé dans « Jeu ». Visible'
     Invoke-Clic $UI.PlusSauver
     Test-Egal 'le + demande un nom et un mode' "$($UI.SaisieSauver.Visibility) $($UI.ChoixSauver.Visibility) $($UI.ModeSauver.SelectedItem.Content)" 'Visible Collapsed Mode Bureautique'
     Save-Image '7c-nouveau-profil'
@@ -486,10 +532,9 @@ try {
     Test-Egal 'puis choisi dans la liste' "$($UI.ListeSauver.SelectedItem.Content) $($UI.TexteSauver.Text)" 'Valorant (Jeu) Profil « Valorant » créé avec tes réglages actuels. Pour l''utiliser, choisis-le à l''accueil.'
     $cree.Reglages.Inclus = $false; $cree.Reglages.Etats = @{ XboxEnregistrement = 'Active' }; Invoke-Clic $UI.BoutonSauver
     Test-Egal 'un profil sans réglages Windows ne reprend que celui-là' "$($cree.Reglages.Inclus) $($cree.Reglages.Etats.Keys)" 'True Bluetooth'
-    Invoke-Clic $UI.AutreFiche
-    Test-Egal 'gardé dans le profil' (Get-ProfilChoisi Bureau).Reglages.Etats.Bluetooth 'Desactive'
-    $UI.OngletSouris.IsChecked = $true; Select-Souris 2000
-    Test-Egal 'la souris aussi, depuis le bas de la fenêtre' "$($UI.SauverPied.Visibility) $($UI.Statut.Text)" 'Visible Souris : 1000 Hz → 2000 Hz.'
+    Invoke-Clic $UI.FermerFiche
+    $UI.OngletSouris.IsChecked = $true; Set-SourisTest 2000
+    Test-Egal 'la souris aussi, depuis le bas de la fenêtre' "$($UI.SauverPied.Visibility) $($UI.Statut.Text)" 'Visible Souris : 1000 Hz → 2000 Hz. Gardé dans « Bureautique ».'
     Save-Image '7d-souris-a-garder'
     Invoke-Clic $UI.SauverPied
     Test-Egal 'le changement est rappelé' (Get-Fiche) 'Souris : 1000 Hz → 2000 Hz'
@@ -506,19 +551,23 @@ try {
     Test-Egal 'état lu' "$(& $lAlim Ecran) / $(& $lAlim Veille) / $(& $lAlim Mode) / $(& $lAlim Plan)" '5 min / 15 min / Équilibré / Utilisation normale'
     Test-Egal 'durées proposées' (($LignesAlimentation.Ecran.Menus[0].Items | ForEach-Object { $_.Content }) -join ', ') 'jamais, 1 min, 2 min, 3 min, 5 min, 10 min, 15 min, 20 min, 30 min, 45 min, 1 h, 2 h, 3 h, 4 h, 5 h'
     Save-Image '12-alimentation'
-    Select-Menu $LignesAlimentation.Ecran.Menus[0] '10 min'
-    Test-Egal 'appliqué tout de suite, et proposé pour un profil' "$($script:EnvoisAlim[-1]) / $($UI.Statut.Text) / $($UI.SauverPied.Visibility)" 'Ecran=600 / Extinction de l''écran : 10 min. / Visible'
+    $nombre = $script:EnvoisAlim.Count; Select-Menu $LignesAlimentation.Ecran.Menus[0] '10 min'
+    Test-Egal 'un menu prépare seulement' "$($script:EnvoisAlim.Count - $nombre) $(& $lAlim Ecran) / $($LignesAlimentation.Ecran.Ligne.Detail.Text) / $($UI.TexteAttente.Text)" '0 10 min / Encore : 5 min. Les programmes continuent. Un mouvement de souris le rallume. / Extinction de l''écran : 5 min → 10 min.'
+    Invoke-Clic $UI.BoutonAppliquer
+    Test-Egal 'appliqué, gardé, et proposé pour un autre profil' "$($script:EnvoisAlim[-1]) $((Get-ProfilActif).Alimentation.Ecran) / $($UI.Statut.Text) / $($UI.SauverPied.Visibility)" 'Ecran=600 600 / Extinction de l''écran : 5 min → 10 min. Gardé dans « Bureautique ». / Visible'
     Select-Menu $LignesAlimentation.Ecran.Menus[0] '30 min'
-    Test-Egal 'écran après la veille : c''est dit' $LignesAlimentation.Ecran.Ligne.Detail.Text 'Le PC se met en veille avant, au bout de 15 min.'
+    Test-Egal 'écran après la veille : c''est dit' $LignesAlimentation.Ecran.Ligne.Detail.Text 'Encore : 10 min. Le PC se met en veille avant, au bout de 15 min.'
+    Invoke-Clic $UI.BoutonAppliquer
+    Test-Egal 'une fois appliqué' $LignesAlimentation.Ecran.Ligne.Detail.Text 'Le PC se met en veille avant, au bout de 15 min.'
     Invoke-Clic $UI.SauverPied
     Test-Egal 'changement rappelé' (Get-Fiche) 'Extinction de l''écran : 10 min → 30 min'
     $profilJeu = Get-ProfilChoisi Jeu; $profilBureau = Get-ProfilChoisi Bureau
     Select-Menu $UI.ListeSauver 'Jeu'; Invoke-Clic $UI.BoutonSauver; Invoke-Clic $UI.FermerFiche
-    Test-Egal 'gardé dans le profil Jeu' "$($profilJeu.Alimentation.Ecran) $((Read-Profils).Liste[1].Alimentation.Ecran) $($profilBureau.Alimentation.Count)" '1800 1800 0'
-    $script:RefusAlim = $true; Select-Menu $LignesAlimentation.Veille.Menus[0] 'jamais'
-    Test-Egal 'refus : le menu revient' "$(& $lAlim Veille) / $($UI.Statut.Text)" '15 min / Windows n''a pas gardé ce changement : refus'
+    Test-Egal 'gardé dans le profil Jeu' "$($profilJeu.Alimentation.Ecran) $((Read-Profils).Liste[1].Alimentation.Ecran) $($profilBureau.Alimentation.Ecran)" '1800 1800 1800'
+    $script:RefusAlim = $true; Select-Menu $LignesAlimentation.Veille.Menus[0] 'jamais'; Invoke-Clic $UI.BoutonAppliquer
+    Test-Egal 'refus : le menu revient' "$(& $lAlim Veille) / $($UI.Statut.Text) / $($profilBureau.Alimentation.Veille)" '15 min / Alimentation : refus / '
     $script:RefusAlim = $false; Select-Menu $LignesAlimentation.Plan.Menus[0] 'Haute performance'
-    Test-Egal 'plan changé, pas dans les profils' "$($script:EnvoisAlim[-1]) $($UI.SauverPied.Visibility)" 'Plan=p2 Collapsed'
+    Test-Egal 'plan changé tout de suite, pas dans les profils' "$($script:EnvoisAlim[-1]) $($UI.SauverPied.Visibility) $($UI.ChoixReglages.Visibility)" 'Plan=p2 Collapsed Collapsed'
     $script:FausseAlim.Mode = ''; Show-Alimentation
     Test-Egal 'mode selon le plan' "$($LignesAlimentation.Mode.Menus[0].IsEnabled) $(& $lAlim Mode)" 'False Selon le plan'
     $script:FausseAlim.Mode = $Equilibre; $script:FausseAlim.VeillePossible = $false; Show-Alimentation
@@ -531,11 +580,11 @@ try {
     Test-Egal 'veille refusée par Windows : c''est dit' $UI.Statut.Text 'Windows a refusé la mise en veille. Essaie depuis le menu Démarrer : s''il refuse aussi, un pilote l''empêche.'
     $script:FausseAlim.Portable = $true; $script:FausseAlim.Ecran = '300,180'; $script:FausseAlim.Veille = '1234,0'; Show-Alimentation
     Test-Egal 'portable : secteur et batterie, durée inhabituelle montrée' "$(& $lAlim Ecran) / $(& $lAlim Veille)" 'Secteur : 5 min, Batterie : 3 min / Secteur : 21 min, Batterie : jamais'
-    Select-Menu $LignesAlimentation.Ecran.Menus[1] 'Batterie : 5 min'
+    Select-Menu $LignesAlimentation.Ecran.Menus[1] 'Batterie : 5 min'; Invoke-Clic $UI.BoutonAppliquer
     Test-Egal 'un seul côté change' $script:EnvoisAlim[-1] 'Ecran=300,300'
     $script:PanneAlim = $true; Show-Alimentation
     Test-Egal 'illisible : message' "$($UI.TexteAlimentation.Text) $($UI.ListesAlimentation.Visibility)" 'L''alimentation de Windows ne répond pas. Collapsed'
-    $script:PanneAlim = $false; $script:FausseAlim.Portable = $false; $script:FausseAlim.Ecran = '600'; $script:FausseAlim.Veille = '900'; Show-Alimentation
+    $profilBureau.Alimentation = @{}; $script:PanneAlim = $false; $script:FausseAlim.Portable = $false; $script:FausseAlim.Ecran = '600'; $script:FausseAlim.Veille = '900'; Show-Alimentation
     Test-Egal 'textes' "$(Format-Duree 5400) $(Format-Duree 30) $(Format-Duree '') / $(Format-Alimentation Ecran '300,180')" '1 h 30 30 s inconnu / 5 min, 3 min sur batterie'
 
     $UI.OngletProfils.IsChecked = $true
@@ -571,7 +620,7 @@ try {
     $profilJeu.Ecrans.Liste = $ecransJeu; $profilJeu.Alimentation = @{}; $script:FausseAlim.Ecran = ''; $script:FausseAlim.Veille = ''; $script:FausseAlim.Mode = ''; $script:Alimentation = $null; Save-Profils
 
     Write-Host "`nMatériel : mises à jour"
-    $script:Versions = @{ revo = '2.7.2.0'; hub = '2.1.3' }; $script:ExeHub = $null
+    $script:Versions = @{ revo = '2.7.2.0'; hub = '2.1.3' }; $script:ExeHub = $null; $vraieCarte = ${function:Get-CarteGraphique}
     function Get-CarteGraphique { [pscustomobject]@{ Marque = $script:Marque; Nom = "Carte $($script:Marque)"; Memoire = 1; Version = '26.11.1' } }
     function Get-CarteMere { [pscustomobject]@{ Marque = 'ASRock'; Modele = 'B650M-HDV/M.2'; Bios = '3.50'; Date = [datetime]'2025-09-18'; Intel = $false } }
     function Get-ExeRevo { 'revo' }
@@ -611,6 +660,11 @@ try {
     Test-Egal 'BIOS' ($LignesMaj.Bios.Detail.Text -like 'ASRock B650M-HDV/M.2. BIOS 3.50 du 18/09/2025.*') 'True'
     Test-Egal 'versions comparées' "$(Test-PlusRecent '2.7.5' '2.7.2.0') $(Test-PlusRecent '26.12.1' '26.12.1') $(Test-PlusRecent '26.9.2' '26.12.1') $(Test-PlusRecent '2.10.0' '2.9.9') [$(Test-PlusRecent '' '1.0')]" 'True False False True []'
     Test-Egal 'pages des BIOS' (@(@{ Marque = 'ASUSTeK COMPUTER INC.'; Modele = 'ROG STRIX B650-A' }, @{ Marque = 'Micro-Star International Co., Ltd.'; Modele = 'MAG B650 TOMAHAWK WIFI (MS-7D75)' }, @{ Marque = 'ASRock'; Modele = 'Z790 Pro/D4'; Intel = $true } | ForEach-Object { Get-PageBios ([pscustomobject]$_) }) -join ' ') 'https://www.asus.com/supportonly/ROG%20STRIX%20B650-A/helpdesk_bios/ https://www.msi.com/Motherboard/MAG-B650-TOMAHAWK-WIFI/support#bios https://www.asrock.com/mb/Intel/Z790%20ProD4/index.asp#BIOS'
+    # HP, Dell, Lenovo : le BIOS vient de la marque du PC. MS-17K5 : la carte mère d'un portable MSI. Le reste : une recherche avec le nom du PC, s'il en a un vrai.
+    $lesPc = @(@{ Marque = 'HP'; Modele = '8A4F'; Pc = 'HP'; Produit = 'Victus by HP Laptop 16' }, @{ Marque = 'Micro-Star International Co., Ltd.'; Modele = 'MS-17K5'; Pc = 'Micro-Star International Co., Ltd.'; Produit = 'Vector GP76 12UH' },
+        @{ Marque = 'Razer'; Modele = 'CH580'; Pc = 'Razer'; Produit = 'Blade 15' }, @{ Marque = 'BIOSTAR Group'; Modele = 'B550MH'; Pc = 'To Be Filled By O.E.M.'; Produit = 'To Be Filled By O.E.M.' }) | ForEach-Object { [pscustomobject]$_ }
+    Test-Egal 'PC de marque et portables' (($lesPc | ForEach-Object { Get-PageBios $_ }) -join ' ') 'https://support.hp.com/fr-fr/drivers https://www.msi.com/support https://www.google.com/search?q=Razer%20Blade%2015%20BIOS https://www.google.com/search?q=BIOSTAR%20Group%20B550MH%20BIOS'
+    Test-Egal 'et le nom à y chercher' (($lesPc | ForEach-Object { Get-NomCarteMere $_ }) -join ', ') 'HP Victus by HP Laptop 16, Micro-Star International Co., Ltd. Vector GP76 12UH, Razer CH580, BIOSTAR Group B550MH'
     function Get-Page([string]$Adresse) { $script:Adresses += @($Adresse); switch -Wildcard ($Adresse) {
             '*7800-xt.html' { throw 'page absente' } '*7900-xtx.html' { '<h4>AMD Software: Adrenalin Edition</h4>Adrenalin 26.12.1 WHQL (Recommended) Adrenalin 26.12.2 Optional' }
             '*TypeID=3' { '<LookupValueSearch><LookupValues><LookupValue ParentID="127"><Name>NVIDIA GeForce RTX 4070</Name><Value>1015</Value></LookupValue><LookupValue ParentID="112"><Name>GeForce GTX 1660</Name><Value>895</Value></LookupValue></LookupValues></LookupValueSearch>' }
@@ -618,8 +672,26 @@ try {
     $script:Adresses = @()
     Test-Egal 'AMD : version recommandée, page de secours' "$((Get-DernierAmd ([pscustomobject]@{ Nom = 'AMD Radeon RX 7800 XT' })).Version) $($script:Adresses.Count)" '26.12.1 2'
     Test-Egal 'NVIDIA : avec ou sans « NVIDIA » dans le nom' ((@('NVIDIA GeForce RTX 4070', 'NVIDIA GeForce GTX 1660') | ForEach-Object { $r = Get-DernierNvidia ([pscustomobject]@{ Nom = $_ }); "$($r.Version) $($script:Adresses[-1] -replace '^.*(psid=\d+&pfid=\d+).*$', '$1')" }) -join ', ') '621.47 psid=127&pfid=1015, 621.47 psid=112&pfid=895'
+    Test-Egal 'NVIDIA : « 6GB » n''est pas dans sa liste' "$((Get-DernierNvidia ([pscustomobject]@{ Nom = 'NVIDIA GeForce GTX 1660 6GB' })).Version) $($script:Adresses[-1] -match "osID=$(if ([Environment]::OSVersion.Version.Build -ge 22000) { 135 } else { 57 })&")" '621.47 True'
+    $aPart = @((Get-DernierAmd ([pscustomobject]@{ Nom = 'AMD Radeon(TM) Graphics'; Vega = $true })), (Get-DernierAmd ([pscustomobject]@{ Nom = 'Radeon RX 580 Series' })), (Get-DernierNvidia ([pscustomobject]@{ Nom = 'NVIDIA Quadro inconnue' })))
+    Test-Egal 'pilote à part (puce Vega, RX 580) : une page, pas la version d''une autre carte' (($aPart | ForEach-Object { "[$($_.Version)] $(([uri]$_.Page).Host)" }) -join ' ') '[] www.amd.com [] www.amd.com [] www.nvidia.com'
+    Test-Egal 'et c''est dit, sans parler de panne' (Format-EtatMaj @{ Installee = '26.8.1'; Derniere = ''; Page = $aPart[0].Page; Erreur = ''; Nouveau = $false }) 'Version 26.8.1. Cette carte a un pilote à part : compare le numéro sur la page officielle.'
+    # Une GTX 1080 Ti retirée sans désinstaller son pilote : elle a plus de mémoire que la carte qui l'a remplacée. Et un portable, dont la carte
+    # NVIDIA calcule sans être reliée à un écran : elle n'est que dans la liste des périphériques.
+    $script:Fiches = @([pscustomobject]@{ PSChildName = '0000'; DriverDesc = 'NVIDIA GeForce GTX 1080 Ti'; MatchingDeviceId = 'PCI\VEN_10DE&DEV_1B06'; 'HardwareInformation.qwMemorySize' = 11GB; DriverVersion = '32.0.15.6094' }, [pscustomobject]@{ PSChildName = '0001'; DriverDesc = 'AMD Radeon RX 9060 XT'; MatchingDeviceId = 'PCI\VEN_1002&DEV_7590'; 'HardwareInformation.qwMemorySize' = 8GB; RadeonSoftwareVersion = '26.12.1' }, [pscustomobject]@{ DriverDesc = 'Écran virtuel'; MatchingDeviceId = 'ROOT\X' })
+    $vraiesListes = ${function:Read-CartesAffichees}, ${function:Read-CartesPresentes}; function Get-ItemProperty { $script:Fiches }
+    function Read-CartesAffichees { $script:Affichees }
+    function Read-CartesPresentes { $script:Lentes++; $script:Branchees }
+    $quelleCarte = { param($affichees, $branchees) $script:Affichees = $affichees; $script:Branchees = $branchees; $script:CartesPresentes = $null; $script:Lentes = 0; "$((& $vraieCarte).Nom -replace '^.* (GTX|RX)', '$1') ($($script:Lentes))" }
+    Test-Egal 'une carte retirée ne passe pas devant la vraie' (& $quelleCarte @('pci\ven_1002&dev_7590') @('0001')) 'RX 9060 XT (1)'
+    Test-Egal 'portable : la carte de jeu, même reliée à aucun écran' (& $quelleCarte @('PCI\VEN_1002&DEV_7590') @('0000', '0001')) 'GTX 1080 Ti (1)'
+    Test-Egal 'les deux sont là : pas besoin de la liste lente' (& $quelleCarte @('PCI\VEN_10DE&DEV_1B06', 'PCI\VEN_1002&DEV_7590') @()) 'GTX 1080 Ti (0)'
+    Test-Egal 'Windows ne répond pas : la plus grosse' (& $quelleCarte @() @()) 'GTX 1080 Ti (1)'
+    Remove-Item function:Get-ItemProperty; Set-Item function:Read-CartesAffichees $vraiesListes[0]; Set-Item function:Read-CartesPresentes $vraiesListes[1]; $script:CartesPresentes = $null
+    $deCePc = & $vraieCarte
+    Test-Egal 'ce PC : les deux listes la connaissent' "$([bool]$deCePc.Nom) $(@(Read-CartesAffichees | Where-Object { $_ -like 'PCI\*' }).Count -ge 1) $(@(Read-CartesPresentes | Where-Object { $_ -match '^\d{4}$' }).Count -ge 1)" 'True True True'
     Test-Egal 'mémoire de la carte : nombre ou octets bruts' "$(ConvertTo-Memoire 25769803776) $(ConvertTo-Memoire ([BitConverter]::GetBytes([long]12884901888))) $(ConvertTo-Memoire ([byte[]](1, 2))) $(ConvertTo-Memoire $null)" '25769803776 12884901888 0 0'
-    Test-Egal 'NVIDIA : numéro de version' (Get-VersionPilote NVIDIA @{ DriverVersion = '32.0.15.6094' }) '560.94'
+    Test-Egal 'NVIDIA : numéro de version' (('32.0.15.6094', '32.0.16.142', '32.0.16.2147', '31.0.15.1', '') | ForEach-Object { "[$(Get-VersionPilote NVIDIA @{ DriverVersion = $_ })]" }) '[560.94] [601.42] [621.47] [500.01] []'
 
     Write-Host "`nMatériel : réglages de la carte"
     Test-Egal 'réglages montrés' (($LignesCarte.Values | ForEach-Object { $_.Titre.Text }) -join ', ') 'Radeon Anti-Lag, Radeon Chill, Synchronisation verticale, Limite de FPS, Radeon Boost'
@@ -656,7 +728,8 @@ try {
     $UI.OngletBatteries.IsChecked = $true
     $enCartes = { ($UI.CartesBatteries.Children | ForEach-Object { "$($_.FindName('Titre').Text) $($_.FindName('Niveau').Text)$(if ($_.FindName('EnCharge').Visibility -eq 'Visible') { " $($_.FindName('TexteCharge').Text)" }) $($_.FindName('Contenu').Opacity)" }) -join ' | ' }
     Test-Egal 'en cartes au départ' "$($UI.VueCartes.IsChecked) $($UI.ListeBatteries.Children.Count) / $(& $enCartes)" 'True 0 / PRO X TEST 92 % 1 | Manette DualSense Edge 100 % Chargé 1 | Casque 13 % 0.55 | Manette Xbox 25 % 1'
-    Test-Egal 'le dessin au milieu de l''anneau' ($UI.CartesBatteries.Children[2].FindName('Anneau').Children[2].Data -eq $Fenetre.FindResource('Forme-casque')) 'True'
+    $formes = { param($carte) (@($UI.CartesBatteries.Children[$carte].FindName('Anneau').Children[2].Children | ForEach-Object { "$($_.Tag)$(if ($_.Data -in $Fenetre.FindResource("Trait-$($script:FaussesBatteries[$carte].Type)"), $Fenetre.FindResource("Plein-$($script:FaussesBatteries[$carte].Type)")) { '=' })" }) -join ' ') }
+    Test-Egal 'le dessin lumineux au milieu de l''anneau' "$(& $formes 1) / $(& $formes 2) / $($UI.CartesBatteries.Children[2].FindName('Anneau').Children[2].Effect.Color -eq $Fenetre.FindResource('Critique').Color)" 'Voile= Trait= Plein= / Trait= Plein= / True'
     Test-Egal 'l''anneau suit le niveau' ((0, 25, 50, 75, 100 | ForEach-Object { $c = (Get-Arc $_).Bounds; "$([int]$c.Width)x$([int]$c.Height)" }) -join ' ') '3x0 52x52 52x104 104x104 104x104'
     Wait-Fenetre -Secondes 0.1
     Test-Egal 'la liste vide ne laisse pas de trait' $UI.ListeBatteries.Parent.ActualHeight '0'
@@ -666,34 +739,55 @@ try {
     Test-Egal 'appareils' (($UI.ListeBatteries.Children | ForEach-Object { "$($_.FindName('Titre').Text) : $($_.FindName('Detail').Text)" }) -join ' | ') 'PRO X TEST : Encore 82 h environ. Lu par G HUB à l''instant. | Manette DualSense Edge : Chargé, sur son câble. Lu par Opti Monor à l''instant. | Casque : Éteint ou en veille. Lu par Battery Hub il y a 5 h. | Manette Xbox : Lu par Windows à l''instant, niveau approximatif.'
     Test-Egal 'en liste aussi, un appareil éteint est plus pâle' (($UI.ListeBatteries.Children | ForEach-Object { "$($_.FindName('Contenu').Opacity)" }) -join ' ') '1 1 0.55 1'
     $barres = { ($UI.ListeBarres.Children | ForEach-Object { "$($_.FindName('Titre').Text)=$($_.FindName('Droite').Children[0].IsChecked)$(if (-not $_.FindName('Droite').Children[0].IsEnabled) { ' bloqué' })" }) -join ', ' }
-    Test-Egal 'logos coupés au départ, écrans de gauche à droite' (& $barres) 'Afficher les logos=False, Second screen=True bloqué, First screen=True bloqué, Prévenir quand une batterie est faible=True bloqué'
+    Test-Egal 'logos coupés au départ, écrans de gauche à droite' (& $barres) 'Afficher les logos=False, Les afficher au démarrage de Windows=True bloqué, Second screen=True bloqué, First screen=True bloqué, Même taille que les icônes de la barre=True bloqué, Prévenir quand une batterie est faible=True bloqué'
     $UI.ListeBarres.Children[0].FindName('Droite').Children[0].IsChecked = $true
-    Test-Egal 'activés' "$((Read-Barre).Actif) $($script:Demarrages) / $(& $barres)" 'True True / Afficher les logos=True, Second screen=True, First screen=True, Prévenir quand une batterie est faible=True'
-    $UI.ListeBarres.Children[1].FindName('Droite').Children[0].IsChecked = $false
+    Test-Egal 'activés' "$((Read-Barre).Actif) $($script:Demarrages) / $(& $barres)" 'True True / Afficher les logos=True, Les afficher au démarrage de Windows=True, Second screen=True, First screen=True, Même taille que les icônes de la barre=True, Prévenir quand une batterie est faible=True'
+    $UI.ListeBarres.Children[2].FindName('Droite').Children[0].IsChecked = $false
     Test-Egal 'un écran masqué' "$((Read-Barre).Masques) $($UI.Statut.Text)" 'S Logos masqués sur Second screen.'
-    $UI.ListeBarres.Children[3].FindName('Droite').Children[0].IsChecked = $false
+    $UI.ListeBarres.Children[5].FindName('Droite').Children[0].IsChecked = $false
     Test-Egal 'plus de message, le reste est gardé' "$((Read-Barre).Prevenir) $((Read-Barre).Actif) $((Read-Barre).Masques)" 'False True S'
     Save-Image '11-batteries'
-    $script:Demarrages = @(); Repair-Demarrage
+    $script:Demarrages = @(); $script:Relances = 0; Repair-Demarrage
     Test-Egal 'dossier à sa place : logos relancés s''ils s''étaient arrêtés' "$($script:Demarrages.Count) $($script:Relances)" '0 1'
-    $script:CommandeLogos = '"C:\ancien\Batteries.exe"'; Repair-Demarrage
-    Test-Egal 'dossier déplacé : démarrage corrigé' "$($script:Demarrages) $($script:CommandeLogos -eq ('"' + $ExeBatteries + '"'))" 'True True'
-    $script:Centree = $true; Update-Barres
+    $script:CommandeLogos = 'C:\ancien\Batteries.exe'; Repair-Demarrage
+    Test-Egal 'dossier déplacé : démarrage corrigé' "$($script:Demarrages) $($script:CommandeLogos -eq $ExeBatteries)" 'True True'
+    $script:Demarrages = @(); $UI.ListeBarres.Children[1].FindName('Droite').Children[0].IsChecked = $false
+    Test-Egal 'plus au démarrage, mais toujours affichés' "$((Read-Barre).Demarrage) $((Read-Barre).Actif) $($script:Demarrages) / $($UI.Statut.Text)" 'False True False / Les logos ne s''afficheront plus tout seuls au démarrage de Windows.'
+    $script:Demarrages = @(); $script:Relances = 0; Repair-Demarrage
+    Test-Egal 'à l''ouverture, ce choix est respecté' "$($script:Demarrages.Count) $($script:Relances)" '0 1'
     $UI.ListeBarres.Children[1].FindName('Droite').Children[0].IsChecked = $true
-    Test-Egal 'barre centrée : les logos peuvent aller à gauche' "$($UI.ListeBarres.Children[1].FindName('Titre').Text) $((Read-Barre).Gauche) $((Read-Barre).Actif) $((Read-Barre).Masques) $($UI.Statut.Text)" 'Les mettre à gauche True True S Logos au début de la barre des tâches.'
+    $tache = [xml](Get-TacheLogos)
+    Test-Egal 'la tâche : sans administrateur, dès l''ouverture de session, sans limite de durée' "$($tache.Task.Principals.Principal.RunLevel) $($tache.Task.Triggers.LogonTrigger.UserId -eq [Security.Principal.WindowsIdentity]::GetCurrent().Name) $($tache.Task.Settings.ExecutionTimeLimit) $($tache.Task.Actions.Exec.Command -eq $ExeBatteries)" 'LeastPrivilege True PT0S True'
+    $UI.ListeBarres.Children[4].FindName('Droite').Children[0].IsChecked = $false
+    $ligne = $UI.ListeBarres.Children[5]; $curseur = $ligne.FindName('Droite').Children[0]
+    $script:AvecTrayCompact = $false; $b = Read-Barre; $b.Taille = $null; Save-Barre $b; Update-Barres
+    Test-Egal 'sans TrayCompact, rien de choisi : la taille d''avant' "$($null -eq (Read-Barre).Taille) $($UI.ListeBarres.Children[4].FindName('Droite').Children[0].IsChecked) $($UI.ListeBarres.Children[5].FindName('Droite').Children[0].FindName('Valeur').Text)" 'True False 20 px'
+    $script:AvecTrayCompact = $true; $UI.ListeBarres.Children[4].FindName('Droite').Children[0].IsChecked = $true; $UI.ListeBarres.Children[4].FindName('Droite').Children[0].IsChecked = $false
+    $ligne = $UI.ListeBarres.Children[5]; $curseur = $ligne.FindName('Droite').Children[0]
+    Test-Egal 'taille au choix : le curseur apparaît' "$($ligne.FindName('Titre').Text) $((Read-Barre).Taille) $($curseur.FindName('Valeur').Text) $((Read-Barre).Masques)" 'Taille des logos 20 20 px S'
+    $curseur.FindName('Ligne').Value = 26.3
+    Test-Egal 'le curseur règle la taille' "$((Read-Barre).Taille) $($UI.Statut.Text)" '26 Logos en 26 pixels.'
+    $UI.PageBatteries.ScrollToEnd(); Save-Image '11c-taille'; $UI.PageBatteries.ScrollToTop()
+    $UI.ListeBarres.Children[4].FindName('Droite').Children[0].IsChecked = $true
+    Test-Egal 'de nouveau comme les icônes : plus de curseur' "$((Read-Barre).Taille) $($UI.ListeBarres.Children[5].FindName('Titre').Text)" '0 Prévenir quand une batterie est faible'
+    $script:Centree = $true; Update-Barres
+    $UI.ListeBarres.Children[2].FindName('Droite').Children[0].IsChecked = $true
+    Test-Egal 'barre centrée : les logos peuvent aller à gauche' "$($UI.ListeBarres.Children[2].FindName('Titre').Text) $((Read-Barre).Gauche) $((Read-Barre).Actif) $((Read-Barre).Masques) $($UI.Statut.Text)" 'Les mettre à gauche True True S Logos au début de la barre des tâches.'
     $script:Centree = $false; Update-Barres
     Test-Egal 'aucun autre logiciel : pas de rubrique' $UI.AutresBatteries.Visibility 'Collapsed'
     $script:FauxAutres = @(@{ Cle = 'BatteryHub'; Nom = 'BatteryHub'; Commande = 'x'; Ouvert = $true; Demarre = $true }, @{ Cle = 'Cloud2BatteryMonitorUI'; Nom = 'HyperX Cloud 2 Battery Monitor'; Commande = ''; Ouvert = $false; Demarre = $false })
     Show-Batteries
-    $autres = { ($UI.ListeAutres.Children | ForEach-Object { "$($_.FindName('Titre').Text) : $($_.FindName('Detail').Text) [$(($_.FindName('Droite').Children | ForEach-Object { $_.Content }) -join ',')]" }) -join ' | ' }
-    Test-Egal 'autres logiciels de batterie' "$($UI.AutresBatteries.Visibility) $(& $autres)" 'Visible BatteryHub : Ouvert, et démarre avec Windows. Il affiche ses propres logos : ferme-le pour ne pas les voir en double. [Fermer et ne plus démarrer] | HyperX Cloud 2 Battery Monitor : Fermé, ne démarre plus avec Windows. []'
+    $autres = { ($UI.ListeAutres.Children | ForEach-Object { $c = $_.FindName('Droite').Children[0]; "$($_.FindName('Titre').Text)=$(if ($c -is [Windows.Controls.Primitives.ToggleButton]) { $c.IsChecked } else { $c.Content })" }) -join ' | ' }
+    Test-Egal 'autres logiciels de batterie' "$($UI.AutresBatteries.Visibility) $(& $autres)" 'Visible BatteryHub=Fermer | Ouvrir BatteryHub au démarrage de Windows=True | HyperX Cloud 2 Battery Monitor=Ouvrir | Ouvrir HyperX Cloud 2 Battery Monitor au démarrage de Windows=False'
     Invoke-Clic $UI.ListeAutres.Children[0].FindName('Droite').Children[0]
-    Test-Egal 'fermé à la demande, et réversible' "$($script:ChangesAutres) / $($UI.ListeAutres.Children[0].FindName('Droite').Children[0].Content) / $($UI.Statut.Text)" 'BatteryHub False / Le remettre / BatteryHub est fermé et ne démarrera plus avec Windows. « Le remettre » fait l''inverse.'
-    Invoke-Clic $UI.ListeAutres.Children[0].FindName('Droite').Children[0]
-    Test-Egal 'remis' ($script:ChangesAutres -join ', ') 'BatteryHub False, BatteryHub True'
+    Test-Egal 'fermé à la demande, il reste au démarrage' "$($script:ChangesAutres) / $($UI.ListeAutres.Children[0].FindName('Droite').Children[0].Content) / $($UI.Statut.Text)" 'BatteryHub ouvert False / Ouvrir / BatteryHub est fermé. Il se rouvrira au prochain démarrage de Windows, sauf si tu coupes la ligne du dessous.'
+    $UI.ListeAutres.Children[1].FindName('Droite').Children[0].IsChecked = $false
+    Test-Egal 'plus au démarrage' "$($script:ChangesAutres[-1]) / $(& $autres) / $($UI.Statut.Text)" 'BatteryHub démarrage False / BatteryHub=Ouvrir | Ouvrir BatteryHub au démarrage de Windows=False | HyperX Cloud 2 Battery Monitor=Ouvrir | Ouvrir HyperX Cloud 2 Battery Monitor au démarrage de Windows=False / BatteryHub ne s''ouvrira plus avec Windows.'
+    $UI.ListeAutres.Children[1].FindName('Droite').Children[0].IsChecked = $true; Invoke-Clic $UI.ListeAutres.Children[0].FindName('Droite').Children[0]
+    Test-Egal 'remis' ($script:ChangesAutres -join ', ') 'BatteryHub ouvert False, BatteryHub démarrage False, BatteryHub démarrage True, BatteryHub ouvert True'
     $script:Demarrages = @($true)
     $script:Partout = $false; Show-Batteries
-    Test-Egal 'barre absente du second écran' $UI.ListeBarres.Children[1].FindName('Droite').Children[0].Content 'Ouvrir ce réglage Windows'
+    Test-Egal 'barre absente du second écran' $UI.ListeBarres.Children[2].FindName('Droite').Children[0].Content 'Ouvrir ce réglage Windows'
     $UI.ListeBarres.Children[0].FindName('Droite').Children[0].IsChecked = $false
     Test-Egal 'coupés' "$((Read-Barre).Actif) $($script:Demarrages -join ' ')" 'False True False'
     $script:FaussesBatteries = @(); Show-Batteries

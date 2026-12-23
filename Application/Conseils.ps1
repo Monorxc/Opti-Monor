@@ -31,7 +31,7 @@ function Read-EtatPc {
     $e = @{
         Processeur   = ("$($cpu.ProcessorNameString)" -replace '\s+', ' ').Trim()
         Intel        = $cpu.VendorIdentifier -eq 'GenuineIntel'
-        Barrettes    = @(Get-CimInstance Win32_PhysicalMemory -OperationTimeoutSec 5 -ErrorAction SilentlyContinue | ForEach-Object { @{ Reference = "$($_.PartNumber)".Trim(); Base = [int]$_.Speed; Actuelle = [int]$_.ConfiguredClockSpeed } })
+        Barrettes    = @(Get-CimInstance Win32_PhysicalMemory -OperationTimeoutSec 5 -ErrorAction SilentlyContinue | ForEach-Object { @{ Reference = "$($_.PartNumber)".Trim(); Base = ConvertTo-VitesseMemoire $_.Speed $_.SMBIOSMemoryType; Actuelle = ConvertTo-VitesseMemoire $_.ConfiguredClockSpeed $_.SMBIOSMemoryType } })
         Cartes       = @()
         HagsPossible = $false
         Hags         = $false
@@ -53,6 +53,9 @@ function Read-EtatPc {
     $e
 }
 
+# Certains BIOS notent la fréquence réelle, moitié moins que la vitesse écrite sur la boîte. Une DDR4 (26) à 1600 ou une DDR5 (34) à 3000, ça n'existe pas.
+function ConvertTo-VitesseMemoire([int]$Vitesse, [int]$Type) { if (($Type -eq 26 -and $Vitesse -lt 2100) -or ($Type -eq 34 -and $Vitesse -le 3200)) { 2 * $Vitesse } else { $Vitesse } }
+
 # La vitesse que le fabricant annonce, lue dans la référence : CMH32GX5M2B6000Z30, F5-6000J3038F16G, KF560C30-16.
 function Get-VitesseAnnoncee([string]$Reference) {
     if ($Reference -match '^CT\d') { return }   # Crucial colle d'autres chiffres à la vitesse : CT16G4DFD8266 est une 2666
@@ -66,19 +69,16 @@ function Test-CarteIntegree($Carte) { $Carte.Nom -match 'Radeon(\(TM\))? (\d{3}M
 
 function Read-SuiviConseils {
     $suivis = @{}
-    if (Test-Path -LiteralPath $FichierConseils) {
+    $lus = ConvertTo-Table (Read-JsonGarde $FichierConseils)
+    if ($lus.Count) {
         try {
-            $lus = ConvertTo-Table (Get-Content -LiteralPath $FichierConseils -Raw -Encoding UTF8 | ConvertFrom-Json)
             foreach ($id in $lus.Keys) { $suivis[$id] = @{ Faits = @($lus[$id].Faits | Where-Object { $_ }); Debut = "$($lus[$id].Debut)"; Note = "$($lus[$id].Note)"; Anciens = @($lus[$id].Anciens | Where-Object { $_ }) } }
         }
         catch { }
     }
     $suivis
 }
-function Save-SuiviConseils {
-    New-DossierDonnees
-    $script:SuiviConseils | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $FichierConseils -Encoding UTF8
-}
+function Save-SuiviConseils { Write-Json $FichierConseils $script:SuiviConseils -Garder }
 function Get-SuiviConseil([string]$Id) {
     if (-not $script:SuiviConseils) { $script:SuiviConseils = Read-SuiviConseils }
     if (-not $script:SuiviConseils[$Id]) { $script:SuiviConseils[$Id] = @{ Faits = @(); Debut = ''; Note = ''; Anciens = @() } }
@@ -136,6 +136,12 @@ function Start-SuiviConseil([string]$Id, [string]$Note) {
 function New-Point([string]$Groupe, [string]$Id, [string]$Nom, [string]$Texte, $Boutons) { @{ Cle = $Id; Groupe = $Groupe; Nom = $Nom; Texte = $Texte; Boutons = @($Boutons | Where-Object { $_ }); Alerte = $false } }
 function New-Guide([string]$Id) { @{ Texte = 'Guide'; Donnee = $Id; Action = { param($id) Show-Guide $id } } }
 
+# Serie : 5 pour un Ryzen 5000, etc. (rien avant les 5000 ni chez Intel). Bride : un X3D dont la fréquence est bloquée d'usine.
+function Get-Ryzen([string]$Processeur) {
+    $serie = if ($Processeur -match 'Ryzen \d (?:PRO )?([5-9])\d{3}') { [int]$matches[1] }
+    @{ Serie = $serie; X3D = $Processeur -match 'X3D'; Bride = $Processeur -match 'X3D' -and $serie -and $serie -le 7 }
+}
+
 # $e : le résultat de Read-EtatPc.
 function Get-Points($e) {
     $ouvrir = { param($quoi) Start-Process $quoi }
@@ -146,8 +152,8 @@ function Get-Points($e) {
     $portable = [bool](Get-Alimentation).Portable
     $integree = @($e.Cartes | Where-Object { Test-CarteIntegree $_ })
     $carte = $e.Cartes | Where-Object { -not (Test-CarteIntegree $_) } | Sort-Object { $_.Memoire } -Descending | Select-Object -First 1
-    $ryzen = if ($e.Processeur -match 'Ryzen \d (?:PRO )?([5-9])\d{3}') { [int]$matches[1] }
-    $x3d = $e.Processeur -match 'X3D'
+    $puce = Get-Ryzen $e.Processeur
+    $ryzen = $puce.Serie; $x3d = $puce.X3D
 
     # ---- Le PC plante : chercher la cause avant tout le reste ----
     if ($instable -or (Get-BilanConseil Stabilite)) {
@@ -213,8 +219,8 @@ function Get-Points($e) {
         New-Point Tester TimingsRam 'Timings de la mémoire' "En tout dernier : $(if ($x3d) { 'quelques % au mieux avec un processeur X3D' } else { 'quelques % de FPS' }), et beaucoup de tests.$attendre" (New-Guide TimingsRam)
     }
     foreach ($c in (Get-TextesConseils).Eviter) {
-        if (($c.X3D -and -not ($x3d -and $ryzen -le 7)) -or ($c.Ryzen -and (-not $ryzen -or ($x3d -and $ryzen -le 7)))) { continue }
-        New-Point Eviter $c.Id $c.Nom $c.Texte $(if ($c.Lien) { @{ Texte = 'En savoir plus'; Donnee = $c.Lien; Action = { param($lien) Open-Page $lien } } })
+        if (($c.X3D -and -not $puce.Bride) -or ($c.Ryzen -and (-not $ryzen -or $puce.Bride))) { continue }
+        New-Point Eviter $c.Id $c.Nom $c.Texte $(if ($c.Guide) { New-Guide $c.Guide } elseif ($c.Reglage) { @{ Texte = 'Voir'; Donnee = $c.Reglage; Action = { param($id) Open-Reglage $id } } })
     }
 }
 
@@ -263,10 +269,19 @@ function Update-Conseils {
 # ---------------------------------------------------- Guide et suivi d'un essai ------
 
 function Show-Guide([string]$Id, [string]$Partie) {
+    # Ouvert aussi depuis Réglages, sans être passé par l'onglet Conseils.
+    if (-not $script:EtatPc) { $script:EtatPc = Read-EtatPc }
+    if (-not $script:Evenements) { Read-Evenements }
     $g = (Get-TextesConseils).Guides[$Id]
     $s = Get-SuiviConseil $Id
     $script:GuideOuvert = $Id
+    $ouvrir = { param($adresse) if ($adresse -like 'http*') { Open-Page $adresse } else { Open-PageWindows $adresse } }
     $etapes = @(
+        if ($g.Risques) {
+            @{ Groupe = 'Les risques' }
+            foreach ($r in $g.Risques) { @{ Nom = $r.Nom; Detail = $r.Detail; Controle = $(if ($r.Bouton) { New-Bouton $r.Bouton.Texte $r.Bouton.Adresse $ouvrir }) } }
+            @{ Groupe = 'Comment faire' }
+        }
         if ($g.Bios) {
             $modele = "$($script:EtatPc.Bios.Marque) $($script:EtatPc.Bios.Modele)".Trim()
             @{ Nom = 'Où ça se trouve sur ta carte mère'; Detail = "$modele. Chaque BIOS range ses menus à sa façon."; Controle = New-Bouton 'Chercher' "$modele BIOS $($g.Bios)" { param($texte) Open-Page "https://www.google.com/search?q=$([uri]::EscapeDataString($texte))" } }
@@ -285,11 +300,12 @@ function Show-Guide([string]$Id, [string]$Partie) {
             $bascule = New-Bascule "Fait : $($etape.Nom)" $faite @{ Guide = $Id; Etape = $etape.Nom } { param($d, $actif) Set-EtapeConseil $d.Guide $d.Etape $actif }
             $bascule.IsEnabled = -not $etape.Stable
             $bascule.ToolTip = if ($etape.Stable) { 'Coché par l''application' } else { 'Coche quand c''est fait' }
-            @{ Nom = "$n. $($etape.Nom)"; Detail = $detail; Controle = $bascule }
+            @{ Nom = "$n. $($etape.Nom)"; Detail = $detail; Controle = $(if ($etape.Bouton) { New-Bouton $etape.Bouton.Texte $etape.Bouton.Adresse $ouvrir } elseif (-not $g.SansCases) { $bascule }) }
         }
         if ($g.Souci) { @{ Nom = 'Revenir en arrière'; Detail = $g.Souci } }
     )
     $fiche = @{ Titre = $g.Nom; Texte = $g.Intro; Lignes = $etapes }
+    if ($g.Page) { $script:PageGuide = $g.Page.Adresse; $fiche.Valider = $g.Page.Texte; $fiche.Action = { Open-PageWindows $script:PageGuide } }
     if ($g.Bios -and $script:EtatPc.Uefi) { $fiche.Autre = 'Redémarrer dans le BIOS'; $fiche.ActionAutre = { Show-Bios } }
     if ($g.Exemple) {
         $bilan = Get-BilanConseil $Id
@@ -322,6 +338,9 @@ function Show-Guide([string]$Id, [string]$Partie) {
     }
     Show-Fiche $fiche
 }
+
+# Une page de Windows : windowsdefender://, ms-settings:
+function Open-PageWindows([string]$Adresse) { try { Start-Process $Adresse } catch { Set-Statut 'Windows n''a pas pu ouvrir cette page. Cherche-la dans les Paramètres.' } }
 
 function Show-Bios {
     Show-Fiche @{

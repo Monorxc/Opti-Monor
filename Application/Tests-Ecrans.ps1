@@ -32,6 +32,8 @@ function Select-Test([string]$Id, [int]$Hz) {
     $bouton.IsChecked = -not $bouton.IsChecked
     Wait-Libre
 }
+# Choisir, puis « Appliquer les paramètres ».
+function Set-Test([string]$Id, [int]$Hz) { Select-Test $Id $Hz; Invoke-Clic $UI.BoutonAppliquer; Wait-Libre }
 function Get-Hz([string]$Id) { ($script:Faux | Where-Object { $_.Id -eq $Id }).Frequence }
 function Get-Active([string]$Id) { ($Cartes[$Id].Frequences.Children | Where-Object { $_.IsChecked }).Content }
 function Save-Image([string]$Nom) {
@@ -49,7 +51,9 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
+    function Update-Jeux { }
     $FichierEcrans = Join-Path $Temp 'ecrans.json'
     $FichierProfils = Join-Path $Temp 'profils.json'; $script:Profils = Read-Profils
     $DureeEssai = 2
@@ -85,7 +89,7 @@ try {
     Write-Host "`nOuverture de l'onglet"
     Test-Egal 'au démarrage : page Accueil' "$($UI[$Pages.OngletAccueil.Page].Visibility) $($UI.PageEcrans.Visibility) $($UI.Pied.Visibility)" 'Visible Collapsed Collapsed'
     $UI.OngletReglages.IsChecked = $true
-    Test-Egal 'page Réglages, avec ses boutons en bas' "$($UI.Defilement.Visibility) $($UI.Pied.Visibility) $($UI.ChoixReglages.Visibility)" 'Visible Visible Visible'
+    Test-Egal 'page Réglages, rien en bas tant que rien n''est changé' "$($UI.Defilement.Visibility) $($UI.Pied.Visibility) $($UI.ChoixReglages.Visibility)" 'Visible Collapsed Collapsed'
     $UI.OngletEcrans.IsChecked = $true
     Wait-Fenetre -Secondes 0.3
     Test-Egal 'page Écrans affichée' "$($UI.Defilement.Visibility) $($UI.PageEcrans.Visibility) $($UI.ChoixReglages.Visibility)" 'Collapsed Visible Collapsed'
@@ -100,10 +104,16 @@ try {
 
     Write-Host "`nEssai d'une fréquence"
     Select-Test P 144
-    Test-Egal 'recliquer sur la fréquence en cours ne change rien' "$($script:Appels.Count) $(Get-Active P)" '0 144 Hz'
-    Select-Test P 420
-    Test-Egal 'refus : message, pas d''essai' "$($UI.Statut.Text) $([bool]$script:Essai) $(Get-Active P)" 'refus 420 False 144 Hz'
+    Test-Egal 'recliquer sur la fréquence en cours ne change rien' "$($script:Appels.Count) $(Get-Active P) $($UI.Pied.Visibility)" '0 144 Hz Collapsed'
     Select-Test P 360
+    Test-Egal 'un clic prépare seulement' "$($script:Appels.Count) $(Get-Active P) $($Cartes.P.Nombre.Text) / $($Cartes.P.Habituelle.Text) / $($UI.TexteAttente.Text) / $($UI.BoutonAppliquer.Content)" '0 360 Hz 360 / Encore à 144 Hz pour l''instant / First screen : 144 Hz → 360 Hz. / Appliquer les paramètres'
+    Select-Test P 240
+    Test-Egal 'un autre clic change d''avis' "$(Get-Active P) $($UI.TexteAttente.Text)" '240 Hz First screen : 144 Hz → 240 Hz.'
+    Select-Test P 240
+    Test-Egal 'recliquer dessus l''annule' "$(Get-Active P) $($UI.Pied.Visibility)" '144 Hz Collapsed'
+    Set-Test P 420
+    Test-Egal 'refus : message, pas d''essai' "$($UI.Statut.Text) $([bool]$script:Essai) $(Get-Active P)" 'First screen : refus 420 False 144 Hz'
+    Set-Test P 360
     Test-Egal 'essai sans mémoriser' $script:Appels[-1] '\\.\P 360 False'
     Test-Egal 'question posée' $UI.Statut.Text 'Garder 360 Hz sur First screen ?'
     Test-Egal 'boutons de l''essai' "$($UI.ChoixEssai.Visibility) $($UI.BoutonRevenir.Content) $($UI.BoutonGarder.Content)" 'Visible Revenir à 144 Hz Garder 360 Hz'
@@ -113,26 +123,31 @@ try {
     Test-Egal 'la question suit sur l''autre onglet' "$($UI.ChoixEssai.Visibility) $($UI.ChoixReglages.Visibility) $($UI.Statut.Text)" 'Visible Collapsed Garder 360 Hz sur First screen ?'
     $UI.OngletEcrans.IsChecked = $true
     Invoke-Clic $UI.BoutonGarder; Wait-Libre
-    Test-Egal 'garder : mémorisé' "$($script:Appels[-1]) $(Get-Hz P) $([bool]$script:Essai)" '\\.\P 360 True 360 False'
+    Test-Egal 'garder : mémorisé, et gardé dans le profil' "$($script:Appels[-1]) $(Get-Hz P) $([bool]$script:Essai) $((Get-ProfilActif).Ecrans.Liste.Frequence) / $($UI.Statut.Text)" '\\.\P 360 True 360 False 360 / First screen : 144 Hz → 360 Hz. Gardé dans « Bureautique ».'
     Test-Egal 'le Mode Jeu est de nouveau disponible' $UI.ModeJeu.IsEnabled $true
-    Test-Egal 'proposé pour un profil' "$($UI.SauverPied.Visibility) $($script:Changements[0].Partie) $($script:Changements[0].Id) $($script:Changements[0].Avant) $($script:Changements[0].Valeur)" 'Visible Frequence P 144 Hz 360'
+    Test-Egal 'proposé pour un autre profil' "$($UI.SauverPied.Visibility) $($script:Changements[0].Partie) $($script:Changements[0].Id) $($script:Changements[0].Avant) $($script:Changements[0].Valeur)" 'Visible Frequence P 144 Hz 360'
     Save-Image '4-garde'
-    Select-Test U 75
+    Set-Test U 75
     Invoke-Clic $UI.BoutonRevenir; Wait-Libre
-    Test-Egal 'revenir' "$(Get-Hz U) $(Get-Active U) $([bool]$script:Essai)" '100 100 Hz False'
-    Select-Test V 75
-    Wait-Fenetre { -not $script:Essai } 5
+    Test-Egal 'revenir : rien n''est gardé' "$(Get-Hz U) $(Get-Active U) $([bool]$script:Essai) $($UI.Statut.Text) $($UI.ChoixReglages.Visibility) $(@((Get-ProfilActif).Ecrans.Liste).Count)" '100 100 Hz False Second screen : retour à 100 Hz. Collapsed 1'
+    Set-Test V 75
+    Wait-Fenetre { -not $script:Essai -and -not $script:Passage } 5
     Test-Egal 'sans réponse : retour automatique' "$(Get-Hz V) $(Get-Active V)" '60 60 Hz'
+    Select-Test U 75; Select-Test V 75; Invoke-Clic $UI.BoutonAppliquer; Wait-Libre
+    Test-Egal 'deux écrans : l''un après l''autre' "$($script:Essai.Id) $(Get-Hz U) $(Get-Hz V)" 'U 75 60'
+    Invoke-Clic $UI.BoutonGarder; Wait-Fenetre { $script:Essai.Id -eq 'V' } 3; Invoke-Clic $UI.BoutonRevenir; Wait-Libre
+    Test-Egal 'le premier gardé, l''autre non : c''est dit' "$(Get-Hz U) $(Get-Hz V) $($UI.TitreFiche.Text) $((Get-ProfilActif).Ecrans.Liste.Frequence -join ',')" '75 60 Une partie des paramètres est appliquée 360,75'
+    Set-Test U 100
 
     Write-Host "`nFréquence habituelle"
     $nombre = $script:Appels.Count
-    Select-Test P 144
+    Set-Test P 144
     Test-Egal 'l''habituelle s''applique sans essai' "$($script:Appels.Count - $nombre) $($script:Appels[-1]) $([bool]$script:Essai)" '1 \\.\P 144 True False'
-    foreach ($paire in @('P', 240), @('U', 60), @('V', 50)) { Select-Test $paire[0] $paire[1]; Invoke-Clic $UI.BoutonGarder; Wait-Libre }
+    foreach ($paire in @('P', 240), @('U', 60), @('V', 50)) { Set-Test $paire[0] $paire[1]; Invoke-Clic $UI.BoutonGarder; Wait-Libre }
     Test-Egal 'texte du bouton' $UI.BoutonHabituel.Content "Remettre l'habituel (100 / 144 / 60 Hz)"
     Invoke-Clic $UI.BoutonHabituel; Wait-Libre
     Test-Egal 'tout remis d''un coup' "$(Get-Hz P) $(Get-Hz U) $(Get-Hz V)" '144 100 60'
-    Select-Test P 240; Invoke-Clic $UI.BoutonGarder; Wait-Libre
+    Set-Test P 240; Invoke-Clic $UI.BoutonGarder; Wait-Libre
     Invoke-Clic $Cartes['P'].LienHabituelle
     Test-Egal 'nouvelle habituelle enregistrée' "$((Read-Habituelles).P) $($UI.BoutonHabituel.IsEnabled)" '240 False'
     Set-Content -LiteralPath $FichierEcrans -Value 'abîmé {'
@@ -141,10 +156,12 @@ try {
     Write-Host "`nHDR"
     Test-Egal 'seulement sur l''écran qui le propose' "$($Cartes.P.Hdr.Visibility) $($Cartes.U.Hdr.Visibility) / $($Cartes.U.TexteHdr.Text)" 'Visible Collapsed / Pas de HDR sur cet écran'
     $Cartes.P.Hdr.IsChecked = $true; Wait-Libre
-    Test-Egal 'activé' "$($script:Appels[-1]) $($Cartes.P.Hdr.IsChecked) $($UI.Statut.Text)" '\\.\P HDR True True First screen : HDR activé.'
-    Test-Egal 'HDR proposé pour un profil' "$($UI.SauverPied.Visibility) $($script:Changements[0].Partie) $($script:Changements[0].Avant) $($script:Changements[0].Valeur)" 'Visible Hdr HDR désactivé True'
-    $script:RefusHdr = 'refus de Windows'; $Cartes.P.Hdr.IsChecked = $false; Wait-Libre
-    Test-Egal 'refus : l''interrupteur revient' "$($Cartes.P.Hdr.IsChecked) $($UI.Statut.Text)" 'True First screen : refus de Windows'
+    Test-Egal 'préparé' "$($script:Faux[1].Hdr) $($UI.TexteAttente.Text)" 'False First screen, HDR : HDR désactivé → HDR activé.'
+    Invoke-Clic $UI.BoutonAppliquer; Wait-Libre
+    Test-Egal 'activé, sans essai' "$($script:Appels[-1]) $($Cartes.P.Hdr.IsChecked) $($UI.Statut.Text)" '\\.\P HDR True True First screen, HDR : HDR désactivé → HDR activé. Gardé dans « Bureautique ».'
+    Test-Egal 'HDR proposé pour un autre profil' "$($UI.SauverPied.Visibility) $($script:Changements[0].Partie) $($script:Changements[0].Avant) $($script:Changements[0].Valeur)" 'Visible Hdr HDR désactivé True'
+    $script:RefusHdr = 'refus de Windows'; $Cartes.P.Hdr.IsChecked = $false; Invoke-Clic $UI.BoutonAppliquer; Wait-Libre
+    Test-Egal 'refus : l''interrupteur revient' "$($Cartes.P.Hdr.IsChecked) $($UI.Statut.Text)" 'True First screen, HDR : refus de Windows'
     $script:RefusHdr = $null
 
     Write-Host "`nPlace des écrans"
@@ -156,11 +173,11 @@ try {
     $script:Faux = $tous; Update-Ecrans; Wait-Fenetre -Secondes 0.2
 
     Write-Host "`nÉcrans branchés ou débranchés"
-    Select-Test U 75
+    Set-Test U 75
     $tous = $script:Faux; $script:Faux = @($tous | Where-Object { $_.Id -ne 'U' }); Update-Ecrans
     Test-Egal 'débranché pendant l''essai : carte retirée' ($Cartes.Keys -join ' ') 'P V'
     Invoke-Clic $UI.BoutonRevenir; Wait-Libre
-    Test-Egal 'le retour est quand même tenté' "$($script:Appels[-1]) / $($UI.Statut.Text)" '\\.\U 100 False / Retour à 100 Hz impossible : écran absent'
+    Test-Egal 'le retour est quand même tenté' "$($script:Appels[-1]) / $($UI.Statut.Text)" '\\.\U 100 False / Second screen : retour à 100 Hz impossible : écran absent'
     $script:Faux = @(New-FauxEcran 'N' 'Écran intégré' 1920 1200 165 (60, 165) 0 $true); Update-Ecrans
     Test-Egal 'un seul écran' "$($Cartes.Keys -join ' ') $($UI.ListeEcrans.Columns) $($UI.BoutonHabituel.Content)" "N 1 Remettre l'habituel (165 Hz)"
     Save-Image '5-portable'
@@ -169,13 +186,16 @@ try {
 
     Write-Host "`nFermeture pendant un essai"
     $script:Faux = $tous; Update-Ecrans
-    Select-Test V 75
+    Set-Test V 75
     $Fenetre.Close()
     Test-Egal 'l''ancienne fréquence est remise' $script:Direct '\\.\V 60'
 
     Write-Host "`nVrais écrans de ce PC (lecture seule)"
     Test-Egal 'doublons 59/60 retirés' ([OptiMonor.Affichage]::Nettoyer((50, 59, 60, 143, 144, 240), 240) -join ' ') '50 60 144 240'
     Test-Egal 'la fréquence active est toujours gardée' ([OptiMonor.Affichage]::Nettoyer((50, 59, 60), 59) -join ' ') '50 59 60'
+    $differe = { param($a, $b) [OptiMonor.Affichage]::Differe($a[0], $a[1], $a[2], $b[0], $b[1], $b[2]) }
+    Test-Egal 'le jeu impose son image, ou pas' "$(& $differe (1280, 960, 240) (2560, 1440, 240)) $(& $differe (2560, 1440, 60) (2560, 1440, 240)) $(& $differe (2560, 1440, 240) (2560, 1440, 240))" 'True True False'
+    Test-Egal 'écran tourné, 59 ou 60 Hz, rien de gardé : ce n''est pas un jeu' "$(& $differe (1080, 1920, 60) (1920, 1080, 60)) $(& $differe (1920, 1080, 59) (1920, 1080, 60)) $(& $differe (1920, 1080, 60) (0, 0, 0)) $(& $differe (1920, 1080, 0) (1920, 1080, 0))" 'False False False False'
     $reels = @([OptiMonor.Affichage]::Lire())
     Test-Egal 'au moins un écran, un seul principal' "$($reels.Count -ge 1) $(@($reels | Where-Object { $_.Principal }).Count)" 'True 1'
     Test-Egal 'fréquence active dans la liste' @($reels | Where-Object { $_.Frequence -notin $_.Frequences }).Count 0

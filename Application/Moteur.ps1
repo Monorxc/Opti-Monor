@@ -33,6 +33,60 @@ function Get-Reglages { foreach ($g in (Get-Catalogue).Groupes) { foreach ($r in
 # Un profil change ce réglage en passant d'un mode à l'autre. Pas ceux qui demandent un redémarrage, ni ceux qu'on choisit une fois pour toutes.
 function Test-ReglageProfil($Reglage) { -not $Reglage.Redemarrage -and -not $Reglage.HorsProfil }
 
+# Ce qu'un code reçu d'un ami peut changer : jamais ce qui protège le PC ou l'ouvre à d'autres.
+function Test-ReglagePartage($Reglage) { (Test-ReglageProfil $Reglage) -and -not $Reglage.HorsPartage }
+
+# ----------------------------------------------------------------- Fichiers ------
+
+$script:Abimes = @()   # fichiers trouvés abîmés, à dire à la personne : @{ Fichier; Repris }
+
+function New-DossierDonnees { if (-not (Test-Path -LiteralPath $Donnees)) { New-Item -ItemType Directory -Path $Donnees | Out-Null } }
+
+# Écrit à côté, jusque sur le disque, puis échange : ni une coupure de courant ni un écran bleu ne peut abîmer le fichier.
+# -Garder : la version d'avant reste à côté, en .bak. Pour ce que personne ne peut retrouver : profils, états d'origine, notes.
+function Write-Json([string]$Fichier, $Contenu, [switch]$Garder) {
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Fichier))
+    $flux = [IO.File]::Create("$Fichier.tmp")
+    try {
+        $plume = [IO.StreamWriter]::new($flux, [Text.UTF8Encoding]::new($true))
+        $plume.Write((ConvertTo-Json -InputObject $Contenu -Depth 8))
+        $plume.Flush()
+        $flux.Flush($true)
+    }
+    finally { $flux.Dispose() }
+    $copie = if ($Garder) { "$Fichier.bak" } else { [NullString]::Value }
+    foreach ($essai in 1..6) {
+        try {
+            if ([IO.File]::Exists($Fichier)) { [IO.File]::Replace("$Fichier.tmp", $Fichier, $copie) } else { [IO.File]::Move("$Fichier.tmp", $Fichier) }
+            return
+        }
+        catch { Start-Sleep -Milliseconds 80 }   # lu à cet instant par un autre programme
+    }
+    Move-Item -LiteralPath "$Fichier.tmp" -Destination $Fichier -Force   # un disque qui ne sait pas échanger deux fichiers
+}
+
+# Rien s'il manque ou s'il est illisible.
+function Read-Json([string]$Fichier) { if ([IO.File]::Exists($Fichier)) { try { [IO.File]::ReadAllText($Fichier) | ConvertFrom-Json } catch { } } }
+
+# Un fichier écrit avec -Garder. Occupé (antivirus, sauvegarde en ligne) : on attend un peu. Abîmé : mis de côté, et la version d'avant le remplace.
+function Read-JsonGarde([string]$Fichier) {
+    $abime = $false
+    foreach ($f in $Fichier, "$Fichier.bak") {
+        if (-not [IO.File]::Exists($f)) { continue }
+        for ($i = 0; ; $i++) {
+            try { $texte = [IO.File]::ReadAllText($f); break }
+            catch { if ($i -ge 20) { throw "Le fichier $([IO.Path]::GetFileName($f)) est utilisé par un autre programme. Ferme-le, puis réessaie." }; Start-Sleep -Milliseconds 100 }
+        }
+        $lu = try { $texte | ConvertFrom-Json } catch { }
+        if ($lu -is [Management.Automation.PSCustomObject]) {
+            if ($abime) { $script:Abimes += @{ Fichier = $Fichier; Repris = $true }; try { [IO.File]::Copy($f, $Fichier) } catch { } }
+            return $lu
+        }
+        if ($f -eq $Fichier) { $abime = $true; try { Move-Item -LiteralPath $Fichier -Destination "$Fichier.abime" -Force } catch { } }
+    }
+    if ($abime) { $script:Abimes += @{ Fichier = $Fichier; Repris = $false } }
+}
+
 # -------------------------------------------------------------------- Suivi ------
 
 function ConvertTo-Table($Objet) {
@@ -42,15 +96,13 @@ function ConvertTo-Table($Objet) {
 }
 
 function Read-Suivi {
-    $json = if (Test-Path -LiteralPath $FichierSuivi) { Get-Content -LiteralPath $FichierSuivi -Raw -Encoding UTF8 | ConvertFrom-Json }
+    $json = Read-JsonGarde $FichierSuivi
     @{
         Origine     = ConvertTo-Table $json.Origine
         Redemarrage = ConvertTo-Table $json.Redemarrage
         Demarrage   = ConvertTo-Table $json.Demarrage   # dernière lecture de bcdedit (réservée aux administrateurs)
     }
 }
-
-function New-DossierDonnees { if (-not (Test-Path -LiteralPath $Donnees)) { New-Item -ItemType Directory -Path $Donnees | Out-Null } }
 
 # Lance un petit programme du dossier Lanceur et rend ses lignes. Ils sont à part pour qu'un plantage ne ferme pas l'application.
 # $Sujet : ce qui est en cause s'il ne répond pas. Code 1 : le programme explique lui-même l'erreur.
@@ -68,14 +120,13 @@ function Invoke-Programme([string]$Nom, [string]$Arguments, [string]$Sujet, [int
     finally { $p.Dispose() }
 }
 
-function Save-Suivi($Suivi) {
-    New-DossierDonnees
-    # Écrit à côté puis remplace : une coupure de courant ne peut pas abîmer la sauvegarde.
-    $Suivi | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$FichierSuivi.tmp" -Encoding UTF8
-    Move-Item -LiteralPath "$FichierSuivi.tmp" -Destination $FichierSuivi -Force
-}
+function Save-Suivi($Suivi) { Write-Json $FichierSuivi $Suivi -Garder }
 
-function Get-HeureDemarrage { (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime() }
+# WMI peut être coupé ou abîmé sur un PC « optimisé » : le compteur de Windows, qui part de zéro au démarrage, le remplace.
+function Get-HeureDemarrage {
+    try { (Get-CimInstance Win32_OperatingSystem -Property LastBootUpTime -OperationTimeoutSec 5).LastBootUpTime.ToUniversalTime() }
+    catch { [datetime]::UtcNow.AddSeconds(-[Diagnostics.Stopwatch]::GetTimestamp() / [Diagnostics.Stopwatch]::Frequency) }
+}
 
 function Test-MemeDemarrage([string]$Date) {
     $avant = [datetime]::Parse($Date, [Globalization.CultureInfo]::InvariantCulture, 'RoundtripKind').ToUniversalTime()
@@ -84,8 +135,16 @@ function Test-MemeDemarrage([string]$Date) {
 
 # ----------------------------------------------------------------- Registre ------
 
+$script:AutreCompte = $false   # vrai quand HKCU: mène au registre d'un autre compte (voir -Sid)
+
+# Lue directement : avec Get-Item, c'est dix fois plus long, et la fenêtre en lit plus de cent en s'ouvrant.
 function Get-Valeur([string]$Chemin, [string]$Nom) {
-    $cle = Get-Item -LiteralPath $Chemin -ErrorAction SilentlyContinue
+    $cle = try {
+        if ($Chemin -like 'HKLM:\*') { [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($Chemin.Substring(6)) }
+        elseif ($Chemin -like 'HKCU:\*' -and -not $script:AutreCompte) { [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($Chemin.Substring(6)) }
+        else { Get-Item -LiteralPath $Chemin -ErrorAction SilentlyContinue }
+    }
+    catch { }   # clé protégée : comme absente
     if ($cle -and $Nom -in $cle.GetValueNames()) {
         [pscustomobject]@{ Existe = $true; Valeur = $cle.GetValue($Nom); Type = "$($cle.GetValueKind($Nom))" }
     }
@@ -166,7 +225,7 @@ function Set-Fonction([string]$Nom, [bool]$Active) {
     else { Disable-WindowsOptionalFeature -Online -FeatureName $Nom -NoRestart -WarningAction SilentlyContinue | Out-Null }
 }
 
-function Test-Hyperviseur { (Get-CimInstance Win32_ComputerSystem).HypervisorPresent }
+function Test-Hyperviseur { (Get-CimInstance Win32_ComputerSystem -Property HypervisorPresent -OperationTimeoutSec 5).HypervisorPresent }
 
 # ---------------------------------------------------------- État d'un réglage ------
 
@@ -220,7 +279,7 @@ function Get-Photo($Reglage) {
             })
         Services  = @(foreach ($s in @($Reglage.Services | Where-Object { $_ })) {
                 $d = Get-DemarrageService $s.Nom
-                if ($d) { [pscustomobject]@{ Nom = $s.Nom; Start = $d.Start; Differe = $d.Differe } }
+                if ($d) { [pscustomobject]@{ Nom = $s.Nom; Start = $d.Start; Differe = $d.Differe; Actif = (Get-Service -Name $s.Nom -ErrorAction SilentlyContinue).Status -eq 'Running' } }
             })
         Demarrage = @(if ($Reglage.Demarrage) {
                 $bcd = Read-Bcd
@@ -233,13 +292,16 @@ function Get-Photo($Reglage) {
     }
 }
 
-# Renvoie les remarques éventuelles.
-function Set-Reglage($Reglage, [string]$Voulu) {
+# $Origine : la photo d'avant le premier changement. Réactiver remet ce que la personne avait choisi, par exemple un UAC plus strict que celui
+# de Windows, pas une valeur moyenne. Renvoie les remarques éventuelles.
+function Set-Reglage($Reglage, [string]$Voulu, $Origine) {
     $activer = $Voulu -eq 'Active'
     foreach ($c in @($Reglage.Registre | Where-Object { $_ })) {
         if ($activer) {
             # Absent = Windows applique déjà son défaut : inutile d'écrire.
-            if ((Get-Valeur $c.Chemin $c.Nom).Existe) { Set-Valeur $c.Chemin $c.Nom $c.Active }
+            if (-not (Get-Valeur $c.Chemin $c.Nom).Existe) { continue }
+            $o = $Origine.Registre | Where-Object { $_.Chemin -eq $c.Chemin -and $_.Nom -eq $c.Nom } | Select-Object -First 1
+            if ($o.Existe -and -not $c.NettoyageSeul -and "$($o.Valeur)" -ne "$($c.Desactive)") { Set-Valeur $c.Chemin $c.Nom $o.Valeur $o.Type } else { Set-Valeur $c.Chemin $c.Nom $c.Active }
         }
         elseif (-not $c.NettoyageSeul) { Set-Valeur $c.Chemin $c.Nom $c.Desactive }
     }
@@ -253,7 +315,8 @@ function Set-Reglage($Reglage, [string]$Voulu) {
     $services = @($Reglage.Services | Where-Object { $_ -and (Get-DemarrageService $_.Nom) })
     if ($activer) {
         foreach ($s in $services | Where-Object { (Get-DemarrageService $_.Nom).Start -eq 4 }) {
-            Set-DemarrageService $s.Nom $Demarrages[$s.Active] ([int]($s.Active -eq 'AutoDiffere'))
+            $o = $Origine.Services | Where-Object { $_.Nom -eq $s.Nom -and $_.Start -in 2, 3 } | Select-Object -First 1
+            if ($o) { Set-DemarrageService $s.Nom $o.Start $o.Differe } else { Set-DemarrageService $s.Nom $Demarrages[$s.Active] ([int]($s.Active -eq 'AutoDiffere')) }
         }
         foreach ($s in $services | Where-Object { $_.Demarrer -or $_.Active -eq 'Auto' }) {
             $reel = Get-Service -Name $s.Nom -ErrorAction SilentlyContinue
@@ -279,7 +342,7 @@ function Restore-Reglage($Photo) {
         if (-not $d -or $d.Start -eq $s.Start) { continue }
         Set-DemarrageService $s.Nom $s.Start $s.Differe
         if ($s.Start -eq 4) { if (-not (Stop-ServiceReglage $s.Nom)) { "$($s.Nom) s'arrêtera au prochain redémarrage" } }
-        elseif ($s.Start -eq 2) {
+        elseif ($s.Start -eq 2 -or $s.Actif) {   # il tournait : Windows ne relance pas toujours lui-même un service « Manuel »
             $reel = Get-Service -Name $s.Nom -ErrorAction SilentlyContinue
             if ($reel) { try { Start-Service -InputObject $reel -WarningAction SilentlyContinue } catch { "$($s.Nom) démarrera au prochain redémarrage" } }
         }
@@ -313,7 +376,7 @@ function Invoke-Changements($Actions) {
             else {
                 # La sauvegarde est écrite sur le disque AVANT de toucher à quoi que ce soit.
                 if (-not $suivi.Origine[$a.Id]) { $suivi.Origine[$a.Id] = Get-Photo $r; Save-Suivi $suivi }
-                $remarques = @(Set-Reglage $r $a.Voulu)
+                $remarques = @(Set-Reglage $r $a.Voulu $suivi.Origine[$a.Id])
             }
             if ($r.Redemarrage) { $suivi.Redemarrage[$a.Id] = [pscustomobject]@{ Voulu = $a.Voulu; Demarrage = (Get-HeureDemarrage).ToString('o') } }
             if ($r.Souris) { try { [void](Invoke-Programme Systeme 'souris' 'La souris') } catch { $remarques += 'pris en compte à la prochaine ouverture de session' } }
@@ -340,7 +403,7 @@ if ($Bios) {
 }
 
 # Sans droits administrateur, l'autorisation passe par un autre compte : HKCU doit rester celui de la personne qui demande.
-if ($Sid) { Remove-PSDrive HKCU; New-PSDrive -Name HKCU -PSProvider Registry -Root "HKEY_USERS\$Sid" | Out-Null }
+if ($Sid) { Remove-PSDrive HKCU; New-PSDrive -Name HKCU -PSProvider Registry -Root "HKEY_USERS\$Sid" | Out-Null; $script:AutreCompte = $true }
 
 try {
     $actions = @(

@@ -72,7 +72,7 @@ function Update-TuileBatteries {
 }
 
 function Update-TuileMaj {
-    $etats = [ordered]@{ "Pilote $($script:Carte.Marque)" = Get-EtatMaj Pilote; 'Revo Uninstaller' = Get-EtatMaj Revo; 'Battery Hub' = Get-EtatMaj BatteryHub }
+    $etats = [ordered]@{ 'Opti Monor' = Get-EtatMaj OptiMonor; "Pilote $($script:Carte.Marque)" = Get-EtatMaj Pilote; 'Revo Uninstaller' = Get-EtatMaj Revo; 'Battery Hub' = Get-EtatMaj BatteryHub }
     $nouveaux = @($etats.Keys | Where-Object { $etats[$_].Nouveau })
     $rates = @($etats.Keys | Where-Object { $etats[$_].Installee -and $etats[$_].Erreur })
     $UI.ValeurMaj.Text = if ($script:Recherche) { 'Recherche...' } elseif ($nouveaux.Count -gt 1) { "$($nouveaux.Count) disponibles" } elseif ($nouveaux) { '1 disponible' } elseif (-not $script:Maj) { 'Pas vérifié' } elseif ($rates) { 'À vérifier' } else { 'À jour' }
@@ -95,6 +95,8 @@ function Read-Accueil {
     Show-Ecrans
     Update-Profils
     Update-Tuiles
+    Update-CartesModes   # une valeur d'avant le jeu peut maintenant être remise (Test-Avant)
+    if ($script:MaterielPc) { Update-LienPc }
     Read-Batteries
 }
 
@@ -102,15 +104,13 @@ function Read-Accueil {
 
 # Selon la taille de la fenêtre : menu complet ou seulement ses icônes, tuiles et profils côte à côte ou empilés.
 function Update-Menu {
-    $largeur = $Fenetre.Content.ActualWidth
+    $largeur = $UI.Racine.ActualWidth
     if ($largeur -le 0) { return }
-    $UI.BasMenu.Visibility = if ($Fenetre.Content.ActualHeight -lt 630) { 'Collapsed' } else { 'Visible' }   # la place va aux onglets
+    $basse = $UI.Racine.ActualHeight -lt 660
+    $UI.BasMenu.Visibility = if ($basse) { 'Collapsed' } else { 'Visible' }   # la place va aux onglets
+    $UI.Enseigne.Height = if ($basse) { 46 } else { 56 }
     $etroit = $largeur -lt 1060
-    # Les onglets se resserrent pour tenir tous dans une fenêtre basse. 145 : le logo, les marges et les traits ; 100 : le bas du menu.
-    $place = $Fenetre.Content.ActualHeight - 145 - $(if ($UI.BasMenu.Visibility -eq 'Visible') { 100 } else { 0 })
-    $hauteur = [math]::Max(24, [math]::Min(38, [math]::Floor($place / $Pages.Count) - 2))
-    foreach ($nom in $Pages.Keys) { $UI[$nom].Height = $hauteur }
-    $page = $largeur - $(if ($etroit) { 64 } else { 224 }) - 90   # sans les marges ni l'ascenseur
+    $page = $largeur - $(if ($etroit) { 74 } else { 234 }) - 82   # sans les marges ni l'ascenseur
     foreach ($nom in 'Tuiles', 'TuilesStabilite') { $UI[$nom].Columns = if ($page -ge 780) { 4 } else { 2 } }
     $cote = if ($page -ge 740) { 2 } else { 1 }
     if ($UI.ListeProfils.Columns -ne $cote) {
@@ -118,13 +118,31 @@ function Update-Menu {
         $Colonnes.Bureau.Bloc.Margin = if ($cote -eq 2) { '0,14,14,0' } else { '0,14,0,0' }
         $Colonnes.Jeu.Bloc.Margin = if ($cote -eq 2) { '14,14,0,0' } else { '0,14,0,0' }
     }
+    foreach ($f in $Filtres.Values) { $f.Champ.Width = if ($page -ge 780) { 220 } elseif ($page -ge 660) { 170 } else { 140 } }
     foreach ($nom in 'NomBureau', 'NomJeu') { $UI[$nom].FontSize = if ($page -ge 650) { 25 } else { 20 } }
+    $UI.TexteVersion.Visibility = if ($etroit -or $UI.BoutonMajApp.Visibility -eq 'Visible') { 'Collapsed' } else { 'Visible' }
+    $UI.TexteMajApp.Visibility = if ($etroit) { 'Collapsed' } else { 'Visible' }
     if ($etroit -eq $script:MenuEtroit) { return }
     $script:MenuEtroit = $etroit
     $UI.Menu.Width = if ($etroit) { 64 } else { 224 }
+    $UI.Nom.Visibility = if ($etroit) { 'Collapsed' } else { 'Visible' }
+    $UI.Logo.Visibility = if ($etroit) { 'Visible' } else { 'Collapsed' }
     $UI.PetitsModes.Columns = if ($etroit) { 1 } else { 2 }
-    $UI.TexteVersion.Visibility = if ($etroit) { 'Collapsed' } else { 'Visible' }
+    foreach ($nom in 'TexteVu', 'FlecheVu') { $UI[$nom].Visibility = if ($etroit) { 'Collapsed' } else { 'Visible' } }   # du profil affiché, il ne reste que l'icône
+    Update-PlaceRecherche $etroit
     foreach ($nom in $Pages.Keys) { [Windows.Controls.ToolTipService]::SetIsEnabled($UI[$nom], $etroit) }   # le nom de l'onglet au survol
+}
+
+# Les onglets se partagent la hauteur que le reste du menu leur laisse : ils doivent tous se voir, même dans une petite fenêtre.
+function Update-HauteurOnglets {
+    $place = $UI.DefilementMenu.ActualHeight
+    if ($place -le 0) { return }
+    $traits = @($UI.ListeOnglets.Children | Where-Object { $_.Uid -eq 'Separation' })
+    $marge = if ($place -lt 560) { 3 } else { 8 }
+    foreach ($t in $traits) { $t.Margin = "12,$marge" }
+    $nombre = @($UI.ListeOnglets.Children | Where-Object { $_ -is [Windows.Controls.RadioButton] -and $_.Visibility -eq 'Visible' }).Count
+    $hauteur = [math]::Max(18, [math]::Min(38, [math]::Floor(($place - $traits.Count * (2 * $marge + 1)) / $nombre) - 2))
+    foreach ($nom in $Pages.Keys) { $UI[$nom].Height = $hauteur }
 }
 
 function Update-PiedAccueil {
@@ -141,10 +159,21 @@ function Connect-Accueil {
     foreach ($nom in 'Souris', 'Ecrans', 'Batteries') { $UI["Tuile$nom"].Tag = "Onglet$nom" }
     $UI.TuileMaj.Tag = 'OngletMateriel'
     foreach ($nom in 'TuileSouris', 'TuileEcrans', 'TuileBatteries', 'TuileMaj') { $UI[$nom].Add_Click({ param($source) $UI[$source.Tag].IsChecked = $true }) }
-    $Fenetre.Content.Add_SizeChanged({ Update-Menu })
+    $UI.Racine.Add_SizeChanged({ Update-Menu })
+    $UI.DefilementMenu.Add_SizeChanged({ Update-HauteurOnglets })
     # De retour sur la fenêtre : la fréquence a pu être changée dans G HUB, une batterie s'être vidée.
     $Fenetre.Add_Activated({ if (([datetime]::Now - $script:LuAccueil).TotalSeconds -gt 5) { Read-Accueil } })
 }
+
+# Des données abîmées par un arrêt brusque du PC : dit une fois ce qui a été repris, ou perdu.
+$NomsDonnees = @{ profils = 'tes profils'; suivi = 'l''état d''origine de tes réglages'; jeux = 'le profil choisi pour chaque jeu'; batteries = 'tes choix pour les logos'; conseils = 'le suivi de tes essais'; peripheriques = 'l''état d''origine de tes périphériques'; services = 'la liste des services coupés'; fps = 'tes mesures de FPS' }
+function Get-TexteAbimes {
+    $noms = @{ $true = @(); $false = @() }
+    foreach ($a in $script:Abimes) { $nom = [IO.Path]::GetFileNameWithoutExtension($a.Fichier); $noms[$a.Repris] += $(if ($NomsDonnees[$nom]) { $NomsDonnees[$nom] } else { $nom }) }
+    if ($noms[$true]) { "Le PC s'est sans doute arrêté au mauvais moment : la dernière copie a été reprise pour $(@($noms[$true] | Select-Object -Unique) -join ', ')." }
+    if ($noms[$false]) { "Le PC s'est sans doute arrêté au mauvais moment, et une partie de tes données n'a pas pu être relue : $(@($noms[$false] | Select-Object -Unique) -join ', ')." }
+}
+function Show-Abimes { if ($script:Abimes) { Set-Statut (@(Get-TexteAbimes) -join ' '); $script:Abimes = @() } }
 
 # Tant que la fenêtre est devant : une souris réveillée est vue en quelques secondes, les batteries sont relues chaque minute.
 function Start-Veille {
@@ -153,7 +182,7 @@ function Start-Veille {
     $script:MinuteurVeille.Add_Tick({
             if (-not $Fenetre.IsActive -or $script:Occupe -or $script:Essai) { return }
             $script:Battements++
-            if ($script:EtatSouris -eq 'Absente' -and ($UI.OngletAccueil.IsChecked -or $UI.OngletSouris.IsChecked)) { Update-Souris; Update-TuileSouris }
+            if ($script:EtatSouris -eq 'Absente' -and ($UI.OngletAccueil.IsChecked -or $UI.OngletSouris.IsChecked)) { Update-Souris; Update-TuileSouris; Update-CartesModes }
             if ($script:Battements % 15 -eq 0 -and ($UI.OngletAccueil.IsChecked -or $UI.OngletBatteries.IsChecked)) { Read-Batteries }
         })
     $script:MinuteurVeille.Start()

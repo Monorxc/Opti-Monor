@@ -83,7 +83,7 @@ function Get-ServicesAvant {
 
 # Point d'entrée des deux boutons de mode.
 function Show-Passage([string]$Mode) {
-    if ($script:Occupe -or $script:Essai) { return }
+    if ($script:Occupe -or $script:Essai -or -not (Confirm-Attente 'de changer de mode' { param($m) Show-Passage $m } $Mode)) { return }
     if ($Mode -eq 'Jeu' -and $script:EnJeu) { return Start-Profil (Get-ProfilChoisi Jeu) 'Le Mode Jeu est déjà actif.' }
     if (-not (Update-Config)) { return Set-Statut 'La liste des applis (Config.psd1) contient une erreur de saisie. Corrige-la avec « Modifier la liste », en bas de l''accueil.' }
     $script:ModeVoulu = $Mode
@@ -127,7 +127,7 @@ function Start-Passage {
     }
     elseif ($script:EnJeu -or $script:AppliARouvrir) { [void](Start-Tache 'Relance des services et réouverture des applis...' "$lancer -Action Restaurer -Rouvrir `"$(& $noms 'Rouvrir')`"" { Complete-Passage }) }
     elseif ($fermer -ne '|') { [void](Start-Tache 'Fermeture des lanceurs de jeux...' "$lancer -Action Fermer" { Complete-Passage }) }
-    else { Start-Profil $profil 'Le mode Bureautique est déjà actif.' }
+    else { Clear-Partie; Start-Profil $profil 'Le mode Bureautique est déjà actif.' }
 }
 
 function Read-Bilan { if (Test-Path -LiteralPath $FichierBilan) { try { Get-Content -LiteralPath $FichierBilan -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } } }
@@ -139,6 +139,7 @@ function Complete-Passage {
     if ($jeu -and -not $script:EnJeu) { return Set-Statut "Le Mode Jeu ne s'est pas activé. $($bilan.Erreur)".Trim() }
     if ($bilan.Erreur) { return Set-Statut $bilan.Erreur }
     if (-not $bilan -and -not $jeu) { return Set-Statut 'Le retour en Bureautique s''est arrêté avant la fin. Réessaie.' }
+    Clear-Partie   # le mode a été changé à la main : la fermeture du jeu ne le changera plus
     $debut = if ($jeu) { "Mode Jeu activé.$(if ($bilan.Avant) { ' Mémoire utilisée : {0:N1} Go → {1:N1} Go.' -f $bilan.Avant, $bilan.Apres })" }
     elseif (@(@($bilan.Applis) + @($bilan.Services) | Where-Object { $_.Resultat -in 'echec', 'introuvable', 'refus' })) { 'Mode Bureautique : presque tout est fait.' }
     else { 'Mode Bureautique : tout est en place.' }

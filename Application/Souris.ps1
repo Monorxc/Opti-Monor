@@ -141,12 +141,16 @@ function Update-Souris {
         'Muette' { "Souris illisible : $erreur" }
         default { '' }
     }
+    if (-not $prete -and -not (Test-VueActive) -and ($voulue = Get-ValeurProfil (Get-ProfilVu) Souris)) { $UI.TexteSansSouris.Text += " Le profil « $((Get-ProfilVu).Nom) » la règle à $voulue Hz." }
     if ($prete) { Update-CarteSouris }
     Update-Pied
 }
 
+# Montre la fréquence de la souris, ou celle du profil affiché s'il n'est pas actif (Vue.ps1).
 function Update-CarteSouris {
     $s = $script:Souris
+    $frequence = Get-ValeurVue Souris '' $s.Frequence
+    $actif = Test-VueActive
     if ("$($UI.FrequencesSouris.Children | ForEach-Object { $_.Tag })" -ne "$($s.Frequences)") {
         $UI.FrequencesSouris.Children.Clear()
         foreach ($f in $s.Frequences) {
@@ -157,31 +161,29 @@ function Update-CarteSouris {
         }
     }
     $script:Affichage = $true   # changement fait par le programme, pas par un clic
-    foreach ($bouton in $UI.FrequencesSouris.Children) { $bouton.IsChecked = $bouton.Tag -eq $s.Frequence }
+    foreach ($bouton in $UI.FrequencesSouris.Children) { $bouton.IsChecked = $bouton.Tag -eq $frequence }
     $script:Affichage = $false
 
-    if ($UI.NombreSouris.Text -and $UI.NombreSouris.Text -ne "$($s.Frequence)" -and [Windows.SystemParameters]::ClientAreaAnimation) {
+    $nombre = if ($frequence) { "$frequence" } else { '–' }
+    if ($UI.NombreSouris.Text -and $UI.NombreSouris.Text -ne $nombre -and [Windows.SystemParameters]::ClientAreaAnimation) {
         $UI.ImageSouris.BeginAnimation([Windows.UIElement]::OpacityProperty, [Windows.Media.Animation.DoubleAnimation]::new(0, 1, [Windows.Duration]::new([timespan]::FromMilliseconds(350))))
     }
-    $UI.NombreSouris.Text = "$($s.Frequence)"
+    $UI.NombreSouris.Text = $nombre
     $UI.NomSouris.Text = $s.Nom
-    $UI.DetailSouris.Text = if ($s.Integree) { 'Mode mémoire intégrée : désactive-le dans G HUB pour changer la fréquence.' }
+    $UI.RetirerSouris.Visibility = if (-not $actif -and $frequence) { 'Visible' } else { 'Collapsed' }
+    $UI.DetailSouris.Text = if (-not $actif) { if ($frequence) { "Dans le profil « $((Get-ProfilVu).Nom) »" } else { "Le profil « $((Get-ProfilVu).Nom) » n'y touche pas." } }
+    elseif ($frequence -ne $s.Frequence) { "Encore à $($s.Frequence) Hz pour l'instant." }
+    elseif ($s.Integree) { 'Mode mémoire intégrée : désactive-le dans G HUB pour changer la fréquence.' }
     elseif ($s.Branchee) { 'Câble branché : la fréquence s''appliquera une fois la souris débranchée.' }
     elseif ($s.SansFil) { 'Sans fil' } else { 'Filaire' }
 }
 
+# Prépare le changement : « Appliquer les paramètres » le fera (Vue.ps1).
 function Select-FrequenceSouris([int]$Frequence) {
-    $ancienne = $script:Souris.Frequence
-    Update-CarteSouris   # le bouton cliqué ne s'allume que si la souris accepte
-    if ($script:Occupe -or $script:Essai -or $Frequence -eq $ancienne) { return }
-    if ($script:Souris.Integree) { return Set-Statut 'La souris est en mode mémoire intégrée : désactive-le dans G HUB.' }
-    try {
-        $remarque = Set-FrequenceSouris $script:Souris $Frequence
-        Set-Statut "Souris : $ancienne Hz → $Frequence Hz.$(if ($remarque) { " Attention : $remarque." })" @{ Partie = 'Souris'; Valeur = $Frequence; Nom = 'Souris'; Avant = "$ancienne Hz"; Apres = "$Frequence Hz" }
-    }
-    catch { Set-Statut "Souris : $($_.Exception.GetBaseException().Message)" }
-    Update-Souris
-    if (Get-Command Update-Profils -ErrorAction SilentlyContinue) { Update-Profils }
+    if ($script:Occupe -or $script:Essai) { return Update-CarteSouris }
+    if ($script:Souris.Integree -and (Test-VueActive)) { Update-CarteSouris; return Set-Statut 'La souris est en mode mémoire intégrée : désactive-le dans G HUB.' }
+    Switch-EnAttente Souris '' 'Souris' $Frequence $script:Souris.Frequence
+    Update-CarteSouris
 }
 
 function Start-GHub {
@@ -202,6 +204,6 @@ $MinuteurGHub.Add_Tick({
         Set-Statut $(if ($script:EtatSouris -eq 'Prete') { '' } else { 'G HUB est lancé, mais aucune souris ne répond.' })
     })
 
-function Update-PiedSouris { $UI.FrequencesSouris.IsEnabled = -not $script:Occupe -and -not $script:Essai }
+function Update-PiedSouris { foreach ($nom in 'FrequencesSouris', 'RetirerSouris') { $UI[$nom].IsEnabled = -not $script:Occupe -and -not $script:Essai } }
 
 function Connect-Souris { $UI.BoutonGHub.Add_Click({ Start-GHub }) }

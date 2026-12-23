@@ -60,7 +60,9 @@ New-Item -ItemType Directory -Path $Temp | Out-Null
 $faux = @()
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
+    function Update-Jeux { }
     $FichierEcrans = Join-Path $Temp 'ecrans.json'; $FichierProfils = Join-Path $Temp 'profils.json'; $FichierResultat = Join-Path $Temp 'resultat.json'
     $FichierNettoyage = Join-Path $Temp 'nettoyage.txt'; $FichierMaj = Join-Path $Temp 'mises-a-jour.json'; $FichierOptions = Join-Path $Temp 'options.json'
     $FichierBarre = Join-Path $Temp 'batteries.json'; $FichierPeripheriques = Join-Path $Temp 'peripheriques.json'
@@ -259,6 +261,10 @@ class Faux : Form
     Test-Egal 'refuse de se fermer : ni forcé, ni changé' "$($r.HasExited) $(Get-Fichier "$Temp\OptiMonorBute.json") $($LignesAcceleration.Bute.Bascule.IsChecked)" 'False {"hardware_acceleration_mode":{"enabled":true},"v":1} True'
     Test-Egal 'et c''est dit' $UI.Statut.Text 'Studio test n''a pas été changé : il ne s''est pas fermé. Ferme-le toi-même (son logo est peut-être près de l''horloge), puis réessaie.'
 
+    $tenu = Join-Path $Temp 'tenu.txt'; $flux = [IO.File]::Open($tenu, 'Create', 'Write', 'ReadWrite')
+    $mots = [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage).GetBytes("Réglage changé`r`nRESULTAT OK"); $flux.Write($mots, 0, $mots.Length); $flux.Flush()
+    Test-Egal 'réponse lue même si Windows tient encore le fichier' $(try { (Read-Sortie $tenu) -join '/' } catch { $_.Exception.Message } finally { $flux.Dispose() }) 'Réglage changé/RESULTAT OK'
+
     Write-Host "`nCarte graphique en direct"
     Send-Releve $exemple
     Test-Egal 'mémoire de chaque appli' "$($LignesAcceleration.Faux.Conseil.Text) / $($LignesAcceleration.Bute.Conseil.Text) / $($LignesAcceleration.Musique.Conseil.Text)" '300 Mo de mémoire vidéo / Ouvert / Fermé'
@@ -288,6 +294,8 @@ class Faux : Form
     $UI.VueOverlays.IsChecked = $true
     Send-Releve ($exemple -replace "3D=1.0`t0", "3D=1.0`t0")
     Test-Egal 'liste' (& $lignes $LignesOverlay) 'Lanceur test=Désactivé/Affiché en ce moment/False, Clips test=Activé/Fermé/True, Navigateur test=/Ouvert'
+    $ranges = { param($n) @($UI[$n].Children | ForEach-Object { $_.FindName('Nom').Text }) -join ', ' }
+    Test-Egal 'en marche : affiché ou programme ouvert, avec les fenêtres inconnues ; le reste en dessous' "$(& $ranges OverlaysEnMarche) + $(& $ranges OverlaysInconnus) / $(& $ranges ListeOverlays) / $($UI.AucunEnMarche.Visibility) $($UI.TitreOverlays.Visibility)" 'Lanceur test, Navigateur test + Souris test / Clips test / Collapsed Visible'
     Test-Egal 'bouton quand il n''y a pas d''interrupteur' (@($LignesOverlay.Faux.Bloc.Child.Children | Where-Object { $_ -is [Windows.Controls.Button] })[0].Content) 'Ouvrir ailleurs'
     Save-Image 'a4-overlays'
     Set-Interrupteur $LignesOverlay.Clips.Bascule $false
@@ -351,12 +359,12 @@ class Faux : Form
     Test-Egal 'système : seulement ceux prévus, dans l''ordre' (& $lignes $RangeesSysteme) 'Bureau à distance=Désactivé//False, Lecteur virtuel=Activé//True, Virtualisation Hyper-V=Activé//True'
     Test-Egal 'explications' (($RangeesAudio.Values | ForEach-Object { $_.Description.Text }) -join ' | ') 'Son envoyé à l''écran par le câble HDMI ou DisplayPort, depuis Puce du processeur. | Son envoyé à l''écran par le câble HDMI ou DisplayPort, depuis Carte Test 9000. | Appareil virtuel, ajouté par un logiciel (Marque ApS). | Appareil USB. Dans la liste des sons : Haut-parleurs, Microphone. | Prises casque, micro et enceintes de la carte mère.'
     Test-Egal 'manette : prévient pour les vibrations' (Get-Origine @{ Id = 'USB\VID_054C&PID_0DF2&MI_00\8&1'; Fabricant = 'x' }) 'Son de la manette, en USB. Certains jeux passent par lui pour les vibrations fines.'
-    Test-Egal 'pied de page' "$($UI.ChoixReglages.Visibility) $($UI.BoutonAppliquer.IsEnabled) $($UI.BoutonOriginePeripheriques.IsEnabled)" 'Visible False False'
+    Test-Egal 'pied de page : rien tant que rien n''est changé' "$($UI.ChoixReglages.Visibility) $($UI.BoutonOriginePeripheriques.IsEnabled)" 'Collapsed False'
     Set-Interrupteur $LignesPeripheriques['ROOT\VDRVROOT\0000'].Bascule $false
     Set-Interrupteur $LignesPeripheriques['ROOT\RDPBUS\0000'].Bascule $true
     Test-Egal 'un interrupteur prépare seulement' "$($UI.BoutonAppliquer.Content) $($LignesPeripheriques['ROOT\VDRVROOT\0000'].Etat.Text) $($script:Demandes.Count)" 'Appliquer 2 changements Sera désactivé 0'
     $UI.OngletReglages.IsChecked = $true
-    Test-Egal 'les deux onglets ne se mélangent pas' "$($UI.BoutonAppliquer.Content) $($UI.BoutonAppliquer.IsEnabled)" 'Appliquer False'
+    Test-Egal 'les deux onglets ne se mélangent pas' $UI.ChoixReglages.Visibility 'Collapsed'
     $UI.OngletPeripheriques.IsChecked = $true
     Test-Egal 'choix gardé en revenant' $UI.BoutonAppliquer.Content 'Appliquer 2 changements'
     Save-Image 'p1-prepare'
@@ -367,7 +375,7 @@ class Faux : Form
     Save-Image 'p2-avant-apres'
     Invoke-Clic $UI.FermerFiche
     Test-Egal 'une seule autorisation' $script:Lancements.Count 2
-    Test-Egal 'retour possible' "$($UI.BoutonOriginePeripheriques.IsEnabled) $($UI.BoutonAppliquer.IsEnabled)" 'True False'
+    Test-Egal 'retour possible' "$($UI.BoutonOriginePeripheriques.IsEnabled) $($UI.ChoixReglages.Visibility)" 'True Collapsed'
     Invoke-Clic $UI.BoutonOriginePeripheriques
     Test-Egal 'état d''origine préparé' "$($UI.BoutonAppliquer.Content) $($LignesPeripheriques['ROOT\RDPBUS\0000'].Voulu) $($LignesPeripheriques['ROOT\VDRVROOT\0000'].Voulu)" 'Appliquer 2 changements Desactive Active'
     Invoke-Clic $UI.BoutonAppliquer

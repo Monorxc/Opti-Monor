@@ -117,6 +117,11 @@ class Faux : Form
     Test-Egal 'bilan' (($b.Applis | ForEach-Object { "$($_.Nom)=$($_.Resultat)" }) -join ', ') 'Docile=rouverte, Bavarde=dejaouverte, Butée=laissee, Lanceur=fermee'
     Test-Egal 'rouverte avec ses arguments, l''autre laissée fermée' "$(@(Get-Faux OmtDocile).Count) $((Get-Content "$Temp\OmtDocile.txt")[-1]) $(@(Get-Faux OmtBute).Count) $(@(Get-Faux OmtLanceur).Count)" '1 --retour 0 0'
     Test-Egal 'rien ne reste à restaurer' (Test-Path -LiteralPath $FichierEtat) 'False'
+    [IO.File]::WriteAllBytes($FichierEtat, [byte[]]::new(400))
+    Test-Egal 'état abîmé par un écran bleu : le mode Jeu reste possible' "$($null -eq (Read-Etat)) $(Test-Path -LiteralPath $FichierEtat) $(Test-Path -LiteralPath "$FichierEtat.abime")" 'True False True'
+    Save-Etat @() @([pscustomobject]@{ Nom = 'Docile'; Processus = 'OmtDocile'; Chemin = 'x'; Arguments = '' })
+    Test-Egal 'état écrit sans fichier oublié' "$((Read-Etat).Applis.Nom) $(Test-Path -LiteralPath "$FichierEtat.tmp")" 'Docile False'
+    Remove-Item -LiteralPath $FichierEtat, "$FichierEtat.abime"
 
     Write-Host "`nFermer sans changer de mode"
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Temp\ModeJeu.ps1" -Action Fermer -Fermer 'Docile' -Rapport $Rapport -SansPause | Out-Null

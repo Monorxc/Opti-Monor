@@ -76,6 +76,9 @@ try {
     Test-Egal 'origine : la valeur créée est supprimée' (Get-Valeur "$Base\B" 'Deux').Existe $false
     Test-Egal 'origine : la valeur présente est remise' (Get-Valeur "$Base\A" 'Un').Valeur 1
     Test-Egal 'revenir deux fois est refusé proprement' (Invoke-Un Reg Origine).Ok $false
+    Set-ItemProperty "$Base\A" -Name Un -Value 2; [void](Invoke-Un Reg Desactive); [void](Invoke-Un Reg Active)
+    Test-Egal 'réactiver remet la valeur choisie avant (UAC plus strict que celui de Windows)' "$((Get-Valeur "$Base\A" 'Un').Valeur) $((Get-Valeur "$Base\B" 'Deux').Valeur)" '2 1'
+    [void](Invoke-Un Reg Origine); Set-ItemProperty "$Base\A" -Name Un -Value 1
 
     New-Item "$Base\C" -Force | Out-Null; New-ItemProperty "$Base\C" -Name Trois -Value 1 -PropertyType DWord | Out-Null
     Test-Egal 'l''autre réglage n''est pas là : état normal' (Get-Etat Coupe) 'Active'
@@ -121,6 +124,15 @@ try {
     Test-Egal 'types de démarrage rendus' "$((Get-DemarrageService OmtAuto).Start)$((Get-DemarrageService OmtManuel).Start)" '23'
     [void](Invoke-Un Svc Desactive); [void](Invoke-Un Svc Origine)
     Test-Egal 'origine après plusieurs changements' "$((Get-DemarrageService OmtAuto).Start)$((Get-DemarrageService OmtManuel).Start)" '23'
+    New-FauxService OmtManuel 2 0; [void](Invoke-Un Svc Desactive); [void](Invoke-Un Svc Active)
+    Test-Egal 'réactiver remet le démarrage que la personne avait' (Get-DemarrageService OmtManuel).Start '2'
+    [void](Invoke-Un Svc Origine)
+    # Un service « Manuel » qui tournait : Windows ne le relance pas toujours lui-même.
+    $script:Relances = @(); function Get-Service($Name, $ErrorAction) { foreach ($n in $Name) { [pscustomobject]@{ Name = $n; Status = $(if ($n -in 'OmtManuel') { 'Running' } else { 'Stopped' }) } } }
+    function Start-Service($InputObject, $WarningAction) { $script:Relances += $InputObject.Name }; function Stop-ServiceReglage { $true }
+    New-FauxService OmtManuel 3 0; [void](Invoke-Un Svc Desactive); [void](Invoke-Un Svc Origine)
+    Test-Egal 'état d''origine : ce qui tournait est relancé' "$($script:Relances -join ',') $((Get-DemarrageService OmtManuel).Start)" 'OmtAuto,OmtManuel 3'
+    foreach ($f in 'Get-Service', 'Start-Service') { Remove-Item "function:$f" }
     Test-Egal 'aucun service présent' (Get-Etat Vide) 'Absent'
 
     Write-Host "`nDémarrage et virtualisation"
@@ -137,6 +149,52 @@ try {
     [void](Invoke-Un Virt Origine)
     Test-Egal 'origine : tout est retiré' "$($script:FauxFonctions.FonctionA) $($script:FauxBcd.ContainsKey('hyper'))" 'False False'
     Test-Egal 'plus aucune sauvegarde en attente' (Read-Suivi).Origine.Count 0
+    [void](Invoke-Un Bcd Desactive); $noms = (Read-Suivi).Origine.Keys -join ','; [void](Invoke-Un Reg Desactive)
+    [IO.File]::WriteAllBytes($FichierSuivi, [byte[]]::new(500))
+    Test-Egal 'état d''origine abîmé par un écran bleu : la version d''avant est reprise' "$noms / $((Read-Suivi).Origine.Keys -contains 'Bcd') $($script:Abimes[-1].Repris) $(Test-Path "$FichierSuivi.abime")" 'Bcd / True True True'
+    Test-Egal 'et tout continue' "$((Invoke-Un Bcd Origine).Ok) $((Invoke-Un Reg Active).Ok)" 'True True'
+
+    Write-Host "`nWMI en panne"
+    $parWindows = Get-HeureDemarrage
+    function Get-CimInstance { [CmdletBinding()] param([Parameter(ValueFromRemainingArguments)]$Reste) Write-Error 'Classe non valide' }
+    Test-Egal 'l''heure du démarrage reste connue' ([math]::Abs(((Get-HeureDemarrage) - $parWindows).TotalMinutes) -lt 5) 'True'
+    Remove-Item function:Get-CimInstance
+
+    Write-Host "`nScripts lancés à part, sans Application.ps1"
+    # Une fonction qui manque là ne se voit que chez la personne qui clique : ces scripts tournent en administrateur ou en arrière-plan.
+    $Appel = [Management.Automation.Language.CommandAst]; $Nommee = [Management.Automation.Language.FunctionDefinitionAst]; $Variable = [Management.Automation.Language.VariableExpressionAst]
+    $arbres = @{}; foreach ($f in Get-ChildItem -LiteralPath $PSScriptRoot, (Split-Path $PSScriptRoot) -Filter '*.ps1' | Where-Object { $_.Name -notlike 'Tests*' }) { $arbres[$f.Name] = [Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null) }
+    $definies = { param($noms) $t = @{}; foreach ($n in $noms) { foreach ($d in $arbres[$n].FindAll({ param($x) $x -is $Nommee }, $true)) { $t[$d.Name] = $d } }; $t }
+    $toutes = & $definies @($arbres.Keys)
+    # Les fonctions appelées par ce bout de code. $Haut : sans regarder dans les fonctions qu'il définit.
+    $appelees = { param($noeud, [bool]$haut)
+        foreach ($x in $noeud.FindAll({ param($x) $x -is $Appel -or ($x -is $Variable -and $x.VariablePath.UserPath -like 'function:*') }, $true)) {
+            if ($haut) { $p = $x.Parent; while ($p -and $p -isnot $Nommee) { $p = $p.Parent }; if ($p) { continue } }
+            if ($x -is $Appel) { $x.GetCommandName() } else { $x.VariablePath.UserPath.Substring(9) }
+        }
+    }
+    $absentes = { param($noeud, $charges, [bool]$haut)
+        $ici = & $definies $charges; $vues = @{}; $file = [Collections.Generic.Queue[string]]::new(); foreach ($n in & $appelees $noeud $haut) { if ($n) { $file.Enqueue($n) } }
+        while ($file.Count) { $n = $file.Dequeue(); if ($vues[$n]) { continue }; $vues[$n] = $true; if ($ici[$n]) { foreach ($m in & $appelees $ici[$n]) { if ($m) { $file.Enqueue($m) } } } elseif ($toutes[$n]) { $n } }
+    }
+    $charge = '(?m)^\s*\. \(Join-Path .*''(\w+\.ps1)''\)'
+    $seuls = @($arbres.Keys | Where-Object { $_ -ne 'Application.ps1' -and $arbres[$_].ParamBlock } | Sort-Object)
+    $manques = @(foreach ($n in $seuls) {
+            $charges = @($n) + @([regex]::Matches($arbres[$n].Extent.Text, $charge) | ForEach-Object { $_.Groups[1].Value })
+            $m = @(& $absentes $arbres[$n] $charges $true)
+            if ($m) { "$n : $($m -join ', ')" }
+        })
+    Test-Egal 'chacun trouve toutes ses fonctions' "$($seuls.Count -ge 12) $($manques -join ' ; ')" 'True '
+    $lectures = @(foreach ($n in $arbres.Keys) { foreach ($c in $arbres[$n].FindAll({ param($x) $x -is $Appel -and $x.GetCommandName() -eq 'Start-Lecture' }, $true)) { @{ De = $n; Bloc = $c.CommandElements[1] } } })
+    $manques = @(foreach ($l in $lectures) {
+            $texte = $l.Bloc.Extent.Text
+            $charges = @([regex]::Matches($texte, '\\(\w+\.ps1)') | ForEach-Object { $_.Groups[1].Value }) + @([regex]::Matches($texte, 'foreach \(\$f in (''[^)]+)\)') | ForEach-Object { $_.Groups[1].Value -split ',' } | ForEach-Object { $_.Trim(" '") + '.ps1' })
+            $m = @(& $absentes $l.Bloc $charges | Where-Object { $texte -notlike "*{function:$_} =*" })
+            if ($m) { "$($l.De) : $($m -join ', ')" }
+        })
+    Test-Egal 'les lectures en arrière-plan aussi' "$($lectures.Count -ge 2) $($manques -join ' ; ')" 'True '
+    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'Peripheriques.ps1')`" -PeripheriquesCoupes `"INCONNU\1`" -PeripheriquesRemis `"INCONNU\2`""
+    Test-Egal 'périphériques, pour de vrai (deux appareils qui n''existent pas : rien ne change)' $p.ExitCode 0
 
     Write-Host "`nVrai catalogue"
     $Catalogue = $VraiCatalogue
@@ -146,6 +204,8 @@ try {
     Test-Egal 'types de démarrage valides' @($services | Where-Object { $_.Active -notin 'Auto', 'AutoDiffere', 'Manuel' }).Count 0
     $vitaux = 'SamSs', 'RpcSs', 'WinDefend', 'WdNisSvc', 'wscsvc', 'mpssvc', 'BFE', 'AppXSvc', 'ClipSVC', 'KeyIso', 'wuauserv', 'BITS', 'CryptSvc', 'Audiosrv', 'Dhcp', 'Dnscache'
     Test-Egal 'recherche web : réservée aux administrateurs, le reste de HKCU non' "$(($tous | Where-Object { $_.Id -eq 'RechercheWeb' }).Admin) $(($tous | Where-Object { $_.Id -eq 'AccelerationSouris' }).Admin)" 'True False'
+    # Jamais l'antivirus, ni EnableLUA : sans lui, les applis du Store ne s'ouvrent plus.
+    Test-Egal 'aucun réglage ne coupe l''antivirus' @($tous | ForEach-Object { $_.Registre } | Where-Object { $_ -and ($_.Chemin -match 'Windows Defender' -or $_.Nom -match 'EnableLUA|DisableAntiSpyware|Realtime|Tamper') }).Count 0
     Test-Egal 'aucun service vital désactivable' @($services | Where-Object { -not $_.GarderActif -and $_.Nom -in $vitaux }).Count 0
     Test-Egal 'chaque valeur de registre sait se désactiver' @($tous | ForEach-Object { $_.Registre } | Where-Object { $_ -and -not $_.NettoyageSeul -and $null -eq $_.Desactive }).Count 0
 

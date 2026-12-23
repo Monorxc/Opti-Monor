@@ -44,7 +44,9 @@ function Get-Bouton($Ligne, [string]$Texte) { $Ligne.Droite.Children | Where-Obj
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
+    function Update-Jeux { }
     foreach ($nom in 'Ecrans', 'Profils', 'Nettoyage', 'Resultat', 'Maj', 'Options', 'Barre', 'Bilan', 'Dernier', 'Suivi', 'Evenements', 'Conseils', 'Outils') { Set-Variable "Fichier$nom" (Join-Path $Temp "$nom.json") }
     $script:Maj = $null; $script:OutilsPresents = $null
     # Rien de ce qui est réel ne doit bouger ni s'ouvrir.
@@ -84,20 +86,43 @@ try {
     New-ItemProperty -LiteralPath "$CleTest\Etats" -Name 'Vieux reste' -Value ([byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) | Out-Null
     foreach ($p in @('40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet', 2), @('Societe.Appli_8wekyb3d8bbwe\Demarrage', 4)) { New-ItemProperty -LiteralPath "$CleTest\Store\$($p[0])" -Name State -Value $p[1] | Out-Null; New-ItemProperty -LiteralPath "$CleTest\Store\$($p[0])" -Name UserEnabledStartupOnce -Value 1 | Out-Null }
     $script:FausseTache = $true
-    function Get-EntreesTaches { New-EntreeDemarrage Tache '\MSIAfterburner' '"C:\Windows\System32\where.exe" /s' $script:FausseTache $false }
+    function Get-EntreesTaches { New-EntreeDemarrage Tache '\MSIAfterburner' '"C:\Windows\System32\where.exe" /s' $script:FausseTache }
+    # Les faux services : Start 2 = part avec Windows, 3 = manuel, 4 = désactivé.
+    $script:FauxServices = [ordered]@{ 'nordvpn-service' = 2; NvTelemetryContainer = 2; MonAntivirus = 2; NordUpdaterService = 4; AutreManuel = 3 }
+    function Get-EntreesServices {
+        $coupes = @(Read-ServicesCoupes)
+        foreach ($n in $script:FauxServices.Keys) { $d = $script:FauxServices[$n]; if ($d -ne 3 -or $n -in $coupes) { New-EntreeDemarrage Service $n "`"$programme`"" ($d -eq 2) $(if ($n -eq 'MonAntivirus') { 'Géré par ton antivirus' }) "Service $n" } }
+    }
+    # Ce qui tourne sur le faux PC, et ce que « Lancer » ouvre.
+    $script:FauxProgrammes = @(); function Read-Programmes { $script:FauxProgrammes }
+    $script:FauxEnMarche = @(); function Get-Service([string]$Name) { [pscustomobject]@{ Status = $(if ($Name -in $script:FauxEnMarche) { 'Running' } else { 'Stopped' }); StartType = $script:FauxDepart } }
+    $script:Ouvertures = @(); $script:PanneLancement = ''; function Open-Lancement([string]$Programme, [string]$Arguments) { if ($script:PanneLancement) { throw $script:PanneLancement }; $script:Ouvertures += "$($Programme.Replace($Temp, '')) $Arguments".Trim() }
+    $script:FauxStore = 'Societe.Appli_8wekyb3d8bbwe!App'; function Start-LectureStore([string]$Famille, [scriptblock]$Ensuite) { & $Ensuite @($script:FauxStore | Where-Object { $_ -like "$Famille!*" }) }
+    $AttenteLancement = 0.05
+    $lecture = ${function:Start-LectureDemarrage}
+    function Start-LectureDemarrage([scriptblock]$Ensuite, $Suivi) { & $Ensuite @(Read-ElementsDemarrage) $Suivi }
 
-    $vue = { param($quoi) @($UI["Liste$quoi"].Children | ForEach-Object { $b = $_; (@($LignesDemarrage.Values) + @($LignesCoupees.Values) | Where-Object { $_.Bloc -eq $b }).Nom.Text }) -join ', ' }
+    $vue = { param($quoi) @($UI["Liste$quoi"].Children | ForEach-Object { $b = $_; (@($LignesDemarrage.Values) + @($LignesServices.Values) + @($LignesCoupees.Values) | Where-Object { $_.Bloc -eq $b }).Nom.Text }) -join ', ' }
     $UI.VueAcceleration.IsChecked = $true; $UI.OngletApplis.IsChecked = $true; Wait-Fenetre -Secondes 0.1   # charge aussi la liste des applis
     $UI.VueDemarrage.IsChecked = $true; Wait-Fenetre -Secondes 0.1
     Test-Egal 'ce qui se lance' (& $vue Demarrage) 'Appli, Discord, Disparu, EarTrumpet, Epic Games, HyperX Cloud 2 Battery Monitor, mon script, MSI Afterburner, Sécurité Windows'
-    Test-Egal 'ce qui est coupé' (& $vue Coupes) ([Diagnostics.FileVersionInfo]::GetVersionInfo($programme).FileDescription)
-    Test-Egal 'résumé' $UI.TexteDemarrage.Text '9 programmes se lancent avec Windows, dont 2 à couper sans risque.'
+    Test-Egal 'ce qui est coupé' (& $vue Coupes) "Mises à jour de NordVPN, $([Diagnostics.FileVersionInfo]::GetVersionInfo($programme).FileDescription)"
+    Test-Egal 'services des autres logiciels' "$($UI.TitreServices.Text) : $(& $vue Services)" 'Services d''autres logiciels (3) : NordVPN, Service MonAntivirus, Statistiques de NVIDIA'
+    Test-Egal 'résumé' $UI.TexteDemarrage.Text '9 programmes et 3 services se lancent avec Windows, dont 3 à couper sans risque.'
+    Test-Egal 'service verrouillé' "$($LignesServices.'Service|MonAntivirus'.Etat.Text) $($LignesServices.'Service|MonAntivirus'.Bascule.IsEnabled)" 'Géré par ton antivirus False'
     $l = $LignesDemarrage
     Test-Egal 'programme disparu signalé' ($l.'CU|Disparu'.Description.Text -replace "`n", ' / ') 'C:\Dossier inexistant\vieux.exe / Le programme n''existe plus : c''est un reste, tu peux le couper.'
     Test-Egal 'avis' "$($l.'CU|EpicGamesLauncher'.Conseil.Text) ; $($l.'CU|Disparu'.Conseil.Text) ; $($l.'LM|SecurityHealth'.Conseil.Text) ; $($l.'CU|Discord'.Conseil.Text)" 'Conseillé : couper ; Conseillé : couper ; Conseillé : garder ; Selon ton usage'
     Test-Egal 'géré par une organisation' "$($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Etat.Text) $($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Bascule.IsEnabled)" 'Géré par une organisation False'
     Test-Egal 'tâche planifiée' ($l.'Tache|\MSIAfterburner'.Description.Text -like '*Lancé par une tâche planifiée.') 'True'
-    $script = { param($c) $f = Get-FicheDemarrage (New-EntreeDemarrage CU 'Essai' $c $true $false); "$($f.Texte)$(if ($f.Souci) { ' !' })" }
+    # Le nom ne doit pas venir du dossier où le programme est rangé.
+    $fiche = { param($source, $nom, $commande, $aussi) $f = Get-FicheDemarrage (New-EntreeDemarrage $source $nom $commande $true -Aussi ([bool]$aussi)); "$($f.Nom) [$($f.Avis)]" }
+    Test-Egal 'TeamSpeak n''est pas Teams, OneDrive n''est qu''un dossier' ((@('TeamSpeak', "`"$env:ProgramFiles\TeamSpeak\where.exe`""), @('Outil', "`"$env:USERPROFILE\OneDrive\outil.exe`""), @('OneDrive', "`"$env:LOCALAPPDATA\Microsoft\OneDrive\OneDrive.exe`" /background"), @('com.squirrel.Teams.Teams', 'Teams.exe') | ForEach-Object { (& $fiche CU $_[0] $_[1]) -replace ' \[.*' }) -join ', ') 'TeamSpeak, Outil, OneDrive, Microsoft Teams'
+    Test-Egal 'une tâche qui fait aussi les mises à jour n''est pas conseillée à la coupure' "$(& $fiche Tache '\Adobe Acrobat Update Task' $programme $true) $(& $fiche Tache '\Creative Cloud' $programme $true) $(& $fiche Tache '\Creative Cloud' $programme $false)" 'Mises à jour d''Acrobat Reader [] Creative Cloud [] Creative Cloud [Inutile]'
+    Test-Egal 'et c''est expliqué' ((Get-FicheDemarrage (New-EntreeDemarrage Tache '\Truc' $programme $true -Aussi $true)).Texte -like '* la couper arrête tout.') 'True'
+    $absent = 'QZXWVU'.ToCharArray() | Where-Object { -not [IO.Directory]::Exists("$($_):\") } | Select-Object -First 1
+    Test-Egal 'disque débranché : le programme n''est pas dit supprimé' "$(Test-FichierAbsent "$($absent):\Jeux\outil.exe") $(Test-FichierAbsent 'C:\Dossier inexistant\vieux.exe') $(Test-FichierAbsent $PSCommandPath)" 'False True False'
+    $script = { param($c) $f = Get-FicheDemarrage (New-EntreeDemarrage CU 'Essai' $c $true); "$($f.Texte)$(if ($f.Souci) { ' !' })" }
     Test-Egal 'un script lancé par PowerShell ou cmd' (@("`"conhost.exe`" --headless powershell.exe -NoProfile -WindowStyle Hidden -File `"$PSCommandPath`"", "powershell.exe -File $env:SystemRoot\absent.ps1", '"cmd.exe" /c echo rien', "`"$env:SystemRoot\System32\rundll32.exe`" `"$env:SystemRoot\System32\shell32.dll`",Essai") | ForEach-Object { & $script $_ }) "$PSCommandPath|$env:SystemRoot\absent.ps1 !|`"cmd.exe`" /c echo rien|$env:SystemRoot\System32\shell32.dll".Split('|')
     Test-Egal 'Applis puis Événements : les titres clairs restent' (Find-Connu 'Microsoft-Windows-Kernel-Power' 41).Nom 'Arrêt brutal du PC'
     Save-Image '1-demarrage' 'PageApplis'
@@ -105,7 +130,7 @@ try {
     Write-Host "`nAu démarrage : changer"
     $octets = { param($n, $cle = 'Etats') $v = (Get-Item "$CleTest\$cle").GetValue($n); if ($v) { "$($v[0]) $([BitConverter]::ToInt64($v, 4) -gt 0) $($v.Count)" } else { 'rien' } }
     Invoke-Interrupteur $l.'CU|Discord'.Bascule
-    Test-Egal 'couper, comme le Gestionnaire des tâches' "$(& $octets Discord) / $((Get-Item "$CleTest\Run").GetValue('Discord') -eq $run.Discord) / $($UI.Statut.Text)" '7 True 12 / True / Discord ne se lancera plus avec Windows. Tu peux le remettre ici quand tu veux.'
+    Test-Egal 'couper, comme le Gestionnaire des tâches' "$(& $octets Discord) / $((Get-Item "$CleTest\Run").GetValue('Discord') -eq $run.Discord) / $($UI.Statut.Text)" '7 True 12 / True / Discord ne se lancera plus avec Windows. Pour l''ouvrir quand tu en as besoin : « Lancer », dans « Coupés ».'
     Test-Egal 'la ligne passe en bas' "$([bool]$LignesDemarrage.'CU|Discord') $([bool]$LignesCoupees.'CU|Discord') $($LignesCoupees.'CU|Discord'.Bascule.IsChecked)" 'False True False'
     Invoke-Interrupteur $LignesCoupees.'CU|Discord'.Bascule
     Test-Egal 'remettre comme avant' "$(& $octets Discord) / $($UI.Statut.Text)" '6 False 12 / Discord se lancera avec Windows.'
@@ -120,11 +145,62 @@ try {
     Test-Egal 'pour tous les comptes : avec autorisation' "$($script:Taches -join '|') / $(& $octets SecurityHealth EtatsLM)" 'admin -File "Demarrage.ps1" -EntreeSource LM -EntreeNom "SecurityHealth" -EntreeEtat Coupe / rien'
     Test-Egal 'la ligne attend la vraie réponse' $LignesDemarrage.'LM|SecurityHealth'.Bascule.IsChecked 'True'
     Set-EntreeDemarrage LM SecurityHealth $false; & $script:Suite $null
-    Test-Egal 'une fois fait' "$([bool]$LignesCoupees.'LM|SecurityHealth') $($UI.Statut.Text)" 'True Sécurité Windows ne se lancera plus avec Windows. Tu peux le remettre ici quand tu veux.'
+    Test-Egal 'une fois fait' "$([bool]$LignesCoupees.'LM|SecurityHealth') $($UI.Statut.Text)" 'True Sécurité Windows ne se lancera plus avec Windows. Pour l''ouvrir quand tu en as besoin : « Lancer », dans « Coupés ».'
     $script:Taches = @(); $script:Accepte = $false
     Invoke-Interrupteur $LignesDemarrage.'Tache|\MSIAfterburner'.Bascule
     Test-Egal 'autorisation refusée' "$($script:Taches -join '|') / $($LignesDemarrage.'Tache|\MSIAfterburner'.Bascule.IsChecked) / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Tache -EntreeNom "\MSIAfterburner" -EntreeEtat Coupe / True / Autorisation refusée : rien n''a changé pour MSI Afterburner.'
-    $script:Accepte = $true
+    $script:Accepte = $true; $script:Taches = @()
+    Invoke-Interrupteur $LignesServices.'Service|nordvpn-service'.Bascule
+    $script:FauxServices['nordvpn-service'] = 3; & $script:Suite $null
+    Test-Egal 'couper un service : il passe en manuel et reste dans la liste' "$($script:Taches -join '|') / $([bool]$LignesCoupees.'Service|nordvpn-service') $([bool]$LignesCoupees.'Service|AutreManuel') / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Service -EntreeNom "nordvpn-service" -EntreeEtat Coupe / True False / NordVPN ne se lancera plus avec Windows, à partir du prochain redémarrage. Pour l''ouvrir quand tu en as besoin : « Lancer », dans « Coupés ».'
+    Invoke-Interrupteur $LignesCoupees.'Service|nordvpn-service'.Bascule
+    & $script:Suite $null
+    Test-Egal 'refusé par Windows : la ligne ne ment pas' "$([bool]$LignesCoupees.'Service|nordvpn-service') $($LignesCoupees.'Service|nordvpn-service'.Bascule.IsChecked) / $($UI.Statut.Text)" 'True False / NordVPN : le changement n''a pas été pris en compte.'
+    $script:FauxServices['nordvpn-service'] = 2; Update-Demarrage
+    Test-Egal 'remis en route' ([bool]$LignesServices.'Service|nordvpn-service') 'True'
+
+    Write-Host "`nAu démarrage : lancer à la main"
+    $bouton = { param($cle) $c = $LignesCoupees[$cle]; "$($c.Etat.Text)/$($c.Conseil.Text)/$($c.Lancer.Visibility)" }
+    Test-Egal 'proposé pour ce qui est coupé, pas pour le reste' "$(& $bouton 'CU|Truc') $($LignesDemarrage.'CU|Discord'.Lancer.Visibility) $($LignesServices.'Service|MonAntivirus'.Lancer.Visibility)" 'Coupé/Selon ton usage/Visible Collapsed Collapsed'
+    $lancer = { param($cle) $LignesCoupees[$cle].Lancer.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
+    $script:Ouvertures = @(); & $lancer 'CU|EpicGamesLauncher'
+    Test-Egal 'ouvert comme Windows l''aurait fait' "$($script:Ouvertures -join '|') / $($UI.Statut.Text)" '\Jeu Truc\truc.exe -silent / Epic Games s''ouvre...'
+    $script:FauxProgrammes = @(@{ Nom = 'truc.exe'; Chemin = $programme }); Wait-Fenetre { $UI.Statut.Text -notlike '*...' } 3
+    Test-Egal 'il tourne : dit, et plus de bouton' "$($UI.Statut.Text) / $(& $bouton 'CU|EpicGamesLauncher') $(& $octets EpicGamesLauncher)" 'Epic Games est ouvert, pour cette fois : il ne part toujours pas avec Windows. / Coupé/Ouvert en ce moment/Collapsed 3 True 12'
+    $script:FauxProgrammes = @(); $script:Ouvertures = @(); Update-Demarrage; & $lancer 'DossierCU|mon script.cmd'; Wait-Fenetre { $UI.Statut.Text -notlike '*...' } 3
+    Test-Egal 'fichier du dossier Démarrage, fini aussitôt' "$($script:Ouvertures -join '|') / $($UI.Statut.Text)" '\Demarrage\mon script.cmd / mon script a été lancé.'
+    $script:PanneLancement = 'L''opération a été annulée par l''utilisateur.'; & $lancer 'CU|Truc'; $script:PanneLancement = ''
+    Test-Egal 'refusé' ($UI.Statut.Text -like '* ne s''est pas ouvert : L''opération a été annulée par l''utilisateur.') 'True'
+    Invoke-Interrupteur $LignesDemarrage.'CU|Disparu'.Bascule
+    Test-Egal 'programme disparu : rien à lancer' "$(& $bouton 'CU|Disparu') $($UI.Statut.Text)" 'Coupé/Conseillé : couper/Collapsed Disparu ne se lancera plus avec Windows. Tu peux le remettre ici quand tu veux.'
+    $script:Ouvertures = @(); & $lancer 'Store|40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet'
+    Test-Egal 'appli du Store absente du menu Démarrer' "$($script:Ouvertures.Count) $($UI.Statut.Text)" '0 EarTrumpet ne peut pas s''ouvrir d''ici : passe par le menu Démarrer.'
+    $script:FauxStore = '40459File.EarTrumpet_1sdd7yawvg6ne!EarTrumpet'; & $lancer 'Store|40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet'
+    $script:FauxProgrammes = @(@{ Nom = 'EarTrumpet.exe'; Chemin = 'C:\Program Files\WindowsApps\40459File.EarTrumpet_2.3_x86__1sdd7yawvg6ne\EarTrumpet\EarTrumpet.exe' }); Wait-Fenetre { $UI.Statut.Text -notlike '*...' } 3
+    Test-Egal 'appli du Store' "$($script:Ouvertures -join '|') / $($UI.Statut.Text)" 'shell:AppsFolder\40459File.EarTrumpet_1sdd7yawvg6ne!EarTrumpet / EarTrumpet est ouvert, pour cette fois : il ne part toujours pas avec Windows.'
+    $script:Taches = @(); $script:Accepte = $false; & $lancer 'Service|NordUpdaterService'
+    Test-Egal 'service : autorisation refusée' "$($script:Taches -join '|') / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Service -EntreeNom "NordUpdaterService" -EntreeEtat Lancer / Autorisation refusée : Mises à jour de NordVPN n''est pas lancé.'
+    $script:Accepte = $true; & $lancer 'Service|NordUpdaterService'; & $script:Suite $null; $premier = $UI.Statut.Text
+    & $lancer 'Service|NordUpdaterService'; $script:FauxEnMarche = @('NordUpdaterService'); & $script:Suite $null
+    Test-Egal 'service : raté, puis ouvert' "$premier / $($UI.Statut.Text) / $(& $bouton 'Service|NordUpdaterService')" 'Mises à jour de NordVPN n''a pas voulu s''ouvrir. / Mises à jour de NordVPN est ouvert, pour cette fois : il ne part toujours pas avec Windows. / Coupé/Ouvert en ce moment/Collapsed'
+    $ouvert = { param($commande, $fichier, $source = 'CU') Test-EntreeOuverte (New-EntreeDemarrage $source 'x' $commande $false) @(@{ Nom = 'svchost.exe'; Chemin = '' }, @{ Nom = Split-Path $fichier -Leaf; Chemin = $(if ($fichier -like '*\*') { $fichier }) }) }
+    Test-Egal 'reconnu : Discord derrière Update.exe, un anti-triche qui cache son chemin' "$(& $ouvert '"C:\D\Update.exe" --processStart Discord.exe' 'C:\D\app-1.2\Discord.exe') $(& $ouvert '"C:\Riot\vgtray.exe"' 'vgtray.exe') $(& $ouvert '"C:\A\x.exe" -y' 'C:\B\x.exe') $(& $ouvert '"C:\A\x.exe"' 'C:\A\y.exe')" 'True True False False'
+    Test-Egal 'Vanguard : prévenu qu''il faut parfois redémarrer' "$((Get-FicheDemarrage (New-EntreeDemarrage LM 'Riot Vanguard' '"C:\Riot\vgtray.exe"' $false)).Suite -like '*redémarre le PC*') $((Get-FicheDemarrage (New-EntreeDemarrage Service 'vgc' '"C:\Riot\vgc.exe"' $false)).Nom)" 'True Riot Vanguard'
+    # Ouvrir un service désactivé : permis un instant, puis remis comme il était, même si ça rate.
+    $script:Suivi = @(); function Set-Service([string]$Name, [string]$StartupType) { $script:Suivi += $StartupType }; function Start-Service([string]$Name) { $script:Suivi += 'ouvre'; if ($script:PanneService) { throw 'non' } }
+    $ordre = { param($depart, $panne) $script:FauxDepart = $depart; $script:PanneService = $panne; $script:Suivi = @(); try { Start-ServiceCoupe x } catch { $script:Suivi += 'raté' }; $script:Suivi -join ' ' }
+    Test-Egal 'service désactivé ou manuel' "$(& $ordre Manual) / $(& $ordre Disabled) / $(& $ordre Disabled $true)" 'ouvre / Manual ouvre Disabled / Manual ouvre Disabled raté'
+    Remove-Item Function:Set-Service, Function:Start-Service
+    $script:FauxProgrammes = @(); $script:FauxEnMarche = @(); Update-Demarrage
+    Save-Image '1b-lancer' 'PageApplis'
+
+    # Une lecture lente qui revient après une plus récente ne compte pas.
+    $rapide = ${function:Start-LectureDemarrage}; $script:Lentes = @()
+    function Start-LectureDemarrage([scriptblock]$Ensuite, $Suivi) { $script:Lentes += @{ Ensuite = $Ensuite; Suivi = $Suivi } }
+    Update-Demarrage; Update-Demarrage
+    & $script:Lentes[1].Ensuite @(Read-ElementsDemarrage) $script:Lentes[1].Suivi; & $script:Lentes[0].Ensuite @() $script:Lentes[0].Suivi
+    Test-Egal 'une lecture en retard ne compte pas' ($script:ElementsDemarrage.Count -gt 5) 'True'
+    ${function:Start-LectureDemarrage} = $rapide
     $script:Occupe = $true; Update-Pied; $pendant = $UI.ListeDemarrage.IsEnabled; $script:Occupe = $false; Update-Pied
     Test-Egal 'grisé pendant une tâche, puis de nouveau actif' "$pendant $($UI.ListeDemarrage.IsEnabled) $($UI.ListeCoupes.IsEnabled)" 'False True True'
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Demarrage.ps1') -EntreeSource Inconnue -EntreeNom x -EntreeEtat Coupe
@@ -248,7 +324,7 @@ try {
 
     Write-Host "`nRecherche une fois par jour"
     $contenu = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8; $essais = @()
-    foreach ($cas in "{`"Date`":`"$((Get-Date).AddHours(-2).ToString('s'))`",`"Windows`":null}", "{`"Date`":`"$((Get-Date).AddHours(-2).ToString('s'))`",`"Revo`":{`"Version`":`"2.7.5`"}}", "{`"Date`":`"$((Get-Date).AddHours(-30).ToString('s'))`",`"Windows`":null}") {
+    foreach ($cas in "{`"Date`":`"$((Get-Date).AddHours(-2).ToString('s'))`",`"OptiMonor`":null}", "{`"Date`":`"$((Get-Date).AddHours(-2).ToString('s'))`",`"Revo`":{`"Version`":`"2.7.5`"}}", "{`"Date`":`"$((Get-Date).AddHours(-30).ToString('s'))`",`"OptiMonor`":null}") {
         $cas | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; $script:Fonds = @(); $script:Recherche = $null
         Start-RechercheAuto; $essais += $script:Fonds.Count
     }
@@ -289,9 +365,13 @@ try {
     New-ItemProperty -LiteralPath $CleRestauration -Name SystemRestorePointCreationFrequency -Value 60 | Out-Null; $script:Rate = $true
     try { New-PointRestauration $false } catch { }
     Test-Egal 'même après un échec' (Get-ItemProperty $CleRestauration).SystemRestorePointCreationFrequency '60'
-    $Fenetre.Close()
 
     Write-Host "`nCe PC, en vrai (lecture seule)"
+    $script:Vrais = $null; & $lecture { param($trouve, $suivi) $script:Vrais = $trouve } $null
+    $avant = [datetime]::Now; $gele = 0; while (-not $script:Vrais -and ([datetime]::Now - $avant).TotalSeconds -lt 15) { $debut = [datetime]::Now; $Fenetre.Dispatcher.Invoke([Action] { }, 'ApplicationIdle'); $gele = [math]::Max($gele, ([datetime]::Now - $debut).TotalMilliseconds); Start-Sleep -Milliseconds 20 }
+    Test-Egal 'lecture à part : complète, sans erreur, sans figer la fenêtre' "$(@($script:Vrais | Where-Object { $_.Cle }).Count -gt 0) $(@($script:Vrais | Where-Object { $_.Erreur }).Count) $($gele -lt 400)" 'True 0 True'
+    Write-Host "       (lu en $([int]([datetime]::Now - $avant).TotalMilliseconds) ms, fenêtre figée $([int]$gele) ms au plus)"
+    $Fenetre.Close()
     . (Join-Path $PSScriptRoot 'Demarrage.ps1'); . (Join-Path $PSScriptRoot 'Outils.ps1'); . (Join-Path $PSScriptRoot 'Restauration.ps1')
     $chrono = [Diagnostics.Stopwatch]::StartNew()
     $reels = @(Read-Demarrage)

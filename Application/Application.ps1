@@ -1,5 +1,7 @@
 ﻿# Fenêtre de l'application, lancée par "Opti Monor.exe" (code dans le dossier Lanceur).
 # Elle tourne sans droits administrateur et ne les demande qu'au moment d'appliquer.
+# -Automatique : sans fenêtre, le temps d'appliquer le profil d'un jeu qui vient de s'ouvrir ou de se fermer (Automatique.ps1).
+param([switch]$Automatique)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 
@@ -22,16 +24,21 @@ try {
     $ScriptModeJeu = Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1'
     . $ScriptModeJeu   # pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig
     . (Join-Path $PSScriptRoot 'Controles.ps1')
+    . (Join-Path $PSScriptRoot 'Apparence.ps1')
     . (Join-Path $PSScriptRoot 'Ecrans.ps1')
     . (Join-Path $PSScriptRoot 'Souris.ps1')
     . (Join-Path $PSScriptRoot 'Profils.ps1')
+    . (Join-Path $PSScriptRoot 'Vue.ps1')
     . (Join-Path $PSScriptRoot 'Modes.ps1')
     . (Join-Path $PSScriptRoot 'Nettoyage.ps1')
     . (Join-Path $PSScriptRoot 'MisesAJour.ps1')
     . (Join-Path $PSScriptRoot 'CarteGraphique.ps1')
     . (Join-Path $PSScriptRoot 'Materiel.ps1')
+    . (Join-Path $PSScriptRoot 'Telechargement.ps1')
     . (Join-Path $PSScriptRoot 'RevoSetup.ps1')
+    . (Join-Path $PSScriptRoot 'MajApp.ps1')
     . (Join-Path $PSScriptRoot 'Batteries.ps1')
+    . (Join-Path $PSScriptRoot 'BarreTaches.ps1')
     . (Join-Path $PSScriptRoot 'Alimentation.ps1')
     . (Join-Path $PSScriptRoot 'Evenements.ps1')
     . (Join-Path $PSScriptRoot 'Conseils.ps1')
@@ -41,14 +48,21 @@ try {
     . (Join-Path $PSScriptRoot 'Restauration.ps1')
     . (Join-Path $PSScriptRoot 'Peripheriques.ps1')
     . (Join-Path $PSScriptRoot 'Accueil.ps1')
-
-    Add-Type -Namespace OptiMonor -Name Barre -MemberDefinition '[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);'
+    . (Join-Path $PSScriptRoot 'Recherche.ps1')
+    . (Join-Path $PSScriptRoot 'Securite.ps1')
+    . (Join-Path $PSScriptRoot 'Partage.ps1')
+    . (Join-Path $PSScriptRoot 'Jeux.ps1')
+    . (Join-Path $PSScriptRoot 'Automatique.ps1')
+    . (Join-Path $PSScriptRoot 'Fps.ps1')
+    . (Join-Path $PSScriptRoot 'Adaptation.ps1')
 
     $xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml'))
     $Fenetre = [Windows.Markup.XamlReader]::Parse($xaml)
 }
 catch {
     Write-Erreur $_
+    if ('Ouverture' -as [type]) { [Ouverture]::Finir() }   # le logo d'ouverture cacherait le message
+    if ($Automatique) { exit 1 }   # rien ne doit s'afficher par-dessus le jeu
     [void][Windows.MessageBox]::Show("L'application n'a pas pu démarrer.`n`n$($_.Exception.Message)", 'Opti Monor', 'OK', 'Error')
     if ($MyInvocation.InvocationName -eq '.') { throw }
     exit 1
@@ -60,21 +74,23 @@ foreach ($m in [regex]::Matches($xaml, 'x:Name="(\w+)"')) { $element = $Fenetre.
 # Le style « Bloc » cache les listes vides en regardant leur hauteur. Posé avant que la liste existe, il ne la voit pas : on le repose.
 foreach ($e in $UI.Values) { if ($e -is [Windows.Controls.Panel] -and $e.Parent -is [Windows.Controls.Border] -and $e.Parent.Style -eq $Fenetre.FindResource('Bloc')) { $e.Parent.Style = $null; $e.Parent.Style = $Fenetre.FindResource('Bloc') } }
 
-$Couleurs = @{ Bureau = '#6FB1EA'; Jeu = '#FF8A5B' }
 $Rangees = [ordered]@{}      # Id -> réglage, contrôles, état lu, état voulu
 # Onglet -> page, et ce qu'il faut relire en l'ouvrant
 $Pages = [ordered]@{
+    OngletRecherche     = @{ Page = 'PageRecherche'; Ouvrir = { Show-PageRecherche } }
     OngletAccueil       = @{ Page = 'PageAccueil'; Ouvrir = { Show-Accueil } }
-    OngletReglages      = @{ Page = 'Defilement'; Ouvrir = { Update-Restauration } }
+    OngletReglages      = @{ Page = 'Defilement'; Ouvrir = { Update-Restauration; Show-Securite } }
     OngletEcrans        = @{ Page = 'PageEcrans'; Ouvrir = { Show-Ecrans } }
     OngletSouris        = @{ Page = 'PageSouris'; Ouvrir = { Update-Souris } }
     OngletProfils       = @{ Page = 'PageProfils'; Ouvrir = { Show-Profils } }
     OngletBatteries     = @{ Page = 'PageBatteries'; Ouvrir = { Show-Batteries } }
+    OngletBarreTaches   = @{ Page = 'PageBarreTaches'; Ouvrir = { Show-BarreTaches } }
     OngletAlimentation  = @{ Page = 'PageAlimentation'; Ouvrir = { Show-Alimentation } }
     OngletApplis        = @{ Page = 'PageApplis'; Ouvrir = { Show-Applis } }
     OngletOutils        = @{ Page = 'PageOutils'; Ouvrir = { Show-Outils } }
     OngletPeripheriques = @{ Page = 'PagePeripheriques'; Ouvrir = { Show-Peripheriques } }
     OngletMateriel      = @{ Page = 'PageMateriel'; Ouvrir = { Show-Materiel } }
+    OngletFps           = @{ Page = 'PageFps'; Ouvrir = { Update-Fps } }
     OngletNettoyage     = @{ Page = 'PageNettoyage'; Ouvrir = { Show-Revo } }
     OngletEvenements    = @{ Page = 'PageEvenements'; Ouvrir = { Show-Evenements } }
     OngletConseils      = @{ Page = 'PageConseils'; Ouvrir = { Show-Conseils } }
@@ -83,8 +99,6 @@ $script:Occupe = $false
 $script:Affichage = $false
 $script:Tache = $null
 
-function New-Pinceau([string]$Couleur) { [Windows.Media.BrushConverter]::new().ConvertFromString($Couleur) }
-
 function Switch-Onglet {
     $ouverte = $Pages.Keys | Where-Object { $UI[$_].IsChecked } | Select-Object -First 1
     if (-not $ouverte) { return }   # entre deux onglets
@@ -92,6 +106,7 @@ function Switch-Onglet {
     $UI.Fiche.Visibility = 'Collapsed'
     if (-not $script:Essai -and -not $script:Occupe) { Set-Statut '' }
     if ($ouverte -ne 'OngletApplis') { Stop-Direct }
+    Reset-Recherche $ouverte
     if ($Pages[$ouverte].Ouvrir) { & $Pages[$ouverte].Ouvrir }
     Update-Pied
 }
@@ -101,41 +116,47 @@ function Switch-Onglet {
 function Add-Rangees {
     $contenu = Get-Catalogue
     foreach ($groupe in $contenu.Groupes) {
-        $lignes = [Windows.Controls.StackPanel]@{ Margin = '0,-1,0,0' }   # le trait de la première ligne se cache sous le bord du bloc
+        $lignes = [Windows.Controls.StackPanel]@{ Style = $Fenetre.FindResource('Liste') }
         [void]$UI.Liste.Children.Add([Windows.Controls.TextBlock]@{ Text = $groupe.Nom; Style = $Fenetre.FindResource('TitreBloc') })
         [void]$UI.Liste.Children.Add([Windows.Controls.Border]@{ Child = $lignes; Style = $Fenetre.FindResource('Bloc') })
+        foreach ($id in $groupe.Lignes) { [void]$lignes.Children.Add((New-LigneSecurite $id).Bloc) }
         foreach ($r in $groupe.Reglages) {
             $c = New-Rangee $r.Nom $r.Description $r.Id { param($id) Invoke-Bascule $id }
             $c.Reglage = $r
-            Set-Texte $c.Conseil $(switch ($r.Conseil) { 'Active' { 'Conseillé : activé' } 'Desactive' { 'Conseillé : désactivé' } default { 'Selon ton usage' } })
             $Rangees[$r.Id] = $c
             [void]$lignes.Children.Add($c.Bloc)
         }
     }
+    Update-ConseilsPc
 }
 
 function Invoke-Bascule([string]$Id) {
     $c = $Rangees[$Id]
-    # En partie ou inconnu : le premier clic propose d'activer.
-    $voulu = if ($c.Lu -in 'Partiel', 'Inconnu' -and -not $c.Voulu) { 'Active' } elseif ($c.Bascule.IsChecked) { 'Active' } else { 'Desactive' }
+    # En partie, inconnu, ou pas dans le profil affiché : le premier clic propose d'activer.
+    $voulu = if ((Get-DepartRangee $c) -notin 'Active', 'Desactive' -and -not $c.Voulu) { 'Active' } elseif ($c.Bascule.IsChecked) { 'Active' } else { 'Desactive' }
     Set-Voulu $c $voulu
+    Set-Statut ''
     Update-Pied
 }
 
+# $Voulu : Active, Desactive, Retire (l'enlever du profil affiché), ou rien.
 function Set-Voulu($Rangee, $Voulu) {
-    $Rangee.Voulu = if ($Voulu -eq $Rangee.Lu -or $Rangee.Lu -in 'Absent', 'Verrouille') { $null } else { $Voulu }
+    $Rangee.Voulu = if ($Voulu -eq (Get-DepartRangee $Rangee) -or -not (Test-RangeeLibre $Rangee)) { $null } else { $Voulu }
     Update-Rangee $Rangee
 }
 
 function Update-Rangee($c) {
-    $affiche = if ($c.Voulu) { $c.Voulu } else { $c.Lu }
+    $autre = $c.Reglage -and -not (Test-VueActive)   # un autre profil que celui du PC est affiché
+    $depart = Get-DepartRangee $c
+    $affiche = if ($c.Voulu) { $c.Voulu } else { $depart }
     $script:Affichage = $true   # changement fait par le programme, pas par un clic
     $c.Bascule.IsChecked = switch ($affiche) { 'Active' { $true } { $_ -in 'Desactive', 'Absent' } { $false } default { $null } }
     $script:Affichage = $false
-    $c.Bascule.IsEnabled = $c.Lu -notin 'Absent', 'Verrouille'
+    $c.Bascule.IsEnabled = Test-RangeeLibre $c
+    $c.Bascule.SetResourceReference([Windows.Controls.Control]::ForegroundProperty, $(if ($depart) { 'Alerte' } else { 'Discret' }))   # au milieu : à vérifier, ou seulement pas dans ce profil
     $c.Marque.Visibility = if ($c.Voulu) { 'Visible' } else { 'Hidden' }
 
-    $texte = switch ($c.Lu) {
+    $texte = switch ($depart) {
         'Active' { 'Activé' }
         'Desactive' { 'Désactivé' }
         'Partiel' { 'Activé en partie' }
@@ -145,9 +166,23 @@ function Update-Rangee($c) {
     }
     $couleur = if ($c.Lu -in 'Partiel', 'Inconnu') { 'Alerte' } else { 'Texte' }
     if ($c.Attente) { $texte = 'Redémarre le PC pour finir'; $couleur = 'Alerte' }
-    if ($c.Voulu) { $texte = if ($c.Voulu -eq 'Active') { 'Sera activé' } else { 'Sera désactivé' }; $couleur = 'Accent' }
+    if ($autre) {
+        $couleur = if ($depart) { 'Texte' } else { 'Discret' }
+        if (-not $depart) { $texte = 'Pas dans ce profil' } elseif (-not (Test-ReglageProfil $c.Reglage)) { $texte = "$texte, pour tout le PC"; $couleur = 'Discret' }
+    }
+    if ($c.Voulu) { $texte = switch ($c.Voulu) { 'Active' { 'Sera activé' } 'Retire' { 'Sera retiré du profil' } default { 'Sera désactivé' } }; $couleur = 'Accent' }
     Set-Texte $c.Etat $texte
     $c.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $couleur)
+    $c.Conseil.Visibility = if ($c.Conseil.Text -and -not $autre) { 'Visible' } else { 'Collapsed' }
+
+    # Le lien pour l'enlever du profil n'est créé que la première fois qu'il sert.
+    $retirable = $autre -and $depart -and $c.Voulu -ne 'Retire' -and (Test-ReglageProfil $c.Reglage)
+    if ($retirable -and -not $c.Retirer) {
+        $c.Retirer = [Windows.Controls.Button]@{ Content = 'Retirer de ce profil'; Tag = $c.Reglage.Id; Style = $Fenetre.FindResource('Lien'); HorizontalAlignment = 'Right' }
+        $c.Retirer.Add_Click({ param($source) Set-Voulu $Rangees[$source.Tag] 'Retire'; Update-Pied })
+        [void]$c.Etat.Parent.Children.Add($c.Retirer)
+    }
+    if ($c.Retirer) { $c.Retirer.Visibility = if ($retirable) { 'Visible' } else { 'Collapsed' } }
 }
 
 # Relit l'état réel du PC. Les choix pas encore appliqués sont gardés.
@@ -155,8 +190,9 @@ function Update-Etats {
     $suivi = Read-Suivi
     foreach ($c in $Rangees.Values) {
         $attente = $suivi.Redemarrage[$c.Reglage.Id]
-        $c.Attente = [bool]($attente -and (Test-MemeDemarrage $attente.Demarrage))
-        $c.Lu = Get-EtatReglage $c.Reglage $suivi
+        # Un morceau de Windows en panne ne doit pas empêcher l'application de s'ouvrir.
+        $c.Attente = try { [bool]($attente -and (Test-MemeDemarrage $attente.Demarrage)) } catch { Write-Erreur $_; $false }
+        $c.Lu = try { Get-EtatReglage $c.Reglage $suivi } catch { Write-Erreur $_; 'Inconnu' }
         if ($c.Attente -and $attente.Voulu -ne 'Origine') { $c.Lu = $attente.Voulu }
         Set-Voulu $c $c.Voulu
     }
@@ -174,21 +210,20 @@ function Set-Statut([string]$Texte, $Changements) {
     Update-Bandeau
 }
 
-# Le bandeau du bas n'apparaît que s'il a quelque chose à dire ou à proposer.
-function Update-Bandeau { $UI.Pied.Visibility = if ($UI.Statut.Text -or $script:Occupe -or 'Visible' -in $UI.ChoixReglages.Visibility, $UI.ChoixEssai.Visibility) { 'Visible' } else { 'Collapsed' } }
-
-# « Appliquer » ne concerne que les lignes de l'onglet ouvert.
-function Get-RangeesOnglet { if ($UI.OngletPeripheriques.IsChecked) { $LignesPeripheriques.Values } else { $Rangees.Values } }
+# Le bandeau du bas n'apparaît que s'il a quelque chose à dire ou à proposer. Un message passe avant ce qui attend (Vue.ps1).
+function Update-Bandeau {
+    Set-Texte $UI.TexteAttente $(if (-not $UI.Statut.Text -and -not $script:Occupe) { $script:TexteVue })
+    $UI.Statut.Visibility = if ($UI.TexteAttente.Text) { 'Collapsed' } else { 'Visible' }
+    $UI.Pied.Visibility = if ($UI.Statut.Text -or $UI.TexteAttente.Text -or $script:Occupe -or 'Visible' -in $UI.ChoixReglages.Visibility, $UI.ChoixEssai.Visibility, $UI.ChoixAutreVue.Visibility) { 'Visible' } else { 'Collapsed' }
+}
 
 function Update-Pied {
-    $nombre = @(Get-RangeesOnglet | Where-Object { $_.Voulu }).Count
     $libre = -not $script:Occupe -and -not $script:Essai
-    $UI.BoutonAppliquer.Content = if ($nombre -gt 1) { "Appliquer $nombre changements" } elseif ($nombre) { 'Appliquer 1 changement' } else { 'Appliquer' }
-    $UI.BoutonAppliquer.IsEnabled = $nombre -and $libre
-    $UI.BoutonAnnuler.IsEnabled = $nombre -and $libre
-    $UI.BoutonOrigine.IsEnabled = $script:NombreOrigine -and $libre
     foreach ($nom in 'ModeBureau', 'ModeJeu', 'BoutonConseil', 'BoutonTout', 'Liste') { $UI[$nom].IsEnabled = $libre }
     $UI.LienDernier.IsEnabled = Test-Path -LiteralPath $FichierDernier
+    Update-PiedVue
+    $UI.BoutonOrigine.IsEnabled = $script:NombreOrigine -and $libre
+    foreach ($nom in 'BoutonTout', 'BoutonOrigine') { $UI[$nom].Visibility = if (Test-VueActive) { 'Visible' } else { 'Collapsed' } }   # ils valent pour le PC, pas pour un profil
     Update-PiedEcrans
     Update-PiedSouris
     Update-PiedProfils
@@ -198,14 +233,16 @@ function Update-Pied {
     Update-PiedAlimentation
     Update-PiedApplis
     Update-PiedPeripheriques
+    Update-PiedAdaptation
     Update-PiedAccueil
+    Update-PiedFps
     Update-Bandeau
 }
 
 function Update-Mode {
     $etat = try { Read-Etat } catch { $null }
     $script:EnJeu = [bool]($etat -and $etat.MemeDemarrage)
-    $Fenetre.Resources['Accent'] = New-Pinceau $(if ($script:EnJeu) { $Couleurs.Jeu } else { $Couleurs.Bureau })
+    Set-Accent
 
     $script:AppliARouvrir = $etat -and -not $etat.MemeDemarrage -and $etat.Applis.Count
     if ($script:EnJeu) {
@@ -214,8 +251,10 @@ function Update-Mode {
     }
     else {
         $UI.TexteJeu.Text = 'Ferme les applis que tu choisis et met en pause les services inutiles en jeu.'
-        $UI.TexteBureau.Text = if ($script:AppliARouvrir) { 'Le PC a redémarré pendant le mode Jeu : tes applis sont encore à rouvrir.' } elseif (Test-Avant) { 'Des réglages du profil Jeu sont encore en place.' } else { 'Tes applis et tes services tournent normalement.' }
+        $partie = Read-Partie
+        $UI.TexteBureau.Text = if ($partie) { Format-Partie $partie } elseif ($script:AppliARouvrir) { 'Le PC a redémarré pendant le mode Jeu : tes applis sont encore à rouvrir.' } elseif (Test-Avant) { 'Des réglages du profil Jeu sont encore en place.' } else { 'Tes applis et tes services tournent normalement.' }
     }
+    Update-SuiviVue
     Update-CartesModes
 }
 
@@ -252,6 +291,20 @@ function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite
 }
 
 # Lance un de nos scripts à part, sans rien bloquer dans la fenêtre. $Ensuite reçoit $true s'il s'est bien terminé.
+# Lit quelque chose sans figer la fenêtre : $Script tourne à part, dans ce même programme. $Ensuite reçoit ce qu'il a trouvé, puis $Suivi.
+function Start-Lecture([scriptblock]$Script, $Argument, [scriptblock]$Ensuite, $Suivi) {
+    $travail = [PowerShell]::Create().AddScript($Script.ToString()).AddArgument($Argument)
+    $minuteur = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(50); Tag = @{ Travail = $travail; Attente = $travail.BeginInvoke(); Ensuite = $Ensuite; Suivi = $Suivi } }
+    $minuteur.Add_Tick({ param($source)
+            $l = $source.Tag
+            if (-not $l.Attente.IsCompleted) { return }
+            $source.Stop()
+            $trouve = try { @($l.Travail.EndInvoke($l.Attente)) } catch { Write-Erreur $_; return } finally { $l.Travail.Dispose() }
+            & $l.Ensuite $trouve $l.Suivi
+        })
+    $minuteur.Start()
+}
+
 function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, [int]$Secondes) {
     New-DossierDonnees
     $processus = Start-Process -FilePath powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot $Script)`" $Arguments" -WindowStyle Hidden -PassThru
@@ -269,7 +322,9 @@ function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, 
 
 function Read-Sortie([string]$Fichier) {
     $page = [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage)
-    [IO.File]::ReadAllLines($Fichier, $page)
+    # Le PowerShell qui l'a écrit vient de se fermer : Windows peut le tenir encore un instant.
+    $lecteur = [IO.StreamReader]::new([IO.File]::Open($Fichier, 'Open', 'Read', 'ReadWrite, Delete'), $page)
+    try { while ($null -ne ($ligne = $lecteur.ReadLine())) { $ligne } } finally { $lecteur.Dispose() }
 }
 
 function Get-FichierSortie { New-DossierDonnees; Join-Path $Donnees 'sortie.txt' }
@@ -346,16 +401,14 @@ function Complete-Changements {
 
 function Confirm-Choix([string]$Texte) { [Windows.MessageBox]::Show($Fenetre, $Texte, 'Opti Monor', 'OKCancel', 'Warning', 'Cancel') -eq 'OK' }
 
-function Invoke-Appliquer {
-    $demandes = @($Rangees.Values | Where-Object { $_.Voulu } | ForEach-Object { @{ Id = $_.Reglage.Id; Voulu = $_.Voulu } })
-    if (-not $demandes) { return }
-    $alertes = @(foreach ($d in $demandes) {
+# Certains réglages ont un avertissement : $true si la personne veut continuer. $Demandes : liste de @{ Id; Voulu }.
+function Confirm-Demandes($Demandes) {
+    $alertes = @(foreach ($d in $Demandes) {
             $r = $Rangees[$d.Id].Reglage
             $alerte = if ($d.Voulu -eq 'Active') { $r.AlerteActiver } else { $r.AlerteDesactiver }
             if ($alerte) { "$($r.Nom)`n$alerte" }
         })
-    if ($alertes -and -not (Confirm-Choix (($alertes -join "`n`n") + "`n`nContinuer ?"))) { return }
-    Start-Changements $demandes
+    -not $alertes -or (Confirm-Choix (($alertes -join "`n`n") + "`n`nContinuer ?"))
 }
 
 function Invoke-Origine {
@@ -375,25 +428,37 @@ foreach ($nom in 'ModeBureau', 'PetitBureau') { $UI[$nom].Add_Click({ Show-Passa
 $UI.LienListe.Add_Click({ Start-Process notepad.exe -ArgumentList "`"$FichierConfig`"" })
 $UI.LienDernier.Add_Click({ Show-Dernier })
 $UI.BoutonConseil.Add_Click({
-        foreach ($c in $Rangees.Values) { if ($c.Reglage.Conseil) { Set-Voulu $c $c.Reglage.Conseil } }
+        foreach ($c in $Rangees.Values) { $etat = (Get-ConseilPc $c.Reglage).Etat; if ($etat) { Set-Voulu $c $etat } }
         Update-Pied
-        Set-Statut $(if (@($Rangees.Values | Where-Object { $_.Voulu })) { 'Vérifie les lignes marquées, puis applique.' } else { 'Tes réglages suivent déjà les conseils.' })
+        Set-Statut $(if (@($Rangees.Values | Where-Object { $_.Voulu })) { 'Vérifie les lignes marquées, puis applique.' } elseif (Test-VueActive) { 'Tes réglages suivent déjà les conseils.' } else { 'Ce profil suit déjà les conseils.' })
     })
 $UI.BoutonTout.Add_Click({
         foreach ($c in $Rangees.Values) { if (-not $c.Reglage.SurDemande -and $c.Lu -ne 'Inconnu') { Set-Voulu $c 'Active' } }
         Update-Pied
         Set-Statut 'Vérifie les lignes marquées, puis applique. La virtualisation s''active à part.'
     })
-$UI.BoutonAnnuler.Add_Click({ foreach ($c in @(Get-RangeesOnglet)) { Set-Voulu $c $null }; Update-Pied; Set-Statut '' })
-$UI.BoutonAppliquer.Add_Click({ if ($UI.OngletPeripheriques.IsChecked) { Invoke-AppliquerPeripheriques } else { Invoke-Appliquer } })
+$UI.BoutonAnnuler.Add_Click({
+        if ($UI.OngletPeripheriques.IsChecked) { foreach ($c in $LignesPeripheriques.Values) { Set-Voulu $c $null }; Update-Pied } else { Clear-EnAttente; Update-Vue }
+        Set-Statut ''
+    })
+$UI.BoutonAppliquer.Add_Click({
+        if ($UI.OngletPeripheriques.IsChecked) { Invoke-AppliquerPeripheriques }
+        elseif (@(Get-ChangementsAttente)) { Invoke-Parametres }
+        else { Start-Profil (Get-ProfilActif) '' }   # le profil actif, changé dans l'onglet Profils
+    })
 $UI.BoutonOrigine.Add_Click({ Invoke-Origine })
 foreach ($nom in $Pages.Keys) { $UI[$nom].Add_Checked({ Switch-Onglet }) }
+$script:AutrePc = if ($MyInvocation.InvocationName -ne '.') { try { Test-AutrePc } catch { Write-Erreur $_ } }   # avant de relire quoi que ce soit
 Connect-Ecrans
 Connect-Souris
 Connect-Profils
+Connect-Vue
+Connect-Apparence
+if ($script:AutrePc) { $script:Profils.Avant = New-Avant; Save-Profils }
 Connect-Nettoyage
 Connect-Materiel
 Connect-SetupRevo
+Connect-MajApp
 Connect-Batteries
 Connect-Evenements
 Connect-Conseils
@@ -401,25 +466,25 @@ Connect-Applis
 Connect-Outils
 Connect-Peripheriques
 Connect-Accueil
+Connect-Recherche
 Connect-Fiche
 Connect-Sauver
+Connect-Partage
+Connect-Automatique
+Connect-Fps
+Connect-Adaptation
 $Fenetre.Add_Activated({ if (-not $script:Occupe) { Update-Mode; Update-Pied } })
 $Fenetre.Add_Closing({ param($source, $e)
         if ($script:Occupe) { $e.Cancel = $true; Set-Statut 'Encore un instant : un changement est en cours.' }
-        else { Close-Ecrans; Stop-Direct }
-    })
-$Fenetre.Add_SourceInitialized({
-        $poignee = [Windows.Interop.WindowInteropHelper]::new($Fenetre).Handle
-        # Barre de titre sombre, puis de la couleur du menu (0xBBGGRR ; Windows 10 ignore ce second réglage).
-        foreach ($a in @{ Numero = 20; Valeur = 1 }, @{ Numero = 35; Valeur = 0x151110 }) { $valeur = $a.Valeur; [void][OptiMonor.Barre]::DwmSetWindowAttribute($poignee, $a.Numero, [ref]$valeur, 4) }
+        elseif (-not $script:Essai -and -not (Confirm-Attente 'de fermer' { $Fenetre.Close() })) { $e.Cancel = $true }
+        else { Close-Ecrans; Stop-Direct; Stop-Mesure }
     })
 # Une erreur dans un clic s'affiche au lieu de fermer la fenêtre.
 $Fenetre.Dispatcher.Add_UnhandledException({ param($source, $e) $e.Handled = $true; Write-Erreur $e.Exception; Set-Statut "Erreur : $($e.Exception.Message)" })
 
-$Fenetre.Height = [math]::Min($Fenetre.Height, [Windows.SystemParameters]::WorkArea.Height)   # petits écrans
-$Fenetre.Width = [math]::Min($Fenetre.Width, [Windows.SystemParameters]::WorkArea.Width)
-$exe = Join-Path (Split-Path $PSScriptRoot) 'Opti Monor.exe'
-if (Test-Path -LiteralPath $exe) { $v = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe); $UI.TexteVersion.Text = "Version $($v.FileMajorPart).$($v.FileMinorPart)" }
+# Petits écrans, ou textes agrandis dans Windows : la fenêtre doit pouvoir devenir plus petite que son minimum habituel.
+foreach ($sens in 'Height', 'Width') { foreach ($taille in "Min$sens", $sens) { $Fenetre.$taille = [math]::Min($Fenetre.$taille, [Windows.SystemParameters]::WorkArea.$sens) } }
+if ($version = Get-VersionOptiMonor) { $UI.TexteVersion.Text = "Version $version" }
 $icone = Join-Path $PSScriptRoot 'Lanceur\Logo.ico'
 if (Test-Path -LiteralPath $icone) {
     $Fenetre.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri]$icone)
@@ -430,8 +495,9 @@ Add-Rangees
 Update-Mode
 Update-Etats
 Update-Profils
+if ($Automatique) { return Start-SansFenetre }
 Switch-Onglet
-if ($MyInvocation.InvocationName -ne '.') { $Fenetre.Add_ContentRendered({ Show-Accueil; Start-RechercheAuto; Repair-Demarrage; Start-Veille }) }
+if ($MyInvocation.InvocationName -ne '.') { $Fenetre.Add_ContentRendered({ Start-Fondu; Show-Accueil; Show-MajFaite; Show-AutrePc; Show-Abimes; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation }) }
 
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests
 [void]$Fenetre.ShowDialog()

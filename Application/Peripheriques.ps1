@@ -76,18 +76,12 @@ $LignesPeripheriques = [ordered]@{}        # Id -> rangée
 $RangeesAudio = [ordered]@{}; $RangeesSysteme = [ordered]@{}
 $FichierPeripheriques = if ($Donnees) { Join-Path $Donnees 'peripheriques.json' }   # état d'avant le premier changement
 
-function Read-OriginePeripheriques {
-    if (-not (Test-Path -LiteralPath $FichierPeripheriques)) { return @{} }
-    try { ConvertTo-Table (Get-Content -LiteralPath $FichierPeripheriques -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { @{} }
-}
+function Read-OriginePeripheriques { ConvertTo-Table (Read-JsonGarde $FichierPeripheriques) }
 
 function Save-OriginePeripheriques($Demandes) {
     $origine = Read-OriginePeripheriques
     foreach ($d in $Demandes) { if (-not $origine[$d.Id]) { $origine[$d.Id] = $d.Avant } }
-    $dossier = Split-Path $FichierPeripheriques
-    if (-not (Test-Path -LiteralPath $dossier)) { New-Item -ItemType Directory -Path $dossier | Out-Null }
-    $origine | ConvertTo-Json | Set-Content -LiteralPath "$FichierPeripheriques.tmp" -Encoding UTF8
-    Move-Item -LiteralPath "$FichierPeripheriques.tmp" -Destination $FichierPeripheriques -Force
+    Write-Json $FichierPeripheriques $origine -Garder
 }
 
 function Show-Peripheriques {
@@ -172,4 +166,5 @@ function Connect-Peripheriques {
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé par l'application ou les tests
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Moteur.ps1')
 Invoke-Peripheriques $PeripheriquesCoupes $PeripheriquesRemis

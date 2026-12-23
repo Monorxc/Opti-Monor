@@ -1,52 +1,15 @@
-﻿# Dessine le logo (Logo.png, Logo.ico) et fabrique "Opti Monor.exe" à côté du dossier Application,
-# puis ses petits programmes : Carte.exe (réglages AMD et NVIDIA), Energie.exe (alimentation), Lecture.exe (carte graphique en direct et
+﻿# Dessine le logo (Logo.png, Logo.ico, d'après Logo.cs) et fabrique "Opti Monor.exe" à côté du dossier Application,
+# puis ses petits programmes : Carte.exe (réglages AMD et NVIDIA), Energie.exe (alimentation), Fps.exe (images par seconde), Lecture.exe (carte graphique en direct et
 # périphériques, en lecture seule), Systeme.exe (ce que l'onglet Conseils vérifie) et Batteries.exe (batteries et logos de la barre des
-# tâches : Batteries.cs + Appareils.cs).
+# tâches, jeux qui s'ouvrent, icônes toujours visibles : Batteries.cs + Appareils.cs + Jeux.cs + Icones.cs). TrayCompact se fabrique à part.
 # Rien à installer : tout est fourni avec Windows. À relancer après une modification du logo ou d'un fichier .cs.
 #   powershell -ExecutionPolicy Bypass -File Fabriquer.ps1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationCore, WindowsBase
 
-$Bleu = '#6FB1EA'; $Orange = '#FF8A5B'   # les couleurs des modes Bureautique et Jeu
-function Get-Couleur([string]$Code) { [Windows.Media.ColorConverter]::ConvertFromString($Code) }
-function New-Plume([string]$Code, [double]$Epaisseur) {
-    [Windows.Media.Pen]@{ Brush = [Windows.Media.SolidColorBrush]::new((Get-Couleur $Code)); Thickness = $Epaisseur; StartLineCap = 'Round'; EndLineCap = 'Round'; LineJoin = 'Round' }
-}
-
-# Un O fait de deux moitiés, une par mode, autour du M de Monor.
-function New-Logo([int]$Taille) {
-    $visuel = [Windows.Media.DrawingVisual]::new()
-    $d = $visuel.RenderOpen()
-    $d.PushTransform([Windows.Media.ScaleTransform]::new($Taille / 256, $Taille / 256))   # dessiné sur une grille de 256
-    $petit = $Taille -le 32   # traits plus épais, pour rester lisible dans la barre des tâches
-
-    $fond = [Windows.Media.LinearGradientBrush]::new((Get-Couleur '#2B2F38'), (Get-Couleur '#121317'), 90)
-    $marge = if ($petit) { 0 } else { 8 }
-    $d.DrawRoundedRectangle($fond, $null, [Windows.Rect]::new($marge, $marge, 256 - 2 * $marge, 256 - 2 * $marge), 58, 58)
-
-    $rayon = if ($petit) { 92 } else { 82 }
-    $trait = if ($petit) { 30 } else { 21 }
-    $ouverture = if ($petit) { 17 } else { 13 }   # degrés, de chaque côté du haut et du bas
-    foreach ($cote in @{ Signe = -1; Couleur = $Bleu }, @{ Signe = 1; Couleur = $Orange }) {
-        $angle = $ouverture * [math]::PI / 180
-        $x = 128 + $cote.Signe * $rayon * [math]::Sin($angle)
-        $y = $rayon * [math]::Cos($angle)
-        $sens = if ($cote.Signe -gt 0) { 'Clockwise' } else { 'Counterclockwise' }
-        $arc = [Windows.Media.ArcSegment]::new([Windows.Point]::new($x, 128 + $y), [Windows.Size]::new($rayon, $rayon), 0, $false, $sens, $true)
-        $figure = [Windows.Media.PathFigure]::new([Windows.Point]::new($x, 128 - $y), [Windows.Media.PathSegment[]]@($arc), $false)
-        $d.DrawGeometry($null, (New-Plume $cote.Couleur $trait), [Windows.Media.PathGeometry]::new([Windows.Media.PathFigure[]]@($figure)))
-    }
-
-    $l = if ($petit) { 40 } else { 36 }; $h = if ($petit) { 36 } else { 32 }
-    $points = @([Windows.Point]::new(128 - $l, 128 - $h), [Windows.Point]::new(128, 128 + $h * 0.3), [Windows.Point]::new(128 + $l, 128 - $h), [Windows.Point]::new(128 + $l, 128 + $h))
-    $lettre = [Windows.Media.PathFigure]::new([Windows.Point]::new(128 - $l, 128 + $h), [Windows.Media.PathSegment[]]@([Windows.Media.PolyLineSegment]::new([Windows.Point[]]$points, $true)), $false)
-    $d.DrawGeometry($null, (New-Plume '#F4F5F7' $(if ($petit) { 26 } else { 18 })), [Windows.Media.PathGeometry]::new([Windows.Media.PathFigure[]]@($lettre)))
-    $d.Pop()
-    $d.Close()
-    $image = [Windows.Media.Imaging.RenderTargetBitmap]::new($Taille, $Taille, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
-    $image.Render($visuel)
-    $image
-}
+$net = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
+$wpf = foreach ($dll in 'WPF\PresentationFramework.dll', 'WPF\PresentationCore.dll', 'WPF\WindowsBase.dll', 'System.Xaml.dll') { Join-Path $net $dll }
+Add-Type -Path (Join-Path $PSScriptRoot 'Logo.cs') -ReferencedAssemblies $wpf
 
 function Get-Png($Image) {
     $png = [Windows.Media.Imaging.PngBitmapEncoder]::new()
@@ -70,7 +33,7 @@ function Get-Bmp($Image) {
 }
 
 $tailles = 16, 20, 24, 32, 40, 48, 64, 128, 256
-$images = foreach ($n in $tailles) { $logo = New-Logo $n; @{ Taille = $n; Octets = $(if ($n -eq 256) { Get-Png $logo } else { Get-Bmp $logo }) } }
+$images = foreach ($n in $tailles) { $logo = [Logo]::Image($n); @{ Taille = $n; Octets = $(if ($n -eq 256) { Get-Png $logo } else { Get-Bmp $logo }) } }
 $flux = [IO.MemoryStream]::new(); $b = [IO.BinaryWriter]::new($flux)
 $b.Write([int16]0); $b.Write([int16]1); $b.Write([int16]$images.Count)
 $position = 6 + 16 * $images.Count
@@ -81,18 +44,15 @@ foreach ($i in $images) {
 }
 foreach ($i in $images) { $b.Write([byte[]]$i.Octets) }
 [IO.File]::WriteAllBytes((Join-Path $PSScriptRoot 'Logo.ico'), $flux.ToArray())
-[IO.File]::WriteAllBytes((Join-Path $PSScriptRoot 'Logo.png'), (Get-Png (New-Logo 256)))
+[IO.File]::WriteAllBytes((Join-Path $PSScriptRoot 'Logo.png'), (Get-Png ([Logo]::Image(256))))
 
-$net = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
 $exe = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'Opti Monor.exe'
 & (Join-Path $net 'csc.exe') /nologo /target:winexe /optimize+ /codepage:65001 "/out:$exe" `
     "/win32icon:$(Join-Path $PSScriptRoot 'Logo.ico')" "/win32manifest:$(Join-Path $PSScriptRoot 'OptiMonor.manifest')" `
-    "/reference:$([psobject].Assembly.Location)" "/reference:$(Join-Path $net 'WPF\PresentationFramework.dll')" `
-    "/reference:$(Join-Path $net 'WPF\PresentationCore.dll')" "/reference:$(Join-Path $net 'WPF\WindowsBase.dll')" "/reference:$(Join-Path $net 'System.Xaml.dll')" `
-    (Join-Path $PSScriptRoot 'OptiMonor.cs')
+    "/reference:$([psobject].Assembly.Location)" @($wpf | ForEach-Object { "/reference:$_" }) @('OptiMonor', 'Logo', 'Ouverture', 'Cadre' | ForEach-Object { Join-Path $PSScriptRoot "$_.cs" })
 if ($LASTEXITCODE) { throw 'La fabrication du .exe a échoué.' }
 
-foreach ($nom in 'Carte', 'Lecture', 'Energie', 'Systeme') {
+foreach ($nom in 'Carte', 'Lecture', 'Energie', 'Systeme', 'Fps') {
     & (Join-Path $net 'csc.exe') /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 "/out:$(Join-Path $PSScriptRoot "$nom.exe")" (Join-Path $PSScriptRoot "$nom.cs")
     if ($LASTEXITCODE) { throw "La fabrication de $nom.exe a échoué." }
 }
@@ -104,7 +64,7 @@ $ouvert | ForEach-Object { $_.Kill(); [void]$_.WaitForExit(3000) }
 & (Join-Path $net 'csc.exe') /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$batteries" `
     "/win32icon:$(Join-Path $PSScriptRoot 'Logo.ico')" "/win32manifest:$(Join-Path $PSScriptRoot 'Batteries.manifest')" `
     "/reference:$(Join-Path $net 'System.Web.Extensions.dll')" "/reference:$(Join-Path $net 'WPF\UIAutomationClient.dll')" `
-    "/reference:$(Join-Path $net 'WPF\UIAutomationTypes.dll')" "/reference:$(Join-Path $net 'WPF\WindowsBase.dll')" (Join-Path $PSScriptRoot 'Batteries.cs') (Join-Path $PSScriptRoot 'Appareils.cs')
+    "/reference:$(Join-Path $net 'WPF\UIAutomationTypes.dll')" "/reference:$(Join-Path $net 'WPF\WindowsBase.dll')" (Join-Path $PSScriptRoot 'Batteries.cs') (Join-Path $PSScriptRoot 'Appareils.cs') (Join-Path $PSScriptRoot 'Jeux.cs') (Join-Path $PSScriptRoot 'Icones.cs')
 if ($LASTEXITCODE) { throw 'La fabrication de Batteries.exe a échoué.' }
 if ($ouvert) { Start-Process -FilePath $batteries }
-Write-Host "Fait : $exe, Carte.exe, Lecture.exe, Energie.exe, Systeme.exe et Batteries.exe" -ForegroundColor Green
+Write-Host "Fait : $exe, Carte.exe, Lecture.exe, Energie.exe, Fps.exe, Systeme.exe et Batteries.exe" -ForegroundColor Green

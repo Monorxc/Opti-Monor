@@ -1,8 +1,10 @@
 ﻿// Batterie des appareils sans fil. Fabriqué par Fabriquer.ps1, utilisé par l'onglet Batteries.
-//   Batteries.exe             affiche les logos dans la barre des tâches de chaque écran, jusqu'à ce que l'application les coupe
+//   Batteries.exe             affiche les logos dans la barre des tâches de chaque écran et voit les jeux s'ouvrir (Jeux.cs), jusqu'à ce que l'application les coupe
+//   Batteries.exe demarrage   la même chose, lancé par Windows : les logos attendent si l'application dit de ne pas les afficher au démarrage
 //   Batteries.exe lire        une ligne par appareil : nom, type, pourcentage, charge, minutes depuis la mesure, source, heures restantes, en veille, approximatif
 // Lit les appareils connus d'Appareils.cs, G HUB, puis les fichiers de Battery Hub et de BatteryHub s'ils sont installés.
-// Réglages dans ..\Donnees\batteries.json : { Actif, Prevenir, Gauche, Masques : [écrans sans logos] }
+// Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Jeux, Icones }
+//   Taille absente : comme les icônes si TrayCompact les règle, sinon 20 pixels
 // Dernières mesures dans ..\Donnees\batteries.tsv, pour montrer aussi un appareil en veille.
 using System;
 using System.Collections;
@@ -323,6 +325,7 @@ static class Win
     public delegate bool Visite(IntPtr f, IntPtr p);
     [DllImport("user32.dll")] public static extern bool EnumWindows(Visite v, IntPtr p);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowTextLength(IntPtr f);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr f, StringBuilder texte, int taille);
 
     // Identifiant stable de l'écran qui porte cette fenêtre : le même que dans l'onglet Écrans.
     public static string EcranDe(IntPtr fenetre)
@@ -334,13 +337,65 @@ static class Win
     }
 }
 
+// La taille des logos et leur écart, en pixels à 100 %.
+class Allure
+{
+    public const int Mini = 14, Maxi = 32, Origine = 20;
+    public int Icone = 16;      // les icônes de Windows près de l'horloge
+    public float Vide = 14;     // entre deux logos
+    public string Annonce = "";
+
+    // $taille : celle choisie dans l'application, 0 pour suivre les icônes de la barre, -1 si rien n'est choisi.
+    // TrayCompact, s'il est installé, change ces icônes et dit comment dans le titre de sa fenêtre cachée : « TC2 case barre icône même ».
+    public static Allure EnCours(int taille)
+    {
+        IntPtr hote = Win.FindWindowEx((IntPtr)(-3), IntPtr.Zero, "TrayCompact.Host", null);
+        var titre = new StringBuilder(64);
+        if (hote != IntPtr.Zero) Win.GetWindowText(hote, titre, titre.Capacity);
+        return Calculer(hote != IntPtr.Zero, titre.ToString(), taille);
+    }
+
+    public static Allure Calculer(bool present, string titre, int taille)
+    {
+        var a = new Allure { Annonce = present + titre };
+        int place = present ? 24 : 32;   // d'une icône à la suivante. Ses premières versions ne disent pas leur réglage : c'était 24
+        var lu = Regex.Match(titre, @"^TC2 (\d{1,3}) \d{1,3} (\d{1,3})\b");
+        if (present && lu.Success) { place = int.Parse(lu.Groups[1].Value); a.Icone = int.Parse(lu.Groups[2].Value); }
+        if (taille > 0 || taille < 0 && !present) a.Icone = taille > 0 ? taille : Origine;
+        a.Icone = Math.Max(Mini, Math.Min(Maxi, a.Icone));
+        a.Vide = Math.Max(4, 14 * (Math.Min(32, place) - 16) / 16f);
+        return a;
+    }
+}
+
+// Ce qui tient dans la barre : le dessin, le pourcentage dessous, puis la jauge. Tout en pixels à 100 %.
+class Gabarit
+{
+    public float Icone, Chiffres, Epais = 3;
+    public bool Logo = true;
+    public float Haut { get { return (Logo ? Icone * 0.9f : 0) + Chiffres * 1.375f + Epais - 0.5f; } }   // le bas du dessin touche presque les chiffres
+    public float Large { get { return Math.Max(Chiffres * 2.5f, Logo ? Icone : 0); } }
+
+    // Quand la barre est trop basse, les chiffres rapetissent d'abord, puis la jauge, puis le dessin.
+    public Gabarit(int icone, float hauteur)
+    {
+        Icone = icone;
+        Chiffres = Math.Max(12, Math.Min(16, icone * 0.6f));   // 12, comme l'heure
+        float place = hauteur - 1;                             // sous le trait du haut
+        if (hauteur < 32) { Logo = false; Chiffres = 12; return; }   // petite barre de Windows 10 : le pourcentage seul
+        while (Haut > place && Chiffres > 10) Chiffres = Math.Max(10, Chiffres - 0.5f);
+        if (Haut > place) Epais = 2;
+        while (Haut > place && Icone > 10) Icone--;
+    }
+}
+
 // Les logos posés sur une barre des tâches.
 class Logos : NativeWindow
 {
     public readonly IntPtr Barre;
     string etat = "";
     List<Batterie> montrees = new List<Batterie>();
-    int cellule = 44, survol = -1;
+    int cellule = 44, decalage, survol = -1;   // decalage : le fondu, avant le premier logo
     float echelle = 1;
     bool themeClair;
     Color fond;
@@ -357,7 +412,7 @@ class Logos : NativeWindow
     {
         if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }      // un clic ne prend pas la main sur le jeu ou la fenêtre en cours
         if (m.Msg == 0x202) { Programme.OuvrirApplication(); return; }
-        if (m.Msg == 0x200) Survoler((short)(m.LParam.ToInt64() & 0xFFFF) / cellule);
+        if (m.Msg == 0x200) Survoler(Math.Max(0, (short)(m.LParam.ToInt64() & 0xFFFF) - decalage) / cellule);
         if (m.Msg == 0x2A3) Survoler(-1);                          // la souris est partie
         base.WndProc(ref m);
     }
@@ -369,7 +424,7 @@ class Logos : NativeWindow
         if (i < 0) { Programme.Bulle.Hide(this); return; }
         var suivi = new Win.Suivi { Taille = Marshal.SizeOf(typeof(Win.Suivi)), Options = 2, Fenetre = Handle };
         Win.TrackMouseEvent(ref suivi);
-        Programme.Bulle.Montrer(this, Decrire(montrees[i]), i * cellule + cellule / 2, echelle, themeClair);
+        Programme.Bulle.Montrer(this, Decrire(montrees[i]), decalage + i * cellule + cellule / 2, echelle, themeClair);
     }
 
     public static string Decrire(Batterie b)
@@ -407,59 +462,136 @@ class Logos : NativeWindow
 
     // $droite : là où les logos doivent s'arrêter, $horloge : bord gauche de la zone de l'horloge (coordonnées écran).
     // Redessine seulement si quelque chose a changé.
-    public void Placer(List<Batterie> batteries, Reperes reperes, int droite, int horloge, bool gauche, bool clair)
+    public void Placer(List<Batterie> batteries, Reperes reperes, int droite, int horloge, bool gauche, bool clair, Allure allure)
     {
         Win.Rect r;
         if (!Win.GetWindowRect(Barre, out r)) return;
         int hauteur = r.B - r.H;
         float e = Win.GetDpiForWindow(Barre) / 96f;
-        montrees = batteries; echelle = e; cellule = (int)Math.Round(44 * e);
-        int largeur = cellule * batteries.Count, x = Position(r, reperes, droite, largeur, (int)(4 * e), gauche);
+        // D'abord à leur taille normale. S'ils cachent un bouton, ils se resserrent, et le fond couvre un peu plus à gauche pour le fondu.
+        var gabarit = new Gabarit(allure.Icone, hauteur / e);
+        int largeur = Cellule(gabarit, allure, e, false) * batteries.Count, x = Position(r, reperes, droite, largeur, (int)(4 * e), gauche);
         bool dessus = x < reperes.Fin && x + largeur > reperes.Debut;
+        montrees = batteries; echelle = e; cellule = Cellule(gabarit, allure, e, dessus); decalage = Fondu(e, dessus);
+        if (dessus) { largeur = decalage + cellule * batteries.Count; x = Math.Max(r.G, droite - largeur - (int)(4 * e)); }
         LireFond(horloge + (int)(2 * e), r.H + (int)(3 * e), clair);
         themeClair = clair;
-        var nouvel = string.Join("|", batteries.Select(b => b.Type + b.Pourcent + b.Charge + b.Veille).ToArray()) + " " + x + " " + (dessus ? fond.ToArgb() : 0) + " " + r.G + " " + r.H + " " + r.D + " " + hauteur + " " + e + clair;
+        var nouvel = string.Join("|", batteries.Select(b => b.Type + b.Pourcent + b.Charge + b.Veille).ToArray()) + " " + x + " " + (dessus ? fond.ToArgb() : 0) + " " + r.G + " " + r.H + " " + r.D + " " + hauteur + " " + e + clair + allure.Icone + "/" + allure.Vide;
         if (nouvel == etat) return;
         etat = nouvel;
         if (batteries.Count == 0 || r.D - r.G < hauteur) { Win.SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0, 0x0080 | 0x0010 | 0x0003); return; }   // rien à montrer, ou barre verticale
 
-        using (var image = Dessiner(batteries, hauteur, e, clair, dessus ? fond : Color.Empty)) Afficher(image);
+        using (var image = Dessiner(batteries, hauteur, e, clair, dessus ? fond : Color.Empty, allure)) Afficher(image);
         Win.SetWindowPos(Handle, IntPtr.Zero, x - r.G, 0, largeur, hauteur, 0x0040 | 0x0010);
     }
 
-    // Le dessin de chaque type d'appareil, sur une grille de 24. Les mêmes que les « Forme-... » d'Interface.xaml.
-    static readonly Dictionary<string, string> Formes = new Dictionary<string, string>
+    // Le dessin de chaque type d'appareil, sur une grille de 24 : ce qui est tracé, puis ce qui est rempli.
+    // Les mêmes que les « Trait-... » et « Plein-... » d'Interface.xaml. Les bords droits tombent sur des pixels entiers à 100 %.
+    static readonly Dictionary<string, string[]> Formes = new Dictionary<string, string[]>
     {
-        { "souris", "M12,2.2 C8,2.2 5.4,4.9 5.4,8.8 L5.4,15.2 C5.4,19.1 8,21.8 12,21.8 C16,21.8 18.6,19.1 18.6,15.2 L18.6,8.8 C18.6,4.9 16,2.2 12,2.2 Z M12,5.4 L12,5.4 C12.55,5.4 13,5.85 13,6.4 L13,9.2 C13,9.75 12.55,10.2 12,10.2 L12,10.2 C11.45,10.2 11,9.75 11,9.2 L11,6.4 C11,5.85 11.45,5.4 12,5.4 Z" },
-        { "clavier", "M3.8,5.4 L20.2,5.4 C21.64,5.4 22.8,6.56 22.8,8 L22.8,16 C22.8,17.44 21.64,18.6 20.2,18.6 L3.8,18.6 C2.36,18.6 1.2,17.44 1.2,16 L1.2,8 C1.2,6.56 2.36,5.4 3.8,5.4 Z M4.4,8.3 L5.7,8.3 C5.92,8.3 6.1,8.48 6.1,8.7 L6.1,10 C6.1,10.22 5.92,10.4 5.7,10.4 L4.4,10.4 C4.18,10.4 4,10.22 4,10 L4,8.7 C4,8.48 4.18,8.3 4.4,8.3 Z M7.8,8.3 L9.1,8.3 C9.32,8.3 9.5,8.48 9.5,8.7 L9.5,10 C9.5,10.22 9.32,10.4 9.1,10.4 L7.8,10.4 C7.58,10.4 7.4,10.22 7.4,10 L7.4,8.7 C7.4,8.48 7.58,8.3 7.8,8.3 Z M11.3,8.3 L12.6,8.3 C12.82,8.3 13,8.48 13,8.7 L13,10 C13,10.22 12.82,10.4 12.6,10.4 L11.3,10.4 C11.08,10.4 10.9,10.22 10.9,10 L10.9,8.7 C10.9,8.48 11.08,8.3 11.3,8.3 Z M14.8,8.3 L16.1,8.3 C16.32,8.3 16.5,8.48 16.5,8.7 L16.5,10 C16.5,10.22 16.32,10.4 16.1,10.4 L14.8,10.4 C14.58,10.4 14.4,10.22 14.4,10 L14.4,8.7 C14.4,8.48 14.58,8.3 14.8,8.3 Z M18.3,8.3 L19.6,8.3 C19.82,8.3 20,8.48 20,8.7 L20,10 C20,10.22 19.82,10.4 19.6,10.4 L18.3,10.4 C18.08,10.4 17.9,10.22 17.9,10 L17.9,8.7 C17.9,8.48 18.08,8.3 18.3,8.3 Z M7.2,13.4 L16.8,13.4 C17.13,13.4 17.4,13.67 17.4,14 L17.4,14.9 C17.4,15.23 17.13,15.5 16.8,15.5 L7.2,15.5 C6.87,15.5 6.6,15.23 6.6,14.9 L6.6,14 C6.6,13.67 6.87,13.4 7.2,13.4 Z" },
-        { "casque", "M2.7,11.9 C3,6.9 7,3 12,3 C17,3 21,6.9 21.3,11.9 L19,11.9 C18.7,8.2 15.8,5.3 12,5.3 C8.2,5.3 5.3,8.2 5,11.9 Z M4.5,12.8 L6.2,12.8 C7.3,12.8 8.1,13.6 8.1,14.7 L8.1,18.1 C8.1,19.2 7.3,20 6.2,20 L6,20 C4.2,20 2.7,18.5 2.7,16.7 L2.7,14.6 C2.7,13.6 3.5,12.8 4.5,12.8 Z M19.5,12.8 L17.8,12.8 C16.7,12.8 15.9,13.6 15.9,14.7 L15.9,18.1 C15.9,19.2 16.7,20 17.8,20 L18,20 C19.8,20 21.3,18.5 21.3,16.7 L21.3,14.6 C21.3,13.6 20.5,12.8 19.5,12.8 Z M18.6,20.8 L19.9,20.8 C19.4,22 18.3,22.7 17,22.7 L13.2,22.7 C12.6,22.7 12.2,22.3 12.2,21.7 C12.2,21.1 12.6,20.7 13.2,20.7 L14.8,20.7 C15.2,20.7 15.5,20.9 15.7,21.2 L17,21.2 C17.6,21.2 18.2,21.1 18.6,20.8 Z" },
-        { "manette", "M7.1,5 C8.2,5 8.7,5.5 9.6,5.5 L14.4,5.5 C15.3,5.5 15.8,5 16.9,5 C19.3,5 20.7,6.3 21.2,8.6 C21.8,11.3 22.7,13.9 22.7,16.2 C22.7,18.1 21.6,19.2 20.1,19.2 C18.7,19.2 17.9,18.3 17.1,17.2 C16.4,16.2 15.7,15.6 14.5,15.6 L9.5,15.6 C8.3,15.6 7.6,16.2 6.9,17.2 C6.1,18.3 5.3,19.2 3.9,19.2 C2.4,19.2 1.3,18.1 1.3,16.2 C1.3,13.9 2.2,11.3 2.8,8.6 C3.3,6.3 4.7,5 7.1,5 Z M6.4,8 L7.7,8 L7.7,9.3 L9,9.3 L9,10.6 L7.7,10.6 L7.7,11.9 L6.4,11.9 L6.4,10.6 L5.1,10.6 L5.1,9.3 L6.4,9.3 Z M14.75,10.9 C14.75,10.32 15.22,9.85 15.8,9.85 C16.38,9.85 16.85,10.32 16.85,10.9 C16.85,11.48 16.38,11.95 15.8,11.95 C15.22,11.95 14.75,11.48 14.75,10.9 Z M16.95,8.9 C16.95,8.32 17.42,7.85 18,7.85 C18.58,7.85 19.05,8.32 19.05,8.9 C19.05,9.48 18.58,9.95 18,9.95 C17.42,9.95 16.95,9.48 16.95,8.9 Z" },
-        { "autre", "M3.8,6.6 L17.4,6.6 C18.73,6.6 19.8,7.67 19.8,9 L19.8,15 C19.8,16.33 18.73,17.4 17.4,17.4 L3.8,17.4 C2.47,17.4 1.4,16.33 1.4,15 L1.4,9 C1.4,7.67 2.47,6.6 3.8,6.6 Z M4.4,8.8 L16.8,8.8 C17.24,8.8 17.6,9.16 17.6,9.6 L17.6,14.4 C17.6,14.84 17.24,15.2 16.8,15.2 L4.4,15.2 C3.96,15.2 3.6,14.84 3.6,14.4 L3.6,9.6 C3.6,9.16 3.96,8.8 4.4,8.8 Z M5.4,10.2 L12,10.2 C12.22,10.2 12.4,10.38 12.4,10.6 L12.4,13.4 C12.4,13.62 12.22,13.8 12,13.8 L5.4,13.8 C5.18,13.8 5,13.62 5,13.4 L5,10.6 C5,10.38 5.18,10.2 5.4,10.2 Z M21.6,9.8 L21.9,9.8 C22.34,9.8 22.7,10.16 22.7,10.6 L22.7,13.4 C22.7,13.84 22.34,14.2 21.9,14.2 L21.6,14.2 C21.16,14.2 20.8,13.84 20.8,13.4 L20.8,10.6 C20.8,10.16 21.16,9.8 21.6,9.8 Z" }
+        { "souris", new[] { "M11.4,3 C14.9,3 17.4,5.6 17.4,9 L17.4,15 C17.4,18.4 14.9,21 11.4,21 C7.9,21 5.4,18.4 5.4,15 L5.4,9 C5.4,5.6 7.9,3 11.4,3 Z M11.4,6.6 L11.4,9.6", "" } },
+        { "clavier", new[] { "M4.2,6.6 L19.8,6.6 C21.13,6.6 22.2,7.67 22.2,9 L22.2,15 C22.2,16.33 21.13,17.4 19.8,17.4 L4.2,17.4 C2.87,17.4 1.8,16.33 1.8,15 L1.8,9 C1.8,7.67 2.87,6.6 4.2,6.6 Z M8.4,14.1 L15.6,14.1", "M5.4,9.3 L7.2,9.3 L7.2,11.1 L5.4,11.1 Z M9.3,9.3 L11.1,9.3 L11.1,11.1 L9.3,11.1 Z M12.9,9.3 L14.7,9.3 L14.7,11.1 L12.9,11.1 Z M16.8,9.3 L18.6,9.3 L18.6,11.1 L16.8,11.1 Z" } },
+        { "casque", new[] { "M4.2,12.6 L4.2,11.4 C4.2,7 7.3,3.6 11.4,3.6 C15.5,3.6 18.6,7 18.6,11.4 L18.6,12.6 M18.6,19.2 C18.6,20.9 17.2,21.6 15.4,21.6 L12.6,21.6", "M4.2,12 L5.7,12 C6.7,12 7.5,12.8 7.5,13.8 L7.5,17.7 C7.5,18.7 6.7,19.5 5.7,19.5 L5.4,19.5 C3.9,19.5 2.7,18.3 2.7,16.8 L2.7,13.5 C2.7,12.7 3.4,12 4.2,12 Z M18.6,12 L17.1,12 C16.1,12 15.3,12.8 15.3,13.8 L15.3,17.7 C15.3,18.7 16.1,19.5 17.1,19.5 L17.4,19.5 C18.9,19.5 20.1,18.3 20.1,16.8 L20.1,13.5 C20.1,12.7 19.4,12 18.6,12 Z" } },
+        { "manette", new[] { "M7.2,5.4 L16.8,5.4 C19.4,5.4 20.6,7 21.1,9.2 C21.7,11.7 22.2,14 22.2,15.9 C22.2,17.6 21.2,18.6 19.9,18.6 C18.6,18.6 17.9,17.8 17.1,16.8 C16.4,15.8 15.7,15 14.4,15 L9.6,15 C8.3,15 7.6,15.8 6.9,16.8 C6.1,17.8 5.4,18.6 4.1,18.6 C2.8,18.6 1.8,17.6 1.8,15.9 C1.8,14 2.3,11.7 2.9,9.2 C3.4,7 4.6,5.4 7.2,5.4 Z M7.8,8.4 L7.8,12 M6,10.2 L9.6,10.2", "M13.8,11.4 C13.8,10.74 14.34,10.2 15,10.2 C15.66,10.2 16.2,10.74 16.2,11.4 C16.2,12.06 15.66,12.6 15,12.6 C14.34,12.6 13.8,12.06 13.8,11.4 Z M16.2,9 C16.2,8.34 16.74,7.8 17.4,7.8 C18.06,7.8 18.6,8.34 18.6,9 C18.6,9.66 18.06,10.2 17.4,10.2 C16.74,10.2 16.2,9.66 16.2,9 Z" } },
+        { "autre", new[] { "M4.2,7.8 L17.4,7.8 C18.73,7.8 19.8,8.87 19.8,10.2 L19.8,13.8 C19.8,15.13 18.73,16.2 17.4,16.2 L4.2,16.2 C2.87,16.2 1.8,15.13 1.8,13.8 L1.8,10.2 C1.8,8.87 2.87,7.8 4.2,7.8 Z M22.2,10.8 L22.2,13.2", "M4.8,10.2 L12,10.2 L12,13.8 L4.8,13.8 Z" } }
     };
     static readonly Dictionary<string, GraphicsPath> traces = new Dictionary<string, GraphicsPath>();
 
-    // Lit un dessin écrit comme dans WPF, avec seulement M, L, C et Z.
-    static GraphicsPath Tracer(string type)
+    // Lit un dessin écrit comme dans WPF, avec seulement M, L, C et Z. $partie : 0 le tracé, 1 le rempli, 2 l'intérieur du tracé.
+    static GraphicsPath Tracer(string type, int partie)
     {
         GraphicsPath p;
-        if (traces.TryGetValue(type, out p)) return p;
-        p = new GraphicsPath(FillMode.Alternate);
+        if (traces.TryGetValue(type + partie, out p)) return p;
+        p = new GraphicsPath(partie == 2 ? FillMode.Winding : FillMode.Alternate);
         var place = PointF.Empty;
-        foreach (Match m in Regex.Matches(Formes[type], "([MLCZ])([^MLCZ]*)"))
+        foreach (Match figure in Regex.Matches(Formes[type][partie % 2], "M[^M]*"))
         {
-            var n = new List<float>();
-            foreach (Match v in Regex.Matches(m.Groups[2].Value, @"[\d.]+")) n.Add(float.Parse(v.Value, CultureInfo.InvariantCulture));
-            var but = n.Count > 1 ? new PointF(n[n.Count - 2], n[n.Count - 1]) : place;
-            if (m.Groups[1].Value == "M") p.StartFigure();
-            else if (m.Groups[1].Value == "L") p.AddLine(place, but);
-            else if (m.Groups[1].Value == "C") p.AddBezier(place, new PointF(n[0], n[1]), new PointF(n[2], n[3]), but);
-            else p.CloseFigure();
-            place = but;
+            if (partie == 2 && !figure.Value.Contains("Z")) continue;   // une ligne ouverte n'a pas d'intérieur
+            foreach (Match m in Regex.Matches(figure.Value, "([MLCZ])([^MLCZ]*)"))
+            {
+                var n = new List<float>();
+                foreach (Match v in Regex.Matches(m.Groups[2].Value, @"[\d.]+")) n.Add(float.Parse(v.Value, CultureInfo.InvariantCulture));
+                var but = n.Count > 1 ? new PointF(n[n.Count - 2], n[n.Count - 1]) : place;
+                if (m.Groups[1].Value == "M") p.StartFigure();
+                else if (m.Groups[1].Value == "L") p.AddLine(place, but);
+                else if (m.Groups[1].Value == "C") p.AddBezier(place, new PointF(n[0], n[1]), new PointF(n[2], n[3]), but);
+                else p.CloseFigure();
+                place = but;
+            }
         }
-        return traces[type] = p;
+        return traces[type + partie] = p;
     }
 
-    static Color Bleu(bool clair) { return clair ? Color.FromArgb(0, 103, 192) : Color.FromArgb(16, 162, 254); }
+    // L'appareil en trait lumineux : le tracé, un voile à l'intérieur, et un halo autour. $x, $y : le coin du dessin, en pixels.
+    // $taille : son côté, en pixels aussi.
+    static void Lueur(Graphics g, string type, Color teinte, int x, int y, float taille, float force)
+    {
+        float e = taille / 20;
+        int bord = (int)Math.Ceiling(9 * e), cote = (int)Math.Ceiling(taille) + 2 * bord;
+        using (var net = new Bitmap(cote, cote, PixelFormat.Format32bppArgb))
+        {
+            using (var d = Graphics.FromImage(net))
+            using (var plein = new SolidBrush(teinte))
+            using (var plume = new Pen(teinte, Math.Max(1.65f, 30 / taille)) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                d.SmoothingMode = SmoothingMode.AntiAlias;
+                d.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                d.TranslateTransform(bord, bord);
+                d.ScaleTransform(taille / 24, taille / 24);
+                d.DrawPath(plume, Tracer(type, 0));
+                d.FillPath(plein, Tracer(type, 1));
+            }
+            var place = new Rectangle(x - bord, y - bord, cote, cote);
+            using (var large = Flouter(net, Math.Max(1, (int)Math.Ceiling(2.4f * e)), force)) g.DrawImage(large, place);
+            using (var halo = Flouter(net, Math.Max(1, (int)Math.Round(1.2f * e)), force * 0.8f)) g.DrawImage(halo, place);
+            var etat = g.Save();
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.TranslateTransform(x, y);
+            g.ScaleTransform(taille / 24, taille / 24);
+            using (var voile = new SolidBrush(Color.FromArgb(teinte.A * 34 / 255, teinte))) g.FillPath(voile, Tracer(type, 2));
+            g.Restore(etat);
+            g.DrawImage(net, place);
+        }
+    }
+
+    // Le même dessin, flou et plus ou moins fort. Trois moyennes de suite valent un vrai flou.
+    static Bitmap Flouter(Bitmap net, int rayon, float force)
+    {
+        int l = net.Width, h = net.Height, large = 2 * rayon + 1;
+        var zone = new Rectangle(0, 0, l, h);
+        var pixels = new int[l * h];
+        var lu = net.LockBits(zone, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        Marshal.Copy(lu.Scan0, pixels, 0, pixels.Length);
+        net.UnlockBits(lu);
+        var a = new float[l * h];
+        int teinte = 0;
+        for (int i = 0; i < a.Length; i++) { a[i] = (pixels[i] >> 24) & 255; if (a[i] == 255) teinte = pixels[i] & 0xFFFFFF; else if (teinte == 0 && a[i] > 100) teinte = pixels[i] & 0xFFFFFF; }
+        for (int passe = 0; passe < 6; passe++)
+        {
+            bool enLigne = passe % 2 == 0;
+            int lignes = enLigne ? h : l, points = enLigne ? l : h, pas = enLigne ? 1 : l, saut = enLigne ? l : 1;
+            var b = new float[a.Length];
+            for (int j = 0; j < lignes; j++)
+            {
+                float somme = 0;
+                for (int i = -rayon; i < points; i++)
+                {
+                    if (i + rayon < points) somme += a[j * saut + (i + rayon) * pas];
+                    if (i - rayon - 1 >= 0) somme -= a[j * saut + (i - rayon - 1) * pas];
+                    if (i >= 0) b[j * saut + i * pas] = somme / large;
+                }
+            }
+            a = b;
+        }
+        for (int i = 0; i < a.Length; i++) pixels[i] = (int)Math.Max(0, Math.Min(255, a[i] * force)) << 24 | teinte;
+        var flou = new Bitmap(l, h, PixelFormat.Format32bppArgb);
+        var ecrit = flou.LockBits(zone, ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        Marshal.Copy(pixels, 0, ecrit.Scan0, pixels.Length);
+        flou.UnlockBits(ecrit);
+        return flou;
+    }
+
+    static Color Bleu(bool clair) { return clair ? Color.FromArgb(0, 103, 192) : Color.FromArgb(0, 180, 255); }
     // Le dessin de l'appareil : bleu au-dessus de 50 %, et toujours bleu en charge.
     public static Color TeinteDessin(Batterie b, bool clair) { return b.EnCharge || b.Pourcent > 50 ? Bleu(clair) : Teinte(b, clair); }
     // La jauge : bleue au-dessus de 50 %, sinon comme le pourcentage.
@@ -473,48 +605,53 @@ class Logos : NativeWindow
         return clair ? Color.FromArgb(26, 26, 26) : Color.White;
     }
 
-    public static Bitmap Dessiner(List<Batterie> batteries, int hauteur, float e, bool clair, Color fond)
+    // Largeur d'un logo. Plus serré quand les logos passent sur le dernier bouton : ils en cachent moins.
+    static int Cellule(Gabarit g, Allure a, float e, bool dessus) { return (int)Math.Round((g.Large + (dessus ? Math.Min(8, a.Vide) : a.Vide)) * e); }
+    static int Fondu(float e, bool dessus) { return dessus ? (int)Math.Round(14 * e) : 0; }
+
+    // $fond : la couleur de la barre quand les logos passent sur un bouton, vide sinon. Il commence en fondu, pour que le bouton
+    // s'efface au lieu d'être coupé net, et laisse voir le trait fin que Windows dessine en haut de la barre.
+    public static Bitmap Dessiner(List<Batterie> batteries, int hauteur, float e, bool clair, Color fond, Allure allure)
     {
-        int l = (int)Math.Round(44 * e);
-        var image = new Bitmap(l * batteries.Count, hauteur, PixelFormat.Format32bppPArgb);
+        var gabarit = new Gabarit(allure.Icone, hauteur / e);
+        int l = Cellule(gabarit, allure, e, !fond.IsEmpty), fondu = Fondu(e, !fond.IsEmpty), trait = (int)Math.Ceiling(e);
+        var image = new Bitmap(fondu + l * batteries.Count, hauteur, PixelFormat.Format32bppPArgb);
         using (var g = Graphics.FromImage(image))
         {
-            if (!fond.IsEmpty) using (var uni = new SolidBrush(fond)) g.FillRectangle(uni, 0, 0, image.Width, hauteur);
-            for (int i = 0; i < batteries.Count; i++) Dessiner(g, batteries[i], i * l, l, hauteur, e, clair);
+            g.SetClip(new Rectangle(0, trait, image.Width, hauteur - trait));   // même le halo ne passe pas sur le trait du haut
+            if (!fond.IsEmpty)
+            {
+                using (var uni = new SolidBrush(fond)) g.FillRectangle(uni, fondu, trait, image.Width - fondu, hauteur - trait);
+                for (int x = 0; x < fondu; x++) using (var voile = new SolidBrush(Color.FromArgb(255 * (x + 1) / (fondu + 1), fond))) g.FillRectangle(voile, x, trait, 1, hauteur - trait);
+            }
+            for (int i = 0; i < batteries.Count; i++) Dessiner(g, batteries[i], fondu + i * l, l, hauteur, e, clair, trait, gabarit);
         }
         return image;
     }
 
-    static void Dessiner(Graphics g, Batterie b, int x, int l, int h, float e, bool clair)
+    static void Dessiner(Graphics g, Batterie b, int x, int l, int h, float e, bool clair, int trait, Gabarit t)
     {
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
         var texte = clair ? Color.FromArgb(26, 26, 26) : Color.White;
         int force = b.Veille ? 120 : 255;   // pâle : appareil en veille, dernière mesure
-        using (var fond = new SolidBrush(Color.FromArgb(1, texte))) g.FillRectangle(fond, x, 0, l, h);   // presque invisible, mais cliquable
-        bool logo = h >= 38 * e;   // petite barre de Windows 10 : le pourcentage seul
-        float haut = (h - (logo ? 37 : 18) * e) / 2, milieu = x + l / 2f;
+        using (var fond = new SolidBrush(Color.FromArgb(1, texte))) g.FillRectangle(fond, x, trait, l, h - trait);   // presque invisible, mais cliquable
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        float cote = t.Icone * e, haut = (h - t.Haut * e) / 2, milieu = x + l / 2f;
         using (var centre = new StringFormat(StringFormat.GenericTypographic) { Alignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap | StringFormatFlags.NoClip })
         using (var teinte = new SolidBrush(Color.FromArgb(force, Teinte(b, clair))))
-        using (var dessin = new SolidBrush(Color.FromArgb(force, TeinteDessin(b, clair))))
         using (var niveau = new SolidBrush(Color.FromArgb(force, TeinteJauge(b, clair))))
         using (var reste = new SolidBrush(Color.FromArgb(b.Veille ? 35 : 70, texte)))
-        using (var chiffres = new Font("Segoe UI", 12 * e, GraphicsUnit.Pixel))
-        using (var petites = new Font("Segoe MDL2 Assets", 9 * e, GraphicsUnit.Pixel))
+        using (var chiffres = new Font("Segoe UI", t.Chiffres * e, GraphicsUnit.Pixel))
+        using (var petites = new Font("Segoe MDL2 Assets", Math.Max(8 * e, cote * 0.45f), GraphicsUnit.Pixel))
         {
-            if (logo)
+            if (t.Logo)
             {
-                var etat = g.Save();
-                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g.TranslateTransform((float)Math.Round(milieu - (b.EnCharge ? 15 : 10) * e), (float)Math.Round(haut - 1.5f * e));
-                g.ScaleTransform(20 * e / 24, 20 * e / 24);
-                g.FillPath(dessin, Tracer(b.Type));
-                g.Restore(etat);
-                if (b.EnCharge) g.DrawString(b.Pourcent >= 100 ? "\uE73E" : "\uE945", petites, teinte, milieu + 11 * e, haut + 4 * e, centre);   // pleine, ou en charge
-                haut += 18 * e;
+                Lueur(g, b.Type, Color.FromArgb(force, TeinteDessin(b, clair)), (int)Math.Round(milieu - cote * (b.EnCharge ? 0.75f : 0.5f)), (int)Math.Round(Math.Max(trait, haut - cote * 0.075f)), cote, clair ? 0.7f : 1.5f);
+                if (b.EnCharge) g.DrawString(b.Pourcent >= 100 ? "\uE73E" : "\uE945", petites, teinte, milieu + cote * 0.55f, haut + cote * 0.2f, centre);   // pleine, ou en charge
+                haut += cote * 0.9f;
             }
             g.DrawString(b.Pourcent + "%", chiffres, teinte, milieu, haut, centre);
-            float jauge = 30 * e, y = haut + 16.5f * e, epais = Math.Max(3, (float)Math.Round(3 * e));
+            float jauge = t.Chiffres * 2.5f * e, y = haut + t.Chiffres * 1.375f * e, epais = Math.Max(t.Epais, (float)Math.Round(t.Epais * e));
             Barreau(g, reste, milieu - jauge / 2, y, jauge, epais);
             Barreau(g, niveau, milieu - jauge / 2, y, Math.Max(epais, jauge * Math.Min(100, b.Pourcent) / 100f), epais);
         }
@@ -600,7 +737,9 @@ class Etiquette : ToolTip
 static class Programme
 {
     static string reglages, memoire;
-    static bool memoireSeule, prevenir, gauche;
+    static bool memoireSeule, prevenir, gauche, auDemarrage;
+    static int taille = -1;
+    static volatile bool affiches, jeux, icones;   // ce qui est activé : les logos, le profil de chaque jeu, les icônes toujours visibles
     static readonly HashSet<string> prevenus = new HashSet<string>();
     static NotifyIcon annonce;
     static DateTime finAnnonce;
@@ -610,8 +749,9 @@ static class Programme
     static HashSet<string> masques = new HashSet<string>();
     static volatile List<Batterie> batteries = new List<Batterie>();
     static volatile Dictionary<IntPtr, Reperes> places = new Dictionary<IntPtr, Reperes>();
-    static readonly AutoResetEvent bouge = new AutoResetEvent(false);
+    static readonly AutoResetEvent bouge = new AutoResetEvent(false), relire = new AutoResetEvent(false);
     static int ouvertes;
+    static readonly DateTime lancement = DateTime.UtcNow;
     static readonly List<Logos> logos = new List<Logos>();
     static readonly string Dossier = AppDomain.CurrentDomain.BaseDirectory;
 
@@ -626,19 +766,40 @@ static class Programme
                     sortie.WriteLine(string.Join("\t", b.Nom.Replace('\t', ' '), b.Type, b.Pourcent, b.EnCharge ? 1 : 0, b.Age, b.Source, b.Heures.ToString("0", CultureInfo.InvariantCulture), b.Veille ? 1 : 0, b.Environ ? 1 : 0));
             return 0;
         }
+        // Tout de suite, sans attendre le programme en arrière-plan : « icones montrer » ou « icones rendre ».
+        if (a.Length > 1 && a[0] == "icones")
+        {
+            var note = Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees\icones.tsv"));
+            try { if (a[1] == "montrer") Icones.Montrer(note, true); else Icones.Rendre(note); return 0; }
+            catch (Exception) { return 1; }
+        }
         // Tests : « reglages <fichier> » lit un autre fichier, « memoire » en plus ne montre que les mesures du .tsv voisin.
         reglages = a.Length > 1 && a[0] == "reglages" ? a[1] : Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees\batteries.json"));
         memoire = Path.ChangeExtension(reglages, ".tsv");
         memoireSeule = a.Length > 2 && a[2] == "memoire";
+        auDemarrage = a.Length > 0 && a[0] == "demarrage";
+        bool essai = a.Length > 1 && a[0] == "reglages";
         bool premier;
         using (new Mutex(true, "OptiMonor.Batteries", out premier))
         {
             if (!premier || !LireReglages()) return 0;
             Bulle = new Etiquette();
+            // Les dernières mesures connues s'affichent tout de suite, en pâle si elles datent. Les nouvelles arrivent juste après.
+            try { batteries = Montrables(Sources.Lire(memoire, true)); } catch (Exception) { }
             // Tout ce qui peut attendre (G HUB, horloge) reste hors du fil des fenêtres : la barre des tâches ne doit jamais attendre.
             new Thread(Surveiller) { IsBackground = true }.Start();
-            var minuteur = new System.Windows.Forms.Timer { Interval = 1000 };
-            minuteur.Tick += delegate { try { Actualiser(); } catch (Exception) { } };
+            new Thread(Lire) { IsBackground = true }.Start();
+            if (!essai) new Thread(GarderIcones) { IsBackground = true }.Start();
+            new Thread(() => Jeux.Surveiller(Path.GetDirectoryName(reglages), essai ? "" : ExeApplication, () => jeux)) { IsBackground = true }.Start();
+            var minuteur = new System.Windows.Forms.Timer { Interval = 60 };
+            minuteur.Tick += delegate
+            {
+                double depuis = (DateTime.UtcNow - lancement).TotalSeconds;
+                if (depuis > 20 && minuteur.Interval != 1000) minuteur.Interval = 1000;
+                if (places.Count == 0 && depuis < 2) return;   // l'horloge n'est pas encore trouvée : ils apparaîtraient au mauvais endroit
+                if (depuis > 2 && minuteur.Interval < 250) minuteur.Interval = 250;
+                try { Actualiser(); } catch (Exception) { }
+            };
             minuteur.Start();
             Application.Run();
             if (annonce != null) annonce.Dispose();
@@ -646,7 +807,22 @@ static class Programme
         return 0;
     }
 
-    // Faux : les logos ont été coupés dans l'application, le programme s'arrête.
+    // Un nouveau programme arrive près de l'horloge : son icône sort de la flèche.
+    static void GarderIcones()
+    {
+        for (int connues = -1; ; Thread.Sleep(2000))
+            try
+            {
+                int combien = icones ? Icones.Compter() : -1;
+                if (combien != connues && combien > 0) Icones.Montrer(Path.Combine(Path.GetDirectoryName(reglages), "icones.tsv"), false);
+                connues = combien;
+            }
+            catch (Exception) { }
+    }
+
+    static bool Vrai(IDictionary<string, object> o, string nom, bool defaut) { object v; return o.TryGetValue(nom, out v) && v is bool ? (bool)v : defaut; }
+
+    // Faux : tout a été coupé dans l'application, le programme s'arrête.
     static bool LireReglages()
     {
         try
@@ -656,11 +832,18 @@ static class Programme
             var date = File.GetLastWriteTimeUtc(reglages);
             if (date == dateReglages) return true;
             var o = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(reglages)) as IDictionary<string, object>;
-            object actif, liste, alerte, cote;
-            if (o == null || !o.TryGetValue("Actif", out actif) || !(actif is bool) || !(bool)actif) return false;
+            object liste, choix;
+            if (o == null || !Vrai(o, "Actif", false) && !Vrai(o, "Jeux", false) && !Vrai(o, "Icones", false)) return false;
+            jeux = Vrai(o, "Jeux", false);
+            icones = Vrai(o, "Icones", false);
+            if (dateReglages != DateTime.MinValue) auDemarrage = false;   // un choix vient d'être fait dans l'application
+            bool avant = affiches;
+            affiches = Vrai(o, "Actif", false) && (!auDemarrage || Vrai(o, "Demarrage", true));
+            if (affiches && !avant) { relire.Set(); bouge.Set(); }
             masques = new HashSet<string>(o.TryGetValue("Masques", out liste) && liste is IEnumerable && !(liste is string) ? ((IEnumerable)liste).OfType<string>() : new string[0], StringComparer.OrdinalIgnoreCase);
-            prevenir = !o.TryGetValue("Prevenir", out alerte) || !(alerte is bool) || (bool)alerte;
-            gauche = o.TryGetValue("Gauche", out cote) && cote is bool && (bool)cote;
+            prevenir = Vrai(o, "Prevenir", true);
+            gauche = Vrai(o, "Gauche", false);
+            taille = o.TryGetValue("Taille", out choix) && choix is int ? (int)choix : -1;
             dateReglages = date;
         }
         catch (IOException) { }        // en cours d'écriture : on réessaie à la seconde suivante
@@ -674,25 +857,29 @@ static class Programme
             for (IntPtr f = Win.FindWindowEx(IntPtr.Zero, IntPtr.Zero, classe, null); f != IntPtr.Zero; f = Win.FindWindowEx(IntPtr.Zero, f, classe, null)) yield return f;
     }
 
+    static List<Batterie> Montrables(List<Batterie> lues) { return lues.Where(b => b.Age < 3 * 1440).Take(8).ToList(); }   // éteint depuis plus de trois jours : on ne le montre plus
+
+    static void Lire()
+    {
+        while (true)
+        {
+            if (affiches) try { batteries = Montrables(Sources.Lire(memoire, memoireSeule)); } catch (Exception) { }
+            relire.WaitOne((DateTime.UtcNow - lancement).TotalSeconds < 90 ? 5000 : 30000);   // au démarrage de Windows, G HUB et les appareils arrivent peu à peu
+        }
+    }
+
     static void Surveiller()
     {
         while (true)
         {
-            try { batteries = Sources.Lire(memoire, memoireSeule).Where(b => b.Age < 720).Take(8).ToList(); } catch (Exception) { }   // éteint depuis une demi-journée : on ne le montre plus
-            var fin = DateTime.UtcNow.AddSeconds(30);
-            int reste;
-            do
+            var lues = new Dictionary<IntPtr, Reperes>();
+            if (affiches) foreach (var barre in Barres())
             {
-                var lues = new Dictionary<IntPtr, Reperes>();
-                foreach (var barre in Barres())
-                {
-                    try { lues[barre] = Reperes.Lire(barre); }
-                    catch (Exception) { Reperes avant; if (places.TryGetValue(barre, out avant)) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
-                }
-                places = lues;
-                reste = (int)(fin - DateTime.UtcNow).TotalMilliseconds;
-                if (reste > 0 && bouge.WaitOne(reste)) Thread.Sleep(400);   // une fenêtre s'est ouverte ou fermée : le temps que son bouton se place
-            } while (DateTime.UtcNow < fin);
+                try { lues[barre] = Reperes.Lire(barre); }
+                catch (Exception) { Reperes avant; if (places.TryGetValue(barre, out avant)) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
+            }
+            places = lues;
+            if (bouge.WaitOne(lues.Count > 0 ? 30000 : 500)) Thread.Sleep(400);   // une fenêtre s'est ouverte ou fermée : le temps que son bouton se place
         }
     }
 
@@ -726,13 +913,14 @@ static class Programme
     {
         if (!LireReglages()) { Application.Exit(); return; }
         bool clair = Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) ?? 0) != 0;
-        var barres = Barres().Where(b => !masques.Contains(Win.EcranDe(b))).ToList();
+        var barres = affiches ? Barres().Where(b => !masques.Contains(Win.EcranDe(b))).ToList() : new List<IntPtr>();
         foreach (var l in logos.Where(l => !barres.Contains(l.Barre) || !Win.IsWindow(l.Handle)).ToList())   // écran débranché ou masqué, Explorateur relancé
         {
             if (Win.IsWindow(l.Handle)) l.DestroyHandle(); else l.ReleaseHandle();
             logos.Remove(l);
         }
-        int maintenant = Ouvertes(barres);
+        var allure = Allure.EnCours(taille);
+        int maintenant = Ouvertes(barres) ^ allure.Annonce.GetHashCode();   // les icônes changent de taille : la place de l'horloge aussi
         if (maintenant != ouvertes) { ouvertes = maintenant; bouge.Set(); }
         foreach (var barre in barres)
         {
@@ -741,9 +929,12 @@ static class Programme
             Reperes reperes;
             if (!places.TryGetValue(barre, out reperes)) reperes = new Reperes();
             int horloge = BordHorloge(barre, reperes);
-            l.Placer(batteries, reperes, BordVoisin(barre, horloge), horloge, gauche, clair);
+            l.Placer(batteries, reperes, BordVoisin(barre, horloge), horloge, gauche, clair, allure);
         }
-        Prevenir(batteries);
+        if (annonce != null && annonce.Visible && DateTime.UtcNow > finAnnonce) annonce.Visible = false;
+        if (affiches) foreach (var b in APrevenir(batteries)) Annoncer("Batterie faible : " + b.Pourcent + " %", "Pense à recharger : " + b.Nom + ".");
+        var jeu = jeux ? Jeux.Annonce(Path.GetDirectoryName(reglages)) : null;
+        if (jeu != null) Annoncer(jeu[0], jeu[1]);
     }
 
     // Une seule notification par décharge. Deux manettes identiques ont le même nom : l'une ne doit pas relancer le message de l'autre.
@@ -754,21 +945,14 @@ static class Programme
     }
 
     // Windows retient les notifications tout seul pendant un jeu en plein écran.
-    static void Prevenir(List<Batterie> liste)
+    static void Annoncer(string titre, string texte)
     {
-        if (annonce != null && annonce.Visible && DateTime.UtcNow > finAnnonce) annonce.Visible = false;
-        foreach (var b in APrevenir(liste))
-        {
-            if (annonce == null) { annonce = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "Opti Monor" }; annonce.BalloonTipClicked += delegate { OuvrirApplication(); }; }
-            annonce.Visible = true;
-            finAnnonce = DateTime.UtcNow.AddSeconds(20);
-            annonce.ShowBalloonTip(10000, "Batterie faible : " + b.Pourcent + " %", "Pense à recharger : " + b.Nom + ".", ToolTipIcon.None);
-        }
+        if (annonce == null) { annonce = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "Opti Monor" }; annonce.BalloonTipClicked += delegate { OuvrirApplication(); }; }
+        annonce.Visible = true;
+        finAnnonce = DateTime.UtcNow.AddSeconds(20);
+        annonce.ShowBalloonTip(10000, titre, texte, ToolTipIcon.None);
     }
 
-    public static void OuvrirApplication()
-    {
-        var exe = Path.GetFullPath(Path.Combine(Dossier, @"..\..\Opti Monor.exe"));
-        ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(exe); } catch (Exception) { } });
-    }
+    static string ExeApplication { get { return Path.GetFullPath(Path.Combine(Dossier, @"..\..\Opti Monor.exe")); } }
+    public static void OuvrirApplication() { ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(ExeApplication); } catch (Exception) { } }); }
 }

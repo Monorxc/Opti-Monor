@@ -14,7 +14,7 @@ function Test-Egal([string]$Nom, $Obtenu, $Attendu) {
 
 $programme = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Exe))
 $partout = [Reflection.BindingFlags]'Static, Instance, Public, NonPublic'
-$T = @{}; foreach ($n in 'Batterie', 'Sources', 'Appareils', 'Hid', 'Casque', 'Logos', 'Programme') { $T[$n] = $programme.GetType($n) }
+$T = @{}; foreach ($n in 'Batterie', 'Sources', 'Appareils', 'Hid', 'Casque', 'Logos', 'Programme', 'Allure', 'Gabarit') { $T[$n] = $programme.GetType($n) }
 function Invoke-Methode([string]$Type, [string]$Nom, [object[]]$Arguments) {
     $m = $T[$Type].GetMethods($partout) | Where-Object { $_.Name -eq $Nom -and $_.GetParameters().Count -eq $Arguments.Count } | Select-Object -First 1
     for ($i = 0; $i -lt $Arguments.Count; $i++) { if ($Arguments[$i] -is [psobject]) { $Arguments[$i] = $Arguments[$i].psobject.BaseObject } }
@@ -111,18 +111,48 @@ try {
     Test-Egal 'dessin, jauge, pourcentage : bleus au-dessus de 50 %' "$(& $paire 100) $(& $paire 51) $(& $paire 50) $(& $paire 20)" 'bleu-bleu-blanc bleu-bleu-blanc autre-autre-blanc autre-autre-orange'
     Test-Egal 'en charge : dessin bleu, le reste vert' "$(& $paire 98 $true) $(& $paire 8 $true) $(& $paire 8 $true 30)" 'bleu-autre-vert bleu-autre-vert autre-autre-rouge'
     $formes = $T.Logos.GetField('Formes', $partout).GetValue($null); $xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml'))
-    Test-Egal 'mêmes dessins dans l''application' ((@($formes.Keys) | Sort-Object | Where-Object { $xaml.Contains('<Geometry x:Key="Forme-' + $_ + '">' + $formes[$_] + '</Geometry>') }) -join ' ') 'autre casque clavier manette souris'
+    Test-Egal 'mêmes dessins dans l''application' ((@($formes.Keys) | Sort-Object | Where-Object { $xaml.Contains('<Geometry x:Key="Trait-' + $_ + '">' + $formes[$_][0] + '</Geometry>') -and (-not $formes[$_][1] -or $xaml.Contains('<Geometry x:Key="Plein-' + $_ + '">' + $formes[$_][1] + '</Geometry>')) }) -join ' ') 'autre casque clavier manette souris'
+    $allure = { param([int]$taille = 0, $titre = $null) Invoke-Methode Allure Calculer @(($null -ne $titre), "$titre", $taille) }
+    $normale = & $allure -1
     $trois = New-Liste @((New-Batterie 'a' 'souris' 92), (New-Batterie 'b' 'casque' 98 @{ Charge = $true }), (New-Batterie 'c' 'manette' 9))
     foreach ($e in 1.0, 1.5, 2.0) {
-        $h = [int](48 * $e); $image = Invoke-Methode Logos Dessiner @($trois, $h, [single]$e, $false, [Drawing.Color]::Empty)
+        $h = [int](48 * $e); $image = Invoke-Methode Logos Dessiner @($trois, $h, [single]$e, $false, [Drawing.Color]::Empty, $normale)
         $l = $image.Width / 3
         $vus = foreach ($i in 0..2) { $c = @{ bleu = 0; vert = 0; rouge = 0; blanc = 0 }; for ($x = $i * $l; $x -lt ($i + 1) * $l; $x++) { for ($y = 0; $y -lt $h; $y++) { $p = $image.GetPixel($x, $y); if ($p.A -lt 200) { continue }; if ($p.B -gt $p.R + 90 -and $p.B -gt $p.G + 40) { $c.bleu++ } elseif ($p.G -gt $p.R + 60) { $c.vert++ } elseif ($p.R -gt $p.G + 60) { $c.rouge++ } elseif ($p.R -gt 200) { $c.blanc++ } } }; ('bleu', 'vert', 'rouge', 'blanc' | Where-Object { $c[$_] -gt 8 }) -join '+' }
         Test-Egal "côte à côte, échelle $([int]($e * 100)) %" "$($image.Width) x $($image.Height) : $vus" "$([int](44 * $e) * 3) x $h : bleu+blanc bleu+vert rouge"
         $image.Dispose()
     }
-    Test-Egal 'petite barre : le pourcentage tient dedans' "$((Invoke-Methode Logos Dessiner @($trois, 30, [single]1, $false, [Drawing.Color]::Empty)).Height)" '30'
-    $image = Invoke-Methode Logos Dessiner @($trois, 48, [single]1, $false, [Drawing.Color]::FromArgb(28, 28, 28))
-    Test-Egal 'sur un bouton de la barre : fond uni' "$($image.GetPixel(0, 0).ToArgb() -eq [Drawing.Color]::FromArgb(28, 28, 28).ToArgb()) $($image.GetPixel(131, 47).A)" 'True 255'
+    Test-Egal 'petite barre : le pourcentage tient dedans' "$((Invoke-Methode Logos Dessiner @($trois, 30, [single]1, $false, [Drawing.Color]::Empty, $normale)).Height)" '30'
+    foreach ($e in 1.0, 1.5, 2.0) {
+        # Sur un bouton : un fond de la couleur de la barre, qui commence en fondu et laisse voir le trait du haut de la barre.
+        $h = [int](48 * $e); $image = Invoke-Methode Logos Dessiner @($trois, $h, [single]$e, $false, [Drawing.Color]::FromArgb(28, 28, 28), $normale)
+        $fondu = [int](14 * $e); $trait = [int][math]::Ceiling($e); $bas = $h - 1
+        $haut = @(0..($image.Width - 1) | Where-Object { $image.GetPixel($_, 0).A -gt 0 }).Count   # rien ne dépasse sur le trait
+        $montee = $true; for ($x = 1; $x -lt $fondu; $x++) { if ($image.GetPixel($x, $bas).A -le $image.GetPixel($x - 1, $bas).A) { $montee = $false } }
+        Test-Egal "sur un bouton de la barre, échelle $([int]($e * 100)) %" "$($image.Width) / haut $haut / fondu $($image.GetPixel(0, $bas).A -lt 30) $montee / fond $([math]::Abs($image.GetPixel($fondu, $bas).R - 28) -le 1) $($image.GetPixel($image.Width - 1, $trait).A)" "$($fondu + 3 * [int](38 * $e)) / haut 0 / fondu True True / fond True 255"
+        $image.Dispose()
+    }
+    # Le halo : autour du dessin, la même teinte en plus faible, qui s'éteint avant le bord du logo.
+    $image = Invoke-Methode Logos Dessiner @((New-Liste @((New-Batterie 'a' 'souris' 92))), 48, [single]1, $false, [Drawing.Color]::Empty, $normale)
+    $halo = 0; for ($x = 0; $x -lt 44; $x++) { for ($y = 1; $y -lt 26; $y++) { $p = $image.GetPixel($x, $y); if ($p.A -gt 15 -and $p.A -lt 130 -and $p.B -gt 180 -and $p.R -lt 40) { $halo++ } } }
+    Test-Egal 'un halo bleu autour du dessin, pas jusqu''au bord' "$($halo -gt 80) $($image.GetPixel(2, 12).A -le 2) $($image.GetPixel(42, 12).A -le 2)" 'True True True'
+    $image.Dispose()
+
+    Write-Host "`nTaille des logos"
+    $dit = { param($a) "$($a.Icone)/$($a.Vide)" }
+    Test-Egal 'sans TrayCompact, ancien TrayCompact, réglé, illisible' "$(& $dit (& $allure)) $(& $dit (& $allure 0 '')) $(& $dit (& $allure 0 'TC2 24 48 20 1')) $(& $dit (& $allure 0 'TC2 x'))" '16/14 16/7 20/7 16/7'
+    Test-Egal 'rien de choisi : 20 px comme avant, ou comme TrayCompact' "$(& $dit (& $allure -1)) $(& $dit (& $allure -1 '')) $(& $dit (& $allure -1 'TC2 24 48 18 0'))" '20/14 16/7 18/7'
+    Test-Egal 'taille choisie, hors limites, icônes collées' "$(& $dit (& $allure 24)) $(& $dit (& $allure 24 'TC2 32 48 16 0')) $(& $dit (& $allure 5)) $(& $dit (& $allure 90)) $(& $dit (& $allure 0 'TC2 18 48 16 0'))" '24/14 24/14 14/14 32/14 16/4'
+    $deborde = @(foreach ($e in 1.0, 1.25, 1.5, 2.0) { foreach ($h in 32..64) { foreach ($i in 14..32) {
+                    $g = [Activator]::CreateInstance($T.Gabarit, @($i, [single]$h)); if (-not $g.Logo -or $g.Haut -gt $h - 1 -or $g.Chiffres -lt 10 -or $g.Icone -gt $i) { "$i dans $h" } } } })
+    Test-Egal 'de 14 à 32 px, dans une barre de 32 à 64 : tout tient' "$($deborde | Select-Object -First 3)" ''
+    $cote = { param($taille, $barre)   # la hauteur du dessin seul : du bleu franc au-dessus des chiffres
+        $a = & $allure $taille; $image = Invoke-Methode Logos Dessiner @((New-Liste @((New-Batterie 'a' 'souris' 92))), $barre, [single]1, $false, [Drawing.Color]::Empty, $a)
+        $lignes = @(for ($y = 0; $y -lt $barre; $y++) { for ($x = 0; $x -lt $image.Width; $x++) { $p = $image.GetPixel($x, $y); if ($p.A -gt 160 -and $p.B -gt 180 -and $p.R -lt 60) { $y; break } } })
+        $saut = 0; while ($saut + 1 -lt $lignes.Count -and $lignes[$saut + 1] -le $lignes[$saut] + 2) { $saut++ }
+        $image.Dispose(); $lignes[$saut] - $lignes[0] + 1 }
+    $hauteurs = 14, 16, 20, 24, 32 | ForEach-Object { & $cote $_ 64 }
+    Test-Egal "le dessin grandit avec la taille ($($hauteurs -join ', ') px)" "$(($hauteurs | Sort-Object -Unique) -join ' ')" "$($hauteurs -join ' ')"
 
     Write-Host "`nPlace dans la barre"
     function New-Reperes([object[][]]$Boutons) { $r = [Activator]::CreateInstance($programme.GetType('Reperes')); foreach ($b in $Boutons) { $r.Ajouter($b[0], $b[1], $b[2], $b[3], 960) }; $r }
@@ -143,8 +173,8 @@ try {
     $reglages = "$Temp\batteries.json"; $T.Programme.GetField('reglages', $partout).SetValue($null, $reglages)
     $lire = { param($texte) if ($null -ne $texte) { [IO.File]::WriteAllText($reglages, $texte); (Get-Item $reglages).LastWriteTimeUtc = $script:Date = $script:Date.AddSeconds(5) }; Invoke-Methode Programme LireReglages @() }
     $script:Date = [datetime]::UtcNow.AddHours(-1)
-    Test-Egal 'pas de fichier, coupés, activés, en cours d''écriture' "$(& $lire $null) $(& $lire '{"Actif":false}') $(& $lire '{"Actif":true,"Masques":["S"],"Prevenir":false,"Gauche":true}') $(& $lire '{"Act')" 'False False True True'
-    Test-Egal 'écran masqué, sans message, à gauche' (('masques', 'prevenir', 'gauche' | ForEach-Object { $T.Programme.GetField($_, $partout).GetValue($null) }) -join ' ') 'S False True'
+    Test-Egal 'pas de fichier, coupés, activés, en cours d''écriture' "$(& $lire $null) $(& $lire '{"Actif":false}') $(& $lire '{"Actif":true,"Masques":["S"],"Prevenir":false,"Gauche":true,"Taille":22}') $(& $lire '{"Act')" 'False False True True'
+    Test-Egal 'écran masqué, sans message, à gauche, taille choisie' (('masques', 'prevenir', 'gauche', 'taille' | ForEach-Object { $T.Programme.GetField($_, $partout).GetValue($null) }) -join ' ') 'S False True 22'
 
     Remove-Item -LiteralPath $reglages
     Test-Egal 'fichier absent un instant : les logos restent' "$(& $lire $null) $(& $lire $null) $(& $lire $null)" 'True True False'

@@ -4,13 +4,14 @@
     #  "Active"    = la fonction Windows marche normalement (état d'origine de Windows).
     #  "Desactive" = la fonction est coupée.
     #
-    #  Conseil     : ce que fait le bouton "Conseillé pour jouer". Absent = selon ton usage.
+    #  Conseil     : ce que fait le bouton "Conseillé pour jouer". Absent = selon ton usage. Adaptation.ps1 l'ajuste selon le PC.
     #  Registre    : Active = $null veut dire "supprimer la valeur" (Windows reprend son défaut).
     #                NettoyageSeul = $true : effacé à l'activation, jamais réécrit.
     #                Gene = valeur qui empêche la fonction de marcher.
     #  Services    : Active = type de démarrage normal. N'est utilisé que si le service est désactivé.
     #                GarderActif = $true : réparé à l'activation, jamais désactivé.
     #  HorsProfil  : $true = les profils Jeu et Bureautique n'y touchent pas.
+    #  Lignes      : d'un groupe, des lignes sans interrupteur, placées en premier (Securite.ps1).
     #  CoupeSi     : une autre valeur de Windows qui coupe ce réglage. Raison = ce qu'on répond si on veut l'activer quand même.
     #  Avant le premier changement, l'état d'origine est noté dans Donnees\suivi.json.
     # ============================================================================
@@ -68,14 +69,15 @@
             )
         }
         @{
-            Nom      = 'Windows'
+            Nom      = 'Windows Update'
             Reglages = @(
                 @{
                     Id               = 'MisesAJour'
-                    Nom              = 'Mises à jour Windows automatiques'
-                    Description      = 'Correctifs de sécurité et nouveautés. Le Mode Jeu les met déjà en pause pendant que tu joues.'
+                    HorsPartage      = $true   # un code reçu d'un ami ne doit pas pouvoir couper les correctifs de sécurité
+                    Nom              = 'Windows Update automatique'
+                    Description      = 'Coupé, Windows n''installe plus rien tout seul : tu lances la recherche toi-même, dans Paramètres > Windows Update. Le mode Jeu le met déjà en pause.'
                     Conseil          = 'Active'
-                    AlerteDesactiver = 'Windows ne recevra plus ses correctifs de sécurité tout seul. Pense à les chercher à la main de temps en temps.'
+                    AlerteDesactiver = 'Risque : sans ses correctifs de sécurité, une faille déjà connue des pirates reste ouverte sur ton PC. Lance la recherche à la main une fois par mois.'
                     # Serveur de mises à jour d'une vraie entreprise : on n'y touche pas.
                     Garde            = @{ Chemin = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nom = 'WUServer'; Accepte = 'localserver|localdomain|localhost|127\.0\.0\.1|0\.0\.0\.0|^\s*$' }
                     Registre         = @(
@@ -96,11 +98,61 @@
                 }
                 @{
                     Id          = 'PilotesWindowsUpdate'
+                    HorsPartage = $true
                     Nom         = 'Pilotes par Windows Update'
                     Description = 'Coupé, Windows ne remplace pas le pilote graphique que tu as installé toi-même.'
                     Conseil     = 'Desactive'
                     Registre    = @(
                         @{ Chemin = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nom = 'ExcludeWUDriversInQualityUpdate'; Active = $null; Desactive = 1 }
+                    )
+                }
+            )
+        }
+        @{
+            Nom      = 'Sécurité : couper a un risque, sans FPS en plus'
+            Lignes   = @('Defender')   # sans interrupteur : Securite.ps1
+            Reglages = @(
+                @{
+                    Id               = 'SmartScreen'
+                    HorsProfil       = $true
+                    Nom              = 'SmartScreen'
+                    Description      = 'Vérifie les programmes téléchargés avant leur premier lancement. C''est lui qui affiche « Windows a protégé votre ordinateur ».'
+                    Conseil          = 'Active'
+                    AlerteDesactiver = 'Risque : un programme piégé que tu as téléchargé s''ouvrira sans aucun avertissement. Defender continue de l''analyser, mais un virus récent peut lui échapper. Garde-le si tu installes des mods, des cracks ou des outils peu connus.'
+                    CoupeSi          = @{ Chemin = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer'; Nom = 'SmartScreenEnabled'; Valeur = 'Off'; Raison = 'il est coupé dans Sécurité Windows, à « Contrôle des applications et du navigateur » : rallume-le là-bas' }
+                    Registre         = @(
+                        @{ Chemin = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System'; Nom = 'EnableSmartScreen'; Active = $null; Desactive = 0 }
+                    )
+                }
+                @{
+                    Id               = 'Uac'
+                    HorsProfil       = $true
+                    Nom              = 'Demandes d''autorisation (UAC)'
+                    Description      = 'La fenêtre « Voulez-vous autoriser cette application… ». Coupées, les programmes deviennent administrateur sans te demander. Opti Monor aussi.'
+                    Conseil          = 'Active'
+                    AlerteDesactiver = 'Risque : n''importe quel programme, même piégé, pourra modifier tout Windows sans que tu voies rien passer. Cette fenêtre est souvent la dernière chose qui t''avertit. C''est comme le curseur « Ne jamais m''avertir » de Windows.'
+                    CoupeSi          = @{ Chemin = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Nom = 'EnableLUA'; Valeur = 0; Raison = 'l''UAC est coupé en entier sur ce PC (EnableLUA) : rallume-le avec « Modifier les paramètres de contrôle de compte d''utilisateur », dans Windows' }
+                    # Le même réglage que le curseur de Windows. EnableLUA n'est jamais touché : sans lui, les applis du Store ne s'ouvrent plus.
+                    Registre         = @(
+                        @{ Chemin = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Nom = 'ConsentPromptBehaviorAdmin'; Active = 5; Desactive = 0 }
+                    )
+                }
+            )
+        }
+        @{
+            Nom      = 'Windows'
+            Reglages = @(
+                @{
+                    Id               = 'RapportsPlantage'
+                    HorsProfil       = $true
+                    Nom              = 'Rapports d''écran bleu'
+                    Description      = 'Windows garde un petit fichier à chaque écran bleu. L''onglet Événements s''en sert pour trouver le pilote en cause.'
+                    Conseil          = 'Active'
+                    AlerteDesactiver = 'Au prochain écran bleu, impossible de savoir d''où il vient.'
+                    Redemarrage      = $true
+                    # 3 : les petits rapports. Un PC réglé sur 7 (automatique) ou 2 en garde aussi : il compte comme activé.
+                    Registre         = @(
+                        @{ Chemin = 'HKLM:\SYSTEM\CurrentControlSet\Control\CrashControl'; Nom = 'CrashDumpEnabled'; Active = 3; Desactive = 0 }
                     )
                 }
                 @{
@@ -225,6 +277,9 @@
                 }
                 @{
                     Id               = 'PartageReseau'
+                    HorsPartage      = $true
+                    # PC d'une entreprise : l'ouverture de session passe par ce service.
+                    Garde            = @{ Chemin = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters'; Nom = 'Domain'; Accepte = '^\s*$' }
                     Nom              = 'Partage réseau'
                     Description      = 'Accès à un NAS ou aux dossiers partagés d''un autre PC.'
                     AlerteDesactiver = 'Les lecteurs réseau et le NAS ne seront plus accessibles.'
@@ -238,6 +293,7 @@
                 }
                 @{
                     Id          = 'BureauDistance'
+                    HorsPartage = $true   # ni ouvrir ton PC à un autre
                     Nom         = 'Bureau à distance'
                     Description = 'Pour contrôler ce PC depuis un autre. À couper si tu ne t''en sers pas.'
                     Conseil     = 'Desactive'
@@ -288,6 +344,11 @@
                     )
                 }
             )
+        }
+        @{
+            Nom      = 'Dans le BIOS'
+            Lignes   = @('Iommu', 'Boost')
+            Reglages = @()
         }
     )
 

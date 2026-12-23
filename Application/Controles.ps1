@@ -18,6 +18,7 @@ $ModeleLigne = @'
 # $Controles : ce qui va à droite de la ligne. Côte à côte avec -Horizontal, sinon l'un sous l'autre.
 function New-Ligne([string]$Titre, [string]$Detail, $Controles, [switch]$Horizontal) {
     $bloc = [Windows.Markup.XamlReader]::Parse($ModeleLigne)
+    $bloc.Uid = 'Ligne'   # pour la recherche
     $ligne = @{ Bloc = $bloc; Titre = $bloc.FindName('Titre'); Detail = $bloc.FindName('Detail'); Droite = $bloc.FindName('Droite') }
     $ligne.Titre.Text = $Titre
     Set-Detail $ligne $Detail
@@ -36,11 +37,20 @@ function Set-Icone($Ligne, [string]$Icone, [string]$Couleur) {
     $bloc.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $Couleur)
 }
 
-# Le dessin d'un appareil, le même que dans la barre des tâches. $Type : souris, clavier, casque, manette, autre. $Teinte : un pinceau d'Interface.xaml.
+# Le dessin d'un appareil en trait lumineux, le même que dans la barre des tâches. $Type : souris, clavier, casque, manette, autre. $Teinte : un pinceau d'Interface.xaml.
 function New-Forme([string]$Type, [double]$Taille, [string]$Teinte, [string]$Marge = '0') {
-    $forme = [Windows.Shapes.Path]@{ Width = 24; Height = 24; Margin = $Marge; VerticalAlignment = 'Center'; LayoutTransform = [Windows.Media.ScaleTransform]::new($Taille / 24, $Taille / 24) }
-    $forme.SetResourceReference([Windows.Shapes.Path]::DataProperty, "Forme-$Type")
-    $forme.SetResourceReference([Windows.Shapes.Shape]::FillProperty, $Teinte)
+    $forme = [Windows.Controls.Grid]@{ Width = 24; Height = 24; Margin = $Marge; VerticalAlignment = 'Center'; LayoutTransform = [Windows.Media.ScaleTransform]::new($Taille / 24, $Taille / 24) }
+    # Un voile à l'intérieur (pas dans l'arceau du casque, qui est ouvert), puis le tracé, puis ce qui est rempli.
+    foreach ($partie in $(if ($Type -ne 'casque') { 'Voile' }), 'Trait', 'Plein') {
+        $cle = if ($partie -eq 'Voile') { "Trait-$Type" } else { "$partie-$Type" }
+        if (-not $partie -or -not $Fenetre.Resources.Contains($cle)) { continue }
+        $dessin = [Windows.Shapes.Path]@{ StrokeThickness = 1.65; StrokeLineJoin = 'Round'; StrokeStartLineCap = 'Round'; StrokeEndLineCap = 'Round'; Tag = $partie }
+        if ($partie -eq 'Voile') { $dessin.Opacity = 0.14 }
+        $dessin.SetResourceReference([Windows.Shapes.Path]::DataProperty, $cle)
+        $dessin.SetResourceReference($(if ($partie -eq 'Trait') { [Windows.Shapes.Shape]::StrokeProperty } else { [Windows.Shapes.Shape]::FillProperty }), $Teinte)
+        [void]$forme.Children.Add($dessin)
+    }
+    $forme.Effect = [Windows.Media.Effects.DropShadowEffect]@{ ShadowDepth = 0; BlurRadius = 9; Color = $Fenetre.FindResource($Teinte).Color }
     $forme
 }
 
@@ -72,6 +82,7 @@ $ModeleRangee = @'
 
 function New-Rangee([string]$Nom, [string]$Description, $Tag, [scriptblock]$Action) {
     $bloc = [Windows.Markup.XamlReader]::Parse($ModeleRangee)
+    $bloc.Uid = 'Ligne'   # pour la recherche
     $c = @{ Bloc = $bloc; Lu = $null; Voulu = $null; Attente = $false }
     foreach ($n in 'Marque', 'Nom', 'Description', 'Etat', 'Conseil', 'Bascule') { $c[$n] = $bloc.FindName($n) }
     $c.Nom.Text = $Nom
@@ -147,6 +158,54 @@ function New-Bascule([string]$Nom, [bool]$Actif, $Tag, [scriptblock]$Action) {
     $bouton.Add_Unchecked({ param($source) if (-not $script:Affichage) { & $source.Tag.Action $source.Tag.Donnee $false } })
     $bouton
 }
+
+# Une ligne à faire glisser, avec sa valeur à droite. $Action reçoit la valeur, seulement quand elle a changé.
+$ModeleCurseur = @'
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Orientation="Horizontal" HorizontalAlignment="Right">
+  <StackPanel.Resources>
+    <Style x:Key="Rail" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/><Setter Property="IsTabStop" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+        <Border Background="Transparent"><Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}"/></Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </StackPanel.Resources>
+  <StackPanel.Style><Style TargetType="StackPanel"><Style.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger></Style.Triggers></Style></StackPanel.Style>
+  <Slider x:Name="Ligne" Width="200" Height="26" VerticalAlignment="Center" IsSnapToTickEnabled="True" TickFrequency="1" SmallChange="1" LargeChange="2" IsMoveToPointEnabled="True" FocusVisualStyle="{x:Null}">
+    <Slider.Template><ControlTemplate TargetType="Slider">
+      <Grid Background="Transparent">
+        <Track x:Name="PART_Track">
+          <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Rail}" Command="Slider.DecreaseLarge" Background="{DynamicResource Accent}"/></Track.DecreaseRepeatButton>
+          <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Rail}" Command="Slider.IncreaseLarge" Background="{DynamicResource Bord}"/></Track.IncreaseRepeatButton>
+          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+            <Ellipse x:Name="Rond" Width="18" Height="18" Fill="{DynamicResource Texte}" Stroke="{DynamicResource Flottant}" StrokeThickness="3"/>
+          </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track>
+        <Border x:Name="Cadre" BorderThickness="1" BorderBrush="{DynamicResource Accent}" CornerRadius="6" Margin="-4,-2" Visibility="Hidden"/>
+      </Grid>
+      <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Cadre" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+    </ControlTemplate></Slider.Template>
+  </Slider>
+  <TextBlock x:Name="Valeur" Width="46" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+</StackPanel>
+'@
+function New-Curseur([string]$Nom, [int]$Mini, [int]$Maxi, [int]$Valeur, [string]$Unite, [scriptblock]$Action) {
+    $bloc = [Windows.Markup.XamlReader]::Parse($ModeleCurseur)
+    $ligne = $bloc.FindName('Ligne'); $texte = $bloc.FindName('Valeur')
+    $ligne.Minimum = $Mini; $ligne.Maximum = $Maxi; $ligne.Value = $Valeur
+    $texte.Text = "$([int]$ligne.Value) $Unite"
+    $ligne.Tag = @{ Action = $Action; Texte = $texte; Unite = $Unite; Avant = [int]$ligne.Value }
+    [Windows.Automation.AutomationProperties]::SetName($ligne, $Nom)
+    $ligne.Add_ValueChanged({ param($source)
+            $v = [int]$source.Value
+            if ($v -eq $source.Tag.Avant) { return }
+            $source.Tag.Avant = $v
+            $source.Tag.Texte.Text = "$v $($source.Tag.Unite)"
+            if (-not $script:Affichage) { & $source.Tag.Action $v }
+        })
+    $bloc
+}
+
 # $Actif : $true, $false, ou $null pour « en partie ». Ne déclenche pas l'action.
 function Set-Bascule($Bouton, $Actif) {
     $avant = $script:Affichage
@@ -227,7 +286,7 @@ function New-OngletFiche($Onglet) {
 }
 
 # $Contenu : Titre, Texte, Lignes, Vide (texte quand il n'y a pas de ligne), Valider + Action, Autre + ActionAutre, Fermer,
-# Sauver (changements déjà faits, à proposer pour un profil : voir Profils.ps1).
+# Sauver (changements déjà faits, à proposer pour un profil : voir Profils.ps1), Garde (le profil qui les a déjà).
 # Une ligne : @{ Nom; Detail; Avant; Apres; Souci; Controle }, ou un titre : @{ Groupe }.
 # Onglets remplace Lignes : liste de @{ Nom; Icone; Lignes; Vide; Ouvert }. Un bloc de code dans Lignes n'est exécuté qu'en ouvrant l'onglet.
 function Show-Fiche($Contenu) {
@@ -246,8 +305,9 @@ function Show-Fiche($Contenu) {
         $UI["${nom}Fiche"].Content = $Contenu.$nom
         $UI["${nom}Fiche"].Visibility = if ($Contenu.$nom) { 'Visible' } else { 'Collapsed' }
     }
+    $UI.ValiderFiche.IsEnabled = $true   # Adaptation.ps1 le grise quand rien n'est coché
     $UI.FermerFiche.Content = if ($Contenu.Fermer) { $Contenu.Fermer } else { 'Fermer' }
-    Show-Sauver $Contenu.Sauver
+    Show-Sauver $Contenu.Sauver '' $Contenu.Garde
     $UI.Fiche.Visibility = 'Visible'
     $Fenetre.UpdateLayout()
     [void]$(if ($Contenu.Valider) { $UI.ValiderFiche } else { $UI.FermerFiche }).Focus()

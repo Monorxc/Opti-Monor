@@ -7,6 +7,7 @@
     #  Exemple : le guide a un suivi, et voici un exemple de ce qu'on peut y noter.
     #  Etapes  : Stable = $true : cochée par l'application après 2 semaines sans plantage.
     #  Souci   : comment revenir en arrière.
+    #  Risques : montrés avant les étapes. Page : ce qu'ouvre le bouton principal. SansCases : des étapes à lire, pas à cocher.
     # ============================================================================
 
     Guides  = @{
@@ -120,6 +121,55 @@
             )
             Souci   = 'Pour revenir en arrière : le bouton « Reset » d''Afterburner.'
         }
+        Defender        = @{
+            Nom       = 'Couper Microsoft Defender'
+            Intro     = 'Windows empêche les programmes de couper son antivirus, pour que les virus ne puissent pas le faire. Opti Monor ouvre donc la bonne page, et c''est toi qui appuies.'
+            Page      = @{ Texte = 'Ouvrir Sécurité Windows'; Adresse = 'windowsdefender://threatsettings' }
+            SansCases = $true
+            Risques   = @(
+                @{ Nom = 'Plus rien n''analyse ce que tu télécharges'; Detail = 'Un mod, un crack ou un faux installateur piégé peut voler tes comptes et tes mots de passe en quelques secondes.' }
+                @{ Nom = 'Le gain est faible'; Detail = 'Des chargements parfois un peu plus courts. Les FPS, eux, ne changent presque pas.' }
+            )
+            Etapes    = @(
+                @{ Nom = 'Mieux : mets seulement ton dossier de jeux à part'; Detail = 'Defender ne ralentit plus tes jeux et protège tout le reste. « Ajouter une exclusion », puis « Dossier ».'; Bouton = @{ Texte = 'Exclusions'; Adresse = 'windowsdefender://exclusions' } }
+                @{ Nom = 'Sinon, coupe « Protection en temps réel »'; Detail = 'Le premier interrupteur de la page.' }
+                @{ Nom = 'Rallume-la après ta partie'; Detail = 'Windows le fait aussi tout seul au bout d''un moment.' }
+            )
+        }
+        Iommu           = @{
+            Nom     = 'Désactiver l''IOMMU'
+            Intro   = 'L''IOMMU empêche un appareil branché de lire toute la mémoire du PC. On lit parfois que le couper réduit la latence : en jeu, le gain est nul ou trop petit pour se voir.'
+            Bios    = 'IOMMU VT-d disable'
+            Risques = @(
+                @{ Nom = 'VALORANT peut refuser de se lancer'; Detail = 'Son anti-triche exige l''IOMMU sur certains PC. Le message est « VAN: RESTRICTION ».'; Bouton = @{ Texte = 'Voir chez Riot'; Adresse = 'https://support.riotgames.com/en-us/riot/support-tools/enabling-iommu' } }
+                @{ Nom = 'Une protection en moins'; Detail = 'Un appareil piégé, branché en Thunderbolt, en USB4 ou dans le PC, peut lire ce qu''il y a en mémoire. L''isolation du noyau devient aussi moins solide.' }
+            )
+            Etapes  = @(
+                @{ Nom = 'Ouvre le BIOS'; Detail = 'Avec le bouton en bas, ou la touche Suppr ou F2 au démarrage.' }
+                @{ Nom = 'Cherche « IOMMU » et mets-le sur Disabled'; Detail = 'AMD : souvent dans Advanced > AMD CBS > NBIO Common Options. Intel : il s''appelle « VT-d ».' }
+                @{ Nom = 'Enregistre et redémarre (F10)'; Detail = 'De retour ici, l''onglet Réglages affiche « Désactivé » sur la ligne IOMMU.' }
+            )
+            Souci   = 'Remets « Auto » ou « Enabled » au même endroit. Si un jeu refuse de se lancer, commence par là.'
+        }
+        Boost           = @{
+            Nom     = 'Boost +200 MHz du processeur'
+            Intro   = 'Le processeur a le droit de monter 200 MHz plus haut, quand il n''est ni trop chaud ni trop chargé. Quelques % au mieux, et rien du tout sur un Ryzen 5000 ou 7000 X3D, bridé d''usine.'
+            Bios    = 'Precision Boost Overdrive Max CPU Boost Clock Override'
+            Exemple = '+200 MHz, Scalar sur Auto'
+            Risques = @(
+                @{ Nom = 'Des plantages'; Detail = 'Surtout au repos ou sur des tâches légères, parfois après plusieurs jours.' }
+                @{ Nom = 'Plus de chaleur et d''usure'; Detail = 'La puce reste plus longtemps à sa tension maximale. « Scalar x10 » la garde encore plus longtemps : laisse-le sur Auto.' }
+                @{ Nom = 'La garantie'; Detail = 'AMD considère ce menu comme de l''overclocking, que sa garantie ne couvre pas.' }
+            )
+            Etapes  = @(
+                @{ Nom = '2 semaines sans plantage'; Detail = 'Sinon, impossible de savoir si un plantage vient de ce réglage.'; Stable = $true }
+                @{ Nom = 'Dans le BIOS, ouvre « Precision Boost Overdrive »'; Detail = 'Souvent dans Overclocking, ou dans Advanced > AMD Overclocking. Choisis « Advanced ».' }
+                @{ Nom = 'Mets « Max CPU Boost Clock Override » sur +200'; Detail = 'Laisse tout le reste sur Auto, « Scalar » compris.' }
+                @{ Nom = 'Enregistre (F10), puis démarre le suivi ici' }
+                @{ Nom = 'Vérifie que ça sert à quelque chose'; Detail = 'Regarde la fréquence avec HWiNFO pendant un jeu. Si elle ne monte pas plus haut qu''avant, remets 0.' }
+            )
+            Souci   = 'Remets « Precision Boost Overdrive » sur Auto.'
+        }
         TimingsRam      = @{
             Nom     = 'Timings de la mémoire'
             Intro   = 'Le réglage le plus long et le plus risqué, pour un petit gain. À garder pour la fin, si tu aimes bricoler.'
@@ -137,11 +187,11 @@
         }
     }
 
-    # Toujours affichés, avec la raison. X3D : seulement pour ces processeurs. Ryzen : seulement à partir des Ryzen 5000.
+    # Toujours affichés, avec la raison. Guide : comment le faire quand même. Reglage : l'interrupteur, dans l'onglet Réglages. X3D : seulement pour ces processeurs. Ryzen : seulement à partir des Ryzen 5000.
     Eviter  = @(
-        @{ Id = 'BoostX3D'; X3D = $true; Nom = 'Boost +200 MHz et Scalar x10'; Texte = 'Ton processeur est bridé d''usine à une fréquence maximale : tu n''y gagnes rien, à part de la chaleur et de l''usure. L''undervolt apporte plus.' }
-        @{ Id = 'Boost'; Ryzen = $true; Nom = 'Boost +200 MHz et Scalar x10'; Texte = 'Quelques % au mieux, contre plus de chaleur et une tension maximale tenue plus longtemps. L''undervolt apporte plus.' }
-        @{ Id = 'Iommu'; Nom = 'Désactiver l''IOMMU'; Texte = 'Aucun gain en jeu, et VALORANT vérifie qu''il est actif.'; Lien = 'https://support.riotgames.com/en-us/riot/support-tools/enabling-iommu' }
-        @{ Id = 'Securite'; Nom = 'Couper Defender, SmartScreen ou l''UAC'; Texte = 'Pas de FPS en plus, et plus rien ne t''arrête si un fichier téléchargé est piégé. Opti Monor ne le propose pas.' }
+        @{ Id = 'BoostX3D'; Guide = 'Boost'; X3D = $true; Nom = 'Boost +200 MHz et Scalar x10'; Texte = 'Ton processeur est bridé d''usine à une fréquence maximale : tu n''y gagnes rien, à part de la chaleur et de l''usure. L''undervolt apporte plus.' }
+        @{ Id = 'Boost'; Guide = 'Boost'; Ryzen = $true; Nom = 'Boost +200 MHz et Scalar x10'; Texte = 'Quelques % au mieux, contre plus de chaleur et une tension maximale tenue plus longtemps. L''undervolt apporte plus.' }
+        @{ Id = 'Iommu'; Guide = 'Iommu'; Nom = 'Désactiver l''IOMMU'; Texte = 'Aucun gain visible en jeu, et VALORANT peut refuser de se lancer.' }
+        @{ Id = 'Securite'; Reglage = 'SmartScreen'; Nom = 'Couper Defender, SmartScreen ou l''UAC'; Texte = 'Pas de FPS en plus, et plus rien ne t''arrête si un fichier téléchargé est piégé. Les interrupteurs sont dans l''onglet Réglages, avec le risque de chacun.' }
     )
 }

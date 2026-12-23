@@ -1,4 +1,4 @@
-﻿# Onglet Matériel : les mises à jour (pilote, BIOS, Revo, Battery Hub) puis les réglages de la carte graphique.
+﻿# Onglet Matériel : les mises à jour (Opti Monor, pilote, BIOS, Revo, Battery Hub) puis les réglages de la carte graphique.
 # Chargé par Application.ps1. La recherche tourne à part (MisesAJour.ps1), sans bloquer la fenêtre.
 # Rien n'est installé en silence : l'application dit ce qui est disponible, puis ouvre le bon logiciel, la page officielle ou,
 # pour Revo, son programme d'installation officiel (RevoSetup.ps1).
@@ -19,10 +19,7 @@ function Read-Options {
     if (Test-Path -LiteralPath $FichierOptions) { try { $lu = ConvertTo-Table (Get-Content -LiteralPath $FichierOptions -Raw -Encoding UTF8 | ConvertFrom-Json); foreach ($cle in $lu.Keys) { $o[$cle] = $lu[$cle] } } catch { } }
     $o
 }
-function Save-Options($Options) {
-    New-DossierDonnees
-    $Options | ConvertTo-Json | Set-Content -LiteralPath $FichierOptions -Encoding UTF8
-}
+function Save-Options($Options) { Write-Json $FichierOptions $Options }
 
 function Open-Page([string]$Adresse) {
     if ($Adresse -notlike 'https://*') { return }
@@ -45,6 +42,8 @@ function Open-Logiciel($Logiciel) { try { Start-Process -FilePath $Logiciel.Cibl
 function Read-Maj {
     $script:Maj = $null
     if (Test-Path -LiteralPath $FichierMaj) { try { $script:Maj = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } }
+    # La 1.2 a remplacé la 2.0 : ce vieux numéro n'est pas une nouveauté. L'entrée enlevée, la recherche se refait tout de suite.
+    if ($script:Maj.OptiMonor.Version -eq '2.0') { $script:Maj.PSObject.Properties.Remove('OptiMonor') }
 }
 
 # Une fois par jour à l'ouverture, si l'option est activée.
@@ -52,10 +51,11 @@ function Start-RechercheAuto {
     Read-Maj
     Update-OngletMateriel
     Update-OngletOutils
+    Update-BoutonMaj
     if (-not (Read-Options).RechercheAuto) { return }
     $derniere = [datetime]::MinValue
-    # Un fichier écrit par une version précédente (sans Windows ni winget) est à refaire tout de suite.
-    if ($script:Maj.Date -and $script:Maj.PSObject.Properties['Windows']) { [void][datetime]::TryParse($script:Maj.Date, [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$derniere) }
+    # Un fichier écrit par une version précédente (sans Opti Monor lui-même) est à refaire tout de suite.
+    if ($script:Maj.Date -and $script:Maj.PSObject.Properties['OptiMonor']) { [void][datetime]::TryParse($script:Maj.Date, [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$derniere) }
     if (([datetime]::Now - $derniere).TotalHours -ge 24) { Start-Recherche $true }
 }
 
@@ -70,6 +70,7 @@ function Start-Recherche([bool]$Auto) {
 # Partout où l'état des mises à jour se voit.
 function Update-Recherche {
     Update-LignesMaj
+    Update-BoutonMaj
     Update-PiedMateriel
     if ($UI.OngletAccueil.IsChecked) { Update-TuileMaj }
     if ($UI.OngletNettoyage.IsChecked) { Show-Revo }
@@ -85,14 +86,14 @@ function Complete-Recherche([bool]$Auto, [bool]$Reussie = $true) {
     if (-not $Reussie) { return Set-Statut 'La recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.' }
     $logiciels = @(Get-OutilsAJour).Count + @(Get-AutresMaj).Count
     $total = $nombre + $logiciels
-    $pannes = @('Pilote', 'Revo', 'BatteryHub', 'Winget' | Where-Object { $script:Maj.$_.Erreur -and ($_ -ne 'Winget' -or (Test-Winget)) }).Count   # winget absent n'est pas une panne
+    $pannes = @('OptiMonor', 'Pilote', 'Revo', 'BatteryHub', 'Winget' | Where-Object { $script:Maj.$_.Erreur -and ($_ -ne 'Winget' -or (Test-Winget)) }).Count   # winget absent n'est pas une panne
     $texte = if ($total -gt 1) { "$total mises à jour disponibles$(if ($nombre -and $logiciels) { " : $nombre dans Matériel, $logiciels dans Outils" } elseif ($logiciels) { ', dans Outils' })." } elseif ($total) { "1 mise à jour disponible$(if ($logiciels) { ', dans Outils' })." } elseif (-not $pannes) { 'Recherche terminée : rien de nouveau.' } else { 'Rien de nouveau.' }
     Set-Statut "$texte$(if ($pannes -gt 1) { " $pannes sites n'ont pas répondu : réessaie plus tard." } elseif ($pannes) { ' Un site n''a pas répondu : réessaie plus tard.' })"
 }
 
 # Où en est un logiciel : @{ Installee; Derniere; Nouveau; Erreur; Page }
 function Get-EtatMaj([string]$Nom) {
-    $installee = switch ($Nom) { 'Pilote' { $script:Carte.Version } 'Revo' { Get-VersionExe (Get-ExeRevo) } 'BatteryHub' { Get-VersionExe (Get-ExeBatteryHub) } }
+    $installee = switch ($Nom) { 'OptiMonor' { Get-VersionOptiMonor } 'Pilote' { $script:Carte.Version } 'Revo' { Get-VersionExe (Get-ExeRevo) } 'BatteryHub' { Get-VersionExe (Get-ExeBatteryHub) } }
     $lu = if ($script:Maj) { $script:Maj.$Nom }
     @{ Installee = "$installee"; Derniere = "$($lu.Version)"; Page = "$($lu.Page)"; Erreur = "$($lu.Erreur)"; Nouveau = [bool]($installee -and $lu.Version -and (Test-PlusRecent $lu.Version $installee)) }
 }
@@ -104,13 +105,14 @@ function Format-EtatMaj($Etat) {
     if ($Etat.Nouveau) { "$texte. La version $($Etat.Derniere) est disponible." }
     elseif ($Etat.Derniere) { "$texte, à jour." }
     elseif ($Etat.Erreur) { "$texte. Recherche impossible : $($Etat.Erreur)." }
+    elseif ($Etat.Page) { "$texte. Cette carte a un pilote à part : compare le numéro sur la page officielle." }
     else { "$texte. Pas encore vérifié." }
 }
 
 # Petit compteur sur l'onglet, visible depuis les autres. Renvoie le nombre de mises à jour.
 function Update-OngletMateriel {
     if (-not $script:Carte) { $script:Carte = Get-CarteGraphique }
-    $nombre = @('Pilote', 'Revo', 'BatteryHub' | Where-Object { (Get-EtatMaj $_).Nouveau }).Count
+    $nombre = @('OptiMonor', 'Pilote', 'Revo', 'BatteryHub' | Where-Object { (Get-EtatMaj $_).Nouveau }).Count
     $UI.OngletMateriel.Content = if ($nombre) { "Matériel ($nombre)" } else { 'Matériel' }
     $nombre
 }
@@ -130,6 +132,10 @@ function Update-LignesMaj {
     [void](Update-OngletMateriel)
     $page = { param($adresse) Open-Page $adresse }
 
+    $e = Get-EtatMaj OptiMonor
+    Set-Detail $LignesMaj.OptiMonor (Format-EtatMaj $e) -Alerte:$e.Nouveau
+    Set-Actions $LignesMaj.OptiMonor @(Get-ActionOptiMonor $e)
+
     # Pilote : AMD Software et NVIDIA App savent l'installer proprement, on leur laisse ce travail.
     $e = Get-EtatMaj Pilote
     $connue = $script:Carte.Marque -in 'AMD', 'NVIDIA'
@@ -143,7 +149,7 @@ function Update-LignesMaj {
 
     # BIOS : les sites des fabricants refusent la lecture par un programme, la comparaison se fait à l'œil.
     $cm = $script:CarteMere
-    Set-Detail $LignesMaj.Bios "$($cm.Marque) $($cm.Modele). BIOS $($cm.Bios)$(if ($cm.Date) { ' du {0:dd/MM/yyyy}' -f $cm.Date }). Les fabricants bloquent la vérification automatique : ouvre la page et compare le numéro.$(if ($script:Chiffre) { ' Ton disque est chiffré : avant une mise à jour, note ta clé BitLocker.' })"
+    Set-Detail $LignesMaj.Bios "$(Get-NomCarteMere $cm). BIOS $($cm.Bios)$(if ($cm.Date) { ' du {0:dd/MM/yyyy}' -f $cm.Date }). Les fabricants bloquent la vérification automatique : ouvre la page et compare le numéro.$(if ($script:Chiffre) { ' Ton disque est chiffré : avant une mise à jour, note ta clé BitLocker.' })"
     Set-Actions $LignesMaj.Bios @(if ($script:Chiffre) { New-Bouton 'Voir ma clé' $PageCle $page }; New-Bouton 'Voir les BIOS' (Get-PageBios $cm) $page)
 
     # Windows : l'application dit où on en est, elle n'installe rien.
@@ -152,7 +158,7 @@ function Update-LignesMaj {
     $bloquees = $etat -in 'Desactive', 'Partiel'
     Set-Detail $LignesMaj.Windows "$(Get-VersionWindows)$(if ($derniere) { '. Dernière mise à jour installée le {0:dd/MM/yyyy}' -f $derniere }).$(if ($bloquees) { ' Elles sont bloquées sur ce PC : pense à les rouvrir de temps en temps pour les correctifs de sécurité.' } elseif ($etat -eq 'Verrouille') { ' Elles sont gérées par ton organisation.' })" -Alerte:($bloquees -and $derniere -and ([datetime]::Now - $derniere).TotalDays -gt 60)
     Set-Actions $LignesMaj.Windows @(
-        if ($bloquees) { New-Bouton 'Voir le réglage' $null { $UI.OngletReglages.IsChecked = $true; $Fenetre.UpdateLayout(); $Rangees.MisesAJour.Bloc.BringIntoView() } }
+        if ($bloquees) { New-Bouton 'Voir le réglage' $null { Open-Reglage MisesAJour } }
         New-Bouton 'Ouvrir Windows Update' $null { try { Start-Process -FilePath 'ms-settings:windowsupdate' } catch { Set-Statut 'Windows Update n''a pas été ouvert.' } }
     )
 
@@ -254,7 +260,7 @@ function Show-Materiel {
     $script:Carte = Get-CarteGraphique   # relu à chaque fois : le pilote a pu être mis à jour
     if (-not $script:Maj) { Read-Maj }
     if (-not $LignesMaj.Count) {
-        foreach ($l in @{ Cle = 'Pilote'; Nom = 'Pilote graphique' }, @{ Cle = 'Bios'; Nom = 'BIOS de la carte mère' }, @{ Cle = 'Windows'; Nom = 'Windows' }, @{ Cle = 'Revo'; Nom = 'Revo Uninstaller' }, @{ Cle = 'BatteryHub'; Nom = 'Battery Hub' }) {
+        foreach ($l in @{ Cle = 'OptiMonor'; Nom = 'Opti Monor' }, @{ Cle = 'Pilote'; Nom = 'Pilote graphique' }, @{ Cle = 'Bios'; Nom = 'BIOS de la carte mère' }, @{ Cle = 'Windows'; Nom = 'Windows' }, @{ Cle = 'Revo'; Nom = 'Revo Uninstaller' }, @{ Cle = 'BatteryHub'; Nom = 'Battery Hub' }) {
             $LignesMaj[$l.Cle] = New-Ligne $l.Nom '' @() -Horizontal
             [void]$UI.ListeMaj.Children.Add($LignesMaj[$l.Cle].Bloc)
         }

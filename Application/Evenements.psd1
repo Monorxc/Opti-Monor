@@ -50,7 +50,10 @@
             Texte = 'Windows a dû recommencer une lecture ou une écriture.'; Faire = 'Si ça revient souvent, contrôle le câble et l''état du disque avec CrystalDiskInfo.' }
         @{ Source = 'storahci', 'stornvme', 'iaStorA', 'iaStorAC', 'iaStorVD', 'amd_sata', 'amdsata', 'nvme', 'secnvme'; Gravite = 'Surveiller'; Nom = 'Un disque n''a pas répondu'
             Texte = 'Windows a dû relancer la liaison avec un disque. Le PC peut se figer quelques secondes.'; Faire = 'Mets à jour le micrologiciel du SSD et le BIOS. Pour un disque SATA, change le câble.' }
-        @{ Source = 'Ntfs', 'Microsoft-Windows-Ntfs'; Gravite = 'Grave'; Nom = 'Fichiers abîmés sur un disque'
+        @{ Source = 'Ntfs', 'Microsoft-Windows-Ntfs'; Id = 50, 57, 137, 140; Gravite = 'Surveiller'; Nom = 'Écriture interrompue sur un disque'
+            Texte = 'Le plus souvent, une clé USB ou un disque externe retiré sans « Éjecter ».'; Faire = 'Si aucun disque n''a été débranché, regarde son état avec CrystalDiskInfo.' }
+        @{ Source = 'Ntfs', 'Microsoft-Windows-Ntfs'; Id = 130, 132, 210; Gravite = 'Normal'; Nom = 'Windows a réparé un disque'; Texte = 'Une petite erreur dans l''organisation des fichiers, trouvée et corrigée toute seule.' }
+        @{ Source = 'Ntfs', 'Microsoft-Windows-Ntfs'; Id = 7, 55, 98, 131, 150, 162, 163, 211; Gravite = 'Grave'; Nom = 'Fichiers abîmés sur un disque'
             Texte = 'Windows a trouvé une erreur dans l''organisation des fichiers d''un disque.'; Faire = 'Fais un clic droit sur le disque, Propriétés, Outils, puis « Vérifier ».' }
         @{ Source = 'Microsoft-Windows-Kernel-Processor-Power'; Id = 37; Gravite = 'Surveiller'; Nom = 'Processeur ralenti par le BIOS'
             Texte = 'Le BIOS limite la vitesse du processeur, souvent à cause de la chaleur ou de l''alimentation. C''est courant sur un portable.'; Faire = 'Sur un PC fixe, contrôle la température du processeur et les limites de puissance du BIOS.' }
@@ -111,27 +114,50 @@
     )
 
     # Écrans bleus les plus courants. Nom : à chercher sur Internet. Texte : ce que ça veut dire.
+    #   Genre : quoi essayer quand aucun pilote ne ressort du rapport (EcransBleus.psd1). Faire : à essayer d'abord, propre à ce code.
     Codes = @{
-        '0xA'   = @{ Nom = 'IRQL_NOT_LESS_OR_EQUAL'; Texte = 'un pilote ou la mémoire (RAM)' }
-        '0x1A'  = @{ Nom = 'MEMORY_MANAGEMENT'; Texte = 'la mémoire (RAM) : teste sans EXPO ou XMP' }
-        '0x1E'  = @{ Nom = 'KMODE_EXCEPTION_NOT_HANDLED'; Texte = 'un pilote' }
-        '0x24'  = @{ Nom = 'NTFS_FILE_SYSTEM'; Texte = 'le disque ou ses fichiers' }
-        '0x3B'  = @{ Nom = 'SYSTEM_SERVICE_EXCEPTION'; Texte = 'un pilote, souvent celui de la carte graphique' }
-        '0x50'  = @{ Nom = 'PAGE_FAULT_IN_NONPAGED_AREA'; Texte = 'la mémoire (RAM) ou un pilote' }
-        '0x7A'  = @{ Nom = 'KERNEL_DATA_INPAGE_ERROR'; Texte = 'un disque qui n''a pas répondu' }
-        '0x7E'  = @{ Nom = 'SYSTEM_THREAD_EXCEPTION_NOT_HANDLED'; Texte = 'un pilote' }
-        '0x9F'  = @{ Nom = 'DRIVER_POWER_STATE_FAILURE'; Texte = 'un pilote resté bloqué pendant une mise en veille, un réveil ou un arrêt' }
-        '0xC2'  = @{ Nom = 'BAD_POOL_CALLER'; Texte = 'un pilote' }
-        '0xD1'  = @{ Nom = 'DRIVER_IRQL_NOT_LESS_OR_EQUAL'; Texte = 'un pilote, souvent réseau ou USB' }
-        '0xEF'  = @{ Nom = 'CRITICAL_PROCESS_DIED'; Texte = 'un fichier de Windows abîmé ou un disque fatigué' }
-        '0x101' = @{ Nom = 'CLOCK_WATCHDOG_TIMEOUT'; Texte = 'le processeur : undervolt ou overclocking trop poussé' }
-        '0x109' = @{ Nom = 'CRITICAL_STRUCTURE_CORRUPTION'; Texte = 'la mémoire (RAM) ou un programme qui modifie Windows' }
-        '0x116' = @{ Nom = 'VIDEO_TDR_FAILURE'; Texte = 'la carte graphique ou son pilote' }
-        '0x119' = @{ Nom = 'VIDEO_SCHEDULER_INTERNAL_ERROR'; Texte = 'la carte graphique ou son pilote' }
-        '0x124' = @{ Nom = 'WHEA_UNCORRECTABLE_ERROR'; Texte = 'le matériel : processeur, mémoire ou tension trop basse' }
-        '0x133' = @{ Nom = 'DPC_WATCHDOG_VIOLATION'; Texte = 'un pilote trop lent, souvent celui d''un disque ou du réseau' }
-        '0x139' = @{ Nom = 'KERNEL_SECURITY_CHECK_FAILURE'; Texte = 'un pilote ou la mémoire (RAM)' }
-        '0x13A' = @{ Nom = 'KERNEL_MODE_HEAP_CORRUPTION'; Texte = 'un pilote' }
-        '0x154' = @{ Nom = 'UNEXPECTED_STORE_EXCEPTION'; Texte = 'le disque ou la mémoire (RAM)' }
+        '0x19'  = @{ Nom = 'BAD_POOL_HEADER'; Texte = 'un pilote ou la mémoire (RAM)'; Genre = 'Pilote' }
+        '0x4E'  = @{ Nom = 'PFN_LIST_CORRUPT'; Texte = 'la mémoire (RAM) : teste sans EXPO ou XMP'; Genre = 'Memoire' }
+        '0x7B'  = @{ Nom = 'INACCESSIBLE_BOOT_DEVICE'; Texte = 'le disque de Windows, ou un réglage du disque changé dans le BIOS'; Genre = 'Disque' }
+        '0xBE'  = @{ Nom = 'ATTEMPTED_WRITE_TO_READONLY_MEMORY'; Texte = 'un pilote'; Genre = 'Pilote' }
+        '0xC4'  = @{ Nom = 'DRIVER_VERIFIER_DETECTED_VIOLATION'; Texte = 'un pilote pris en faute par le vérificateur de Windows'; Genre = 'Pilote' }
+        '0xC5'  = @{ Nom = 'DRIVER_CORRUPTED_EXPOOL'; Texte = 'un pilote'; Genre = 'Pilote' }
+        '0xE2'  = @{ Nom = 'MANUALLY_INITIATED_CRASH'; Texte = 'un plantage déclenché exprès, au clavier ou par un outil'; Genre = 'Pilote' }
+        '0xEA'  = @{ Nom = 'THREAD_STUCK_IN_DEVICE_DRIVER'; Texte = 'la carte graphique ou son pilote'; Genre = 'Graphique' }
+        '0xF4'  = @{ Nom = 'CRITICAL_OBJECT_TERMINATION'; Texte = 'un disque qui n''a pas répondu, ou un fichier de Windows abîmé'; Genre = 'Disque' }
+        '0xFC'  = @{ Nom = 'ATTEMPTED_EXECUTE_OF_NOEXECUTE_MEMORY'; Texte = 'un pilote ou la mémoire (RAM)'; Genre = 'Pilote' }
+        '0x10D' = @{ Nom = 'WDF_VIOLATION'; Texte = 'le pilote d''un appareil, souvent USB'; Genre = 'Usb' }
+        '0x113' = @{ Nom = 'VIDEO_DXGKRNL_FATAL_ERROR'; Texte = 'la carte graphique ou son pilote'; Genre = 'Graphique' }
+        '0x117' = @{ Nom = 'VIDEO_TDR_TIMEOUT_DETECTED'; Texte = 'la carte graphique ou son pilote'; Genre = 'Graphique' }
+        '0x12B' = @{ Nom = 'FAULTY_HARDWARE_CORRUPTED_PAGE'; Texte = 'la mémoire (RAM) : teste sans EXPO ou XMP'; Genre = 'Memoire' }
+        '0x144' = @{ Nom = 'BUGCODE_USB3_DRIVER'; Texte = 'un appareil USB ou son pilote'; Genre = 'Usb' }
+        '0x15F' = @{ Nom = 'CONNECTED_STANDBY_WATCHDOG_TIMEOUT_LIVEDUMP'; Texte = 'un pilote resté bloqué pendant la veille'; Genre = 'Pilote' }
+        '0xC000021A' = @{ Nom = 'WINLOGON_FATAL_ERROR'; Texte = 'un fichier de Windows abîmé'; Genre = 'Windows' }
+        '0xA'   = @{ Nom = 'IRQL_NOT_LESS_OR_EQUAL'; Texte = 'un pilote ou la mémoire (RAM)'; Genre = 'Pilote' }
+        '0x1A'  = @{ Nom = 'MEMORY_MANAGEMENT'; Texte = 'la mémoire (RAM) : teste sans EXPO ou XMP'; Genre = 'Memoire' }
+        '0x1E'  = @{ Nom = 'KMODE_EXCEPTION_NOT_HANDLED'; Texte = 'un pilote'; Genre = 'Pilote' }
+        '0x24'  = @{ Nom = 'NTFS_FILE_SYSTEM'; Texte = 'le disque ou ses fichiers'; Genre = 'Disque' }
+        '0x3B'  = @{ Nom = 'SYSTEM_SERVICE_EXCEPTION'; Texte = 'un pilote, souvent celui de la carte graphique'; Genre = 'Pilote' }
+        '0x50'  = @{ Nom = 'PAGE_FAULT_IN_NONPAGED_AREA'; Texte = 'la mémoire (RAM) ou un pilote'; Genre = 'Memoire' }
+        '0x7A'  = @{ Nom = 'KERNEL_DATA_INPAGE_ERROR'; Texte = 'un disque qui n''a pas répondu'; Genre = 'Disque' }
+        '0x7E'  = @{ Nom = 'SYSTEM_THREAD_EXCEPTION_NOT_HANDLED'; Texte = 'un pilote'; Genre = 'Pilote' }
+        '0x9F'  = @{ Nom = 'DRIVER_POWER_STATE_FAILURE'; Texte = 'un pilote resté bloqué pendant une mise en veille, un réveil ou un arrêt'; Genre = 'Pilote'
+            Faire = @(
+                @{ Nom = 'Mets à jour le réseau, le Wi-Fi et la carte graphique'; Detail = 'Ce sont les appareils que Windows endort et réveille le plus souvent.'; Bouton = 'Ouvrir Matériel'; Onglet = 'OngletMateriel' }
+                @{ Nom = 'Débranche les appareils USB dont tu ne te sers pas'; Detail = 'Si ça ne recommence plus, rebranche-les un par un.' }
+            )
+        }
+        '0xC2'  = @{ Nom = 'BAD_POOL_CALLER'; Texte = 'un pilote'; Genre = 'Pilote' }
+        '0xD1'  = @{ Nom = 'DRIVER_IRQL_NOT_LESS_OR_EQUAL'; Texte = 'un pilote, souvent réseau ou USB'; Genre = 'Pilote' }
+        '0xEF'  = @{ Nom = 'CRITICAL_PROCESS_DIED'; Texte = 'un fichier de Windows abîmé ou un disque fatigué'; Genre = 'Windows' }
+        '0x101' = @{ Nom = 'CLOCK_WATCHDOG_TIMEOUT'; Texte = 'le processeur : undervolt ou overclocking trop poussé'; Genre = 'Materiel' }
+        '0x109' = @{ Nom = 'CRITICAL_STRUCTURE_CORRUPTION'; Texte = 'la mémoire (RAM) ou un programme qui modifie Windows'; Genre = 'Memoire' }
+        '0x116' = @{ Nom = 'VIDEO_TDR_FAILURE'; Texte = 'la carte graphique ou son pilote'; Genre = 'Graphique' }
+        '0x119' = @{ Nom = 'VIDEO_SCHEDULER_INTERNAL_ERROR'; Texte = 'la carte graphique ou son pilote'; Genre = 'Graphique' }
+        '0x124' = @{ Nom = 'WHEA_UNCORRECTABLE_ERROR'; Texte = 'le matériel : processeur, mémoire ou tension trop basse'; Genre = 'Materiel' }
+        '0x133' = @{ Nom = 'DPC_WATCHDOG_VIOLATION'; Texte = 'un pilote trop lent, souvent celui d''un disque ou du réseau'; Genre = 'Pilote' }
+        '0x139' = @{ Nom = 'KERNEL_SECURITY_CHECK_FAILURE'; Texte = 'un pilote ou la mémoire (RAM)'; Genre = 'Pilote' }
+        '0x13A' = @{ Nom = 'KERNEL_MODE_HEAP_CORRUPTION'; Texte = 'un pilote'; Genre = 'Pilote' }
+        '0x154' = @{ Nom = 'UNEXPECTED_STORE_EXCEPTION'; Texte = 'le disque ou la mémoire (RAM)'; Genre = 'Disque' }
     }
 }
