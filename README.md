@@ -53,6 +53,8 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 
 ![La souris : Hz et DPI](.github/images/souris.png)
 
+**Quelle fréquence choisir pour la souris ?** Plus elle est haute, plus le processeur travaille. À 4000 ou 8000 Hz, un PC peu puissant peut perdre des FPS ou avoir des saccades quand la souris bouge. Il n'y a pas de réglage idéal pour tout le monde : essaie sur ton PC, dans tes jeux. L'onglet **FPS** permet de comparer avant et après. Si tu vois une baisse, descends à 2000 ou 1000 Hz.
+
 ![Les mises à jour : Opti Monor, le pilote et les logiciels du PC](.github/images/mises-a-jour.png)
 
 ![Les outils : ceux que tu as, puis ceux que tu peux installer](.github/images/outils.png)
