@@ -465,6 +465,14 @@ class Logos : NativeWindow
         return gauche && reperes.Debut != int.MaxValue && debut + largeur + marge <= reperes.Debut ? debut : droite - largeur - marge;
     }
 
+    // Bord gauche de la zone de l'horloge. $zone : ce que Windows annonce. Sur certains PC, ses icônes dépassent à gauche, surtout avec une barre plus
+    // haute ou des icônes écartées : on s'arrête à la première qu'on voit. Rien de connu : la place d'une horloge.
+    public static int Bord(Win.Rect barre, int zone, int premiere, int secours)
+    {
+        bool annoncee = zone > barre.G && zone < barre.D, vue = premiere > barre.G && premiere < barre.D;
+        return annoncee && vue ? Math.Min(zone, premiere) : annoncee ? zone : vue ? premiere : barre.D - secours;
+    }
+
     // $droite : là où les logos doivent s'arrêter, $horloge : bord gauche de la zone de l'horloge (coordonnées écran).
     // Redessine seulement si quelque chose a changé.
     public void Placer(List<Batterie> batteries, Reperes reperes, int droite, int horloge, bool gauche, bool clair, Allure allure)
@@ -687,7 +695,7 @@ class Reperes
     public void Ajouter(string classe, string nom, int gauche, int droite, int milieu)
     {
         if (droite <= gauche) return;
-        if (classe.StartsWith("SystemTray.") || classe == "ClockButton") Horloge = Math.Min(Horloge, gauche);
+        if (classe.StartsWith("SystemTray.") && !classe.EndsWith("Frame") || classe == "ClockButton") Horloge = Math.Min(Horloge, gauche);
         else if (nom == "WidgetsButton") { if (droite < milieu) Widgets = droite; }
         else if (classe == "ToggleButton" || classe.StartsWith("Taskbar.") && nom != "TaskbarFrame") { Debut = Math.Min(Debut, gauche); Fin = Math.Max(Fin, droite); }
     }
@@ -745,6 +753,7 @@ static class Programme
     static string reglages, memoire;
     static bool memoireSeule, prevenir, gauche, auDemarrage;
     static int taille = -1;
+    static volatile bool depasse;   // des icônes sortent de la zone de l'horloge annoncée par Windows
     static volatile bool affiches, jeux, icones;   // ce qui est activé : les logos, le profil de chaque jeu, les icônes toujours visibles
     static bool raccourcis, essai;                 // l'icône d'Opti Monor ; un essai, lancé par les tests
     static Raccourcis menu;
@@ -880,6 +889,7 @@ static class Programme
 
     static void Surveiller()
     {
+        bool encore = false;
         while (true)
         {
             var lues = new Dictionary<IntPtr, Reperes>();
@@ -889,7 +899,9 @@ static class Programme
                 catch (Exception) { Reperes avant; if (places.TryGetValue(barre, out avant)) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
             }
             places = lues;
-            if (bouge.WaitOne(lues.Count > 0 ? 30000 : 500)) Thread.Sleep(400);   // une fenêtre s'est ouverte ou fermée : le temps que son bouton se place
+            // Une fenêtre s'est ouverte ou la barre a changé : le temps que tout se place. Puis une deuxième mesure, car la barre glisse parfois plus longtemps.
+            encore = bouge.WaitOne(encore ? 1200 : lues.Count == 0 ? 500 : depasse ? 3000 : 30000);
+            if (encore) Thread.Sleep(400);
         }
     }
 
@@ -898,17 +910,24 @@ static class Programme
     {
         int somme = 0;
         Win.EnumWindows((f, p) => { if (Win.IsWindowVisible(f) && Win.GetWindowTextLength(f) > 0) somme ^= f.GetHashCode(); return true; }, IntPtr.Zero);
-        foreach (var b in barres) { Win.Rect r; if (Win.GetWindowRect(b, out r)) somme ^= ((b.GetHashCode() * 397 ^ r.G) * 397 ^ r.D) * 397 ^ r.H; }
+        foreach (var b in barres) { Win.Rect r; if (Win.GetWindowRect(b, out r)) somme ^= (((b.GetHashCode() * 397 ^ r.G) * 397 ^ r.D) * 397 ^ r.H) * 397 ^ ZoneHorloge(b); }
         return somme;
     }
 
+    // Le début de la zone de l'horloge d'après Windows. 0 : inconnu, comme sur les autres écrans.
+    static int ZoneHorloge(IntPtr barre)
+    {
+        Win.Rect z;
+        IntPtr zone = Win.FindWindowEx(barre, IntPtr.Zero, "TrayNotifyWnd", null);
+        return zone != IntPtr.Zero && Win.GetWindowRect(zone, out z) ? z.G : 0;
+    }
     static int BordHorloge(IntPtr barre, Reperes reperes)
     {
-        Win.Rect r, z;
+        Win.Rect r;
         Win.GetWindowRect(barre, out r);
-        IntPtr zone = Win.FindWindowEx(barre, IntPtr.Zero, "TrayNotifyWnd", null);
-        if (zone != IntPtr.Zero && Win.GetWindowRect(zone, out z) && z.G > r.G) return z.G;
-        return reperes.Horloge > r.G && reperes.Horloge < r.D ? reperes.Horloge : r.D - (int)(100 * Win.GetDpiForWindow(barre) / 96f);
+        int zone = ZoneHorloge(barre);
+        if (zone > r.G) depasse = reperes.Horloge < zone;   // Windows ne dit pas la vérité ici : on regarde plus souvent
+        return Logos.Bord(r, zone, reperes.Horloge, (int)(100 * Win.GetDpiForWindow(barre) / 96f));
     }
 
     // BatteryHub a déjà ses logos près de l'horloge : les nôtres se mettent à côté, pas dessus.
@@ -1014,5 +1033,5 @@ static class Programme
     static bool EstLui(Process p, string exe) { try { return string.Equals(p.MainModule.FileName, exe, StringComparison.OrdinalIgnoreCase); } catch (Exception) { return false; } }   // déjà fermé, ou pas à nous
 
     static string ExeApplication { get { return Path.GetFullPath(Path.Combine(Dossier, @"..\..\Opti Monor.exe")); } }
-    public static void OuvrirApplication() { if (!essai) ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(ExeApplication); } catch (Exception) { } }); }
+    public static void OuvrirApplication() { if (!essai) ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(new ProcessStartInfo(ExeApplication) { UseShellExecute = false }); } catch (Exception) { } }); }
 }

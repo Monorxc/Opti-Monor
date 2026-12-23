@@ -30,7 +30,13 @@ function Read-ReglageBarre {
     $b.Demarrage = [bool]((Get-ItemProperty -LiteralPath $CleDemarrage -ErrorAction SilentlyContinue).$NomBarre) -and -not ($octets -and $octets[0] % 2)
     $b
 }
-function Send-ReglageBarre([string]$Arguments) { $p = @{ FilePath = Join-Path $DossierBarre 'TrayCompact.exe' }; if ($Arguments) { $p.ArgumentList = $Arguments }; Start-Process @p }
+# Un fichier venu d'Internet garde une marque, même copié : Windows demanderait « Voulez-vous vraiment exécuter ce logiciel ? » à chaque réglage, et à
+# chaque démarrage. TrayCompact est fourni avec Opti Monor : la marque est retirée de sa copie, et il est lancé directement, sans l'Explorateur.
+function Unlock-Barre { Get-ChildItem -LiteralPath $DossierBarre -Filter 'TrayCompact*' -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue }
+function Send-ReglageBarre([string]$Arguments) {
+    Unlock-Barre
+    [void][Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = Join-Path $DossierBarre 'TrayCompact.exe'; Arguments = $Arguments; UseShellExecute = $false })
+}
 
 function Set-DemarrageBarre([bool]$Actif) {
     if ($Actif) { Set-ItemProperty -LiteralPath $CleDemarrage -Name $NomBarre -Value "`"$(Join-Path $DossierBarre 'TrayCompact.exe')`" --background" }
@@ -44,10 +50,13 @@ function Start-TravailBarre([string]$Quoi, [scriptblock]$Ensuite) {
         param($x)
         $ErrorActionPreference = 'Stop'
         $exe = Join-Path $x.Dossier 'TrayCompact.exe'
+        # Comme Send-ReglageBarre : sans la question de Windows.
+        $lancer = { param($arguments) Get-ChildItem -LiteralPath $x.Dossier -Filter 'TrayCompact*' -File | Unblock-File -ErrorAction SilentlyContinue
+            [Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = $exe; Arguments = $arguments; UseShellExecute = $false }) }
         try {
             if ([IO.File]::Exists($exe)) {
                 # --leave : il s'arrête sans rien changer à la barre. --quit : il remet d'abord celle de Windows.
-                $p = Start-Process -FilePath $exe $(if ($x.Quoi -eq 'Enlever') { '--quit' } else { '--leave' }) -PassThru
+                $p = & $lancer $(if ($x.Quoi -eq 'Enlever') { '--quit' } else { '--leave' })
                 if (-not $p.WaitForExit(8000) -or $p.ExitCode) { throw 'TrayCompact ne s''est pas fermé. Ferme sa fenêtre puis réessaie.' }
                 foreach ($essai in 1..30) { if (-not (Get-Process -Name TrayCompact -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })) { break }; Start-Sleep -Milliseconds 100 }
             }
@@ -60,7 +69,7 @@ function Start-TravailBarre([string]$Quoi, [scriptblock]$Ensuite) {
             $lien = (New-Object -ComObject WScript.Shell).CreateShortcut($x.Raccourci)
             $lien.TargetPath = $exe; $lien.WorkingDirectory = $x.Dossier; $lien.Description = 'Taille de la barre des tâches et de ses icônes'; $lien.Save()
             # La première fois, la barre garde l'allure de Windows : rien ne change tant que tu n'as rien réglé.
-            Start-Process -FilePath $exe $(if ($x.Quoi -eq 'Installer') { '--profil 0' } else { '--background' })
+            [void](& $lancer $(if ($x.Quoi -eq 'Installer') { '--profil 0' } else { '--background' }))
             foreach ($essai in 1..30) { if ([IO.File]::Exists((Join-Path $x.Dossier 'TrayCompact.ini'))) { break }; Start-Sleep -Milliseconds 100 }
             Start-Sleep -Milliseconds 600   # il note son réglage une demi-seconde après l'avoir changé
             ''
@@ -253,4 +262,4 @@ function Read-TailleBarre {
     if (-not $script:TailleBarre) { $script:TailleBarre = $OrigineBarre + @{ Profils = @(); Profil = 0; Version = $null; Ouvert = $false; Demarrage = $false; Absente = $true } }
 }
 function Update-BarreTaches { Read-TailleBarre; Update-TailleBarre }
-function Show-BarreTaches { Update-Icones; if (-not $script:TravailBarre) { Update-BarreTaches } }
+function Show-BarreTaches { Unlock-Barre; Update-Icones; if (-not $script:TravailBarre) { Update-BarreTaches } }

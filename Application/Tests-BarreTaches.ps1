@@ -99,7 +99,10 @@ static class P { static int Main(string[] a) {
 "@
         & $csc /nologo /target:winexe "/out:$Dossier\TrayCompact.exe" "$Temp\faux.cs"
         Set-Content -LiteralPath "$Dossier\TrayCompact-$Version.dll" -Value $Version
+        # Comme après un téléchargement. Une seule fenêtre « Voulez-vous vraiment exécuter ce logiciel ? » bloquerait l'essai.
+        Get-ChildItem -LiteralPath $Dossier -Filter 'TrayCompact*' | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
     }
+    $marques = { param($dossier) @(Get-ChildItem -LiteralPath $dossier -Filter 'TrayCompact*' | Where-Object { Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue }).Count }
     $lireJournal = { $j = if (Test-Path $journal) { (Get-Content $journal) -join ' | ' }; Remove-Item $journal -ErrorAction SilentlyContinue; $j }
     $ligne = { param($liste, $titre) $UI[$liste].Children | Where-Object { $_.FindName('Titre').Text -eq $titre } }
     $droite = { param($liste, $titre) (& $ligne $liste $titre).FindName('Droite').Children }
@@ -154,12 +157,15 @@ static class P { static int Main(string[] a) {
     Test-Egal 'puis règle la barre, avec la dernière valeur' "$($UI.Statut.Text) $(& $lireJournal) $(Test-Path $RaccourciBarre) $((Get-ChildItem $DossierBarre).Extension | Sort-Object)" 'Barre de 40 pixels, icônes de 16, écart de 24. --profil 0 | --regler 24 40 16 0 True .dll .exe .ini'
     Test-Egal 'les curseurs restent où ils étaient, le reste arrive' "$(& $valeurs) / $(& $titres ListeTaille)" '40 16 24 / Profil de la barre | Taille de la barre | Taille des icônes à côté de l''horloge | Écart entre ces icônes | Tout à la même taille | Garder ces tailles au démarrage de Windows | TrayCompact'
     Test-Egal 'il s''ouvrira avec Windows' "$((Get-ItemProperty $CleDemarrage).TrayCompact -replace [regex]::Escape($Temp))" '"\installe\TrayCompact.exe" --background'
+    Test-Egal 'venu d''Internet : la copie installée n''est plus marquée, Windows ne demande rien' "$(& $marques $FournisseurBarre) $(& $marques $DossierBarre)" '2 0'
     $menu = { (& $droite ListeTaille 'Profil de la barre')[0] }
     Update-BarreTaches   # le faux TrayCompact n'a pas noté le réglage : la barre de Windows
     Test-Egal 'ses profils' "$((& $menu).SelectedItem.Content) : $((& $menu).Items.Content -join ', ')" 'Windows d''origine : Windows d''origine, Normal'
 
     Write-Host "`nRégler"
     foreach ($v in 47, 45, 42, 40) { (& $curseur 'Taille de la barre').Value = $v }; Wait-Fenetre -Secondes 0.7
+    Set-Content -LiteralPath (Join-Path $DossierBarre 'TrayCompact.exe') -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"; Unlock-Barre
+    Test-Egal 'mis en place par une version d''avant : corrigé aussi' "$(& $marques $DossierBarre) $((Get-Content (Join-Path $PSScriptRoot 'BarreTaches.ps1') -Raw) -match 'Start-Process')" '0 False'
     Test-Egal 'un curseur qui glisse : une seule demande' "$(& $lireJournal) / $($UI.Statut.Text)" '--regler 32 40 16 0 / Barre de 40 pixels, icônes de 16, écart de 32.'
     $UI.OngletAccueil.IsChecked = $true; $script:TailleBarre.Profil = 0
     [IO.File]::WriteAllText((Join-Path $DossierBarre 'TrayCompact.ini'), "[TrayCompact]`r`nEcart=32`r`nBarre=40`r`nIcones=16`r`nIconesEgales=20`r`nProfils=2`r`nProfil=0`r`n[Profil 1]`r`nNom=`"Normal`"`r`n[Profil 2]`r`nNom=`"Petite barre`"`r`nEcart=22`r`nBarre=36`r`nIcones=15`r`n", [Text.Encoding]::Unicode)

@@ -96,6 +96,7 @@ function Set-Demarrage([bool]$Actif) {
     if (-not $Actif) { try { (Get-Planificateur).DeleteTask($NomDemarrage, 0) } catch { }; return }
     try { [void](Get-Planificateur).RegisterTask($NomDemarrage, (Get-TacheLogos), 6, $null, $null, 3) }   # 6 = créer ou remplacer, 3 = dans la session ouverte
     catch {
+        Unblock-File -LiteralPath $ExeBatteries -ErrorAction SilentlyContinue   # sinon Windows demanderait à chaque démarrage s'il faut vraiment l'ouvrir
         Set-ItemProperty -LiteralPath $CleDemarrage -Name $NomDemarrage -Value "`"$ExeBatteries`" demarrage"
         Remove-ItemProperty -LiteralPath $CleAutorisations -Name $NomDemarrage -ErrorAction SilentlyContinue   # coupé un jour dans le Gestionnaire des tâches
     }
