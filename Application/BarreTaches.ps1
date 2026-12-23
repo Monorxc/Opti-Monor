@@ -208,7 +208,7 @@ function Add-LigneBarre([string]$Liste, [string]$Titre, [string]$Detail, $Contro
 
 function Update-Icones {
     $UI.ListeIcones.Children.Clear()
-    Add-LigneBarre ListeIcones 'Icône d''Opti Monor' 'À côté de l''horloge. Un clic ouvre Opti Monor. Un clic droit : passer en mode Jeu ou Bureautique, changer les Hz et les DPI de la souris, rechercher les mises à jour.' (New-Bascule 'Icône d''Opti Monor' (Test-Raccourcis (Read-Barre)) $null { param($rien, $actif) Set-Raccourcis $actif })
+    Add-LigneBarre ListeIcones 'Icône d''Opti Monor' 'À côté de l''horloge. Un clic ouvre Opti Monor. Un clic droit : passer en mode Jeu ou Bureautique, changer les Hz et les DPI de la souris, rechercher les mises à jour, quitter.' (New-Bascule 'Icône d''Opti Monor' (Test-Raccourcis (Read-Barre)) $null { param($rien, $actif) Set-Raccourcis $actif })
     Add-LigneBarre ListeIcones 'Toujours visibles' "Plus besoin de la flèche : toutes les icônes restent affichées, même celles des prochains programmes. Si tu en caches une ensuite, elle reste cachée.$(if (-not (Test-Windows11)) { ' Sur Windows 10, ça se voit à la prochaine ouverture de session.' })" (New-Bascule 'Icônes toujours visibles' (Read-Barre).Icones $null { param($rien, $actif) Set-IconesVisibles $actif })
     Add-LigneBarre ListeIcones 'Choisir une par une' 'Dans les réglages de Windows, à « Autres icônes de la barre d''état système ».' (New-Bouton 'Ouvrir ce réglage Windows' $null { Open-PageWindows 'ms-settings:taskbar' })
     Add-LigneBarre ListeIcones 'Logos des batteries' 'Leur taille, leur place et leurs écrans se règlent dans l''onglet Batteries.' (New-Bouton 'Ouvrir Batteries' $null { $UI.OngletBatteries.IsChecked = $true })

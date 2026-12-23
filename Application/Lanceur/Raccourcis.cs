@@ -211,7 +211,7 @@ class Raccourcis
     DateTime lue = DateTime.MinValue;
     int lecture;                                  // 1 pendant qu'une lecture ou un réglage est en cours
 
-    public Raccourcis(string dossierDonnees, Action ouvrirApplication, Action<string, string> annonce)
+    public Raccourcis(string dossierDonnees, Action ouvrirApplication, Action<string, string> annonce, Action quitter)
     {
         donnees = dossierDonnees; ouvrir = ouvrirApplication; annoncer = annonce;
         etatJeu = Path.GetFullPath(Path.Combine(donnees, @"..\..\etat.json"));   // écrit par ModeJeu.ps1 tant que le mode Jeu est actif
@@ -226,6 +226,8 @@ class Raccourcis
         Menu.Items.Add(new ToolStripSeparator());
         Ajouter("Rechercher les mises à jour", delegate { Demander("MisesAJour"); });
         Ajouter("Régler cette icône", delegate { Demander("Icone"); });
+        Menu.Items.Add(new ToolStripSeparator());
+        Ajouter("Quitter Opti Monor", delegate { quitter(); });
         Arrondir(Menu); Arrondir(hz.DropDown); Arrondir(dpi.DropDown);
         Menu.Opening += delegate { Preparer(Clair()); };
         var force = Menu.Handle;   // créée ici, sur le fil des fenêtres : les lectures y renvoient leur résultat

@@ -40,7 +40,7 @@ function Set-Alimentation($Valeurs) { [void](Invoke-Programme Energie "regler $(
 # $Action : eteindre (l'écran) ou dormir (le PC). Rend le programme sans l'attendre : il ne se termine qu'au réveil.
 function Start-Sommeil([string]$Action) { [Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = Join-Path $PSScriptRoot 'Lanceur\Energie.exe'; Arguments = $Action; UseShellExecute = $false; CreateNoWindow = $true }) }
 
-function Update-Alimentation { $script:Alimentation = Read-Alimentation }
+function Update-Alimentation { Stop-Lectures Read-Alimentation; $script:Alimentation = Read-Alimentation }
 function Get-Alimentation { if (-not $script:Alimentation) { try { Update-Alimentation } catch { return @{ Plans = @(); Mode = ''; Ecran = ''; Veille = ''; Portable = $false; VeillePossible = $false } } }; $script:Alimentation }
 
 # ----------------------------------------------------------------- Textes ------
@@ -148,8 +148,19 @@ function New-LignesAlimentation {
 }
 
 function Show-Alimentation {
-    try { Update-Alimentation }
-    catch { Set-Texte $UI.TexteAlimentation $_.Exception.GetBaseException().Message; $UI.ListesAlimentation.Visibility = 'Collapsed'; return }
+    try { Update-Alimentation } catch { return Show-ErreurAlimentation $_.Exception.GetBaseException().Message }
+    Show-LuAlimentation
+}
+# Pareil, sans attendre.
+function Open-Alimentation {
+    Read-Apart Read-Alimentation { param($lecture)
+        if ($lecture.Erreur) { return Show-ErreurAlimentation $lecture.Erreur }
+        $script:Alimentation = $lecture.Lu[0]
+        Show-LuAlimentation
+    }
+}
+function Show-ErreurAlimentation([string]$Message) { Set-Texte $UI.TexteAlimentation $Message; $UI.ListesAlimentation.Visibility = 'Collapsed' }
+function Show-LuAlimentation {
     Set-Texte $UI.TexteAlimentation ''
     $UI.ListesAlimentation.Visibility = 'Visible'
     if (-not $LignesAlimentation.Count -or $script:AlimentationPortable -ne $script:Alimentation.Portable) { New-LignesAlimentation }

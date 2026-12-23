@@ -281,8 +281,8 @@ function Show-Revo {
 # ----------------------------------------------------------------- Onglet ------
 
 function Show-Maj {
-    if (-not $script:CarteMere) { $script:CarteMere = Get-CarteMere; $script:Chiffre = Test-DisqueChiffre }
-    $script:Carte = Get-CarteGraphique   # relu à chaque fois : le pilote a pu être mis à jour
+    if (-not $script:CarteMere) { $script:CarteMere = Get-CarteMere; $script:Chiffre = if ($script:EtatPc) { $script:EtatPc.Chiffre } else { Test-DisqueChiffre } }
+    if (-not $script:Carte) { $script:Carte = Get-CarteGraphique }
     if (-not $script:Maj) { Read-Maj }
     if (-not $UI.ListeOptionsMaj.Children.Count) {
         $bascule = New-Bascule 'Rechercher à l''ouverture' ([bool](Read-Options).RechercheAuto) $null { param($rien, $actif) $o = Read-Options; $o.RechercheAuto = $actif; Save-Options $o }
@@ -290,6 +290,13 @@ function Show-Maj {
     }
     if (([datetime]::Now - $script:DateInventaire).TotalMinutes -gt 5) { Start-Inventaire }   # un logiciel a pu être installé ou enlevé
     Update-LignesMaj
+    # Relu à chaque fois : le pilote a pu être mis à jour.
+    Read-Apart Get-CarteGraphique { param($lecture)
+        $carte = $lecture.Lu[0]
+        if ($lecture.Erreur -or -not $carte -or ($carte.Nom -eq $script:Carte.Nom -and $carte.Version -eq $script:Carte.Version)) { return }
+        $script:Carte = $carte
+        Update-LignesMaj
+    }
 }
 
 function Update-PiedMaj {
@@ -299,6 +306,4 @@ function Update-PiedMaj {
 
 function Connect-Maj {
     $UI.BoutonRechercher.Add_Click({ Start-Inventaire; Start-Recherche $false })
-    # De retour d'AMD Software, de l'installation d'un logiciel : la version a pu changer.
-    $Fenetre.Add_Activated({ if ($UI.OngletMaj.IsChecked -and -not $script:Occupe) { Show-Maj } })
 }

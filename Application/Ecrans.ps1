@@ -458,9 +458,10 @@ function Get-Placement($Ecrans) {
     @{ Ordre = @(@($gauche) + @($principal) + @($droite) | Where-Object { $_ } | ForEach-Object { $_.Id }); Vides = $cote - $gauche.Count; Colonnes = 2 * $cote + 1 }
 }
 
-# Relit les écrans branchés. Le principal porte le numéro 1, les autres suivent de gauche à droite.
-function Update-Ecrans {
-    $ecrans = @(Read-Ecrans | Sort-Object @{ Expression = { -not $_.Principal } }, X, Y)
+# Relit les écrans branchés, ou montre ceux qui viennent d'être lus. Le principal porte le numéro 1, les autres suivent de gauche à droite.
+function Update-Ecrans($Lus) {
+    if ($null -eq $Lus) { Stop-Lectures Read-EcransApart; $Lus = @(Read-Ecrans) }
+    $ecrans = @($Lus | Sort-Object @{ Expression = { -not $_.Principal } }, X, Y)
     foreach ($e in $ecrans) {
         # Dossier en lecture seule (clé USB protégée...) : le choix vaut quand même jusqu'à la fermeture.
         if (-not $script:Habituelles.ContainsKey($e.Id)) { try { Set-Habituelle $e.Id $e.Frequence } catch { } }
@@ -636,18 +637,36 @@ function Update-PiedEcrans {
     $UI.BoutonHabituel.Content = if ($Cartes.Count) { "Remettre l'habituel ($(($script:OrdreEcrans | ForEach-Object { $script:Habituelles[$_] }) -join ' / ') Hz)" } else { "Remettre l'habituel" }
 }
 
-# Les écrans ne sont lus qu'à la première ouverture de l'onglet, pour ne pas ralentir le démarrage.
-function Show-Ecrans {
+function Initialize-Affichage {
+    if ('OptiMonor.Affichage' -as [type]) { return }
+    $refs = 'System.Core', [Windows.Interop.HwndSource].Assembly.Location, [Windows.Threading.Dispatcher].Assembly.Location
+    Add-Type -TypeDefinition $CodeAffichage -ReferencedAssemblies $refs
+}
+function Read-EcransApart { Initialize-Affichage; Read-Ecrans }
+
+# À la première lecture : la fenêtre sera prévenue quand un écran change.
+function Connect-Affichage {
     if ($null -eq $script:Habituelles) {
-        if (-not ('OptiMonor.Affichage' -as [type])) {
-            $refs = 'System.Core', [Windows.Interop.HwndSource].Assembly.Location, [Windows.Threading.Dispatcher].Assembly.Location
-            Add-Type -TypeDefinition $CodeAffichage -ReferencedAssemblies $refs
-        }
+        Initialize-Affichage
         $poignee = [Windows.Interop.WindowInteropHelper]::new($Fenetre).Handle
         if ($poignee -ne [IntPtr]::Zero) { [OptiMonor.Affichage]::Surveiller($poignee, [Action] { if (-not $script:Occupe) { Update-Ecrans } }) }
         $script:Habituelles = Read-Habituelles
     }
-    Update-Ecrans
+}
+
+# Les écrans ne sont lus qu'à la première ouverture de l'onglet, pour ne pas ralentir le démarrage.
+function Show-Ecrans { Connect-Affichage; Update-Ecrans }
+
+# Pareil, sans attendre : les cartes déjà là restent affichées pendant la lecture. $Ensuite : ce qui dépend des écrans.
+function Open-Ecrans([scriptblock]$Ensuite) {
+    $script:SuiteEcrans = $Ensuite
+    Read-Apart Read-EcransApart { param($lecture)
+        if ($lecture.Erreur) { throw $lecture.Erreur }
+        if ($script:Changement -and $script:Occupe) { return }   # un changement est en cours : il relira tout à la fin
+        Connect-Affichage
+        Update-Ecrans $lecture.Lu
+        if ($script:SuiteEcrans) { & $script:SuiteEcrans }
+    }
 }
 
 # Fenêtre fermée pendant un essai : on remet l'ancienne fréquence avant de partir.

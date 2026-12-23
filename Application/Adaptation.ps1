@@ -75,6 +75,7 @@ function Complete-Adaptation($Lus) {
     Update-LienPc
     # Premier lancement sur ce PC. Pas par-dessus une autre fenêtre, ni si on est déjà parti ailleurs : ce sera pour la prochaine fois.
     if (-not $vus -and $UI.Fiche.Visibility -ne 'Visible' -and $UI.OngletAccueil.IsChecked -and -not $script:Occupe -and -not $script:Essai) { Show-Adaptation }
+    Start-Preparation
 }
 
 # ----------------------------------------------------------- Le nom des pièces ------

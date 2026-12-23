@@ -92,8 +92,8 @@ function New-Rangee([string]$Nom, [string]$Description, $Tag, [scriptblock]$Acti
     if (-not $Action) { $c.Bascule.Visibility = 'Hidden' }   # garde sa place, pour que les textes restent alignés
     [Windows.Automation.AutomationProperties]::SetName($c.Bascule, $Nom)
     # Checked/Unchecked plutôt que Click : marche aussi au clavier et avec un lecteur d'écran.
-    $c.Bascule.Add_Checked({ param($source) if (-not $script:Affichage) { & $source.Tag.Action $source.Tag.Donnee $true } })
-    $c.Bascule.Add_Unchecked({ param($source) if (-not $script:Affichage) { & $source.Tag.Action $source.Tag.Donnee $false } })
+    $c.Bascule.Add_Checked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $true) } })
+    $c.Bascule.Add_Unchecked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $false) } })
     $c
 }
 
@@ -144,7 +144,7 @@ function New-Choix([string]$Nom, $Options, $Valeur, $Tag, [scriptblock]$Action, 
     Set-Choix $menu $Options $Valeur
     $menu.Add_SelectionChanged({ param($source)
             if ($script:Affichage -or -not $source.SelectedItem) { return }
-            & $source.Tag.Action $source.Tag.Donnee $source.SelectedItem.Tag
+            Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $source.SelectedItem.Tag)
         })
     # La molette fait défiler la page : sans ça, elle changerait le réglage au passage.
     $menu.Add_PreviewMouseWheel({ param($source, $e)
@@ -176,8 +176,8 @@ function Set-Choix($Menu, $Options, $Valeur) {
 function New-Bascule([string]$Nom, [bool]$Actif, $Tag, [scriptblock]$Action) {
     $bouton = [Windows.Controls.Primitives.ToggleButton]@{ IsChecked = $Actif; Tag = @{ Donnee = $Tag; Action = $Action }; Style = $Fenetre.FindResource('Bascule'); HorizontalAlignment = 'Right'; VerticalAlignment = 'Center' }
     [Windows.Automation.AutomationProperties]::SetName($bouton, $Nom)
-    $bouton.Add_Checked({ param($source) if (-not $script:Affichage) { & $source.Tag.Action $source.Tag.Donnee $true } })
-    $bouton.Add_Unchecked({ param($source) if (-not $script:Affichage) { & $source.Tag.Action $source.Tag.Donnee $false } })
+    $bouton.Add_Checked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $true) } })
+    $bouton.Add_Unchecked({ param($source) if (-not $script:Affichage) { Invoke-Apres $source.Tag.Action @($source.Tag.Donnee, $false) } })
     $bouton
 }
 

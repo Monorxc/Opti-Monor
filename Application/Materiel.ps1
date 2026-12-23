@@ -18,6 +18,13 @@ function Open-Logiciel($Logiciel) { try { Start-Process -FilePath $Logiciel.Cibl
 # ------------------------------------------------------ Réglages de la carte ------
 
 function Update-ReglagesCarte {
+    Stop-Lectures Read-CarteReglee
+    $options = @(); $erreur = ''
+    if ($script:Carte.Marque -in 'AMD', 'NVIDIA') { try { $options = @(Read-OptionsCarte $script:Carte.Marque) } catch { $erreur = $_.Exception.GetBaseException().Message } }
+    Show-ReglagesCarte $options $erreur
+}
+
+function Show-ReglagesCarte($Options, [string]$Erreur) {
     $marque = $script:Carte.Marque
     $UI.TitreCarte.Text = if ($marque -in 'AMD', 'NVIDIA') { "Réglages $marque" } else { 'Réglages de la carte graphique' }
     $logiciel = Get-LogicielCarte
@@ -25,9 +32,8 @@ function Update-ReglagesCarte {
     if ($logiciel) { $UI.BoutonPilote.Content = "Ouvrir $($logiciel.Nom)" }
     if ($marque -notin 'AMD', 'NVIDIA') { $UI.ListeCarte.Children.Clear(); $UI.TexteCarte.Text = 'Disponible seulement avec une carte AMD ou NVIDIA.'; return }
 
-    $script:Options = $null
-    try { $script:Options = @(Read-OptionsCarte $marque) }
-    catch { $UI.ListeCarte.Children.Clear(); $LignesCarte.Clear(); $UI.TexteCarte.Text = $_.Exception.GetBaseException().Message; return }
+    $script:Options = $Options
+    if ($Erreur) { $UI.ListeCarte.Children.Clear(); $LignesCarte.Clear(); $UI.TexteCarte.Text = $Erreur; return }
     $UI.TexteCarte.Text = "$($script:Carte.Nom). Ce sont les réglages du pilote lui-même : ce que tu changes ici change aussi dans son logiciel, et inversement. C'est appliqué tout de suite. Si un jeu a son propre profil dans le logiciel, ce profil garde la priorité."
 
     foreach ($o in $script:Options) {
@@ -70,12 +76,12 @@ function Invoke-OptionCarte([string]$Cle, [int]$Valeur) {
 # ----------------------------------------------------------------- Onglet ------
 
 function Show-Materiel {
-    $script:Carte = Get-CarteGraphique   # relu à chaque fois : la carte ou le pilote a pu changer
-    Update-ReglagesCarte
+    if (-not $LignesCarte.Count) { $UI.TexteCarte.Text = 'Lecture des réglages de ta carte graphique...' }
+    Read-Apart Read-CarteReglee { param($lecture)
+        if ($lecture.Erreur) { throw $lecture.Erreur }
+        $script:Carte = $lecture.Lu[0].Carte
+        Show-ReglagesCarte $lecture.Lu[0].Options $lecture.Lu[0].Erreur
+    }
 }
 
-function Connect-Materiel {
-    $UI.BoutonPilote.Add_Click({ $l = Get-LogicielCarte; if ($l) { Open-Logiciel $l } })
-    # De retour d'AMD Software ou du Panneau NVIDIA : on montre ce qui y a été changé.
-    $Fenetre.Add_Activated({ if ($UI.OngletMateriel.IsChecked -and -not $script:Occupe) { Show-Materiel } })
-}
+function Connect-Materiel { $UI.BoutonPilote.Add_Click({ $l = Get-LogicielCarte; if ($l) { Open-Logiciel $l } }) }

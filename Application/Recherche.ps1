@@ -232,6 +232,7 @@ function Open-Recherche {
 function Open-Trouve($Entree) {
     $script:Visee = @{ Entree = $Entree; Fin = [datetime]::Now.AddSeconds(8) }
     $UI[$Entree.Onglet].IsChecked = $true
+    Complete-Onglet
     if ($Entree.Vue) { $UI[$Entree.Vue].IsChecked = $true }
     if (-not (Show-Visee)) { $script:MinuteurVisee.Start() }   # certaines sections se remplissent en une seconde ou deux
 }

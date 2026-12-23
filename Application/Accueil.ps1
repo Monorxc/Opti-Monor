@@ -91,13 +91,18 @@ function Read-Accueil {
     if ($script:Occupe -or $script:Essai -or -not $UI.OngletAccueil.IsChecked) { return }
     $script:LuAccueil = [datetime]::Now
     if (-not $script:Maj) { Read-Maj; Update-OngletMaj }
-    Update-Souris
-    Show-Ecrans
+    Open-Souris { Complete-Accueil }
+    Open-Ecrans { Complete-Accueil }
+    Read-Batteries
+}
+
+# Chaque lecture remet la page à jour dès qu'elle arrive.
+function Complete-Accueil {
+    if (-not $UI.OngletAccueil.IsChecked) { return }
     Update-Profils
     Update-Tuiles
     Update-CartesModes   # une valeur d'avant le jeu peut maintenant être remise (Test-Avant)
     if ($script:MaterielPc) { Update-LienPc }
-    Read-Batteries
 }
 
 # ----------------------------------------------------------- Menu de gauche ------
@@ -163,7 +168,7 @@ function Connect-Accueil {
     $UI.Racine.Add_SizeChanged({ Update-Menu })
     $UI.DefilementMenu.Add_SizeChanged({ Update-HauteurOnglets })
     # De retour sur la fenêtre : la fréquence a pu être changée dans G HUB, une batterie s'être vidée.
-    $Fenetre.Add_Activated({ if (([datetime]::Now - $script:LuAccueil).TotalSeconds -gt 5) { Read-Accueil } })
+    $Fenetre.Add_Activated({ if ($script:Fluide -and ([datetime]::Now - $script:LuAccueil).TotalSeconds -gt 5) { Read-Accueil } })   # avant, Show-Accueil s'en charge
 }
 
 # Des données abîmées par un arrêt brusque du PC : dit une fois ce qui a été repris, ou perdu.

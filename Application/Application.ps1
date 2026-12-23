@@ -5,10 +5,12 @@ param([switch]$Automatique)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 
+$DossierScripts = $PSScriptRoot
+
 # Garde une trace des erreurs imprévues, pour les comprendre même sur un autre PC. Repart de zéro au-delà de 200 Ko.
 function Write-Erreur($Erreur) {
     try {
-        $dossier = Join-Path $PSScriptRoot 'Donnees'
+        $dossier = Join-Path $DossierScripts 'Donnees'
         $fichier = Join-Path $dossier 'erreurs.txt'
         [void][IO.Directory]::CreateDirectory($dossier)
         if ((Test-Path -LiteralPath $fichier) -and (Get-Item -LiteralPath $fichier).Length -gt 200KB) { Remove-Item -LiteralPath $fichier }
@@ -23,6 +25,7 @@ try {
     . (Join-Path $PSScriptRoot 'Moteur.ps1')
     $ScriptModeJeu = Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1'
     . $ScriptModeJeu   # pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig
+    . (Join-Path $PSScriptRoot 'Fluide.ps1')
     . (Join-Path $PSScriptRoot 'Controles.ps1')
     . (Join-Path $PSScriptRoot 'Apparence.ps1')
     . (Join-Path $PSScriptRoot 'Ecrans.ps1')
@@ -81,12 +84,12 @@ $Pages = [ordered]@{
     OngletRecherche     = @{ Page = 'PageRecherche'; Ouvrir = { Show-PageRecherche } }
     OngletAccueil       = @{ Page = 'PageAccueil'; Ouvrir = { Show-Accueil } }
     OngletReglages      = @{ Page = 'Defilement'; Ouvrir = { Update-Restauration; Show-Securite } }
-    OngletEcrans        = @{ Page = 'PageEcrans'; Ouvrir = { Show-Ecrans } }
-    OngletSouris        = @{ Page = 'PageSouris'; Ouvrir = { Update-Souris } }
+    OngletEcrans        = @{ Page = 'PageEcrans'; Ouvrir = { Open-Ecrans } }
+    OngletSouris        = @{ Page = 'PageSouris'; Ouvrir = { Open-Souris } }
     OngletProfils       = @{ Page = 'PageProfils'; Ouvrir = { Show-Profils } }
     OngletBatteries     = @{ Page = 'PageBatteries'; Ouvrir = { Show-Batteries } }
     OngletBarreTaches   = @{ Page = 'PageBarreTaches'; Ouvrir = { Show-BarreTaches } }
-    OngletAlimentation  = @{ Page = 'PageAlimentation'; Ouvrir = { Show-Alimentation } }
+    OngletAlimentation  = @{ Page = 'PageAlimentation'; Ouvrir = { Open-Alimentation } }
     OngletApplis        = @{ Page = 'PageApplis'; Ouvrir = { Show-Applis } }
     OngletOutils        = @{ Page = 'PageOutils'; Ouvrir = { Show-Outils } }
     OngletMaj           = @{ Page = 'PageMaj'; Ouvrir = { Show-Maj } }
@@ -97,6 +100,7 @@ $Pages = [ordered]@{
     OngletEvenements    = @{ Page = 'PageEvenements'; Ouvrir = { Show-Evenements } }
     OngletConseils      = @{ Page = 'PageConseils'; Ouvrir = { Show-Conseils } }
 }
+$OngletsRelus = 'OngletApplis', 'OngletMateriel', 'OngletMaj', 'OngletPeripheriques'   # relus à chaque retour sur la fenêtre
 $script:Occupe = $false
 $script:Affichage = $false
 $script:Tache = $null
@@ -109,8 +113,8 @@ function Switch-Onglet {
     if (-not $script:Essai -and -not $script:Occupe) { Set-Statut '' }
     if ($ouverte -ne 'OngletApplis') { Stop-Direct }
     Reset-Recherche $ouverte
-    if ($Pages[$ouverte].Ouvrir) { & $Pages[$ouverte].Ouvrir }
     Update-Pied
+    Start-Onglet $ouverte
 }
 
 # --------------------------------------------------------------- Rangées ------
@@ -479,7 +483,10 @@ Connect-Adaptation
 $Fenetre.Add_Activated({
         if ($script:Occupe) { return }
         Update-Mode; Update-Pied
-        if ($script:EtatSouris -eq 'Prete' -and ($UI.OngletSouris.IsChecked -or $UI.OngletAccueil.IsChecked)) { Update-Souris; Update-TuileSouris }   # changée entre-temps dans G HUB ou par l'icône à côté de l'horloge
+        if ($script:EtatSouris -eq 'Prete' -and $UI.OngletSouris.IsChecked) { Open-Souris }   # changée entre-temps dans G HUB ou par l'icône à côté de l'horloge
+        # Un appareil branché, un réglage changé dans AMD Software, un logiciel installé ou fermé... Le clic qui ramène la fenêtre passe avant.
+        $relire = $OngletsRelus | Where-Object { $UI[$_].IsChecked } | Select-Object -First 1
+        if ($relire) { Start-Onglet $relire }
     })
 $Fenetre.Add_Closing({ param($source, $e)
         if ($script:Occupe) { $e.Cancel = $true; Set-Statut 'Encore un instant : un changement est en cours.' }
@@ -504,7 +511,7 @@ Update-Etats
 Update-Profils
 if ($Automatique) { return Start-SansFenetre }
 Switch-Onglet
-if ($MyInvocation.InvocationName -ne '.') { $Fenetre.Add_ContentRendered({ Start-Fondu; Show-Accueil; Show-MajFaite; Show-AutrePc; Show-Abimes; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation }) }
+if ($MyInvocation.InvocationName -ne '.') { $Fenetre.Add_ContentRendered({ $script:Fluide = $true; Start-Fondu; Show-Accueil; Show-MajFaite; Show-AutrePc; Show-Abimes; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation }) }
 
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests
 [void]$Fenetre.ShowDialog()

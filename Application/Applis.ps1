@@ -623,7 +623,6 @@ function Connect-Applis {
     foreach ($v in 'VueAcceleration', 'VueOverlays', 'VueDirect', 'VueDemarrage') { $UI[$v].Add_Checked({ $UI.PageApplis.ScrollToTop(); Switch-Vue }) }
     $UI.BoutonDirect.Add_Click({ $script:PauseDirect = -not $script:PauseDirect; Switch-Vue })
     # De retour sur la fenêtre : un réglage a pu être changé dans le programme lui-même.
-    $Fenetre.Add_Activated({ if ($UI.OngletApplis.IsChecked -and -not $script:Occupe) { Show-Applis } })
 }
 
 # ------------------------------------------- Relancé à part, sans fenêtre ------

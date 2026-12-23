@@ -21,6 +21,8 @@ $TextesSecurite = @{
     }
 }
 
+$AntivirusMicrosoft = '^(Windows|Microsoft) Defender'   # Bitdefender en contient aussi le nom
+
 # --- Points de contact avec Windows : les tests les remplacent ---
 # Les antivirus inscrits dans Windows : @{ Nom; Actif }. État : 0 coupé, 1 actif, 2 en pause, 3 expiré.
 function Read-Antivirus { foreach ($a in Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -OperationTimeoutSec 5) { @{ Nom = "$($a.displayName)"; Actif = Test-AntivirusActif $a.productState } } }
@@ -51,10 +53,17 @@ function Set-EtatSecurite([string]$Id, $Actif) {
     $c.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($Actif) { 'Texte' } else { 'Alerte' }))
 }
 
-function Update-Securite {
+function Read-Securite {
+    $lu = @{ Antivirus = @(try { Read-Antivirus } catch { }); Protege = $true; Iommu = $(try { [bool](Read-Iommu) } catch { }) }
+    if (@($lu.Antivirus | Where-Object { $_.Actif -and $_.Nom -match $AntivirusMicrosoft }).Count) { $lu.Protege = try { Test-AntiFalsification } catch { $true } }
+    $lu
+}
+function Update-Securite { Show-LuSecurite (Read-Securite) }
+
+function Show-LuSecurite($Lu) {
     # Un autre antivirus met Defender en retrait.
-    $antivirus = @(try { Read-Antivirus } catch { })
-    $microsoft = '^(Windows|Microsoft) Defender'   # Bitdefender en contient aussi le nom
+    $antivirus = $Lu.Antivirus
+    $microsoft = $AntivirusMicrosoft
     $defender = $antivirus | Where-Object { $_.Nom -match $microsoft } | Select-Object -First 1
     $autre = $antivirus | Where-Object { $_.Actif -and $_.Nom -notmatch $microsoft } | Select-Object -First 1
     $c = $LignesSecurite.Defender
@@ -69,12 +78,12 @@ function Update-Securite {
         Set-EtatSecurite Defender $(if ($defender) { $defender.Actif })
         $eteint = $antivirus | Where-Object { $_.Nom -notmatch $microsoft } | Select-Object -First 1
         if ($eteint -and -not $defender.Actif) { $texte = "$($eteint.Nom) est installé mais ne te protège pas en ce moment : il est coupé, ou son abonnement est fini. Relance-le, ou désinstalle-le pour que Defender reprenne sa place." }
-        if ($defender.Actif -and -not $(try { Test-AntiFalsification } catch { $true })) { $texte += ' La « protection contre les falsifications » est coupée : un virus pourrait l''éteindre.' }
+        if ($defender.Actif -and -not $Lu.Protege) { $texte += ' La « protection contre les falsifications » est coupée : un virus pourrait l''éteindre.' }
     }
     Set-Texte $c.Description $texte
     $c.Bloc.Child.Children[$c.Bloc.Child.Children.Count - 1].Visibility = if ($autre) { 'Hidden' } else { 'Visible' }
 
-    Set-EtatSecurite Iommu $(try { [bool](Read-Iommu) } catch { })
+    Set-EtatSecurite Iommu $Lu.Iommu
 
     # Le Boost n'existe que sur les Ryzen de bureau.
     if (-not $script:EtatPc) { $script:EtatPc = Read-EtatPc }
@@ -84,9 +93,9 @@ function Update-Securite {
     Set-Texte $LignesSecurite.Boost.Etat ''
 }
 
-# À l'ouverture de l'onglet, une fois la page à l'écran : ces lectures prennent un quart de seconde.
+# À l'ouverture de l'onglet. Ces lectures prennent un quart de seconde.
 function Show-Securite {
     if ($script:LectureSecurite -and ([datetime]::Now - $script:LectureSecurite).TotalSeconds -lt 10) { return }
     $script:LectureSecurite = [datetime]::Now
-    [void]$Fenetre.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Background, [Action] { try { Update-Securite } catch { Write-Erreur $_ } })
+    Read-Apart Read-Securite { param($lecture) if ($lecture.Erreur) { throw $lecture.Erreur }; Show-LuSecurite $lecture.Lu[0] }
 }

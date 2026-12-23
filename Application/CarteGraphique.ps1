@@ -55,3 +55,10 @@ function Format-OptionCarte($Reglage, $Option) {
     $choix = Get-ChoixCarte $Reglage $Option | Where-Object { $_.Valeur -eq $Option.Valeur } | Select-Object -First 1
     if ($choix) { $choix.Texte } else { "$($Option.Valeur)" }
 }
+
+# Ce que l'onglet « Carte graphique » montre : @{ Carte; Options; Erreur }.
+function Read-CarteReglee {
+    $lu = @{ Carte = Get-CarteGraphique; Options = @(); Erreur = '' }   # la carte ou le pilote a pu changer
+    if ($lu.Carte.Marque -in 'AMD', 'NVIDIA') { try { $lu.Options = @(Read-OptionsCarte $lu.Carte.Marque) } catch { $lu.Erreur = $_.Exception.GetBaseException().Message } }
+    $lu
+}

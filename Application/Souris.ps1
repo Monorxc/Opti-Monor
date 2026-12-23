@@ -186,15 +186,32 @@ function Get-ChoixDpi($Autres) {
     @($habituels) + @($Autres) | Where-Object { $_ } | ForEach-Object { [int]$_ } | Sort-Object -Unique
 }
 
-function Update-Souris {
-    $script:Souris = $null
-    $erreur = $null
-    if (-not (Test-GHub)) { $script:EtatSouris = if (Test-Path -LiteralPath $ExeGHub) { 'Ferme' } else { 'SansGHub' } }
+function Read-EtatSouris {
+    $lu = @{ Souris = $null; Etat = ''; Erreur = '' }
+    if (-not (Test-GHub)) { $lu.Etat = if (Test-Path -LiteralPath $ExeGHub) { 'Ferme' } else { 'SansGHub' } }
     else {
-        try { $script:Souris = Read-Souris } catch { $erreur = $_.Exception.GetBaseException().Message }
-        $script:EtatSouris = if ($script:Souris) { 'Prete' } elseif ($erreur) { 'Muette' } else { 'Absente' }   # une souris « Absente » est redemandée toutes les 4 s, pas un G HUB bloqué
+        try { $lu.Souris = Read-Souris } catch { $lu.Erreur = $_.Exception.GetBaseException().Message }
+        $lu.Etat = if ($lu.Souris) { 'Prete' } elseif ($lu.Erreur) { 'Muette' } else { 'Absente' }   # une souris « Absente » est redemandée toutes les 4 s, pas un G HUB bloqué
     }
+    $lu
+}
 
+function Update-Souris { Stop-Lectures Read-EtatSouris; Show-Souris (Read-EtatSouris) }
+
+# Pareil, sans attendre G HUB. $Ensuite : ce qui dépend de la souris.
+function Open-Souris([scriptblock]$Ensuite) {
+    $script:SuiteSouris = $Ensuite
+    Read-Apart Read-EtatSouris { param($lecture)
+        if ($lecture.Erreur) { throw $lecture.Erreur }
+        Show-Souris $lecture.Lu[0]
+        if ($script:SuiteSouris) { & $script:SuiteSouris }
+    }
+}
+
+function Show-Souris($Lu) {
+    $script:Souris = $Lu.Souris
+    $script:EtatSouris = $Lu.Etat
+    $erreur = $Lu.Erreur
     $prete = $script:EtatSouris -eq 'Prete'
     $UI.CarteSouris.Visibility = if ($prete) { 'Visible' } else { 'Collapsed' }
     $UI.SansSouris.Visibility = if ($prete) { 'Collapsed' } else { 'Visible' }

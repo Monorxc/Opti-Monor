@@ -84,8 +84,14 @@ function Save-OriginePeripheriques($Demandes) {
     Write-Json $FichierPeripheriques $origine -Garder
 }
 
-function Show-Peripheriques {
+function Show-Peripheriques { Read-Apart Read-Peripheriques { param($lecture) if ($lecture.Erreur) { Set-Statut $lecture.Erreur } else { Show-ListePeripheriques $lecture.Lu; Update-Pied } } }
+function Update-Peripheriques {
+    Stop-Lectures Read-Peripheriques
     try { $appareils = @(Read-Peripheriques) } catch { return Set-Statut $_.Exception.GetBaseException().Message }
+    Show-ListePeripheriques $appareils
+}
+
+function Show-ListePeripheriques($Appareils) {
     $creer = { param($a) New-Rangee $a.Nom $a.Detail $a.Id { param($id, $actif) Set-Voulu $LignesPeripheriques[$id] $(if ($actif) { 'Active' } else { 'Desactive' }); Update-Pied } }
     $remplir = { param($c, $a)
         $c.Appareil = $a; $c.Lu = $a.Etat; $c.Attente = $a.Attente
@@ -95,8 +101,8 @@ function Show-Peripheriques {
         $c.Conseil.TextWrapping = 'Wrap'
         Set-Voulu $c $c.Voulu   # un choix pas encore appliqué est gardé
     }
-    Sync-Lignes $UI.ListeAudio $RangeesAudio @($appareils | Where-Object { $_.Audio }) $creer $remplir
-    Sync-Lignes $UI.ListeSysteme $RangeesSysteme @($appareils | Where-Object { -not $_.Audio }) $creer $remplir
+    Sync-Lignes $UI.ListeAudio $RangeesAudio @($Appareils | Where-Object { $_.Audio }) $creer $remplir
+    Sync-Lignes $UI.ListeSysteme $RangeesSysteme @($Appareils | Where-Object { -not $_.Audio }) $creer $remplir
     $LignesPeripheriques.Clear()
     foreach ($liste in $RangeesAudio, $RangeesSysteme) { foreach ($id in $liste.Keys) { $LignesPeripheriques[$id] = $liste[$id] } }
     $UI.AucunAudio.Visibility = if ($RangeesAudio.Count) { 'Collapsed' } else { 'Visible' }
@@ -121,7 +127,7 @@ function Invoke-AppliquerPeripheriques {
 # Le résultat, c'est ce que Windows dit après coup.
 function Complete-Peripheriques {
     foreach ($c in $LignesPeripheriques.Values) { $c.Voulu = $null }
-    Show-Peripheriques
+    Update-Peripheriques
     $faits = 0; $attente = $false
     $lignes = @(foreach ($d in $script:DemandesPeripheriques) {
             $c = $LignesPeripheriques[$d.Id]
@@ -157,8 +163,6 @@ function Connect-Peripheriques {
             Set-Statut 'Vérifie les lignes marquées, puis applique.'
         })
     $UI.BoutonGestionnaire.Add_Click({ try { Start-Process -FilePath 'devmgmt.msc' } catch { Set-Statut 'Le Gestionnaire de périphériques n''a pas pu être ouvert.' } })
-    # De retour sur la fenêtre : un appareil a pu être branché, ou changé dans Windows.
-    $Fenetre.Add_Activated({ if ($UI.OngletPeripheriques.IsChecked -and -not $script:Occupe) { Show-Peripheriques; Update-Pied } })
 }
 
 # --------------------------------------------- Passage en administrateur ------

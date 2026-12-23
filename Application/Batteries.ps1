@@ -377,10 +377,10 @@ function Update-Barres {
 }
 
 # Les autres logiciels de batterie installés. Rien n'est désinstallé.
-function Update-AutresLogiciels {
+function Update-AutresLogiciels { Stop-Lectures Read-AutresLogiciels; Show-AutresLogiciels @(Read-AutresLogiciels) }
+function Show-AutresLogiciels($Autres) {
     $UI.ListeAutres.Children.Clear()
-    $autres = @(Read-AutresLogiciels)
-    foreach ($a in $autres) {
+    foreach ($a in $Autres) {
         $detail = if ($a.Ouvert) { 'Ouvert. S''il affiche ses propres logos, tu les vois en double.' } else { 'Fermé.' }
         $bouton = New-Bouton $(if ($a.Ouvert) { 'Fermer' } else { 'Ouvrir' }) $a { param($autre) Invoke-AutreLogiciel $autre (-not $autre.Ouvert) }
         $ligne = New-Ligne $a.Nom $detail $bouton
@@ -388,7 +388,7 @@ function Update-AutresLogiciels {
         $bascule = New-Bascule "Ouvrir $($a.Nom) au démarrage de Windows" $a.Demarre $a { param($autre, $actif) Invoke-AutreDemarrage $autre $actif }
         [void]$UI.ListeAutres.Children.Add((New-Ligne "Ouvrir $($a.Nom) au démarrage de Windows" '' $bascule).Bloc)
     }
-    $UI.AutresBatteries.Visibility = if ($autres) { 'Visible' } else { 'Collapsed' }
+    $UI.AutresBatteries.Visibility = if ($Autres) { 'Visible' } else { 'Collapsed' }
 }
 
 function Invoke-AutreLogiciel($Autre, [bool]$Ouvrir) {
@@ -407,10 +407,12 @@ function Invoke-AutreDemarrage($Autre, [bool]$Actif) {
 }
 
 function Show-Batteries {
-    Show-Ecrans
+    if (-not $Cartes.Count) { Show-Ecrans }
     Update-ListeBatteries   # la dernière lecture tout de suite, la nouvelle dès qu'elle arrive
     Update-Barres
-    Update-AutresLogiciels
+    $script:EcransBarres = "$($script:OrdreEcrans)"
+    Open-Ecrans { if ($UI.OngletBatteries.IsChecked -and "$($script:OrdreEcrans)" -ne $script:EcransBarres) { Update-Barres } }   # un écran branché ou débranché entre-temps
+    Read-Apart Read-AutresLogiciels { param($lecture) if ($lecture.Erreur) { throw $lecture.Erreur }; Show-AutresLogiciels $lecture.Lu }
     Read-Batteries
 }
 

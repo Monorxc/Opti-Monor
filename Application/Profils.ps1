@@ -877,6 +877,9 @@ function Update-Colonne($k, $Profil) {
     $k.Supprimer.Visibility = if ((Get-ProfilsMode $mode).Count -gt 1) { 'Visible' } else { 'Collapsed' }
 }
 
+# Les menus d'une colonne, avant la première visite de l'onglet.
+function Initialize-Colonne([string]$Mode) { if ($script:Souris -and $Cartes.Count -and -not $Colonnes[$Mode].Choix.Children.Count) { Update-Colonne $Colonnes[$Mode] (Get-ProfilColonne $Mode) } }
+
 function Show-Profils {
     if (-not $script:Souris) { Update-Souris }
     if (-not $Cartes.Count) { Show-Ecrans }   # pour proposer les fréquences de chaque écran

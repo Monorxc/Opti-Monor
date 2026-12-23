@@ -201,14 +201,14 @@ try {
     $souris = New-EtatSouris @{ Id = 'dev0'; SansFil = $true; Hz = 1000; Dpi = 1230; Frequences = [int[]](125, 1000, 4000, 8000); Zones = $zones }
     Test-Egal 'DPI proposés : ceux que la souris accepte, et le sien' "$($souris.ChoixDpi())" '400 800 1200 1230 1600'
     [IO.File]::WriteAllText("$Temp\profils.json", '{"Choix":{"Bureau":"b1","Jeu":"j2"},"Liste":[{"Id":"b1","Nom":"Bureautique","Mode":"Bureau"},{"Id":"j1","Nom":"Jeu","Mode":"Jeu"},{"Id":"j2","Nom":"Tir & Co","Mode":"Jeu"}]}')
-    $script:Ouvertures = 0; $script:Annonces = @()
-    $menu = [Activator]::CreateInstance($T.Raccourcis, @([string]$Temp, [Action] { $script:Ouvertures++ }, [Action[string, string]] { param($a, $b) $script:Annonces += $a }))
+    $script:Ouvertures = 0; $script:Departs = 0; $script:Annonces = @()
+    $menu = [Activator]::CreateInstance($T.Raccourcis, @([string]$Temp, [Action] { $script:Ouvertures++ }, [Action[string, string]] { param($a, $b) $script:Annonces += $a }, [Action] { $script:Departs++ }))
     $T.Raccourcis.GetField('lue', $partout).SetValue($menu, [datetime]::UtcNow.AddHours(1))   # la vraie souris n'est pas lue
     $lignes = { ($menu.Menu.Items | ForEach-Object { if ($_ -is [Windows.Forms.ToolStripSeparator]) { '-' } else { "$(if ($_.Checked) { '*' })$($_.Text)$(if (-not $_.Available) { ' (caché)' } elseif (-not $_.Enabled) { ' (grisé)' })$(if ($_.DropDownItems.Count) { " [$(($_.DropDownItems | ForEach-Object { "$(if ($_.Checked) { '*' })$($_.Text)" }) -join ', ')]" })" } }) -join ' | ' }
     $menu.Preparer($false)
-    Test-Egal 'avant la première lecture' (& $lignes) 'Ouvrir Opti Monor | - | *Mode Bureautique | Mode Jeu : Tir && Co | - | Souris : lecture... (grisé) | DPI (caché) | - | Rechercher les mises à jour | Régler cette icône'
+    Test-Egal 'avant la première lecture' (& $lignes) 'Ouvrir Opti Monor | - | *Mode Bureautique | Mode Jeu : Tir && Co | - | Souris : lecture... (grisé) | DPI (caché) | - | Rechercher les mises à jour | Régler cette icône | - | Quitter Opti Monor'
     $menu.Montrer($souris)
-    Test-Egal 'la souris est là' (& $lignes) 'Ouvrir Opti Monor | - | *Mode Bureautique | Mode Jeu : Tir && Co | - | Souris : 1000 Hz [125 Hz, *1000 Hz, 4000 Hz, 8000 Hz] | DPI : 1230 [400 DPI, 800 DPI, 1200 DPI, *1230 DPI, 1600 DPI] | - | Rechercher les mises à jour | Régler cette icône'
+    Test-Egal 'la souris est là' (& $lignes) 'Ouvrir Opti Monor | - | *Mode Bureautique | Mode Jeu : Tir && Co | - | Souris : 1000 Hz [125 Hz, *1000 Hz, 4000 Hz, 8000 Hz] | DPI : 1230 [400 DPI, 800 DPI, 1200 DPI, *1230 DPI, 1600 DPI] | - | Rechercher les mises à jour | Régler cette icône | - | Quitter Opti Monor'
     if ($Captures = $env:OPTIMONOR_CAPTURES) {
         foreach ($clair in $false, $true) {
             $menu.Preparer($clair); $menu.Menu.Items[3].Select()
@@ -223,6 +223,25 @@ try {
     Test-Egal 'G HUB fermé : dit, et rien à cliquer' (((& $lignes) -split ' \| ')[5..6] -join ' | ') 'Souris : G HUB est fermé (grisé) | DPI (caché)'
     $menu.Menu.Items[3].PerformClick()
     Test-Egal 'mode Jeu : demandé à l''application' "$([IO.File]::ReadAllText("$Temp\raccourci.json")) $($script:Ouvertures)" '{"Action":"Jeu"} 1'
+    $menu.Menu.Items[11].PerformClick(); Test-Egal 'quitter : rien n''est demandé à l''application, elle ne se rouvre pas' "$($script:Departs) $($script:Ouvertures)" '1 1'
+
+    Write-Host "`nQuitter ferme la fenêtre, comme sa croix"
+    # De faux programmes : l'un se ferme, l'autre pose d'abord une question, le dernier n'a pas de fenêtre.
+    [IO.File]::WriteAllText("$Temp\faux.cs", 'using System; using System.IO; using System.Windows.Forms; class Discret : Form { protected override bool ShowWithoutActivation { get { return true; } } } static class P { [STAThread] static void Main(string[] a) { if (a.Length > 0 && a[0] == "sans") { System.Threading.Thread.Sleep(20000); return; } var f = new Discret { Text = "faux", Opacity = 0, StartPosition = FormStartPosition.Manual, Left = -20000 }; bool ouvert = false; f.FormClosing += (s, e) => { File.AppendAllText(Application.ExecutablePath + ".txt", "demande "); if (a.Length > 0 && !ouvert) { e.Cancel = true; int ms = int.Parse(a[0]); if (ms > 0) { var t = new Timer { Interval = ms }; t.Tick += delegate { ouvert = true; f.Close(); }; t.Start(); } } }; Application.Run(f); } }')
+    foreach ($d in 'ici', 'ailleurs') { [void](New-Item -ItemType Directory "$Temp\$d") }
+    & "$([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory())csc.exe" /nologo /target:winexe "/out:$Temp\ici\OmtFaux.exe" "$Temp\faux.cs"; Copy-Item "$Temp\ici\OmtFaux.exe" "$Temp\ailleurs\OmtFaux.exe"
+    $lances = @(); $lancer = { param($ou, $avec) $p = if ($avec) { Start-Process "$Temp\$ou\OmtFaux.exe" $avec -PassThru } else { Start-Process "$Temp\$ou\OmtFaux.exe" -PassThru }; $script:lances += $p; if ($avec -ne 'sans') { $limite = [datetime]::Now.AddSeconds(8); while ($p.MainWindowHandle -eq [IntPtr]::Zero -and [datetime]::Now -lt $limite) { Start-Sleep -Milliseconds 50; $p.Refresh() } } else { Start-Sleep -Milliseconds 300 }; $p }
+    $fermer = { $script:Montree = 0; $T.Programme.GetMethod('FermerApplication', $partout).Invoke($null, @("$Temp\ici\OmtFaux.exe", [Action] { $script:Montree++ }, 700, 1500)) }
+    try {
+        $autre = & $lancer 'ailleurs'; $sans = & $lancer 'ici' 'sans'
+        Test-Egal 'aucune fenêtre ouverte : on peut quitter' "$(& $fermer) $script:Montree" 'True 0'
+        $p = & $lancer 'ici'; Test-Egal 'ouverte : elle se ferme' "$(& $fermer) $script:Montree $($p.HasExited)" 'True 0 True'
+        $p = & $lancer 'ici' '1200'; Test-Egal 'elle a une question : montrée, puis fermée' "$(& $fermer) $script:Montree $($p.HasExited)" 'True 1 True'
+        $p = & $lancer 'ici' '0'; Test-Egal 'elle reste ouverte : l''icône aussi' "$(& $fermer) $script:Montree $($p.HasExited)" 'False 1 False'
+        Test-Egal 'une copie d''un autre dossier, et un profil qui s''applique, ne sont pas touchés' "$($autre.HasExited) $($sans.HasExited) $(Test-Path "$Temp\ailleurs\OmtFaux.exe.txt")" 'False False False'
+    }
+    finally { $script:lances | Where-Object { -not $_.HasExited } | ForEach-Object { $_.Kill(); [void]$_.WaitForExit(3000) } }
+
     $etat = { param($date) [IO.File]::WriteAllText("$Temp\etat.json", "{`"Demarrage`":`"$($date.ToString('o'))`",`"Services`":[]}"); $T.Raccourcis.GetMethod('EnJeu', $partout).Invoke($null, @("$Temp\etat.json", [datetime]::UtcNow)) }
     Test-Egal 'mode actif : ce démarrage, un ancien, aucun' "$(& $etat ([datetime]::UtcNow.AddMinutes(1))) $(& $etat ([datetime]::UtcNow.AddDays(-1))) $($T.Raccourcis.GetMethod('EnJeu', $partout).Invoke($null, @("$Temp\rien.json", [datetime]::UtcNow)))" 'True False False'
     $serie = [Web.Script.Serialization.JavaScriptSerializer]::new()

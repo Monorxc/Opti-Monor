@@ -7,6 +7,7 @@ $CleRestauration = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRes
 
 # Le journal de Windows garde la date des points créés, même par Windows ou un installeur. Pas besoin d'être administrateur.
 function Get-DernierPoint { try { (Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'System Restore'; Id = 8194 } -MaxEvents 1 -ErrorAction Stop).TimeCreated } catch { } }
+function Read-Point { @{ Dernier = Get-DernierPoint; Protege = Test-Protection } }
 function Test-Protection { [bool](Get-ItemProperty -LiteralPath $CleRestauration -Name RPSessionInterval -ErrorAction SilentlyContinue).RPSessionInterval }
 
 function New-PointRestauration([bool]$Allumer) {
@@ -35,8 +36,11 @@ function Update-Restauration {
         ) -Horizontal
         [void]$UI.ListeRestauration.Children.Add($script:LignePoint.Bloc)
     }
-    $dernier = Get-DernierPoint
-    $script:Protege = Test-Protection
+    Read-Apart Read-Point { param($lecture) if ($lecture.Erreur) { throw $lecture.Erreur }; Show-Point $lecture.Lu[0].Dernier $lecture.Lu[0].Protege }
+}
+
+function Show-Point($Dernier, [bool]$Protege) {
+    $script:Protege = $Protege
     Set-Detail $script:LignePoint "Une photo des réglages et des pilotes de Windows, pour revenir en arrière si le PC ne va plus. Tes fichiers ne sont pas concernés. $(if (-not $script:Protege) { 'La protection de Windows est coupée sur ce PC.' } elseif ($dernier) { 'Dernier point : le {0:dd/MM/yyyy à HH:mm}.' -f $dernier } else { 'Pas de point récent.' })"
 }
 

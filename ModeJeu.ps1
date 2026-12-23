@@ -203,20 +203,31 @@ function Save-Etat($Services, $Applis) {
 
 # ------------------------------------------------------------------ Applis ------
 
-function Get-ProcessusAppli($Appli) {
-    $session = (Get-Process -Id $PID).SessionId
-    Get-Process -Name $Appli.Processus -ErrorAction SilentlyContinue | Where-Object {
-        $chemin = $_.Path
-        ($Appli.Systeme -or $_.SessionId -eq $session) -and
-        (-not $Appli.Chemin -or @($Appli.Chemin | Where-Object { $chemin -like $_ }).Count -gt 0)
+$SessionActuelle = [Diagnostics.Process]::GetCurrentProcess().SessionId
+
+# Les programmes ouverts, rangés par nom. À donner à Get-ProcessusAppli pour chercher plusieurs applis : redemander la liste à chacune prend du temps.
+function Get-ProgrammesParNom {
+    $table = @{}
+    foreach ($p in Get-Process) { if ($table[$p.ProcessName]) { $table[$p.ProcessName] += @($p) } else { $table[$p.ProcessName] = @($p) } }
+    $table
+}
+
+function Get-ProcessusAppli($Appli, $Ouverts) {
+    $memeNom = if (-not $Ouverts) { Get-Process -Name $Appli.Processus -ErrorAction SilentlyContinue }
+    else { foreach ($nom in $Appli.Processus) { if ([WildcardPattern]::ContainsWildcardCharacters($nom)) { $Ouverts.Keys | Where-Object { $_ -like $nom } | ForEach-Object { $Ouverts[$_] } } else { $Ouverts[$nom] } } }
+    foreach ($p in $memeNom) {
+        if (-not $p -or -not ($Appli.Systeme -or $p.SessionId -eq $SessionActuelle)) { continue }
+        if ($Appli.Chemin) { $chemin = $p.Path; if (-not @($Appli.Chemin | Where-Object { $chemin -like $_ }).Count) { continue } }
+        $p
     }
 }
 
 # Tout ce qu'on sait fermer et qui est ouvert : les applis, puis les lanceurs de jeux.
 function Get-ApplisOuvertes($Config) {
     $lanceurs = foreach ($l in $Config.Lanceurs) { if ($l.Processus) { @{ Nom = "$(if ($l.Fenetre) { $l.Fenetre } else { $l.Nom })"; Processus = $l.Processus; Chemin = $l.Chemin; Arret = $l.Arret; Relancer = $false; Garder = $true; Lanceur = $l.Id } } }
+    $ouverts = Get-ProgrammesParNom
     foreach ($appli in @($Config.Applis) + @($lanceurs) | Where-Object { $_ }) {
-        $processus = @(Get-ProcessusAppli $appli)
+        $processus = @(Get-ProcessusAppli $appli $ouverts)
         if (-not $processus) { continue }
         $principal = $processus | Where-Object { $_.Path } | Sort-Object StartTime | Select-Object -First 1
         [pscustomobject]@{
@@ -312,7 +323,7 @@ function Start-Appli($Appli) {
 # Cle : son .exe, avec l'appli de Config.psd1 qui l'a ouvert s'il y en a une (Parent). Garde : pilote, antivirus... à laisser.
 # Fenetre : il a une fenêtre, donc peut-être un travail en cours.
 function Get-Taches($Config, $Ouvertes) {
-    $session = (Get-Process -Id $PID).SessionId
+    $session = $SessionActuelle
     $tous = @{}; $connus = @{}; $groupes = [ordered]@{}
     foreach ($p in Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, ExecutablePath, CommandLine, SessionId, CreationDate, WorkingSetSize) { $tous[[int]$p.ProcessId] = $p }
     foreach ($a in $Ouvertes) { foreach ($id in $a.Ids) { $connus[$id] = $a } }
@@ -354,6 +365,13 @@ function Get-Taches($Config, $Ouvertes) {
     $groupes.Values
 }
 
+# Ce qui est ouvert, en une fois : pour la fenêtre de l'application.
+function Read-Ouverts($Config, [bool]$AvecTaches) {
+    $lu = @{ Applis = @(Get-ApplisOuvertes $Config); Taches = @() }
+    if ($AvecTaches) { $lu.Taches = @(Get-Taches $Config $lu.Applis) }
+    $lu
+}
+
 # Un programme de fond ouvert par une appli se ferme avec elle : node.exe avec ChatGPT, par exemple. Un jeu ne se ferme pas avec son lanceur.
 function Test-SuitAppli($Tache, $Fermees) { $Tache.Parent -and $Tache.Parent -in $Fermees -and -not $Tache.Lanceur -and -not $Tache.Fenetre -and -not $Tache.Garde }
 function Select-Taches($Liste, $Applis) {
@@ -380,19 +398,23 @@ function Get-ExeService([string]$Commande) {
 }
 
 # Renvoie $null si le fichier du service est illisible : dans le doute, on n'y touche pas.
-function Get-Editeur([string]$Commande) {
+# $Lus : les fichiers déjà lus. Une grande partie des services partagent le même.
+function Get-Editeur([string]$Commande, [hashtable]$Lus = @{}) {
     $exe = Get-ExeService $Commande
-    if ($exe -and (Test-Path -LiteralPath $exe)) { "$([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).CompanyName)".Trim() } else { $null }
+    if (-not $exe) { return $null }
+    if (-not $Lus.ContainsKey($exe)) { $Lus[$exe] = if (Test-Path -LiteralPath $exe) { "$([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).CompanyName)".Trim() } else { $null } }
+    $Lus[$exe]
 }
 
 function Test-VpnActif {
-    [bool](Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceDescription -match 'Nord' -and $_.Status -eq 'Up' })
+    [bool]([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.Description -match 'Nord' -and $_.OperationalStatus -eq 'Up' })
 }
 
 # Renvoie tous les services en cours concernés, avec Raison remplie si on doit les laisser. Programme et Mo : pour ceux des autres logiciels.
 function Get-ServicesConcernes($Config) {
     $vpn = Test-VpnActif
     $installation = [bool](Get-Process TiWorker, TrustedInstaller -ErrorAction SilentlyContinue)
+    $editeurs = @{}
 
     $liste = @(foreach ($s in Get-CimInstance Win32_Service -Filter "State='Running'") {
         $modele = Get-NomModele $s.Name
@@ -404,7 +426,7 @@ function Get-ServicesConcernes($Config) {
             if ($installation) { $raison = 'une mise à jour Windows est en cours d''installation' }
         }
         else {
-            $editeur = Get-Editeur $s.PathName
+            $editeur = Get-Editeur $s.PathName $editeurs
             if ($null -eq $editeur -or $editeur -like '*Microsoft*') { continue }
             $type = 'Non Microsoft'
             $programme = Split-Path (Get-ExeService $s.PathName) -Leaf
@@ -430,11 +452,12 @@ function Get-ServicesConcernes($Config) {
 
 # Services Windows non Microsoft liés à un lanceur de Config.psd1, avec l'Id de ce lanceur.
 function Get-ServicesLanceurs($Config) {
+    $editeurs = @{}
     foreach ($s in Get-CimInstance Win32_Service) {
         $editeur = $null; $lu = $false
         foreach ($l in $Config.Lanceurs) {
             $lie = [bool]($l.Services | Where-Object { $s.Name -like $_ -or $s.DisplayName -like $_ })
-            if (-not $lie -and -not $lu) { $editeur = Get-Editeur $s.PathName; $lu = $true }
+            if (-not $lie -and -not $lu) { $editeur = Get-Editeur $s.PathName $editeurs; $lu = $true }
             if (-not $lie -and $editeur -and $editeur -notlike '*Microsoft*') { $lie = [bool]($l.Services | Where-Object { $editeur -like $_ }) }
             if (-not $lie) { continue }
             # Partagé entre plusieurs lanceurs (EasyAntiCheat appartient à Epic mais sert partout) : jamais arrêté.

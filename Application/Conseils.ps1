@@ -361,7 +361,14 @@ function Start-Bios {
 # --------------------------------------------------------------- Branchement ------
 
 function Show-Conseils {
-    if (-not $script:EtatPc) { $script:EtatPc = Read-EtatPc }
+    if (-not $script:EtatPc) {
+        Read-Apart Read-EtatPc { param($lecture)
+            if ($lecture.Erreur) { throw $lecture.Erreur }
+            if (-not $script:EtatPc) { $script:EtatPc = $lecture.Lu[0] }
+            if ($script:Fluide -and $UI.OngletConseils.IsChecked) { Show-Conseils }
+        }
+        if ($script:Fluide) { return }
+    }
     if (-not $script:Evenements) { Read-Evenements }
     if (Test-AnalyseAncienne) { Start-Analyse }   # Complete-Analyse remet ensuite la page à jour
     Update-Conseils

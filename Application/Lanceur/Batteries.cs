@@ -966,7 +966,7 @@ static class Programme
     static void MontrerRaccourcis()
     {
         Preparer();
-        if (menu == null) menu = new Raccourcis(Path.GetDirectoryName(reglages), OuvrirApplication, Annoncer);
+        if (menu == null) menu = new Raccourcis(Path.GetDirectoryName(reglages), OuvrirApplication, Annoncer, Quitter);
         var texte = menu.Survol();
         if (annonce.Text != texte) annonce.Text = texte;
         if (annonce.ContextMenuStrip == null) annonce.ContextMenuStrip = menu.Menu;
@@ -981,6 +981,36 @@ static class Programme
         finAnnonce = DateTime.UtcNow.AddSeconds(20);
         annonce.ShowBalloonTip(10000, titre, texte, ToolTipIcon.None);
     }
+
+    // « Quitter » dans le menu de l'icône : la fenêtre se ferme, puis l'icône et les logos. Tout revient en rouvrant Opti Monor, ou avec Windows.
+    static int depart;   // 1 pendant qu'on attend la fermeture de la fenêtre
+    static void Quitter()
+    {
+        if (Interlocked.Exchange(ref depart, 1) == 1) return;
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            bool fermee = true;
+            try { fermee = FermerApplication(ExeApplication, OuvrirApplication, 2500, 30000); } catch (Exception) { }
+            Interlocked.Exchange(ref depart, 0);
+            if (fermee) menu.Menu.BeginInvoke((MethodInvoker)Application.Exit);
+        });
+    }
+
+    // Demande à la fenêtre de se fermer, comme sa croix. Si elle a une question à poser (un réglage pas encore appliqué), elle passe devant,
+    // et on attend la réponse. Faux : elle est restée ouverte. Un profil en train de s'appliquer sans fenêtre finit tranquillement.
+    static bool FermerApplication(string exe, Action montrer, int attente, int reponse)
+    {
+        var ouvertes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)).Where(p => EstLui(p, exe) && p.MainWindowHandle != IntPtr.Zero).ToList();
+        foreach (var p in ouvertes) p.CloseMainWindow();
+        foreach (var p in ouvertes)
+        {
+            if (p.WaitForExit(attente)) continue;
+            montrer();
+            if (!p.WaitForExit(reponse)) return false;
+        }
+        return true;
+    }
+    static bool EstLui(Process p, string exe) { try { return string.Equals(p.MainModule.FileName, exe, StringComparison.OrdinalIgnoreCase); } catch (Exception) { return false; } }   // déjà fermé, ou pas à nous
 
     static string ExeApplication { get { return Path.GetFullPath(Path.Combine(Dossier, @"..\..\Opti Monor.exe")); } }
     public static void OuvrirApplication() { if (!essai) ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(ExeApplication); } catch (Exception) { } }); }

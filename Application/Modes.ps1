@@ -19,11 +19,10 @@ function Join-Groupes($Groupes) { foreach ($titre in $Groupes.Keys) { $lignes = 
 function Update-Config { $script:Lanceurs = $null; [void](Get-Lanceurs); $script:ConfigLanceurs.ContainsKey('Applis') }
 
 # Ce qui peut se fermer ou se rouvrir en passant dans un mode. Coche : ce qui sera fait si on ne touche à rien.
-function Get-ChoixPassage([string]$Mode) {
+function Get-ChoixPassage([string]$Mode, $Ouvertes) {
     $profil = Get-ProfilChoisi $Mode
     $coche = { param($nom, $habitude) if ($profil.Applis[$nom]) { $profil.Applis[$nom] -in 'Fermer', 'Rouvrir' } else { [bool]$habitude } }
-    $ouvertes = @(Get-ApplisOuvertes $script:ConfigLanceurs)
-    $script:ApplisPassage = $ouvertes
+    $ouvertes = @($Ouvertes)
     if ($Mode -eq 'Bureau') {
         foreach ($a in (Read-Etat).Applis) {
             if ($a.Nom -in $ouvertes.Nom) { continue }
@@ -52,14 +51,14 @@ function Get-ChoixPassage([string]$Mode) {
 
 # Ce que le Gestionnaire des tâches montre en plus des applis : les logiciels qui tournent en arrière-plan (des services, comme NordVPN),
 # ce que tes applis ont ouvert, et tous tes autres programmes. À appeler après Get-ChoixPassage.
-function Get-ChoixTaches {
+function Get-ChoixTaches($Taches) {
     $profil = Get-ProfilChoisi Jeu
     foreach ($s in $script:ServicesPassage) {
         if ($s.Type -ne $AutreLogiciel -or $s.Raison) { continue }
         @{ Nom = $s.Affichage; Groupe = 'Logiciels en arrière-plan'; Onglet = 'Taches'; Partie = 'Services'; Cle = $s.Modele; Sens = 'Fermer'; Exe = $s.Programme; Mo = $s.Mo; Coche = -not $profil.Services[$s.Modele] }
     }
     $fermees = @($script:ChoixPassage | Where-Object { $_.Coche } | ForEach-Object { $_.Nom })
-    foreach ($t in Get-Taches $script:ConfigLanceurs $script:ApplisPassage) {
+    foreach ($t in $Taches) {
         if ($t.Garde) { $script:TachesGardees += @($t); continue }
         $suit = Test-SuitAppli $t @($t.Parent)   # se ferme avec l'appli qui l'a ouvert, tant qu'on n'a pas choisi autre chose
         $choix = $profil.Taches[$t.Cle]
@@ -146,13 +145,45 @@ function Show-Passage([string]$Mode) {
     if ($Mode -eq 'Jeu' -and $script:EnJeu) { return Start-Profil (Get-ProfilChoisi Jeu) 'Le Mode Jeu est déjà actif.' }
     if (-not (Update-Config)) { return Set-Statut 'La liste des applis (Config.psd1) contient une erreur de saisie. Corrige-la avec « Modifier la liste », en bas de l''accueil.' }
     $script:ModeVoulu = $Mode
-    $script:TachesGardees = @()
-    $script:ChoixPassage = @(Get-ChoixPassage $Mode)
-    if ($Mode -eq 'Jeu') {
-        $script:ServicesPassage = @(Get-ServicesConcernes $script:ConfigLanceurs)
-        $script:ChoixPassage += @(Get-ChoixTaches)
+    Stop-Lectures Read-Ouverts, Get-ServicesConcernes   # demandées pour l'autre mode, puis annulées
+    # La fenêtre s'ouvre tout de suite et se remplit dès que Windows a répondu. La fermer entre-temps annule tout.
+    if ($script:Fluide) { Show-AttentePassage }
+    $script:Passage = @{ Fiche = $script:ActionsFiche; Ouverts = $null; Services = $(if ($Mode -ne 'Jeu') { @{ Lu = @(); Erreur = '' } }) }
+    if ($Mode -eq 'Jeu') { Read-Apart Get-ServicesConcernes { param($lecture) $script:Passage.Services = $lecture; Complete-ChoixPassage } @(, $script:ConfigLanceurs) }
+    Read-Apart Read-Ouverts { param($lecture) $script:Passage.Ouverts = $lecture; Complete-ChoixPassage } @($script:ConfigLanceurs, ($Mode -eq 'Jeu'))
+}
+
+function Get-TitrePassage {
+    if ($script:ModeVoulu -eq 'Jeu') { 'Passer en mode Jeu' } elseif ($script:EnJeu -or $script:AppliARouvrir) { 'Revenir en Bureautique' } else { 'Réappliquer le profil' }
+}
+function Get-BoutonPassage { if ($script:ModeVoulu -eq 'Jeu') { 'Passer en mode Jeu' } elseif ($script:EnJeu -or $script:AppliARouvrir) { 'Revenir en Bureautique' } else { 'Appliquer' } }
+# La même fenêtre, encore vide : rien ne saute quand elle se remplit.
+function Show-AttentePassage {
+    $noms = [ordered]@{ Reglages = 'Réglages'; Applis = 'Applis' }
+    if ($script:ModeVoulu -eq 'Jeu' -or $script:EnJeu -or $script:AppliARouvrir) { $noms.Taches = 'Tâches'; $noms.Services = 'Services' }
+    Show-Fiche @{
+        Titre   = Get-TitrePassage
+        Texte   = 'Je regarde ce qui est ouvert sur ton PC...'
+        Onglets = @(foreach ($cle in $noms.Keys) { @{ Nom = $noms[$cle]; Icone = $IconesParties[$cle]; Lignes = @(); Ouvert = $cle -eq 'Applis' } })
+        Valider = Get-BoutonPassage
+        Fermer  = 'Annuler'
     }
-    if (-not $script:ChoixPassage) { return Start-Passage }   # rien à choisir
+    $UI.ValiderFiche.IsEnabled = $false
+    [void]$UI.FermerFiche.Focus()
+}
+
+# Les deux lectures sont-elles arrivées ? Les choix se montrent alors.
+function Complete-ChoixPassage {
+    $p = $script:Passage
+    if (-not $p.Ouverts -or -not $p.Services) { return }
+    if ($script:Fluide -and ($UI.Fiche.Visibility -ne 'Visible' -or -not [object]::ReferenceEquals($p.Fiche, $script:ActionsFiche))) { return }   # annulé, ou une autre fenêtre l'a remplacée
+    if ($erreur = @($p.Ouverts.Erreur, $p.Services.Erreur | Where-Object { $_ })[0]) { $UI.Fiche.Visibility = 'Collapsed'; throw $erreur }
+    $Mode = $script:ModeVoulu
+    $script:TachesGardees = @()
+    $script:ServicesPassage = @($p.Services.Lu)
+    $script:ChoixPassage = @(Get-ChoixPassage $Mode $p.Ouverts.Lu[0].Applis)
+    if ($Mode -eq 'Jeu') { $script:ChoixPassage += @(Get-ChoixTaches $p.Ouverts.Lu[0].Taches) }
+    if (-not $script:ChoixPassage) { $UI.Fiche.Visibility = 'Collapsed'; return Start-Passage }   # rien à choisir
 
     $groupes = [ordered]@{}
     $taches = [ordered]@{ 'Logiciels en arrière-plan' = @(); 'Ouverts par tes applis' = @(); 'Mises à jour et petits programmes' = @(); 'Tes autres programmes' = @(); 'À rouvrir' = @() }
@@ -160,14 +191,14 @@ function Show-Passage([string]$Mode) {
     if ($Mode -eq 'Jeu') { $taches['Laissés ouverts, utiles en jeu'] = @(Get-TachesLaissees) } else { $taches['Logiciels à relancer'] = @(Get-ServicesARelancer $true) }
     $change = $Mode -eq 'Jeu' -or $script:EnJeu -or $script:AppliARouvrir
     Show-Fiche @{
-        Titre   = if ($Mode -eq 'Jeu') { 'Passer en mode Jeu' } elseif ($change) { 'Revenir en Bureautique' } else { 'Réappliquer le profil' }
+        Titre   = Get-TitrePassage
         Onglets = @(
             @{ Nom = 'Réglages'; Icone = $IconesParties.Reglages; Lignes = { Get-Apercu (Get-ProfilChoisi $script:ModeVoulu) | Where-Object { $_.Partie -ne 'Services' } }; Vide = 'Rien à changer : tout est déjà en place.' }
             @{ Nom = 'Applis'; Icone = $IconesParties.Applis; Lignes = @(Join-Groupes $groupes); Ouvert = $true; Vide = 'Aucune appli de la liste n''est ouverte.' }
             if ($change) { @{ Nom = 'Tâches'; Icone = $IconesParties.Taches; Lignes = @(Join-Groupes $taches); Vide = if ($Mode -eq 'Jeu') { 'Aucun autre programme n''est ouvert.' } else { 'Rien à rouvrir ni à relancer.' } } }
             if ($change) { @{ Nom = 'Services'; Icone = $IconesParties.Services; Lignes = { Get-ServicesAvant }; Vide = $(if ($Mode -eq 'Jeu') { 'Aucun service à mettre en pause.' } else { 'Rien à relancer : Windows s''en est déjà chargé.' }) } }
         )
-        Valider = if ($Mode -eq 'Jeu') { 'Passer en mode Jeu' } elseif ($change) { 'Revenir en Bureautique' } else { 'Appliquer' }
+        Valider = Get-BoutonPassage
         Action  = { Start-Passage }
         Fermer  = 'Annuler'
     }
