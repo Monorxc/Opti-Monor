@@ -42,7 +42,6 @@
         'Les afficher au démarrage de Windows'     = 'logos batterie allumage lancer'
         'Les mettre à gauche'                      = 'logos batterie place position'
         'Prévenir quand une batterie est faible'   = 'alerte notification message'
-        'Battery Hub'                              = 'batteryhub batterie casque souris clavier marques'
         'Éteindre l''écran après'                  = 'veille minutes délai'
         'Mettre le PC en veille après'             = 'dormir minutes délai'
         'Mode d''alimentation'                     = 'performances puissance équilibré'
@@ -63,6 +62,7 @@
 
         # ---- Souris et écrans ----
         @{ Titre = 'Fréquence de la souris'; Detail = 'De 125 à 8000 Hz, pour les souris Logitech.'; Onglet = 'OngletSouris'; Cible = 'CarteSouris'; Mots = 'hz polling rate taux 1000 2000 4000 8000 logitech g hub ghub latence réactivité' }
+        @{ Titre = 'DPI de la souris'; Detail = 'La sensibilité, pour les souris Logitech.'; Onglet = 'OngletSouris'; Cible = 'PartieDpi'; Mots = 'dpi sensibilité vitesse curseur 400 800 1600 logitech g hub ghub' }
         @{ Titre = 'Fréquence des écrans'; Detail = 'Hz de chaque écran, essayés 15 secondes avant d''être gardés.'; Onglet = 'OngletEcrans'; Cible = 'ListeEcrans'; Mots = 'hz rafraîchissement 60 120 144 165 240 360 moniteur screen fluide' }
         @{ Titre = 'HDR'; Detail = 'L''activer ou le couper, écran par écran.'; Onglet = 'OngletEcrans'; Cible = 'ListeEcrans'; Mots = 'couleurs luminosité contraste moniteur screen' }
 
@@ -72,6 +72,7 @@
         @{ Titre = 'Niveau des batteries'; Detail = 'Souris, casque, manette, clavier.'; Onglet = 'OngletBatteries'; Cible = 'CartesBatteries'; Mots = 'charge pourcentage autonomie sans fil' }
         @{ Titre = 'Logos dans la barre des tâches'; Detail = 'Les afficher, au démarrage, leur taille, et sur quels écrans.'; Onglet = 'OngletBatteries'; Mots = 'taille grosseur petit grand icônes batterie horloge taskbar second écran' }
         @{ Titre = 'Icônes toujours visibles'; Detail = 'À côté de l''horloge, sans passer par la flèche.'; Onglet = 'OngletBarreTaches'; Cible = 'ListeIcones'; Mots = 'cachées flèche encoche systray zone notification horloge logos afficher barre des tâches taskbar' }
+        @{ Titre = 'Icône d''Opti Monor'; Detail = 'À côté de l''horloge, avec des raccourcis au clic droit.'; Onglet = 'OngletBarreTaches'; Cible = 'ListeIcones'; Mots = 'raccourci clic droit menu systray zone notification hz dpi mode jeu bureautique' }
         @{ Titre = 'Taille de la barre des tâches'; Detail = 'Plus fine ou plus haute, avec des profils.'; Onglet = 'OngletBarreTaches'; Cible = 'ListeTaille'; Mots = 'traycompact hauteur réduire petite grande taskbar pixels profil' }
         @{ Titre = 'Taille des icônes à côté de l''horloge'; Detail = 'Et l''écart entre elles.'; Onglet = 'OngletBarreTaches'; Cible = 'ListeTaille'; Mots = 'traycompact réduire petites grandes espacement systray pixels barre des tâches' }
         @{ Titre = 'Réglages conseillés pour ton PC'; Detail = 'Choisis d''après tes composants, avec la fiche de ton PC.'; Onglet = 'OngletAccueil'; Cible = 'LienPc'; Mots = 'composants processeur carte graphique mémoire configuration adapter conseil fiche matériel portable windows version' }

@@ -1,13 +1,12 @@
-﻿# Recherche des mises à jour : Opti Monor, pilote AMD ou NVIDIA, Revo Uninstaller, Battery Hub, Windows, et les autres logiciels avec winget.
+﻿# Recherche des mises à jour : Opti Monor, pilote AMD ou NVIDIA, Revo Uninstaller, Windows, et les autres logiciels avec winget.
 # Chargé par Application.ps1, et relancé à part pour ne pas figer la fenêtre pendant que les sites répondent :
 #   -Rechercher -Vers <fichier.json>    écrit ce qui a été trouvé
+#   -Seulement OptiMonor, Pilote, Revo ou Winget : une seule source, le reste du fichier ne bouge pas
 # Ce script lit seulement des pages : il ne télécharge et n'installe rien. Rien n'est envoyé aux sites, à part
 # le modèle de la carte graphique à AMD et à NVIDIA.
-param([switch]$Rechercher, [string]$Vers)
+param([switch]$Rechercher, [string]$Vers, [string]$Seulement)
 
 $SiteRevo = 'https://www.revouninstaller.com/version-history/'
-$SiteBatteryHub = 'https://github.com/battery-hub/battery-hub/releases/latest'
-$ApiBatteryHub = 'https://api.github.com/repos/battery-hub/battery-hub/releases/latest'
 $SiteAmd = 'https://www.amd.com/en/support/downloads/drivers.html'
 $ApiOptiMonor = 'https://api.github.com/repos/Monorxc/Opti-Monor/releases/latest'
 $FichiersOptiMonor = 'https://github.com/Monorxc/Opti-Monor/releases/download/'
@@ -165,12 +164,6 @@ function Get-DernierRevo {
     @{ Version = $m.Groups[1].Value; Page = 'https://www.revouninstaller.com/revo-uninstaller-free-download/' }
 }
 
-function Get-DernierBatteryHub {
-    $r = Get-Page $ApiBatteryHub | ConvertFrom-Json
-    if (-not $r.tag_name) { throw 'GitHub n''a pas donné de version' }
-    @{ Version = "$($r.tag_name)".TrimStart('v'); Page = $SiteBatteryHub }
-}
-
 # Empreinte : calculée par GitHub sur le fichier publié. L'application s'en sert pour vérifier qu'elle a reçu exactement le même.
 function Get-DernierOptiMonor {
     $r = Get-Page $ApiOptiMonor | ConvertFrom-Json
@@ -206,13 +199,22 @@ function Get-DerniereWindows {
     @{ Installee = $(if ($date) { $date.ToString('s') }) }
 }
 
-function Search-MisesAJour {
+function Search-MisesAJour([string]$Seulement) {
     $carte = Get-CarteGraphique
-    $r = [ordered]@{ Date = (Get-Date).ToString('s') }
-    $sources = [ordered]@{ OptiMonor = { Get-DernierOptiMonor }; Revo = { Get-DernierRevo }; BatteryHub = { Get-DernierBatteryHub }; Windows = { Get-DerniereWindows }; Winget = { Get-MajWinget } }
+    $r = [ordered]@{}
+    if (-not $Seulement) { $r.Date = (Get-Date).ToString('s') }
+    $sources = [ordered]@{ OptiMonor = { Get-DernierOptiMonor }; Revo = { Get-DernierRevo }; Windows = { Get-DerniereWindows }; Winget = { Get-MajWinget } }
     if ($carte.Marque -eq 'AMD') { $sources.Pilote = { Get-DernierAmd $carte } }
     elseif ($carte.Marque -eq 'NVIDIA') { $sources.Pilote = { Get-DernierNvidia $carte } }
-    foreach ($nom in @($sources.Keys)) { $r[$nom] = try { & $sources[$nom] } catch { @{ Erreur = $_.Exception.GetBaseException().Message } } }
+    foreach ($nom in @($sources.Keys | Where-Object { -not $Seulement -or $_ -eq $Seulement })) { $r[$nom] = try { & $sources[$nom] } catch { @{ Erreur = $_.Exception.GetBaseException().Message } } }
+    $r
+}
+
+# Une seule source cherchée : les autres, et la date de la dernière recherche complète, restent.
+function Join-MisesAJour($Avant, $Trouve) {
+    $r = [ordered]@{}
+    foreach ($p in $Avant.PSObject.Properties) { $r[$p.Name] = $p.Value }
+    foreach ($nom in $Trouve.Keys) { $r[$nom] = $Trouve[$nom] }
     $r
 }
 
@@ -220,6 +222,8 @@ if ($MyInvocation.InvocationName -eq '.') { return }   # chargé par l'applicati
 
 $ErrorActionPreference = 'Stop'
 if ($Rechercher -and $Vers) {
-    ConvertTo-Json -InputObject (Search-MisesAJour) -Depth 5 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8
+    $trouve = Search-MisesAJour $Seulement
+    if ($Seulement) { $avant = try { Get-Content -LiteralPath $Vers -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }; $trouve = Join-MisesAJour $avant $trouve }
+    ConvertTo-Json -InputObject $trouve -Depth 5 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8
     Move-Item -LiteralPath "$Vers.tmp" -Destination $Vers -Force
 }

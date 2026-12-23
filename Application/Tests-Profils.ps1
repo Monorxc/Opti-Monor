@@ -149,14 +149,22 @@ try {
 
     # Applis et services : ceux que le test déclare ouverts, et un faux compte rendu de ModeJeu.ps1.
     $script:FauxJeu = $false; $script:FauxApplis = @(); $script:ARouvrir = @(); $script:JeuSteam = $false; $script:FauxBilan = $null
+    $script:FaussesTaches = @(); $script:AutresServices = $false   # avec eux, il y a toujours quelque chose à choisir : la fenêtre s'ouvre
+    function New-FausseTache([string]$Cle, [int]$Mo, [string]$Parent, $Plus = @{}) {
+        $t = [pscustomobject]@{ Cle = $Cle; Nom = ($Cle -replace '\.exe.*'); Exe = ($Cle -replace ' \(.*'); Mo = $Mo; Nombre = 1; Parent = $Parent; Lanceur = ''; Fenetre = $false; Garde = $false }
+        foreach ($c in $Plus.Keys) { $t.$c = $Plus[$c] }
+        $t
+    }
+    function Get-Taches { $script:FaussesTaches }
+    function Test-VpnActif { $false }
     function New-Fausse([string]$Nom, [int]$Mo, $Config, [string]$Lanceur) { [pscustomobject]@{ Nom = $Nom; Mo = $Mo; Config = $Config; Lanceur = $Lanceur } }
     function Get-ApplisOuvertes { $script:FauxApplis }
     function Test-JeuSteam { $script:JeuSteam }
-    function Get-ServicesConcernes { foreach ($s in @('Recherche', 'Windows'), @('Installation', 'Mise à jour'), @('Armoury', 'Non Microsoft'), @('VPN', 'Non Microsoft', 'VPN connecté')) { [pscustomobject]@{ Nom = $s[0]; Affichage = "Service $($s[0])"; Type = $s[1]; Raison = $s[2] } } }
-    function Read-Etat { if ($script:FauxJeu) { [pscustomobject]@{ MemeDemarrage = $true; Services = @([pscustomobject]@{ Affichage = 'Service A' }, [pscustomobject]@{ Affichage = 'Service B' }); Applis = @($script:ARouvrir | ForEach-Object { [pscustomobject]@{ Nom = $_ } }) } } }
-    function Set-FauxBilan($Applis, $Services, $Avant, $Apres, $Erreur) {
-        $lire = { param($liste) @(foreach ($x in $liste) { @{ Nom = $x[0]; Affichage = $x[0]; Resultat = $x[1]; Detail = $x[2]; Mo = $x[3] } }) }
-        $script:FauxBilan = @{ Applis = & $lire $Applis; Services = & $lire $Services; Avant = $Avant; Apres = $Apres; Erreur = $Erreur }
+    function Get-ServicesConcernes { foreach ($s in @('Recherche', 'Windows'), @('Installation', 'Mise à jour'), @('Armoury', 'Non Microsoft'), @('VPN', 'Non Microsoft', 'VPN connecté')) { if ($s[1] -eq 'Non Microsoft' -and -not $script:AutresServices) { continue }; [pscustomobject]@{ Nom = $s[0]; Modele = $s[0]; Affichage = "Service $($s[0])"; Type = $s[1]; Raison = $s[2]; Programme = $(if ($s[1] -eq 'Non Microsoft') { "$($s[0]).exe" }); Mo = 100 } } }
+    function Read-Etat { if ($script:FauxJeu) { [pscustomobject]@{ MemeDemarrage = $true; Services = @([pscustomobject]@{ Affichage = 'Service A'; Type = 'Windows' }, [pscustomobject]@{ Affichage = 'Service B' }, [pscustomobject]@{ Affichage = 'NordVPN'; Type = 'Non Microsoft'; Programme = 'nord.exe' }); Applis = @($script:ARouvrir | ForEach-Object { [pscustomobject]@{ Nom = $_; Cle = $_; Tache = $_ -like '*.exe' } }) } } }
+    function Set-FauxBilan($Applis, $Services, $Avant, $Apres, $Erreur, $Taches) {
+        $lire = { param($liste) @(foreach ($x in $liste) { @{ Nom = $x[0]; Affichage = $x[0]; Resultat = $x[1]; Detail = $x[2]; Mo = $x[3]; Type = $x[4]; Programme = $x[5] } }) }
+        $script:FauxBilan = @{ Applis = & $lire $Applis; Taches = & $lire $Taches; Services = & $lire $Services; Avant = $Avant; Apres = $Apres; Erreur = $Erreur }
     }
     Set-FauxBilan @() @() 9 6.3
     # Remplace les programmes lancés en administrateur.
@@ -259,36 +267,58 @@ try {
         New-Fausse 'Steam' 300 @{ Relancer = $false; Garder = $true } 'Steam'
         New-Fausse 'Mise à jour de Edge' 5 @{ Relancer = $false }
     )
+    $script:AutresServices = $true
+    $script:FaussesTaches = @(
+        New-FausseTache 'node.exe (Brave)' 40 'Brave'
+        New-FausseTache 'aide.exe (Discord)' 10 'Discord' @{ Nombre = 2 }
+        New-FausseTache 'jeu.exe (Steam)' 800 'Steam' @{ Lanceur = 'Steam'; Fenetre = $true }
+        New-FausseTache 'capture.exe' 200 ''
+        New-FausseTache 'pilote.exe' 70 '' @{ Garde = $true }
+    )
     $nombre = $script:Lancements.Count
     Invoke-Clic $UI.ModeJeu
     Test-Egal 'demande avant de lancer' "$($UI.TitreFiche.Text) / $($UI.ValiderFiche.Content) / $($UI.FermerFiche.Content) / $($script:Lancements.Count - $nombre)" 'Passer en mode Jeu / Passer en mode Jeu / Annuler / 0'
-    Test-Egal 'ouverte sur les applis' (Get-OngletsFiche) 'Réglages, *Applis 5, Services'
-    Test-Egal 'applis, lanceurs, arrière-plan' (Get-Fiche) '[Applis] | Brave (3,3 Go. Tes onglets reviennent.) = Se ferme | Discord (900 Mo.) = Reste ouvert | [Lanceurs de jeux] | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert | [En arrière-plan] | Mise à jour de Edge (5 Mo.) = Se ferme'
-    Test-Egal 'mémoire annoncée' ($UI.TexteFiche.Text -like '*dans le profil « Jeu ». Mémoire à libérer : environ 3,3 Go.') 'True'
-    Set-ChoixFiche 'Discord' $true
-    Test-Egal 'un interrupteur change le choix et la mémoire' "$((Get-Fiche) -like '*Discord (900 Mo.) = Se ferme*') $($UI.TexteFiche.Text -like '*environ 4,2 Go.')" 'True True'
+    Test-Egal 'ouverte sur les applis' (Get-OngletsFiche) 'Réglages, *Applis 4, Tâches 8, Services'
+    Test-Egal 'applis, lanceurs' (Get-Fiche) '[Applis] | Brave (3,3 Go. Tes onglets reviennent.) = Se ferme | Discord (900 Mo.) = Reste ouvert | [Lanceurs de jeux] | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert'
+    Test-Egal 'mémoire annoncée' ($UI.TexteFiche.Text -like '*dans le profil « Jeu ». Mémoire à libérer : environ 3,5 Go.') 'True'
+    Test-Egal 'tâches : services des autres logiciels, programmes, et ce qui reste' (Get-Fiche 'Tâches') '[Logiciels en arrière-plan] | Service Armoury (Armoury.exe, 100 Mo.) = Se ferme | [Ouverts par tes applis] | node (node.exe, 40 Mo. Ouvert par Brave.) = Se ferme | aide (aide.exe x 2, 10 Mo. Ouvert par Discord.) = Reste ouvert | jeu (jeu.exe, 800 Mo. Ouvert par Steam. Il a une fenêtre ouverte : enregistre ton travail avant.) = Reste ouvert | [Mises à jour et petits programmes] | Mise à jour de Edge (5 Mo.) = Se ferme | [Tes autres programmes] | capture (capture.exe, 200 Mo.) = Reste ouvert | [Laissés ouverts, utiles en jeu] | Service VPN (VPN.exe, VPN connecté) | pilote (pilote.exe)'
+    Save-Image '5a-choix-taches'
+    [void](Get-Fiche Applis); Set-ChoixFiche 'Discord' $true
+    Test-Egal 'un interrupteur change le choix et la mémoire' "$((Get-Fiche) -like '*Discord (900 Mo.) = Se ferme*') $($UI.TexteFiche.Text -like '*environ 4,4 Go.')" 'True True'
+    Test-Egal 'ce que Discord a ouvert suit' ((Get-Fiche 'Tâches') -like '*Ouvert par Discord.) = Se ferme*') 'True'
+    [void](Get-Fiche Applis); Set-ChoixFiche 'Steam' $true
+    Test-Egal 'un jeu ne se ferme jamais avec son lanceur' ((Get-Fiche 'Tâches') -like '*Ouvert par Steam.*= Reste ouvert*') 'True'
+    [void](Get-Fiche Applis); Set-ChoixFiche 'Steam' $false
     Save-Image '5a-choix-jeu'
-    Test-Egal 'services annoncés, avec ceux qui restent' (Get-Fiche Services) '[Services Windows] | Service Recherche : en marche → en pause | [Mises à jour] | Service Installation : en marche → en pause | [Autres logiciels] | Service Armoury : en marche → en pause | [Laissés en marche] | Service VPN (VPN connecté)'
-    Test-Egal 'réglages annoncés, onglets comptés' "$(Get-Fiche 'Réglages') / $(Get-OngletsFiche)" 'Souris : 1000 Hz → 8000 Hz / *Réglages 1, Applis 5, Services 4'
+    Test-Egal 'services annoncés, avec ceux qui restent' (Get-Fiche Services) '[Services Windows] | Service Recherche = Mis en pause | [Mises à jour] | Service Installation = Mis en pause'
+    Test-Egal 'réglages annoncés, onglets comptés' "$(Get-Fiche 'Réglages') / $(Get-OngletsFiche)" 'Souris : 1000 Hz → 8000 Hz / *Réglages 1, Applis 4, Tâches 8, Services 2'
     Test-Egal 'le choix est gardé en revenant sur l''onglet' ((Get-Fiche Applis) -like '*Discord (900 Mo.) = Se ferme*') 'True'
     Invoke-Clic $UI.FermerFiche
     Test-Egal 'annuler : rien n''est lancé ni retenu' "$($script:Lancements.Count - $nombre) $((Get-ProfilChoisi Jeu).Applis.Count) $(Get-Pc)" '0 0 1000 60 Active Active'
     Invoke-Clic $UI.ModeJeu; Set-ChoixFiche 'Discord' $true
-    $script:ARouvrir = @('Brave', 'Discord')
-    Set-FauxBilan @(@('Brave', 'fermee', '', 3400), @('Discord', 'forcee', '', 900), @('Mise à jour de Edge', 'revenue', '', 5), @('Epic Games Launcher', 'gardee', '', 115), @('Steam', 'refus', 'Refuse de se fermer.', 300)) @(@('Recherche', 'pause', 'Windows'), @('Installation', 'revenu'), @('Armoury', 'refus', 'Accès refusé'), @('GOG', 'pause', '')) 9 4.6
+    [void](Get-Fiche 'Tâches'); Set-ChoixFiche 'capture' $true; Set-ChoixFiche 'node' $false; Set-ChoixFiche 'Service Armoury' $false
+    [void](Get-Fiche Services); Set-ChoixFiche 'Service Recherche' $false
+    $script:ARouvrir = @('Brave', 'Discord', 'capture.exe')
+    Set-FauxBilan @(@('Brave', 'fermee', '', 3400), @('Discord', 'forcee', '', 900), @('Epic Games Launcher', 'gardee', '', 115), @('Steam', 'refus', 'Refuse de se fermer.', 300)) @(@('Recherche', 'pause', '', 0, 'Windows'), @('Installation', 'revenu', '', 0, 'Mise à jour'), @('Compteur', 'refus', 'Accès refusé', 0, 'Windows'), @('GOG', 'pause', ''), @('NordVPN', 'pause', '', 285, 'Non Microsoft', 'nord.exe')) 9 4.6 '' @(@('Mise à jour de Edge', 'revenue', '', 5), @('capture.exe', 'fermee', '', 200), @('node', 'gardee', '', 40))
     Invoke-Clic $UI.ValiderFiche
-    Test-Egal 'seulement ce qui est coché' ($script:Lancements[-1] -match '-SansPause -Fermer "Brave\|Discord\|Mise à jour de Edge" -Action Jeu$') 'True'
+    Test-Egal 'seulement ce qui est coché' ($script:Lancements[-1] -match '-SansPause -Fermer "Brave\|Discord\|Mise à jour de Edge" -Taches "aide\.exe \(Discord\)\|capture\.exe" -Laisser "Armoury\|Recherche" -Action Jeu$') 'True'
+    $relu = (Read-Profils).Liste | Where-Object { $_.Nom -eq 'Jeu' }
+    Test-Egal 'tâches et services retenus aussi' "$($relu.Taches['capture.exe']) $($relu.Taches['node.exe (Brave)']) $($relu.Services.Armoury) / $(Format-ApplisProfil $relu)" 'Fermer Garder Service Armoury / Ferme : Discord, capture.exe. Garde ouvert : node.exe (Brave). Laisse en marche : Service Armoury, Service Recherche.'
     Test-Egal 'le choix est retenu dans le profil' "$(((Read-Profils).Liste | Where-Object { $_.Nom -eq 'Jeu' }).Applis.Discord) $((Get-ProfilChoisi Jeu).Applis.Count)" 'Fermer 1'
-    Test-Egal 'après : tout est compté' "$($UI.TitreFiche.Text) / $($UI.TexteFiche.Text) / $(Get-OngletsFiche)" 'Profil « Jeu » appliqué / Mode Jeu activé. Mémoire utilisée : 9,0 Go → 4,6 Go. / *Réglages 1, Applis 5, Services 4'
-    Test-Egal 'après : applis' (Get-Fiche Applis) '[À vérifier] | Mise à jour de Edge ! Fermé, puis relancé tout seul. | Steam ! Refuse de se fermer. | [Fermées, et rouvertes en Bureautique] | Brave (3,3 Go) : ouvert → fermé | Discord (900 Mo, arrêté de force) : ouvert → fermé | [Laissées ouvertes] | Epic Games Launcher (115 Mo)'
+    Test-Egal 'après : tout est compté' "$($UI.TitreFiche.Text) / $($UI.TexteFiche.Text) / $(Get-OngletsFiche)" 'Profil « Jeu » appliqué / Mode Jeu activé. Mémoire utilisée : 9,0 Go → 4,6 Go. / *Réglages 1, Applis 4, Tâches 4, Services 4'
+    Test-Egal 'après : tâches' (Get-Fiche 'Tâches') '[Logiciels en arrière-plan] | NordVPN (nord.exe, 285 Mo) : ouvert → fermé | [À vérifier] | Mise à jour de Edge ! Fermé, puis relancé tout seul. | [Fermées, et rouvertes en Bureautique] | capture.exe (200 Mo) : ouvert → fermé | [Laissées ouvertes] | node (40 Mo)'
+    Save-Image '5b-apres-taches'
+    Test-Egal 'après : applis' (Get-Fiche Applis) '[À vérifier] | Steam ! Refuse de se fermer. | [Fermées, et rouvertes en Bureautique] | Brave (3,3 Go) : ouvert → fermé | Discord (900 Mo, arrêté de force) : ouvert → fermé | [Laissées ouvertes] | Epic Games Launcher (115 Mo)'
     Save-Image '5b-apres-applis'
-    Test-Egal 'après : services' (Get-Fiche Services) '[À vérifier] | Armoury ! Accès refusé | [Lanceurs de jeux] | GOG : en marche → en pause | [Services Windows en pause] | Recherche : en marche → en pause | [Restés en marche] | Installation (Arrêté, puis relancé par Windows.)'
+    Test-Egal 'après : services' (Get-Fiche Services) '[À vérifier] | Compteur ! Accès refusé | [Lanceurs de jeux] | GOG : en marche → en pause | [Services Windows en pause] | Recherche : en marche → en pause | [Restés en marche] | Installation (Arrêté, puis relancé par Windows.)'
     Save-Image '5c-apres-services'
 
     $script:FauxApplis = @($script:FauxApplis | Where-Object { $_.Lanceur })
     Invoke-Clic $UI.ModeBureau
     Test-Egal 'retour : ce qui se rouvre et se ferme' "$($UI.TitreFiche.Text) / $(Get-Fiche)" 'Revenir en Bureautique / [À rouvrir] | Brave = Se rouvre | Discord = Se rouvre | [Lanceurs de jeux] | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme'
     Test-Egal 'services à relancer' (Get-Fiche Services) 'Service A : en pause → en marche | Service B : en pause → en marche'
+    Test-Egal 'tâches à rouvrir et logiciels à relancer' (Get-Fiche 'Tâches') '[À rouvrir] | capture.exe = Se rouvre | [Logiciels à relancer] | NordVPN (nord.exe) : en pause → en marche'
+    Set-ChoixFiche 'capture.exe' $false
     [void](Get-Fiche Applis); Set-ChoixFiche 'Discord' $false; Set-ChoixFiche 'Steam' $false
     Save-Image '5d-choix-bureau'
     Set-FauxBilan @(@('Brave', 'rouverte'), @('Discord', 'laissee'), @('Epic Games Launcher', 'fermee', '', 115)) @(@('Service A', 'relance'), @('Service B', 'plustard'))
@@ -297,7 +327,7 @@ try {
     Test-Egal 'après, en Bureautique' "$(Get-Fiche Applis) / $(Get-Fiche Services)" '[Rouvertes] | Brave : fermé → ouvert | [Fermées] | Epic Games Launcher (115 Mo) : ouvert → fermé | [Laissées fermées] | Discord / [Relancés] | Service A : en pause → en marche | [Windows les relancera au besoin] | Service B'
     Invoke-Clic $UI.FermerFiche
     Invoke-Clic $UI.LienDernier
-    Test-Egal 'revoir le dernier changement' "$($UI.TexteFiche.Text -like 'Le ../../.... à ..:... Mode Bureautique : tout est en place.' -or $UI.TexteFiche.Text -match '^Le \d\d/\d\d/\d{4} à \d\d:\d\d\. Mode Bureautique : tout est en place\.$') $(Get-OngletsFiche) $((Get-Fiche Applis) -like '*Brave : fermé → ouvert*')" 'True *Réglages 1, Applis 3, Services 2 True'
+    Test-Egal 'revoir le dernier changement' "$($UI.TexteFiche.Text -like 'Le ../../.... à ..:... Mode Bureautique : tout est en place.' -or $UI.TexteFiche.Text -match '^Le \d\d/\d\d/\d{4} à \d\d:\d\d\. Mode Bureautique : tout est en place\.$') $(Get-OngletsFiche) $((Get-Fiche Applis) -like '*Brave : fermé → ouvert*')" 'True *Réglages 1, Applis 3, Tâches, Services 2 True'
 
     $script:FauxApplis = @((New-Fausse 'Discord' 900 @{ Garder = $true }), (New-Fausse 'Epic Games Launcher' 115 @{ Garder = $true } 'Epic'), (New-Fausse 'Steam' 300 @{ Garder = $true } 'Steam')); $script:ARouvrir = @()
     Set-FauxBilan @(, @('Epic Games Launcher', 'fermee', '', 115)) @()
@@ -316,7 +346,7 @@ try {
     Invoke-Clic $UI.FermerFiche; $script:JeuSteam = $false; Invoke-Clic $UI.ModeJeu
     Test-Egal 'sinon les autres lanceurs se ferment' ((Get-Fiche) -like '*Steam*= Se ferme') 'True'
     Invoke-Clic $UI.FermerFiche; Select-Menu $MenusProfil.Jeu 'Jeu'; Invoke-Clic $UI.FermerFiche
-    Set-FauxBilan @() @() 9 6.3 'liste illisible'; $script:FauxApplis = @(); $script:Muet = $true
+    Set-FauxBilan @() @() 9 6.3 'liste illisible'; $script:FauxApplis = @(); $script:FaussesTaches = @(); $script:AutresServices = $false; $script:Muet = $true
     Invoke-Clic $UI.ModeJeu
     Test-Egal 'échec : la raison est donnée' "$($UI.Statut.Text) $(Get-Fiche)" 'Le Mode Jeu ne s''est pas activé. liste illisible fermée'
     $script:Muet = $false; Set-FauxBilan @() @() 9 6.3
@@ -347,6 +377,52 @@ try {
     Test-Egal 'pas de souris' "$($script:EtatSouris) $($UI.BoutonGHub.Visibility)" 'Absente Collapsed'
     $script:FausseSouris = $sauve; Update-Souris
 
+    Write-Host "`nDPI de la souris"
+    Test-Egal 'souris qui ne donne pas ses DPI : rien n''est montré' "$($UI.PartieDpi.Visibility) $($UI.NombreDpi.Visibility)" 'Collapsed Collapsed'
+    $script:RefusDpi = 0
+    function Set-DpiSouris($Souris, [int]$Dpi) { if ($Dpi -eq $script:RefusDpi) { throw 'refus DPI' }; $script:FausseSouris.Dpi = $Dpi }
+    function Get-Dpi { "$($script:FausseSouris.Dpi) [$(($UI.DpiSouris.Children | ForEach-Object { "$($_.Tag)$(if ($_.IsChecked) { '*' })" }) -join ' ')] $($UI.NombreDpi.Text)" }
+    function Select-Dpi([int]$Dpi) { $b = $UI.DpiSouris.Children | Where-Object { $_.Tag -eq $Dpi }; $b.IsChecked = -not $b.IsChecked }
+    $script:FausseSouris | Add-Member Dpi 1200
+    $script:FausseSouris | Add-Member ZonesDpi @(@{ Min = 100; Max = 1000; Pas = 5 }, @{ Min = 1000; Max = 2000; Pas = 10 }, @{ Min = 2000; Max = 32000; Pas = 50 })
+    Update-Souris
+    Test-Egal 'ceux de la souris' "$($UI.PartieDpi.Visibility) $(Get-Dpi)" 'Visible 1200 [400 800 1200* 1600 2400 3200] 1200 DPI'
+    Test-Egal 'arrondis à ce que la souris accepte' "$(50, 402, 1234, 2020, 99999 | ForEach-Object { Get-DpiProche $script:Souris $_ })" '100 400 1230 2000 32000'
+    Select-Dpi 1600
+    Test-Egal 'un clic prépare seulement' "$(Get-Dpi) $($UI.DetailDpi.Text) $($UI.TexteAttente.Text)" '1200 [400 800 1200 1600* 2400 3200] 1600 DPI Encore à 1200 DPI pour l''instant. DPI de la souris : 1200 DPI → 1600 DPI.'
+    Save-Image '2-souris-dpi'
+    Invoke-Clic $UI.BoutonAppliquer
+    Test-Egal 'appliqué et gardé, la fréquence ne bouge pas' "$(Get-Dpi) $($script:FausseSouris.Frequence) $((Get-ProfilActif).Souris.Dpi) $($UI.Statut.Text)" '1600 [400 800 1200 1600* 2400 3200] 1600 DPI 4000 1600 DPI de la souris : 1200 DPI → 1600 DPI. Gardé dans « Bureautique ».'
+    $UI.SaisieDpi.Text = '1234'; Invoke-Clic $UI.BoutonDpi
+    Test-Egal 'une valeur à soi' "$(Get-Dpi) $($UI.ChoixReglages.Visibility) $($UI.Statut.Text)" '1600 [400 800 1200 1230* 1600 2400 3200] 1230 DPI Visible 1234 DPI n''existe pas sur cette souris : 1230 est le plus proche.'
+    Invoke-Clic $UI.BoutonAnnuler
+    $UI.SaisieDpi.Text = 'abc'; Invoke-Clic $UI.BoutonDpi
+    Test-Egal 'annulée, puis pas un nombre' "$(Get-Dpi) $($UI.ChoixReglages.Visibility) $($UI.Statut.Text)" '1600 [400 800 1200 1600* 2400 3200] 1600 DPI Collapsed Écris un nombre de DPI, par exemple 1600.'
+    $UI.SaisieDpi.Text = ''
+    $script:RefusDpi = 800; Select-Dpi 800; Invoke-Clic $UI.BoutonAppliquer
+    Test-Egal 'refus' "$($script:FausseSouris.Dpi) $((Get-ProfilActif).Souris.Dpi) $($UI.Statut.Text)" '1600 1600 DPI de la souris : refus DPI'
+    $script:RefusDpi = 0
+    $script:Profils = Read-Profils
+    Test-Egal 'relu depuis le fichier' "$((Get-ProfilActif).Souris.Dpi) $((Format-ResumeProfil (Get-ProfilActif)) -like '*4000 Hz*1600 DPI*')" '1600 True'
+
+    # Le profil Jeu a les siens : posés en jeu, puis ceux d'avant reviennent.
+    $jeu = Get-ProfilChoisi Jeu; $avantJeu = $jeu.Souris.Frequence; $jeu.Souris.Frequence = $NePasChanger; $jeu.Souris.Dpi = 3200
+    Test-Egal 'aperçu du profil' "$(Get-Apercu $jeu | Where-Object { $_.Nom -like 'DPI*' } | ForEach-Object { "$($_.Avant) → $($_.Apres)" })" '1600 DPI → 3200 DPI'
+    $script:FauxJeu = $true; Start-Profil $jeu; Wait-Libre
+    $valeursJeu = "$($script:FausseSouris.Dpi) $($script:Profils.Avant.Dpi)"
+    $script:FauxJeu = $false; Start-Profil (Get-ProfilChoisi Bureau); Wait-Libre
+    Test-Egal 'en jeu, puis au retour' "$valeursJeu / $($script:FausseSouris.Dpi) [$($script:Profils.Avant.Dpi)]" '3200 1600 / 1600 []'
+    $jeu.Souris.Frequence = $avantJeu; $jeu.Souris.Dpi = $null; (Get-ProfilChoisi Bureau).Souris.Dpi = $null; Save-Profils
+
+    # Ce qui est écrit dans G HUB : le niveau en cours, et lui seul.
+    $table = [pscustomobject]@{ advancedDpiTable = [pscustomobject]@{ defaultIndex = 2; entries = [pscustomobject]@{ '1' = [pscustomobject]@{ disabled = $false; dpi = 800; dpiX = 800; dpiY = 800 }; '2' = [pscustomobject]@{ disabled = $false; dpi = 1200; dpiX = 1200; dpiY = 1200 }; '3' = [pscustomobject]@{ disabled = $true; dpi = 1200 } } } }
+    $fait = Set-DpiPrereglage $table 1200 2 1600
+    Test-Egal 'G HUB récent' "$fait $(($table.advancedDpiTable.entries.PSObject.Properties | ForEach-Object { "$($_.Value.dpi)/$($_.Value.dpiY)" }) -join ' ')" 'True 800/800 1600/1600 1200/'
+    $table = [pscustomobject]@{ dpiTable = [pscustomobject]@{ levels = @(400, 800, 1600); defaultDpi = 800; shiftDpi = 400; activeDpi = 800 } }
+    $fait = Set-DpiPrereglage $table 800 1 1000
+    Test-Egal 'souris plus ancienne' "$fait $($table.dpiTable.levels) $($table.dpiTable.defaultDpi) $($table.dpiTable.shiftDpi) $($table.dpiTable.activeDpi) $(Set-DpiPrereglage $table 555 1 1000)" 'True 400 1000 1600 1000 400 1000 False'
+    $script:FausseSouris.Dpi = 0; Update-Souris; Update-Vue
+
     Write-Host "`nEnregistrer un profil par mode"
     $UI.OngletProfils.IsChecked = $true
     Set-Pc 1000 60 Active Active
@@ -359,9 +435,9 @@ try {
     Test-Egal 'enregistrer deux fois : rien de nouveau' "$(Get-Fiche)$($UI.TexteFiche.Text -like '*Rien de nouveau*')" 'True'
     Invoke-Clic $UI.FermerFiche
     $l = $Colonnes.Jeu.Lignes
-    Test-Egal 'lignes du profil Jeu' (($l.Values | ForEach-Object { $_.Titre.Text }) -join ', ') 'Souris, First screen, Second screen, Alimentation, Lanceur de jeux, Applis, Réglages Windows'
-    Test-Egal 'pas de lanceur en Bureautique' (($Colonnes.Bureau.Lignes.Values | ForEach-Object { $_.Titre.Text }) -join ', ') 'Souris, First screen, Second screen, Alimentation, Applis, Réglages Windows'
-    Test-Egal 'choix d''applis montrés' "$($l.Applis.Detail.Text) / $($Colonnes.Bureau.Lignes.Applis.Detail.Text)" 'Ferme : Discord. / Garde ouvert : Steam. Laisse fermé : Discord.'
+    Test-Egal 'lignes du profil Jeu' (($l.Values | ForEach-Object { $_.Titre.Text }) -join ', ') 'Souris, First screen, Second screen, Alimentation, Lanceur de jeux, Applis et tâches, Réglages Windows'
+    Test-Egal 'pas de lanceur en Bureautique' (($Colonnes.Bureau.Lignes.Values | ForEach-Object { $_.Titre.Text }) -join ', ') 'Souris, First screen, Second screen, Alimentation, Applis et tâches, Réglages Windows'
+    Test-Egal 'choix d''applis montrés' "$($l.Applis.Detail.Text) / $($Colonnes.Bureau.Lignes.Applis.Detail.Text)" 'Ferme : Discord, capture.exe. Garde ouvert : node.exe (Brave). Laisse en marche : Service Armoury, Service Recherche. / Garde ouvert : Steam. Laisse fermé : Discord, capture.exe.'
     Test-Egal 'valeurs des menus' "$(Get-Texte $l.Souris.Menu), $(Get-Texte $l['Ecran P'].Menu), $(Get-Texte $l['Ecran P'].Hdr), $(Get-Texte $l['Ecran S'].Menu), $(Get-Texte $l.Lanceur.Menu)" '8000 Hz, 240 Hz, HDR activé, 60 Hz, Tous les lanceurs'
     Test-Egal 'toutes les fréquences de la souris' (($l.Souris.Menu.Items | ForEach-Object { $_.Content }) -join ', ') 'Ne pas changer, 125 Hz, 250 Hz, 500 Hz, 1000 Hz, 2000 Hz, 4000 Hz, 8000 Hz'
     Test-Egal 'fréquences de chaque écran' (($l['Ecran S'].Menu.Items | ForEach-Object { $_.Content }) -join ', ') 'Ne pas changer, 60 Hz, 75 Hz'
@@ -631,19 +707,19 @@ try {
     $script:Pilote = [ordered]@{ AntiLag = 0; Chill = 0; Verticale = 1; LimiteFps = 0; Boost = 0 }
     function Read-OptionsCarte([string]$Marque) { if ($script:PanneCarte) { throw 'pilote absent' }; foreach ($c in $script:Pilote.Keys) { [pscustomobject]@{ Cle = $c; Possible = $c -ne 'Boost'; Valeur = $script:Pilote[$c]; Min = 15; Max = 300 } } }
     function Set-OptionCarte([string]$Marque, [string]$Cle, [int]$Valeur) { if ($Cle -eq 'LimiteFps' -and $Valeur -eq 60) { throw 'refus pilote' }; $script:Pilote[$Cle] = $Valeur; if ($Cle -eq 'Chill' -and $Valeur) { $script:Pilote.AntiLag = 0 } }
-    '{"Date":"2026-12-22T10:00:00","Revo":{"Version":"2.7.5","Page":"https://r"},"BatteryHub":{"Version":"2.1.3","Page":"https://b"},"Pilote":{"Version":"26.12.1","Page":"https://a"}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
+    '{"Date":"2026-12-22T10:00:00","Revo":{"Version":"2.7.5","Page":"https://r"},"Pilote":{"Version":"26.12.1","Page":"https://a"}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
     Read-Maj
     $UI.OngletMateriel.IsChecked = $true
     Test-Egal 'compteur sur l''onglet' $UI.OngletMateriel.Content 'Matériel (2)'
     Test-Egal 'pilote' $LignesMaj.Pilote.Detail.Text 'Carte AMD. Version 26.11.1. La version 26.12.1 est disponible.'
-    Test-Egal 'boutons du pilote' (($LignesMaj.Pilote.Droite.Children | ForEach-Object { $_.Content }) -join ', ') 'Page officielle, Mettre à jour avec AMD Software'
-    Test-Egal 'Revo : deux chemins' "$($LignesMaj.Revo.Detail.Text) $(($LignesMaj.Revo.Droite.Children | ForEach-Object { $_.Content }) -join ', ')" 'Version 2.7.2.0. La version 2.7.5 est disponible. Télécharger sur le site, Mettre à jour'
+    Test-Egal 'boutons du pilote' (($LignesMaj.Pilote.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ') '(o), Page officielle, Mettre à jour avec AMD Software'
+    Test-Egal 'Revo : deux chemins' "$($LignesMaj.Revo.Detail.Text) $(($LignesMaj.Revo.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ')" 'Version 2.7.2.0. La version 2.7.5 est disponible. (o), Télécharger sur le site, Mettre à jour'
     # Un programme de Windows joue le rôle du programme d'installation : il est signé, et rien n'est lancé.
     function Get-DossierTelechargements { $Temp }
     function Open-Setup([string]$Fichier) { if ($script:RefusSetup) { throw 'annulé' }; $script:Ouverts += Split-Path $Fichier -Leaf }
     $script:Ouverts = @(); $LienRevo = ([uri](Join-Path $env:SystemRoot 'System32\notepad.exe')).AbsoluteUri; $EditeurRevo = 'Microsoft Corporation'
     $recu = Join-Path $Temp 'revosetup-2.7.5.exe'
-    $cliquerRevo = { Invoke-Clic $LignesMaj.Revo.Droite.Children[1]; Wait-Fenetre { -not $script:Reception } 10; "$($script:Ouverts.Count) $(Test-Path $recu) $(Test-Path "$recu.partiel") $($UI.Statut.Text)" }
+    $cliquerRevo = { Invoke-Clic $LignesMaj.Revo.Droite.Children[2]; Wait-Fenetre { -not $script:Reception } 10; "$($script:Ouverts.Count) $(Test-Path $recu) $(Test-Path "$recu.partiel") $($UI.Statut.Text)" }
     Test-Egal 'reçu, vérifié, ouvert' (& $cliquerRevo) '1 True False L''installation de Revo est ouverte. Suis les étapes : tes réglages sont gardés.'
     Test-Egal 'marqué comme venant d''Internet' (Get-Content -LiteralPath $recu -Stream Zone.Identifier)[1] 'ZoneId=3'
     $LienRevo = 'file:///C:/absent/absent.exe'
@@ -656,7 +732,23 @@ try {
     Test-Egal 'signé par un autre : supprimé, jamais ouvert' (& $cliquerRevo) '2 False False Téléchargement impossible : le fichier reçu n''est pas signé par Revo, il a été supprimé. Essaie « Télécharger sur le site ».'
     Set-Content -LiteralPath (Join-Path $Temp 'faux.exe') -Value 'pas signé'
     Test-Egal 'fichier sans signature refusé' (Test-Editeur (Join-Path $Temp 'faux.exe') $EditeurRevo) 'False'
-    Test-Egal 'Battery Hub absent' $LignesMaj.BatteryHub.Detail.Text 'Pas installé. Dernière version : 2.1.3.'
+    Test-Egal 'plus de ligne Battery Hub : Opti Monor affiche déjà les batteries' "$($LignesMaj.Keys)" 'OptiMonor Pilote Bios Windows Revo'
+    $vraiFond = ${function:Start-Fond}; function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, [int]$Secondes) { $script:Lance = "$Script $($Arguments -replace ' -Vers.*')"; $script:Suite = $Ensuite }
+    $fleche = { param($ligne) $LignesMaj[$ligne].Droite.Children | Where-Object { $_.Content -eq [string][char]0xE72C } }
+    Invoke-Clic (& $fleche Pilote)
+    Test-Egal 'la flèche du pilote : elle seule tourne, les autres attendent' "$($script:Lance) / $($UI.Statut.Text) / $($LignesMaj.Pilote.Detail.Text) / $($LignesMaj.Revo.Detail.Text) / $((& $fleche Pilote).Tag.Tourne) $((& $fleche Revo).IsEnabled) $([bool](& $fleche Revo).Tag.Tourne) $($UI.BoutonRechercher.IsEnabled)" 'MisesAJour.ps1 -Rechercher -Seulement Pilote / Pilote AMD : recherche d''une mise à jour... / Carte AMD. Installé : 26.11.1. Recherche en cours... / Version 2.7.2.0. La version 2.7.5 est disponible. / True False False False'
+    Start-Recherche $false; Start-RechercheUne @{ Cle = 'Revo'; Nom = 'Revo'; Source = 'Revo' }
+    Test-Egal 'une recherche à la fois' "$($script:RechercheUne.Cle) [$($script:Recherche)] $($script:Lance)" 'Pilote [] MisesAJour.ps1 -Rechercher -Seulement Pilote'
+    & $script:Suite $true
+    Test-Egal 'du nouveau' "$($UI.Statut.Text) / $((& $fleche Pilote).IsEnabled) $([bool](& $fleche Pilote).Tag.Tourne) $($UI.BoutonRechercher.IsEnabled)" 'Pilote AMD : version 26.11.1. La version 26.12.1 est disponible. / True False True'
+    $garde = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
+    Invoke-Clic (& $fleche Revo); $garde -replace '2\.7\.5', '2.7.2' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; & $script:Suite $true
+    Test-Egal 'rien de nouveau' "$($UI.Statut.Text) / $($UI.OngletMateriel.Content)" 'Revo Uninstaller : version 2.7.2.0, à jour. / Matériel (1)'
+    Invoke-Clic (& $fleche Revo); $garde | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; & $script:Suite $false
+    Test-Egal 'la recherche n''aboutit pas' $UI.Statut.Text 'Revo Uninstaller : la recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.'
+    ${function:Start-Fond} = $vraiFond
+    $joint = Join-MisesAJour ('{"Date":"d","Revo":{"Version":"1"},"Winget":{"Liste":[{"Id":"a.b"}]}}' | ConvertFrom-Json) ([ordered]@{ Revo = @{ Version = '2' }; Pilote = @{ Version = '3' } })
+    Test-Egal 'une seule source relue : le reste ne bouge pas' "$(ConvertTo-Json -InputObject $joint -Depth 5 -Compress) $(ConvertTo-Json -InputObject (Join-MisesAJour $null ([ordered]@{ Revo = @{ Version = '2' } })) -Compress)" '{"Date":"d","Revo":{"Version":"2"},"Winget":{"Liste":[{"Id":"a.b"}]},"Pilote":{"Version":"3"}} {"Revo":{"Version":"2"}}'
     Test-Egal 'BIOS' ($LignesMaj.Bios.Detail.Text -like 'ASRock B650M-HDV/M.2. BIOS 3.50 du 18/09/2025.*') 'True'
     Test-Egal 'versions comparées' "$(Test-PlusRecent '2.7.5' '2.7.2.0') $(Test-PlusRecent '26.12.1' '26.12.1') $(Test-PlusRecent '26.9.2' '26.12.1') $(Test-PlusRecent '2.10.0' '2.9.9') [$(Test-PlusRecent '' '1.0')]" 'True False False True []'
     Test-Egal 'pages des BIOS' (@(@{ Marque = 'ASUSTeK COMPUTER INC.'; Modele = 'ROG STRIX B650-A' }, @{ Marque = 'Micro-Star International Co., Ltd.'; Modele = 'MAG B650 TOMAHAWK WIFI (MS-7D75)' }, @{ Marque = 'ASRock'; Modele = 'Z790 Pro/D4'; Intel = $true } | ForEach-Object { Get-PageBios ([pscustomobject]$_) }) -join ' ') 'https://www.asus.com/supportonly/ROG%20STRIX%20B650-A/helpdesk_bios/ https://www.msi.com/Motherboard/MAG-B650-TOMAHAWK-WIFI/support#bios https://www.asrock.com/mb/Intel/Z790%20ProD4/index.asp#BIOS'
@@ -803,7 +895,7 @@ try {
 
     Write-Host "`nNettoyage"
     $UI.OngletNettoyage.IsChecked = $true
-    Test-Egal 'Revo Uninstaller' (($UI.ListeRevo.Children[0].FindName('Droite').Children | ForEach-Object { $_.Content }) -join ', ') 'Télécharger sur le site, Mettre à jour, Ouvrir Revo'
+    Test-Egal 'Revo Uninstaller' (($UI.ListeRevo.Children[0].FindName('Droite').Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ') '(o), Télécharger sur le site, Mettre à jour, Ouvrir Revo'
     Save-Image '8-nettoyage'
     $UI.NettoyerPeripheriques.IsChecked = $false
     Invoke-Clic $UI.BoutonNettoyer

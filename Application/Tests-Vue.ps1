@@ -85,6 +85,8 @@ try {
     foreach ($c in $Rangees.Values) { $c.Reglage.Admin = $false }
     function Read-Etat { if ($script:FauxJeu) { [pscustomobject]@{ MemeDemarrage = $true; Services = @(); Applis = @() } } }
     function Get-ApplisOuvertes { }
+    function Get-Taches { }
+    function Get-ServicesConcernes { }
     function Read-Batteries { }
     $script:Passages = @(); $vraiPassage = ${function:Show-Passage}
     function Start-Tache { $script:Passages += $args -join ' '; $false }

@@ -127,10 +127,12 @@ function Get-EtatOutil($Outil) {
     $copie = $copies | Select-Object -First 1
     $maj = $script:Maj.Winget.Liste | Where-Object { $_.Id -in $Outil.Winget } | Select-Object -First 1
     $doublon = $Outil.Doublon -and $copie -and $(if ($Outil.Doublon.Avec -eq 'Logos') { Test-LogosActifs } else { $autre = (Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq $Outil.Doublon.Avec }; (Get-EtatOutil $autre).Copie })
+    $suivi = $Outil.Winget -and ($copie.Installe -or "$($copie.Fichier)" -like '*\WinGet\Packages\*')   # winget connaît les logiciels installés, pas ceux rangés dans un dossier
     @{
         Copie    = $copie
         Copies   = $copies
-        Nouvelle = $(if (($copie.Installe -or "$($copie.Fichier)" -like '*\WinGet\Packages\*') -and $maj -and (Test-PlusRecent $maj.Derniere $copie.Version)) { $maj.Derniere })
+        Suivi    = $suivi
+        Nouvelle = $(if ($suivi -and $maj -and (Test-PlusRecent $maj.Derniere $copie.Version)) { $maj.Derniere })
         Id       = $(if ($maj) { $maj.Id } else { @($Outil.Winget)[0] })
         Doublon  = $(if ($doublon) { $Outil.Doublon.Texte })
     }
@@ -141,6 +143,7 @@ function Get-EtatOutil($Outil) {
 function Format-EtatOutil($Outil, $Etat) {
     if ($script:Installation.Cle -eq $Outil.Cle) { return 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
     if (-not $Outil.Fichier -and $Outil.Cle -ne 'Revo') { return '' }
+    if ($script:RechercheUne.Cle -eq $Outil.Cle) { return "Version $($Etat.Copie.Version). Recherche en cours..." }
     $c = $Etat.Copie
     if (-not $c) { return $(if ($script:OutilsPresents -or $Outil.Cle -eq 'Revo') { 'Pas sur ce PC.' } else { 'Recherche en cours...' }) }
     $texte = if ($c.Version) { "Version $($c.Version)" } else { 'Sur ce PC' }
@@ -155,6 +158,7 @@ function Format-EtatOutil($Outil, $Etat) {
 
 function Get-ActionsOutil($Outil, $Etat) {
     $c = $Etat.Copie
+    if ($Etat.Suivi -and $script:WingetPresent) { New-Rafraichir $Outil.Cle $Outil.Nom Winget }
     if ($Etat.Copies.Count -gt 1) { New-Bouton 'Voir les copies' $Outil { param($o) Show-Copies $o } }
     if ($Outil.Cle -eq 'Revo') { Get-ActionRevo (Get-EtatMaj Revo) }
     else {
@@ -195,7 +199,7 @@ function Update-OngletOutils {
 
 function Update-EnteteOutils {
     Update-OngletOutils
-    $UI.BoutonOutils.IsEnabled = -not $script:Recherche
+    $UI.BoutonOutils.IsEnabled = -not $script:Recherche -and -not $script:RechercheUne
     $UI.BoutonOutils.Content = if ($script:Recherche) { 'Recherche en cours...' } else { 'Rechercher les mises à jour' }
     $w = $script:Maj.Winget
     $texte = if (-not $script:WingetPresent) { 'winget n''est pas sur ce PC : les boutons ouvrent les sites des éditeurs. Il est gratuit dans le Microsoft Store, sous le nom « Programme d''installation d''application ».' }
@@ -282,7 +286,7 @@ function Complete-Winget([int]$Code) {
 
 function Get-AutresMaj {
     $connus = @((Get-CatalogueOutils).Categories.Outils | ForEach-Object { $_.Winget })
-    @($script:Maj.Winget.Liste | Where-Object { $_ -and $_.Id -notin $connus -and $_.Id -notlike 'RevoUninstaller.*' -and $_.Id -ne 'Microsoft.AppInstaller' })   # Revo a sa ligne ; winget lui-même passe par le Microsoft Store
+    @($script:Maj.Winget.Liste | Where-Object { $_ -and $_.Id -notin $connus -and $_.Id -notlike 'RevoUninstaller.*' -and $_.Id -notlike '*BatteryHub*' -and $_.Id -ne 'Microsoft.AppInstaller' })   # Revo a sa ligne ; Opti Monor affiche déjà les batteries ; winget lui-même passe par le Microsoft Store
 }
 function Update-LigneAutres {
     if (-not $script:LigneAutres) {

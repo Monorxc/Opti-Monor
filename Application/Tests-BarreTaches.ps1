@@ -110,7 +110,7 @@ static class P { static int Main(string[] a) {
     $Fenetre.Show()
     $UI.OngletBarreTaches.IsChecked = $true; Wait-Fenetre -Secondes 0.2
     $bascule = { (& $droite ListeIcones 'Toujours visibles')[0] }
-    Test-Egal 'coupée au départ' "$((& $bascule).IsChecked) $(& $titres ListeIcones)" 'False Toujours visibles | Choisir une par une | Logos des batteries'
+    Test-Egal 'coupée au départ' "$((& $bascule).IsChecked) $(& $titres ListeIcones)" 'False Icône d''Opti Monor | Toujours visibles | Choisir une par une | Logos des batteries'
     (& $bascule).IsChecked = $true
     Test-Egal 'activée : tout de suite, puis à chaque démarrage' "$($script:Demandes) $((Read-Barre).Icones) $((Read-Barre).Actif) $($script:Demarrages) $($script:Relances) / $($UI.Statut.Text)" 'montrer True False True 1 / Toutes les icônes restent visibles, même celles des prochains programmes.'
     Set-LogosBarre $false; Set-DemarrageLogos $false
@@ -120,6 +120,13 @@ static class P { static int Main(string[] a) {
     Test-Egal 'raté : l''interrupteur revient' "$((& $bascule).IsChecked) $((Read-Barre).Icones) / $($UI.Statut.Text)" 'True True / Les icônes n''ont pas pu être changées : refusé'
     $script:PanneIcones = ''; (& $bascule).IsChecked = $false
     Test-Egal 'coupée' "$($script:Demandes) $((Read-Barre).Icones) $($script:Demarrages[-1]) / $($UI.Statut.Text)" 'rendre False False / Les icônes redeviennent comme avant, visibles ou derrière la flèche.'
+    $icone = { (& $droite ListeIcones 'Icône d''Opti Monor')[0] }
+    Save-Barre @{}; Update-Icones; $script:Demarrages = @(); $script:Relances = 0; $avant = (& $icone).IsChecked
+    (& $icone).IsChecked = $true
+    Test-Egal 'icône d''Opti Monor : coupée au départ, puis là même toute seule' "$avant / $((Read-Barre).Raccourcis) $($script:Demarrages) $($script:Relances) $((& $icone).IsChecked) / $($UI.Statut.Text)" 'False / True True 1 True / L''icône d''Opti Monor arrive à côté de l''horloge. Fais un clic droit dessus.'
+    (& $icone).IsChecked = $false
+    Test-Egal 'coupée' "$((Read-Barre).Raccourcis) $($script:Demarrages[-1]) $((& $icone).IsChecked) / $($UI.Statut.Text)" 'False False False / L''icône d''Opti Monor est retirée.'
+    Test-Egal 'elle vient avec le reste, sauf si on l''a coupée' "$(Test-Raccourcis @{ Actif = $true }) $(Test-Raccourcis @{ Jeux = $true }) $(Test-Raccourcis @{ Icones = $true; Raccourcis = $false }) $(Test-Raccourcis @{})" 'True True False False'
     & $cliquer ListeIcones 'Choisir une par une' 'Ouvrir ce réglage Windows'; Test-Egal 'le réglage de Windows' "$($script:PagesWindows)" 'ms-settings:taskbar'
 
     Write-Host "`nLire le fichier de TrayCompact"
@@ -128,24 +135,29 @@ static class P { static int Main(string[] a) {
     Test-Egal 'vide' (& $dire (ConvertFrom-ReglageBarre '')) '24/48/16/20/False profil 0 []'
     Test-Egal 'abîmé' (& $dire (ConvertFrom-ReglageBarre "Barre=9`n[TrayCompact]`nBarre=abc`nEcart=`nProfils=6`nProfil=-3`n[Profil 1]`nNom=`"x`"")) '24/48/16/20/False profil 0 [x 24/48/16]'
 
-    Write-Host "`nInstaller TrayCompact"
-    Test-Egal 'dossier absent : rien à installer' "$(& $titres ListeTaille) [$(& $boutons ListeTaille 'Taille de la barre et des icônes')]" 'Taille de la barre et des icônes [Installer (gris)]'
+    Write-Host "`nTrayCompact se met en place tout seul"
+    Test-Egal 'dossier absent : c''est dit' "$(& $titres ListeTaille) / $((& $ligne ListeTaille 'Taille de la barre et des icônes').FindName('Detail').Text)" 'Taille de la barre et des icônes / Il manque le dossier Application\Lanceur\TrayCompact. Un antivirus l''a peut-être retiré.'
     New-FauxBarre $FournisseurBarre '1.2.2' 0
     $UI.OngletAccueil.IsChecked = $true; $UI.OngletBarreTaches.IsChecked = $true; Wait-Fenetre -Secondes 0.1
-    Save-Image '1-a-installer'
-    & $cliquer ListeTaille 'Taille de la barre et des icônes' 'Installer'
-    Test-Egal 'les risques d''abord, rien n''est fait' "$($UI.TitreFiche.Text) $($UI.LignesFiche.Children.Count) $($UI.ValiderFiche.Content) $(Test-Path $DossierBarre)" 'Installer TrayCompact ? 4 Installer False'
-    Save-Image '2-installer'
-    Invoke-Clic $UI.ValiderFiche
-    Test-Egal 'pendant ce temps' "$($UI.Statut.Text) [$(& $boutons ListeTaille 'Taille de la barre et des icônes')]" 'Installation de TrayCompact... [Installer (gris)]'
-    Wait-Fenetre { -not $script:TravailBarre } 10
-    Test-Egal 'installé, avec l''allure de Windows' "$($UI.Statut.Text) $(& $lireJournal) $(Test-Path $RaccourciBarre) $((Get-ChildItem $DossierBarre).Extension | Sort-Object)" 'TrayCompact est installé. Choisis un profil, ou règle la barre toi-même. --profil 0 True .dll .exe .ini'
+    $curseur = { param($titre) (& $droite ListeTaille $titre)[0].FindName('Ligne') }
+    $valeurs = { "$((& $curseur 'Taille de la barre').Value) $((& $curseur 'Taille des icônes à côté de l''horloge').Value) $((& $curseur 'Écart entre ces icônes').Value)" }
+    Save-Image '1-pas-encore-regle'
+    Test-Egal 'les réglages sont là tout de suite, à la taille de Windows, et rien n''est fait' "$(& $titres ListeTaille) / $(& $valeurs) / $(Test-Path $DossierBarre)" 'Bouge un curseur, la barre suit | Taille de la barre | Taille des icônes à côté de l''horloge | Écart entre ces icônes | Tout à la même taille / 48 16 32 / False'
+    & $cliquer ListeTaille 'Bouge un curseur, la barre suit' 'Comment ça marche'
+    Test-Egal 'ce qu''il faut savoir, sans rien à valider' "$($UI.TitreFiche.Text) $($UI.LignesFiche.Children.Count) $($UI.ValiderFiche.Visibility) $(Test-Path $DossierBarre)" 'Comment la barre change de taille 4 Collapsed False'
+    Save-Image '2-comment'; Close-Fiche
+    (& $curseur 'Taille de la barre').Value = 44; Wait-Fenetre { $script:TravailBarre } 3
+    Test-Egal 'premier réglage : il se met en place' "$($UI.Statut.Text) $((& $curseur 'Taille de la barre').Value) $($UI.ListeTaille.IsEnabled)" 'La barre se prépare, ça prend une seconde ou deux... 44 True'
+    (& $curseur 'Taille de la barre').Value = 40; (& $curseur 'Écart entre ces icônes').Value = 24
+    Wait-Fenetre { -not $script:TravailBarre } 10; Wait-Fenetre { @(Get-Content $journal -ErrorAction SilentlyContinue).Count -ge 2 } 3; Wait-Fenetre -Secondes 0.2
+    Test-Egal 'puis règle la barre, avec la dernière valeur' "$($UI.Statut.Text) $(& $lireJournal) $(Test-Path $RaccourciBarre) $((Get-ChildItem $DossierBarre).Extension | Sort-Object)" 'Barre de 40 pixels, icônes de 16, écart de 24. --profil 0 | --regler 24 40 16 0 True .dll .exe .ini'
+    Test-Egal 'les curseurs restent où ils étaient, le reste arrive' "$(& $valeurs) / $(& $titres ListeTaille)" '40 16 24 / Profil de la barre | Taille de la barre | Taille des icônes à côté de l''horloge | Écart entre ces icônes | Tout à la même taille | Garder ces tailles au démarrage de Windows | TrayCompact'
     Test-Egal 'il s''ouvrira avec Windows' "$((Get-ItemProperty $CleDemarrage).TrayCompact -replace [regex]::Escape($Temp))" '"\installe\TrayCompact.exe" --background'
     $menu = { (& $droite ListeTaille 'Profil de la barre')[0] }
+    Update-BarreTaches   # le faux TrayCompact n'a pas noté le réglage : la barre de Windows
     Test-Egal 'ses profils' "$((& $menu).SelectedItem.Content) : $((& $menu).Items.Content -join ', ')" 'Windows d''origine : Windows d''origine, Normal'
 
     Write-Host "`nRégler"
-    $curseur = { param($titre) (& $droite ListeTaille $titre)[0].FindName('Ligne') }
     foreach ($v in 47, 45, 42, 40) { (& $curseur 'Taille de la barre').Value = $v }; Wait-Fenetre -Secondes 0.7
     Test-Egal 'un curseur qui glisse : une seule demande' "$(& $lireJournal) / $($UI.Statut.Text)" '--regler 32 40 16 0 / Barre de 40 pixels, icônes de 16, écart de 32.'
     $UI.OngletAccueil.IsChecked = $true; $script:TailleBarre.Profil = 0
@@ -167,25 +179,25 @@ static class P { static int Main(string[] a) {
     Test-Egal 'plus au démarrage' "[$((Get-ItemProperty $CleDemarrage).TrayCompact)] $($UI.Statut.Text)" '[] La barre reprendra sa taille d''origine au prochain démarrage.'
     Set-DemarrageBarre $true; Set-ItemProperty $CleAutorisations TrayCompact ([byte[]](3, 0, 0, 0)) -Type Binary
     Test-Egal 'coupé dans le Gestionnaire des tâches' (Read-ReglageBarre).Demarrage 'False'
-    Test-Egal 'il tourne : c''est dit' (& $ligne ListeTaille 'TrayCompact').FindName('Detail').Text.Substring(0, 13) 'Version 1.2.2'
+    Test-Egal 'il tourne : c''est dit' (& $ligne ListeTaille 'TrayCompact').FindName('Detail').Text 'C''est lui, fourni avec Opti Monor, qui tient la barre à cette taille, même quand Opti Monor est fermé. Ouvre-le pour créer ou renommer tes profils de barre. Version 1.2.2.'
     $script:Tourne = $false; Show-BarreTaches; $script:Tourne = $true; Test-Egal 'il est fermé : c''est dit aussi' (& $ligne ListeTaille 'TrayCompact').FindName('Detail').Text 'Il est fermé : la barre a sa taille d''origine. Change un réglage, ou ouvre-le, pour qu''il reprenne.'
     & $cliquer ListeTaille 'TrayCompact' 'Ouvrir'; Wait-Fenetre { Test-Path $journal } 3; Wait-Fenetre -Secondes 0.2; Test-Egal 'ouvrir sa fenêtre' "[$(& $lireJournal)]" '[]'
 
-    Write-Host "`nMettre à jour"
+    Write-Host "`nRemplacer un TrayCompact plus ancien"
     New-FauxBarre $DossierBarre '1.2.1' 0; $avant = [IO.File]::ReadAllText((Join-Path $DossierBarre 'TrayCompact.ini')); Show-BarreTaches
-    Test-Egal 'trop ancien : seulement la mise à jour' "$(& $titres ListeTaille) [$(& $boutons ListeTaille 'TrayCompact')]" 'TrayCompact [Mettre à jour, Ouvrir, Enlever]'
-    Save-Image '4-ancien'
-    & $cliquer ListeTaille 'TrayCompact' 'Mettre à jour'; Test-Egal 'boutons gris pendant ce temps' (& $boutons ListeTaille 'TrayCompact') 'Mettre à jour (gris), Ouvrir (gris), Enlever (gris)'
+    Test-Egal 'il se règle pareil, sans bouton de mise à jour' "$(& $boutons ListeTaille 'TrayCompact') $((Read-ReglageBarre).Version)" 'Ouvrir, Enlever 1.2.1'
+    (& $curseur 'Taille de la barre').Value = 52; Wait-Fenetre { $script:TravailBarre } 3; $pendant = $UI.Statut.Text
+    Wait-Fenetre { -not $script:TravailBarre } 10; Wait-Fenetre { @(Get-Content $journal -ErrorAction SilentlyContinue).Count -ge 3 } 3; Wait-Fenetre -Secondes 0.2
+    Test-Egal 'remplacé au premier réglage, qui passe juste après' "$pendant / $($UI.Statut.Text) $(& $lireJournal) $([IO.File]::ReadAllText((Join-Path $DossierBarre 'TrayCompact.ini')) -eq $avant) $((Read-ReglageBarre).Version) $((Get-ChildItem $DossierBarre -Filter *.dll).Name)" 'TrayCompact se met à jour, ça prend une seconde ou deux... / Barre de 52 pixels, icônes de 16, écart de 32. --leave | --background | --regler 32 52 16 0 True 1.2.2 TrayCompact-1.2.2.dll'
+    New-FauxBarre $DossierBarre '1.2.1' 1; Show-BarreTaches; (& $menu).SelectedIndex = 1; Test-Egal 'un profil choisi : la liste attend' "$($UI.ListeTaille.IsEnabled) $($script:TravailBarre)" 'False MettreAJour'
     Wait-Fenetre { -not $script:TravailBarre } 10
-    Test-Egal 'à jour, réglages gardés' "$($UI.Statut.Text) $(& $lireJournal) $([IO.File]::ReadAllText((Join-Path $DossierBarre 'TrayCompact.ini')) -eq $avant) $((Read-ReglageBarre).Version) $((Get-ChildItem $DossierBarre -Filter *.dll).Name)" 'TrayCompact est à jour. --leave | --background True 1.2.2 TrayCompact-1.2.2.dll'
-    New-FauxBarre $DossierBarre '1.2.1' 1; Show-BarreTaches; & $cliquer ListeTaille 'TrayCompact' 'Mettre à jour'; Wait-Fenetre { -not $script:TravailBarre } 10
-    Test-Egal 'il refuse de se fermer : rien n''est changé' "$($UI.Statut.Text) $((Read-ReglageBarre).Version)" 'TrayCompact : TrayCompact ne s''est pas fermé. Ferme sa fenêtre puis réessaie. 1.2.1'
+    Test-Egal 'il refuse de se fermer : rien n''est changé' "$($UI.Statut.Text) $((Read-ReglageBarre).Version) $($UI.ListeTaille.IsEnabled) [$($script:SuiteBarre)] $((& $menu).SelectedItem.Content)" 'TrayCompact : TrayCompact ne s''est pas fermé. Ferme sa fenêtre puis réessaie. 1.2.1 True [] Sans profil'
 
     Write-Host "`nEnlever"
     New-FauxBarre $DossierBarre '1.2.2' 0; Show-BarreTaches; [void](& $lireJournal); & $cliquer ListeTaille 'TrayCompact' 'Enlever'
     Test-Egal 'demandé d''abord' "$($UI.TitreFiche.Text) $(& $lireJournal)" 'Enlever TrayCompact ? '
     Invoke-Clic $UI.ValiderFiche; Wait-Fenetre { -not $script:TravailBarre } 10
-    Test-Egal 'enlevé, les profils restent' "$($UI.Statut.Text) $(& $lireJournal) $((Get-ChildItem $DossierBarre).Name) $(Test-Path $RaccourciBarre) [$((Get-ItemProperty $CleDemarrage).TrayCompact)] $(& $boutons ListeTaille 'Taille de la barre et des icônes')" 'TrayCompact est enlevé. La barre a repris sa taille d''origine. --quit TrayCompact.ini False [] Installer'
+    Test-Egal 'enlevé, les profils restent' "$($UI.Statut.Text) $(& $lireJournal) $((Get-ChildItem $DossierBarre).Name) $(Test-Path $RaccourciBarre) [$((Get-ItemProperty $CleDemarrage).TrayCompact)] $(& $valeurs)" 'TrayCompact est enlevé. La barre a repris sa taille d''origine. --quit TrayCompact.ini False [] 48 16 32'
 
     Write-Host "`nWindows 10"
     $script:Onze = $false; Show-BarreTaches

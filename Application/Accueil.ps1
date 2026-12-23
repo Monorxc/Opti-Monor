@@ -36,7 +36,7 @@ function Update-MenusProfil {
 function Update-TuileSouris {
     $s = $script:Souris
     $UI.ValeurSouris.Text = if ($s) { "$($s.Frequence) Hz" } else { switch ($script:EtatSouris) { 'Ferme' { 'G HUB fermé' } 'SansGHub' { 'Pas de G HUB' } 'Absente' { 'En veille' } 'Muette' { 'Illisible' } default { '...' } } }
-    $UI.DetailTuileSouris.Text = if ($s) { $s.Nom } else { switch ($script:EtatSouris) { 'Ferme' { 'Clique pour le démarrer.' } 'SansGHub' { 'Marche avec les souris Logitech.' } 'Absente' { 'Bouge la souris pour la réveiller.' } 'Muette' { 'G HUB ne répond pas.' } default { '' } } }
+    $UI.DetailTuileSouris.Text = if ($s) { "$($s.Nom)$(if ($s.Dpi) { ", $($s.Dpi) DPI" })" } else { switch ($script:EtatSouris) { 'Ferme' { 'Clique pour le démarrer.' } 'SansGHub' { 'Marche avec les souris Logitech.' } 'Absente' { 'Bouge la souris pour la réveiller.' } 'Muette' { 'G HUB ne répond pas.' } default { '' } } }
 }
 
 function Update-TuileEcrans {
@@ -72,7 +72,7 @@ function Update-TuileBatteries {
 }
 
 function Update-TuileMaj {
-    $etats = [ordered]@{ 'Opti Monor' = Get-EtatMaj OptiMonor; "Pilote $($script:Carte.Marque)" = Get-EtatMaj Pilote; 'Revo Uninstaller' = Get-EtatMaj Revo; 'Battery Hub' = Get-EtatMaj BatteryHub }
+    $etats = [ordered]@{ 'Opti Monor' = Get-EtatMaj OptiMonor; "Pilote $($script:Carte.Marque)" = Get-EtatMaj Pilote; 'Revo Uninstaller' = Get-EtatMaj Revo }
     $nouveaux = @($etats.Keys | Where-Object { $etats[$_].Nouveau })
     $rates = @($etats.Keys | Where-Object { $etats[$_].Installee -and $etats[$_].Erreur })
     $UI.ValeurMaj.Text = if ($script:Recherche) { 'Recherche...' } elseif ($nouveaux.Count -gt 1) { "$($nouveaux.Count) disponibles" } elseif ($nouveaux) { '1 disponible' } elseif (-not $script:Maj) { 'Pas vérifié' } elseif ($rates) { 'À vérifier' } else { 'À jour' }

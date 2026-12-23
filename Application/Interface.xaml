@@ -556,6 +556,27 @@
       </Setter>
     </Style>
 
+    <!-- La petite flèche ronde qui cherche une mise à jour pour une seule ligne : New-Rafraichir. Elle tourne pendant la recherche. -->
+    <Style x:Key="Rafraichir" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Discret}"/>
+      <Setter Property="Width" Value="30"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent" CornerRadius="15"><TextBlock x:Name="I" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" Style="{StaticResource Icone}" FontSize="13" HorizontalAlignment="Center"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Survol}"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Survol}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource SurvolFort}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style TargetType="ToolTip">
       <Setter Property="Foreground" Value="{DynamicResource Texte}"/>
       <Setter Property="Template">
@@ -815,7 +836,7 @@
       <StackPanel Style="{StaticResource Page}">
         <TextBlock Text="Souris" Style="{StaticResource TitrePage}"/>
         <TextBlock Style="{StaticResource Explication}"
-                   Text="Plus la fréquence est haute, plus la souris réagit vite, mais plus elle consomme de batterie et de processeur. 1000 Hz suffisent en bureautique. Si un jeu perd des FPS quand tu bouges la souris, descends à 4000 ou 2000 Hz."/>
+                   Text="Plus la fréquence (Hz) est haute, plus la souris réagit vite, mais plus elle consomme de batterie et de processeur. 1000 Hz suffisent en bureautique. Si un jeu perd des FPS quand tu bouges la souris, descends à 4000 ou 2000 Hz. Les DPI règlent la distance : plus ils sont hauts, plus le curseur va loin pour le même geste."/>
         <Border Style="{StaticResource Bloc}" Padding="28,26">
           <Grid>
             <StackPanel x:Name="SansSouris" HorizontalAlignment="Left">
@@ -833,6 +854,7 @@
                       <StackPanel>
                         <TextBlock x:Name="NombreSouris" FontFamily="{StaticResource Titres}" FontSize="50" HorizontalAlignment="Center"/>
                         <TextBlock Text="Hz" FontSize="18" HorizontalAlignment="Center" Margin="0,-4,0,0" Foreground="{DynamicResource Discret}"/>
+                        <TextBlock x:Name="NombreDpi" FontFamily="{StaticResource Titres}" FontSize="20" HorizontalAlignment="Center" Margin="0,8,0,0" Foreground="{DynamicResource Accent}"/>
                       </StackPanel>
                     </Viewbox>
                   </Grid>
@@ -841,8 +863,19 @@
               <StackPanel VerticalAlignment="Center">
                 <TextBlock x:Name="NomSouris" FontFamily="{StaticResource Titres}" FontSize="22" TextWrapping="Wrap"/>
                 <TextBlock x:Name="DetailSouris" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,3,0,18"/>
+                <TextBlock Text="Fréquence (Hz)" FontWeight="SemiBold" Margin="0,0,0,8"/>
                 <WrapPanel x:Name="FrequencesSouris" MaxWidth="360" HorizontalAlignment="Left"/>
                 <Button x:Name="RetirerSouris" Style="{StaticResource Lien}" Content="Retirer de ce profil" HorizontalAlignment="Left" Margin="0,4,0,0" Visibility="Collapsed"/>
+                <StackPanel x:Name="PartieDpi" Margin="0,16,0,0">
+                  <TextBlock Text="Sensibilité (DPI)" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                  <WrapPanel x:Name="DpiSouris" MaxWidth="360" HorizontalAlignment="Left"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <TextBox x:Name="SaisieDpi" Width="112" MaxLength="6" AutomationProperties.Name="Une autre valeur de DPI"/>
+                    <Button x:Name="BoutonDpi" Content="Autre valeur" Margin="8,0,0,0"/>
+                  </StackPanel>
+                  <TextBlock x:Name="DetailDpi" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,8,0,0"/>
+                  <Button x:Name="RetirerDpi" Style="{StaticResource Lien}" Content="Retirer de ce profil" HorizontalAlignment="Left" Margin="0,6,0,0" Visibility="Collapsed"/>
+                </StackPanel>
               </StackPanel>
             </DockPanel>
           </Grid>
@@ -892,8 +925,6 @@
           <TextBlock Text="Tes autres logiciels de batterie" Style="{StaticResource TitreBloc}"/>
           <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeAutres" Style="{StaticResource Liste}"/></Border>
         </StackPanel>
-        <TextBlock Text="Pour les appareils d'autres marques" Style="{StaticResource TitreBloc}"/>
-        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeBatteryHub" Style="{StaticResource Liste}"/></Border>
       </StackPanel>
     </ScrollViewer>
 

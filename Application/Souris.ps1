@@ -1,10 +1,11 @@
-﻿# Onglet Souris : choisir la fréquence (polling rate) d'une souris Logitech.
+﻿# Onglet Souris : choisir la fréquence (polling rate) et les DPI d'une souris Logitech.
 # Chargé par Application.ps1. Passe par l'agent G HUB, comme sa propre interface : le préréglage de
-# sensibilité du profil G HUB actif est mis à jour, seule la fréquence change (DPI intact).
-# Même méthode que le script indépendant du dossier SOURIS.
+# sensibilité du profil G HUB actif est mis à jour. Changer la fréquence ne touche pas aux DPI, et inversement.
+# Même méthode que le script indépendant du dossier SOURIS, qui ne règle que la fréquence.
 
 $PortGHub = 9010
 $ExeGHub = Join-Path $env:ProgramFiles 'LGHUB\system_tray\lghub_system_tray.exe'
+$DpiHabituels = 400, 800, 1200, 1600, 2400, 3200
 $script:SocketGHub = $null
 $script:NumeroGHub = 0
 $script:Souris = $null         # dernière souris lue
@@ -68,7 +69,33 @@ function Get-PrereglageGHub([string]$Prefixe) {
     if ($id) { Get-CarteGHub $id }
 }
 
-# ------- Les deux seuls points de contact avec la souris : les tests les remplacent ------
+# Les DPI du moment et ceux que la souris accepte : @{ Dpi; Zones = @{ Min; Max; Pas } }. Une partie des souris a des pas plus larges en montant.
+function Read-DpiGHub([string]$Id) {
+    $actuel = Invoke-GHub GET "/mouse/$Id/dpi"
+    $infos = (Invoke-GHub GET "/mouse/$Id/info").dpiInfo
+    $zones = @(if ($infos.ranges.rangesX) { $infos.ranges.rangesX.PSObject.Properties | ForEach-Object { $_.Value } } elseif ($infos.range) { $infos.range }
+        else { @($infos.values.valuesX) + @($infos.levels.levels) | Where-Object { $_ } | ForEach-Object { [pscustomobject]@{ min = $_; max = $_; steps = 1 } } })
+    @{ Dpi = [int]$actuel.dpi; Zones = @($zones | ForEach-Object { @{ Min = [int]$_.min; Max = [int]$_.max; Pas = [math]::Max(1, [int]$_.steps) } } | Sort-Object { $_.Min }) }
+}
+
+# Change le niveau de DPI en cours dans un préréglage de G HUB. $true si une case a été trouvée.
+function Set-DpiPrereglage($Reglages, [int]$Avant, [int]$Niveau, [int]$Dpi) {
+    $table = $Reglages.advancedDpiTable
+    if ($table.entries) {
+        $cases = @($table.entries.PSObject.Properties | Where-Object { -not $_.Value.disabled })
+        $case = @($cases | Where-Object { $_.Name -eq "$Niveau" -and $_.Value.dpi -eq $Avant }) + @($cases | Where-Object { $_.Name -eq "$($table.defaultIndex)" }) | Select-Object -First 1
+        if (-not $case) { return $false }
+        foreach ($champ in 'dpi', 'dpiX', 'dpiY') { if ($null -ne $case.Value.$champ) { $case.Value.$champ = $Dpi } }
+        return $true
+    }
+    $table = $Reglages.dpiTable   # souris plus anciennes : une simple liste
+    if ($Avant -notin $table.levels) { return $false }
+    $table.levels = @($table.levels | ForEach-Object { if ($_ -eq $Avant) { $Dpi } else { $_ } } | Sort-Object -Unique)
+    foreach ($champ in 'defaultDpi', 'shiftDpi', 'activeDpi') { if ($table.$champ -eq $Avant) { $table.$champ = $Dpi } }
+    $true
+}
+
+# ------- Les trois seuls points de contact avec la souris : les tests les remplacent ------
 
 # $null si aucune souris Logitech n'est allumée.
 function Read-Souris {
@@ -79,6 +106,7 @@ function Read-Souris {
         $actuel = Invoke-GHub GET "/report_rate/$($s.id)/report_rate"
         # Souris sans fil : c'est la fréquence sans fil qui se règle, même quand le câble de charge est branché.
         $sansFil = [bool]($s.hasWirelessInterface -and $listes.wirelessRates)
+        $dpi = try { Read-DpiGHub $s.id } catch { @{ Dpi = 0; Zones = @() } }   # souris qui ne les donne pas : la fréquence reste réglable
         [pscustomobject]@{
             Id         = $s.id
             Prefixe    = $s.slotPrefix
@@ -88,7 +116,27 @@ function Read-Souris {
             Integree   = [bool]$s.onboardMode
             Frequence  = [int]$(if ($sansFil) { $actuel.wirelessRate } else { $actuel.value })
             Frequences = [int[]]@($(if ($sansFil) { $listes.wirelessRates } else { $listes.rates }) | Sort-Object)
+            Dpi        = $dpi.Dpi
+            ZonesDpi   = $dpi.Zones
         }
+    }
+}
+
+# Change les DPI du niveau en cours, ou lève une erreur. Rien ne reste à moitié : sans réponse de la souris, G HUB retrouve l'ancienne valeur.
+function Set-DpiSouris($Souris, [int]$Dpi) {
+    Use-GHub {
+        $chemin = "/mouse/$($Souris.Id)/dpi"
+        $avant = Invoke-GHub GET $chemin
+        if ($avant.dpi -eq $Dpi) { return }
+        $prereglage = Get-PrereglageGHub $Souris.Prefixe
+        if (-not $prereglage.mouseSettings -or $prereglage.readOnly) { throw 'Ton préréglage G HUB n''est pas modifiable : change les DPI dans G HUB.' }
+        if (-not (Set-DpiPrereglage $prereglage.mouseSettings $avant.dpi $avant.dpiIndex $Dpi)) { throw 'G HUB n''a pas donné les DPI de cette souris : change-les dans G HUB.' }
+        [void](Invoke-GHub SET '/card' $prereglage)
+        for ($i = 0; $i -lt 15 -and (Invoke-GHub GET $chemin).dpi -ne $Dpi; $i++) { Start-Sleep -Milliseconds 80 }
+        $obtenus = (Invoke-GHub GET $chemin).dpi
+        if ($obtenus -eq $Dpi) { return }
+        if (Set-DpiPrereglage $prereglage.mouseSettings $Dpi $avant.dpiIndex $avant.dpi) { [void](Invoke-GHub SET '/card' $prereglage) }
+        throw "La souris est restée à $obtenus DPI."
     }
 }
 
@@ -121,6 +169,23 @@ function Set-FrequenceSouris($Souris, [int]$Frequence) {
 
 # ----------------------------------------------------------------- Onglet ------
 
+# La valeur acceptée par la souris la plus proche.
+function Get-DpiProche($Souris, [int]$Dpi) {
+    $zones = @($Souris.ZonesDpi)
+    if (-not $zones) { return $Dpi }
+    $zone = @($zones | Where-Object { $Dpi -ge $_.Min -and $Dpi -le $_.Max })[0]
+    if (-not $zone) { $zone = $zones | Sort-Object { [math]::Min([math]::Abs($Dpi - $_.Min), [math]::Abs($Dpi - $_.Max)) } | Select-Object -First 1 }
+    $v = [math]::Min($zone.Max, [math]::Max($zone.Min, $Dpi))
+    [int][math]::Min($zone.Max, $zone.Min + [math]::Round(($v - $zone.Min) / $zone.Pas) * $zone.Pas)
+}
+
+# Les DPI proposés : les habituels que la souris accepte, et ceux de $Autres (la valeur du moment, celle du profil...).
+function Get-ChoixDpi($Autres) {
+    $s = $script:Souris
+    $habituels = @($DpiHabituels | Where-Object { -not $s.ZonesDpi -or (Get-DpiProche $s $_) -eq $_ })
+    @($habituels) + @($Autres) | Where-Object { $_ } | ForEach-Object { [int]$_ } | Sort-Object -Unique
+}
+
 function Update-Souris {
     $script:Souris = $null
     $erreur = $null
@@ -141,7 +206,10 @@ function Update-Souris {
         'Muette' { "Souris illisible : $erreur" }
         default { '' }
     }
-    if (-not $prete -and -not (Test-VueActive) -and ($voulue = Get-ValeurProfil (Get-ProfilVu) Souris)) { $UI.TexteSansSouris.Text += " Le profil « $((Get-ProfilVu).Nom) » la règle à $voulue Hz." }
+    if (-not $prete -and -not (Test-VueActive)) {
+        $voulus = @(foreach ($partie in 'Souris', 'Dpi') { if ($v = Get-ValeurProfil (Get-ProfilVu) $partie) { Format-ValeurProfil $partie '' $v } })
+        if ($voulus) { $UI.TexteSansSouris.Text += " Le profil « $((Get-ProfilVu).Nom) » la règle à $($voulus -join ' et ')." }
+    }
     if ($prete) { Update-CarteSouris }
     Update-Pied
 }
@@ -176,6 +244,33 @@ function Update-CarteSouris {
     elseif ($s.Integree) { 'Mode mémoire intégrée : désactive-le dans G HUB pour changer la fréquence.' }
     elseif ($s.Branchee) { 'Câble branché : la fréquence s''appliquera une fois la souris débranchée.' }
     elseif ($s.SansFil) { 'Sans fil' } else { 'Filaire' }
+    Update-CarteDpi
+}
+
+# Les DPI, sous la fréquence. Pareil : ceux de la souris, ou ceux du profil affiché.
+function Update-CarteDpi {
+    $s = $script:Souris
+    foreach ($nom in 'PartieDpi', 'NombreDpi') { $UI[$nom].Visibility = if ($s.Dpi) { 'Visible' } else { 'Collapsed' } }
+    if (-not $s.Dpi) { return }
+    $dpi = Get-ValeurVue Dpi '' $s.Dpi
+    $actif = Test-VueActive
+    $choix = @(Get-ChoixDpi @($dpi, $(if ($actif) { $s.Dpi })))
+    if ("$($UI.DpiSouris.Children | ForEach-Object { $_.Tag })" -ne "$choix") {
+        $UI.DpiSouris.Children.Clear()
+        foreach ($d in $choix) {
+            $bouton = [Windows.Controls.Primitives.ToggleButton]@{ Content = "$d"; Tag = $d; MinWidth = 78; Style = $Fenetre.FindResource('Frequence') }
+            [Windows.Automation.AutomationProperties]::SetName($bouton, "$d DPI")
+            $bouton.Add_Checked({ param($source) if (-not $script:Affichage) { Select-DpiSouris $source.Tag } })
+            $bouton.Add_Unchecked({ param($source) if (-not $script:Affichage) { Select-DpiSouris $source.Tag } })
+            [void]$UI.DpiSouris.Children.Add($bouton)
+        }
+    }
+    $script:Affichage = $true
+    foreach ($bouton in $UI.DpiSouris.Children) { $bouton.IsChecked = $bouton.Tag -eq $dpi }
+    $script:Affichage = $false
+    $UI.NombreDpi.Text = if ($dpi) { "$dpi DPI" } else { '– DPI' }
+    $UI.RetirerDpi.Visibility = if (-not $actif -and $dpi) { 'Visible' } else { 'Collapsed' }
+    Set-Texte $UI.DetailDpi $(if (-not $actif) { if (-not $dpi) { "Le profil « $((Get-ProfilVu).Nom) » n'y touche pas." } } elseif ($dpi -ne $s.Dpi) { "Encore à $($s.Dpi) DPI pour l'instant." })
 }
 
 # Prépare le changement : « Appliquer les paramètres » le fera (Vue.ps1).
@@ -184,6 +279,23 @@ function Select-FrequenceSouris([int]$Frequence) {
     if ($script:Souris.Integree -and (Test-VueActive)) { Update-CarteSouris; return Set-Statut 'La souris est en mode mémoire intégrée : désactive-le dans G HUB.' }
     Switch-EnAttente Souris '' 'Souris' $Frequence $script:Souris.Frequence
     Update-CarteSouris
+}
+
+function Select-DpiSouris([int]$Dpi) {
+    if ($script:Occupe -or $script:Essai) { return Update-CarteDpi }
+    if ($script:Souris.Integree -and (Test-VueActive)) { Update-CarteDpi; return Set-Statut 'La souris est en mode mémoire intégrée : désactive-le dans G HUB.' }
+    Switch-EnAttente Dpi '' 'DPI de la souris' $Dpi $script:Souris.Dpi
+    Update-CarteDpi
+}
+
+# Une valeur à soi, arrondie à ce que la souris accepte.
+function Select-DpiSaisi {
+    $lu = 0
+    if (-not [int]::TryParse(($UI.SaisieDpi.Text -replace '\D'), [ref]$lu) -or -not $lu) { return Set-Statut 'Écris un nombre de DPI, par exemple 1600.' }
+    $dpi = Get-DpiProche $script:Souris $lu
+    $UI.SaisieDpi.Text = ''
+    if ((Get-ValeurVue Dpi '' $script:Souris.Dpi) -ne $dpi) { Select-DpiSouris $dpi }
+    if ($dpi -ne $lu) { Set-Statut "$lu DPI n'existe pas sur cette souris : $dpi est le plus proche." }
 }
 
 function Start-GHub {
@@ -204,6 +316,10 @@ $MinuteurGHub.Add_Tick({
         Set-Statut $(if ($script:EtatSouris -eq 'Prete') { '' } else { 'G HUB est lancé, mais aucune souris ne répond.' })
     })
 
-function Update-PiedSouris { foreach ($nom in 'FrequencesSouris', 'RetirerSouris') { $UI[$nom].IsEnabled = -not $script:Occupe -and -not $script:Essai } }
+function Update-PiedSouris { foreach ($nom in 'FrequencesSouris', 'RetirerSouris', 'DpiSouris', 'SaisieDpi', 'BoutonDpi', 'RetirerDpi') { $UI[$nom].IsEnabled = -not $script:Occupe -and -not $script:Essai } }
 
-function Connect-Souris { $UI.BoutonGHub.Add_Click({ Start-GHub }) }
+function Connect-Souris {
+    $UI.BoutonGHub.Add_Click({ Start-GHub })
+    $UI.BoutonDpi.Add_Click({ Select-DpiSaisi })
+    $UI.SaisieDpi.Add_KeyDown({ param($source, $e) if ($e.Key -eq 'Return') { $e.Handled = $true; Select-DpiSaisi } })
+}

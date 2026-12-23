@@ -50,7 +50,7 @@ try {
     $Donnees = $Temp
     function Update-Jeux { }
     foreach ($nom in 'Ecrans', 'Profils', 'Nettoyage', 'Resultat', 'Maj', 'Options', 'Barre', 'Bilan', 'Dernier', 'Suivi', 'Evenements', 'Conseils', 'Outils', 'Peripheriques') { Set-Variable "Fichier$nom" (Join-Path $Temp "$nom.json") }
-    foreach ($f in 'Set-Alimentation', 'Start-Sommeil', 'Set-FrequenceSouris', 'Set-EtatAppli', 'Invoke-Winget', 'Open-Outil', 'Checkpoint-Computer', 'Start-Tache', 'Open-Page') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
+    foreach ($f in 'Set-Alimentation', 'Start-Sommeil', 'Set-FrequenceSouris', 'Set-DpiSouris', 'Set-EtatAppli', 'Invoke-Winget', 'Open-Outil', 'Checkpoint-Computer', 'Start-Tache', 'Open-Page') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
     function Start-Fond { 'en cours' }
     function Read-Souris { }
     function Read-Batteries { }

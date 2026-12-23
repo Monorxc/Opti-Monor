@@ -32,7 +32,7 @@ function Save-Image([string]$Nom) {
     $png = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $png.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($image))
     $flux = [IO.File]::Create((Join-Path $Captures "$Nom.png")); $png.Save($flux); $flux.Close()
 }
-function Get-Boutons($Ligne) { @($Ligne.Droite.Children | ForEach-Object { "$($_.Content)$(if (-not $_.IsEnabled) { ' (gris)' })" }) -join ', ' }
+function Get-Boutons($Ligne) { @($Ligne.Droite.Children | ForEach-Object { "$($_.Content -replace [char]0xE72C, '(o)')$(if (-not $_.IsEnabled) { ' (gris)' })" }) -join ', ' }
 function Get-TexteFiche { "$($UI.TitreFiche.Text) / $($UI.TexteFiche.Text) / $(@($UI.LignesFiche.Children | Where-Object { $_.Tag -ne 'Groupe' } | ForEach-Object { "$($_.FindName('Nom').Text) ($($_.FindName('Detail').Text))" }) -join ' | ')" }
 
 # Une fausse application : « Opti Monor.exe » écrit son numéro dans lance.txt quand il est ouvert.
@@ -53,7 +53,7 @@ try {
     $Donnees = $Temp
     function Update-Jeux { }
     foreach ($nom in 'Ecrans', 'Profils', 'Nettoyage', 'Resultat', 'Maj', 'Options', 'Barre', 'Bilan', 'Dernier', 'Suivi', 'Evenements', 'Conseils', 'Outils') { Set-Variable "Fichier$nom" (Join-Path $Temp "$nom.json") }
-    foreach ($f in 'Set-Alimentation', 'Start-Sommeil', 'Set-FrequenceSouris', 'Invoke-Winget', 'Open-Setup', 'Start-Tache', 'Start-Fond') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
+    foreach ($f in 'Set-Alimentation', 'Start-Sommeil', 'Set-FrequenceSouris', 'Set-DpiSouris', 'Invoke-Winget', 'Open-Setup', 'Start-Tache', 'Start-Fond') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
     function Read-Souris { }
     function Read-Batteries { }
     function Close-Application { $script:Fermee++ }
@@ -99,7 +99,7 @@ try {
     Write-Host "`nProposer"
     & $annoncer
     $UI.OngletMateriel.IsChecked = $true; Update-Recherche
-    Test-Egal 'dans Matériel, en premier' "$($UI.ListeMaj.Children[0].FindName('Titre').Text) : $($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)]" 'Opti Monor : Version 2.1. La version 2.2 est disponible. [Télécharger sur le site, Mettre à jour]'
+    Test-Egal 'dans Matériel, en premier' "$($UI.ListeMaj.Children[0].FindName('Titre').Text) : $($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)]" 'Opti Monor : Version 2.1. La version 2.2 est disponible. [(o), Télécharger sur le site, Mettre à jour]'
     Test-Egal 'en bas du menu, à la place du numéro' "$($UI.BoutonMajApp.Visibility) $($UI.TexteMajApp.Text) $($UI.TexteVersion.Visibility)" 'Visible Version 2.2 disponible Collapsed'
     Test-Egal 'compté sur l''onglet' $UI.OngletMateriel.Content 'Matériel (1)'
     Save-Image '1-proposer'
@@ -126,7 +126,7 @@ try {
     & $annoncer '2.2' ''; Start-MajApp
     Test-Egal 'pas d''empreinte : refusé' $UI.Statut.Text 'GitHub n''a pas donné l''empreinte du fichier, impossible de le vérifier. Essaie « Télécharger sur le site ».'
     & $annoncer '2.1'; Update-Recherche
-    Test-Egal 'à jour : les nouveautés restent lisibles' "$($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)] $($UI.BoutonMajApp.Visibility) $($UI.TexteVersion.Visibility)" 'Version 2.1, à jour. [Nouveautés] Collapsed Visible'
+    Test-Egal 'à jour : les nouveautés restent lisibles' "$($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)] $($UI.BoutonMajApp.Visibility) $($UI.TexteVersion.Visibility)" 'Version 2.1, à jour. [(o), Nouveautés] Collapsed Visible'
 
     Write-Host "`nRecevoir"
     $script:Lances = @(); $vraiRemplacement = ${function:Start-Remplacement}

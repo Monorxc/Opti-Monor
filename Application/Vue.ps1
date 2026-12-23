@@ -17,12 +17,13 @@ function Get-ProfilVu {
 function Test-VueActive { -not $script:ProfilVu -or $script:ProfilVu -eq $script:Profils.Choix[(Get-ModeActuel)] }
 
 # ------------------------------------------------------------- Valeurs ------
-# Un réglage : une Partie (Souris, Frequence, Hdr, Alimentation ou Reglage) et l'Id de l'écran, de la durée ou du réglage Windows.
+# Un réglage : une Partie (Souris, Dpi, Frequence, Hdr, Alimentation ou Reglage) et l'Id de l'écran, de la durée ou du réglage Windows.
 
 # Ce qu'un profil retient. $null : rien, il n'y touche pas.
 function Get-ValeurProfil($Profil, [string]$Partie, [string]$Id) {
     switch ($Partie) {
         'Souris' { if ($Profil.Souris.Frequence) { $Profil.Souris.Frequence } }
+        'Dpi' { if ($Profil.Souris.Dpi) { $Profil.Souris.Dpi } }
         'Alimentation' { if ($Profil.Alimentation[$Id]) { $Profil.Alimentation[$Id] } }
         'Reglage' { if ($Profil.Reglages.Inclus -and $Profil.Reglages.Etats[$Id]) { $Profil.Reglages.Etats[$Id] } }
         default { foreach ($e in $Profil.Ecrans.Liste) { if ($e.Id -eq $Id) { if ($Partie -eq 'Hdr') { return $e.Hdr }; if ($e.Frequence) { return $e.Frequence } } } }
@@ -34,6 +35,7 @@ function Format-ValeurProfil([string]$Partie, [string]$Id, $Valeur) {
         'Hdr' { Format-Hdr $Valeur }
         'Alimentation' { Format-Alimentation $Id $Valeur }
         'Reglage' { Format-EtatReglage $Valeur }
+        'Dpi' { "$Valeur DPI" }
         default { "$Valeur Hz" }
     }
 }
@@ -79,7 +81,7 @@ function Switch-EnAttente([string]$Partie, [string]$Id, [string]$Nom, $Valeur, $
 
 # Tout ce qui attend, dans l'ordre où ce sera fait. Une ligne prête pour Show-Fiche et pour Set-ValeurProfil.
 function Get-ChangementsAttente {
-    foreach ($partie in 'Souris', 'Alimentation', 'Hdr', 'Frequence') { foreach ($c in $ChoixEnAttente.Values) { if ($c.Partie -eq $partie) { $c } } }
+    foreach ($partie in 'Souris', 'Dpi', 'Alimentation', 'Hdr', 'Frequence') { foreach ($c in $ChoixEnAttente.Values) { if ($c.Partie -eq $partie) { $c } } }
     foreach ($c in $Rangees.Values) {
         if (-not $c.Voulu) { continue }
         $depart = Get-DepartRangee $c
@@ -125,6 +127,7 @@ function Invoke-Parametres([scriptblock]$Ensuite) {
     foreach ($c in $changements) {
         switch ($c.Partie) {
             'Souris' { $cible.Souris = $c.Valeur; Update-Souris }
+            'Dpi' { $cible.Dpi = $c.Valeur; Update-Souris }
             'Frequence' { $cible.Ecrans[$c.Id] = $c.Valeur }
             'Hdr' { $cible.Hdr[$c.Id] = $c.Valeur }
             'Alimentation' { $cible.Alimentation[$c.Id] = $c.Valeur; $script:Alimentation = $null }
@@ -149,6 +152,7 @@ function Save-ProfilVu($Profil, $Changements, [scriptblock]$Ensuite) {
 function Test-EnPlace($c) {
     switch ($c.Partie) {
         'Souris' { $script:Souris.Frequence -eq $c.Valeur }
+        'Dpi' { $script:Souris.Dpi -eq $c.Valeur }
         'Frequence' { $Cartes[$c.Id] -and (Test-MemeFrequence $Cartes[$c.Id].Ecran.Frequence $c.Valeur) }
         'Hdr' { $Cartes[$c.Id] -and [bool]$Cartes[$c.Id].Ecran.Hdr -eq $c.Valeur }
         'Alimentation' { (Get-Alimentation)[$c.Id] -eq $c.Valeur }
@@ -315,4 +319,5 @@ function Connect-Vue {
     $UI.BoutonRetourVue.Add_Click({ Set-Vue (Get-ProfilActif).Id })
     $UI.BoutonUtiliser.Add_Click({ Invoke-UtiliserVu })
     $UI.RetirerSouris.Add_Click({ Set-EnAttente Souris '' 'Souris' $null $script:Souris.Frequence; Update-CarteSouris })
+    $UI.RetirerDpi.Add_Click({ Set-EnAttente Dpi '' 'DPI de la souris' $null $script:Souris.Dpi; Update-CarteDpi })
 }

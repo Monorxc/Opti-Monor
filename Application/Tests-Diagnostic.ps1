@@ -55,7 +55,7 @@ try {
     # Rien de ce qui est réel ne doit bouger ni s'ouvrir.
     function Set-Alimentation { throw 'interdit pendant les tests' }
     function Start-Sommeil { throw 'interdit pendant les tests' }
-    function Set-FrequenceSouris { throw 'interdit pendant les tests' }
+    function Set-FrequenceSouris { throw 'interdit pendant les tests' }; function Set-DpiSouris { throw 'interdit pendant les tests' }
     function Start-Tache { throw 'interdit pendant les tests' }
     function Read-Souris { }
     function Read-Batteries { }

@@ -7,6 +7,8 @@ param(
     [string]$Lanceur,   # Id d'un lanceur de Config.psd1 : les services des autres sont arrêtés
     [string]$Fermer,    # Noms séparés par | : ferme seulement ceux-là. Sans ce choix, toute la liste sauf les lignes Garder
     [string]$Rouvrir,   # Noms séparés par | : rouvre seulement ceux-là. Sans ce choix, tous
+    [string]$Taches,    # Clés de Get-Taches séparées par | : ferme seulement celles-là. Sans ce choix, ce que les applis fermées avaient ouvert
+    [string]$Laisser,   # Services séparés par | : laissés en marche
     [string]$Rapport,   # Fichier où écrire ce qui a été fait, pour la fenêtre de l'application
     [switch]$SansPause
 )
@@ -15,6 +17,7 @@ $ErrorActionPreference = 'Stop'
 $FichierConfig = Join-Path $PSScriptRoot 'Config.psd1'
 $FichierEtat = Join-Path $PSScriptRoot 'etat.json'
 $FichierJournal = Join-Path $PSScriptRoot 'journal.txt'   # compte rendu du dernier mode jeu
+$DossierOptiMonor = $PSScriptRoot                          # rien de ce qui est ici n'est une tâche à fermer
 
 # Garde-fou : jamais arrêtés, même si quelqu'un les ajoute dans Config.psd1.
 $ServicesProteges = @(
@@ -72,6 +75,40 @@ public static class FinDeSession
         return true;
     }
 }
+public static class ProgrammesOuverts
+{
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attribut, out int valeur, int taille);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint acces, bool herite, uint pid);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, uint options, System.Text.StringBuilder nom, ref uint taille);
+
+    // Marche aussi pour un programme lancé en administrateur, que PowerShell ne sait pas lire.
+    public static string Chemin(uint pid)
+    {
+        IntPtr h = OpenProcess(0x1000, false, pid);
+        if (h == IntPtr.Zero) return "";
+        try { var nom = new System.Text.StringBuilder(2048); uint taille = 2048; return QueryFullProcessImageName(h, 0, nom, ref taille) ? nom.ToString() : ""; }
+        finally { CloseHandle(h); }
+    }
+
+    // Les programmes qui ont une fenêtre à l'écran ou réduite dans la barre des tâches.
+    public static int[] AvecFenetre()
+    {
+        var pids = new HashSet<int>();
+        EnumWindows((h, l) => {
+            int cachee;
+            if (!IsWindowVisible(h) || GetWindowTextLength(h) == 0 || (DwmGetWindowAttribute(h, 14, out cachee, 4) == 0 && cachee != 0)) return true;
+            uint pid; GetWindowThreadProcessId(h, out pid); pids.Add((int)pid);
+            return true;
+        }, IntPtr.Zero);
+        var liste = new int[pids.Count]; pids.CopyTo(liste); return liste;
+    }
+}
 '@
 
 # ------------------------------------------------------------------ Outils ------
@@ -102,17 +139,28 @@ function Start-Eleve([string]$ActionEleve, [switch]$Attendre) {
 
 # ------------------------------------------------------------------- Bilan ------
 
-# Ce qui a été fait, appli par appli et service par service. Pour un même service, le dernier résultat compte.
-# Applis : fermee, forcee, gardee, revenue, refus, echec, rouverte, dejaouverte, laissee, introuvable.
-# Services : pause (Detail = son type), revenu, reste, refus, demarre, relance, plustard, echec.
-$script:Bilan = @{ Applis = [ordered]@{}; Services = [ordered]@{}; Avant = $null; Apres = $null; Erreur = $null }
+# Ce qui a été fait, appli par appli, tâche par tâche et service par service. Pour un même service, le dernier résultat compte.
+# Applis et Taches : fermee, forcee, gardee, revenue, refus, echec, rouverte, dejaouverte, laissee, introuvable.
+# Services : pause, revenu, reste, refus, demarre, relance, plustard, echec.
+$script:Bilan = @{ Applis = [ordered]@{}; Taches = [ordered]@{}; Services = [ordered]@{}; Avant = $null; Apres = $null; Erreur = $null }
 function Add-Bilan([string]$Partie, [string]$Nom, [string]$Affichage, [string]$Resultat, [string]$Detail, [int]$Mo) {
     $script:Bilan[$Partie][$Nom] = [ordered]@{ Nom = $Nom; Affichage = $Affichage; Resultat = $Resultat; Detail = $Detail; Mo = $Mo }
+}
+# Une appli, ou un petit programme que l'application montre avec les tâches.
+function Add-BilanAppli($Appli, [string]$Resultat, [string]$Detail) {
+    $partie = if ($Appli.Tache -or ($Appli.Config.Relancer -eq $false -and -not $Appli.Lanceur)) { 'Taches' } else { 'Applis' }
+    Add-Bilan $partie $Appli.Nom $Appli.Nom $Resultat $Detail $Appli.Mo
+}
+# Avec son type et le nom de son programme : l'application range ceux des autres logiciels avec les tâches.
+function Add-BilanService($Service, [string]$Resultat, [string]$Detail) {
+    Add-Bilan Services $Service.Nom $Service.Affichage $Resultat $Detail $Service.Mo
+    $script:Bilan.Services[$Service.Nom].Type = "$($Service.Type)"
+    $script:Bilan.Services[$Service.Nom].Programme = "$($Service.Programme)"
 }
 function Save-Bilan {
     if (-not $Rapport) { return }
     $b = $script:Bilan
-    [ordered]@{ Applis = @($b.Applis.Values); Services = @($b.Services.Values); Avant = $b.Avant; Apres = $b.Apres; Erreur = $b.Erreur } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $Rapport -Encoding UTF8
+    [ordered]@{ Applis = @($b.Applis.Values); Taches = @($b.Taches.Values); Services = @($b.Services.Values); Avant = $b.Avant; Apres = $b.Apres; Erreur = $b.Erreur } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $Rapport -Encoding UTF8
 }
 
 # -------------------------------------------------------------------- État ------
@@ -135,8 +183,8 @@ function Read-Etat {
 # Fusionne avec un état existant : relancer le mode jeu deux fois ne perd rien.
 function Save-Etat($Services, $Applis) {
     $ancien = Read-Etat
-    $listeServices = @($Services | Select-Object Nom, Modele, Affichage)
-    $listeApplis = @($Applis | Select-Object Nom, Processus, Chemin, Arguments)
+    $listeServices = @($Services | Select-Object Nom, Modele, Affichage, Type, Programme)
+    $listeApplis = @($Applis | Select-Object Nom, Processus, Chemin, Arguments, Cle, Tache)
     if ($ancien) {
         if ($ancien.MemeDemarrage) {
             $listeServices = @($ancien.Services) + @($listeServices | Where-Object { $_.Modele -notin $ancien.Services.Modele })
@@ -177,6 +225,7 @@ function Get-ApplisOuvertes($Config) {
             Chemin    = $principal.Path
             Arguments = $appli.Arguments
             Mo        = [int](($processus | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
+            Ids       = [int[]]$processus.Id
             Lanceur   = $appli.Lanceur
             Config    = $appli
         }
@@ -186,7 +235,7 @@ function Get-ApplisOuvertes($Config) {
 # Celles à fermer : le choix fait dans l'application, sinon toutes sauf les lignes « Garder » de Config.psd1.
 function Select-AFermer($Applis) {
     if ($Fermer) { $noms = $Fermer -split '\|'; $Applis | Where-Object { $_.Nom -in $noms } }
-    else { $Applis | Where-Object { -not $_.Config.Garder } }
+    else { $Applis | Where-Object { -not $_.Config.Garder -and -not ($_.Config.Vpn -and (Test-VpnActif)) } }
 }
 
 # Un jeu lancé par Steam tourne. Un outil comme Wallpaper Engine compte aussi : l'application laisse alors Steam ouvert, sauf si on lui demande de le fermer.
@@ -195,7 +244,7 @@ function Test-JeuSteam { [bool](Get-ItemProperty 'HKCU:\Software\Valve\Steam' -E
 # Ferme une appli de Get-ApplisOuvertes et note le résultat.
 function Close-Appli($Appli) {
     $processus = @(Get-ProcessusAppli $Appli.Config)
-    if (-not $processus) { Write-Ok "$($Appli.Nom), déjà fermée"; return Add-Bilan Applis $Appli.Nom $Appli.Nom 'fermee' '' $Appli.Mo }
+    if (-not $processus) { Write-Ok "$($Appli.Nom), déjà fermée"; return Add-BilanAppli $Appli 'fermee' }
     if ($Appli.Config.Arret -and $Appli.Chemin) {
         try {
             Start-Process -FilePath $Appli.Chemin -ArgumentList $Appli.Config.Arret
@@ -204,16 +253,18 @@ function Close-Appli($Appli) {
         }
         catch { }
         $processus = @(Get-ProcessusAppli $Appli.Config)
-        if (-not $processus) { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo)"; return Add-Bilan Applis $Appli.Nom $Appli.Nom 'fermee' '' $Appli.Mo }
+        if (-not $processus) { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo)"; return Add-BilanAppli $Appli 'fermee' }
     }
     # Rien à sauvegarder dans les petits programmes qu'on ne rouvre pas : inutile d'attendre.
     $secondes = if ($Appli.Config.Relancer -eq $false -and -not $Appli.Lanceur) { 1 } else { 6 }
-    $resultat = Close-Processus $processus $secondes
-    switch -Wildcard ($resultat) {
-        'fermee' { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo)"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'fermee' '' $Appli.Mo }
-        'forcee*' { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo), fermée de force$($resultat.Substring(6))"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'forcee' '' $Appli.Mo }
-        'refus' { Write-Alerte "$($Appli.Nom) refuse de se fermer (travail non enregistré ?), laissée ouverte"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'refus' 'Refuse de se fermer (travail non enregistré ?) : laissé ouvert.' $Appli.Mo }
-        default { Write-Alerte "$($Appli.Nom) : impossible à fermer"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'echec' 'Impossible à fermer.' $Appli.Mo }
+    Write-Fermeture $Appli (Close-Processus $processus $secondes)
+}
+function Write-Fermeture($Appli, [string]$Resultat) {
+    switch -Wildcard ($Resultat) {
+        'fermee' { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo)"; Add-BilanAppli $Appli 'fermee' }
+        'forcee*' { Write-Ok "$($Appli.Nom) ($($Appli.Mo) Mo), fermée de force$($Resultat.Substring(6))"; Add-BilanAppli $Appli 'forcee' }
+        'refus' { Write-Alerte "$($Appli.Nom) refuse de se fermer (travail non enregistré ?), laissée ouverte"; Add-BilanAppli $Appli 'refus' 'Refuse de se fermer (travail non enregistré ?) : laissé ouvert.' }
+        default { Write-Alerte "$($Appli.Nom) : impossible à fermer"; Add-BilanAppli $Appli 'echec' 'Impossible à fermer.' }
     }
 }
 
@@ -233,9 +284,9 @@ function Close-Processus([Diagnostics.Process[]]$Processus, [int]$Secondes = 6, 
 function Test-AppliOuverte($Appli) { [bool](Get-Process -Name $Appli.Processus -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Appli.Chemin }) }
 
 function Start-Appli($Appli) {
-    $rate = { param($detail) Write-Alerte "$($Appli.Nom) : $detail"; Add-Bilan Applis $Appli.Nom $Appli.Nom 'introuvable' "Pas rouvert : $detail." }
+    $rate = { param($detail) Write-Alerte "$($Appli.Nom) : $detail"; Add-BilanAppli $Appli 'introuvable' "Pas rouvert : $detail." }
     if (Test-AppliOuverte $Appli) {
-        Add-Bilan Applis $Appli.Nom $Appli.Nom 'dejaouverte'
+        Add-BilanAppli $Appli 'dejaouverte'
         return Write-Info "$($Appli.Nom) : déjà ouverte"
     }
     # Applis du Store : lancées par leur identifiant, pas par leur .exe
@@ -252,7 +303,69 @@ function Start-Appli($Appli) {
     }
     else { return & $rate 'introuvable (mise à jour ?), à rouvrir à la main' }
     Write-Ok "$($Appli.Nom) rouverte"
-    Add-Bilan Applis $Appli.Nom $Appli.Nom 'rouverte'
+    Add-BilanAppli $Appli 'rouverte'
+}
+
+# ------------------------------------------------------------------ Tâches ------
+
+# Les autres programmes ouverts dans ta session, un par ligne comme dans le Gestionnaire des tâches. Windows et Opti Monor n'y sont pas.
+# Cle : son .exe, avec l'appli de Config.psd1 qui l'a ouvert s'il y en a une (Parent). Garde : pilote, antivirus... à laisser.
+# Fenetre : il a une fenêtre, donc peut-être un travail en cours.
+function Get-Taches($Config, $Ouvertes) {
+    $session = (Get-Process -Id $PID).SessionId
+    $tous = @{}; $connus = @{}; $groupes = [ordered]@{}
+    foreach ($p in Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, ExecutablePath, CommandLine, SessionId, CreationDate, WorkingSetSize) { $tous[[int]$p.ProcessId] = $p }
+    foreach ($a in $Ouvertes) { foreach ($id in $a.Ids) { $connus[$id] = $a } }
+    $fenetres = [ProgrammesOuverts]::AvecFenetre()
+    foreach ($p in $tous.Values | Sort-Object CreationDate) {
+        $id = [int]$p.ProcessId
+        if ($p.SessionId -ne $session -or $connus[$id] -or $id -eq $PID) { continue }
+        $chemin = if ($p.ExecutablePath) { $p.ExecutablePath } else { [ProgrammesOuverts]::Chemin($id) }
+        if (-not $chemin -or $chemin -like "$env:SystemRoot\*" -or $chemin.StartsWith("$DossierOptiMonor\", 'OrdinalIgnoreCase')) { continue }
+        $exe = Split-Path $chemin -Leaf
+        if ($exe -in 'msedgewebview2.exe', 'TrayCompact.exe', 'Opti Monor.exe' -or $chemin -like '*\Windows Defender\*') { continue }   # le premier affiche le contenu d'autres applis
+
+        $appli = $null; $enfant = $p
+        for ($n = 0; $n -lt 8 -and -not $appli; $n++) {
+            $pere = $tous[[int]$enfant.ParentProcessId]
+            if (-not $pere -or $pere.CreationDate -gt $enfant.CreationDate) { break }   # un autre programme a repris le numéro du père
+            $appli = $connus[[int]$pere.ProcessId]; $enfant = $pere
+        }
+        $cle = if ($appli) { "$exe ($($appli.Nom))" } else { $exe }
+        $t = $groupes[$cle]
+        if (-not $t) {
+            $infos = try { [Diagnostics.FileVersionInfo]::GetVersionInfo($chemin) } catch { }   # remplacé par une mise à jour pendant qu'il tourne
+            $nom = "$($infos.FileDescription)".Trim(); if (-not $nom) { $nom = $exe }
+            if ($nom -like 'Opti Monor*') { continue }
+            if ($nom -in @($Ouvertes.Nom) + @($groupes.Values.Nom)) { $nom = "$nom ($exe)" }
+            if ($nom -in @($groupes.Values.Nom)) { $nom = $cle }
+            $court = [IO.Path]::GetFileNameWithoutExtension($exe); $editeur = "$($infos.CompanyName)".Trim()
+            $ligne = "$($p.CommandLine)"
+            $t = $groupes[$cle] = [pscustomobject]@{
+                Cle = $cle; Nom = $nom -replace '\|', '-'; Exe = $exe; Processus = @($court); Chemin = $chemin; Mo = 0; Octets = [long]0; Nombre = 0; Ids = @(); Tache = $true; Config = @{}
+                Arguments = if ($ligne.StartsWith($chemin, 'OrdinalIgnoreCase')) { $ligne.Substring($chemin.Length).Trim() } else { ($ligne -replace '^\s*("[^"]*"|\S+)').Trim() }
+                Parent = $appli.Nom; Lanceur = $appli.Lanceur; Fenetre = $false
+                Garde = [bool]($Config.ServicesTiersAGarder | Where-Object { $court -like $_ -or $nom -like $_ -or $editeur -like $_ })
+            }
+        }
+        $t.Ids += $id; $t.Nombre++; $t.Octets += $p.WorkingSetSize; $t.Mo = [int]($t.Octets / 1MB)
+        if ($id -in $fenetres) { $t.Fenetre = $true }
+    }
+    $groupes.Values
+}
+
+# Un programme de fond ouvert par une appli se ferme avec elle : node.exe avec ChatGPT, par exemple. Un jeu ne se ferme pas avec son lanceur.
+function Test-SuitAppli($Tache, $Fermees) { $Tache.Parent -and $Tache.Parent -in $Fermees -and -not $Tache.Lanceur -and -not $Tache.Fenetre -and -not $Tache.Garde }
+function Select-Taches($Liste, $Applis) {
+    $cles = if ($Taches) { $Taches -split '\|' }
+    foreach ($t in $Liste) { if (-not $t.Garde -and $(if ($Taches) { $t.Cle -in $cles } else { Test-SuitAppli $t @($Applis.Nom) })) { $t } }
+}
+
+# $Processus : ceux de la tâche, pris avant de fermer les applis. Avec une fenêtre, jamais de force : il y a peut-être un travail à enregistrer.
+function Close-Tache($Tache, [Diagnostics.Process[]]$Processus) {
+    $restants = @($Processus | Where-Object { $_ -and -not $_.HasExited })
+    if (-not $restants) { Write-Ok "$($Tache.Nom), fermée avec son appli"; return Add-BilanAppli $Tache 'fermee' }
+    Write-Fermeture $Tache (Close-Processus $restants $(if ($Tache.Fenetre) { 6 } else { 2 }) -SansForcer:$Tache.Fenetre)
 }
 
 # ---------------------------------------------------------------- Services ------
@@ -262,27 +375,28 @@ function Get-NomModele([string]$Nom) {
     if ($Nom -match '^(.+)_[0-9a-f]{4,}$' -and (Test-Path "HKLM:\SYSTEM\CurrentControlSet\Services\$($matches[1])")) { $matches[1] } else { $Nom }
 }
 
+function Get-ExeService([string]$Commande) {
+    if ($Commande -match '^\s*"([^"]+)"' -or $Commande -match '^\s*(.+?\.exe)') { [Environment]::ExpandEnvironmentVariables($matches[1]) -replace '^\\\\\?\\', '' }
+}
+
 # Renvoie $null si le fichier du service est illisible : dans le doute, on n'y touche pas.
 function Get-Editeur([string]$Commande) {
-    if ($Commande -match '^\s*"([^"]+)"' -or $Commande -match '^\s*(.+?\.exe)') {
-        $exe = [Environment]::ExpandEnvironmentVariables($matches[1]) -replace '^\\\\\?\\', ''
-        if (Test-Path -LiteralPath $exe) { return "$([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).CompanyName)".Trim() }
-    }
-    $null
+    $exe = Get-ExeService $Commande
+    if ($exe -and (Test-Path -LiteralPath $exe)) { "$([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).CompanyName)".Trim() } else { $null }
 }
 
 function Test-VpnActif {
     [bool](Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.InterfaceDescription -match 'Nord' -and $_.Status -eq 'Up' })
 }
 
-# Renvoie tous les services en cours concernés, avec Raison remplie si on doit les laisser.
+# Renvoie tous les services en cours concernés, avec Raison remplie si on doit les laisser. Programme et Mo : pour ceux des autres logiciels.
 function Get-ServicesConcernes($Config) {
     $vpn = Test-VpnActif
     $installation = [bool](Get-Process TiWorker, TrustedInstaller -ErrorAction SilentlyContinue)
 
     $liste = @(foreach ($s in Get-CimInstance Win32_Service -Filter "State='Running'") {
         $modele = Get-NomModele $s.Name
-        $raison = $null
+        $raison = $null; $programme = ''; $mo = 0
         if ($modele -in $ServicesProteges) { continue }
         elseif ($modele -in $Config.ServicesWindows) { $type = 'Windows' }
         elseif ($modele -in $Config.ServicesMiseAJour) {
@@ -293,11 +407,14 @@ function Get-ServicesConcernes($Config) {
             $editeur = Get-Editeur $s.PathName
             if ($null -eq $editeur -or $editeur -like '*Microsoft*') { continue }
             $type = 'Non Microsoft'
+            $programme = Split-Path (Get-ExeService $s.PathName) -Leaf
+            $mo = [int]((Get-Process -Id $s.ProcessId -ErrorAction SilentlyContinue).WorkingSet64 / 1MB)
             $garde = $Config.ServicesTiersAGarder | Where-Object { $s.Name -like $_ -or $s.DisplayName -like $_ -or $editeur -like $_ }
             if ($garde) { $raison = 'gardé (Config.psd1)' }
             elseif ($vpn -and $s.Name -like 'nord*') { $raison = 'VPN connecté' }
         }
-        [pscustomobject]@{ Nom = $s.Name; Modele = $modele; Affichage = $s.DisplayName; Type = $type; Raison = $raison }
+        if (-not $raison -and $modele -in ($Laisser -split '\|')) { $raison = 'ton choix' }
+        [pscustomobject]@{ Nom = $s.Name; Modele = $modele; Affichage = $s.DisplayName; Type = $type; Raison = $raison; Programme = $programme; Mo = $mo }
     })
 
     # Un service dont dépend un autre service qu'on garde n'est pas arrêté.
@@ -354,8 +471,8 @@ function Set-Lanceur($Plan) {
     Write-Titre "Services pour $($Plan.Nom)"
     if ($Plan.Arreter) { Stop-Services $Plan.Arreter }
     foreach ($s in $Plan.Demarrer) {
-        try { Start-Service -Name $s.Nom -ErrorAction Stop; Write-Ok "$($s.Affichage) ($($s.Nom)) démarré"; Add-Bilan Services $s.Nom $s.Affichage 'demarre' }
-        catch { $m = $_.Exception.GetBaseException().Message; Write-Alerte "$($s.Affichage) ($($s.Nom)) : $m"; Add-Bilan Services $s.Nom $s.Affichage 'refus' $m }
+        try { Start-Service -Name $s.Nom -ErrorAction Stop; Write-Ok "$($s.Affichage) ($($s.Nom)) démarré"; Add-BilanService $s 'demarre' }
+        catch { $m = $_.Exception.GetBaseException().Message; Write-Alerte "$($s.Affichage) ($($s.Nom)) : $m"; Add-BilanService $s 'refus' $m }
     }
     foreach ($a in $Plan.Alertes) { Write-Alerte $a }
     if (-not $Plan.Arreter -and -not $Plan.Demarrer) { Write-Info 'rien à changer' }
@@ -384,10 +501,10 @@ function Stop-Services($Services) {
     Start-Sleep -Seconds 3   # laisse le temps à Windows de relancer ceux qu'il veut garder
     foreach ($s in $Services) {
         $statut = (Get-Service -Name $s.Nom -ErrorAction SilentlyContinue).Status
-        if ($statut -in $null, 'Stopped') { Write-Ok "$($s.Affichage) ($($s.Nom))"; Add-Bilan Services $s.Nom $s.Affichage 'pause' $s.Type }
-        elseif ($erreurs[$s.Nom]) { Write-Alerte "$($s.Affichage) ($($s.Nom)) : $($erreurs[$s.Nom])"; Add-Bilan Services $s.Nom $s.Affichage 'refus' $erreurs[$s.Nom] }
-        elseif ($s.Nom -in $arretes) { Write-Info "$($s.Affichage) ($($s.Nom)) : arrêté, puis relancé par Windows"; Add-Bilan Services $s.Nom $s.Affichage 'revenu' }
-        else { Write-Info "$($s.Affichage) ($($s.Nom)) : ne s'est pas arrêté"; Add-Bilan Services $s.Nom $s.Affichage 'reste' }
+        if ($statut -in $null, 'Stopped') { Write-Ok "$($s.Affichage) ($($s.Nom))"; Add-BilanService $s 'pause' }
+        elseif ($erreurs[$s.Nom]) { Write-Alerte "$($s.Affichage) ($($s.Nom)) : $($erreurs[$s.Nom])"; Add-BilanService $s 'refus' $erreurs[$s.Nom] }
+        elseif ($s.Nom -in $arretes) { Write-Info "$($s.Affichage) ($($s.Nom)) : arrêté, puis relancé par Windows"; Add-BilanService $s 'revenu' }
+        else { Write-Info "$($s.Affichage) ($($s.Nom)) : ne s'est pas arrêté"; Add-BilanService $s 'reste' }
     }
 }
 
@@ -436,6 +553,14 @@ function Invoke-Simulation {
         Write-Titre 'Applis laissées ouvertes'
         foreach ($a in $laissees) { Write-Info "$($a.Nom) ($($a.Mo) Mo)" }
     }
+    $liste = @(Get-Taches $config $ouvertes)
+    $avecElles = @(Select-Taches $liste $aFermer)
+    if ($avecElles) {
+        Write-Titre 'Programmes ouverts par ces applis, fermés avec elles'
+        foreach ($t in $avecElles) { Write-Ok "$($t.Nom) ($($t.Exe), $($t.Mo) Mo)" }
+    }
+    Write-Titre 'Autres programmes, laissés ouverts (l''application permet de les cocher)'
+    foreach ($t in $liste | Where-Object { $_.Cle -notin $avecElles.Cle }) { Write-Info "$($t.Nom) ($($t.Exe), $($t.Mo) Mo)" }
     $services = @(Get-ServicesConcernes $config)
     Write-Titre 'Services qui seraient arrêtés'
     $services | Where-Object { -not $_.Raison } | ForEach-Object { Write-Ok "$($_.Affichage) ($($_.Nom)) - $($_.Type)" }
@@ -460,18 +585,26 @@ function Invoke-Jeu {
     $avant = Get-RamUtilisee
     $presentes = @(Get-ApplisOuvertes $config)
     $applis = @(Select-AFermer $presentes)
+    $liste = @(Get-Taches $config $presentes)
+    $aFermer = @(Select-Taches $liste $applis)
+    $processus = @{}   # pris tout de suite : une fois son appli fermée, on ne saurait plus qui avait ouvert quoi
+    foreach ($t in $aFermer) { $processus[$t.Cle] = @(Get-Process -Id $t.Ids -ErrorAction SilentlyContinue); foreach ($p in $processus[$t.Cle]) { try { [void]$p.Handle } catch { } } }
     $services = @(Get-ServicesConcernes $config | Where-Object { -not $_.Raison })
 
     $plan = if ($Lanceur) { Get-PlanLanceur $config $Lanceur }
 
-    # Sauvegarde AVANT de toucher à quoi que ce soit.
-    Save-Etat @($services + @($plan.Arreter) | Where-Object { $_ }) @($applis | Where-Object { $_.Config.Relancer -ne $false })
+    # Sauvegarde AVANT de toucher à quoi que ce soit. Ce qu'une appli avait ouvert, elle le rouvrira elle-même.
+    Save-Etat @($services + @($plan.Arreter) | Where-Object { $_ }) @(@($applis | Where-Object { $_.Config.Relancer -ne $false }) + @($aFermer | Where-Object { -not $_.Parent }))
     Start-Transcript -LiteralPath $FichierJournal -Force | Out-Null
 
     Write-Titre 'Fermeture des applis'
     if (-not $applis) { Write-Info 'aucune appli à fermer' }
     foreach ($a in $applis) { Close-Appli $a }
-    foreach ($a in $presentes | Where-Object { $_.Nom -notin $applis.Nom }) { Write-Info "$($a.Nom) : laissée ouverte"; Add-Bilan Applis $a.Nom $a.Nom 'gardee' '' $a.Mo }
+    foreach ($a in $presentes | Where-Object { $_.Nom -notin $applis.Nom }) { Write-Info "$($a.Nom) : laissée ouverte"; Add-BilanAppli $a 'gardee' }
+
+    if ($aFermer) { Write-Titre 'Fermeture des tâches' }
+    foreach ($t in $aFermer) { Close-Tache $t $processus[$t.Cle] }
+    foreach ($t in $liste | Where-Object { $_.Cle -notin $aFermer.Cle }) { Add-BilanAppli $t 'gardee' }
 
     Write-Titre 'Arrêt des services'
     if ($services) { Stop-Services $services } else { Write-Info 'aucun service à arrêter' }
@@ -485,12 +618,12 @@ function Invoke-Jeu {
 
     if ($plan) { Set-Lanceur $plan }
 
-    $ouvertes = @($applis | Where-Object { Get-ProcessusAppli $_.Config })
+    $ouvertes = @(@($applis | Where-Object { Get-ProcessusAppli $_.Config }) + @($aFermer | Where-Object { -not $_.Parent -and (Test-AppliOuverte $_) }))
     if ($ouvertes) {
         Write-Titre 'Applis encore là'
         foreach ($a in $ouvertes) {
             Write-Info "$($a.Nom) : pas fermée, ou relancée par Windows"
-            if ($script:Bilan.Applis[$a.Nom].Resultat -in 'fermee', 'forcee') { Add-Bilan Applis $a.Nom $a.Nom 'revenue' '' $a.Mo }
+            if (@($script:Bilan.Applis[$a.Nom], $script:Bilan.Taches[$a.Nom] | Where-Object { $_.Resultat -in 'fermee', 'forcee' })) { Add-BilanAppli $a 'revenue' }
         }
     }
 
@@ -544,7 +677,7 @@ function Invoke-Restaurer {
         foreach ($s in $etat.Services) {
             $service = Resolve-Service $s
             if (-not $service) { continue }
-            Add-Bilan Services $service.Name $service.DisplayName $(if ($service.Status -eq 'Running') { 'relance' } elseif ($service.StartType -eq 'Automatic') { 'echec' } else { 'plustard' })
+            Add-BilanService ([pscustomobject]@{ Nom = $service.Name; Affichage = $service.DisplayName; Type = $s.Type; Programme = $s.Programme }) $(if ($service.Status -eq 'Running') { 'relance' } elseif ($service.StartType -eq 'Automatic') { 'echec' } else { 'plustard' })
         }
         $manquants = @($etat.Services | ForEach-Object { Resolve-Service $_ } | Where-Object { $_.Status -ne 'Running' -and $_.StartType -eq 'Automatic' })
         if ($manquants) { Write-Alerte "pas redémarrés : $($manquants.DisplayName -join ', '). Un redémarrage du PC règle ça." }
@@ -555,10 +688,10 @@ function Invoke-Restaurer {
     $noms = if ($Rouvrir) { $Rouvrir -split '\|' } else { $etat.Applis.Nom }
     foreach ($a in $etat.Applis) {
         if ($a.Nom -notin $noms) {
-            if (-not (Test-AppliOuverte $a)) { Write-Info "$($a.Nom) : laissée fermée"; Add-Bilan Applis $a.Nom $a.Nom 'laissee' }
+            if (-not (Test-AppliOuverte $a)) { Write-Info "$($a.Nom) : laissée fermée"; Add-BilanAppli $a 'laissee' }
             continue
         }
-        try { Start-Appli $a } catch { Write-Alerte "$($a.Nom) : $($_.Exception.Message)"; Add-Bilan Applis $a.Nom $a.Nom 'introuvable' $_.Exception.Message }
+        try { Start-Appli $a } catch { Write-Alerte "$($a.Nom) : $($_.Exception.Message)"; Add-BilanAppli $a 'introuvable' $_.Exception.Message }
     }
     Invoke-Fermer
 

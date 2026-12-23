@@ -8,6 +8,7 @@ $FichierVeille = Join-Path $Donnees 'automatique.json'     # ce que Batteries.ex
 $FichierDemande = Join-Path $Donnees 'demande.json'
 $FichierPartie = Join-Path $Donnees 'partie.json'          # { Nom, Profil, Date, Essais } : appliqué tout seul, à défaire quand le jeu se ferme
 $FichierAnnonce = Join-Path $Donnees 'annonce.json'
+$FichierRaccourci = Join-Path $Donnees 'raccourci.json'
 $script:ChoixJeux = $null
 $script:RechercheJeux = $null
 $script:DerniereVeille = ''
@@ -131,6 +132,19 @@ function Complete-Automatique($Passage, $Faits, $Rates) {
     catch { Write-Erreur $_ }
 }
 
+# Ce qui a été choisi dans le menu de l'icône d'Opti Monor (Lanceur\Raccourcis.cs). Oublié au bout de deux minutes : personne ne s'y attend plus.
+function Invoke-Raccourci {
+    if (([datetime]::UtcNow - [IO.File]::GetLastWriteTimeUtc($FichierRaccourci)).TotalMinutes -gt 2) { return [IO.File]::Delete($FichierRaccourci) }
+    if ($script:Occupe -or $script:Essai) { return }   # il attend
+    $action = (Read-Json $FichierRaccourci).Action
+    [IO.File]::Delete($FichierRaccourci)
+    switch ($action) {
+        { $_ -in 'Jeu', 'Bureau' } { Update-Mode; $UI.OngletAccueil.IsChecked = $true; Show-Passage $action }
+        'MisesAJour' { $UI.OngletMateriel.IsChecked = $true; Start-Recherche $false }
+        'Icone' { $UI.OngletBarreTaches.IsChecked = $true }
+    }
+}
+
 # Lancée par Batteries.exe avec « Opti Monor.exe automatique » : aucune fenêtre, et elle se ferme dès que c'est fait.
 function Start-SansFenetre {
     $cadre = [Windows.Threading.DispatcherFrame]::new()
@@ -230,7 +244,11 @@ function Connect-Automatique {
 # Tant que la fenêtre est ouverte, c'est elle qui répond à Batteries.exe.
 function Start-Ecoute {
     $minuteur = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromSeconds(1) }
-    $minuteur.Add_Tick({ if ([IO.File]::Exists($FichierDemande)) { Invoke-Demande; Update-LignesAutomatique } })
+    $minuteur.Add_Tick({
+            if ([IO.File]::Exists($FichierRaccourci)) { Invoke-Raccourci }
+            if ([IO.File]::Exists($FichierDemande)) { Invoke-Demande; Update-LignesAutomatique }
+        })
     $minuteur.Start()
+    if ([IO.File]::Exists($FichierRaccourci)) { Invoke-Raccourci }   # l'icône vient de l'ouvrir
     if ((Read-Barre).Jeux) { Update-Jeux }
 }

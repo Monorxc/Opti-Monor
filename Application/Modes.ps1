@@ -3,10 +3,12 @@
 
 $FichierBilan = Join-Path $Donnees 'bilan.json'                 # écrit par ModeJeu.ps1
 $FichierDernier = Join-Path $Donnees 'dernier-passage.json'     # la dernière fenêtre avant → après d'un changement de mode
-$IconesParties = @{ Reglages = [string][char]0xE713; Applis = [string][char]0xECAA; Services = [string][char]0xE9F5 }
-$TypesServices = [ordered]@{ 'Windows' = 'Services Windows'; 'Mise à jour' = 'Mises à jour'; 'Non Microsoft' = 'Autres logiciels' }
+$IconesParties = @{ Reglages = [string][char]0xE713; Applis = [string][char]0xECAA; Taches = [string][char]0xE9D9; Services = [string][char]0xE9F5 }
+$TypesServices = [ordered]@{ 'Windows' = 'Services Windows'; 'Mise à jour' = 'Mises à jour' }   # ceux des autres logiciels sont montrés avec les tâches
+$AutreLogiciel = 'Non Microsoft'
 $script:ModeVoulu = ''
 $script:ChoixPassage = @()
+$script:ServicesPassage = @()
 
 # Range des lignes sous des titres. Un groupe vide n'est pas montré.
 function Join-Groupes($Groupes) { foreach ($titre in $Groupes.Keys) { $lignes = @($Groupes[$titre] | Where-Object { $_ }); if ($lignes) { @{ Groupe = $titre }; $lignes } } }
@@ -21,35 +23,75 @@ function Get-ChoixPassage([string]$Mode) {
     $profil = Get-ProfilChoisi $Mode
     $coche = { param($nom, $habitude) if ($profil.Applis[$nom]) { $profil.Applis[$nom] -in 'Fermer', 'Rouvrir' } else { [bool]$habitude } }
     $ouvertes = @(Get-ApplisOuvertes $script:ConfigLanceurs)
+    $script:ApplisPassage = $ouvertes
     if ($Mode -eq 'Bureau') {
-        foreach ($a in (Read-Etat).Applis) { if ($a.Nom -notin $ouvertes.Nom) { @{ Nom = $a.Nom; Groupe = 'À rouvrir'; Sens = 'Rouvrir'; Coche = & $coche $a.Nom $true } } }
+        foreach ($a in (Read-Etat).Applis) {
+            if ($a.Nom -in $ouvertes.Nom) { continue }
+            if ($a.Tache) { @{ Nom = $a.Nom; Groupe = 'À rouvrir'; Onglet = 'Taches'; Partie = 'Taches'; Cle = $a.Cle; Sens = 'Rouvrir'; Coche = $profil.Taches[$a.Cle] -ne 'Laisser' } }
+            else { @{ Nom = $a.Nom; Groupe = 'À rouvrir'; Sens = 'Rouvrir'; Coche = & $coche $a.Nom $true } }
+        }
         $ouvertes = @($ouvertes | Where-Object { $_.Lanceur })
     }
     foreach ($a in $ouvertes) {
         # Un profil fait pour un lanceur ferme les autres. Sans lanceur choisi, ils restent ouverts pendant le jeu.
         $habitude = if ($Mode -eq 'Bureau') { $true } elseif ($a.Lanceur) { $profil.Lanceur -and $a.Lanceur -ne $profil.Lanceur } else { -not $a.Config.Garder }
         $enJeu = $a.Lanceur -eq 'Steam' -and (Test-JeuSteam)
+        $vpn = $a.Config.Vpn -and (Test-VpnActif)
+        $fond = -not $a.Lanceur -and $a.Config.Relancer -eq $false
         @{
             Nom    = $a.Nom
-            Groupe = if ($a.Lanceur) { 'Lanceurs de jeux' } elseif ($a.Config.Relancer -eq $false) { 'En arrière-plan' } else { 'Applis' }
+            Groupe = if ($a.Lanceur) { 'Lanceurs de jeux' } elseif ($fond) { 'Mises à jour et petits programmes' } else { 'Applis' }
+            Onglet = if ($fond) { 'Taches' } else { 'Applis' }
             Sens   = 'Fermer'
             Mo     = $a.Mo
-            Note   = if ($enJeu) { 'Un jeu ou un outil Steam est ouvert.' } elseif ($a.Lanceur) { 'Un téléchargement en cours s''arrêtera.' } else { $a.Config.Note }
-            Coche  = -not $enJeu -and (& $coche $a.Nom $habitude)
+            Note   = if ($enJeu) { 'Un jeu ou un outil Steam est ouvert.' } elseif ($vpn) { 'Ton VPN est connecté : le fermer peut couper Internet.' } elseif ($a.Lanceur) { 'Un téléchargement en cours s''arrêtera.' } else { $a.Config.Note }
+            Coche  = -not $enJeu -and -not $vpn -and (& $coche $a.Nom $habitude)
+        }
+    }
+}
+
+# Ce que le Gestionnaire des tâches montre en plus des applis : les logiciels qui tournent en arrière-plan (des services, comme NordVPN),
+# ce que tes applis ont ouvert, et tous tes autres programmes. À appeler après Get-ChoixPassage.
+function Get-ChoixTaches {
+    $profil = Get-ProfilChoisi Jeu
+    foreach ($s in $script:ServicesPassage) {
+        if ($s.Type -ne $AutreLogiciel -or $s.Raison) { continue }
+        @{ Nom = $s.Affichage; Groupe = 'Logiciels en arrière-plan'; Onglet = 'Taches'; Partie = 'Services'; Cle = $s.Modele; Sens = 'Fermer'; Exe = $s.Programme; Mo = $s.Mo; Coche = -not $profil.Services[$s.Modele] }
+    }
+    $fermees = @($script:ChoixPassage | Where-Object { $_.Coche } | ForEach-Object { $_.Nom })
+    foreach ($t in Get-Taches $script:ConfigLanceurs $script:ApplisPassage) {
+        if ($t.Garde) { $script:TachesGardees += @($t); continue }
+        $suit = Test-SuitAppli $t @($t.Parent)   # se ferme avec l'appli qui l'a ouvert, tant qu'on n'a pas choisi autre chose
+        $choix = $profil.Taches[$t.Cle]
+        @{
+            Nom = $t.Nom; Groupe = if ($t.Parent) { 'Ouverts par tes applis' } else { 'Tes autres programmes' }; Onglet = 'Taches'; Partie = 'Taches'; Cle = $t.Cle; Sens = 'Fermer'
+            Exe = "$($t.Exe)$(if ($t.Nombre -gt 1) { " x $($t.Nombre)" })"; Mo = $t.Mo
+            Note = (@($(if ($t.Parent) { "Ouvert par $($t.Parent)." }), $(if ($t.Fenetre) { 'Il a une fenêtre ouverte : enregistre ton travail avant.' })) | Where-Object { $_ }) -join ' '
+            Suit = $(if ($suit -and -not $choix) { $t.Parent })
+            Coche = if ($choix) { $choix -eq 'Fermer' } else { $suit -and $t.Parent -in $fermees }
         }
     }
 }
 
 function Set-TexteChoix($Choix) {
-    $Choix.Texte.Text = if ($Choix.Sens -eq 'Fermer') { if ($Choix.Coche) { 'Se ferme' } else { 'Reste ouvert' } } elseif ($Choix.Coche) { 'Se rouvre' } else { 'Reste fermé' }
+    $Choix.Texte.Text = if ($Choix.Mots) { $Choix.Mots[[int](-not $Choix.Coche)] } elseif ($Choix.Sens -eq 'Fermer') { if ($Choix.Coche) { 'Se ferme' } else { 'Reste ouvert' } } elseif ($Choix.Coche) { 'Se rouvre' } else { 'Reste fermé' }
     $Choix.Texte.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($Choix.Coche) { 'Accent' } else { 'Discret' }))
 }
 
 function New-LigneChoix($Choix) {
-    $Choix.Texte = [Windows.Controls.TextBlock]@{ Width = 96; TextAlignment = 'Right'; VerticalAlignment = 'Center'; FontSize = 13; Margin = '0,0,14,0' }
+    $Choix.Texte = [Windows.Controls.TextBlock]@{ Width = $(if ($Choix.Mots) { 116 } else { 96 }); TextAlignment = 'Right'; VerticalAlignment = 'Center'; FontSize = 13; Margin = '0,0,14,0' }
     Set-TexteChoix $Choix
-    $bascule = New-Bascule "$($Choix.Sens) $($Choix.Nom)" $Choix.Coche $Choix { param($c, $actif) $c.Coche = $actif; $c.Change = $true; Set-TexteChoix $c; Update-TextePassage }
-    @{ Nom = $Choix.Nom; Detail = (@($(if ($Choix.Mo) { "$(Format-Taille ([long]$Choix.Mo * 1MB))." }), $Choix.Note) | Where-Object { $_ }) -join ' '; Controle = @($Choix.Texte, $bascule) }
+    $Choix.Bascule = New-Bascule "$($Choix.Sens) $($Choix.Nom)" $Choix.Coche $Choix { param($c, $actif) $c.Coche = $actif; $c.Change = $true; Set-TexteChoix $c; Update-Suivants $c; Update-TextePassage }
+    @{ Nom = $Choix.Nom; Detail = (@($(if ($Choix.Exe -or $Choix.Mo) { "$(@($Choix.Exe, $(if ($Choix.Mo) { Format-Taille ([long]$Choix.Mo * 1MB) }) | Where-Object { $_ }) -join ', ')." }), $Choix.Note) | Where-Object { $_ }) -join ' '; Controle = @($Choix.Texte, $Choix.Bascule) }
+}
+
+# Les programmes ouverts par une appli suivent son interrupteur, sauf ceux qu'on a réglés soi-même.
+function Update-Suivants($Appli) {
+    foreach ($c in $script:ChoixPassage) {
+        if (-not $c.Suit -or $c.Suit -ne $Appli.Nom -or $c.Change) { continue }
+        $c.Coche = $Appli.Coche
+        if ($c.Bascule) { Set-Bascule $c.Bascule $c.Coche; Set-TexteChoix $c }
+    }
 }
 
 # La mémoire que les choix en cours vont libérer, tenue à jour à chaque interrupteur.
@@ -63,20 +105,37 @@ function Update-TextePassage {
     Set-Texte $UI.TexteFiche "$texte Tes choix sont retenus dans le profil « $($profil.Nom) ».$(if ($mo) { " Mémoire à libérer : environ $(Format-Taille ([long]$mo * 1MB))." })"
 }
 
+# Ce qui restera ouvert quoi qu'il arrive : le couper ferait perdre l'image, le son, la souris ou l'accès au jeu.
+function Get-TachesLaissees {
+    foreach ($s in $script:ServicesPassage) { if ($s.Type -eq $AutreLogiciel -and $s.Raison) { @{ Nom = $s.Affichage; Detail = "$($s.Programme)$(if ($s.Raison -notlike 'gardé*') { ", $($s.Raison)" })" } } }
+    foreach ($t in $script:TachesGardees) { @{ Nom = $t.Nom; Detail = $t.Exe } }
+}
+
+# Les logiciels en arrière-plan que le mode Jeu a mis en pause, avant de revenir en Bureautique.
+function Get-ServicesARelancer([bool]$Autres) {
+    $etat = Read-Etat
+    if ($etat.MemeDemarrage) { foreach ($s in $etat.Services) { if (($s.Type -eq $AutreLogiciel) -eq $Autres) { @{ Nom = $s.Affichage; Detail = $s.Programme; Avant = 'en pause'; Apres = 'en marche' } } } }
+}
+
 # Les services, avant de changer de mode : ce qui sera mis en pause ou relancé.
 function Get-ServicesAvant {
-    if ($script:ModeVoulu -eq 'Bureau') {
-        $etat = Read-Etat
-        return @(if ($etat.MemeDemarrage) { foreach ($s in $etat.Services) { @{ Nom = $s.Affichage; Avant = 'en pause'; Apres = 'en marche' } } })
-    }
+    if ($script:ModeVoulu -eq 'Bureau') { return Get-ServicesARelancer $false }
     $id = (Get-ProfilChoisi Jeu).Lanceur
     $plan = if ($id) { Read-PlanLanceur $id }
-    $liste = @(Get-ServicesConcernes $script:ConfigLanceurs)
+    $profil = Get-ProfilChoisi Jeu
+    $liste = @($script:ServicesPassage | Where-Object { $_.Type -ne $AutreLogiciel })
     $groupes = [ordered]@{
         "Lancés pour $($plan.Nom)" = @(foreach ($s in $plan.Demarrer) { @{ Nom = $s.Affichage; Avant = 'arrêté'; Apres = 'en marche' } })
         'Autres lanceurs de jeux'  = @(foreach ($s in $plan.Arreter) { @{ Nom = $s.Affichage; Avant = 'en marche'; Apres = 'en pause' } })
     }
-    foreach ($type in $TypesServices.Keys) { $groupes[$TypesServices[$type]] = @(foreach ($s in $liste) { if ($s.Type -eq $type -and -not $s.Raison) { @{ Nom = $s.Affichage; Avant = 'en marche'; Apres = 'en pause' } } }) }
+    foreach ($type in $TypesServices.Keys) {
+        $groupes[$TypesServices[$type]] = @(foreach ($s in $liste) {
+                if ($s.Type -ne $type -or $s.Raison) { continue }
+                $c = @{ Nom = $s.Affichage; Partie = 'Services'; Cle = $s.Modele; Sens = 'Fermer'; Mots = 'Mis en pause', 'Reste en marche'; Coche = -not $profil.Services[$s.Modele] }
+                $script:ChoixPassage += $c
+                New-LigneChoix $c
+            })
+    }
     $groupes['Laissés en marche'] = @(foreach ($s in $liste) { if ($s.Raison) { @{ Nom = $s.Affichage; Detail = $s.Raison } } })
     Join-Groupes $groupes
 }
@@ -87,17 +146,25 @@ function Show-Passage([string]$Mode) {
     if ($Mode -eq 'Jeu' -and $script:EnJeu) { return Start-Profil (Get-ProfilChoisi Jeu) 'Le Mode Jeu est déjà actif.' }
     if (-not (Update-Config)) { return Set-Statut 'La liste des applis (Config.psd1) contient une erreur de saisie. Corrige-la avec « Modifier la liste », en bas de l''accueil.' }
     $script:ModeVoulu = $Mode
+    $script:TachesGardees = @()
     $script:ChoixPassage = @(Get-ChoixPassage $Mode)
+    if ($Mode -eq 'Jeu') {
+        $script:ServicesPassage = @(Get-ServicesConcernes $script:ConfigLanceurs)
+        $script:ChoixPassage += @(Get-ChoixTaches)
+    }
     if (-not $script:ChoixPassage) { return Start-Passage }   # rien à choisir
 
     $groupes = [ordered]@{}
-    foreach ($c in $script:ChoixPassage) { $groupes[$c.Groupe] += @(New-LigneChoix $c) }
+    $taches = [ordered]@{ 'Logiciels en arrière-plan' = @(); 'Ouverts par tes applis' = @(); 'Mises à jour et petits programmes' = @(); 'Tes autres programmes' = @(); 'À rouvrir' = @() }
+    foreach ($c in $script:ChoixPassage) { $ou = if ($c.Onglet -eq 'Taches') { $taches } else { $groupes }; $ou[$c.Groupe] += @(New-LigneChoix $c) }
+    if ($Mode -eq 'Jeu') { $taches['Laissés ouverts, utiles en jeu'] = @(Get-TachesLaissees) } else { $taches['Logiciels à relancer'] = @(Get-ServicesARelancer $true) }
     $change = $Mode -eq 'Jeu' -or $script:EnJeu -or $script:AppliARouvrir
     Show-Fiche @{
         Titre   = if ($Mode -eq 'Jeu') { 'Passer en mode Jeu' } elseif ($change) { 'Revenir en Bureautique' } else { 'Réappliquer le profil' }
         Onglets = @(
             @{ Nom = 'Réglages'; Icone = $IconesParties.Reglages; Lignes = { Get-Apercu (Get-ProfilChoisi $script:ModeVoulu) | Where-Object { $_.Partie -ne 'Services' } }; Vide = 'Rien à changer : tout est déjà en place.' }
-            @{ Nom = 'Applis'; Icone = $IconesParties.Applis; Lignes = @(Join-Groupes $groupes); Ouvert = $true }
+            @{ Nom = 'Applis'; Icone = $IconesParties.Applis; Lignes = @(Join-Groupes $groupes); Ouvert = $true; Vide = 'Aucune appli de la liste n''est ouverte.' }
+            if ($change) { @{ Nom = 'Tâches'; Icone = $IconesParties.Taches; Lignes = @(Join-Groupes $taches); Vide = if ($Mode -eq 'Jeu') { 'Aucun autre programme n''est ouvert.' } else { 'Rien à rouvrir ni à relancer.' } } }
             if ($change) { @{ Nom = 'Services'; Icone = $IconesParties.Services; Lignes = { Get-ServicesAvant }; Vide = $(if ($Mode -eq 'Jeu') { 'Aucun service à mettre en pause.' } else { 'Rien à relancer : Windows s''en est déjà chargé.' }) } }
         )
         Valider = if ($Mode -eq 'Jeu') { 'Passer en mode Jeu' } elseif ($change) { 'Revenir en Bureautique' } else { 'Appliquer' }
@@ -112,18 +179,25 @@ function Show-Passage([string]$Mode) {
 function Start-Passage {
     $profil = Get-ProfilChoisi $script:ModeVoulu
     $changes = @($script:ChoixPassage | Where-Object { $_.Change })
-    foreach ($c in $changes) { $profil.Applis[$c.Nom] = if ($c.Coche) { $c.Sens } elseif ($c.Sens -eq 'Fermer') { 'Garder' } else { 'Laisser' } }
+    foreach ($c in $changes) {
+        if ($c.Partie -eq 'Services') { if ($c.Coche) { $profil.Services.Remove($c.Cle) } else { $profil.Services[$c.Cle] = $c.Nom }; continue }
+        $choix = if ($c.Coche) { $c.Sens } elseif ($c.Sens -eq 'Fermer') { 'Garder' } else { 'Laisser' }
+        if ($c.Partie -eq 'Taches') { $profil.Taches[$c.Cle] = $choix } else { $profil.Applis[$c.Nom] = $choix }
+    }
     if ($changes) { Save-Profils; Update-Profils }
 
     # Une barre seule : rien de cette liste. Sans elle, ModeJeu.ps1 prendrait toute la liste.
-    $noms = { param($sens) $n = @($script:ChoixPassage | Where-Object { $_.Coche -and $_.Sens -eq $sens } | ForEach-Object { $_.Nom }) -join '|'; if ($n) { $n } else { '|' } }
+    $liste = { param($noms) $n = @($noms) -join '|'; if ($n) { $n } else { '|' } }
+    $noms = { param($sens) & $liste @($script:ChoixPassage | Where-Object { $_.Coche -and $_.Sens -eq $sens -and ($sens -eq 'Rouvrir' -or -not $_.Partie) } | ForEach-Object { $_.Nom }) }
     $fermer = & $noms 'Fermer'
     New-DossierDonnees
     if (Test-Path -LiteralPath $FichierBilan) { Remove-Item -LiteralPath $FichierBilan -Force }
     $lancer = "-File `"$ScriptModeJeu`" -Rapport `"$FichierBilan`" -SansPause -Fermer `"$fermer`""
     if ($script:ModeVoulu -eq 'Jeu') {
         $lanceur = if ($profil.Lanceur) { " -Lanceur `"$($profil.Lanceur)`"" }
-        [void](Start-Tache -Admin 'Fermeture des applis et mise en pause des services...' "$lancer -Action Jeu$lanceur" { Complete-Passage })
+        $taches = & $liste @($script:ChoixPassage | Where-Object { $_.Partie -eq 'Taches' -and $_.Coche } | ForEach-Object { $_.Cle })
+        $laisser = if ($profil.Services.Count) { " -Laisser `"$(@($profil.Services.Keys | Sort-Object) -join '|')`"" }
+        [void](Start-Tache -Admin 'Fermeture des applis et mise en pause des services...' "$lancer -Taches `"$taches`"$laisser -Action Jeu$lanceur" { Complete-Passage })
     }
     elseif ($script:EnJeu -or $script:AppliARouvrir) { [void](Start-Tache 'Relance des services et réouverture des applis...' "$lancer -Action Restaurer -Rouvrir `"$(& $noms 'Rouvrir')`"" { Complete-Passage }) }
     elseif ($fermer -ne '|') { [void](Start-Tache 'Fermeture des lanceurs de jeux...' "$lancer -Action Fermer" { Complete-Passage }) }
@@ -141,17 +215,18 @@ function Complete-Passage {
     if (-not $bilan -and -not $jeu) { return Set-Statut 'Le retour en Bureautique s''est arrêté avant la fin. Réessaie.' }
     Clear-Partie   # le mode a été changé à la main : la fermeture du jeu ne le changera plus
     $debut = if ($jeu) { "Mode Jeu activé.$(if ($bilan.Avant) { ' Mémoire utilisée : {0:N1} Go → {1:N1} Go.' -f $bilan.Avant, $bilan.Apres })" }
-    elseif (@(@($bilan.Applis) + @($bilan.Services) | Where-Object { $_.Resultat -in 'echec', 'introuvable', 'refus' })) { 'Mode Bureautique : presque tout est fait.' }
+    elseif (@(@($bilan.Applis) + @($bilan.Taches) + @($bilan.Services) | Where-Object { $_.Resultat -in 'echec', 'introuvable', 'refus' })) { 'Mode Bureautique : presque tout est fait.' }
     else { 'Mode Bureautique : tout est en place.' }
     Start-Profil (Get-ProfilChoisi $script:ModeVoulu) $debut $bilan
 }
 
 # -------------------------------------------------- Après : ce qui a changé ------
 
-function Get-ApplisApres($Bilan) {
+# $Liste : les applis ou les tâches du bilan.
+function Get-ApplisApres($Liste) {
     $rouvertes = @((Read-Etat).Applis | ForEach-Object { $_.Nom })   # en jeu : celles que la Bureautique rouvrira
     $groupes = [ordered]@{ 'À vérifier' = @(); 'Rouvertes' = @(); 'Fermées, et rouvertes en Bureautique' = @(); 'Fermées' = @(); 'Laissées ouvertes' = @(); 'Laissées fermées' = @() }
-    foreach ($a in $Bilan.Applis) {
+    foreach ($a in $Liste) {
         $taille = if ($a.Mo) { Format-Taille ([long]$a.Mo * 1MB) }
         switch ($a.Resultat) {
             { $_ -in 'refus', 'echec', 'introuvable' } { $groupes['À vérifier'] += @{ Nom = $a.Nom; Souci = $a.Detail } }
@@ -167,17 +242,38 @@ function Get-ApplisApres($Bilan) {
     Join-Groupes $groupes
 }
 
+# Les tâches : d'abord les logiciels en arrière-plan (des services), puis les programmes.
+function Get-TachesApres($Bilan) {
+    $groupes = [ordered]@{ 'Logiciels en arrière-plan' = @() }
+    foreach ($s in $Bilan.Services) {
+        if ($s.Type -ne $AutreLogiciel) { continue }
+        $detail = (@($s.Programme, $(if ($s.Mo) { Format-Taille ([long]$s.Mo * 1MB) })) | Where-Object { $_ }) -join ', '
+        $groupes['Logiciels en arrière-plan'] += switch ($s.Resultat) {
+            'pause' { @{ Nom = $s.Affichage; Detail = $detail; Avant = 'ouvert'; Apres = 'fermé' } }
+            'relance' { @{ Nom = $s.Affichage; Detail = $detail; Avant = 'fermé'; Apres = 'ouvert' } }
+            'plustard' { @{ Nom = $s.Affichage; Detail = 'Windows le relancera au besoin.' } }
+            'echec' { @{ Nom = $s.Affichage; Souci = 'Pas relancé. Un redémarrage du PC règle ça.' } }
+            'refus' { @{ Nom = $s.Affichage; Souci = $s.Detail } }
+            'revenu' { @{ Nom = $s.Affichage; Souci = 'Fermé, puis relancé tout seul.' } }
+            'reste' { @{ Nom = $s.Affichage; Souci = 'Ne s''est pas fermé.' } }
+        }
+    }
+    Join-Groupes $groupes
+    Get-ApplisApres $Bilan.Taches
+}
+
 # $Lanceurs : lignes des services de lanceurs changés par le profil lui-même.
 function Get-ServicesApres($Bilan, $Lanceurs) {
     $groupes = [ordered]@{ 'À vérifier' = @($Lanceurs | Where-Object { $_.Souci }); 'Lanceurs de jeux' = @($Lanceurs | Where-Object { -not $_.Souci }); 'Relancés' = @() }
     foreach ($titre in $TypesServices.Values) { $groupes["$titre en pause"] = @() }
     $groupes['Restés en marche'] = @(); $groupes['Windows les relancera au besoin'] = @()
     foreach ($s in $Bilan.Services) {
+        if ($s.Type -eq $AutreLogiciel) { continue }
         switch ($s.Resultat) {
             'refus' { $groupes['À vérifier'] += @{ Nom = $s.Affichage; Souci = $s.Detail } }
             'echec' { $groupes['À vérifier'] += @{ Nom = $s.Affichage; Souci = 'Pas relancé. Un redémarrage du PC règle ça.' } }
             'demarre' { $groupes['Lanceurs de jeux'] += @{ Nom = $s.Affichage; Avant = 'arrêté'; Apres = 'en marche' } }
-            'pause' { $groupes[$(if ($TypesServices[$s.Detail]) { "$($TypesServices[$s.Detail]) en pause" } else { 'Lanceurs de jeux' })] += @{ Nom = $s.Affichage; Avant = 'en marche'; Apres = 'en pause' } }
+            'pause' { $groupes[$(if ($s.Type) { "$($TypesServices[$s.Type]) en pause" } else { 'Lanceurs de jeux' })] += @{ Nom = $s.Affichage; Avant = 'en marche'; Apres = 'en pause' } }
             'relance' { $groupes['Relancés'] += @{ Nom = $s.Affichage; Avant = 'en pause'; Apres = 'en marche' } }
             'plustard' { $groupes['Windows les relancera au besoin'] += @{ Nom = $s.Affichage } }
             'revenu' { $groupes['Restés en marche'] += @{ Nom = $s.Affichage; Detail = 'Arrêté, puis relancé par Windows.' } }
@@ -192,7 +288,10 @@ function Get-OngletsApres($Bilan, $Lignes) {
     $lanceurs = @($Lignes | Where-Object { $_.Partie -eq 'Services' })
     if (-not $Bilan -and -not $lanceurs) { return }
     @{ Nom = 'Réglages'; Icone = $IconesParties.Reglages; Lignes = @($Lignes | Where-Object { $_.Partie -ne 'Services' }); Vide = 'Rien à changer : tout était déjà en place.' }
-    if ($Bilan) { @{ Nom = 'Applis'; Icone = $IconesParties.Applis; Lignes = @(Get-ApplisApres $Bilan); Vide = 'Rien à fermer ni à rouvrir.' } }
+    if ($Bilan) {
+        @{ Nom = 'Applis'; Icone = $IconesParties.Applis; Lignes = @(Get-ApplisApres $Bilan.Applis); Vide = 'Rien à fermer ni à rouvrir.' }
+        @{ Nom = 'Tâches'; Icone = $IconesParties.Taches; Lignes = @(Get-TachesApres $Bilan); Vide = 'Rien à fermer ni à rouvrir.' }
+    }
     @{ Nom = 'Services'; Icone = $IconesParties.Services; Lignes = @(Get-ServicesApres $Bilan $lanceurs); Vide = 'Rien à changer.' }
 }
 

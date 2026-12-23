@@ -16,6 +16,8 @@
     # N'ajoute pas de logiciel où tu peux avoir un travail non enregistré
     # (DaVinci Resolve, LibreOffice, VS Code...) : une appli qui ne répond pas
     # à la demande de fermeture est fermée de force.
+    # Tous les autres programmes ouverts sont montrés dans l'onglet « Tâches » de l'application :
+    # ils restent ouverts, sauf ceux que tu coches. Pas besoin de les ajouter ici.
     Applis = @(
         # Brave rouvre tous ses onglets grâce à --restore-last-session
         @{ Nom = 'Brave';            Processus = @('brave');  Arguments = '--restore-last-session'; Note = 'Tes onglets reviennent.' }
@@ -25,6 +27,8 @@
         @{ Nom = 'uTorrent Web';     Processus = @('utweb') }
         @{ Nom = 'Wallpaper Engine'; Processus = @('wallpaper64', 'wallpaper32') }
         @{ Nom = 'Mobile connecté';  Processus = @('PhoneExperienceHost') }
+        # Vpn = $true : laissé ouvert tant que le VPN est connecté, sinon le jeu perdrait Internet.
+        @{ Nom = 'NordVPN';          Processus = @('NordVPN', 'NordVPNApp'); Vpn = $true; Note = 'Ses services sont dans « Tâches ».' }
         @{ Nom = 'Edge';             Processus = @('msedge'); Arguments = '--restore-last-session'; Note = 'Tes onglets reviennent.' }
         @{ Nom = 'Chrome';           Processus = @('chrome'); Arguments = '--restore-last-session'; Note = 'Tes onglets reviennent.' }
         @{ Nom = 'Opera';            Processus = @('opera');  Arguments = '--restore-last-session'; Note = 'Tes onglets reviennent.' }
@@ -164,7 +168,7 @@
         'TC-Helicon*'
 
         # Souris, clavier, manettes, casques VR (G HUB se bloque au chargement sans son service)
-        'LGHUBUpdaterService'
+        'LGHUB*'
         'Razer*'
         'Corsair*'
         'SteelSeries*'

@@ -3,7 +3,7 @@
 #   powershell -File Tests-Batteries.ps1
 param([string]$Exe = (Join-Path $PSScriptRoot 'Lanceur\Batteries.exe'))
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms, System.Web.Extensions
 $Temp = Join-Path ([IO.Path]::GetTempPath()) "OptiMonorBatteries-$PID"
 $script:Echecs = 0
 
@@ -14,7 +14,7 @@ function Test-Egal([string]$Nom, $Obtenu, $Attendu) {
 
 $programme = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Exe))
 $partout = [Reflection.BindingFlags]'Static, Instance, Public, NonPublic'
-$T = @{}; foreach ($n in 'Batterie', 'Sources', 'Appareils', 'Hid', 'Casque', 'Logos', 'Programme', 'Allure', 'Gabarit') { $T[$n] = $programme.GetType($n) }
+$T = @{}; foreach ($n in 'Batterie', 'Sources', 'Appareils', 'Hid', 'Casque', 'Logos', 'Programme', 'Allure', 'Gabarit', 'EtatSouris', 'SourisGHub', 'Raccourcis') { $T[$n] = $programme.GetType($n) }
 function Invoke-Methode([string]$Type, [string]$Nom, [object[]]$Arguments) {
     $m = $T[$Type].GetMethods($partout) | Where-Object { $_.Name -eq $Nom -and $_.GetParameters().Count -eq $Arguments.Count } | Select-Object -First 1
     for ($i = 0; $i -lt $Arguments.Count; $i++) { if ($Arguments[$i] -is [psobject]) { $Arguments[$i] = $Arguments[$i].psobject.BaseObject } }
@@ -176,6 +176,9 @@ try {
     Test-Egal 'pas de fichier, coupés, activés, en cours d''écriture' "$(& $lire $null) $(& $lire '{"Actif":false}') $(& $lire '{"Actif":true,"Masques":["S"],"Prevenir":false,"Gauche":true,"Taille":22}') $(& $lire '{"Act')" 'False False True True'
     Test-Egal 'écran masqué, sans message, à gauche, taille choisie' (('masques', 'prevenir', 'gauche', 'taille' | ForEach-Object { $T.Programme.GetField($_, $partout).GetValue($null) }) -join ' ') 'S False True 22'
 
+    $icone = { param($texte) "$(& $lire $texte) $($T.Programme.GetField('raccourcis', $partout).GetValue($null))" }
+    Test-Egal 'icône d''Opti Monor : avec le reste, coupée, toute seule, tout coupé' "$(& $icone '{"Actif":true}'), $(& $icone '{"Jeux":true,"Raccourcis":null}'), $(& $icone '{"Actif":true,"Raccourcis":false}'), $(& $icone '{"Raccourcis":true}'), $(& $lire '{"Actif":false,"Raccourcis":false}')" 'True True, True True, True False, True True, False'
+
     Remove-Item -LiteralPath $reglages
     Test-Egal 'fichier absent un instant : les logos restent' "$(& $lire $null) $(& $lire $null) $(& $lire $null)" 'True True False'
 
@@ -192,6 +195,44 @@ try {
     $duree = Measure-Command { $script:lignes = @(& "$Temp\Lanceur\Batteries.exe" lire | ForEach-Object { $_ }) }   # le tuyau fait attendre la fin
     Test-Egal 'le programme répond' $LASTEXITCODE 0
     Test-Egal "9 colonnes, niveau entre 0 et 100 ($($lignes.Count) appareils, $([int]$duree.TotalMilliseconds) ms)" @($lignes | Where-Object { $v = $_ -split "`t"; $v.Count -ne 9 -or [int]$v[2] -lt 0 -or [int]$v[2] -gt 100 -or $v[1] -notin 'souris', 'clavier', 'casque', 'manette', 'autre' }).Count 0
+    Write-Host "`nIcône d'Opti Monor"
+    function New-EtatSouris([hashtable]$Champs) { $e = [Activator]::CreateInstance($T.EtatSouris); foreach ($c in $Champs.Keys) { $e.$c = $Champs[$c] }; $e }
+    $zones = [Collections.Generic.List[int[]]]::new(); $zones.Add([int[]](100, 1000, 5)); $zones.Add([int[]](1000, 2000, 10))
+    $souris = New-EtatSouris @{ Id = 'dev0'; SansFil = $true; Hz = 1000; Dpi = 1230; Frequences = [int[]](125, 1000, 4000, 8000); Zones = $zones }
+    Test-Egal 'DPI proposés : ceux que la souris accepte, et le sien' "$($souris.ChoixDpi())" '400 800 1200 1230 1600'
+    [IO.File]::WriteAllText("$Temp\profils.json", '{"Choix":{"Bureau":"b1","Jeu":"j2"},"Liste":[{"Id":"b1","Nom":"Bureautique","Mode":"Bureau"},{"Id":"j1","Nom":"Jeu","Mode":"Jeu"},{"Id":"j2","Nom":"Tir & Co","Mode":"Jeu"}]}')
+    $script:Ouvertures = 0; $script:Annonces = @()
+    $menu = [Activator]::CreateInstance($T.Raccourcis, @([string]$Temp, [Action] { $script:Ouvertures++ }, [Action[string, string]] { param($a, $b) $script:Annonces += $a }))
+    $T.Raccourcis.GetField('lue', $partout).SetValue($menu, [datetime]::UtcNow.AddHours(1))   # la vraie souris n'est pas lue
+    $lignes = { ($menu.Menu.Items | ForEach-Object { if ($_ -is [Windows.Forms.ToolStripSeparator]) { '-' } else { "$(if ($_.Checked) { '*' })$($_.Text)$(if (-not $_.Available) { ' (caché)' } elseif (-not $_.Enabled) { ' (grisé)' })$(if ($_.DropDownItems.Count) { " [$(($_.DropDownItems | ForEach-Object { "$(if ($_.Checked) { '*' })$($_.Text)" }) -join ', ')]" })" } }) -join ' | ' }
+    $menu.Preparer($false)
+    Test-Egal 'avant la première lecture' (& $lignes) 'Ouvrir Opti Monor | - | *Mode Bureautique | Mode Jeu : Tir && Co | - | Souris : lecture... (grisé) | DPI (caché) | - | Rechercher les mises à jour | Régler cette icône'
+    $menu.Montrer($souris)
+    Test-Egal 'la souris est là' (& $lignes) 'Ouvrir Opti Monor | - | *Mode Bureautique | Mode Jeu : Tir && Co | - | Souris : 1000 Hz [125 Hz, *1000 Hz, 4000 Hz, 8000 Hz] | DPI : 1230 [400 DPI, 800 DPI, 1200 DPI, *1230 DPI, 1600 DPI] | - | Rechercher les mises à jour | Régler cette icône'
+    if ($Captures = $env:OPTIMONOR_CAPTURES) {
+        foreach ($clair in $false, $true) {
+            $menu.Preparer($clair); $menu.Menu.Items[3].Select()
+            foreach ($quoi in @{ Nom = 'menu'; M = $menu.Menu }, @{ Nom = 'dpi'; M = $menu.Menu.Items[6].DropDown }) {
+                $quoi.M.PerformLayout(); $quoi.M.Size = $quoi.M.PreferredSize; $quoi.M.PerformLayout()
+                $image = [Drawing.Bitmap]::new($quoi.M.Width, $quoi.M.Height); $quoi.M.DrawToBitmap($image, [Drawing.Rectangle]::new(0, 0, $image.Width, $image.Height))
+                $image.Save("$Captures\$($quoi.Nom)-$(if ($clair) { 'clair' } else { 'sombre' }).png"); $image.Dispose()
+            }
+        }
+    }
+    $menu.Montrer((New-EtatSouris @{ Souci = 'G HUB est fermé' }))
+    Test-Egal 'G HUB fermé : dit, et rien à cliquer' (((& $lignes) -split ' \| ')[5..6] -join ' | ') 'Souris : G HUB est fermé (grisé) | DPI (caché)'
+    $menu.Menu.Items[3].PerformClick()
+    Test-Egal 'mode Jeu : demandé à l''application' "$([IO.File]::ReadAllText("$Temp\raccourci.json")) $($script:Ouvertures)" '{"Action":"Jeu"} 1'
+    $etat = { param($date) [IO.File]::WriteAllText("$Temp\etat.json", "{`"Demarrage`":`"$($date.ToString('o'))`",`"Services`":[]}"); $T.Raccourcis.GetMethod('EnJeu', $partout).Invoke($null, @("$Temp\etat.json", [datetime]::UtcNow)) }
+    Test-Egal 'mode actif : ce démarrage, un ancien, aucun' "$(& $etat ([datetime]::UtcNow.AddMinutes(1))) $(& $etat ([datetime]::UtcNow.AddDays(-1))) $($T.Raccourcis.GetMethod('EnJeu', $partout).Invoke($null, @("$Temp\rien.json", [datetime]::UtcNow)))" 'True False False'
+    $serie = [Web.Script.Serialization.JavaScriptSerializer]::new()
+    $recent = $serie.DeserializeObject('{"advancedDpiTable":{"defaultIndex":2,"entries":{"1":{"disabled":false,"dpi":800,"dpiX":800,"dpiY":800},"2":{"disabled":false,"dpi":1200,"dpiX":1200,"dpiY":1200},"3":{"disabled":true,"dpi":1200}}}}')
+    $change = $T.SourisGHub.GetMethod('ChangerDpi', $partout).Invoke($null, @($recent, 1200, 2, 1600))
+    Test-Egal 'G HUB récent : le niveau en cours, et lui seul' "$change $($serie.Serialize($recent))" 'True {"advancedDpiTable":{"defaultIndex":2,"entries":{"1":{"disabled":false,"dpi":800,"dpiX":800,"dpiY":800},"2":{"disabled":false,"dpi":1600,"dpiX":1600,"dpiY":1600},"3":{"disabled":true,"dpi":1200}}}}'
+    $duree = Measure-Command { $script:vraie = $T.SourisGHub.GetMethods($partout).Where({ $_.Name -eq 'Lire' -and -not $_.GetParameters().Count })[0].Invoke($null, @()) }
+    Test-Egal "la vraie souris, lue seulement ($([int]$duree.TotalMilliseconds) ms) : $(if ($vraie.Souci) { $vraie.Souci } else { "$($vraie.Hz) Hz, $($vraie.Dpi) DPI" })" ([bool]$vraie.Souci -xor ($vraie.Hz -in $vraie.Frequences)) 'True'
+    $vieux = $serie.DeserializeObject('{"dpiTable":{"levels":[400,800,1600],"defaultDpi":800,"shiftDpi":400}}')
+    Test-Egal 'souris plus ancienne' "$($T.SourisGHub.GetMethod('ChangerDpi', $partout).Invoke($null, @($vieux, 800, 1, 1000))) $($serie.Serialize($vieux)) $($T.SourisGHub.GetMethod('ChangerDpi', $partout).Invoke($null, @($vieux, 555, 1, 1000)))" 'True {"dpiTable":{"levels":[400,1000,1600],"defaultDpi":1000,"shiftDpi":400}} False'
 }
 catch { $script:Echecs++; Write-Host "  [KO] arrêt : $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red }
 finally { Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue }

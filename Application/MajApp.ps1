@@ -7,7 +7,7 @@ $DossierApplication = (Split-Path $PSScriptRoot).TrimEnd('\')
 $DossierMaj = Join-Path $Donnees 'maj'
 $FichierMajFaite = Join-Path $Donnees 'maj.json'   # le résultat, écrit par Remplacer.ps1 et montré à la réouverture
 # Config.psd1 tel qu'il est livré. Différent sur ce PC : l'utilisateur l'a modifié, et sa liste est gardée.
-$EmpreinteListe = '4852893A48291E594F33DBEDA6C1AF7FA55824D28CD81B601ACD75EAB0902928'
+$EmpreinteListe = '6AE49BA93B7F154B8A2DF2EE9702A0A959A70A67BED1F35455922B97F02E8145'
 
 function Get-VersionOptiMonor {
     $exe = Join-Path $DossierApplication 'Opti Monor.exe'
@@ -61,7 +61,7 @@ function Get-ActionOptiMonor($Etat) {
 function Open-SiteOptiMonor {
     Open-Page $PageOptiMonor
     $barre = Read-Barre
-    $aCouper = @(if ($barre.Actif) { 'les logos dans Batteries' }; if ($barre.Jeux) { '« Changer de profil tout seul » dans Profils' }; if ($barre.Icones) { '« Toujours visibles » dans Barre des tâches' }) -join ' et '   # leur programme tourne depuis ce dossier
+    $aCouper = @(if ($barre.Actif) { 'les logos dans Batteries' }; if ($barre.Jeux) { '« Changer de profil tout seul » dans Profils' }; if ($barre.Icones) { '« Toujours visibles » dans Barre des tâches' }; if ($barre.Raccourcis) { '« Icône d''Opti Monor » dans Barre des tâches' }) -join ' et '   # leur programme tourne depuis ce dossier
     $liste = if (-not (Test-Empreinte (Join-Path $DossierApplication 'Config.psd1') $EmpreinteListe)) { ' Tu as modifié la liste du mode Jeu : garde avant une copie de Config.psd1.' }
     Set-Statut "Prends le fichier ZIP « Opti-Monor ». $(if ($aCouper) { "Coupe $aCouper, ferme" } else { 'Ferme' }) Opti Monor, puis extrais-le par-dessus l'ancien dossier.$liste"
 }

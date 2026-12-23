@@ -38,7 +38,7 @@ function Save-Image([string]$Nom, [string]$Page) {
     }
 }
 # Les boutons d'une ligne : « Site, Installer ».
-function Get-Boutons($Ligne) { @($Ligne.Droite.Children | ForEach-Object { "$($_.Content)$(if (-not $_.IsEnabled) { ' (gris)' })" }) -join ', ' }
+function Get-Boutons($Ligne) { @($Ligne.Droite.Children | ForEach-Object { "$($_.Content -replace [char]0xE72C, '(o)')$(if (-not $_.IsEnabled) { ' (gris)' })" }) -join ', ' }
 function Get-Bouton($Ligne, [string]$Texte) { $Ligne.Droite.Children | Where-Object { $_.Content -eq $Texte } | Select-Object -First 1 }
 
 New-Item -ItemType Directory -Path $Temp | Out-Null
@@ -50,9 +50,9 @@ try {
     foreach ($nom in 'Ecrans', 'Profils', 'Nettoyage', 'Resultat', 'Maj', 'Options', 'Barre', 'Bilan', 'Dernier', 'Suivi', 'Evenements', 'Conseils', 'Outils') { Set-Variable "Fichier$nom" (Join-Path $Temp "$nom.json") }
     $script:Maj = $null; $script:OutilsPresents = $null
     # Rien de ce qui est réel ne doit bouger ni s'ouvrir.
-    foreach ($f in 'Set-Alimentation', 'Start-Sommeil', 'Set-FrequenceSouris', 'Invoke-Winget', 'Open-Outil', 'Show-Dossier', 'Checkpoint-Computer', 'Enable-ComputerRestore') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
-    $script:Taches = @()
-    function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite, [switch]$Admin, [string]$Sortie) { $script:Taches += "$(if ($Admin) { 'admin ' })$($Arguments -replace '-File "[^"]*\\', '-File "')"; $script:Suite = $Ensuite; $script:Accepte }
+    foreach ($f in 'Set-Alimentation', 'Start-Sommeil', 'Set-FrequenceSouris', 'Set-DpiSouris', 'Invoke-Winget', 'Open-Outil', 'Show-Dossier', 'Checkpoint-Computer', 'Enable-ComputerRestore') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
+    $script:Demandes = @()
+    function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite, [switch]$Admin, [string]$Sortie) { $script:Demandes += "$(if ($Admin) { 'admin ' })$($Arguments -replace '-File "[^"]*\\', '-File "')"; $script:Suite = $Ensuite; $script:Accepte }
     $script:Accepte = $true
     $script:Fonds = @()
     function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, [int]$Secondes) { $script:Fonds += $Script; $script:SuiteFond = $Ensuite; 'en cours' }
@@ -142,17 +142,17 @@ try {
     $store = Get-ItemProperty "$CleTest\Store\40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet"
     Test-Egal 'appli du Store' "$($store.State) $($store.UserEnabledStartupOnce)" '1 1'
     Invoke-Interrupteur $LignesDemarrage.'LM|SecurityHealth'.Bascule
-    Test-Egal 'pour tous les comptes : avec autorisation' "$($script:Taches -join '|') / $(& $octets SecurityHealth EtatsLM)" 'admin -File "Demarrage.ps1" -EntreeSource LM -EntreeNom "SecurityHealth" -EntreeEtat Coupe / rien'
+    Test-Egal 'pour tous les comptes : avec autorisation' "$($script:Demandes -join '|') / $(& $octets SecurityHealth EtatsLM)" 'admin -File "Demarrage.ps1" -EntreeSource LM -EntreeNom "SecurityHealth" -EntreeEtat Coupe / rien'
     Test-Egal 'la ligne attend la vraie réponse' $LignesDemarrage.'LM|SecurityHealth'.Bascule.IsChecked 'True'
     Set-EntreeDemarrage LM SecurityHealth $false; & $script:Suite $null
     Test-Egal 'une fois fait' "$([bool]$LignesCoupees.'LM|SecurityHealth') $($UI.Statut.Text)" 'True Sécurité Windows ne se lancera plus avec Windows. Pour l''ouvrir quand tu en as besoin : « Lancer », dans « Coupés ».'
-    $script:Taches = @(); $script:Accepte = $false
+    $script:Demandes = @(); $script:Accepte = $false
     Invoke-Interrupteur $LignesDemarrage.'Tache|\MSIAfterburner'.Bascule
-    Test-Egal 'autorisation refusée' "$($script:Taches -join '|') / $($LignesDemarrage.'Tache|\MSIAfterburner'.Bascule.IsChecked) / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Tache -EntreeNom "\MSIAfterburner" -EntreeEtat Coupe / True / Autorisation refusée : rien n''a changé pour MSI Afterburner.'
-    $script:Accepte = $true; $script:Taches = @()
+    Test-Egal 'autorisation refusée' "$($script:Demandes -join '|') / $($LignesDemarrage.'Tache|\MSIAfterburner'.Bascule.IsChecked) / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Tache -EntreeNom "\MSIAfterburner" -EntreeEtat Coupe / True / Autorisation refusée : rien n''a changé pour MSI Afterburner.'
+    $script:Accepte = $true; $script:Demandes = @()
     Invoke-Interrupteur $LignesServices.'Service|nordvpn-service'.Bascule
     $script:FauxServices['nordvpn-service'] = 3; & $script:Suite $null
-    Test-Egal 'couper un service : il passe en manuel et reste dans la liste' "$($script:Taches -join '|') / $([bool]$LignesCoupees.'Service|nordvpn-service') $([bool]$LignesCoupees.'Service|AutreManuel') / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Service -EntreeNom "nordvpn-service" -EntreeEtat Coupe / True False / NordVPN ne se lancera plus avec Windows, à partir du prochain redémarrage. Pour l''ouvrir quand tu en as besoin : « Lancer », dans « Coupés ».'
+    Test-Egal 'couper un service : il passe en manuel et reste dans la liste' "$($script:Demandes -join '|') / $([bool]$LignesCoupees.'Service|nordvpn-service') $([bool]$LignesCoupees.'Service|AutreManuel') / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Service -EntreeNom "nordvpn-service" -EntreeEtat Coupe / True False / NordVPN ne se lancera plus avec Windows, à partir du prochain redémarrage. Pour l''ouvrir quand tu en as besoin : « Lancer », dans « Coupés ».'
     Invoke-Interrupteur $LignesCoupees.'Service|nordvpn-service'.Bascule
     & $script:Suite $null
     Test-Egal 'refusé par Windows : la ligne ne ment pas' "$([bool]$LignesCoupees.'Service|nordvpn-service') $($LignesCoupees.'Service|nordvpn-service'.Bascule.IsChecked) / $($UI.Statut.Text)" 'True False / NordVPN : le changement n''a pas été pris en compte.'
@@ -178,8 +178,8 @@ try {
     $script:FauxStore = '40459File.EarTrumpet_1sdd7yawvg6ne!EarTrumpet'; & $lancer 'Store|40459File.EarTrumpet_1sdd7yawvg6ne\EarTrumpet'
     $script:FauxProgrammes = @(@{ Nom = 'EarTrumpet.exe'; Chemin = 'C:\Program Files\WindowsApps\40459File.EarTrumpet_2.3_x86__1sdd7yawvg6ne\EarTrumpet\EarTrumpet.exe' }); Wait-Fenetre { $UI.Statut.Text -notlike '*...' } 3
     Test-Egal 'appli du Store' "$($script:Ouvertures -join '|') / $($UI.Statut.Text)" 'shell:AppsFolder\40459File.EarTrumpet_1sdd7yawvg6ne!EarTrumpet / EarTrumpet est ouvert, pour cette fois : il ne part toujours pas avec Windows.'
-    $script:Taches = @(); $script:Accepte = $false; & $lancer 'Service|NordUpdaterService'
-    Test-Egal 'service : autorisation refusée' "$($script:Taches -join '|') / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Service -EntreeNom "NordUpdaterService" -EntreeEtat Lancer / Autorisation refusée : Mises à jour de NordVPN n''est pas lancé.'
+    $script:Demandes = @(); $script:Accepte = $false; & $lancer 'Service|NordUpdaterService'
+    Test-Egal 'service : autorisation refusée' "$($script:Demandes -join '|') / $($UI.Statut.Text)" 'admin -File "Demarrage.ps1" -EntreeSource Service -EntreeNom "NordUpdaterService" -EntreeEtat Lancer / Autorisation refusée : Mises à jour de NordVPN n''est pas lancé.'
     $script:Accepte = $true; & $lancer 'Service|NordUpdaterService'; & $script:Suite $null; $premier = $UI.Statut.Text
     & $lancer 'Service|NordUpdaterService'; $script:FauxEnMarche = @('NordUpdaterService'); & $script:Suite $null
     Test-Egal 'service : raté, puis ouvert' "$premier / $($UI.Statut.Text) / $(& $bouton 'Service|NordUpdaterService')" 'Mises à jour de NordVPN n''a pas voulu s''ouvrir. / Mises à jour de NordVPN est ouvert, pour cette fois : il ne part toujours pas avec Windows. / Coupé/Ouvert en ce moment/Collapsed'
@@ -256,17 +256,18 @@ try {
     $dit = { param($l) @($l.Detail.Text, $l.Etat.Text | Where-Object { $_ }) -join ' / ' }
     Test-Egal 'première ouverture : la recherche part toute seule' "$($script:Fonds -join ',') / $(& $dit $o.HWiNFO)" 'Outils.ps1 / Températures, fréquences et tensions en direct. / Recherche en cours...'
     Copy-Item (Join-Path $Temp 'inventaire.json') $FichierOutils; & $script:SuiteFond $true; Wait-Fenetre -Secondes 0.1
-    Test-Egal 'mise à jour disponible' "$(& $dit $o.HWiNFO) [$(Get-Boutons $o.HWiNFO)]" 'Températures, fréquences et tensions en direct. / Version 8.48. La 8.54 est disponible. [Télécharger sur le site, Mettre à jour, Ouvrir]'
+    Test-Egal 'mise à jour disponible' "$(& $dit $o.HWiNFO) [$(Get-Boutons $o.HWiNFO)]" 'Températures, fréquences et tensions en direct. / Version 8.48. La 8.54 est disponible. [(o), Télécharger sur le site, Mettre à jour, Ouvrir]'
     Test-Egal 'pas sur ce PC' "$(& $dit $o.Occt) [$(Get-Boutons $o.Occt)]" 'Met le processeur, la mémoire et la carte graphique à l''épreuve, et compte les erreurs. / Pas sur ce PC. [Site, Installer]'
     Test-Egal 'sans winget : le site' (Get-Boutons $o.UserDiag) 'Télécharger sur le site'
     Test-Egal 'rien à trouver sur le PC' "$(& $dit $o.MemTest86) [$(Get-Boutons $o.MemTest86)]" 'Teste la mémoire depuis une clé USB, avant que Windows démarre. [Télécharger sur le site]'
     Test-Egal 'plusieurs copies' "$($o.Autoruns.Etat.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $o.Autoruns)]" 'Version x, sans installation. Tu en as 2 copies, la plus vieille de 2019. [Voir les copies, Télécharger sur le site, Ouvrir]'
     Test-Egal 'doublon signalé' ($o.Geek.Etat.Text -like '*Revo fait la même chose : un seul des deux suffit.') 'True'
     Test-Egal 'deux accès à distance' ($o.Parsec.Etat.Text -like '*Garde seulement celui que tu utilises : c''est plus sûr.') 'True'
-    Test-Egal 'installé sans programme trouvé' (Get-Boutons $o.Parsec) ''
-    Test-Egal 'Revo garde ses deux boutons' (Get-Boutons $o.Revo) 'Télécharger sur le site, Mettre à jour, Ouvrir'
+    Test-Egal 'installé sans programme trouvé' (Get-Boutons $o.Parsec) '(o)'
+    Test-Egal 'Revo garde ses deux boutons' (Get-Boutons $o.Revo) '(o), Télécharger sur le site, Mettre à jour, Ouvrir'
     Test-Egal 'seulement ce qui va avec la carte' "$([bool]$o.AmdCleanup) $([bool]$o.NvCleanstall)" 'True False'
-    Test-Egal 'montré seulement s''il est là' "$($o.Cloud2.Bloc.Visibility) $($o.BatteryHub.Bloc.Visibility) $($o.Geek.Bloc.Visibility)" 'Collapsed Collapsed Visible'
+    Test-Egal 'montré seulement s''il est là' "$($o.Cloud2.Bloc.Visibility) $($o.Geek.Bloc.Visibility)" 'Collapsed Visible'
+    Test-Egal 'plus de Battery Hub' "[$($o.BatteryHub)]" '[]'
     Test-Egal 'compteur sur l''onglet' $UI.OngletOutils.Content 'Outils (1)'
     Test-Egal 'liste de winget trop vieille' ($UI.TexteOutils.Text -like 'La liste de winget date du 02/10/2026 : Windows Update est bloqué sur ce PC*') 'True'
     Test-Egal 'les autres logiciels' "$($script:LigneAutres.Detail.Text) [$(Get-Boutons $script:LigneAutres)]" '3 logiciels ont une version plus récente. Tu choisis lesquels mettre à jour. [Voir la liste]'
@@ -298,6 +299,20 @@ try {
     $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\WinGet\Packages\GeekUninstaller.GeekUninstaller_y\geek.exe'; Version = '1.5.2'; Date = ''; Installe = $false }); $script:Maj.Winget.Liste = @([pscustomobject]@{ Nom = 'Geek'; Id = @($geek.Winget)[0]; Version = '1.5.2'; Derniere = '1.5.3' })
     Test-Egal 'outil rangé par winget : sa mise à jour est annoncée' (Get-EtatOutil $geek).Nouvelle '1.5.3'
     $script:OutilsPresents.Geek = $avant; $script:Maj.Winget.Liste = $listes
+
+    Write-Host "`nLa flèche ronde d'un logiciel"
+    $garde = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
+    $script:Fonds = @(); Invoke-Clic (Get-Bouton $o.HWiNFO ([string][char]0xE72C))
+    Test-Egal 'pendant : lui seul le dit' "$($script:Fonds -join ',') / $($UI.Statut.Text) / $($o.HWiNFO.Etat.Text) / $($o.Revo.Etat.Text) / $(Get-Boutons $o.HWiNFO) / $($UI.BoutonOutils.IsEnabled)" 'MisesAJour.ps1,Outils.ps1 / HWiNFO : recherche d''une mise à jour... / Version 8.48. Recherche en cours... / Version 2.7.2. La 2.7.5 est disponible. / (o) (gris), Télécharger sur le site, Mettre à jour, Ouvrir / False'
+    $script:Inventaire = $null; $demande = $script:RechercheUne; $script:RechercheUne = $null; Complete-RechercheUne $demande $true
+    Test-Egal 'du nouveau' $UI.Statut.Text 'HWiNFO : version 8.48. La version 8.54 est disponible.'
+    $script:RechercheUne = $null; $garde -replace '8\.54', '8.48' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
+    Complete-RechercheUne @{ Cle = 'HWiNFO'; Nom = 'HWiNFO'; Source = 'Winget' } $true
+    Test-Egal 'rien de nouveau' "$($UI.Statut.Text) / $(Get-Boutons $o.HWiNFO)" 'HWiNFO : version 8.48, à jour. / (o), Ouvrir'
+    '{"Winget":{"Erreur":"winget n''a pas répondu, code 1"}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
+    Complete-RechercheUne @{ Cle = 'HWiNFO'; Nom = 'HWiNFO'; Source = 'Winget' } $true
+    Test-Egal 'winget muet : c''est dit' $UI.Statut.Text 'HWiNFO : version 8.48. Recherche impossible : winget n''a pas répondu, code 1.'
+    $garde | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; Read-Maj; Update-Recherche
 
     Write-Host "`nInstaller avec winget"
     $script:Winget = @()
@@ -344,18 +359,18 @@ try {
     Test-Egal 'groupe Confidentialité' (@('Telemetrie', 'Publicite', 'Suggestions', 'RechercheWeb' | ForEach-Object { $Rangees[$_].Nom.Text }) -join ', ') 'Télémétrie, Publicité ciblée, Suggestions de Windows, Internet dans la recherche de Démarrer'
     Test-Egal 'dernier point' ($script:LignePoint.Detail.Text -like '*Dernier point : le 19/12/2026 à 23:13.') 'True'
     Save-Image '6-reglages' 'Defilement'
-    $script:Taches = @()
+    $script:Demandes = @()
     Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point')
     $script:DatePoint = [datetime]'2026-12-22T23:30:00'; & $script:Suite $null
-    Test-Egal 'créer un point' "$($script:Taches -join '|') / $($UI.Statut.Text)" 'admin -File "Restauration.ps1" -CreerPoint / Point de restauration créé le 22/12/2026 à 23:30.'
+    Test-Egal 'créer un point' "$($script:Demandes -join '|') / $($UI.Statut.Text)" 'admin -File "Restauration.ps1" -CreerPoint / Point de restauration créé le 22/12/2026 à 23:30.'
     Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point'); & $script:Suite $null
     Test-Egal 'Windows n''a rien créé' $UI.Statut.Text 'Windows n''a pas créé le point de restauration.'
-    $script:FauxProtege = $false; Update-Restauration; $script:Taches = @()
+    $script:FauxProtege = $false; Update-Restauration; $script:Demandes = @()
     function Confirm-Choix([string]$Texte) { $script:Question = $Texte; $script:Reponse }
     $script:Reponse = $false; Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point')
-    Test-Egal 'protection coupée : rien sans accord' "$($script:Taches.Count) $($script:Question -like '*l''allumer sur le disque de Windows*')" '0 True'
+    Test-Egal 'protection coupée : rien sans accord' "$($script:Demandes.Count) $($script:Question -like '*l''allumer sur le disque de Windows*')" '0 True'
     $script:Reponse = $true; Invoke-Clic (Get-Bouton $script:LignePoint 'Créer un point')
-    Test-Egal 'avec accord' ($script:Taches -join '|') 'admin -File "Restauration.ps1" -CreerPoint -Proteger'
+    Test-Egal 'avec accord' ($script:Demandes -join '|') 'admin -File "Restauration.ps1" -CreerPoint -Proteger'
     $CleRestauration = "$CleTest\Restauration"; New-Item -Path $CleRestauration -Force | Out-Null
     $script:Vu = @()
     function Checkpoint-Computer([string]$Description, [string]$RestorePointType) { $script:Vu += "point $((Get-ItemProperty $CleRestauration).SystemRestorePointCreationFrequency)"; if ($script:Rate) { throw 'raté' } }

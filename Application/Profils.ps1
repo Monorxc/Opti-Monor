@@ -1,4 +1,4 @@
-﻿# Onglet Profils : ce que chaque mode doit régler. Un profil retient la fréquence de la souris, la fréquence
+﻿# Onglet Profils : ce que chaque mode doit régler. Un profil retient la fréquence et les DPI de la souris, la fréquence
 # et le HDR des écrans, la veille, les réglages Windows et, en jeu, le lanceur dont on a besoin. Il s'applique en passant
 # dans son mode, ou à la demande. Chargé par Application.ps1. Tout est dans Donnees\profils.json.
 #
@@ -21,16 +21,18 @@ function New-Profil([string]$Nom, [string]$Mode, [string]$Lanceur) {
         Nom      = $Nom
         Mode     = $Mode
         Date     = $null
-        Souris   = [pscustomobject]@{ Frequence = $null }
+        Souris   = [pscustomobject]@{ Frequence = $null; Dpi = $null }          # Dpi : vide ou 0 = ne pas changer
         Ecrans   = [pscustomobject]@{ Liste = @() }                          # @{ Id; Titre; Frequence; Hdr = $true, $false ou $null }
         Alimentation = @{}                                                   # Ecran, Veille ou Mode -> valeur (voir Alimentation.ps1) ; absent = ne pas changer
         Reglages = [pscustomobject]@{ Inclus = $true; Etats = @{} }          # Id -> Active | Desactive
         Lanceur  = $Lanceur                                                  # Id dans Config.psd1, vide = tous
         Applis   = @{}                                                       # choix faits en changeant de mode : nom -> Fermer, Garder, Rouvrir ou Laisser
+        Taches   = @{}                                                       # pareil pour les autres programmes : clé de Get-Taches (ModeJeu.ps1) -> les mêmes mots
+        Services = @{}                                                       # services à ne pas mettre en pause : nom -> nom affiché
     }
 }
 
-function New-Avant { @{ Souris = $null; Ecrans = @{}; Hdr = @{}; Alimentation = @{}; Reglages = @{} } }
+function New-Avant { @{ Souris = $null; Dpi = $null; Ecrans = @{}; Hdr = @{}; Alimentation = @{}; Reglages = @{} } }
 
 # Met un profil lu sur le disque au format actuel. Une ligne coupée dans l'ancien format devient « Ne pas changer ».
 function Convert-Profil($Lu) {
@@ -38,13 +40,14 @@ function Convert-Profil($Lu) {
     $p.Id = $Lu.Id
     $p.Date = $Lu.Date
     $p.Souris.Frequence = if ($Lu.Souris.Inclus -eq $false) { $NePasChanger } else { $Lu.Souris.Frequence }
+    $p.Souris.Dpi = $Lu.Souris.Dpi
     $p.Ecrans.Liste = @($Lu.Ecrans.Liste | Where-Object { $_ } | ForEach-Object {
             [pscustomobject]@{ Id = $_.Id; Titre = $_.Titre; Frequence = $(if ($Lu.Ecrans.Inclus -eq $false) { $NePasChanger } else { $_.Frequence }); Hdr = $_.Hdr }
         })
     $p.Alimentation = ConvertTo-Table $Lu.Alimentation
     $p.Reglages.Inclus = $Lu.Reglages.Inclus -ne $false
     $p.Reglages.Etats = ConvertTo-Table $Lu.Reglages.Etats
-    $p.Applis = ConvertTo-Table $Lu.Applis
+    foreach ($partie in 'Applis', 'Taches', 'Services') { $p.$partie = ConvertTo-Table $Lu.$partie }
     $p
 }
 
@@ -56,7 +59,7 @@ function Read-Profils {
         try {
             $p.Liste = @($json.Liste | Where-Object { $_.Id -and $_.Nom -and $_.Mode -in 'Jeu', 'Bureau' } | ForEach-Object { Convert-Profil $_ })
             $p.Choix = ConvertTo-Table $json.Choix
-            $p.Avant = @{ Souris = $json.Avant.Souris; Ecrans = ConvertTo-Table $json.Avant.Ecrans; Hdr = ConvertTo-Table $json.Avant.Hdr; Alimentation = ConvertTo-Table $json.Avant.Alimentation; Reglages = ConvertTo-Table $json.Avant.Reglages }
+            $p.Avant = @{ Souris = $json.Avant.Souris; Dpi = $json.Avant.Dpi; Ecrans = ConvertTo-Table $json.Avant.Ecrans; Hdr = ConvertTo-Table $json.Avant.Hdr; Alimentation = ConvertTo-Table $json.Avant.Alimentation; Reglages = ConvertTo-Table $json.Avant.Reglages }
             $p.Modeles = @(if ($json.Modeles -is [bool]) { if ($json.Modeles) { 'Epic', 'Steam', 'Riot' } } else { $json.Modeles | Where-Object { $_ } })   # avant la 2.1 : les trois d'un coup
         }
         catch {
@@ -118,7 +121,7 @@ function Get-ReglagesActuels {
 function Save-DansProfil($Profil) {
     Update-Souris
     Show-Ecrans
-    if ($script:Souris) { $Profil.Souris.Frequence = $script:Souris.Frequence }
+    if ($script:Souris) { $Profil.Souris.Frequence = $script:Souris.Frequence; if ($script:Souris.Dpi) { $Profil.Souris.Dpi = $script:Souris.Dpi } }
     $debranches = @($Profil.Ecrans.Liste | Where-Object { -not $Cartes[$_.Id] })
     $Profil.Ecrans.Liste = @(
         foreach ($c in $Cartes.Values) { [pscustomobject]@{ Id = $c.Ecran.Id; Titre = $c.Titre; Frequence = $c.Ecran.Frequence; Hdr = $(if ($c.Ecran.HdrPossible) { [bool]$c.Ecran.Hdr }) } }
@@ -138,6 +141,7 @@ function Save-DansProfil($Profil) {
 function Get-ContenuProfil($Profil) {
     $contenu = [ordered]@{}
     if ($Profil.Souris.Frequence) { $contenu.Souris = @{ Nom = 'Souris'; Texte = "$($Profil.Souris.Frequence) Hz" } }
+    if ($Profil.Souris.Dpi) { $contenu.Dpi = @{ Nom = 'DPI de la souris'; Texte = "$($Profil.Souris.Dpi) DPI" } }
     foreach ($e in $Profil.Ecrans.Liste) {
         if ($e.Frequence) { $contenu["Hz $($e.Id)"] = @{ Nom = $e.Titre; Texte = "$($e.Frequence) Hz" } }
         if ($null -ne $e.Hdr) { $contenu["Hdr $($e.Id)"] = @{ Nom = "$($e.Titre), HDR"; Texte = Format-Hdr $e.Hdr } }
@@ -160,9 +164,10 @@ function Get-Cible($Profil) {
     $cible = New-Avant
     if ($Profil.Mode -eq 'Bureau') {
         $avant = $script:Profils.Avant
-        $cible = @{ Souris = $avant.Souris; Ecrans = $avant.Ecrans.Clone(); Hdr = $avant.Hdr.Clone(); Alimentation = $avant.Alimentation.Clone(); Reglages = $avant.Reglages.Clone() }
+        $cible = @{ Souris = $avant.Souris; Dpi = $avant.Dpi; Ecrans = $avant.Ecrans.Clone(); Hdr = $avant.Hdr.Clone(); Alimentation = $avant.Alimentation.Clone(); Reglages = $avant.Reglages.Clone() }
     }
     if ($Profil.Souris.Frequence) { $cible.Souris = $Profil.Souris.Frequence }
+    if ($Profil.Souris.Dpi) { $cible.Dpi = $Profil.Souris.Dpi }
     foreach ($e in $Profil.Ecrans.Liste) {
         if ($e.Frequence) { $cible.Ecrans[$e.Id] = $e.Frequence }
         if ($null -ne $e.Hdr) { $cible.Hdr[$e.Id] = [bool]$e.Hdr }
@@ -183,6 +188,7 @@ function Get-Apercu($Profil) {
     $cible = Get-Cible $Profil
     if ($cible.Ecrans.Count -or $cible.Hdr.Count) { Show-Ecrans }
     if ($cible.Souris -and $script:Souris -and $cible.Souris -ne $script:Souris.Frequence) { @{ Nom = 'Souris'; Avant = "$($script:Souris.Frequence) Hz"; Apres = "$($cible.Souris) Hz" } }
+    if ($cible.Dpi -and $script:Souris.Dpi -and $cible.Dpi -ne $script:Souris.Dpi) { @{ Nom = 'DPI de la souris'; Avant = "$($script:Souris.Dpi) DPI"; Apres = "$($cible.Dpi) DPI" } }
     foreach ($c in $Cartes.Values) {
         $id = $c.Ecran.Id
         if ($cible.Hdr.ContainsKey($id) -and $c.Ecran.HdrPossible -and $cible.Hdr[$id] -ne [bool]$c.Ecran.Hdr) { @{ Nom = "$($c.Titre), HDR"; Avant = Format-Hdr $c.Ecran.Hdr; Apres = Format-Hdr $cible.Hdr[$id] } }
@@ -230,6 +236,7 @@ function Read-EtatsLanceurs {
 function Save-Avant($Cible) {
     $avant = $script:Profils.Avant
     if ($Cible.Souris -and $script:Souris -and -not $avant.Souris) { $avant.Souris = $script:Souris.Frequence }
+    if ($Cible.Dpi -and $script:Souris.Dpi -and -not $avant.Dpi) { $avant.Dpi = $script:Souris.Dpi }
     # Changer le HDR peut faire baisser la fréquence : elle est notée aussi. Un écran que le jeu a déjà changé lui-même n'est pas touché, donc pas noté.
     $hdr = @($Cible.Hdr.Keys | Where-Object { $e = $Cartes[$_].Ecran; $e.HdrPossible -and -not $e.Temporaire -and [bool]$e.Hdr -ne $Cible.Hdr[$_] })
     foreach ($id in @($Cible.Ecrans.Keys) + $hdr) { $e = $Cartes[$id].Ecran; if ($e -and -not $e.Temporaire -and -not $avant.Ecrans[$id]) { $avant.Ecrans[$id] = $e.Frequence } }
@@ -247,7 +254,7 @@ function Save-Avant($Cible) {
 function Test-Avant {
     $a = $script:Profils.Avant
     $ecrans = @(@($a.Ecrans.Keys) + @($a.Hdr.Keys) | Where-Object { $_ -and $Cartes[[string]$_] })
-    [bool](($a.Souris -and $script:Souris) -or $ecrans.Count -or $a.Alimentation.Count -or $a.Reglages.Count)
+    [bool]((($a.Souris -or $a.Dpi) -and $script:Souris) -or $ecrans.Count -or $a.Alimentation.Count -or $a.Reglages.Count)
 }
 
 # De retour en Bureautique : chaque valeur d'avant le jeu a fini de servir une fois remise. Celles qui n'ont pas pu l'être attendent le prochain essai.
@@ -255,7 +262,7 @@ function Clear-Avant($Passage) {
     $avant = $script:Profils.Avant
     $reste = @($Passage.ARefaire) + @($Passage.Laisses | ForEach-Object { "Reglages $($_.Id)" })
     if ('Alimentation Mode' -in $reste) { $reste += 'Alimentation Secteur' }
-    if ('Souris' -notin $reste) { $avant.Souris = $null }
+    foreach ($cle in 'Souris', 'Dpi') { if ($cle -notin $reste) { $avant.$cle = $null } }
     foreach ($partie in 'Ecrans', 'Hdr', 'Alimentation', 'Reglages') { foreach ($id in @($avant[$partie].Keys)) { if ("$partie $id" -notin $reste) { $avant[$partie].Remove($id) } } }
     Save-Profils
 }
@@ -263,7 +270,7 @@ function Clear-Avant($Passage) {
 # $Partie : l'onglet de la fenêtre avant → après où montrer la ligne.
 function Add-Passage([string]$Nom, [string]$Avant, [string]$Apres, [string]$Souci, [string]$Partie = 'Reglages') { $script:Passage.Lignes += @{ Partie = $Partie; Nom = $Nom; Avant = $Avant; Apres = $Apres; Souci = $Souci } }
 
-# À remettre une autre fois : « Souris », « Ecrans <id> », « Hdr <id> », « Alimentation <clé> » ou « Reglages <id> ». Voir Clear-Avant.
+# À remettre une autre fois : « Souris », « Dpi », « Ecrans <id> », « Hdr <id> », « Alimentation <clé> » ou « Reglages <id> ». Voir Clear-Avant.
 function Add-ARefaire([string[]]$Cles) { $script:Passage.ARefaire += $Cles }
 
 # La partie Alimentation d'un profil.
@@ -313,25 +320,36 @@ function Start-Cible($Profil, $Cible, $Suivi) {
     foreach ($id in $cible.Hdr.Keys) { $script:Passage.AFaire.Enqueue(@{ Id = $id; Hdr = $true; Valeur = $cible.Hdr[$id] }) }
     foreach ($id in $cible.Ecrans.Keys) { $script:Passage.AFaire.Enqueue(@{ Id = $id; Hdr = $false; Valeur = [int]$cible.Ecrans[$id] }) }
 
-    if ($cible.Souris) {
-        if (-not $script:Souris) {
-            if ($script:EtatSouris -ne 'SansGHub') { Add-ARefaire 'Souris' }
-            if ($script:EtatSouris -ne 'SansGHub' -or -not $Jeu) { Add-Passage 'Souris' '' '' $UI.TexteSansSouris.Text }   # sans G HUB, inutile de le redire à chaque jeu
-        }
-        elseif ($script:Souris.Integree) { Add-Passage 'Souris' '' '' 'Mode mémoire intégrée : désactive-le dans G HUB.'; Add-ARefaire 'Souris' }
-        elseif ($cible.Souris -notin $script:Souris.Frequences) { Add-Passage 'Souris' '' '' "$($cible.Souris) Hz n'existe pas sur $($script:Souris.Nom)." }
-        elseif ($cible.Souris -ne $script:Souris.Frequence) {
-            $ancienne = $script:Souris.Frequence
-            try {
-                $remarque = Set-FrequenceSouris $script:Souris $cible.Souris
-                Add-Passage 'Souris' "$ancienne Hz" "$($cible.Souris) Hz" $remarque
-            }
-            catch { Add-Passage 'Souris' '' '' $_.Exception.GetBaseException().Message; Add-ARefaire 'Souris' }
-            Update-Souris
-        }
-    }
+    if ($cible.Souris -or $cible.Dpi) { Set-SourisProfil $cible $Jeu }
     if ($cible.Alimentation.Count) { Set-AlimentationProfil $Profil $cible.Alimentation }
     Start-EcranProfil
+}
+
+# La fréquence et les DPI de la souris.
+function Set-SourisProfil($Cible, [string]$Jeu) {
+    $cles = @('Souris', 'Dpi' | Where-Object { $Cible.$_ })
+    if (-not $script:Souris) {
+        if ($script:EtatSouris -ne 'SansGHub') { Add-ARefaire $cles }
+        if ($script:EtatSouris -ne 'SansGHub' -or -not $Jeu) { Add-Passage 'Souris' '' '' $UI.TexteSansSouris.Text }   # sans G HUB, inutile de le redire à chaque jeu
+    }
+    elseif ($script:Souris.Integree) { Add-Passage 'Souris' '' '' 'Mode mémoire intégrée : désactive-le dans G HUB.'; Add-ARefaire $cles }
+    elseif ($cible.Souris -and $cible.Souris -notin $script:Souris.Frequences) { Add-Passage 'Souris' '' '' "$($cible.Souris) Hz n'existe pas sur $($script:Souris.Nom)." }
+    elseif ($cible.Souris -and $cible.Souris -ne $script:Souris.Frequence) {
+        $ancienne = $script:Souris.Frequence
+        try {
+            $remarque = Set-FrequenceSouris $script:Souris $cible.Souris
+            Add-Passage 'Souris' "$ancienne Hz" "$($cible.Souris) Hz" $remarque
+        }
+        catch { Add-Passage 'Souris' '' '' $_.Exception.GetBaseException().Message; Add-ARefaire 'Souris' }
+        Update-Souris
+    }
+    if (-not $Cible.Dpi -or -not $script:Souris.Dpi -or $script:Souris.Integree) { return }
+    $dpi = Get-DpiProche $script:Souris $Cible.Dpi   # le profil a pu être réglé avec une autre souris
+    $anciens = $script:Souris.Dpi
+    if ($dpi -eq $anciens) { return }
+    try { Set-DpiSouris $script:Souris $dpi; Add-Passage 'DPI de la souris' "$anciens DPI" "$dpi DPI" '' }
+    catch { Add-Passage 'DPI de la souris' '' '' $_.Exception.GetBaseException().Message; Add-ARefaire 'Dpi' }
+    Update-Souris
 }
 
 # Un écran après l'autre, sans essai : ces fréquences marchaient au moment de l'enregistrement.
@@ -508,6 +526,7 @@ function Set-ValeurProfil($Profil, $Cible, $Valeur) {
     if ($null -eq $Valeur -and $Cible.Partie -in 'Souris', 'Frequence') { $Valeur = $NePasChanger }
     switch ($Cible.Partie) {
         'Souris' { $Profil.Souris.Frequence = $Valeur }
+        'Dpi' { $Profil.Souris.Dpi = $Valeur }
         'Lanceur' { $Profil.Lanceur = "$Valeur" }
         'Alimentation' { if ("$Valeur") { $Profil.Alimentation[$Cible.Id] = "$Valeur" } else { $Profil.Alimentation.Remove($Cible.Id) } }
         'Reglages' { $Profil.Reglages.Inclus = $Valeur }
@@ -743,8 +762,9 @@ function New-LignesColonne($k, $Ecrans) {
     $suffixe = "profil $($NomsModes[$mode])"
 
     $menu = New-Choix "Fréquence de la souris, $suffixe" (Get-OptionsHz) $NePasChanger @{ Mode = $mode; Partie = 'Souris' } $agir
-    $k.Lignes.Souris = New-Ligne 'Souris' '' $menu
-    $k.Lignes.Souris.Menu = $menu
+    $dpi = New-Choix "DPI de la souris, $suffixe" @(@{ Texte = '...'; Valeur = $NePasChanger }) $NePasChanger @{ Mode = $mode; Partie = 'Dpi' } $agir
+    $k.Lignes.Souris = New-Ligne 'Souris' '' @($menu, $dpi)
+    $k.Lignes.Souris.Menu = $menu; $k.Lignes.Souris.Dpi = $dpi
     foreach ($e in $Ecrans) {
         $menu = New-Choix "Fréquence, $($e.Titre), $suffixe" (Get-OptionsHz) $NePasChanger @{ Mode = $mode; Partie = 'Frequence'; Id = $e.Id; Titre = $e.Titre } $agir
         $hdr = if ($e.HdrPossible) {
@@ -762,7 +782,7 @@ function New-LignesColonne($k, $Ecrans) {
         $k.Lignes.Lanceur = New-Ligne 'Lanceur de jeux' '' $menu
         $k.Lignes.Lanceur.Menu = $menu
     }
-    $k.Lignes.Applis = New-Ligne 'Applis' ''
+    $k.Lignes.Applis = New-Ligne 'Applis et tâches' ''
     $menu = New-Choix "Réglages Windows, $suffixe" @(@{ Texte = 'Ne pas changer'; Valeur = $false }) $false @{ Mode = $mode; Partie = 'Reglages' } $agir
     $k.Lignes.Reglages = New-Ligne 'Réglages Windows' '' $menu
     $k.Lignes.Reglages.Menu = $menu
@@ -780,16 +800,20 @@ function Update-Profils {
     Update-ChoixVue
 }
 
-# Les choix d'applis faits en changeant de mode.
+# Les choix d'applis, de tâches et de services faits en changeant de mode.
 function Format-ApplisProfil($Profil) {
     $verbes = [ordered]@{ Fermer = 'Ferme'; Garder = 'Garde ouvert'; Rouvrir = 'Rouvre'; Laisser = 'Laisse fermé' }
-    @(foreach ($choix in $verbes.Keys) { $noms = @($Profil.Applis.Keys | Where-Object { $Profil.Applis[$_] -eq $choix } | Sort-Object); if ($noms) { "$($verbes[$choix]) : $($noms -join ', ')." } }) -join ' '
+    @(
+        foreach ($choix in $verbes.Keys) { $noms = @(foreach ($partie in $Profil.Applis, $Profil.Taches) { $partie.Keys | Where-Object { $partie[$_] -eq $choix } | Sort-Object }); if ($noms) { "$($verbes[$choix]) : $($noms -join ', ')." } }
+        if ($Profil.Services.Count) { "Laisse en marche : $(@($Profil.Services.Values | Sort-Object) -join ', ')." }
+    ) -join ' '
 }
 
 # Ce que le profil règle, en une phrase, pour la page d'accueil.
 function Format-ResumeProfil($Profil) {
     $parties = @(
         if ($Profil.Souris.Frequence) { "souris $($Profil.Souris.Frequence) Hz" }
+        if ($Profil.Souris.Dpi) { "$($Profil.Souris.Dpi) DPI" }
         foreach ($e in $Profil.Ecrans.Liste) {
             if ((-not $e.Frequence -and $null -eq $e.Hdr) -or ($Cartes.Count -and -not $Cartes[$e.Id])) { continue }   # rien, ou écran débranché
             "$(if ($Cartes[$e.Id]) { $Cartes[$e.Id].Titre } else { $e.Titre })$(if ($e.Frequence) { " $($e.Frequence) Hz" })$(if ($e.Hdr) { ' avec HDR' } elseif ($null -ne $e.Hdr) { ' sans HDR' })"
@@ -823,6 +847,9 @@ function Update-Colonne($k, $Profil) {
     $voulue = if ($null -eq $Profil.Souris.Frequence) { $NePasChanger } else { $Profil.Souris.Frequence }
     $frequences = if ($script:Souris) { $script:Souris.Frequences } else { $voulue | Where-Object { $_ } }
     Set-Choix $k.Lignes.Souris.Menu (Get-OptionsHz $frequences) $voulue
+    $dpi = if ($Profil.Souris.Dpi) { $Profil.Souris.Dpi } else { $NePasChanger }
+    Set-Choix $k.Lignes.Souris.Dpi (@(@{ Texte = 'DPI : ne pas changer'; Valeur = $NePasChanger }) + @(Get-ChoixDpi @($dpi, $script:Souris.Dpi) | ForEach-Object { @{ Texte = "$_ DPI"; Valeur = $_ } })) $dpi
+    $k.Lignes.Souris.Dpi.Visibility = if ($script:Souris.Dpi -or $dpi) { 'Visible' } else { 'Collapsed' }
     Set-Detail $k.Lignes.Souris $(if ($script:Souris) { $script:Souris.Nom } else { 'Souris Logitech non détectée' })
     foreach ($e in $ecrans) {
         $retenu = $Profil.Ecrans.Liste | Where-Object { $_.Id -eq $e.Id } | Select-Object -First 1
@@ -841,7 +868,7 @@ function Update-Colonne($k, $Profil) {
         Set-Detail $k.Lignes.Lanceur $(if ($Profil.Lanceur) { 'Les services des autres lanceurs sont arrêtés.' } else { 'Aucun service de lanceur n''est arrêté.' })
     }
     Set-Detail $k.Lignes.Applis (Format-ApplisProfil $Profil)
-    $k.Lignes.Applis.Bloc.Visibility = if ($Profil.Applis.Count) { 'Visible' } else { 'Collapsed' }
+    $k.Lignes.Applis.Bloc.Visibility = if ($k.Lignes.Applis.Detail.Text) { 'Visible' } else { 'Collapsed' }
     $nombre = $Profil.Reglages.Etats.Count
     $options = @(@{ Texte = 'Ne pas changer'; Valeur = $false }) + @(if ($nombre) { @{ Texte = $(if ($nombre -gt 1) { "Les $nombre enregistrés" } else { 'Celui enregistré' }); Valeur = $true } })
     Set-Choix $k.Lignes.Reglages.Menu $options ([bool]($nombre -and $Profil.Reglages.Inclus))

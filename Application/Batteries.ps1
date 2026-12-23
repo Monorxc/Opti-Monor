@@ -83,7 +83,7 @@ function Get-TacheLogos {
     $moi = [Security.SecurityElement]::Escape([Security.Principal.WindowsIdentity]::GetCurrent().Name)
     @"
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Author>Opti Monor</Author><Description>Affiche les batteries dans la barre des tâches et applique le profil des jeux. Se règle dans Opti Monor, onglets Batteries et Profils.</Description></RegistrationInfo>
+  <RegistrationInfo><Author>Opti Monor</Author><Description>Affiche les batteries et l'icône d'Opti Monor dans la barre des tâches, et applique le profil des jeux. Se règle dans Opti Monor, onglets Batteries, Barre des tâches et Profils.</Description></RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>$moi</UserId></LogonTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>$moi</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>5</Priority></Settings>
@@ -185,18 +185,20 @@ function Format-Source($Batterie) { "Lu par $($Batterie.Source) $(Format-Age $Ba
 # ---------------------------------------------------------------- Options ------
 
 function Read-Barre {
-    $b = @{ Actif = $false; Demarrage = $true; Prevenir = $true; Gauche = $false; Taille = $null; Masques = @(); Jeux = $false; Icones = $false }   # Jeux : voir Automatique.ps1. Icones : voir BarreTaches.ps1
-    if ($lu = Read-JsonGarde $FichierBarre) { $b.Actif = [bool]$lu.Actif; $b.Demarrage = $lu.Demarrage -ne $false; $b.Prevenir = $lu.Prevenir -ne $false; $b.Gauche = [bool]$lu.Gauche; $b.Taille = $lu.Taille; $b.Masques = @($lu.Masques | Where-Object { $_ }); $b.Jeux = [bool]$lu.Jeux; $b.Icones = [bool]$lu.Icones }
+    $b = @{ Actif = $false; Demarrage = $true; Prevenir = $true; Gauche = $false; Taille = $null; Masques = @(); Jeux = $false; Icones = $false; Raccourcis = $null }   # Jeux : voir Automatique.ps1. Icones, Raccourcis : voir BarreTaches.ps1
+    if ($lu = Read-JsonGarde $FichierBarre) { $b.Actif = [bool]$lu.Actif; $b.Demarrage = $lu.Demarrage -ne $false; $b.Prevenir = $lu.Prevenir -ne $false; $b.Gauche = [bool]$lu.Gauche; $b.Taille = $lu.Taille; $b.Masques = @($lu.Masques | Where-Object { $_ }); $b.Jeux = [bool]$lu.Jeux; $b.Icones = [bool]$lu.Icones; $b.Raccourcis = $lu.Raccourcis }
     $b
 }
 
 # Le programme des logos relit ce fichier chaque seconde.
 function Save-Barre($Barre) {
-    Write-Json $FichierBarre -Garder @{ Actif = [bool]$Barre.Actif; Demarrage = [bool]$Barre.Demarrage; Prevenir = [bool]$Barre.Prevenir; Gauche = [bool]$Barre.Gauche; Taille = $Barre.Taille; Masques = [string[]]@($Barre.Masques); Jeux = [bool]$Barre.Jeux; Icones = [bool]$Barre.Icones }
+    Write-Json $FichierBarre -Garder @{ Actif = [bool]$Barre.Actif; Demarrage = [bool]$Barre.Demarrage; Prevenir = [bool]$Barre.Prevenir; Gauche = [bool]$Barre.Gauche; Taille = $Barre.Taille; Masques = [string[]]@($Barre.Masques); Jeux = [bool]$Barre.Jeux; Icones = [bool]$Barre.Icones; Raccourcis = $Barre.Raccourcis }
 }
 
-# Le même programme affiche les logos, voit les jeux s'ouvrir et garde les icônes visibles.
-function Test-DemarrageVoulu($Barre) { ($Barre.Actif -and $Barre.Demarrage) -or $Barre.Jeux -or $Barre.Icones }
+# Le même programme affiche les logos, voit les jeux s'ouvrir, garde les icônes visibles et montre celle d'Opti Monor.
+function Test-DemarrageVoulu($Barre) { ($Barre.Actif -and $Barre.Demarrage) -or $Barre.Jeux -or $Barre.Icones -or [bool]$Barre.Raccourcis }
+# L'icône d'Opti Monor vient avec le reste, tant que personne ne l'a coupée.
+function Test-Raccourcis($Barre) { if ($null -ne $Barre.Raccourcis) { [bool]$Barre.Raccourcis } else { $Barre.Actif -or $Barre.Jeux -or $Barre.Icones } }
 
 function Set-LogosBarre([bool]$Actif) {
     $b = Read-Barre
@@ -256,9 +258,9 @@ function Set-Prevenir([bool]$Actif) {
 # À l'ouverture : les logos reviennent s'ils s'étaient arrêtés. Si le dossier de l'application a été déplacé, Windows les cherche encore à l'ancien endroit.
 function Repair-Demarrage {
     $b = Read-Barre
-    if (-not $b.Actif -and -not $b.Jeux -and -not $b.Icones) { return }
+    if (-not $b.Actif -and -not $b.Jeux -and -not $b.Icones -and -not $b.Raccourcis) { return }
     try {
-        if ($b.Actif -and ($b.Jeux -or $b.Icones) -and -not $b.Demarrage) { Save-Barre $b }   # lancé par Windows, il n'attendait que ça pour montrer les logos
+        if ($b.Actif -and ($b.Jeux -or $b.Icones -or $b.Raccourcis) -and -not $b.Demarrage) { Save-Barre $b }   # lancé par Windows, il n'attendait que ça pour montrer les logos
         Start-Logos
         if ((Test-DemarrageVoulu $b) -and (Get-CommandeDemarrage) -ne $ExeBatteries) { Set-Demarrage $true }
     }
@@ -404,25 +406,11 @@ function Invoke-AutreDemarrage($Autre, [bool]$Actif) {
     Update-AutresLogiciels
 }
 
-function Update-BatteryHub {
-    $e = Get-EtatMaj BatteryHub
-    $exe = Get-ExeBatteryHub
-    $UI.ListeBatteryHub.Children.Clear()
-    $boutons = @(
-        Get-ActionBatteryHub $e
-        if ($exe) { New-Bouton 'Ouvrir' $exe { param($f) try { Start-Process -FilePath $f } catch { Set-Statut 'Battery Hub n''a pas été ouvert.' } } }
-    )
-    $detail = "Opti Monor lit déjà les casques HyperX, les manettes PlayStation et Xbox, le Bluetooth, et Logitech avec G HUB. Battery Hub ajoute d'autres marques. $(Format-EtatMaj $e)"
-    [void]$UI.ListeBatteryHub.Children.Add((New-Ligne 'Battery Hub' $detail $boutons -Horizontal).Bloc)
-}
-
 function Show-Batteries {
-    if (-not $script:Maj) { Read-Maj }
     Show-Ecrans
     Update-ListeBatteries   # la dernière lecture tout de suite, la nouvelle dès qu'elle arrive
     Update-Barres
     Update-AutresLogiciels
-    Update-BatteryHub
     Read-Batteries
 }
 

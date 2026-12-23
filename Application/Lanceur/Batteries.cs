@@ -1,10 +1,10 @@
 ﻿// Batterie des appareils sans fil. Fabriqué par Fabriquer.ps1, utilisé par l'onglet Batteries.
-//   Batteries.exe             affiche les logos dans la barre des tâches de chaque écran et voit les jeux s'ouvrir (Jeux.cs), jusqu'à ce que l'application les coupe
+//   Batteries.exe             affiche les logos dans la barre des tâches de chaque écran, voit les jeux s'ouvrir (Jeux.cs) et montre l'icône d'Opti Monor (Raccourcis.cs), jusqu'à ce que l'application les coupe
 //   Batteries.exe demarrage   la même chose, lancé par Windows : les logos attendent si l'application dit de ne pas les afficher au démarrage
 //   Batteries.exe lire        une ligne par appareil : nom, type, pourcentage, charge, minutes depuis la mesure, source, heures restantes, en veille, approximatif
 // Lit les appareils connus d'Appareils.cs, G HUB, puis les fichiers de Battery Hub et de BatteryHub s'ils sont installés.
-// Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Jeux, Icones }
-//   Taille absente : comme les icônes si TrayCompact les règle, sinon 20 pixels
+// Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Jeux, Icones, Raccourcis }
+//   Taille absente : comme les icônes si TrayCompact les règle, sinon 20 pixels. Raccourcis absent : l'icône d'Opti Monor est là si autre chose est activé
 // Dernières mesures dans ..\Donnees\batteries.tsv, pour montrer aussi un appareil en veille.
 using System;
 using System.Collections;
@@ -137,10 +137,10 @@ static class Sources
         try { File.Delete(provisoire); } catch (Exception) { }   // rien à effacer, sauf si le remplacement a échoué
     }
 
-    static string Texte(IDictionary<string, object> o, string cle) { object v; return o != null && o.TryGetValue(cle, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }
-    static double Nombre(IDictionary<string, object> o, string cle) { double d; return double.TryParse(Texte(o, cle), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }
+    public static string Texte(IDictionary<string, object> o, string cle) { object v; return o != null && o.TryGetValue(cle, out v) && v != null ? Convert.ToString(v, CultureInfo.InvariantCulture) : ""; }
+    public static double Nombre(IDictionary<string, object> o, string cle) { double d; return double.TryParse(Texte(o, cle), NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : 0; }
     static bool Vrai(IDictionary<string, object> o, string cle) { return Texte(o, cle) == "True"; }
-    static IDictionary<string, object> Objet(IDictionary<string, object> o, string cle) { object v; return o != null && o.TryGetValue(cle, out v) ? v as IDictionary<string, object> : null; }
+    public static IDictionary<string, object> Objet(IDictionary<string, object> o, string cle) { object v; return o != null && o.TryGetValue(cle, out v) ? v as IDictionary<string, object> : null; }
 
     static string LireFichier(string chemin, int fin)
     {
@@ -195,11 +195,14 @@ static class Sources
         }
     }
 
+    // null : pas de réponse, ou un changement refusé.
     static int numero;
-    static IDictionary<string, object> Demander(ClientWebSocket socket, string chemin)
+    public static IDictionary<string, object> Demander(ClientWebSocket socket, string chemin, string verbe = "GET", object contenu = null)
     {
-        var id = "batteries-" + (++numero);
-        var envoi = Encoding.UTF8.GetBytes(Json.Serialize(new { msgId = id, verb = "GET", path = chemin }));
+        var id = "batteries-" + Interlocked.Increment(ref numero);
+        var message = new Dictionary<string, object> { { "msgId", id }, { "verb", verbe }, { "path", chemin } };
+        if (contenu != null) message["payload"] = contenu;
+        var envoi = Encoding.UTF8.GetBytes(Json.Serialize(message));
         if (!socket.SendAsync(new ArraySegment<byte>(envoi), WebSocketMessageType.Text, true, CancellationToken.None).Wait(2000)) return null;
         var limite = DateTime.UtcNow.AddSeconds(3);
         var tampon = new byte[65536];
@@ -215,7 +218,9 @@ static class Sources
                 flux.Write(tampon, 0, morceau.Count);
             } while (!morceau.EndOfMessage);
             var reponse = Json.DeserializeObject(Encoding.UTF8.GetString(flux.ToArray())) as IDictionary<string, object>;
-            if (Texte(reponse, "msgId") == id) return Objet(reponse, "payload") ?? new Dictionary<string, object>();   // le reste : des notifications
+            if (Texte(reponse, "msgId") != id) continue;   // des notifications
+            if (verbe != "GET" && Texte(Objet(reponse, "result"), "code") != "SUCCESS") return null;
+            return Objet(reponse, "payload") ?? new Dictionary<string, object>();
         }
         return null;
     }
@@ -740,6 +745,8 @@ static class Programme
     static bool memoireSeule, prevenir, gauche, auDemarrage;
     static int taille = -1;
     static volatile bool affiches, jeux, icones;   // ce qui est activé : les logos, le profil de chaque jeu, les icônes toujours visibles
+    static bool raccourcis, essai;                 // l'icône d'Opti Monor ; un essai, lancé par les tests
+    static Raccourcis menu;
     static readonly HashSet<string> prevenus = new HashSet<string>();
     static NotifyIcon annonce;
     static DateTime finAnnonce;
@@ -778,7 +785,7 @@ static class Programme
         memoire = Path.ChangeExtension(reglages, ".tsv");
         memoireSeule = a.Length > 2 && a[2] == "memoire";
         auDemarrage = a.Length > 0 && a[0] == "demarrage";
-        bool essai = a.Length > 1 && a[0] == "reglages";
+        essai = a.Length > 1 && a[0] == "reglages";
         bool premier;
         using (new Mutex(true, "OptiMonor.Batteries", out premier))
         {
@@ -833,7 +840,9 @@ static class Programme
             if (date == dateReglages) return true;
             var o = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(reglages)) as IDictionary<string, object>;
             object liste, choix;
-            if (o == null || !Vrai(o, "Actif", false) && !Vrai(o, "Jeux", false) && !Vrai(o, "Icones", false)) return false;
+            bool autre = o != null && (Vrai(o, "Actif", false) || Vrai(o, "Jeux", false) || Vrai(o, "Icones", false));
+            if (o == null || !Vrai(o, "Raccourcis", autre) && !autre) return false;
+            raccourcis = Vrai(o, "Raccourcis", autre);
             jeux = Vrai(o, "Jeux", false);
             icones = Vrai(o, "Icones", false);
             if (dateReglages != DateTime.MinValue) auDemarrage = false;   // un choix vient d'être fait dans l'application
@@ -931,7 +940,8 @@ static class Programme
             int horloge = BordHorloge(barre, reperes);
             l.Placer(batteries, reperes, BordVoisin(barre, horloge), horloge, gauche, clair, allure);
         }
-        if (annonce != null && annonce.Visible && DateTime.UtcNow > finAnnonce) annonce.Visible = false;
+        if (raccourcis) MontrerRaccourcis();
+        else if (annonce != null && annonce.Visible && DateTime.UtcNow > finAnnonce) { annonce.ContextMenuStrip = null; annonce.Visible = false; }
         if (affiches) foreach (var b in APrevenir(batteries)) Annoncer("Batterie faible : " + b.Pourcent + " %", "Pense à recharger : " + b.Nom + ".");
         var jeu = jeux ? Jeux.Annonce(Path.GetDirectoryName(reglages)) : null;
         if (jeu != null) Annoncer(jeu[0], jeu[1]);
@@ -944,15 +954,34 @@ static class Programme
         return liste.Where(b => prevenir && !b.Charge && !b.Veille && b.Pourcent < 15 && prevenus.Add(b.Nom)).ToList();
     }
 
+    // L'icône d'Opti Monor. Sans les raccourcis, elle n'apparaît que le temps d'une notification.
+    static void Preparer()
+    {
+        if (annonce != null) return;
+        annonce = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "Opti Monor" };
+        annonce.BalloonTipClicked += delegate { OuvrirApplication(); };
+        annonce.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) OuvrirApplication(); };
+        annonce.MouseMove += delegate { if (menu != null && raccourcis) menu.Relire(5); };
+    }
+    static void MontrerRaccourcis()
+    {
+        Preparer();
+        if (menu == null) menu = new Raccourcis(Path.GetDirectoryName(reglages), OuvrirApplication, Annoncer);
+        var texte = menu.Survol();
+        if (annonce.Text != texte) annonce.Text = texte;
+        if (annonce.ContextMenuStrip == null) annonce.ContextMenuStrip = menu.Menu;
+        if (!annonce.Visible) annonce.Visible = true;
+    }
+
     // Windows retient les notifications tout seul pendant un jeu en plein écran.
     static void Annoncer(string titre, string texte)
     {
-        if (annonce == null) { annonce = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "Opti Monor" }; annonce.BalloonTipClicked += delegate { OuvrirApplication(); }; }
+        Preparer();
         annonce.Visible = true;
         finAnnonce = DateTime.UtcNow.AddSeconds(20);
         annonce.ShowBalloonTip(10000, titre, texte, ToolTipIcon.None);
     }
 
     static string ExeApplication { get { return Path.GetFullPath(Path.Combine(Dossier, @"..\..\Opti Monor.exe")); } }
-    public static void OuvrirApplication() { ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(ExeApplication); } catch (Exception) { } }); }
+    public static void OuvrirApplication() { if (!essai) ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(ExeApplication); } catch (Exception) { } }); }
 }

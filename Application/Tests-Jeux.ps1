@@ -74,11 +74,13 @@ try {
     function Get-EtatReglage($Reglage, $Suivi) { $script:FauxEtats[$Reglage.Id] }
     function Read-Suivi { @{ Origine = @{}; Redemarrage = @{}; Demarrage = @{} } }
     function Invoke-Changements($Actions) { foreach ($a in $Actions) { $script:FauxEtats[$a.Id] = $a.Voulu; [pscustomobject]@{ Id = $a.Id; Nom = $a.Id; Voulu = $a.Voulu; Ok = $true; Message = '' } } }
-    $script:FauxJeu = $false; $script:Taches = @(); $script:Demarrages = @(); $script:Relances = 0
+    $script:FauxJeu = $false; $script:Demandes = @(); $script:Demarrages = @(); $script:Relances = 0
     function Read-Etat { if ($script:FauxJeu) { [pscustomobject]@{ MemeDemarrage = $true; Services = @(); Applis = @() } } }
     function Read-EtatsLanceurs { @{} }
-    function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite, [switch]$Admin, [string]$Sortie) { $script:Taches += $Arguments; $false }   # aucune demande d'autorisation ne doit passer par ici
+    function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite, [switch]$Admin, [string]$Sortie) { $script:Demandes += $Arguments; $false }   # aucune demande d'autorisation ne doit passer par ici
     function Get-ApplisOuvertes { }
+    function Get-Taches { }
+    function Get-ServicesConcernes { }
     function Set-Demarrage([bool]$Actif) { $script:Demarrages += $Actif }
     function Get-CommandeDemarrage { $ExeBatteries }
     function Start-Logos { $script:Relances++ }
@@ -257,10 +259,10 @@ try {
     $script:FausseSouris.Frequence = 2000   # la valeur d'avant le jeu, à retrouver à la fin
     $etatPc = { "$($script:FausseSouris.Frequence) $($script:Faux[0].Frequence) $($script:Faux[0].Hdr) $($ModesPuissance[$script:FausseAlim.Mode].Court) $($script:FauxEtats.XboxEnregistrement) $($script:FauxEtats.Bluetooth)" }
     $demander = { param($sens, $nom, $id) Write-Json $FichierDemande @{ Sens = $sens; Nom = $nom; Profil = $id }; Invoke-Demande; Wait-Libre }
-    $script:Taches = @()
+    $script:Demandes = @()
     & $demander 'Jeu' 'Fortnite' $fortnite.Id
     Test-Egal 'souris, écran, HDR, alimentation et réglages sans autorisation' (& $etatPc) '8000 240 True performances Desactive Active'
-    Test-Egal 'aucune demande d''autorisation, aucune fenêtre' "$($script:Taches.Count) $(Get-Fiche)" '0 fermée'
+    Test-Egal 'aucune demande d''autorisation, aucune fenêtre' "$($script:Demandes.Count) $(Get-Fiche)" '0 fermée'
     Test-Egal 'la demande est prise, la partie est notée' "$(Test-Path $FichierDemande) $((Read-Partie).Nom) $((Read-Partie).Profil)" 'False Fortnite Fortnite'
     $a = Read-Json $FichierAnnonce
     Test-Egal 'la notification' "$($a.Titre) / $($a.Texte)" 'Fortnite : profil « Fortnite » / Souris : 8000 Hz, Mode d''alimentation : performances, First screen, HDR : HDR activé... (5 changements).'
@@ -340,6 +342,20 @@ try {
     Test-Egal 'importer quand le changement automatique est activé : c''est dit' "$($texteJeu -like '*il s''appliquera au prochain jeu que tu ouvriras.*') $($texteBureau -like '*il s''appliquera quand ton jeu se fermera.*')" 'True True'
     $LignesAutomatique.Actif.Bascule.IsChecked = $false; Wait-Libre
     Test-Egal 'coupé en pleine partie : tout redevient comme avant' "$($script:FausseSouris.Frequence) $((Read-Barre).Jeux) $($script:Demarrages[-1]) $(Test-Path $FichierPartie)" '2000 False False False'
+
+    Write-Host "`nLe menu de l'icône à côté de l'horloge"
+    $FichierRaccourci = Join-Path $Temp 'raccourci.json'
+    $vraiPassage = ${function:Show-Passage}; $vraieRecherche = ${function:Start-Recherche}
+    $script:Passages = @(); function Show-Passage([string]$Mode) { $script:Passages += $Mode }
+    $script:Cherche = 0; function Start-Recherche([bool]$Auto) { $script:Cherche++ }
+    $choisir = { param($action) [IO.File]::WriteAllText($FichierRaccourci, "{`"Action`":`"$action`"}"); Invoke-Raccourci; ($Pages.Keys | Where-Object { $UI[$_].IsChecked }) }
+    Test-Egal 'chaque choix ouvre le bon endroit' "$(& $choisir Jeu) $(& $choisir Bureau) $(& $choisir MisesAJour) $(& $choisir Icone) / $($script:Passages) / $($script:Cherche) $(Test-Path $FichierRaccourci)" 'OngletAccueil OngletAccueil OngletMateriel OngletBarreTaches / Jeu Bureau / 1 False'
+    $script:Passages = @(); $script:Occupe = $true; [void](& $choisir Jeu); $attend = "$(Test-Path $FichierRaccourci) $($script:Passages.Count)"
+    $script:Occupe = $false; Invoke-Raccourci
+    Test-Egal 'occupée : il attend, puis passe' "$attend / $(Test-Path $FichierRaccourci) $($script:Passages)" 'True 0 / False Jeu'
+    [IO.File]::WriteAllText($FichierRaccourci, '{"Action":"Jeu"}'); [IO.File]::SetLastWriteTime($FichierRaccourci, (Get-Date).AddMinutes(-5)); $script:Passages = @(); Invoke-Raccourci
+    Test-Egal 'trop vieux ou abîmé : oublié' "$(Test-Path $FichierRaccourci) $($script:Passages.Count) $(& $choisir 'rien"')" 'False 0 OngletAccueil'
+    ${function:Show-Passage} = $vraiPassage; ${function:Start-Recherche} = $vraieRecherche
 
     Write-Host "`nVoir les jeux s'ouvrir (Lanceur\Jeux.cs)"
     $programme = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($ExeBatteries))

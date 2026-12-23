@@ -473,7 +473,11 @@ Connect-Partage
 Connect-Automatique
 Connect-Fps
 Connect-Adaptation
-$Fenetre.Add_Activated({ if (-not $script:Occupe) { Update-Mode; Update-Pied } })
+$Fenetre.Add_Activated({
+        if ($script:Occupe) { return }
+        Update-Mode; Update-Pied
+        if ($script:EtatSouris -eq 'Prete' -and ($UI.OngletSouris.IsChecked -or $UI.OngletAccueil.IsChecked)) { Update-Souris; Update-TuileSouris }   # changée entre-temps dans G HUB ou par l'icône à côté de l'horloge
+    })
 $Fenetre.Add_Closing({ param($source, $e)
         if ($script:Occupe) { $e.Cancel = $true; Set-Statut 'Encore un instant : un changement est en cours.' }
         elseif (-not $script:Essai -and -not (Confirm-Attente 'de fermer' { $Fenetre.Close() })) { $e.Cancel = $true }
