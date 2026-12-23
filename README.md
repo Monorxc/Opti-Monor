@@ -7,7 +7,7 @@
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.6.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.6.1.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -65,7 +65,7 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 
 ## Ce qui change sur ton PC
 
-- **Mode Jeu :** l'application te montre d'abord les applis, les tâches et les services concernés, et tu coches ce qui se ferme. Aucun service n'est désactivé : repasse en Bureautique, ou redémarre le PC, et tout revient.
+- **Mode Jeu :** l'application te montre d'abord les applis, les tâches et les services concernés, et tu coches ce qui se ferme. Une appli que tu gardes ouverte garde aussi ses services. Aucun service n'est désactivé : repasse en Bureautique, ou redémarre le PC, et tout revient.
 - **Réglages Windows :** chacun peut être remis comme avant. Windows demande ton autorisation quand il faut être administrateur.
 - **Sécurité :** les interrupteurs de SmartScreen et des demandes d'autorisation (UAC) sont là, avec leurs risques. Defender se coupe seulement dans Windows : l'application t'y emmène. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
 - **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il se met en place la première fois que tu changes une taille, pas avant. Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
