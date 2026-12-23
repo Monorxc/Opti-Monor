@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.7.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.7.2.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -80,7 +80,7 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 - **Réglages Windows :** dans **Réglages** et **Confidentialité**, avant d'appliquer, l'application te montre les services, les tâches planifiées et les valeurs du registre qui vont changer, avec l'avant et l'après. Rien n'est fait sans ton accord, et chaque réglage peut être remis comme avant. Windows demande ton autorisation quand il faut être administrateur.
 - **Windows Update :** tu peux empêcher l'installation automatique, ou couper tout le service. Sans lui, plus de correctifs de sécurité ni de Microsoft Store : rallume-le de temps en temps. Windows le remet parfois tout seul.
 - **Confidentialité :** Brave, Visual Studio Code et winget se coupent directement dans l'application. Pour les autres, elle t'indique où regarder.
-- **Sécurité :** les interrupteurs de SmartScreen et des demandes d'autorisation (UAC) sont là, avec leurs risques. Defender se coupe seulement dans Windows : l'application t'y emmène. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
+- **Sécurité :** les interrupteurs de SmartScreen, des demandes d'autorisation (UAC) et de l'antivirus Microsoft Defender sont là, avec leurs risques. L'interrupteur de Defender coupe la protection en temps réel ; il reste grisé si Windows la protège (protection contre les falsifications) ou si un autre antivirus a pris le relais, et des boutons t'emmènent vers Sécurité Windows et vers l'exclusion d'un dossier. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
 - **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il se met en place la première fois que tu changes une taille, pas avant. Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
 - **Nettoyage :** les fichiers temporaires sont vraiment supprimés, ça ne s'annule pas.
 - **BIOS :** l'application n'y touche jamais, elle explique seulement quoi faire.
