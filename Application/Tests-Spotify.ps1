@@ -85,11 +85,18 @@ try {
         # GitHub saturé : la version vient de la page « latest », et le fichier garde sa vraie adresse.
         $vraiRelease = ${function:Get-LatestRelease}
         function Invoke-RestMethod { throw '403' }; function Get-LatestReleaseFromPage([string]$Repo) { [pscustomobject]@{ Version = [version]'2.47.0'; Assets = @(); Files = "https://github.com/$Repo/releases/download/v2.47.0" } }
-        function Invoke-WebRequest([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing) { $script:pris = $Uri; [IO.File]::WriteAllText($OutFile, 'x') }
+        function Invoke-WebRequest([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing, [int]$TimeoutSec) { $script:pris = $Uri; [IO.File]::WriteAllText($OutFile, 'x') }
         $f = Save-ReleaseAsset (& $vraiRelease 'spicetify/cli') 'spicetify-2.47.0-windows-x64.zip' $Temp
         & $dire 'GitHub saturé : téléchargé quand même' "$($script:pris) $([IO.File]::Exists($f))" 'https://github.com/spicetify/cli/releases/download/v2.47.0/spicetify-2.47.0-windows-x64.zip True'
         & $dire 'un fichier absent de la version est refusé' $(try { Save-ReleaseAsset ([pscustomobject]@{ Assets = @([pscustomobject]@{ name = 'autre.zip' }) }) 'marketplace.zip' $Temp } catch { $_.Exception.Message }) 'Fichier marketplace.zip introuvable sur GitHub.'
         function Invoke-WebRequest { throw 'interdit' }
+        # Une vieille copie rangée ailleurs : mise à jour là où elle est, sinon c'est toujours elle qui sert.
+        $script:essais = $Temp   # Install-CliFromGitHub a sa propre variable $temp
+        [void](New-Item -ItemType Directory -Force "$Temp\neuf", "$Temp\spicetify-cli"); '2.47.0' | Set-Content "$Temp\neuf\spicetify.exe"; '2.40.0' | Set-Content "$Temp\spicetify-cli\spicetify.exe"
+        function Save-ReleaseAsset($Release, [string]$Name, [string]$Folder) { Compress-Archive "$script:essais\neuf\*" "$Folder\$Name"; "$Folder\$Name" }
+        function Find-Spicetify { "$script:essais\spicetify-cli\spicetify.exe" }; function Get-CliVersion([string]$Exe) { [version](Get-Content $Exe) }; function Add-UserPath([string]$Folder) { $script:chemin = $Folder }
+        $script:Kept = @(); $c = Update-Cli ([pscustomobject]@{ Version = [version]'2.47.0' })
+        & $dire 'vieille copie rangée ailleurs : mise à jour sur place' "$($c.Version) $($script:chemin -eq "$Temp\spicetify-cli") $(Test-Path "$env:LOCALAPPDATA\spicetify") $($script:Kept.Count)" '2.47.0 True False 0'
         function Get-LatestRelease([string]$Repo) { if (-not $script:coupe) { [pscustomobject]@{ Version = [version]$(if ($Repo -like '*cli') { '2.47.0' } else { '1.0.13' }); Assets = @() } } }
         function Find-Spicetify { $script:cli }
         function Get-CliVersion { [version]$script:versionCli }

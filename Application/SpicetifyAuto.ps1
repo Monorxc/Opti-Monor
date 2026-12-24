@@ -139,7 +139,7 @@ function Save-ReleaseAsset($Release, [string]$Name, [string]$Folder) {
     if (-not $asset) { throw "Fichier $Name introuvable sur GitHub." }
 
     $file = Join-Path $Folder $Name
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $file -UseBasicParsing
+    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $file -UseBasicParsing -TimeoutSec 30   # l'attente d'une réponse, pas la durée du téléchargement
 
     if ($asset.digest -match '^sha256:([0-9a-fA-F]{64})$') {
         $expected = $Matches[1]
@@ -196,7 +196,7 @@ function Install-Spotify {
     $temp = New-TempFolder
     try {
         $setup = Join-Path $temp 'SpotifySetup.exe'
-        Invoke-WebRequest -Uri 'https://download.scdn.co/SpotifySetup.exe' -OutFile $setup -UseBasicParsing
+        Invoke-WebRequest -Uri 'https://download.scdn.co/SpotifySetup.exe' -OutFile $setup -UseBasicParsing -TimeoutSec 30
         $signature = Get-AuthenticodeSignature -LiteralPath $setup
         if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Spotify AB') {
             throw "L'installateur téléchargé n'est pas signé par Spotify, installation annulée."
@@ -268,16 +268,17 @@ function Add-UserPath([string]$Folder) {
     }
 }
 
-function Install-CliFromGitHub($Release) {
+# Folder : là où se trouve déjà la copie à mettre à jour. Les anciennes versions se rangeaient ailleurs que les nouvelles.
+function Install-CliFromGitHub($Release, [string]$Folder = $DirectDir) {
     $arch = switch ($env:PROCESSOR_ARCHITECTURE) { 'ARM64' { 'arm64' } 'AMD64' { 'x64' } default { 'x32' } }
     $temp = New-TempFolder
     try {
         $zip = Save-ReleaseAsset $Release "spicetify-$($Release.Version)-windows-$arch.zip" $temp
-        Expand-Archive -LiteralPath $zip -DestinationPath $DirectDir -Force
+        Expand-Archive -LiteralPath $zip -DestinationPath $Folder -Force
     }
     finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
-    Add-UserPath $DirectDir
-    Join-Path $DirectDir 'spicetify.exe'
+    Add-UserPath $Folder
+    Join-Path $Folder 'spicetify.exe'
 }
 
 function Update-CliFromChocolatey([string]$Exe, [version]$Current) {
@@ -333,7 +334,7 @@ function Update-Cli($Latest) {
                 'Chocolatey' { Update-CliFromChocolatey $exe $version }
                 'Scoop'      { $null = Invoke-Tool 'scoop.cmd' @('update'); $null = Invoke-Tool 'scoop.cmd' @('update', 'spicetify-cli') }
                 'WinGet'     { $null = Invoke-Tool 'winget.exe' @('upgrade', '--id', 'Spicetify.Spicetify', '--exact', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity') }
-                'GitHub'     { $null = Install-CliFromGitHub $Latest }
+                'GitHub'     { $null = Install-CliFromGitHub $Latest (Split-Path $exe) }
             }
         }
         catch { Write-Log "Mise à jour CLI : $($_.Exception.Message)" }
@@ -393,7 +394,7 @@ function Enable-Marketplace([string]$Exe) {
     if ((Invoke-Tool $Exe @('path', '-s')).Code -ne 0) {
         $theme = Join-Path $DataDir 'Themes\marketplace'
         $null = New-Item -ItemType Directory -Path $theme -Force
-        Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/spicetify/marketplace/main/resources/color.ini' -OutFile (Join-Path $theme 'color.ini') -UseBasicParsing
+        Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/spicetify/marketplace/main/resources/color.ini' -OutFile (Join-Path $theme 'color.ini') -UseBasicParsing -TimeoutSec 30
         $null = Invoke-Tool $Exe @('config', 'current_theme', 'marketplace')
     }
     $true

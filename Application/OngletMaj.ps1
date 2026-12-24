@@ -116,11 +116,12 @@ function Complete-RechercheUne($Demande, [bool]$Reussie) {
     Read-Maj
     Update-Recherche
     $etat = if ($Demande.Cle -eq 'Spicetify') { @{} } elseif ($Demande.Source -ne 'Winget') { Get-EtatMaj $Demande.Source } else {
-        $o = Get-EtatOutil ((Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq $Demande.Cle })
-        @{ Cle = $Demande.Cle; Installee = $o.Copie.Version; Derniere = $(if ($o.Nouvelle) { $o.Nouvelle } else { $o.Copie.Version }); Nouveau = [bool]$o.Nouvelle; Erreur = $script:Maj.Winget.Erreur }
+        $outil = (Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq $Demande.Cle }
+        $o = Get-EtatOutil $outil
+        if (-not $o.Suivi) { Get-EtatPortable $outil $o } else { @{ Cle = $Demande.Cle; Installee = $o.Copie.Version; Derniere = $(if ($o.Nouvelle) { $o.Nouvelle } else { $o.Copie.Version }); Nouveau = [bool]$o.Nouvelle; Erreur = $script:Maj.Winget.Erreur } }
     }
     if ($Demande.Cle -eq 'Spicetify' -and $Reussie) { $e = Get-EtatSpotify; return Set-Statut "$($Demande.Nom) : $(if ($e.Erreur) { "recherche impossible : $($e.Erreur)." } else { (Format-MajSpotify $e) -replace '^Spotify s', 'il s' })" }
-    if ($etat.Erreur) { $etat.Derniere = ''; $etat.Nouveau = $false }   # c'est la panne qui répond au clic, pas ce qu'on savait déjà
+    if ($etat.Erreur) { $etat.Derniere = ''; $etat.Nouveau = $etat.Site = $false }   # c'est la panne qui répond au clic, pas ce qu'on savait déjà
     Set-Statut $(if ($Reussie) { "$($Demande.Nom) : $((Format-EtatMaj $etat) -replace '^V', 'v')" } else { "$($Demande.Nom) : la recherche n'est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie." })
 }
 
@@ -157,12 +158,20 @@ function Get-EtatMaj([string]$Nom) {
     @{ Cle = $Nom; Installee = "$installee"; Derniere = $derniere; Page = "$($lu.Page)"; Erreur = "$($lu.Erreur)"; Nouveau = $nouveau }
 }
 
+# Un outil sans installation : winget dit sa dernière version, mais c'est à prendre sur son site.
+function Get-EtatPortable($Outil, $Trouve) {
+    $panne = "$($script:Maj.Winget.Erreur)"
+    $installee = if ($Trouve.Copie.Version) { $Trouve.Copie.Version } else { 'inconnue' }
+    @{ Cle = $Outil.Cle; Installee = $installee; Installe = $Trouve.Copie.Installe; Site = $true; Cherche = [bool]$Outil.Winget; Nouveau = [bool]$Trouve.AuSite; Erreur = $panne; Derniere = $(if ($Trouve.AuSite) { $Trouve.AuSite } elseif ($Trouve.AJour -and -not $panne) { $installee }) }
+}
+
 function Format-EtatMaj($Etat) {
-    if ($script:Recherche -or ($Etat.Cle -and $script:RechercheUne.Cle -eq $Etat.Cle)) { return "Installé : $(if ($Etat.Installee) { $Etat.Installee } else { 'non' }). Recherche en cours..." }
+    if (($script:Recherche -and (-not $Etat.Site -or $Etat.Cherche)) -or ($Etat.Cle -and $script:RechercheUne.Cle -eq $Etat.Cle)) { return "Installé : $(if ($Etat.Installee) { $Etat.Installee } else { 'non' }). Recherche en cours..." }
     if (-not $Etat.Installee) { return "Pas installé.$(if ($Etat.Derniere) { " Dernière version : $($Etat.Derniere)." })" }
-    $texte = "Version $($Etat.Installee)"
+    $texte = "Version $($Etat.Installee)$(if ($Etat.Site -and -not $Etat.Installe) { ', sans installation' })"
     if ($Etat.Nouveau) { "$texte. La version $($Etat.Derniere) est disponible." }
     elseif ($Etat.Derniere) { "$texte, à jour." }
+    elseif ($Etat.Site) { "$texte. Compare le numéro sur le site." }
     elseif ($Etat.Erreur) { "$texte. Recherche impossible : $($Etat.Erreur)." }
     elseif ($Etat.Page) { "$texte. Cette carte a un pilote à part : compare le numéro sur la page officielle." }
     else { "$texte. Pas encore vérifié." }
@@ -202,7 +211,10 @@ function Get-SuivisMaj {
             $e = @{ Cle = $o.Cle; Installee = $installee; Derniere = $(if ($t.Nouvelle) { $t.Nouvelle } elseif ($w -and -not $w.Erreur) { $installee }); Nouveau = [bool]$t.Nouvelle; Erreur = "$($w.Erreur)" }
             @{ Cle = $o.Cle; Nom = $o.Nom; Genre = 'Outil'; Etat = $e; Section = & $ranger $e; Outil = $o; Id = $t.Id }
         }
-        elseif ($o.Site) { @{ Cle = $o.Cle; Nom = $o.Nom; Genre = 'Site'; Etat = @{ Installee = $installee; Installe = $t.Copie.Installe }; Section = 'Main'; Outil = $o } }
+        elseif ($o.Site) {
+            $e = Get-EtatPortable $o $t
+            @{ Cle = $o.Cle; Nom = $o.Nom; Genre = 'Site'; Etat = $e; Section = $(if ($e.Derniere) { & $ranger $e } else { 'Main' }); Outil = $o }
+        }
     }
 
     # Les autres logiciels du PC : winget ne donne que ceux qui ont une version plus récente.
@@ -238,7 +250,7 @@ function Set-LigneMaj($Ligne, $Suivi) {
     $page = { param($adresse) Open-Page $adresse }
     $demande = @{ Id = $Suivi.Id; Nom = $Suivi.Nom; Cle = $Suivi.Cle; Nouveau = $false }
     $Ligne.Titre.Text = $Suivi.Nom
-    if ($Suivi.Genre -in 'OptiMonor', 'Pilote', 'Revo', 'Outil', 'Autre') { Set-Detail $Ligne (Format-EtatMaj $e) }   # le titre de la partie dit déjà ce qui est à mettre à jour
+    if ($Suivi.Genre -in 'OptiMonor', 'Pilote', 'Revo', 'Outil', 'Autre', 'Site') { Set-Detail $Ligne (Format-EtatMaj $e) }   # le titre de la partie dit déjà ce qui est à mettre à jour
     if ($script:Installation.Processus -and $script:Installation.Cle -eq $Suivi.Cle) { Set-Detail $Ligne 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
 
     if ($Suivi.Section -eq 'Ignore') { return Set-Actions $Ligne @(New-Bouton 'Proposer à nouveau' $Suivi { param($s) Set-MajIgnoree $s $false }) }
@@ -281,8 +293,8 @@ function Set-LigneMaj($Ligne, $Suivi) {
             }
             'Autre' { New-BoutonWinget $demande }
             'Site' {
-                Set-Detail $Ligne "Version $($e.Installee)$(if (-not $e.Installe) { ', sans installation' }). Compare le numéro sur le site."
-                New-Bouton 'Télécharger sur le site' $Suivi.Outil.Site $page
+                if ($Suivi.Outil.Winget -and (Test-WingetPresent)) { New-Rafraichir $Suivi.Cle $Suivi.Nom Winget }
+                if ($e.Nouveau -or -not $e.Derniere) { New-Bouton 'Télécharger sur le site' $Suivi.Outil.Site $page }
             }
         })
 }

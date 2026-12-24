@@ -223,7 +223,24 @@ function ConvertFrom-TableWinget([string[]]$Lignes) {
         }
     }
 }
-# Index = la date de la liste de winget. Elle ne se rafraîchit plus quand Windows Update est bloqué.
+# Les outils rangés dans un dossier, sans installation : winget ne les met pas à jour, mais il connaît leur dernière version. Lesquels : d'après
+# l'inventaire du PC (Outils.ps1). Pas encore fait : tous ceux du catalogue.
+function Get-IdsPortables([string]$Inventaire) {
+    $lu = try { [IO.File]::ReadAllText($Inventaire) | ConvertFrom-Json } catch { }
+    foreach ($o in (Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'Outils.psd1')).Categories.Outils) {
+        if (-not $o.Winget -or $o.Cle -eq 'Spicetify') { continue }
+        $copie = @($lu.($o.Cle))[0]
+        if (-not $lu -or ($copie -and -not $copie.Installe -and "$($copie.Fichier)" -notlike '*\WinGet\Packages\*')) { @($o.Winget)[0] }
+    }
+}
+function Get-VersionsWinget([string[]]$Ids) {
+    $r = [ordered]@{}
+    foreach ($id in $Ids) {
+        foreach ($l in @(winget.exe search --id $id --exact --source winget --accept-source-agreements --disable-interactivity)) { if ($l -match "\s$([regex]::Escape($id))\s+(\d\S*)") { $r[$id] = $matches[1]; break } }
+    }
+    $r
+}
+# Index = la date de la liste de winget. Elle ne se rafraîchit plus quand Windows Update est bloqué. Connues = identifiant -> dernière version.
 function Get-MajWinget {
     if (-not (Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue)) { throw 'winget n''est pas sur ce PC' }
     [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -231,7 +248,7 @@ function Get-MajWinget {
     $code = '{0:X8}' -f $LASTEXITCODE
     if (-not $liste -and $code -notin '00000000', '8A150014', '8A15002B') { throw "winget n'a pas répondu, code $code" }   # les deux derniers : rien à mettre à jour
     $paquet = Get-AppxPackage -Name Microsoft.Winget.Source | Sort-Object { [version]$_.Version } | Select-Object -Last 1
-    @{ Liste = $liste; Index = $(if ("$($paquet.Version)" -match '^(\d{4})\.(\d{1,2})(\d{2})\.') { '{0}-{1:00}-{2}' -f $matches[1], [int]$matches[2], $matches[3] }) }
+    @{ Liste = $liste; Connues = Get-VersionsWinget (Get-IdsPortables $(if ($Vers) { Join-Path (Split-Path $Vers) 'outils.json' })); Index = $(if ("$($paquet.Version)" -match '^(\d{4})\.(\d{1,2})(\d{2})\.') { '{0}-{1:00}-{2}' -f $matches[1], [int]$matches[2], $matches[3] }) }
 }
 
 function Get-DerniereWindows {

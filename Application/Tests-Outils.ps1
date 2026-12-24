@@ -311,7 +311,7 @@ try {
     Test-Egal 'Revo aussi' (Get-Boutons $m.Revo) '(x), (o), Télécharger sur le site, Mettre à jour'
     Test-Egal 'un autre logiciel du PC' "$($m.'winget:7zip.7zip'.Detail.Text) [$(Get-Boutons $m.'winget:7zip.7zip')]" 'Version 26.02. La version 26.03 est disponible. [(x), Mettre à jour]'
     Test-Egal 'à jour : seulement la flèche' "$($m.Parsec.Detail.Text) [$(Get-Boutons $m.Parsec)]" 'Version 150, à jour. [(o)]'
-    Test-Egal 'sans installation : à comparer sur le site' "$($m.Geek.Detail.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $m.Geek)]" 'Version x, sans installation. Compare le numéro sur le site. [Télécharger sur le site]'
+    Test-Egal 'sans installation : à comparer sur le site' "$($m.Geek.Detail.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $m.Geek)]" 'Version x, sans installation. Compare le numéro sur le site. [(o), Télécharger sur le site]'
     Test-Egal 'liste de winget trop vieille' ($UI.TexteMaj.Text -like 'La liste de winget date du 02/10/2026 : Windows Update est bloqué sur ce PC*') 'True'
     Save-Image '4-maj' 'PageMaj'
     Invoke-Clic (Get-Bouton $m.HWiNFO 'Télécharger sur le site')
@@ -361,6 +361,33 @@ try {
     $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\WinGet\Packages\GeekUninstaller.GeekUninstaller_y\geek.exe'; Version = '1.5.2'; Date = ''; Installe = $false }); $script:Maj.Winget.Liste = @([pscustomobject]@{ Nom = 'Geek'; Id = @($geek.Winget)[0]; Version = '1.5.2'; Derniere = '1.5.3' })
     Test-Egal 'outil rangé par winget : sa mise à jour est annoncée' (Get-EtatOutil $geek).Nouvelle '1.5.3'
     $script:OutilsPresents.Geek = $avant; $script:Maj.Winget.Liste = $listes; Update-Recherche
+
+    Write-Host "`nSans installation : winget dit la dernière version, le site donne le fichier"
+    Test-Egal 'comparer : neuve, à jour, ou on ne sait pas' (@(@('9.8.6', '9.6'), @('9.8.6', '9.8'), @('3.8.1146', '3.8.1146.0'), @('14.31', '14.4'), @('14.31', '14.3'), @('', '1.0')).ForEach({ "$(Get-AvisPortable $_[0] $_[1])," }) -join ' ') 'Neuve, , AJour, , Neuve, ,'
+    $fauxInventaire = Join-Path $Temp 'portables.json'
+    '{"Geek":[{"Fichier":"C:\\x\\geek.exe","Version":"1.4","Installe":false}],"Autoruns":[{"Fichier":"C:\\x\\WinGet\\Packages\\a\\Autoruns64.exe","Version":"14.11","Installe":false}],"HWiNFO":[{"Version":"8.48","Installe":true}],"UserDiag":[{"Version":"26.6","Installe":false}],"AnyDesk":[]}' | Set-Content -LiteralPath $fauxInventaire -Encoding UTF8
+    $tousIds = @(Get-IdsPortables (Join-Path $Temp 'absent.json'))
+    Test-Egal 'demandés à winget : seulement ceux qu''il ne suit pas' "$(@(Get-IdsPortables $fauxInventaire) -join ' ') / $($tousIds.Count -gt 10) $('Spicetify.Spicetify' -in $tousIds)" 'GeekUninstaller.GeekUninstaller / True False'
+    function winget.exe { if ($args[2] -like 'Geek*') { 'Nom              ID                              Version'; '-' * 40; 'Geek Uninstaller GeekUninstaller.GeekUninstaller 1.6.1.201' } else { 'Aucun package ne correspond aux critères.' } }
+    Test-Egal 'sa réponse' (ConvertTo-Json -InputObject (Get-VersionsWinget 'GeekUninstaller.GeekUninstaller', 'Rien.Rien') -Compress) '{"GeekUninstaller.GeekUninstaller":"1.6.1.201"}'
+    Remove-Item function:winget.exe
+    $gardeMaj = $script:Maj; $gardeAny = $script:OutilsPresents.AnyDesk
+    $script:Maj = [pscustomobject]@{ Date = '2026-12-24T10:00:00'; Winget = [pscustomobject]@{ Liste = @(); Connues = [pscustomobject]@{ 'GeekUninstaller.GeekUninstaller' = '1.6.1.201'; 'AnyDesk.AnyDesk' = '9.8.6' } } }
+    $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\geek.exe'; Version = '1.4.7.142'; Date = ''; Installe = $false }); $script:OutilsPresents.AnyDesk = @([pscustomobject]@{ Fichier = 'C:\x\AnyDesk.exe'; Version = '9.8'; Date = ''; Installe = $false })
+    Update-Recherche; Update-Outils
+    Test-Egal 'en retard : annoncé, avec son site' "$($LignesMaj.Geek.Detail.Text) [$(Get-Boutons $LignesMaj.Geek)]" 'Version 1.4.7.142, sans installation. La version 1.6.1.201 est disponible. [(x), (o), Télécharger sur le site]'
+    Test-Egal 'dans Outils aussi' "$($LignesOutils.Geek.Etat.Text -replace '(disponible\.).*', '$1') [$(Get-Boutons $LignesOutils.Geek)]" 'Version 1.4.7.142, sans installation. La 1.6.1.201 est disponible. [Télécharger sur le site, Ouvrir]'
+    Test-Egal 'le fichier n''en dit pas assez : à comparer' "$($LignesMaj.AnyDesk.Detail.Text) [$(Get-Boutons $LignesMaj.AnyDesk)]" 'Version 9.8, sans installation. Compare le numéro sur le site. [(o), Télécharger sur le site]'
+    $c = @(Get-ChoixMaj | Where-Object { $_.Genre -eq 'Site' })
+    Test-Egal '« Tout mettre à jour » ouvre son site' "$($c.Count) $($c[0].Nom) $($c[0].Avant) > $($c[0].Apres) $($c[0].Page) $($c[0].Note)" '1 Geek Uninstaller 1.4.7.142 > 1.6.1.201 https://geekuninstaller.com/download Sans installation : son site s''ouvrira, et tu remplaceras le fichier.'
+    $script:PagesOuvertes = @(); Start-FileMaj $c; Wait-Fenetre -Secondes 0.1
+    Test-Egal 'et le dit à la fin' "$($script:PagesOuvertes -join ' ') / $($UI.TitreFiche.Text) / $($UI.LignesFiche.Children[0].FindName('Detail').Text)" 'https://geekuninstaller.com/download / Mises à jour / Son site est ouvert : télécharge le fichier et mets-le à la place de l''ancien.'
+    Close-Fiche
+    $script:OutilsPresents.Geek[0].Version = '1.6.1.201'; Update-Recherche; Update-Outils
+    Test-Egal 'remplacé : à jour' "$($LignesMaj.Geek.Detail.Text) [$(Get-Boutons $LignesMaj.Geek)] $((Get-SuivisMaj | Where-Object { $_.Cle -eq 'Geek' }).Section)" 'Version 1.6.1.201, sans installation, à jour. [(o)] AJour'
+    $script:Maj.Winget | Add-Member Erreur 'winget n''a pas répondu' -Force; Update-Recherche
+    Test-Egal 'winget en panne : « à jour » n''est plus promis' $LignesMaj.Geek.Detail.Text 'Version 1.6.1.201, sans installation. Compare le numéro sur le site.'
+    $script:Maj = $gardeMaj; $script:OutilsPresents.Geek = $avant; $script:OutilsPresents.AnyDesk = $gardeAny; Update-Recherche; Update-Outils
 
     Write-Host "`nLa flèche ronde d'un logiciel"
     $garde = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8

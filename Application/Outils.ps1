@@ -132,7 +132,18 @@ function Test-Winget { [bool](Get-Command winget.exe -CommandType Application -E
 function Test-WingetPresent { if ($null -eq $script:WingetPresent) { $script:WingetPresent = Test-Winget }; $script:WingetPresent }   # cherché une seule fois
 function Test-LogosActifs { [bool](Read-Barre).Actif }
 
-# @{ Copie; Copies; Nouvelle; Id; Doublon } : ce que la ligne doit dire de cet outil.
+# Une copie sans installation, face à la dernière version connue de winget : 'Neuve', 'AJour', ou rien quand on ne peut pas savoir. AnyDesk écrit
+# « 9.8 » dans son fichier pour toutes les 9.8.x, une copie plus récente que celle de winget ne prouve pas qu'elle est la dernière, et la 14.3
+# d'Autoruns est sortie après la 14.11.
+function Get-AvisPortable([string]$Connue, [string]$Ici) {
+    $neuve = Test-PlusRecent $Connue $Ici
+    $douteux = $Connue -like "$Ici.*" -or ($Connue -match '^\d+\.\d+$' -and $Ici -match '^\d+\.\d+$' -and [decimal]$Connue -lt [decimal]$Ici)
+    if ($neuve) { if (-not $douteux) { 'Neuve' } }
+    elseif ($null -ne $neuve -and -not (Test-PlusRecent $Ici $Connue)) { 'AJour' }
+}
+
+# @{ Copie; Copies; Nouvelle; AuSite; AJour; Id; Doublon } : ce que la ligne doit dire de cet outil. Nouvelle : winget peut l'installer. AuSite : à prendre
+# sur son site, parce que la copie est un simple fichier.
 function Get-EtatOutil($Outil) {
     if ($Outil.Cle -eq 'Revo') { $e = Get-EtatMaj Revo; $exe = Get-ExeRevo; return @{ Copie = $(if ($exe) { [pscustomobject]@{ Fichier = $exe; Version = $e.Installee; Installe = $true } }); Copies = @(); Nouvelle = $(if ($e.Nouveau) { $e.Derniere }) } }
     if ($Outil.Cle -eq 'Spicetify') { $e = Get-EtatSpotify; return @{ Spotify = $e; Copie = $(if ($e.Etat -notin 'Inconnu', 'Absent', 'Store') { [pscustomobject]@{ Fichier = $e.Lu.Exe; Version = $e.Installee; Installe = $true } }); Copies = @(); Nouvelle = $e.Nouveau } }
@@ -141,9 +152,13 @@ function Get-EtatOutil($Outil) {
     $maj = $script:Maj.Winget.Liste | Where-Object { $_.Id -in $Outil.Winget } | Select-Object -First 1
     $doublon = $Outil.Doublon -and $copie -and $(if ($Outil.Doublon.Avec -eq 'Logos') { Test-LogosActifs } else { $autre = (Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq $Outil.Doublon.Avec }; (Get-EtatOutil $autre).Copie })
     $suivi = $Outil.Winget -and ($copie.Installe -or "$($copie.Fichier)" -like '*\WinGet\Packages\*')   # winget connaît les logiciels installés, pas ceux rangés dans un dossier
+    $connue = if (-not $suivi -and $copie.Version -and $Outil.Winget -and $script:Maj.Winget.Connues -and (Test-WingetPresent)) { "$($script:Maj.Winget.Connues.(@($Outil.Winget)[0]))" }
+    $avis = if ($connue) { Get-AvisPortable $connue $copie.Version }
     @{
         Copie    = $copie
         Copies   = $copies
+        AuSite   = $(if ($avis -eq 'Neuve') { $connue })
+        AJour    = $avis -eq 'AJour'
         Suivi    = $suivi
         Nouvelle = $(if ($suivi -and $maj -and (Test-PlusRecent $maj.Derniere $copie.Version)) { $maj.Derniere })
         Id       = $(if ($maj) { $maj.Id } else { @($Outil.Winget)[0] })
@@ -160,7 +175,7 @@ function Format-EtatOutil($Outil, $Etat) {
     if (-not $c) { return '' }
     $texte = if ($c.Version) { "Version $($c.Version)" } else { 'Sur ce PC' }
     if (-not $c.Installe) { $texte += ', sans installation' }
-    if ($Etat.Nouvelle) { $texte += ". La $($Etat.Nouvelle) est disponible" }
+    if ($Etat.Nouvelle -or $Etat.AuSite) { $texte += ". La $($Etat.Nouvelle)$($Etat.AuSite) est disponible" }
     if ($Etat.Copies.Count -gt 1) {
         $ancienne = ($Etat.Copies | Where-Object { $_.Date } | Sort-Object Date | Select-Object -First 1).Date
         $texte += ". Tu en as $($Etat.Copies.Count) copies$(if ($ancienne) { ", la plus vieille de $($ancienne.Substring(0, 4))" })"
@@ -188,6 +203,7 @@ function Get-ActionsOutil($Outil, $Etat) {
     }
     if ($Etat.Copies.Count -gt 1) { New-Bouton 'Voir les copies' $Outil { param($o) Show-Copies $o } }
     if ($Etat.Nouvelle) { if ($Outil.Cle -eq 'Revo') { Get-ActionRevo (Get-EtatMaj Revo) | Select-Object -Last 1 } elseif ($winget) { New-BoutonWinget $demande } }
+    if ($Etat.AuSite) { New-Bouton 'Télécharger sur le site' $Outil.Site { param($a) Open-Page $a } }
     if ($c.Fichier) { New-Bouton 'Ouvrir' $c.Fichier { param($f) Open-Outil $f } }
 }
 
@@ -204,7 +220,7 @@ function Update-Outils {
             $e = Get-EtatOutil $o
             if ($e.Copie) { $cles.Ici += $o.Cle } elseif (-not $o.SiPresent) { $cles.Absents += $o.Cle }
             Set-Texte $ligne.Etat (Format-EtatOutil $o $e)
-            $ligne.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($e.Nouvelle) { 'Alerte' } else { 'Discret' }))
+            $ligne.Etat.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($e.Nouvelle -or $e.AuSite) { 'Alerte' } else { 'Discret' }))
             Set-Actions $ligne @(Get-ActionsOutil $o $e)
         }
         $ici.Groupes += @{ Nom = $categorie.Nom; Cles = $cles.Ici }

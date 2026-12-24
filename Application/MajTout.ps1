@@ -5,13 +5,13 @@
 $script:FileMaj = $null   # @{ Reste; En; Rang; Total; Faits }
 
 function Get-ChoixMaj {
-    $rang = @{ Outil = 0; Autre = 0; Revo = 1; Spicetify = 1; Pilote = 2; OptiMonor = 3 }
+    $rang = @{ Outil = 0; Autre = 0; Revo = 1; Spicetify = 1; Pilote = 2; Site = 2; OptiMonor = 3 }
     Get-MajDisponibles | Sort-Object { $rang[$_.Genre] } | ForEach-Object {
         $logiciel = if ($_.Genre -eq 'Pilote') { Get-LogicielCarte }
         if ($_.Genre -eq 'Pilote' -and -not $logiciel -and -not $_.Etat.Page) { return }
         $obstacle = if ($_.Genre -eq 'OptiMonor') { Get-ObstacleMaj }
         @{
-            Cle = $_.Cle; Nom = $_.Nom; Genre = $_.Genre; Id = $_.Id; Page = $_.Etat.Page; Logiciel = $logiciel
+            Cle = $_.Cle; Nom = $_.Nom; Genre = $_.Genre; Id = $_.Id; Page = $(if ($_.Genre -eq 'Site') { $_.Outil.Site } else { $_.Etat.Page }); Logiciel = $logiciel
             Avant = if ($_.Etat.Etat -eq 'Parti') { 'normal' } elseif ($_.Etat.Neuves) { $_.Etat.Neuves[0].Ici } else { $_.Etat.Installee }
             Apres = if ($_.Etat.Etat -eq 'Parti') { 'personnalisé' } elseif ($_.Etat.Neuves) { $_.Etat.Neuves[0].Derniere } else { $_.Etat.Derniere }
             Coche = -not $obstacle; Bloque = [bool]$obstacle
@@ -19,6 +19,7 @@ function Get-ChoixMaj {
                 'Revo' { 'Son installation s''ouvrira : suis les étapes.' }
                 'Spicetify' { if (Test-SpotifyOuvert) { 'Spotify se fermera, puis se rouvrira tout seul.' } }
                 'Pilote' { if ($logiciel) { "$($logiciel.Nom) s'ouvrira : clique sur la mise à jour qu'il propose." } else { 'La page officielle s''ouvrira.' } }
+                'Site' { 'Sans installation : son site s''ouvrira, et tu remplaceras le fichier.' }
                 'OptiMonor' { if ($obstacle) { $obstacle } else { 'En dernier : l''application se ferme, puis se rouvre toute seule.' } }
             }
         }
@@ -79,6 +80,7 @@ function Step-FileMaj {
             if ($c.Logiciel) { Open-Logiciel $c.Logiciel; Add-FaitMaj $true "$($c.Logiciel.Nom) est ouvert : clique sur la mise à jour qu'il propose." }
             else { Open-Page $c.Page; Add-FaitMaj $true 'La page officielle est ouverte.' }
         }
+        'Site' { Open-Page $c.Page; Add-FaitMaj $true 'Son site est ouvert : télécharge le fichier et mets-le à la place de l''ancien.' }
         default {
             Start-Winget @{ Id = $c.Id; Nom = $c.Nom; Cle = $c.Cle; Nouveau = $false }   # Complete-Winget appelle Add-FaitMaj
             if (-not $script:Installation) { Add-FaitMaj $false $UI.Statut.Text }
@@ -93,7 +95,7 @@ function Add-FaitMaj([bool]$Ok, [string]$Texte) {
     $c = $f.En
     $texte = "$Texte" -replace "^$([regex]::Escape($c.Nom)) : "
     if ($texte) { $texte = $texte.Substring(0, 1).ToUpper() + $texte.Substring(1) }
-    $f.Faits += @{ Ok = $Ok; Ligne = $(if ($c.Genre -in 'Revo', 'Pilote') { @{ Nom = $c.Nom; Detail = $(if ($Ok) { $texte }); Souci = $(if (-not $Ok) { $texte }) } } elseif ($Ok) { @{ Nom = $c.Nom; Avant = $c.Avant; Apres = $c.Apres } } else { @{ Nom = $c.Nom; Souci = $texte } }) }
+    $f.Faits += @{ Ok = $Ok; Ligne = $(if ($c.Genre -in 'Revo', 'Pilote', 'Site') { @{ Nom = $c.Nom; Detail = $(if ($Ok) { $texte }); Souci = $(if (-not $Ok) { $texte }) } } elseif ($Ok) { @{ Nom = $c.Nom; Avant = $c.Avant; Apres = $c.Apres } } else { @{ Nom = $c.Nom; Souci = $texte } }) }
     Step-FileMaj
 }
 
