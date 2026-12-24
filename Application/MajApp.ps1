@@ -19,7 +19,7 @@ function Get-VersionOptiMonor {
 # Ce qui empêche de se mettre à jour d'un clic, ou rien.
 function Get-ObstacleMaj {
     if (Test-Path -LiteralPath (Join-Path $DossierApplication '.git')) { return 'Ce dossier contient le code d''Opti Monor : il se met à jour avec Git.' }
-    if ("$($script:Maj.OptiMonor.Empreinte)" -notmatch '^[0-9a-f]{64}$') { return 'GitHub n''a pas donné l''empreinte du fichier, impossible de le vérifier.' }
+    if ("$($script:Maj.OptiMonor.Empreinte)" -notmatch '^[0-9a-f]{64}$') { return 'GitHub ne donne pas l''empreinte du fichier pour l''instant, impossible de le vérifier. Relance la recherche dans une heure.' }
     try {
         $essai = Join-Path $DossierApplication "essai-$PID.tmp"
         [IO.File]::WriteAllText($essai, ''); [IO.File]::Delete($essai)

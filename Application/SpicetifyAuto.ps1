@@ -113,12 +113,29 @@ function Get-LatestRelease([string]$Repo) {
     }
     catch {
         Write-Log "GitHub ($Repo) : $($_.Exception.Message)"
+        Get-LatestReleaseFromPage $Repo
+    }
+}
+
+# L'API de GitHub répond à 60 demandes par heure et par connexion. La page « latest » n'a pas cette limite : elle mène à la dernière version.
+function Get-LatestReleaseFromPage([string]$Repo) {
+    try {
+        $request = [Net.WebRequest]::Create("https://github.com/$Repo/releases/latest")
+        $request.AllowAutoRedirect = $false; $request.Timeout = 15000; $request.UserAgent = 'SpicetifyAuto'
+        $response = $request.GetResponse()
+        try { $page = "$($response.Headers['Location'])" } finally { $response.Dispose() }
+        if ($page -notmatch '/releases/tag/v(\d+(?:\.\d+)+)$') { throw "réponse inattendue ($page)" }
+        [pscustomobject]@{ Version = [version]$Matches[1]; Assets = @(); Files = "https://github.com/$Repo/releases/download/v$($Matches[1])" }
+    }
+    catch {
+        Write-Log "GitHub ($Repo), sans l'API : $($_.Exception.Message)"
         $null
     }
 }
 
 function Save-ReleaseAsset($Release, [string]$Name, [string]$Folder) {
     $asset = $Release.Assets | Where-Object { $_.name -eq $Name } | Select-Object -First 1
+    if (-not $asset -and $Release.Files) { $asset = [pscustomobject]@{ browser_download_url = "$($Release.Files)/$Name"; digest = '' } }
     if (-not $asset) { throw "Fichier $Name introuvable sur GitHub." }
 
     $file = Join-Path $Folder $Name
@@ -539,7 +556,7 @@ function Invoke-SpicetifyAuto {
         if ($Check) { Write-Host "  Vérification terminée, rien n'a été modifié." -ForegroundColor Green }
         else {
             if (-not $NoLaunch -and -not (Test-SpotifyRunning)) { Start-Process -FilePath $SpotifyExe }
-            Send-Status 'done' 'Terminé'
+            if (Get-MarketplaceVersion) { Send-Status 'done' 'Terminé' } else { Send-Status 'error' 'Spicetify est en place, mais sa boutique Marketplace n''a pas pu être téléchargée. Réessaie plus tard' }
             Write-Host '  Terminé. Bonne écoute !' -ForegroundColor Green
         }
     }

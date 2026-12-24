@@ -126,7 +126,7 @@ try {
     Test-Egal 'dossier du code : pas de remplacement' "$($UI.TexteFiche.Text) $($UI.ValiderFiche.Visibility) $($UI.AutreFiche.Visibility)" 'Tu as la version 2.1. Ce dossier contient le code d''Opti Monor : il se met à jour avec Git. Collapsed Visible'
     Invoke-Clic $UI.FermerFiche; Remove-Item -LiteralPath "$DossierApplication\.git"
     & $annoncer '2.2' ''; Start-MajApp
-    Test-Egal 'pas d''empreinte : refusé' $UI.Statut.Text 'GitHub n''a pas donné l''empreinte du fichier, impossible de le vérifier. Essaie « Télécharger sur le site ».'
+    Test-Egal 'pas d''empreinte : refusé' $UI.Statut.Text 'GitHub ne donne pas l''empreinte du fichier pour l''instant, impossible de le vérifier. Relance la recherche dans une heure. Essaie « Télécharger sur le site ».'
     & $annoncer '2.1'; Update-Recherche
     Test-Egal 'à jour : les nouveautés restent lisibles' "$($LignesMaj.OptiMonor.Detail.Text) [$(Get-Boutons $LignesMaj.OptiMonor)] $($UI.BoutonMajApp.Visibility) $($UI.TexteVersion.Text)" 'Version 2.1, à jour. [(o), Nouveautés] Collapsed Version 2.1, à jour'
 

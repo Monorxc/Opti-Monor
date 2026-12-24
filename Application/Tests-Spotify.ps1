@@ -82,6 +82,14 @@ try {
         function Stop-Spotify { if ($script:ouvert) { $script:actes += 'fermer'; $script:ouvert = $false } }
         function Install-Spotify { $script:actes += 'installer Spotify'; New-Faux }
         function Get-AppxPackage { if ($script:store) { 'oui' } }
+        # GitHub saturé : la version vient de la page « latest », et le fichier garde sa vraie adresse.
+        $vraiRelease = ${function:Get-LatestRelease}
+        function Invoke-RestMethod { throw '403' }; function Get-LatestReleaseFromPage([string]$Repo) { [pscustomobject]@{ Version = [version]'2.47.0'; Assets = @(); Files = "https://github.com/$Repo/releases/download/v2.47.0" } }
+        function Invoke-WebRequest([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing) { $script:pris = $Uri; [IO.File]::WriteAllText($OutFile, 'x') }
+        $f = Save-ReleaseAsset (& $vraiRelease 'spicetify/cli') 'spicetify-2.47.0-windows-x64.zip' $Temp
+        & $dire 'GitHub saturé : téléchargé quand même' "$($script:pris) $([IO.File]::Exists($f))" 'https://github.com/spicetify/cli/releases/download/v2.47.0/spicetify-2.47.0-windows-x64.zip True'
+        & $dire 'un fichier absent de la version est refusé' $(try { Save-ReleaseAsset ([pscustomobject]@{ Assets = @([pscustomobject]@{ name = 'autre.zip' }) }) 'marketplace.zip' $Temp } catch { $_.Exception.Message }) 'Fichier marketplace.zip introuvable sur GitHub.'
+        function Invoke-WebRequest { throw 'interdit' }
         function Get-LatestRelease([string]$Repo) { if (-not $script:coupe) { [pscustomobject]@{ Version = [version]$(if ($Repo -like '*cli') { '2.47.0' } else { '1.0.13' }); Assets = @() } } }
         function Find-Spicetify { $script:cli }
         function Get-CliVersion { [version]$script:versionCli }
@@ -129,6 +137,8 @@ try {
         & $dire 'Spicetify n''y arrive pas : c''est dit' (& $lancer -SansOuvrir) '1 error [-n backup apply] Spicetify n''a pas pu modifier Spotify. fatal  Spotify inconnu'
         $script:refus = $false; $script:coupe = $true
         & $dire 'sans Internet : ce qui est là suffit' (& $lancer -SansOuvrir) '0 done [-n backup apply]'
+        Rename-Item "$env:APPDATA\spicetify\CustomApps\marketplace" 'ailleurs'
+        & $dire 'sans la boutique : pas annoncé comme prêt' (& $lancer -SansOuvrir) '0 error [] Spicetify est en place, mais sa boutique Marketplace n''a pas pu être téléchargée. Réessaie plus tard'
         $script:cli = ''
         & $dire 'sans Internet et sans Spicetify : c''est dit' (& $lancer -SansOuvrir) '1 error [] Spicetify n''est pas installé et GitHub est injoignable. Vérifie ta connexion Internet.'
         & $dire 'le journal est à l''endroit demandé' "$(Test-Path "$Temp\journal.log") $(Test-Path (Join-Path $PSScriptRoot 'SPICETIFY AUTO.log'))" 'True False'
@@ -252,7 +262,8 @@ try {
     Test-Egal 'site muet' "$($UI.Statut.Text) / $($m.Spicetify.Detail.Text)" 'Spotify personnalisé : recherche impossible : le site ne répond pas. / Spotify 1.3.14.3042, Spicetify 2.46.7, Marketplace 1.0.12. Recherche impossible : le site ne répond pas.'
 
     Write-Host "`nLa recherche"
-    function Get-Page([string]$Adresse) { if ($Adresse -like '*/spicetify/cli/*') { '{"tag_name":"v2.47.1"}' } elseif ($Adresse -like '*/spicetify/marketplace/*') { '{"tag_name":"v1.0.14"}' } else { throw 'interdit' } }
+    function Get-Page { throw 'interdit' }
+    function Get-Redirection([string]$Adresse) { if ($Adresse -eq 'https://github.com/spicetify/cli/releases/latest') { 'https://github.com/spicetify/cli/releases/tag/v2.47.1' } elseif ($Adresse -eq 'https://github.com/spicetify/marketplace/releases/latest') { 'https://github.com/spicetify/marketplace/releases/tag/v1.0.14' } else { throw 'interdit' } }
     $d = Get-DernierSpicetify; Test-Egal 'les deux versions' "$($d.Version) $($d.Marketplace)" '2.47.1 1.0.14'
     $garde = $env:SPICETIFY_CONFIG; $env:SPICETIFY_CONFIG = "$Temp\absent"; $a = Search-MisesAJour Spicetify
     $env:SPICETIFY_CONFIG = $Temp; $b = Search-MisesAJour Spicetify; $env:SPICETIFY_CONFIG = $garde

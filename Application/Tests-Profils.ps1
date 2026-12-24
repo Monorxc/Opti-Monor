@@ -814,6 +814,18 @@ try {
     Test-Egal 'aucun site, ou un seul muet' "$(Test-SitesMuets $pannes) $(Test-SitesMuets ([ordered]@{ OptiMonor = @{ Version = '1' }; Revo = @{ Erreur = 'p' } })) $(Test-SitesMuets ([ordered]@{ OptiMonor = @{ Erreur = 'p' }; Revo = @{ Erreur = 'p' } })) $(Test-SitesMuets $null)" 'True False True False'
     $web = { param($etat) Format-ErreurWeb ([AggregateException]::new([Net.WebException]::new('x', [Net.Sockets.SocketException]::new(11001), [Net.WebExceptionStatus]$etat, $null))) }
     Test-Egal 'pannes dites simplement' (('NameResolutionFailure', 'Timeout', 'TrustFailure', 'ReceiveFailure' | ForEach-Object { & $web $_ }) -join ' / ') 'le site est injoignable, vérifie ta connexion à Internet / le site ne répond pas / la connexion sécurisée a échoué, vérifie la date et l''heure du PC / la connexion a été coupée'
+    # GitHub limite les demandes : un message qui le dit, et le numéro de version trouvé autrement.
+    $refusee = { param($adresse) $r = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([Net.HttpWebResponse]); foreach ($c in @{ m_StatusCode = [Net.HttpStatusCode]403; m_Uri = [uri]$adresse }.GetEnumerator()) { [Net.HttpWebResponse].GetField($c.Key, 'NonPublic, Instance').SetValue($r, $c.Value) }; Format-ErreurWeb ([Net.WebException]::new('x', $null, [Net.WebExceptionStatus]::ProtocolError, $r)) }
+    Test-Egal 'GitHub saturé, ou un autre site qui refuse' "$(& $refusee 'https://api.github.com/x') / $(& $refusee 'https://www.amd.com/x')" 'GitHub a reçu trop de demandes depuis ta connexion, réessaie dans une heure / le site a répondu par une erreur (403)'
+    & {
+        function Get-Page { throw 'saturé' }; $script:Ou = 'https://github.com/Monorxc/Opti-Monor/releases/tag/v1.10.12'; function Get-Redirection([string]$Adresse) { $script:Vers = $Adresse; if (-not $script:Ou) { throw 'coupé' }; $script:Ou }
+        $d = Get-DernierOptiMonor
+        Test-Egal 'GitHub saturé : au moins la version et sa page' "$($script:Vers) $($d.Version) $($d.Page) [$($d.Fichier)$($d.Empreinte)]" 'https://github.com/Monorxc/Opti-Monor/releases/latest 1.10.12 https://github.com/Monorxc/Opti-Monor/releases/tag/v1.10.12 []'
+        $su = '{"OptiMonor":{"Version":"1.10.12","Empreinte":"e","Fichier":"f"}}' | ConvertFrom-Json
+        Test-Egal 'la même version : ce qu''on savait d''elle reste' "$((Join-MisesAJour $su ([ordered]@{ OptiMonor = $d })).OptiMonor.Fichier) [$((Join-MisesAJour $su ([ordered]@{ OptiMonor = @{ Version = '1.10.13' } })).OptiMonor.Fichier)]" 'f []'
+        $rates = @(foreach ($o in '', 'https://github.com/login', 'https://github.com/a/b/releases') { $script:Ou = $o; try { Get-DernierOptiMonor; 'trouvé' } catch { $_.Exception.Message } })
+        Test-Egal 'rien trouvé non plus : la première erreur' ($rates -join ' ') 'saturé saturé saturé'
+    }
     Test-Egal 'une autre erreur garde son texte' (Format-ErreurWeb ([Exception]::new('Disque plein.'))) 'Disque plein'
     Test-Egal 'BIOS' ($LignesMaj.Bios.Detail.Text -like 'ASRock B650M-HDV/M.2. BIOS 3.50 du 18/09/2025.*') 'True'
     Test-Egal 'versions comparées' "$(Test-PlusRecent '2.7.5' '2.7.2.0') $(Test-PlusRecent '26.12.1' '26.12.1') $(Test-PlusRecent '26.9.2' '26.12.1') $(Test-PlusRecent '2.10.0' '2.9.9') [$(Test-PlusRecent '' '1.0')]" 'True False False True []'
@@ -831,7 +843,7 @@ try {
     Test-Egal 'AMD : version recommandée, page de secours' "$((Get-DernierAmd ([pscustomobject]@{ Nom = 'AMD Radeon RX 7800 XT' })).Version) $($script:Adresses.Count)" '26.12.1 2'
     Test-Egal 'NVIDIA : avec ou sans « NVIDIA » dans le nom' ((@('NVIDIA GeForce RTX 4070', 'NVIDIA GeForce GTX 1660') | ForEach-Object { $r = Get-DernierNvidia ([pscustomobject]@{ Nom = $_ }); "$($r.Version) $($script:Adresses[-1] -replace '^.*(psid=\d+&pfid=\d+).*$', '$1')" }) -join ', ') '621.47 psid=127&pfid=1015, 621.47 psid=112&pfid=895'
     Test-Egal 'NVIDIA : « 6GB » n''est pas dans sa liste' "$((Get-DernierNvidia ([pscustomobject]@{ Nom = 'NVIDIA GeForce GTX 1660 6GB' })).Version) $($script:Adresses[-1] -match "osID=$(if ([Environment]::OSVersion.Version.Build -ge 22000) { 135 } else { 57 })&")" '621.47 True'
-    $vraiePage = ${function:Get-Page}; function Get-Page([string]$Adresse) { throw 'le site ne répond pas' }
+    $vraiePage = ${function:Get-Page}; function Get-Page([string]$Adresse) { throw 'le site ne répond pas' }; function Get-Redirection { throw 'le site ne répond pas' }
     Test-Egal 'site d''AMD muet : dit, sans accuser la carte' $(try { Get-DernierAmd ([pscustomobject]@{ Nom = 'AMD Radeon RX 7800 XT' }) } catch { $_.Exception.Message }) 'le site ne répond pas'
     Set-Item function:Get-Page $vraiePage
     $aPart = @((Get-DernierAmd ([pscustomobject]@{ Nom = 'AMD Radeon(TM) Graphics'; Vega = $true })), (Get-DernierAmd ([pscustomobject]@{ Nom = 'Radeon RX 580 Series' })), (Get-DernierNvidia ([pscustomobject]@{ Nom = 'NVIDIA Quadro inconnue' })))

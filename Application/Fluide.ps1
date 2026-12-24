@@ -139,6 +139,8 @@ $Preparations = @(
     { Update-Apparence }
     { Add-Applis }
     { if (-not $LignesOutils.Count) { Add-Outils; Update-Outils } }
+    { if (-not $UI.ListeTaille.Children.Count) { Update-Icones; Update-BarreTaches } }
+    { if (-not $UI.ListeElements.Children.Count) { Update-Elements } }
     { if (-not $script:Evenements) { Read-Evenements }; Update-Evenements }
     { foreach ($onglet in $Pages.Keys) { if ($onglet -notin $SansIndex) { foreach ($l in (Read-Section $onglet).Lignes) { [void](Get-TextesLigne $l.Element) } } } }   # la recherche en deux fois : plus court
     { if (-not $script:IndexRecherche) { Update-Index } }

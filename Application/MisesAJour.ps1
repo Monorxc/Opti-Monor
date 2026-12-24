@@ -123,17 +123,34 @@ function Format-ErreurWeb($Erreur) {
     switch ("$($e.Status)") {
         { $_ -in 'NameResolutionFailure', 'ProxyNameResolutionFailure', 'ConnectFailure' } { return 'le site est injoignable, vérifie ta connexion à Internet' }
         { $_ -in 'Timeout', 'RequestCanceled' } { return 'le site ne répond pas' }
-        'ProtocolError' { return "le site a répondu par une erreur ($([int]$e.Response.StatusCode))" }
+        'ProtocolError' {
+            # Sans compte, GitHub répond à 60 demandes par heure et par connexion à Internet : vite atteint à plusieurs derrière la même box.
+            if ([int]$e.Response.StatusCode -in 403, 429 -and $e.Response.ResponseUri.Host -eq 'api.github.com') { return 'GitHub a reçu trop de demandes depuis ta connexion, réessaie dans une heure' }
+            return "le site a répondu par une erreur ($([int]$e.Response.StatusCode))"
+        }
         { $_ -in 'TrustFailure', 'SecureChannelFailure' } { return 'la connexion sécurisée a échoué, vérifie la date et l''heure du PC' }
         default { return 'la connexion a été coupée' }
     }
 }
 
-# Seul point de contact avec Internet : les tests le remplacent.
+# Les deux seuls points de contact avec Internet : les tests les remplacent.
 function Get-Page([string]$Adresse) {
     $ProgressPreference = 'SilentlyContinue'   # sinon Windows dessine une barre que personne ne voit : 12 secondes de plus par recherche
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     try { (Invoke-WebRequest -Uri $Adresse -UseBasicParsing -TimeoutSec 20 -UserAgent 'OptiMonor/1.0').Content } catch { throw (Format-ErreurWeb $_.Exception) }
+}
+
+# Où mène une adresse, sans y aller.
+function Get-Redirection([string]$Adresse) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $demande = [Net.WebRequest]::Create($Adresse)
+    $demande.AllowAutoRedirect = $false; $demande.Timeout = 20000; $demande.UserAgent = 'OptiMonor/1.0'
+    try { $reponse = $demande.GetResponse(); $reponse.Headers['Location']; $reponse.Dispose() } catch { throw (Format-ErreurWeb $_.Exception) }
+}
+# La page « latest » d'un projet mène à sa dernière version. GitHub ne la compte pas dans sa limite de 60 demandes par heure.
+function Get-VersionGitHub([string]$Depot) {
+    if ("$(Get-Redirection "https://github.com/$Depot/releases/latest")" -notmatch '/releases/tag/v?(\d+(?:\.\d+)+)$') { throw 'GitHub n''a pas donné de version' }
+    $matches[1]
 }
 
 function Get-DernierAmd($Carte) {
@@ -180,7 +197,12 @@ function Get-DernierRevo {
 
 # Empreinte : calculée par GitHub sur le fichier publié. L'application s'en sert pour vérifier qu'elle a reçu exactement le même.
 function Get-DernierOptiMonor {
-    $r = Get-Page $ApiOptiMonor | ConvertFrom-Json
+    $r = try { Get-Page $ApiOptiMonor | ConvertFrom-Json } catch {
+        # Au moins le numéro et la page. Sans l'empreinte, l'application ne s'installe pas toute seule : elle propose le site.
+        $panne = $_.Exception.GetBaseException().Message
+        $v = try { Get-VersionGitHub 'Monorxc/Opti-Monor' } catch { throw $panne }
+        return @{ Version = $v; Page = "https://github.com/Monorxc/Opti-Monor/releases/tag/v$v"; Fichier = ''; Empreinte = ''; Notes = '' }
+    }
     if (-not $r.tag_name) { throw 'GitHub n''a pas donné de version' }
     $f = @($r.assets | Where-Object { $_.name -match '^Opti-Monor-[\d.]+\.zip$' -and "$($_.browser_download_url)".StartsWith($FichiersOptiMonor) })[0]
     @{ Version = "$($r.tag_name)".TrimStart('v'); Page = "$($r.html_url)"; Fichier = "$($f.browser_download_url)"; Empreinte = "$($f.digest)" -replace '^sha256:'; Notes = "$($r.body)" }
@@ -188,14 +210,7 @@ function Get-DernierOptiMonor {
 
 # Spicetify et sa boutique Marketplace, seulement s'ils sont sur ce PC.
 function Test-Spicetify { Test-Path -LiteralPath $(if ($env:SPICETIFY_CONFIG) { $env:SPICETIFY_CONFIG } else { "$env:APPDATA\spicetify" }) }
-function Get-DernierSpicetify {
-    $versions = foreach ($depot in 'cli', 'marketplace') {
-        $v = "$((Get-Page "https://api.github.com/repos/spicetify/$depot/releases/latest" | ConvertFrom-Json).tag_name)".TrimStart('v')
-        if (-not $v) { throw 'GitHub n''a pas donné de version' }
-        $v
-    }
-    @{ Version = $versions[0]; Marketplace = $versions[1] }
-}
+function Get-DernierSpicetify { @{ Version = Get-VersionGitHub 'spicetify/cli'; Marketplace = Get-VersionGitHub 'spicetify/marketplace' } }
 
 # winget répond par un tableau, dans la langue de Windows. Chaque ligne se lit par la fin :
 # le nom, l'identifiant (toujours avec un point), la version installée, la version disponible.
@@ -254,6 +269,7 @@ function Join-MisesAJour($Avant, $Trouve) {
             foreach ($p in $su.PSObject.Properties) { $t[$p.Name] = $p.Value }
             $t.Erreur = $Trouve[$nom].Erreur
         }
+        if ($nom -eq 'OptiMonor' -and -not $t.Empreinte -and $su.Empreinte -and "$($su.Version)" -eq "$($t.Version)") { $t = $su }   # la même version, dont on savait déjà tout
         $r[$nom] = $t
     }
     $r
