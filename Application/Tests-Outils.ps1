@@ -261,7 +261,7 @@ try {
     $dit = { param($l) @($l.Detail.Text, $l.Etat.Text | Where-Object { $_ }) -join ' / ' }
     Test-Egal 'première ouverture : le PC est lu, et rien ne passe pour absent en attendant' "$($script:Fonds -join ',') / $($UI.TexteOutils.Text) / $($UI.ListeOutils.Children.Count)" 'Outils.ps1 / Je regarde ce qui est déjà sur ton PC... / 0'
     Copy-Item (Join-Path $Temp 'inventaire.json') $FichierOutils; & $script:SuiteFond $true; Wait-Fenetre -Secondes 0.1
-    Test-Egal 'sur ton PC d''abord, puis ce qui n''est pas installé' (Get-Rangement $UI.ListeOutils) 'Sur ton PC (7) / [Diagnostic] HWiNFO [Nettoyage] Revo Uninstaller Geek Uninstaller [Réglages de Windows] Autoruns [Pilotes et carte graphique] MSI Afterburner [Accès à distance] AnyDesk Parsec / Pas installés (14) / [Diagnostic] CrystalDiskInfo WhoCrashed UserDiag LatencyMon [Tests de stabilité] OCCT CoreCycler MemTest86 [Nettoyage] Device Cleanup Tool [Réglages de Windows] O&O ShutUp10++ Winaero Tweaker [Pilotes et carte graphique] Display Driver Uninstaller (DDU) AMD Cleanup Utility [Périphériques] Logitech G HUB DSX'
+    Test-Egal 'sur ton PC d''abord, puis ce qui n''est pas installé' (Get-Rangement $UI.ListeOutils) 'Sur ton PC (7) / [Diagnostic] HWiNFO [Nettoyage] Revo Uninstaller Geek Uninstaller [Réglages de Windows] Autoruns [Pilotes et carte graphique] MSI Afterburner [Accès à distance] AnyDesk Parsec / Pas installés (15) / [Diagnostic] CrystalDiskInfo WhoCrashed UserDiag LatencyMon [Tests de stabilité] OCCT CoreCycler MemTest86 [Nettoyage] Device Cleanup Tool [Réglages de Windows] O&O ShutUp10++ Winaero Tweaker [Pilotes et carte graphique] Display Driver Uninstaller (DDU) AMD Cleanup Utility [Périphériques] Logitech G HUB DSX [Musique] Spotify personnalisé'
     Test-Egal 'plus de texte d''attente' $UI.TexteOutils.Visibility 'Collapsed'
     Test-Egal 'mise à jour disponible' "$(& $dit $o.HWiNFO) [$(Get-Boutons $o.HWiNFO)]" 'Températures, fréquences et tensions en direct. / Version 8.48. La 8.54 est disponible. [Mettre à jour, Ouvrir]'
     Test-Egal 'pas sur ce PC' "$(& $dit $o.Occt) [$(Get-Boutons $o.Occt)]" 'Met le processeur, la mémoire et la carte graphique à l''épreuve, et compte les erreurs. [Site, Installer]'
@@ -278,7 +278,7 @@ try {
     Save-Image '2-outils' 'PageOutils'
     Set-ChampFiltre OngletOutils 'crystal'; Wait-Fenetre -Secondes 0.1
     $vus = { @($UI.ListeOutils.Children | ForEach-Object { if ($_.Visibility -ne 'Visible') { return }; if ($_ -is [Windows.Controls.TextBlock]) { $_.Text } else { @($_.Child.Children | Where-Object { $_.Visibility -eq 'Visible' } | ForEach-Object { if ($_ -is [Windows.Controls.TextBlock]) { "[$($_.Text)]" } else { $_.FindName('Titre').Text } }) -join ' ' } }) -join ' / ' }
-    Test-Egal 'filtrer : le bloc et la catégorie restent avec la ligne' (& $vus) 'Pas installés (14) / [Diagnostic] CrystalDiskInfo'
+    Test-Egal 'filtrer : le bloc et la catégorie restent avec la ligne' (& $vus) 'Pas installés (15) / [Diagnostic] CrystalDiskInfo'
     Save-Image '2b-outils-filtre'
     Set-ChampFiltre OngletOutils ''; Wait-Fenetre -Secondes 0.1
     Test-Egal 'filtre vidé : tout revient' ((& $vus) -eq (Get-Rangement $UI.ListeOutils)) 'True'

@@ -95,7 +95,14 @@ function Get-RacinesOutils {
 if ($MyInvocation.InvocationName -ne '.') {
     $ErrorActionPreference = 'Stop'
     if ($Chercher -and $Vers) {
-        ConvertTo-Json -InputObject (Find-Outils @(Get-ProgrammesInstalles) @(Get-RacinesOutils)) -Depth 4 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8
+        $trouves = Find-Outils @(Get-ProgrammesInstalles) @(Get-RacinesOutils)
+        # Le script de Spotify sait où regarder. Il n'écrit pas dans son journal pour ça.
+        try {
+            . (Join-Path $PSScriptRoot 'SpicetifyAuto.ps1')
+            $trouves.Spicetify = Get-SpicetifyState
+        }
+        catch { }
+        ConvertTo-Json -InputObject $trouves -Depth 4 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8
         Move-Item -LiteralPath "$Vers.tmp" -Destination $Vers -Force
     }
     return
@@ -127,6 +134,7 @@ function Test-LogosActifs { [bool](Read-Barre).Actif }
 # @{ Copie; Copies; Nouvelle; Id; Doublon } : ce que la ligne doit dire de cet outil.
 function Get-EtatOutil($Outil) {
     if ($Outil.Cle -eq 'Revo') { $e = Get-EtatMaj Revo; $exe = Get-ExeRevo; return @{ Copie = $(if ($exe) { [pscustomobject]@{ Fichier = $exe; Version = $e.Installee; Installe = $true } }); Copies = @(); Nouvelle = $(if ($e.Nouveau) { $e.Derniere }) } }
+    if ($Outil.Cle -eq 'Spicetify') { $e = Get-EtatSpotify; return @{ Spotify = $e; Copie = $(if ($e.Etat -notin 'Inconnu', 'Absent', 'Store') { [pscustomobject]@{ Fichier = $e.Lu.Exe; Version = $e.Installee; Installe = $true } }); Copies = @(); Nouvelle = $e.Nouveau } }
     $copies = @(if ($script:OutilsPresents) { $script:OutilsPresents.($Outil.Cle) | Where-Object { $_ } })
     $copie = $copies | Select-Object -First 1
     $maj = $script:Maj.Winget.Liste | Where-Object { $_.Id -in $Outil.Winget } | Select-Object -First 1
@@ -146,6 +154,7 @@ function Get-EtatOutil($Outil) {
 
 function Format-EtatOutil($Outil, $Etat) {
     if ($script:Installation.Cle -eq $Outil.Cle) { return 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
+    if ($Etat.Spotify) { return Format-EtatSpotify $Etat.Spotify }
     $c = $Etat.Copie
     if (-not $c) { return '' }
     $texte = if ($c.Version) { "Version $($c.Version)" } else { 'Sur ce PC' }
@@ -166,6 +175,7 @@ function New-BoutonWinget($Demande) {
 }
 
 function Get-ActionsOutil($Outil, $Etat) {
+    if ($Etat.Spotify) { return Get-ActionsSpotify $Etat.Spotify }
     $c = $Etat.Copie
     $winget = $Etat.Id -and (Test-WingetPresent)
     $demande = @{ Id = $Etat.Id; Nom = $Outil.Nom; Cle = $Outil.Cle; Nouveau = -not $c }

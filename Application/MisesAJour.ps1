@@ -1,7 +1,7 @@
 ﻿# Recherche des mises à jour : Opti Monor, pilote AMD ou NVIDIA, Revo Uninstaller, Windows, et les autres logiciels avec winget.
 # Chargé par Application.ps1, et relancé à part pour ne pas figer la fenêtre pendant que les sites répondent :
 #   -Rechercher -Vers <fichier.json>    écrit ce qui a été trouvé
-#   -Seulement OptiMonor, Pilote, Revo ou Winget : une seule source, le reste du fichier ne bouge pas
+#   -Seulement OptiMonor, Pilote, Revo, Spicetify ou Winget : une seule source, le reste du fichier ne bouge pas
 # Ce script lit seulement des pages : il ne télécharge et n'installe rien. Rien n'est envoyé aux sites, à part
 # le modèle de la carte graphique à AMD et à NVIDIA.
 param([switch]$Rechercher, [string]$Vers, [string]$Seulement)
@@ -131,6 +131,7 @@ function Format-ErreurWeb($Erreur) {
 
 # Seul point de contact avec Internet : les tests le remplacent.
 function Get-Page([string]$Adresse) {
+    $ProgressPreference = 'SilentlyContinue'   # sinon Windows dessine une barre que personne ne voit : 12 secondes de plus par recherche
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     try { (Invoke-WebRequest -Uri $Adresse -UseBasicParsing -TimeoutSec 20 -UserAgent 'OptiMonor/1.0').Content } catch { throw (Format-ErreurWeb $_.Exception) }
 }
@@ -185,6 +186,17 @@ function Get-DernierOptiMonor {
     @{ Version = "$($r.tag_name)".TrimStart('v'); Page = "$($r.html_url)"; Fichier = "$($f.browser_download_url)"; Empreinte = "$($f.digest)" -replace '^sha256:'; Notes = "$($r.body)" }
 }
 
+# Spicetify et sa boutique Marketplace, seulement s'ils sont sur ce PC.
+function Test-Spicetify { Test-Path -LiteralPath $(if ($env:SPICETIFY_CONFIG) { $env:SPICETIFY_CONFIG } else { "$env:APPDATA\spicetify" }) }
+function Get-DernierSpicetify {
+    $versions = foreach ($depot in 'cli', 'marketplace') {
+        $v = "$((Get-Page "https://api.github.com/repos/spicetify/$depot/releases/latest" | ConvertFrom-Json).tag_name)".TrimStart('v')
+        if (-not $v) { throw 'GitHub n''a pas donné de version' }
+        $v
+    }
+    @{ Version = $versions[0]; Marketplace = $versions[1] }
+}
+
 # winget répond par un tableau, dans la langue de Windows. Chaque ligne se lit par la fin :
 # le nom, l'identifiant (toujours avec un point), la version installée, la version disponible.
 function ConvertFrom-TableWinget([string[]]$Lignes) {
@@ -217,6 +229,7 @@ function Search-MisesAJour([string]$Seulement) {
     $r = [ordered]@{}
     if (-not $Seulement) { $r.Date = (Get-Date).ToString('s') }
     $sources = [ordered]@{ OptiMonor = { Get-DernierOptiMonor }; Revo = { Get-DernierRevo }; Windows = { Get-DerniereWindows }; Winget = { Get-MajWinget } }
+    if (Test-Spicetify) { $sources.Spicetify = { Get-DernierSpicetify } }
     if ($carte.Marque -eq 'AMD') { $sources.Pilote = { Get-DernierAmd $carte } }
     elseif ($carte.Marque -eq 'NVIDIA') { $sources.Pilote = { Get-DernierNvidia $carte } }
     foreach ($nom in @($sources.Keys | Where-Object { -not $Seulement -or $_ -eq $Seulement })) { $r[$nom] = try { & $sources[$nom] } catch { @{ Erreur = $_.Exception.GetBaseException().Message } } }

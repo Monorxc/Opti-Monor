@@ -65,6 +65,13 @@
             )
         }
         @{
+            Nom    = 'Musique'
+            Outils = @(
+                # Installé et mis à jour par SpicetifyAuto.ps1, pas par winget : voir Spotify.ps1. Winget : pour ne pas le montrer deux fois dans Mises à jour.
+                @{ Cle = 'Spicetify'; Nom = 'Spotify personnalisé'; Texte = 'Des thèmes et des extensions dans Spotify, avec Spicetify et sa boutique Marketplace. Installe aussi Spotify s''il manque.'; Winget = @('Spicetify.Spicetify'); Site = 'https://spicetify.app/' }
+            )
+        }
+        @{
             Nom    = 'Accès à distance'
             Outils = @(
                 @{ Cle = 'AnyDesk'; Nom = 'AnyDesk'; Texte = 'Prendre la main sur un autre PC, pour dépanner quelqu''un.'; Motif = '^AnyDesk'; Fichier = '^AnyDesk.*\.exe$'; Winget = @('AnyDesk.AnyDesk'); Site = 'https://anydesk.com/en/downloads/windows' }

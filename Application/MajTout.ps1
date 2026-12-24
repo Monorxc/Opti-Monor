@@ -5,16 +5,19 @@
 $script:FileMaj = $null   # @{ Reste; En; Rang; Total; Faits }
 
 function Get-ChoixMaj {
-    $rang = @{ Outil = 0; Autre = 0; Revo = 1; Pilote = 2; OptiMonor = 3 }
+    $rang = @{ Outil = 0; Autre = 0; Revo = 1; Spicetify = 1; Pilote = 2; OptiMonor = 3 }
     Get-MajDisponibles | Sort-Object { $rang[$_.Genre] } | ForEach-Object {
         $logiciel = if ($_.Genre -eq 'Pilote') { Get-LogicielCarte }
         if ($_.Genre -eq 'Pilote' -and -not $logiciel -and -not $_.Etat.Page) { return }
         $obstacle = if ($_.Genre -eq 'OptiMonor') { Get-ObstacleMaj }
         @{
-            Cle = $_.Cle; Nom = $_.Nom; Genre = $_.Genre; Id = $_.Id; Avant = $_.Etat.Installee; Apres = $_.Etat.Derniere; Page = $_.Etat.Page; Logiciel = $logiciel
+            Cle = $_.Cle; Nom = $_.Nom; Genre = $_.Genre; Id = $_.Id; Page = $_.Etat.Page; Logiciel = $logiciel
+            Avant = if ($_.Etat.Etat -eq 'Parti') { 'normal' } elseif ($_.Etat.Neuves) { $_.Etat.Neuves[0].Ici } else { $_.Etat.Installee }
+            Apres = if ($_.Etat.Etat -eq 'Parti') { 'personnalisé' } elseif ($_.Etat.Neuves) { $_.Etat.Neuves[0].Derniere } else { $_.Etat.Derniere }
             Coche = -not $obstacle; Bloque = [bool]$obstacle
             Note = switch ($_.Genre) {
                 'Revo' { 'Son installation s''ouvrira : suis les étapes.' }
+                'Spicetify' { if (Test-SpotifyOuvert) { 'Spotify se fermera, puis se rouvrira tout seul.' } }
                 'Pilote' { if ($logiciel) { "$($logiciel.Nom) s'ouvrira : clique sur la mise à jour qu'il propose." } else { 'La page officielle s''ouvrira.' } }
                 'OptiMonor' { if ($obstacle) { $obstacle } else { 'En dernier : l''application se ferme, puis se rouvre toute seule.' } }
             }
@@ -67,6 +70,10 @@ function Step-FileMaj {
             $minuteur = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(400) }
             $minuteur.Add_Tick({ param($source) if (-not $script:Reception) { $source.Stop(); Add-FaitMaj $script:SetupOuvert $UI.Statut.Text } })
             $minuteur.Start()
+        }
+        'Spicetify' {
+            Start-Spotify   # Complete-Spotify appelle Add-FaitMaj
+            if (-not $script:SpotifyEnCours) { Add-FaitMaj $false $UI.Statut.Text }
         }
         'Pilote' {
             if ($c.Logiciel) { Open-Logiciel $c.Logiciel; Add-FaitMaj $true "$($c.Logiciel.Nom) est ouvert : clique sur la mise à jour qu'il propose." }

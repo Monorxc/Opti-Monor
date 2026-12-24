@@ -109,16 +109,17 @@ function Start-RechercheUne($Demande) {
     try { [void](Start-Fond 'MisesAJour.ps1' "-Rechercher -Seulement $($Demande.Source) -Vers `"$FichierMaj`"" { param($ok) $d = $script:RechercheUne; $script:RechercheUne = $null; Complete-RechercheUne $d $ok } 90) }
     catch { $script:RechercheUne = $null; return Set-Statut "Recherche impossible : $($_.Exception.Message)" }
     Set-Statut "$($Demande.Nom) : recherche d'une mise à jour..."
-    if ($Demande.Source -eq 'Winget') { Start-Inventaire }   # la version installée a pu changer
+    if ($Demande.Source -in 'Winget', 'Spicetify') { Start-Inventaire }   # la version installée a pu changer
     Update-Recherche
 }
 function Complete-RechercheUne($Demande, [bool]$Reussie) {
     Read-Maj
     Update-Recherche
-    $etat = if ($Demande.Source -ne 'Winget') { Get-EtatMaj $Demande.Source } else {
+    $etat = if ($Demande.Cle -eq 'Spicetify') { @{} } elseif ($Demande.Source -ne 'Winget') { Get-EtatMaj $Demande.Source } else {
         $o = Get-EtatOutil ((Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq $Demande.Cle })
         @{ Cle = $Demande.Cle; Installee = $o.Copie.Version; Derniere = $(if ($o.Nouvelle) { $o.Nouvelle } else { $o.Copie.Version }); Nouveau = [bool]$o.Nouvelle; Erreur = $script:Maj.Winget.Erreur }
     }
+    if ($Demande.Cle -eq 'Spicetify' -and $Reussie) { $e = Get-EtatSpotify; return Set-Statut "$($Demande.Nom) : $(if ($e.Erreur) { "recherche impossible : $($e.Erreur)." } else { (Format-MajSpotify $e) -replace '^Spotify s', 'il s' })" }
     if ($etat.Erreur) { $etat.Derniere = ''; $etat.Nouveau = $false }   # c'est la panne qui répond au clic, pas ce qu'on savait déjà
     Set-Statut $(if ($Reussie) { "$($Demande.Nom) : $((Format-EtatMaj $etat) -replace '^V', 'v')" } else { "$($Demande.Nom) : la recherche n'est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie." })
 }
@@ -141,7 +142,7 @@ function Complete-Recherche([bool]$Auto, [bool]$Reussie = $true) {
     if (-not $Reussie) { return Set-Statut 'La recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.' }
     if ($muets) { return Set-Statut "Aucun site n'a répondu : vérifie ta connexion à Internet, puis réessaie.$(if ($script:Maj.Date) { ' En attendant, voici ce qui était connu.' })" }
     $total = @(Get-MajDisponibles).Count
-    $pannes = @('OptiMonor', 'Pilote', 'Revo', 'Winget' | Where-Object { $script:Maj.$_.Erreur -and ($_ -ne 'Winget' -or (Test-Winget)) }).Count   # winget absent n'est pas une panne
+    $pannes = @('OptiMonor', 'Pilote', 'Revo', 'Spicetify', 'Winget' | Where-Object { $script:Maj.$_.Erreur -and ($_ -ne 'Winget' -or (Test-Winget)) }).Count   # winget absent n'est pas une panne
     $texte = if ($total -gt 1) { "$total mises à jour disponibles." } elseif ($total) { '1 mise à jour disponible.' } elseif (-not $pannes) { 'Recherche terminée : rien de nouveau.' } else { 'Rien de nouveau.' }
     Set-Statut "$texte$(if ($pannes -gt 1) { " $pannes sites n'ont pas répondu : réessaie plus tard." } elseif ($pannes) { ' Un site n''a pas répondu : réessaie plus tard.' })"
 }
@@ -188,9 +189,12 @@ function Get-SuivisMaj {
     @{ Cle = 'Bios'; Nom = 'BIOS de la carte mère'; Genre = 'Bios'; Section = 'Main' }
     @{ Cle = 'Windows'; Nom = 'Windows'; Genre = 'Windows'; Section = 'Main' }
 
+    $e = Get-EtatSpotify
+    if ($e.Etat -in 'Pret', 'Parti') { @{ Cle = 'Spicetify'; Nom = 'Spotify personnalisé'; Genre = 'Spicetify'; Etat = $e; Section = & $ranger $e } }
+
     $w = $script:Maj.Winget
     foreach ($o in (Get-CatalogueOutils).Categories.Outils) {
-        if ($o.Cle -eq 'Revo' -or $o.MajSeul -or ($o.Carte -and $o.Carte -ne $script:Carte.Marque)) { continue }
+        if ($o.Cle -in 'Revo', 'Spicetify' -or $o.MajSeul -or ($o.Carte -and $o.Carte -ne $script:Carte.Marque)) { continue }
         $t = Get-EtatOutil $o
         if (-not $t.Copie) { continue }
         $installee = if ($t.Copie.Version) { $t.Copie.Version } else { 'inconnue' }
@@ -251,6 +255,7 @@ function Set-LigneMaj($Ligne, $Suivi) {
                 if ($e.Nouveau -and $logiciel) { New-Bouton "Mettre à jour avec $($logiciel.Nom)" $logiciel { param($l) Open-Logiciel $l; Set-Statut "Dans $($l.Nom), clique sur la mise à jour proposée." } }
             }
             'Revo' { New-Rafraichir Revo 'Revo Uninstaller' Revo; Get-ActionRevo $e }
+            'Spicetify' { Set-Detail $Ligne (Format-MajSpotify $e); New-Rafraichir Spicetify $Suivi.Nom Spicetify; Get-ActionsSpotify $e -MajSeule }
             'Bios' {
                 # Les sites des fabricants refusent la lecture par un programme, la comparaison se fait à l'œil.
                 $cm = $script:CarteMere
