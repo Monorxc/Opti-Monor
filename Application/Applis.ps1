@@ -516,7 +516,7 @@ function Update-Presences {
     # Et ce qui s'affiche par-dessus le reste sans être dans le catalogue.
     $inconnus = @($groupes | Where-Object { $_.Dessus -and $_.Genre -ne 'Overlay' -and -not $LignesOverlay.Contains("$($_.Programme.Id)") -and $_.Nom -notlike 'Opti Monor*' })
     Sync-Lignes $UI.OverlaysInconnus $LignesInconnus $inconnus { param($g) New-Rangee $g.Nom 'Pas de réglage connu : ça se coupe dans l''appli elle-même.' $null $null } { param($l) Set-Texte $l.Conseil 'Affiché en ce moment'; $l.Conseil.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, 'Accent') }
-    $UI.AucunEnMarche.Visibility = if ($places[$true] + $LignesInconnus.Count) { 'Collapsed' } else { 'Visible' }
+    $UI.AucunEnMarche.Visibility, $UI.CarteEnMarche.Visibility = if ($places[$true] + $LignesInconnus.Count) { 'Collapsed', 'Visible' } else { 'Visible', 'Collapsed' }
     $UI.TitreOverlays.Visibility = if ($places[$false]) { 'Visible' } else { 'Collapsed' }
 }
 

@@ -316,6 +316,9 @@ class Faux : Form
     $ranges = { param($n) @($UI[$n].Children | ForEach-Object { $_.FindName('Nom').Text }) -join ', ' }
     Test-Egal 'en marche : affiché ou programme ouvert, avec les fenêtres inconnues ; le reste en dessous' "$(& $ranges OverlaysEnMarche) + $(& $ranges OverlaysInconnus) / $(& $ranges ListeOverlays) / $($UI.AucunEnMarche.Visibility) $($UI.TitreOverlays.Visibility)" 'Lanceur test, Navigateur test + Souris test / Clips test / Collapsed Visible'
     Test-Egal 'bouton quand il n''y a pas d''interrupteur' (@($LignesOverlay.Faux.Bloc.Child.Children | Where-Object { $_ -is [Windows.Controls.Button] })[0].Content) 'Ouvrir ailleurs'
+    $avantPresences = $script:Ouverts, $script:Releve; $carte = "$($UI.CarteEnMarche.Visibility)"; $script:Ouverts = @(); $script:Releve = $null; Update-Presences
+    Test-Egal 'rien en marche : pas de carte vide' "$carte / $($UI.CarteEnMarche.Visibility) $($UI.AucunEnMarche.Visibility)" 'Visible / Collapsed Visible'
+    $script:Ouverts, $script:Releve = $avantPresences; Update-Presences
     Save-Image 'a4-overlays'
     Set-Interrupteur $LignesOverlay.Clips.Bascule $false
     Test-Egal 'réglage déjà connu de l''application' "$($script:FauxEtats.XboxEnregistrement) $($LignesOverlay.Clips.Etat.Text) $(Get-Fiche)" "Desactive Désactivé $($Rangees.XboxEnregistrement.Reglage.Nom) : activé → désactivé"

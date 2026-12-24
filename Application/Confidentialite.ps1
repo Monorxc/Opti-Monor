@@ -114,8 +114,8 @@ function Update-PiedConfidentialite {
     $illisibles = @($windows + $applis | Where-Object { $_.Lu -eq 'Inconnu' }).Count
     $UI.TitreConfidentialite.Text = if ($total -gt 1) { "$total réglages sont encore activés" } elseif ($total) { '1 réglage est encore activé' } elseif ($illisibles) { 'Tout ce qui se lit ici est coupé' } else { 'Tout ce qui se coupe ici est coupé' }
     $phrases = @(
-        "Windows : $w sur $($windows.Count)"
-        if ($applis) { "Tes applis : $a sur $($applis.Count)" }
+        "Activés dans Windows : $w sur $($windows.Count)"
+        if ($applis) { "Dans tes applis : $a sur $($applis.Count)" }
         if ($illisibles -gt 1) { "$illisibles réglages n'ont pas pu être lus" } elseif ($illisibles) { 'Un réglage n''a pas pu être lu' }
     ) -join '. '
     $UI.DetailConfidentialite.Text = "$phrases.$(if ($guides -gt 1) { " Et $guides applis à vérifier toi-même." } elseif ($guides) { ' Et une appli à vérifier toi-même.' })"

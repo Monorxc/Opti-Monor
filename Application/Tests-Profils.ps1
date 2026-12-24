@@ -341,6 +341,8 @@ try {
     Invoke-Clic $UI.FermerFiche
     Invoke-Clic $UI.LienDernier
     Test-Egal 'revoir le dernier changement' "$($UI.TexteFiche.Text -like 'Le ../../.... à ..:... Mode Bureautique : tout est en place.' -or $UI.TexteFiche.Text -match '^Le \d\d/\d\d/\d{4} à \d\d:\d\d\. Mode Bureautique : tout est en place\.$') $(Get-OngletsFiche) $((Get-Fiche Applis) -like '*Brave : fermé → ouvert*')" 'True *Réglages 1, Applis 3, Tâches, Services 2 True'
+    $avantLangue = Get-Content -LiteralPath $FichierDernier -Raw -Encoding UTF8; $rendus = foreach ($l in 'en', 'fr') { $autre = $avantLangue | ConvertFrom-Json; $autre.Langue = $l; ConvertTo-Json -InputObject $autre -Depth 6 | Set-Content -LiteralPath $FichierDernier -Encoding UTF8; Show-Dernier; $UI.TexteFiche.Text -like '*Ce compte rendu est resté dans la langue choisie ce jour-là.' }
+    Test-Egal 'écrit en anglais, relu en français : c''est dit' "$($rendus -join ' ') $(($avantLangue | ConvertFrom-Json).Langue)" "True False $([Langue]::Code)"; Invoke-Clic $UI.FermerFiche
 
     $script:FauxApplis = @((New-Fausse 'Discord' 900 @{ Garder = $true }), (New-Fausse 'Epic Games Launcher' 115 @{ Garder = $true } 'Epic'), (New-Fausse 'Steam' 300 @{ Garder = $true } 'Steam')); $script:ARouvrir = @()
     Set-FauxBilan @(, @('Epic Games Launcher', 'fermee', '', 115)) @()

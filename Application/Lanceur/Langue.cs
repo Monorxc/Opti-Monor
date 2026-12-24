@@ -154,7 +154,9 @@ public static class Langue
             if (lu.Success) return TrouOuDate.Replace(m.Donne, x => { int i = m.Dedans.IndexOf(x.Value); return i < 0 ? x.Value : LirePartie(lu.Groups[i + 1].Value); });
         }
         int deux = texte.IndexOf(" : ", StringComparison.Ordinal);   // « Discord : laissé ouvert » : un nom, puis ce qu'on en dit
-        return deux > 0 ? Lire(texte.Substring(0, deux)) + ": " + Lire(texte.Substring(deux + 3)) : texte;
+        if (deux <= 0) return texte;
+        string nom = texte.Substring(0, deux), dit = texte.Substring(deux + 3), nomLu = Lire(nom), ditLu = Lire(dit);
+        return nomLu == nom && ditLu == dit ? texte : nomLu + ": " + ditLu;   // rien de nous là-dedans : on n'y touche pas
     }
     // Plusieurs messages à la suite, séparés par des virgules : chacun a sa traduction. Lus d'un bloc, le trou de l'un avalerait le début du suivant.
     static string LireSuite(string texte)

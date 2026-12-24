@@ -422,7 +422,9 @@ try {
     function Invoke-Winget([string]$Id, [bool]$Nouveau) { $script:Winget += "$(if ($Nouveau) { 'install' } else { 'upgrade' }) $Id"; $script:FauxWinget = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }; $script:FauxWinget }
     Invoke-Clic (Get-Bouton $m.HWiNFO 'Mettre à jour')
     Test-Egal 'pendant : un seul à la fois' "$($script:Winget -join '|') / $($m.HWiNFO.Detail.Text) / $(Get-Boutons $m.'winget:7zip.7zip')" 'upgrade REALiX.HWiNFO / winget le télécharge chez l''éditeur. Son installation va s''ouvrir. / (x), Mettre à jour (gris)'
+    $script:Maj | Add-Member Essai 'traduit' -Force   # ce qui est à l'écran ne va pas dans le fichier
     $script:Fonds = @(); $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
+    Test-Egal 'le fichier reste tel que la recherche l''a écrit' "$([IO.File]::ReadAllText($FichierMaj).Contains('traduit')) $([bool]$script:Maj.Essai)" 'False True'
     Test-Egal 'réussi : il n''est plus à mettre à jour, le PC est relu' "$($UI.Statut.Text) / $($UI.OngletMaj.Content) / $($script:Fonds -join ',') / $(@((Get-Content $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json).Winget.Liste).Count)" 'HWiNFO : installation terminée. / Mises à jour (4) / Outils.ps1 / 3'
     $script:Inventaire = $null
     Invoke-Clic (Get-Bouton $m.'winget:7zip.7zip' 'Mettre à jour')

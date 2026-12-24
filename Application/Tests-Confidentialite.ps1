@@ -109,7 +109,7 @@ try {
     Test-Egal 'page affichée seule' (@($Pages.Values | Where-Object { $UI[$_.Page].Visibility -ne 'Collapsed' } | ForEach-Object { $_.Page }) -join ' ') 'PageConfidentialite'
     Test-Egal 'ses réglages ne sont que là' "$($confidentiels.Count -ge 15) $(@($UI.Liste.Children | Where-Object { $_ -is [Windows.Controls.Border] } | ForEach-Object { $_.Child.Children } | Where-Object { $_ -in @(Get-RangeesConfidentialite | ForEach-Object { $_.Bloc }) }).Count)" 'True 0'
     $n = $confidentiels.Count - 4   # sans les quatre programmes absents
-    Test-Egal 'le résumé' (Get-Haut) "4 réglages sont encore activés / Windows : 2 sur $n. Tes applis : 2 sur 2. Et une appli à vérifier toi-même. / Visible"
+    Test-Egal 'le résumé' (Get-Haut) "4 réglages sont encore activés / Activés dans Windows : 2 sur $n. Dans tes applis : 2 sur 2. Et une appli à vérifier toi-même. / Visible"
     Test-Egal 'programmes absents : ni ligne, ni titre' "$($Rangees.DiagnosticEdge.Bloc.Visibility) $(@($UI.ListeConfidentialite.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Visibility -eq 'Visible' } | ForEach-Object { $_.Text }) -join ', ')" 'Collapsed Diagnostics envoyés à Microsoft, Ce que Windows retient de toi, Publicité et suggestions'
     Test-Egal 'les applis' (Get-Applis) 'Éditeur test Activé en partie | Installeur test Activé | Discussion test À vérifier dans l''appli'
     Test-Egal 'les autres : pas deux fois la même' (@($UI.ListeRapporteurs.Children | ForEach-Object { Get-TextesLigne $_ }) -join ', ') 'Course, Module trouvé : celui d''Unity., Lanceur, Module trouvé : celui de Crashpad., Tir, Module trouvé : celui d''Unreal Engine.'
@@ -122,7 +122,7 @@ try {
     Test-Egal 'le fichier est créé' "$([IO.File]::ReadAllText("$Temp\installeur\settings.json") -replace '\s') $($LignesConfidentialite.Installeur.Etat.Text) / $($UI.Statut.Text)" '{"telemetry":{"disable":true}} Désactivé / Envoi de données de Installeur test : activé → désactivé.'
     Set-Interrupteur $LignesConfidentialite.Editeur.Bascule $false
     Test-Egal 'en partie, puis coupé, le reste du fichier intact' ([IO.File]::ReadAllText("$Temp\editeur.json")) "{`n    // mes réglages`n    `"telemetry.telemetryLevel`": `"off`",`n    `"taille`": 12`n}"
-    Test-Egal 'le résumé suit' (Get-Haut) "2 réglages sont encore activés / Windows : 2 sur $n. Tes applis : 0 sur 2. Et une appli à vérifier toi-même. / Visible"
+    Test-Egal 'le résumé suit' (Get-Haut) "2 réglages sont encore activés / Activés dans Windows : 2 sur $n. Dans tes applis : 0 sur 2. Et une appli à vérifier toi-même. / Visible"
     Set-Interrupteur $LignesConfidentialite.Installeur.Bascule $true
     Test-Egal 'rallumé' "$([IO.File]::ReadAllText("$Temp\installeur\settings.json") -replace '\s') $($LignesConfidentialite.Installeur.Etat.Text)" '{"telemetry":{"disable":false}} Activé'
     Set-Interrupteur $LignesConfidentialite.Installeur.Bascule $false
@@ -140,9 +140,9 @@ try {
     Invoke-Clic $UI.BoutonToutCouper; Invoke-Clic $UI.ValiderFiche
     Test-Egal 'seulement ce qui est encore activé, et rien des autres onglets' ($script:Demandes -join ', ') 'Telemetrie Desactive, TachesCollecte Desactive'
     if ($UI.Fiche.Visibility -eq 'Visible') { Invoke-Clic $UI.FermerFiche }
-    Test-Egal 'plus rien à couper' (Get-Haut) "Tout ce qui se coupe ici est coupé / Windows : 0 sur $n. Tes applis : 0 sur 2. Et une appli à vérifier toi-même. / Collapsed"
+    Test-Egal 'plus rien à couper' (Get-Haut) "Tout ce qui se coupe ici est coupé / Activés dans Windows : 0 sur $n. Dans tes applis : 0 sur 2. Et une appli à vérifier toi-même. / Collapsed"
     $script:FauxEtats.VoixEnLigne = 'Inconnu'; Update-Etats
-    Test-Egal 'illisible n''est pas « coupé »' (Get-Haut) "Tout ce qui se lit ici est coupé / Windows : 0 sur $n. Tes applis : 0 sur 2. Un réglage n'a pas pu être lu. Et une appli à vérifier toi-même. / Collapsed"
+    Test-Egal 'illisible n''est pas « coupé »' (Get-Haut) "Tout ce qui se lit ici est coupé / Activés dans Windows : 0 sur $n. Dans tes applis : 0 sur 2. Un réglage n'a pas pu être lu. Et une appli à vérifier toi-même. / Collapsed"
     $script:FauxEtats.VoixEnLigne = 'Desactive'; $script:FauxEtats.TachesCollecte = 'Partiel'; Update-Etats
     Set-Interrupteur $Rangees.TachesCollecte.Bascule $true
     Test-Egal 'en partie : le premier clic propose de couper' "$($Rangees.TachesCollecte.Voulu) $($Rangees.TachesCollecte.Bascule.IsChecked)" 'Desactive False'

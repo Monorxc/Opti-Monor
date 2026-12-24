@@ -429,7 +429,7 @@ function Get-OngletsApres($Bilan, $Lignes, $Effets) {
 }
 
 function Save-Dernier($Contenu) {
-    @{ Date = (Get-Date).ToString('s'); Titre = $Contenu.Titre; Texte = $Contenu.Texte; Onglets = @($Contenu.Onglets | ForEach-Object { @{ Nom = $_.Nom; Icone = $_.Icone; Lignes = $_.Lignes; Vide = $_.Vide } }) } |
+    @{ Date = (Get-Date).ToString('s'); Langue = [Langue]::Code; Titre = $Contenu.Titre; Texte = $Contenu.Texte; Onglets = @($Contenu.Onglets | ForEach-Object { @{ Nom = $_.Nom; Icone = $_.Icone; Lignes = $_.Lignes; Vide = $_.Vide } }) } |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $FichierDernier -Encoding UTF8
 }
 
@@ -437,9 +437,10 @@ function Show-Dernier {
     $d = try { Read-Traduit (Get-Content -LiteralPath $FichierDernier -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { }
     if (-not $d) { return Set-Statut 'Le dernier changement de mode est illisible.' }
     $date = [datetime]::Parse($d.Date, [Globalization.CultureInfo]::InvariantCulture)
+    $ailleurs = if ($d.Langue -and $d.Langue -notin 'fr', [Langue]::Code) { ' Ce compte rendu est resté dans la langue choisie ce jour-là.' }   # seul le français se retraduit
     Show-Fiche @{
         Titre   = $d.Titre
-        Texte   = ('Le {0:dd/MM/yyyy à HH:mm}. {1}' -f $date, $d.Texte).Trim()
+        Texte   = ('Le {0:dd/MM/yyyy à HH:mm}. {1}' -f $date, $d.Texte).Trim() + $ailleurs
         Onglets = @($d.Onglets | ForEach-Object { @{ Nom = $_.Nom; Icone = $_.Icone; Lignes = @($_.Lignes); Vide = $_.Vide } })
     }
 }

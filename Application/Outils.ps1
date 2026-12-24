@@ -290,7 +290,13 @@ function Complete-Winget([int]$Code) {
         # Il n'est plus à mettre à jour : on le retire de la liste sans relancer toute la recherche.
         if ($script:Maj.Winget.Liste) {
             $script:Maj.Winget.Liste = @($script:Maj.Winget.Liste | Where-Object { $_.Id -ne $i.Id })
-            try { ConvertTo-Json -InputObject $script:Maj -Depth 5 | Set-Content -LiteralPath $FichierMaj -Encoding UTF8 } catch { }
+            # Dans le fichier aussi, relu tel que la recherche l'a écrit : à l'écran, il est peut-être traduit.
+            try {
+                $brut = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json
+                $brut.Winget.Liste = @($brut.Winget.Liste | Where-Object { $_.Id -ne $i.Id })
+                ConvertTo-Json -InputObject $brut -Depth 5 | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
+            }
+            catch { }
         }
         Start-Inventaire
     }

@@ -1019,7 +1019,7 @@
                      Text="Un overlay, c'est ce qu'un logiciel affiche par-dessus ton jeu : amis, discussion, FPS. Coupe ceux dont tu ne te sers pas. Le changement compte à partir du prochain lancement du jeu."/>
           <TextBlock Text="En marche en ce moment" Style="{StaticResource TitreBloc}"/>
           <TextBlock x:Name="AucunEnMarche" Text="Aucun overlay en marche." Foreground="{DynamicResource Discret}" Margin="2,0,0,0"/>
-          <Border Style="{StaticResource Bloc}">
+          <Border x:Name="CarteEnMarche" Style="{StaticResource Bloc}">
             <StackPanel Style="{StaticResource Liste}"><StackPanel x:Name="OverlaysEnMarche"/><StackPanel x:Name="OverlaysInconnus"/></StackPanel>
           </Border>
           <TextBlock x:Name="TitreOverlays" Text="Coupés ou fermés" Style="{StaticResource TitreBloc}"/>
