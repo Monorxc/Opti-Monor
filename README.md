@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.10.11.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.10.12.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -43,6 +43,7 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Nettoyage** | Fichiers temporaires, périphériques débranchés et nettoyage de disque de Windows, pendant que tu continues à te servir de l'application |
 | **Événements** | Plantages, erreurs et écrans bleus de Windows expliqués simplement, avec le pilote en cause quand le rapport le donne |
 | **Conseils** | Ce qui vaut le coup dans le BIOS et dans Windows, avec un guide pas à pas |
+| **Opti Monor** | La version que tu as, ses nouveautés, et « Signaler un problème », qui prépare le message à ta place |
 
 Le bouton en forme de palette, en haut à droite, change l'apparence : thème sombre ou clair, dégradé, transparence, flou, fond d'écran.
 
@@ -109,7 +110,7 @@ Tes profils et tes réglages restent sur ton PC, dans le dossier `Application\Do
 - Elle n'a pas d'installation : c'est un simple dossier, qu'un logiciel malveillant déjà présent sur ton PC pourrait modifier. Accepte la demande d'autorisation de Windows seulement quand tu viens de cliquer dans l'application.
 - Elle est fournie telle quelle, sans garantie. Crée un point de restauration dans **Réglages** avant de changer beaucoup de choses.
 
-Un souci ? Ouvre une [Issue](https://github.com/Monorxc/Opti-Monor/issues) et joins `Application\Donnees\erreurs.txt` s'il existe. Relis-le avant de l'envoyer : il peut contenir ton nom d'utilisateur Windows.
+Un souci ? Dans l'onglet **Opti Monor**, « Signaler un problème » prépare un message avec ta version, ton matériel et les dernières erreurs. Ton nom, celui du PC et tes dossiers en sont retirés. Tu le relis, tu effaces ce que tu veux, puis tu le colles dans une [Issue](https://github.com/Monorxc/Opti-Monor/issues) ou ailleurs : rien ne part tout seul.
 
 ## Mettre à jour ou désinstaller
 
