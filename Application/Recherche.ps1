@@ -4,7 +4,7 @@
 # ajoute des mots, et ce qui doit se trouver avant même que sa section ait été ouverte. Chargé par Application.ps1.
 
 $VuesApplis = @{ PanneauAcceleration = 'VueAcceleration'; PanneauOverlays = 'VueOverlays'; PanneauDemarrage = 'VueDemarrage'; PanneauServices = 'VueServices'; PanneauDirect = 'VueDirect' }
-$SansFiltre = 'OngletAccueil', 'OngletRecherche', 'OngletSouris', 'OngletEcrans', 'OngletFps'   # tout y tient sur un écran, ou il n'y a rien à régler
+$SansFiltre = 'OngletAccueil', 'OngletRecherche', 'OngletSouris', 'OngletEcrans', 'OngletFps', 'OngletApplication'   # tout y tient sur un écran, ou il n'y a rien à régler
 $SansIndex = 'OngletAccueil', 'OngletRecherche', 'OngletSouris', 'OngletEcrans', 'OngletProfils', 'OngletFps'   # décrits dans Recherche.psd1
 $MotsVides = 'a', 'au', 'aux', 'avec', 'ce', 'ces', 'c', 'comment', 'd', 'dans', 'de', 'des', 'du', 'en', 'est', 'et', 'j', 'l', 'la', 'le', 'les', 'ma', 'mes', 'mettre', 'mon', 'n', 'ne', 'ou', 'par', 'pas', 'plus', 'pour', 'qu', 'que', 'qui', 's', 'se', 'ses', 'son', 'sur', 'un', 'une'
 $MaximumTrouves = 25

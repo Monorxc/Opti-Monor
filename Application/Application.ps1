@@ -34,7 +34,7 @@ try {
     foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Resolutions', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
         'MisesAJour', 'CarteGraphique', 'OngletMaj', 'MajTout', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches', 'BarreElements',
         'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Services', 'Outils', 'Spotify', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche', 'Navigation',
-        'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation') {
+        'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation', 'Signaler') {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
     }
 
@@ -75,6 +75,7 @@ $Pages = [ordered]@{
     OngletNettoyage     = @{ Page = 'PageNettoyage'; Ouvrir = { Show-Revo; Show-TailleTemp } }
     OngletEvenements    = @{ Page = 'PageEvenements'; Ouvrir = { Show-Evenements } }
     OngletConseils      = @{ Page = 'PageConseils'; Ouvrir = { Show-Conseils } }
+    OngletApplication   = @{ Page = 'PageApplication'; Ouvrir = { Show-Application } }
 }
 $ListesReglages = @{ OngletReglages = 'Liste'; OngletConfidentialite = 'ListeConfidentialite' }   # où vont les groupes de Reglages.psd1
 $OngletsRelus = 'OngletApplis', 'OngletConfidentialite', 'OngletMateriel', 'OngletMaj', 'OngletPeripheriques'   # relus à chaque retour sur la fenêtre
@@ -463,6 +464,7 @@ Connect-Partage
 Connect-Automatique
 Connect-Fps
 Connect-Adaptation
+Connect-Application
 $Fenetre.Add_Activated({
         if ($script:Occupe) { return }
         Update-Mode; Update-Pied

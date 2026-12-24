@@ -368,11 +368,13 @@
       <Setter Property="CaretBrush" Value="{DynamicResource Texte}"/>
       <Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/>
       <Setter Property="Height" Value="36"/>
+      <Setter Property="Padding" Value="10,0"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="B" Background="{DynamicResource Creux}" BorderBrush="{DynamicResource Bord}" BorderThickness="1" CornerRadius="8" Padding="10,0">
-              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+            <Border x:Name="B" Background="{DynamicResource Creux}" BorderBrush="{DynamicResource Bord}" BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
@@ -682,6 +684,7 @@
             <RadioButton x:Name="OngletNettoyage" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xEA99;" Content="Nettoyage"/>
             <RadioButton x:Name="OngletEvenements" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE9D9;" Content="Événements"/>
             <RadioButton x:Name="OngletConseils" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE82F;" Content="Conseils"/>
+            <RadioButton x:Name="OngletApplication" Style="{StaticResource Onglet}" GroupName="Onglets" Tag="&#xE946;" Content="Opti Monor"/>
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
@@ -1213,6 +1216,18 @@
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ConseilsEviter" Style="{StaticResource Liste}"/></Border>
       </StackPanel>
     </ScrollViewer>
+    <!-- L'application elle-même : Signaler.ps1 -->
+    <ScrollViewer x:Name="PageApplication" Grid.Column="1" Style="{StaticResource Defilant}">
+      <StackPanel Style="{StaticResource Page}">
+        <TextBlock Text="Opti Monor" Style="{StaticResource TitrePage}"/>
+        <TextBlock Style="{StaticResource Explication}" Text="La version que tu as, et quoi faire quand quelque chose ne va pas."/>
+        <TextBlock Text="Ta version" Style="{StaticResource TitreBloc}"/>
+        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeVersion" Style="{StaticResource Liste}"/></Border>
+        <TextBlock Text="Un souci ?" Style="{StaticResource TitreBloc}"/>
+        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeSouci" Style="{StaticResource Liste}"/></Border>
+      </StackPanel>
+    </ScrollViewer>
+
     <ScrollViewer x:Name="PageEvenements" Grid.Column="1" Style="{StaticResource Defilant}">
       <StackPanel Style="{StaticResource Page}">
         <DockPanel>

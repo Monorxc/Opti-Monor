@@ -50,6 +50,7 @@ function Update-BoutonMaj {
     $UI.TexteVersion.Text = "Version $($e.Installee)$(if ($enCours) { ', recherche...' } elseif ($e.Derniere -and -not $e.Nouveau) { ', à jour' })"
     $UI.PlaceRafraichirApp.Child = New-Rafraichir OptiMonor 'Opti Monor' OptiMonor
     Update-Menu   # menu réduit : seulement les icônes
+    Update-VersionApplication
 }
 
 function Get-ActionOptiMonor($Etat) {
