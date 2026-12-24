@@ -1,5 +1,5 @@
 ﻿# Nettoyage du PC : reprend "Clean Up Tout-en-un.bat", étape par étape, avec un compte rendu.
-#   Temp          vide Windows\Temp, Prefetch et le dossier temporaire de l'utilisateur
+#   Temp          vide Windows\Temp et le dossier temporaire de l'utilisateur, sauf ce qui a moins de 12 heures, puis Prefetch
 #   Peripheriques retire les périphériques débranchés (sauf Bluetooth, pour garder les appairages)
 #   Disque        nettoyage de disque de Windows, avec les cases enregistrées (réglage no 50)
 # Chargé par Application.ps1 pour l'onglet, et relancé en administrateur pour nettoyer. Ce travail-là vit de son côté : pendant ce temps, on peut
@@ -11,25 +11,32 @@ param(
 )
 
 $CasesDisque = 50
+$HeuresGardees = 12   # dans les dossiers temporaires : un programme ouvert peut encore se servir de ce qu'il vient d'y mettre
 
 function Test-Reel([string]$Chemin) { -not ([IO.File]::GetAttributes($Chemin) -band [IO.FileAttributes]::ReparsePoint) }
 
-# Vide un dossier sans supprimer le dossier lui-même (il garde ses droits). Les fichiers utilisés
-# restent en place. Un lien vers un autre dossier est retiré, jamais suivi.
-function Clear-Dossier([string]$Dossier) {
-    $bilan = @{ Octets = [long]0; Gardes = 0 }
+# Un fichier sorti d'un ZIP garde sa vieille date de modification, un fichier repris sa vieille date de création : la plus récente compte.
+function Test-Recent([string]$Chemin, [datetime]$Limite) { [IO.File]::GetLastWriteTimeUtc($Chemin) -gt $Limite -or [IO.File]::GetCreationTimeUtc($Chemin) -gt $Limite }
+
+# Vide un dossier sans supprimer le dossier lui-même (il garde ses droits). Les fichiers utilisés, et ce qui est plus récent
+# que $Limite, restent en place. Un lien vers un autre dossier est retiré, jamais suivi.
+function Clear-Dossier([string]$Dossier, [datetime]$Limite = [datetime]::MaxValue) {
+    $bilan = @{ Octets = [long]0; Gardes = 0; Recents = 0 }
     try { $contenu = [IO.Directory]::GetFileSystemEntries($Dossier) } catch { $bilan.Gardes++; return $bilan }
     foreach ($chemin in $contenu) {
         try {
+            $recent = Test-Recent $chemin $Limite   # lu avant de vider : enlever un fichier change la date de son dossier
             if ([IO.Directory]::Exists($chemin)) {
                 if (Test-Reel $chemin) {
-                    $dedans = Clear-Dossier $chemin
-                    $bilan.Octets += $dedans.Octets; $bilan.Gardes += $dedans.Gardes
-                    if ($dedans.Gardes) { continue }
+                    $dedans = Clear-Dossier $chemin $Limite
+                    $bilan.Octets += $dedans.Octets; $bilan.Gardes += $dedans.Gardes; $bilan.Recents += $dedans.Recents
+                    if ($dedans.Gardes -or $dedans.Recents) { continue }
                 }
+                if ($recent) { $bilan.Recents++; continue }
                 [IO.File]::SetAttributes($chemin, 'Directory')
                 [IO.Directory]::Delete($chemin, $false)
             }
+            elseif ($recent) { $bilan.Recents++ }
             else {
                 $taille = ([IO.FileInfo]$chemin).Length
                 [IO.File]::SetAttributes($chemin, 'Normal')
@@ -74,8 +81,10 @@ function Invoke-Nettoyage([string[]]$Liste, [string]$Utilisateur) {
     if ('Temp' -in $Liste) {
         '== Fichiers temporaires'
         foreach ($dossier in Get-DossiersTemp $Utilisateur) {
-            $b = Clear-Dossier $dossier
-            "[OK] $dossier : $(Format-Taille $b.Octets) libérés$(if ($b.Gardes) { ", $($b.Gardes) éléments en cours d'utilisation gardés" })"
+            # Prefetch n'appartient à aucun programme ouvert : Windows le refait tout seul.
+            $b = if ((Split-Path $dossier -Leaf) -eq 'Temp') { Clear-Dossier $dossier ([datetime]::UtcNow.AddHours(-$HeuresGardees)) } else { Clear-Dossier $dossier }
+            $gardes = @(if ($b.Recents) { "$($b.Recents) de moins de $HeuresGardees heures" }; if ($b.Gardes) { "$($b.Gardes) en cours d'utilisation" })
+            "[OK] $dossier : $(Format-Taille $b.Octets) libérés$(if ($gardes) { ". Gardés : $($gardes -join ', ')" })"
         }
     }
     if ('Peripheriques' -in $Liste) {

@@ -975,6 +975,24 @@ try {
     Test-Egal 'un lien n''est jamais suivi' (Get-Content "$dehors\important.txt" -Encoding Default) 'à garder'
     $ouvert.Close(); [void](Clear-Dossier $bac)
     Test-Egal 'le dossier lui-même reste, vide' "$(Test-Path $bac) $(@(Get-ChildItem $bac -Force).Count)" 'True 0'
+
+    # Un dossier temporaire comme en vrai : du vieux, du récent, et des dates qui se contredisent.
+    $dater = { param($chemin, $creation, $ecriture) $e = Get-Item -LiteralPath $chemin -Force; $e.CreationTimeUtc = [datetime]::UtcNow.AddHours(-$creation); $e.LastWriteTimeUtc = [datetime]::UtcNow.AddHours(-$ecriture) }
+    New-Item -ItemType Directory "$bac\melange", "$bac\ancien\sous", "$bac\vide-neuf", "$bac\vide-vieux" | Out-Null
+    foreach ($f in @('vieux.txt', 90, 90), @('13h.txt', 13, 13), @('11h.txt', 11, 11), @('sorti-zip.txt', 1, 60000), @('repris.txt', 90, 1), @('melange\vieux.txt', 90, 90), @('melange\neuf.txt', 0, 0), @('ancien\sous\v.txt', 90, 90)) { Set-Content -LiteralPath "$bac\$($f[0])" 'x'; & $dater "$bac\$($f[0])" $f[1] $f[2] }
+    foreach ($d in 'melange', 'ancien\sous', 'ancien', 'vide-vieux') { & $dater "$bac\$d" 90 90 }
+    New-Item -ItemType Junction -Path "$bac\lien-neuf" -Target $dehors | Out-Null
+    $ouvert = [IO.File]::Open("$bac\vieux-ouvert.txt", 'Create', 'Write', 'None'); $ouvert.Flush(); [IO.File]::SetAttributes("$bac\vieux-ouvert.txt", 'Normal')
+    $prefetch = Join-Path $Temp 'Prefetch'; New-Item -ItemType Directory $prefetch | Out-Null; Set-Content "$prefetch\NEUF.pf" 'x'
+    function Get-DossiersTemp([string]$Utilisateur) { $bac; $prefetch }   # jamais les vrais
+    $bilanTemp = @(Invoke-Nettoyage 'Temp' $bac)
+    Test-Egal 'moins de 12 heures : gardé, le reste part' (@(Get-ChildItem $bac -Recurse -Force | ForEach-Object { $_.FullName.Substring($bac.Length + 1) } | Where-Object { $_ -notlike 'lien-neuf\*' } | Sort-Object) -join ' ') '11h.txt lien-neuf melange melange\neuf.txt repris.txt sorti-zip.txt vide-neuf vieux-ouvert.txt'
+    Test-Egal 'le compte rendu le dit' "$($bilanTemp[0]) / $($bilanTemp[1])" "== Fichiers temporaires / [OK] $bac : 0 Mo libérés. Gardés : 7 de moins de 12 heures"
+    Test-Egal 'Prefetch est vidé comme avant' "$(@(Get-ChildItem $prefetch -Force).Count) $($bilanTemp[2])" "0 [OK] $prefetch : 0 Mo libérés"
+    $ouvert.Close(); & $dater "$bac\vieux-ouvert.txt" 90 90; $ouvert = [IO.File]::Open("$bac\vieux-ouvert.txt", 'Open', 'Read', 'None')
+    Test-Egal 'vieux mais ouvert : gardé aussi, et compté à part' "$(@(Invoke-Nettoyage 'Temp' $bac)[1])" "[OK] $bac : 0 Mo libérés. Gardés : 6 de moins de 12 heures, 1 en cours d'utilisation"
+    $ouvert.Close(); Test-Egal 'le lien récent n''a pas été suivi' (Test-Path "$dehors\important.txt") 'True'
+    . (Join-Path $PSScriptRoot 'Nettoyage.ps1')
     Test-Egal 'dossier inattendu refusé' ((Get-DossiersTemp $dehors) -contains $dehors) $false
     Test-Egal 'dossier Temp accepté' ((Get-DossiersTemp $bac) -contains $bac) $true
 
