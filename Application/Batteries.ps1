@@ -327,7 +327,7 @@ function Update-ListeBatteries {
     $UI.ListeBatteries.Children.Clear()
     foreach ($b in $script:Batteries) { if ($enListe) { [void]$UI.ListeBatteries.Children.Add((New-LigneBatterie $b)) } else { [void]$UI.CartesBatteries.Children.Add((New-CarteBatterie $b)) } }
     $UI.AucuneBatterie.Visibility = if ($script:Batteries -and -not $script:ErreurBatteries) { 'Collapsed' } else { 'Visible' }
-    $UI.AucuneBatterie.Text = if ($null -eq $script:Batteries) { 'Lecture en cours...' } elseif ($script:ErreurBatteries) { "$($script:ErreurBatteries)$(if ($script:Batteries) { ' Voici les derniers niveaux connus.' })" } else { 'Aucune batterie trouvée. Allume tes appareils sans fil, puis clique sur « Actualiser ». Pour une souris Logitech, G HUB doit être ouvert.' }
+    $UI.AucuneBatterie.Text = if ($null -eq $script:Batteries) { 'Lecture en cours...' } elseif ($script:ErreurBatteries) { "$($script:ErreurBatteries)$(if ($script:Batteries) { ' Voici les derniers niveaux connus.' })" } else { 'Aucune batterie trouvée. Allume tes appareils sans fil, puis clique sur « Actualiser ». Quelques marques ne sont pas encore lues.' }
 }
 
 function Update-Barres {

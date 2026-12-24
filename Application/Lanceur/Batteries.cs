@@ -2,7 +2,7 @@
 //   Batteries.exe             affiche les logos dans la barre des tâches de chaque écran, voit les jeux s'ouvrir (Jeux.cs) et montre l'icône d'Opti Monor (Raccourcis.cs), jusqu'à ce que l'application les coupe
 //   Batteries.exe demarrage   la même chose, lancé par Windows : les logos attendent si l'application dit de ne pas les afficher au démarrage
 //   Batteries.exe lire        une ligne par appareil : nom, type, pourcentage, charge, minutes depuis la mesure, source, heures restantes, en veille, approximatif
-// Lit les appareils connus d'Appareils.cs, G HUB, puis les fichiers de Battery Hub et de BatteryHub s'ils sont installés.
+// Lit les appareils connus d'Appareils.cs, G HUB, ceux que Battery Hub sait lire (Pilotes.cs), puis les fichiers de Battery Hub et de BatteryHub s'ils sont installés.
 // Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Jeux, Icones, Raccourcis }
 //   Taille absente : comme les icônes si TrayCompact les règle, sinon 20 pixels. Raccourcis absent : l'icône d'Opti Monor est là si autre chose est activé
 // Dernières mesures dans ..\Donnees\batteries.tsv, pour montrer aussi un appareil en veille.
@@ -39,12 +39,13 @@ using Microsoft.Win32;
 
 class Batterie
 {
-    public string Nom = "", Type = "autre", Source = "";
+    public string Nom = "", Type = "autre", Source = "", Modele = "";   // Modele : son nom de code chez Battery Hub, le seul à en avoir un
     public int Pourcent;
     public bool Charge, Logitech, Environ;   // Environ : l'appareil ne donne que quelques niveaux
     public double Heures;
     public DateTime Mesure = DateTime.UtcNow;
     public int Age { get { return Math.Max(0, (int)(DateTime.UtcNow - Mesure).TotalMinutes); } }
+    public Batterie Copie() { return (Batterie)MemberwiseClone(); }
     public bool EnCharge { get { return Charge && !Veille; } }
     public bool Veille { get { return Age > (Source == "BatteryHub" ? 75 : 5); } }   // en veille ou éteint. BatteryHub écrit une mesure par demi-heure environ
 }
@@ -61,10 +62,14 @@ static class Sources
     public static List<Batterie> Lire(string memoire, bool seule)
     {
         var tout = new List<Batterie>();
-        var sources = new List<Func<IEnumerable<Batterie>>> { () => Rappeler(memoire) };
+        bool gHub = !seule && GHubOuvert();
+        var sources = new List<Func<IEnumerable<Batterie>>> { () => Rappeler(memoire).Where(b => !Remplacee(b, tout, gHub)) };
         if (!seule)
         {
-            sources.InsertRange(0, new Func<IEnumerable<Batterie>>[] { Appareils.Casques, Appareils.PlayStation, GHub, Appareils.Bluetooth, Appareils.Xbox });
+            var pilotes = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Pilotes.js");
+            var debut = Stopwatch.StartNew();
+            Pilotes.Lire(pilotes, gHub, 0);   // part tout de suite : certains appareils mettent quelques secondes à répondre
+            sources.InsertRange(0, new Func<IEnumerable<Batterie>>[] { Appareils.Casques, Appareils.PlayStation, GHub, Appareils.Bluetooth, Appareils.Xbox, () => Pilotes.Lire(pilotes, gHub, (int)Math.Max(0, 5500 - debut.ElapsedMilliseconds)) });
             sources.AddRange(new Func<IEnumerable<Batterie>>[] { BatteryHub, Historique });
         }
         // Une source en panne ne doit pas cacher les autres.
@@ -94,11 +99,15 @@ static class Sources
         }
     }
 
+    // Une souris Logitech lue sans G HUB n'a pas toujours le même nom avec : l'ancienne mesure ne doit pas en faire deux.
+    public static bool Remplacee(Batterie b, List<Batterie> tout, bool gHub) { return b.Logitech && b.Source == (gHub ? "Opti Monor" : "G HUB") && tout.Any(t => t.Logitech && t.Source == (gHub ? "G HUB" : "Opti Monor")); }
+
     const string SansNom = "Appareil Logitech";
     static readonly string[] Marques = { "hyperx", "dualsense", "dualshock", "xbox" };
     static bool MemeNom(Batterie a, Batterie b) { return a.Type == b.Type && string.Equals(a.Nom, b.Nom, StringComparison.OrdinalIgnoreCase); }
     static bool Meme(Batterie a, Batterie b)
     {
+        if (a.Modele.Length > 0 && a.Modele == b.Modele) return true;
         if (a.Type != b.Type) return false;
         string x = a.Nom.ToLowerInvariant(), y = b.Nom.ToLowerInvariant();
         // En Bluetooth, Windows connaît le vrai nom d'une manette Xbox ; les autres lectures l'appellent seulement « Manette Xbox ».
@@ -166,9 +175,10 @@ static class Sources
 
     // --- G HUB : la même interface locale que sa propre fenêtre
     static List<KeyValuePair<string, string>> endormis = new List<KeyValuePair<string, string>>();   // sans fil, connus mais éteints : type, nom
+    static bool GHubOuvert() { return IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(p => p.Port == 9010); }
     static IEnumerable<Batterie> GHub()
     {
-        if (!IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(p => p.Port == 9010)) yield break;
+        if (!GHubOuvert()) yield break;
         using (var socket = new ClientWebSocket())
         {
             socket.Options.AddSubProtocol("json");
@@ -232,14 +242,15 @@ static class Sources
         if (!File.Exists(chemin)) yield break;
         var appareils = Objet(Json.DeserializeObject(LireFichier(chemin, 0)) as IDictionary<string, object>, "devices");
         if (appareils == null) yield break;
-        foreach (var a in appareils.Values.OfType<IDictionary<string, object>>())
+        foreach (var x in appareils.Where(x => x.Value is IDictionary<string, object>))
         {
+            var a = (IDictionary<string, object>)x.Value;
             var mesure = Objet(a, "lastReading");
             if (mesure == null || !mesure.ContainsKey("capacity") || Vrai(a, "hidden")) continue;
             var nom = Texte(a, "customName");
             yield return new Batterie
             {
-                Nom = nom.Length > 0 ? nom : Texte(a, "product"), Type = GenreDe(Texte(a, "customIcon") + " " + Texte(a, "deviceType")), Source = "Battery Hub",
+                Nom = nom.Length > 0 ? nom : Texte(a, "product"), Type = GenreDe(Texte(a, "customIcon") + " " + Texte(a, "deviceType")), Source = "Battery Hub", Modele = x.Key,
                 Logitech = Texte(a, "driverId").ToLowerInvariant().Contains("logi"),
                 Pourcent = (int)Nombre(mesure, "capacity"), Charge = Vrai(mesure, "charging"), Mesure = Moment(Texte(a, "lastReadingAt"))
             };

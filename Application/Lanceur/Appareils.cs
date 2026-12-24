@@ -1,5 +1,5 @@
 ﻿// Batterie lue directement auprès des appareils, sans le logiciel de leur marque. Compilé avec Batteries.cs.
-// Rien n'est jamais réglé : on pose deux questions aux casques HyperX (niveau, charge) et on écoute le reste.
+// Rien n'est jamais réglé : on pose deux questions aux casques HyperX (niveau, charge) et on écoute le reste. Les autres marques passent par Pilotes.cs.
 //   Casques HyperX   messages décrits par github.com/auto94/HyperX-Cloud-2-Battery-Monitor et github.com/LennardKittner/HyperHeadset
 //   PlayStation      la batterie est dans les messages que la manette envoie déjà
 //   Xbox             XInput : quatre niveaux seulement
@@ -148,6 +148,9 @@ static class Appareils
             Debut = new byte[] { 0x0C }, PlaceReponse = 5, Niveau = new byte[] { 6 }, Charge = new byte[] { 0x48 }, OctetNiveau = 6, OctetCharge = 6 }
     };
 
+    // Lus ici : les pilotes de Pilotes.cs n'y touchent pas.
+    public static bool Connu(int vendeur, int produit) { return Modeles.Any(m => m.Vendeur == vendeur && m.Produits.Contains(produit)) || vendeur == 0x054C && Manettes.ContainsKey(produit); }
+
     public static byte[] QuestionPour(Casque c, byte numero) { var q = (byte[])c.Question.Clone(); q[c.Place] = numero; return q; }
 
     public static bool EstReponse(Casque c, byte[] numeros, byte[] r)
@@ -243,6 +246,17 @@ static class Appareils
         uint type; int n = 1024;
         var b = new byte[n];
         return CM_Get_DevNode_Property(noeud, ref cle, out type, b, ref n, 0) == 0 && n > 0 ? b.Take(n).ToArray() : null;
+    }
+
+    static readonly Cle CleContenant = new Cle { Groupe = new Guid("8C7ED206-3F8A-4827-B3AB-AE9E1FAEFC6C"), Numero = 2 };
+    // Le même pour toutes les parties d'un appareil : deux souris identiques restent ainsi deux souris.
+    public static string ContenantDe(string chemin)
+    {
+        var morceaux = chemin.Split('#');
+        uint noeud;
+        if (morceaux.Length < 3 || CM_Locate_DevNode(out noeud, @"HID\" + morceaux[1] + @"\" + morceaux[2], 0) != 0) return null;
+        var c = Propriete(noeud, CleContenant);
+        return c != null && c.Length == 16 ? new Guid(c).ToString() : null;
     }
 
     // Un casque apparaît plusieurs fois (musique, appels...), avec la même adresse à la fin de son identifiant.
