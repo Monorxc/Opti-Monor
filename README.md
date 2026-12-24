@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.10.10.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.10.11.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -89,6 +89,7 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 - **Sécurité :** les interrupteurs de SmartScreen, des demandes d'autorisation (UAC) et de l'antivirus Microsoft Defender sont là, avec leurs risques. L'interrupteur de Defender coupe la protection en temps réel ; il reste grisé si Windows la protège (protection contre les falsifications) ou si un autre antivirus a pris le relais, et des boutons t'emmènent vers Sécurité Windows et vers l'exclusion d'un dossier. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
 - **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il se met en place la première fois que tu changes une taille, pas avant. Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
 - **Nettoyage :** les fichiers temporaires sont vraiment supprimés, ça ne s'annule pas. Ceux de moins de 12 heures sont gardés, et l'onglet dit d'avance combien de place ça libérerait.
+- **Casque RIG 800 :** la lecture de sa batterie n'a pas encore été essayée sur un vrai casque. L'application te propose de l'essayer dans **Batteries**, et n'affiche le niveau que si tu confirmes qu'il est bon.
 - **Spotify personnalisé :** Spicetify modifie les fichiers de l'interface de Spotify sur ton PC. Il n'est pas fait par Spotify, et une mise à jour de Spotify peut l'enlever ou demander quelques jours d'attente. Spotify se ferme pendant l'installation, et « Revenir au Spotify normal » remet les fichiers d'origine.
 - **BIOS :** l'application n'y touche jamais, elle explique seulement quoi faire.
 
@@ -133,4 +134,4 @@ Les batteries de nombreux appareils sont lues avec les pilotes de [Battery Hub](
 
 Spotify personnalisé s'appuie sur [Spicetify](https://github.com/spicetify/cli) et [Marketplace](https://github.com/spicetify/marketplace), deux projets libres. Ils ne sont pas dans Opti Monor : ils sont pris sur leur page officielle quand tu les installes.
 
-Les messages des casques HyperX sont décrits par [HyperX-Cloud-2-Battery-Monitor](https://github.com/auto94/HyperX-Cloud-2-Battery-Monitor) et [HyperHeadset](https://github.com/LennardKittner/HyperHeadset). Les marques citées appartiennent à leurs propriétaires, et Opti Monor n'a aucun lien avec elles.
+Les messages des casques HyperX sont décrits par [HyperX-Cloud-2-Battery-Monitor](https://github.com/auto94/HyperX-Cloud-2-Battery-Monitor) et [HyperHeadset](https://github.com/LennardKittner/HyperHeadset). Ceux du casque RIG 800 ressemblent à ceux de casques Razer, décrits par [razer-barracuda](https://github.com/leag/razer-barracuda), [barracuda-x-battery](https://github.com/nightdevx/barracuda-x-battery) et [HeadsetControl](https://github.com/Sapd/HeadsetControl). Les marques citées appartiennent à leurs propriétaires, et Opti Monor n'a aucun lien avec elles.
