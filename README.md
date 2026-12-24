@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.10.5.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.10.6.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -35,7 +35,7 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Réglages** | Réglages Windows pour le jeu, services de Windows Update et de Windows Search, sécurité avec les risques expliqués, points de restauration |
 | **Confidentialité** | Ce que Windows et tes applis envoient : diagnostics, publicité, historique. Un interrupteur par ligne, ou tout couper d'un coup dans Windows |
 | **Applis** | Accélération matérielle, overlays en cours, programmes au démarrage. La vue **Services** règle ou désactive ceux de Windows et de tes logiciels, avec un conseil pour chacun, et peut couper en une fois ceux qui ne servent à rien |
-| **Outils** | Logiciels utiles : ceux que tu as déjà, puis ceux que tu peux installer |
+| **Outils** | Logiciels utiles : ceux que tu as déjà, puis ceux que tu peux installer. **Spotify personnalisé** ajoute à Spotify des thèmes et des extensions avec Spicetify et sa boutique Marketplace, les remet après une mise à jour de Spotify, et revient au Spotify normal en un clic |
 | **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour. **Tout mettre à jour** les fait l'un après l'autre, et l'œil barré laisse un logiciel de côté |
 | **Périphériques** | Périphériques audio et système à couper si tu ne t'en sers pas |
 | **Carte graphique** | Réglages du pilote AMD ou NVIDIA |
@@ -89,13 +89,14 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 - **Sécurité :** les interrupteurs de SmartScreen, des demandes d'autorisation (UAC) et de l'antivirus Microsoft Defender sont là, avec leurs risques. L'interrupteur de Defender coupe la protection en temps réel ; il reste grisé si Windows la protège (protection contre les falsifications) ou si un autre antivirus a pris le relais, et des boutons t'emmènent vers Sécurité Windows et vers l'exclusion d'un dossier. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
 - **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il se met en place la première fois que tu changes une taille, pas avant. Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
 - **Nettoyage :** les fichiers temporaires sont vraiment supprimés, ça ne s'annule pas. Ceux de moins de 12 heures sont gardés, et l'onglet dit d'avance combien de place ça libérerait.
+- **Spotify personnalisé :** Spicetify modifie les fichiers de l'interface de Spotify sur ton PC. Il n'est pas fait par Spotify, et une mise à jour de Spotify peut l'enlever ou demander quelques jours d'attente. Spotify se ferme pendant l'installation, et « Revenir au Spotify normal » remet les fichiers d'origine.
 - **BIOS :** l'application n'y touche jamais, elle explique seulement quoi faire.
 
 Si l'application ne s'ouvre plus alors que le mode Jeu est actif, double-clique sur **2 - RESTAURER.bat** ou redémarre le PC.
 
 ## Internet et vie privée
 
-L'application n'a pas de compte et n'envoie rien sur toi. Une fois par jour, elle regarde sur les sites d'AMD ou de NVIDIA, de Revo Uninstaller, de GitHub et de winget s'il y a une nouvelle version. Si le PC n'est pas encore connecté, elle garde ce qu'elle savait et réessaie quelques minutes plus tard. Tu peux couper cette recherche dans **Mises à jour**, avec « Rechercher à l'ouverture ».
+L'application n'a pas de compte et n'envoie rien sur toi. Une fois par jour, elle regarde sur les sites d'AMD ou de NVIDIA, de Revo Uninstaller, de GitHub et de winget s'il y a une nouvelle version. Spicetify et Marketplace sont aussi pris sur GitHub, et Spotify chez Spotify, seulement quand tu cliques sur « Installer ». Si le PC n'est pas encore connecté, elle garde ce qu'elle savait et réessaie quelques minutes plus tard. Tu peux couper cette recherche dans **Mises à jour**, avec « Rechercher à l'ouverture ».
 
 Tes profils et tes réglages restent sur ton PC, dans le dossier `Application\Donnees`.
 
@@ -129,5 +130,7 @@ Merci aux personnes qui la testent sur leur PC avec une carte NVIDIA.
 ## Crédits
 
 Les batteries de nombreux appareils sont lues avec les pilotes de [Battery Hub](https://github.com/battery-hub/battery-hub) (licence MIT, dans `Application\Lanceur\Pilotes.js`). Opti Monor n'en garde que ce qui lit : ceux qui auraient changé un mode de l'appareil sont écartés.
+
+Spotify personnalisé s'appuie sur [Spicetify](https://github.com/spicetify/cli) et [Marketplace](https://github.com/spicetify/marketplace), deux projets libres. Ils ne sont pas dans Opti Monor : ils sont pris sur leur page officielle quand tu les installes.
 
 Les messages des casques HyperX sont décrits par [HyperX-Cloud-2-Battery-Monitor](https://github.com/auto94/HyperX-Cloud-2-Battery-Monitor) et [HyperHeadset](https://github.com/LennardKittner/HyperHeadset). Les marques citées appartiennent à leurs propriétaires, et Opti Monor n'a aucun lien avec elles.
