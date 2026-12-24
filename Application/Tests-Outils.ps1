@@ -38,7 +38,7 @@ function Save-Image([string]$Nom, [string]$Page) {
     }
 }
 # Les boutons d'une ligne : « Site, Installer ».
-function Get-Boutons($Ligne) { @($Ligne.Droite.Children | ForEach-Object { "$($_.Content -replace [char]0xE72C, '(o)')$(if (-not $_.IsEnabled) { ' (gris)' })" }) -join ', ' }
+function Get-Boutons($Ligne) { @($Ligne.Droite.Children | ForEach-Object { "$($_.Content -replace [char]0xE72C, '(o)' -replace [char]0xED1A, '(x)')$(if (-not $_.IsEnabled) { ' (gris)' })" }) -join ', ' }
 function Get-Bouton($Ligne, [string]$Texte) { $Ligne.Droite.Children | Where-Object { $_.Content -eq $Texte } | Select-Object -First 1 }
 
 New-Item -ItemType Directory -Path $Temp | Out-Null
@@ -116,6 +116,7 @@ try {
     Test-Egal 'avis' "$($l.'CU|EpicGamesLauncher'.Conseil.Text) ; $($l.'CU|Disparu'.Conseil.Text) ; $($l.'LM|SecurityHealth'.Conseil.Text) ; $($l.'CU|Discord'.Conseil.Text)" 'Conseillé : couper ; Conseillé : couper ; Conseillé : garder ; Selon ton usage'
     Test-Egal 'géré par une organisation' "$($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Etat.Text) $($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Bascule.Visibility)" 'Géré par une organisation Collapsed'
     Test-Egal 'tâche planifiée' ($l.'Tache|\MSIAfterburner'.Description.Text -like '*Lancé par une tâche planifiée.') 'True'
+    Test-Egal 'tâche inconnue : la phrase ne se colle pas au chemin' ((Get-FicheDemarrage (New-EntreeDemarrage Tache '\Machin' '"C:\Dossier inexistant\a.ps1"' $true -Aussi $true)).Texte -match '\.ps1"?\nCette tâche') 'True'
     # Le nom ne doit pas venir du dossier où le programme est rangé.
     $fiche = { param($source, $nom, $commande, $aussi) $f = Get-FicheDemarrage (New-EntreeDemarrage $source $nom $commande $true -Aussi ([bool]$aussi)); "$($f.Nom) [$($f.Avis)]" }
     Test-Egal 'TeamSpeak n''est pas Teams, OneDrive n''est qu''un dossier' ((@('TeamSpeak', "`"$env:ProgramFiles\TeamSpeak\where.exe`""), @('Outil', "`"$env:USERPROFILE\OneDrive\outil.exe`""), @('OneDrive', "`"$env:LOCALAPPDATA\Microsoft\OneDrive\OneDrive.exe`" /background"), @('com.squirrel.Teams.Teams', 'Teams.exe') | ForEach-Object { (& $fiche CU $_[0] $_[1]) -replace ' \[.*' }) -join ', ') 'TeamSpeak, Outil, OneDrive, Microsoft Teams'
@@ -254,7 +255,7 @@ try {
     $Rangees.MisesAJour.Lu = 'Partiel'
     # « Sur ton PC (2) : [Diagnostic] HWiNFO ; ... », dans l'ordre de l'écran.
     function Get-Rangement($Panneau) { @(foreach ($e in $Panneau.Children) { if ($e -is [Windows.Controls.TextBlock]) { $e.Text } else { @($e.Child.Children | ForEach-Object { if ($_ -is [Windows.Controls.TextBlock]) { "[$($_.Text)]" } else { $_.FindName('Titre').Text } }) -join ' ' } }) -join ' / ' }
-    $fleche = [string][char]0xE72C
+    $fleche = [string][char]0xE72C; $oeil = [string][char]0xED1A
     $UI.OngletOutils.IsChecked = $true; Wait-Fenetre -Secondes 0.1
     $o = $LignesOutils
     $dit = { param($l) @($l.Detail.Text, $l.Etat.Text | Where-Object { $_ }) -join ' / ' }
@@ -304,9 +305,9 @@ try {
     $m = $LignesMaj
     Test-Egal '« Voir les mises à jour » y mène' $UI.OngletMaj.IsChecked 'True'
     Test-Egal 'rangé par ce qu''il y a à faire' (Get-Rangement $UI.ListeMaj) 'À mettre à jour (5) / Revo Uninstaller HWiNFO 7-Zip 26.02 (x64) Microsoft Windows Desktop Runtime - 8.0.19 (x64) Ubisoft Connect / À jour (2) / MSI Afterburner Parsec / Pas vérifié (2) / Opti Monor Pilote AMD / À vérifier toi-même (5) / BIOS de la carte mère Windows Geek Uninstaller Autoruns AnyDesk'
-    Test-Egal 'un outil à mettre à jour : les deux chemins' "$($m.HWiNFO.Detail.Text) [$(Get-Boutons $m.HWiNFO)]" 'Version 8.48. La version 8.54 est disponible. [(o), Télécharger sur le site, Mettre à jour]'
-    Test-Egal 'Revo aussi' (Get-Boutons $m.Revo) '(o), Télécharger sur le site, Mettre à jour'
-    Test-Egal 'un autre logiciel du PC' "$($m.'winget:7zip.7zip'.Detail.Text) [$(Get-Boutons $m.'winget:7zip.7zip')]" 'Version 26.02. La version 26.03 est disponible. [Mettre à jour]'
+    Test-Egal 'un outil à mettre à jour : les deux chemins' "$($m.HWiNFO.Detail.Text) [$(Get-Boutons $m.HWiNFO)]" 'Version 8.48. La version 8.54 est disponible. [(x), (o), Télécharger sur le site, Mettre à jour]'
+    Test-Egal 'Revo aussi' (Get-Boutons $m.Revo) '(x), (o), Télécharger sur le site, Mettre à jour'
+    Test-Egal 'un autre logiciel du PC' "$($m.'winget:7zip.7zip'.Detail.Text) [$(Get-Boutons $m.'winget:7zip.7zip')]" 'Version 26.02. La version 26.03 est disponible. [(x), Mettre à jour]'
     Test-Egal 'à jour : seulement la flèche' "$($m.Parsec.Detail.Text) [$(Get-Boutons $m.Parsec)]" 'Version 150, à jour. [(o)]'
     Test-Egal 'sans installation : à comparer sur le site' "$($m.Geek.Detail.Text -replace 'Version [\d.]+', 'Version x') [$(Get-Boutons $m.Geek)]" 'Version x, sans installation. Compare le numéro sur le site. [Télécharger sur le site]'
     Test-Egal 'liste de winget trop vieille' ($UI.TexteMaj.Text -like 'La liste de winget date du 02/10/2026 : Windows Update est bloqué sur ce PC*') 'True'
@@ -322,6 +323,15 @@ try {
     Test-Egal 'et ouvre l''onglet' $UI.OngletMaj.IsChecked 'True'
 
     $gardee = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
+    Invoke-Clic (Get-Bouton $m.'winget:7zip.7zip' $oeil)
+    Test-Egal 'laissé de côté : il ne compte plus' "$($UI.OngletMaj.Content) / $(@(Get-ChoixMaj | Where-Object { $_.Nom -like '7-Zip*' }).Count) / $((Get-Rangement $UI.ListeMaj) -replace '^.* / (?=Laissés)')" 'Mises à jour (4) / 0 / Laissés de côté (1) / 7-Zip 26.02 (x64)'
+    Test-Egal 'il peut revenir' "$($m.'winget:7zip.7zip'.Detail.Text) [$(Get-Boutons $m.'winget:7zip.7zip')] $($UI.Statut.Text)" 'Version 26.02. La version 26.03 est disponible. [Proposer à nouveau] 7-Zip 26.02 (x64) ne sera plus proposé. Il est rangé en bas de la page, dans « Laissés de côté ».'
+    Save-Image '4b-laisse' 'PageMaj'
+    Invoke-Clic (Get-Bouton $m.HWiNFO $oeil)
+    Test-Egal 'plusieurs, et c''est retenu' "$((Read-Options).MajIgnorees -join ' ') $($UI.OngletMaj.Content)" 'winget:7zip.7zip HWiNFO Mises à jour (3)'
+    Invoke-Clic (Get-Bouton $m.HWiNFO 'Proposer à nouveau'); Invoke-Clic (Get-Bouton $m.'winget:7zip.7zip' 'Proposer à nouveau')
+    Test-Egal 'tout est de nouveau proposé' "$(@(Get-MajIgnorees).Count) $($UI.OngletMaj.Content) $((Get-Rangement $UI.ListeMaj) -like '*Laissés*')" '0 Mises à jour (5) False'
+
     $script:Fonds = @(); Invoke-Clic $UI.BoutonRechercher
     Test-Egal 'pendant la recherche : les lignes restent à leur place' "$($script:Fonds -join ',') / $($UI.BoutonRechercher.Content) $($UI.BoutonRechercher.IsEnabled) / $($m.HWiNFO.Detail.Text) / $($UI.ListeMaj.Children[0].Text)" 'Outils.ps1,MisesAJour.ps1 / Recherche en cours... False / Installé : 8.48. Recherche en cours... / À mettre à jour (5)'
     $script:Recherche = $null; $script:Inventaire = $null
@@ -342,7 +352,7 @@ try {
     Write-Host "`nLa flèche ronde d'un logiciel"
     $garde = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8
     $script:Fonds = @(); Invoke-Clic (Get-Bouton $m.HWiNFO $fleche)
-    Test-Egal 'pendant : lui seul le dit' "$($script:Fonds -join ',') / $($UI.Statut.Text) / $($m.HWiNFO.Detail.Text) / $($m.Revo.Detail.Text) / $(Get-Boutons $m.HWiNFO) / $($UI.BoutonRechercher.IsEnabled)" 'MisesAJour.ps1,Outils.ps1 / HWiNFO : recherche d''une mise à jour... / Installé : 8.48. Recherche en cours... / Version 2.7.2. La version 2.7.5 est disponible. / (o) (gris), Télécharger sur le site, Mettre à jour / False'
+    Test-Egal 'pendant : lui seul le dit' "$($script:Fonds -join ',') / $($UI.Statut.Text) / $($m.HWiNFO.Detail.Text) / $($m.Revo.Detail.Text) / $(Get-Boutons $m.HWiNFO) / $($UI.BoutonRechercher.IsEnabled)" 'MisesAJour.ps1,Outils.ps1 / HWiNFO : recherche d''une mise à jour... / Installé : 8.48. Recherche en cours... / Version 2.7.2. La version 2.7.5 est disponible. / (x), (o) (gris), Télécharger sur le site, Mettre à jour / False'
     $script:Inventaire = $null; $demande = $script:RechercheUne; $script:RechercheUne = $null; Complete-RechercheUne $demande $true
     Test-Egal 'du nouveau' $UI.Statut.Text 'HWiNFO : version 8.48. La version 8.54 est disponible.'
     $script:RechercheUne = $null; $garde -replace '8\.54', '8.48' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
@@ -357,7 +367,7 @@ try {
     $script:Winget = @()
     function Invoke-Winget([string]$Id, [bool]$Nouveau) { $script:Winget += "$(if ($Nouveau) { 'install' } else { 'upgrade' }) $Id"; $script:FauxWinget = [pscustomobject]@{ HasExited = $false; ExitCode = 0 }; $script:FauxWinget }
     Invoke-Clic (Get-Bouton $m.HWiNFO 'Mettre à jour')
-    Test-Egal 'pendant : un seul à la fois' "$($script:Winget -join '|') / $($m.HWiNFO.Detail.Text) / $(Get-Boutons $m.'winget:7zip.7zip')" 'upgrade REALiX.HWiNFO / winget le télécharge chez l''éditeur. Son installation va s''ouvrir. / Mettre à jour (gris)'
+    Test-Egal 'pendant : un seul à la fois' "$($script:Winget -join '|') / $($m.HWiNFO.Detail.Text) / $(Get-Boutons $m.'winget:7zip.7zip')" 'upgrade REALiX.HWiNFO / winget le télécharge chez l''éditeur. Son installation va s''ouvrir. / (x), Mettre à jour (gris)'
     $script:Fonds = @(); $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
     Test-Egal 'réussi : il n''est plus à mettre à jour, le PC est relu' "$($UI.Statut.Text) / $($UI.OngletMaj.Content) / $($script:Fonds -join ',') / $(@((Get-Content $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json).Winget.Liste).Count)" 'HWiNFO : installation terminée. / Mises à jour (4) / Outils.ps1 / 3'
     $script:Inventaire = $null
@@ -427,6 +437,7 @@ try {
     Test-Egal 'même après un échec' (Get-ItemProperty $CleRestauration).SystemRestorePointCreationFrequency '60'
 
     Write-Host "`nCe PC, en vrai (lecture seule)"
+    $Fenetre.Dispatcher.Invoke([Action] { }, 'ApplicationIdle')   # ce que les tests d'avant ont laissé en attente ne compte pas
     $script:Vrais = $null; & $lecture { param($trouve, $suivi) $script:Vrais = $trouve } $null
     $avant = [datetime]::Now; $gele = 0; while (-not $script:Vrais -and ([datetime]::Now - $avant).TotalSeconds -lt 15) { $debut = [datetime]::Now; $Fenetre.Dispatcher.Invoke([Action] { }, 'ApplicationIdle'); $gele = [math]::Max($gele, ([datetime]::Now - $debut).TotalMilliseconds); Start-Sleep -Milliseconds 20 }
     Test-Egal 'lecture à part : complète, sans erreur, sans figer la fenêtre' "$(@($script:Vrais | Where-Object { $_.Cle }).Count -gt 0) $(@($script:Vrais | Where-Object { $_.Erreur }).Count) $($gele -lt 400)" 'True 0 True'

@@ -12,7 +12,7 @@ function Get-ChoixMaj {
         $obstacle = if ($_.Genre -eq 'OptiMonor') { Get-ObstacleMaj }
         @{
             Cle = $_.Cle; Nom = $_.Nom; Genre = $_.Genre; Id = $_.Id; Avant = $_.Etat.Installee; Apres = $_.Etat.Derniere; Page = $_.Etat.Page; Logiciel = $logiciel
-            Coche = -not $obstacle
+            Coche = -not $obstacle; Bloque = [bool]$obstacle
             Note = switch ($_.Genre) {
                 'Revo' { 'Son installation s''ouvrira : suis les étapes.' }
                 'Pilote' { if ($logiciel) { "$($logiciel.Nom) s'ouvrira : clique sur la mise à jour qu'il propose." } else { 'La page officielle s''ouvrira.' } }
@@ -28,6 +28,10 @@ function Invoke-ToutMaj {
     if ($script:Installation) { return Set-Statut "$($script:Installation.Nom) d'abord : une installation à la fois." }
     $script:ChoixMaj = @(Get-ChoixMaj)
     if (-not $script:ChoixMaj) { return Set-Statut 'Rien à mettre à jour pour le moment.' }
+    Show-ChoixMaj
+}
+
+function Show-ChoixMaj {
     Show-Fiche @{
         Titre   = 'Tout mettre à jour ?'
         Texte   = 'L''un après l''autre : une installation s''ouvre, tu la suis jusqu''au bout, puis la suivante arrive. Ferme avant les logiciels de la liste, et décoche ce que tu veux laisser de côté.'
@@ -35,6 +39,9 @@ function Invoke-ToutMaj {
                 @{ Nom = $c.Nom; Detail = $c.Note; Avant = $c.Avant; Apres = $c.Apres; Controle = New-Bascule "Mettre à jour $($c.Nom)" $c.Coche $c { param($c, $actif) $c.Coche = $actif; $UI.ValiderFiche.IsEnabled = [bool]@($script:ChoixMaj | Where-Object { $_.Coche }).Count } }
             })
         Valider = 'Mettre à jour'; Action = { Start-FileMaj @($script:ChoixMaj | Where-Object { $_.Coche }) }; Fermer = 'Annuler'
+        # Pour n'en faire que deux ou trois dans une longue liste. La fenêtre se referme et se rouvre aussitôt, avec les nouveaux choix.
+        Autre   = if (@($script:ChoixMaj | Where-Object { -not $_.Bloque }).Count -lt 2) { '' } elseif (@($script:ChoixMaj | Where-Object { $_.Coche }).Count) { 'Tout décocher' } else { 'Tout cocher' }
+        ActionAutre = { $tous = $UI.AutreFiche.Content -eq 'Tout cocher'; foreach ($c in $script:ChoixMaj) { $c.Coche = $tous -and -not $c.Bloque }; Show-ChoixMaj }
     }
     $UI.ValiderFiche.IsEnabled = [bool]@($script:ChoixMaj | Where-Object { $_.Coche }).Count
 }

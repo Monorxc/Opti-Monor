@@ -118,6 +118,21 @@ try {
     Test-Egal 'rien à remettre au départ' $UI.BoutonOrigineServices.Visibility 'Collapsed'
     Save-Image 'services-1'
 
+    Test-Egal 'les conseillés se désactivent en une fois' "$($UI.BoutonConseilles.Visibility) $($UI.BoutonConseilles.Content)" 'Visible Désactiver les conseillés'
+    Set-ServiceVoulu Liens Manuel; $LignesReglables.Puce.Service.Texte = 'Lecteurs. À garder si tu as une carte.'
+    Invoke-Clic $UI.BoutonConseilles
+    Test-Egal 'la liste, sans cocher celui qui sert à certains' "$(Get-Fiche) / $(@($script:ChoixServices | ForEach-Object { $_.Coche }) -join ' ') / $($script:Lancements.Count)" 'Cartes à puce : Manuel → Désactivé | Cartes téléchargées : Automatique → Désactivé / False True / 0'
+    Save-Image 'services-1b'
+    $bascules = @($UI.LignesFiche.Children | ForEach-Object { $_.FindName('Droite').Children[0] })
+    $bascules[1].IsChecked = $false; Test-Egal 'rien de coché : rien à faire' $UI.ValiderFiche.IsEnabled 'False'
+    $bascules[1].IsChecked = $true; Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'seulement celui qui est coché' "$($script:Lancements.Count) $($script:Lancements[0] -match '-ServicesVoulus "MapsBroker=Desactive"') $($UI.Statut.Text)" '1 True Cartes téléchargées : Automatique → Désactivé.'
+    Test-Egal 'un autre choix en attente est gardé' "$($LignesReglables.Liens.Voulu) $($UI.BoutonAppliquer.Content)" 'Manuel Appliquer 1 changement'
+    Test-Egal 'un seul reste : son menu suffit' $UI.BoutonConseilles.Visibility 'Collapsed'
+    Clear-ServicesVoulus; Invoke-Clic $UI.BoutonOrigineServices; Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'remis comme avant' "$($script:FauxDeparts.MapsBroker) $($UI.BoutonOrigineServices.Visibility) $($UI.BoutonConseilles.Visibility)" 'AutoDiffere Collapsed Visible'
+    Close-Fiche; $script:Lancements = @()
+
     Set-ServiceVoulu Cartes Desactive; Set-ServiceVoulu Puce Desactive; Set-ServiceVoulu JeuUpdate Desactive; Set-ServiceVoulu Liens Manuel
     Test-Egal 'rien n''est fait avant « Appliquer »' "$($script:Lancements.Count) $($UI.BoutonAppliquer.IsEnabled) $($UI.BoutonAppliquer.Content)" '0 True Appliquer 4 changements'
     Set-ServiceVoulu Liens Automatique
@@ -215,6 +230,10 @@ try {
     Invoke-Clic $UI.BoutonToutMaj
     Test-Egal 'rien ne part sans confirmer, Opti Monor en dernier' "$($script:Appels.Count) $(Get-Fiche)" '0 Alpha : 1 → 2 | Beta : 3 → 4 | Pilote AMD : 26.1 → 26.2 | Opti Monor : 1.9 → 1.10'
     Save-Image 'maj-2'
+    Invoke-Clic $UI.AutreFiche
+    Test-Egal 'tout décocher, pour n''en garder que quelques-uns' "$(@($script:ChoixMaj | Where-Object { $_.Coche }).Count) $($UI.ValiderFiche.IsEnabled) $($UI.AutreFiche.Content) $($UI.Fiche.Visibility)" '0 False Tout cocher Visible'
+    Invoke-Clic $UI.AutreFiche
+    Test-Egal 'tout recocher' "$(@($script:ChoixMaj | Where-Object { $_.Coche }).Count) $($UI.ValiderFiche.IsEnabled) $($UI.AutreFiche.Content)" '4 True Tout décocher'
     Invoke-Clic $UI.ValiderFiche
     Test-Egal 'un seul à la fois' "$($script:Appels -join ' ') / $($UI.BoutonToutMaj.Content)" 'A.A / Arrêter (1 sur 3)'
     $script:FauxWinget.ExitCode = 1; $script:FauxWinget.HasExited = $true; Wait-Fenetre { $script:Appels.Count -gt 1 } 3

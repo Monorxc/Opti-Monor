@@ -152,7 +152,7 @@ public static class Elements
         bloc.Uid = "Ligne";
         var grille = new Grid();
         grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
+        grille.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto, MinWidth = 120 });   // juste la place de l'état : le reste va à l'explication
         grille.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var marque = Nommer(bloc, "Marque", new Border { Width = 3, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-12, 10, 0, 10), CornerRadius = new CornerRadius(1.5), Visibility = Visibility.Hidden });
@@ -165,7 +165,7 @@ public static class Elements
         leNom.Text = nom ?? ""; laDescription.Text = description ?? "";
         gauche.Children.Add(leNom); gauche.Children.Add(laDescription);
 
-        var milieu = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        var milieu = new StackPanel { MaxWidth = 174, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
         var etat = Nommer(bloc, "Etat", Bloc(13, false, null));
         var conseil = Nommer(bloc, "Conseil", new TextBlock { FontSize = 12 });
         Couleur(conseil, TextBlock.ForegroundProperty, "Discret");
@@ -202,7 +202,7 @@ public static class Elements
         var droite = Nommer(bloc, "Droite", new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center });
         DockPanel.SetDock(droite, Dock.Right);
         var grille = new Grid();
-        foreach (var largeur in new[] { new GridLength(1.6, GridUnitType.Star), new GridLength(1, GridUnitType.Star), new GridLength(30), new GridLength(1, GridUnitType.Star) }) grille.ColumnDefinitions.Add(new ColumnDefinition { Width = largeur });
+        foreach (var largeur in new[] { new GridLength(2.2, GridUnitType.Star), new GridLength(1, GridUnitType.Star), new GridLength(30), new GridLength(1, GridUnitType.Star) }) grille.ColumnDefinitions.Add(new ColumnDefinition { Width = largeur });
 
         var libelle = Nommer(bloc, "Libelle", new StackPanel { Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center });
         var nom = Nommer(bloc, "Nom", Bloc(0, false, null));

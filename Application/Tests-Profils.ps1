@@ -769,14 +769,14 @@ try {
     $UI.OngletMaj.IsChecked = $true
     Test-Egal 'compteur sur l''onglet' $UI.OngletMaj.Content 'Mises à jour (2)'
     Test-Egal 'pilote' $LignesMaj.Pilote.Detail.Text 'Carte AMD. Version 26.11.1. La version 26.12.1 est disponible.'
-    Test-Egal 'boutons du pilote' (($LignesMaj.Pilote.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ') '(o), Page officielle, Mettre à jour avec AMD Software'
-    Test-Egal 'Revo : deux chemins' "$($LignesMaj.Revo.Detail.Text) $(($LignesMaj.Revo.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ')" 'Version 2.7.2.0. La version 2.7.5 est disponible. (o), Télécharger sur le site, Mettre à jour'
+    Test-Egal 'boutons du pilote' (($LignesMaj.Pilote.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' -replace [char]0xED1A, '(x)' }) -join ', ') '(x), (o), Page officielle, Mettre à jour avec AMD Software'
+    Test-Egal 'Revo : deux chemins' "$($LignesMaj.Revo.Detail.Text) $(($LignesMaj.Revo.Droite.Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' -replace [char]0xED1A, '(x)' }) -join ', ')" 'Version 2.7.2.0. La version 2.7.5 est disponible. (x), (o), Télécharger sur le site, Mettre à jour'
     # Un programme de Windows joue le rôle du programme d'installation : il est signé, et rien n'est lancé.
     function Get-DossierTelechargements { $Temp }
     function Open-Setup([string]$Fichier) { if ($script:RefusSetup) { throw 'annulé' }; $script:Ouverts += Split-Path $Fichier -Leaf }
     $script:Ouverts = @(); $LienRevo = ([uri](Join-Path $env:SystemRoot 'System32\notepad.exe')).AbsoluteUri; $EditeurRevo = 'Microsoft Corporation'
     $recu = Join-Path $Temp 'revosetup-2.7.5.exe'
-    $cliquerRevo = { Invoke-Clic $LignesMaj.Revo.Droite.Children[2]; Wait-Fenetre { -not $script:Reception } 10; "$($script:Ouverts.Count) $(Test-Path $recu) $(Test-Path "$recu.partiel") $($UI.Statut.Text)" }
+    $cliquerRevo = { Invoke-Clic ($LignesMaj.Revo.Droite.Children | Where-Object { $_.Content -eq 'Mettre à jour' }); Wait-Fenetre { -not $script:Reception } 10; "$($script:Ouverts.Count) $(Test-Path $recu) $(Test-Path "$recu.partiel") $($UI.Statut.Text)" }
     Test-Egal 'reçu, vérifié, ouvert' (& $cliquerRevo) '1 True False L''installation de Revo est ouverte. Suis les étapes : tes réglages sont gardés.'
     Test-Egal 'marqué comme venant d''Internet' (Get-Content -LiteralPath $recu -Stream Zone.Identifier)[1] 'ZoneId=3'
     $LienRevo = 'file:///C:/absent/absent.exe'

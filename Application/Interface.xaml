@@ -1039,7 +1039,10 @@
             <Button x:Name="BoutonOrigineServices" DockPanel.Dock="Right" Content="Remettre comme avant" VerticalAlignment="Center" Margin="20,0,0,0" Visibility="Collapsed"/>
             <TextBlock x:Name="TexteReglables" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
           </DockPanel>
-          <TextBlock x:Name="TitreServicesWindows" Text="Services de Windows" Style="{StaticResource TitreBloc}" Visibility="Collapsed"/>
+          <DockPanel>
+            <Button x:Name="BoutonConseilles" DockPanel.Dock="Right" Content="Désactiver les conseillés" VerticalAlignment="Bottom" Margin="20,0,0,10" Visibility="Collapsed"/>
+            <TextBlock x:Name="TitreServicesWindows" Text="Services de Windows" Style="{StaticResource TitreBloc}" VerticalAlignment="Bottom" Visibility="Collapsed"/>
+          </DockPanel>
           <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeServicesWindows" Style="{StaticResource Liste}"/></Border>
           <TextBlock x:Name="TitreServicesLogiciel" Text="Services de tes logiciels" Style="{StaticResource TitreBloc}" Visibility="Collapsed"/>
           <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeServicesLogiciel" Style="{StaticResource Liste}"/></Border>
@@ -1099,7 +1102,7 @@
             <Button x:Name="BoutonRechercher" Content="Rechercher les mises à jour"/>
           </StackPanel>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock Style="{StaticResource Explication}" Margin="0" Text="Rien ne s'installe sans toi. La petite flèche ronde cherche pour une seule ligne."/>
+            <TextBlock Style="{StaticResource Explication}" Margin="0" Text="Rien ne s'installe sans toi. La petite flèche ronde cherche pour une seule ligne, l'œil barré laisse un logiciel de côté."/>
             <TextBlock x:Name="DateRecherche" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,3,0,0"/>
           </StackPanel>
         </DockPanel>

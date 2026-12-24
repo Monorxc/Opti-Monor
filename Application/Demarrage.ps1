@@ -207,7 +207,7 @@ function Get-FicheDemarrage($Entree) {
     if (-not $nom) { $nom = $Entree.Nom }
     $texte = $connu.Texte
     if (-not $texte) { $texte = switch ($Entree.Source) { 'Store' { 'Appli du Microsoft Store.' } default { if ($complet) { $programme } else { $Entree.Commande.Trim() } } } }
-    if ($Entree.Source -eq 'Tache') { $texte += if ($Entree.Aussi) { ' Cette tâche planifiée sert aussi à d''autres moments, souvent pour des mises à jour : la couper arrête tout.' } else { ' Lancé par une tâche planifiée.' } }
+    if ($Entree.Source -eq 'Tache') { $texte = "$texte$(if ($texte -match '[.!?]$') { ' ' } else { "`n" })$(if ($Entree.Aussi) { 'Cette tâche planifiée sert aussi à d''autres moments, souvent pour des mises à jour : la couper arrête tout.' } else { 'Lancé par une tâche planifiée.' })" }   # à la ligne après un chemin
     @{
         Nom   = $nom
         Avis  = $(if (-not $existe) { 'Inutile' } elseif (-not $Entree.Aussi -or $connu.Avis -ne 'Inutile') { $connu.Avis })
@@ -283,7 +283,6 @@ function Start-LectureDemarrage([scriptblock]$Ensuite, $Suivi) {
 function New-RangeeDemarrage($Element) {
     $c = New-Rangee $Element.Fiche.Nom '' $Element.Cle { param($cle, $actif) Invoke-Demarrage $cle $actif }
     $grille = $c.Bloc.Child
-    $grille.ColumnDefinitions[1].Width = [Windows.GridLength]::new(150)
     # « Lancer », juste avant l'interrupteur : visible seulement si l'entrée est coupée et que rien ne tourne.
     $grille.ColumnDefinitions.Insert(2, [Windows.Controls.ColumnDefinition]@{ Width = 'Auto' })
     [Windows.Controls.Grid]::SetColumn($c.Bascule, 3)

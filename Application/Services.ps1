@@ -167,8 +167,28 @@ function Invoke-AppliquerServices {
     }
 }
 
-function Start-ServicesVoulus {
-    $script:DemandesServices = @(foreach ($c in Get-ServicesVoulus) { @{ Id = $c.Service.Id; Nom = $c.Service.Nom; Noms = $c.Service.Noms; Avant = $c.Service.Etat; Voulu = $c.Voulu; Genre = $c.Service.Genre } })
+# « Désactiver les conseillés » : la liste avec des interrupteurs, puis une seule demande d'autorisation.
+function Get-ServicesConseilles { @($LignesReglables.Values | Where-Object { $_.Service.Genre -eq 'Windows' -and $_.Service.Avis -eq 'Inutile' -and $_.Service.Etat -ne 'Desactive' }) }
+function Show-ServicesConseilles {
+    if ($script:Occupe -or $script:Essai) { return }
+    # Celui qui sert à certains (carte à puce, carte SIM...) attend qu'on le coche.
+    $script:ChoixServices = @(foreach ($c in Get-ServicesConseilles) { @{ Ligne = $c; Coche = $c.Service.Texte -notlike '*À garder si*' } })
+    if (-not $script:ChoixServices) { return }
+    Show-Fiche @{
+        Titre   = 'Désactiver les services conseillés ?'
+        Texte   = 'Décoche ceux que tu veux garder. Un service « Manuel » ne tourne que si un programme le demande : le désactiver ne rend pas le PC plus rapide, il ne peut juste plus être ouvert. « Remettre comme avant » annule tout.'
+        Lignes  = @(foreach ($c in $script:ChoixServices) {
+                $s = $c.Ligne.Service
+                @{ Nom = $s.Nom; Detail = $s.Texte; Avant = $NomsDepart[$s.Etat]; Apres = $NomsDepart['Desactive']; Controle = New-Bascule "Désactiver $($s.Nom)" $c.Coche $c { param($c, $actif) $c.Coche = $actif; $UI.ValiderFiche.IsEnabled = [bool]@($script:ChoixServices | Where-Object { $_.Coche }).Count } }
+            })
+        Valider = 'Désactiver'; Fermer = 'Annuler'
+        Action  = { $choisis = @($script:ChoixServices | Where-Object { $_.Coche } | ForEach-Object { $_.Ligne }); foreach ($c in $choisis) { $c.Voulu = 'Desactive' }; Start-ServicesVoulus $choisis }
+    }
+    $UI.ValiderFiche.IsEnabled = [bool]@($script:ChoixServices | Where-Object { $_.Coche }).Count
+}
+
+function Start-ServicesVoulus($Choisis = @(Get-ServicesVoulus)) {
+    $script:DemandesServices = @(foreach ($c in $Choisis) { @{ Id = $c.Service.Id; Nom = $c.Service.Nom; Noms = $c.Service.Noms; Avant = $c.Service.Etat; Voulu = $c.Voulu; Genre = $c.Service.Genre } })
     if (-not $script:DemandesServices) { return }
     $origines = Read-DepartsAvant
     $voulus = @(foreach ($d in $script:DemandesServices) {
@@ -191,7 +211,7 @@ function Start-ServicesVoulus {
 function Complete-Services {
     $script:CompteServicesLu = @{}
     if ([IO.File]::Exists($FichierCompteServices)) { foreach ($l in [IO.File]::ReadAllLines($FichierCompteServices)) { $nom, $ok, $note = $l -split "`t"; $script:CompteServicesLu[$nom] = @{ Ok = $ok -eq 'OK'; Note = $note } } }
-    foreach ($c in $LignesReglables.Values) { $c.Voulu = $null }
+    foreach ($d in $script:DemandesServices) { $LignesReglables[$d.Id].Voulu = $null }   # les autres choix en attente restent
     Update-Services {
         $lignes = @(foreach ($d in $script:DemandesServices) {
                 $s = $LignesReglables[$d.Id].Service
@@ -219,7 +239,8 @@ function Reset-Services {
 
 function Update-PiedServices {
     $libre = -not $script:Occupe -and -not $script:Essai
-    foreach ($n in 'ListeServicesWindows', 'ListeServicesLogiciel', 'BoutonOrigineServices') { $UI[$n].IsEnabled = $libre }
+    foreach ($n in 'ListeServicesWindows', 'ListeServicesLogiciel', 'BoutonOrigineServices', 'BoutonConseilles') { $UI[$n].IsEnabled = $libre }
+    $UI.BoutonConseilles.Visibility = if (@(Get-ServicesConseilles).Count -gt 1) { 'Visible' } else { 'Collapsed' }
     $UI.BoutonOrigineServices.Visibility = if (Get-RetoursServices) { 'Visible' } else { 'Collapsed' }
 }
-function Connect-Services { $UI.BoutonOrigineServices.Add_Click({ Reset-Services }) }
+function Connect-Services { $UI.BoutonOrigineServices.Add_Click({ Reset-Services }); $UI.BoutonConseilles.Add_Click({ Show-ServicesConseilles }) }

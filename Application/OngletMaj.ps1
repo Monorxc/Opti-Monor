@@ -10,7 +10,7 @@ $script:Maj = $null              # dernier résultat de recherche
 $script:Recherche = $null        # recherche en cours
 $script:RechercheUne = $null     # recherche pour une seule ligne en cours : @{ Cle; Nom; Source }
 $LignesMaj = [ordered]@{}        # Cle -> ligne, rangée dans la section qui lui convient
-$PartiesMaj = [ordered]@{ Dispo = 'À mettre à jour'; AJour = 'À jour'; Inconnu = 'Pas vérifié'; Main = 'À vérifier toi-même' }
+$PartiesMaj = [ordered]@{ Dispo = 'À mettre à jour'; AJour = 'À jour'; Inconnu = 'Pas vérifié'; Main = 'À vérifier toi-même'; Ignore = 'Laissés de côté' }
 
 # --------------------------------------------------------------- Options ------
 
@@ -20,6 +20,16 @@ function Read-Options {
     $o
 }
 function Save-Options($Options) { Write-Json $FichierOptions $Options }
+
+# Ceux que l'utilisateur ne veut plus voir proposés. Ils restent en bas de l'onglet, sans compter et sans entrer dans « Tout mettre à jour ».
+function Get-MajIgnorees { @((Read-Options).MajIgnorees | Where-Object { $_ }) }
+function Set-MajIgnoree($Suivi, [bool]$Ignorer) {
+    $o = Read-Options
+    $o.MajIgnorees = @(@($o.MajIgnorees | Where-Object { $_ -and $_ -ne $Suivi.Cle }) + @(if ($Ignorer) { $Suivi.Cle }))
+    Save-Options $o
+    Update-Recherche
+    Set-Statut $(if ($Ignorer) { "$($Suivi.Nom) ne sera plus proposé. Il est rangé en bas de la page, dans « $($PartiesMaj.Ignore) »." } else { "$($Suivi.Nom) est de nouveau proposé." })
+}
 
 function Open-Page([string]$Adresse) {
     if ($Adresse -notlike 'https://*') { return }
@@ -68,6 +78,16 @@ function New-Rafraichir([string]$Cle, [string]$Nom, [string]$Source) {
         $tour = [Windows.Media.RotateTransform]::new(); $bouton.RenderTransform = $tour
         if ([Windows.SystemParameters]::ClientAreaAnimation) { $tour.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, [Windows.Media.Animation.DoubleAnimation]@{ From = 0; To = 360; Duration = [timespan]::FromSeconds(1); RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever }) }
     }
+    $bouton
+}
+
+# L'œil barré d'une ligne : ne plus proposer cette mise à jour.
+function New-Ignorer($Suivi) {
+    $bouton = New-Bouton "$([char]0xED1A)" $Suivi { param($s) Set-MajIgnoree $s $true }
+    $bouton.Style = $Fenetre.FindResource('Rafraichir')
+    $bouton.ToolTip = "Ne plus proposer $($Suivi.Nom)"
+    [Windows.Automation.AutomationProperties]::SetName($bouton, $bouton.ToolTip)
+    $bouton.IsEnabled = -not $script:FileMaj -and $script:Installation.Cle -ne $Suivi.Cle
     $bouton
 }
 
@@ -135,7 +155,8 @@ function Format-EtatMaj($Etat) {
 # Tout ce que l'onglet montre, dans l'ordre : @{ Cle; Nom; Genre; Section; Etat; Outil; Id }.
 function Get-SuivisMaj {
     if (-not $script:Carte) { $script:Carte = Get-CarteGraphique }
-    $ranger = { param($e) if ($e.Nouveau) { 'Dispo' } elseif ($e.Derniere) { 'AJour' } else { 'Inconnu' } }
+    $ignorees = Get-MajIgnorees
+    $ranger = { param($e) if ($e.Nouveau) { if ($e.Cle -in $ignorees) { 'Ignore' } else { 'Dispo' } } elseif ($e.Derniere) { 'AJour' } else { 'Inconnu' } }
 
     $e = Get-EtatMaj OptiMonor
     @{ Cle = 'OptiMonor'; Nom = 'Opti Monor'; Genre = 'OptiMonor'; Etat = $e; Section = & $ranger $e }
@@ -164,7 +185,11 @@ function Get-SuivisMaj {
     }
 
     # Les autres logiciels du PC : winget ne donne que ceux qui ont une version plus récente.
-    foreach ($a in Get-AutresMaj | Sort-Object Nom) { @{ Cle = "winget:$($a.Id)"; Nom = $a.Nom; Genre = 'Autre'; Section = 'Dispo'; Id = $a.Id; Etat = @{ Installee = $a.Version; Derniere = $a.Derniere; Nouveau = $true } } }
+    $autres = foreach ($a in Get-AutresMaj) { @{ Nom = $a.Nom -replace '^Uninstall '; Lu = $a } }   # certains s'inscrivent dans Windows sous le nom de leur désinstallation
+    foreach ($a in $autres | Sort-Object { $_.Nom }) {
+        $e = @{ Cle = "winget:$($a.Lu.Id)"; Installee = $a.Lu.Version; Derniere = $a.Lu.Derniere; Nouveau = $true }
+        @{ Cle = $e.Cle; Nom = $a.Nom; Genre = 'Autre'; Section = & $ranger $e; Id = $a.Lu.Id; Etat = $e }
+    }
 }
 function Get-MajDisponibles { Get-SuivisMaj | Where-Object { $_.Section -eq 'Dispo' } }
 
@@ -195,7 +220,9 @@ function Set-LigneMaj($Ligne, $Suivi) {
     if ($Suivi.Genre -in 'OptiMonor', 'Pilote', 'Revo', 'Outil', 'Autre') { Set-Detail $Ligne (Format-EtatMaj $e) }   # le titre de la partie dit déjà ce qui est à mettre à jour
     if ($script:Installation -and $script:Installation.Cle -eq $Suivi.Cle) { Set-Detail $Ligne 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
 
-    Set-Actions $Ligne @(switch ($Suivi.Genre) {
+    if ($Suivi.Section -eq 'Ignore') { return Set-Actions $Ligne @(New-Bouton 'Proposer à nouveau' $Suivi { param($s) Set-MajIgnoree $s $false }) }
+
+    Set-Actions $Ligne @(if ($Suivi.Section -eq 'Dispo' -and $Suivi.Genre -ne 'OptiMonor') { New-Ignorer $Suivi }; switch ($Suivi.Genre) {
             'OptiMonor' { New-Rafraichir OptiMonor 'Opti Monor' OptiMonor; Get-ActionOptiMonor $e }
             'Pilote' {
                 # AMD Software et NVIDIA App savent l'installer proprement, on leur laisse ce travail.
