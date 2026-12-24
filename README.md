@@ -1,139 +1,134 @@
-<p align="center"><img src="Application/Lanceur/Logo.png" width="96" alt="Logo d'Opti Monor"></p>
+<p align="center"><img src="Application/Lanceur/Logo.png" width="96" alt="Opti Monor logo"></p>
 <h1 align="center">Opti Monor</h1>
-<p align="center">Application d'optimisation pour Windows, avec un mode Jeu et un mode Bureautique : un clic pour passer de l'un à l'autre, et tu reviens en arrière quand tu veux.<br>Elle affiche aussi la batterie de ta souris, de ton casque et de ta manette dans la barre des tâches.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/latest"><b>Télécharger Opti Monor</b></a></p>
+<p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
+<p align="center">A Windows optimization app with a Gaming mode and a Desktop mode: one click switches from one to the other, and you can go back whenever you want.<br>It also shows the battery level of your mouse, headset and controller in the taskbar.</p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/latest"><b>Download Opti Monor</b></a></p>
 
-**Opti Monor en une minute** (les appareils montrés sont des exemples) :
+**Opti Monor in one minute** (video in French, the devices shown are examples):
 
 https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
-![L'accueil d'Opti Monor](.github/images/accueil.png)
+![The Opti Monor home page](.github/images/en/home.png)
 
-## Installer
+## Install
 
-1. Télécharge **Opti-Monor-1.10.16.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
-2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
-3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
-4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
+1. Download **Opti-Monor-1.11.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+2. Right-click the ZIP file, then **Properties**. Tick **Unblock** at the bottom, then **OK**.
+3. Right-click it again, then **Extract All**. Choose a folder of your own, such as Documents.
+4. In the extracted folder, open **Opti Monor.exe**.
 
-Il n'y a rien d'autre à installer. L'application est prévue pour Windows 10 et 11, en 64 bits.
+There is nothing else to install. The app is made for 64-bit Windows 10 and 11.
 
-**Si Windows affiche « Windows a protégé votre ordinateur » :** c'est parce que l'application n'est pas signée. Clique sur **Informations complémentaires**, puis **Exécuter quand même**, seulement si tu l'as téléchargée sur cette page. Si le Contrôle intelligent des applications de Windows 11 est activé, il bloque les applications non signées et Opti Monor ne s'ouvrira pas.
+**Language:** the app opens in French if Windows is in French, and in English otherwise. You can change it in the **Opti Monor** tab, with **Language (Langue)**.
 
-## Ce qu'elle fait
+**If Windows shows "Windows protected your PC":** this is because the app is not signed. Click **More info**, then **Run anyway**, only if you downloaded it from this page. If Smart App Control is turned on in Windows 11, it blocks unsigned apps and Opti Monor will not open.
 
-La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus, tu choisis le profil affiché, depuis n'importe quel onglet. Au premier lancement, l'application te propose les réglages conseillés pour ton PC : rien ne change sans ton clic.
+## What it does
 
-| Onglet | À quoi il sert |
+The search box at the top of the menu finds a setting and takes you to it. Just above it, you choose the profile to show, from any tab. The first time you open it, the app suggests the recommended settings for your PC: nothing changes without your click.
+
+| Tab | What it is for |
 |---|---|
-| **Accueil** et **Profils** | Un profil par usage ou par jeu : souris, écrans, alimentation, réglages Windows, applis à fermer. Tu peux aussi fermer tous les lanceurs de jeux d'un coup. Un profil peut s'appliquer tout seul au lancement d'un jeu, et se partager avec un ami |
-| **Souris** | Fréquence de 125 à 8000 Hz et DPI, pour les souris Logitech avec G HUB |
-| **Écrans** | Fréquence, résolution et HDR de chaque écran. Avec une carte AMD, tu peux aussi créer une résolution sur mesure |
-| **Batteries** | Niveau des souris, claviers, casques et manettes sans fil de nombreuses marques (Logitech, Razer, SteelSeries, Corsair, HyperX, PlayStation...), avec des logos dans la barre des tâches, à la taille que tu veux |
-| **Barre des tâches** | L'icône d'Opti Monor et ses raccourcis au clic droit (modes, Hz et DPI de la souris, quitter), icônes toujours visibles à côté de l'horloge, éléments à masquer (recherche, vue des tâches, heure, cloche...), taille de la barre et de ses icônes |
-| **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
-| **Réglages** | Réglages Windows pour le jeu, services de Windows Update et de Windows Search, sécurité avec les risques expliqués, points de restauration |
-| **Confidentialité** | Ce que Windows et tes applis envoient : diagnostics, publicité, historique. Un interrupteur par ligne, ou tout couper d'un coup dans Windows |
-| **Applis** | Accélération matérielle, overlays en cours, programmes au démarrage. La vue **Services** règle ou désactive ceux de Windows et de tes logiciels, avec un conseil pour chacun, et peut couper en une fois ceux qui ne servent à rien |
-| **Outils** | Logiciels utiles : ceux que tu as déjà, puis ceux que tu peux installer. **Spotify personnalisé** ajoute à Spotify des thèmes et des extensions avec Spicetify et sa boutique Marketplace, les remet après une mise à jour de Spotify, et revient au Spotify normal en un clic |
-| **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour. **Tout mettre à jour** les fait l'un après l'autre, et l'œil barré laisse un logiciel de côté |
-| **Périphériques** | Périphériques audio et système à couper si tu ne t'en sers pas |
-| **Carte graphique** | Réglages du pilote AMD ou NVIDIA |
-| **FPS** | Mesure un jeu avant et après un réglage, pour voir s'il change vraiment quelque chose |
-| **Nettoyage** | Fichiers temporaires, périphériques débranchés et nettoyage de disque de Windows, pendant que tu continues à te servir de l'application |
-| **Événements** | Plantages, erreurs et écrans bleus de Windows expliqués simplement, avec le pilote en cause quand le rapport le donne |
-| **Conseils** | Ce qui vaut le coup dans le BIOS et dans Windows, avec un guide pas à pas |
-| **Opti Monor** | La version que tu as, ses nouveautés, une copie de tes réglages à garder pour un nouveau PC, un raccourci sur le bureau ou dans le menu Démarrer, « Signaler un problème », qui prépare le message à ta place, et « Retirer Opti Monor », qui remet tout comme avant |
+| **Home** and **Profiles** | One profile per use or per game: mouse, displays, power, Windows settings, apps to close. You can also close every game launcher at once. A profile can apply by itself when a game starts, and be shared with a friend |
+| **Mouse** | Polling rate from 125 to 8000 Hz and DPI, for Logitech mice with G HUB |
+| **Displays** | Refresh rate, resolution and HDR of each display. With an AMD card, you can also create a custom resolution |
+| **Batteries** | Level of wireless mice, keyboards, headsets and controllers from many brands (Logitech, Razer, SteelSeries, Corsair, HyperX, PlayStation...), with icons in the taskbar, in the size you want |
+| **Taskbar** | The Opti Monor icon and its right-click shortcuts (modes, mouse Hz and DPI, quit), icons that always stay visible next to the clock, items to hide (search, task view, time, bell...), size of the taskbar and of its icons |
+| **Power** | Turning off the display, sleep, power mode |
+| **Settings** | Windows settings for gaming, Windows Update and Windows Search services, security with the risks explained, restore points |
+| **Privacy** | What Windows and your apps send: diagnostics, advertising, history. One switch per line, or turn everything off at once in Windows |
+| **Apps** | Hardware acceleration, running overlays, startup programs. The **Services** view adjusts or disables the services of Windows and of your software, with advice for each one, and can turn off all the useless ones at once |
+| **Tools** | Useful software: what you already have, then what you can install. **Customized Spotify** adds themes and extensions to Spotify with Spicetify and its Marketplace, puts them back after a Spotify update, and returns to normal Spotify in one click |
+| **Updates** | Opti Monor, graphics driver, BIOS and the software on your PC: what needs an update, what is up to date. **Update everything** does them one after the other, and the crossed-out eye leaves a program aside |
+| **Devices** | Audio and system devices to turn off if you do not use them |
+| **Graphics card** | AMD or NVIDIA driver settings |
+| **FPS** | Measures a game before and after a setting, to see whether it really changes anything |
+| **Cleanup** | Temporary files, unplugged devices and the Windows disk cleanup, while you keep using the app |
+| **Events** | Windows crashes, errors and blue screens explained simply, with the driver at fault when the report gives it |
+| **Tips** | What is worth doing in the BIOS and in Windows, with a step-by-step guide |
+| **Opti Monor** | The version you have, what is new in it, the language, a copy of your settings to keep for a new PC, a shortcut on the desktop or in the Start menu, "Report a problem", which prepares the message for you, and "Remove Opti Monor", which puts everything back as before |
 
-Le bouton en forme de palette, en haut à droite, change l'apparence : thème sombre ou clair, dégradé, transparence, flou, fond d'écran.
+The palette button at the top right changes the look: dark or light theme, gradient, transparency, blur, wallpaper.
 
-![Le thème clair](.github/images/theme-clair.png)
+![Before switching to Gaming mode, you tick the apps, tasks and services to close](.github/images/en/gaming-mode.png)
 
-![Avant de passer en mode Jeu, tu coches les applis, les tâches et les services à fermer](.github/images/mode-jeu.png)
+![The details of what will change in Windows, before applying](.github/images/en/before-after.png)
 
-![Le détail de ce qui va changer dans Windows, avant d'appliquer](.github/images/avant-apres.png)
+![Profiles](.github/images/en/profiles.png)
 
-![La confidentialité : ce que Windows et tes applis envoient](.github/images/confidentialite.png)
+![Mouse: Hz and DPI](.github/images/en/mouse.png)
 
-![Les profils](.github/images/profils.png)
+**Which polling rate should you choose for the mouse?** The higher it is, the more the processor works. At 4000 or 8000 Hz, a modest PC can lose FPS or stutter when the mouse moves. No setting is ideal for everyone: try it on your PC, in your games. The **FPS** tab lets you compare before and after. If you see a drop, go down to 2000 or 1000 Hz.
 
-![La souris : Hz et DPI](.github/images/souris.png)
+![Displays: resolution and refresh rate, tried for 15 seconds](.github/images/en/displays.png)
 
-**Quelle fréquence choisir pour la souris ?** Plus elle est haute, plus le processeur travaille. À 4000 ou 8000 Hz, un PC peu puissant peut perdre des FPS ou avoir des saccades quand la souris bouge. Il n'y a pas de réglage idéal pour tout le monde : essaie sur ton PC, dans tes jeux. L'onglet **FPS** permet de comparer avant et après. Si tu vois une baisse, descends à 2000 ou 1000 Hz.
+![The services of Windows and of your software](.github/images/en/services.png)
 
-![Les écrans : résolution et fréquence, essayées 15 secondes](.github/images/ecrans.png)
+![Updates: Opti Monor, the driver and the software on your PC](.github/images/en/updates.png)
 
-![Les services de Windows et de tes logiciels](.github/images/services.png)
+![Batteries](.github/images/en/batteries.png)
 
-![Les mises à jour : Opti Monor, le pilote et les logiciels du PC](.github/images/mises-a-jour.png)
+![FPS before and after a setting](.github/images/en/fps.png)
 
-![Les outils : ceux que tu as, puis ceux que tu peux installer](.github/images/outils.png)
+![A blue screen explained](.github/images/en/blue-screen.png)
 
-![Les batteries](.github/images/batteries.png)
+## What changes on your PC
 
-![La barre des tâches](.github/images/barre-des-taches.png)
+- **Gaming mode:** the app first shows you the apps, tasks and services involved, and you tick what closes. An app you keep open also keeps its services. No service is disabled: switch back to Desktop mode, or restart the PC, and everything comes back.
+- **Windows settings:** in **Settings** and **Privacy**, before applying, the app shows you the services, scheduled tasks and registry values that will change, with before and after. Nothing is done without your agreement, and each setting can be put back as before. Windows asks for your permission when administrator rights are needed.
+- **Displays:** a new resolution or refresh rate is tried for 15 seconds. If you do not keep it, the old one comes back by itself. Changing the resolution can move the icons on your desktop. A custom resolution is added by the AMD driver, and you can remove it in the same place.
+- **Services:** disabling one can stop a program from working. The app remembers how it originally started, and "Put back as before" restores it. The ones Windows needs are not in the list.
+- **Windows Update:** you can prevent automatic installation, or turn off the whole service. Without it, no more security fixes and no Microsoft Store: turn it back on from time to time. Windows sometimes turns it back on by itself.
+- **Privacy:** Brave, Visual Studio Code and winget are turned off directly in the app. For the others, it tells you where to look.
+- **Security:** the switches for SmartScreen, permission requests (UAC) and Microsoft Defender Antivirus are there, with their risks. The Defender switch turns off real-time protection; it stays greyed out if Windows protects it (tamper protection) or if another antivirus has taken over, and buttons take you to Windows Security and to the exclusion of a folder. Turning them off does not give you FPS: it is better to leave them on.
+- **Taskbar size:** this goes through TrayCompact, a small program that comes with the app. It is set up the first time you change a size, not before. It loads a module into Windows Explorer, without changing any Windows file, and the taskbar goes back to its size when you remove it.
+- **Cleanup:** temporary files are really deleted, this cannot be undone. Those less than 12 hours old are kept, and the tab tells you in advance how much space it would free up.
+- **RIG 800 headset:** reading its battery has not been tried on a real headset yet. The app offers to try it in **Batteries**, and only shows the level if you confirm it is right.
+- **Customized Spotify:** Spicetify changes the files of the Spotify interface on your PC. It is not made by Spotify, and a Spotify update can remove it or require a few days of waiting. Spotify closes during the installation, and "Back to normal Spotify" puts the original files back.
+- **BIOS:** the app never touches it, it only explains what to do.
 
-<p align="center"><img src=".github/images/menu-icone.png" alt="Le clic droit sur l'icône d'Opti Monor, à côté de l'horloge"></p>
+If the app no longer opens while Gaming mode is on, double-click **2 - RESTAURER.bat** (it restores everything) or restart the PC.
 
-![Les FPS avant et après un réglage](.github/images/fps.png)
+## Internet and privacy
 
-![Un écran bleu expliqué](.github/images/ecrans-bleus.png)
+The app has no account and sends nothing about you. Once a day, it checks the websites of AMD or NVIDIA, Revo Uninstaller, GitHub and winget for a new version. Spicetify and Marketplace are also taken from GitHub, and Spotify from Spotify, only when you click "Install". If the PC is not online yet, it keeps what it knew and tries again a few minutes later. You can turn this check off in **Updates**, with "Check at startup".
 
-## Ce qui change sur ton PC
+Your profiles and settings stay on your PC, in the `Application\Donnees` folder.
 
-- **Mode Jeu :** l'application te montre d'abord les applis, les tâches et les services concernés, et tu coches ce qui se ferme. Une appli que tu gardes ouverte garde aussi ses services. Aucun service n'est désactivé : repasse en Bureautique, ou redémarre le PC, et tout revient.
-- **Réglages Windows :** dans **Réglages** et **Confidentialité**, avant d'appliquer, l'application te montre les services, les tâches planifiées et les valeurs du registre qui vont changer, avec l'avant et l'après. Rien n'est fait sans ton accord, et chaque réglage peut être remis comme avant. Windows demande ton autorisation quand il faut être administrateur.
-- **Écrans :** une nouvelle résolution ou fréquence s'essaie 15 secondes. Si tu ne la gardes pas, l'ancienne revient toute seule. Changer de résolution peut déplacer les icônes du bureau. Une résolution sur mesure est ajoutée par le pilote AMD, et tu peux l'enlever au même endroit.
-- **Services :** en désactiver un peut empêcher un logiciel de marcher. L'application retient son démarrage d'origine, et « Remettre comme avant » le lui rend. Ceux dont Windows a besoin ne sont pas dans la liste.
-- **Windows Update :** tu peux empêcher l'installation automatique, ou couper tout le service. Sans lui, plus de correctifs de sécurité ni de Microsoft Store : rallume-le de temps en temps. Windows le remet parfois tout seul.
-- **Confidentialité :** Brave, Visual Studio Code et winget se coupent directement dans l'application. Pour les autres, elle t'indique où regarder.
-- **Sécurité :** les interrupteurs de SmartScreen, des demandes d'autorisation (UAC) et de l'antivirus Microsoft Defender sont là, avec leurs risques. L'interrupteur de Defender coupe la protection en temps réel ; il reste grisé si Windows la protège (protection contre les falsifications) ou si un autre antivirus a pris le relais, et des boutons t'emmènent vers Sécurité Windows et vers l'exclusion d'un dossier. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
-- **Taille de la barre des tâches :** elle passe par TrayCompact, un petit programme fourni. Il se met en place la première fois que tu changes une taille, pas avant. Il charge un module dans l'Explorateur Windows, sans modifier de fichier de Windows, et la barre reprend sa taille quand tu l'enlèves.
-- **Nettoyage :** les fichiers temporaires sont vraiment supprimés, ça ne s'annule pas. Ceux de moins de 12 heures sont gardés, et l'onglet dit d'avance combien de place ça libérerait.
-- **Casque RIG 800 :** la lecture de sa batterie n'a pas encore été essayée sur un vrai casque. L'application te propose de l'essayer dans **Batteries**, et n'affiche le niveau que si tu confirmes qu'il est bon.
-- **Spotify personnalisé :** Spicetify modifie les fichiers de l'interface de Spotify sur ton PC. Il n'est pas fait par Spotify, et une mise à jour de Spotify peut l'enlever ou demander quelques jours d'attente. Spotify se ferme pendant l'installation, et « Revenir au Spotify normal » remet les fichiers d'origine.
-- **BIOS :** l'application n'y touche jamais, elle explique seulement quoi faire.
+## Limits
 
-Si l'application ne s'ouvre plus alors que le mode Jeu est actif, double-clique sur **2 - RESTAURER.bat** ou redémarre le PC.
+- It is tested by Monorxc on Windows 11, with an AMD processor and graphics card, and by other people with NVIDIA cards. Intel graphics cards, Windows 10 and laptops are planned for, but not tested yet.
+- The taskbar size can only be changed on Windows 11.
+- It was written in French first. The English version translates the whole app, but the two `.bat` files and the windows they open stay in French. If a sentence sounds wrong, tell us in an [issue](https://github.com/Monorxc/Opti-Monor/issues).
+- It has no installer: it is a simple folder, which malware already on your PC could modify. Accept the Windows permission request only when you have just clicked something in the app.
+- It is provided as is, without warranty. Create a restore point in **Settings** before changing a lot of things.
 
-## Internet et vie privée
+A problem? In the **Opti Monor** tab, "Report a problem" prepares a message with your version, your hardware and the latest errors. Your name, your PC's name and your folders are removed from it. You read it, delete what you want, then paste it in an [issue](https://github.com/Monorxc/Opti-Monor/issues) or elsewhere: nothing is sent by itself.
 
-L'application n'a pas de compte et n'envoie rien sur toi. Une fois par jour, elle regarde sur les sites d'AMD ou de NVIDIA, de Revo Uninstaller, de GitHub et de winget s'il y a une nouvelle version. Spicetify et Marketplace sont aussi pris sur GitHub, et Spotify chez Spotify, seulement quand tu cliques sur « Installer ». Si le PC n'est pas encore connecté, elle garde ce qu'elle savait et réessaie quelques minutes plus tard. Tu peux couper cette recherche dans **Mises à jour**, avec « Rechercher à l'ouverture ».
+## Update or uninstall
 
-Tes profils et tes réglages restent sur ton PC, dans le dossier `Application\Donnees`.
+- **Update:** when a version comes out, a button appears at the bottom of the menu. One click, and the app replaces itself and reopens. The file received is compared with the fingerprint given by GitHub, and your profiles are kept.
+- **Do you have the very first version?** It is called 1.0 here, but it shows 2.0. It has no update button. Turn off the icons in **Batteries**, close Opti Monor, then extract the new version over the old one. Your profiles are kept. If you changed the Gaming mode list, `Config.psd1`, keep a copy of it first.
+- **Changing PC, or reinstalling Windows:** in the **Opti Monor** tab, "Save a copy" puts your profiles, the look and the Windows settings you changed in a file. "Restore a copy" puts them back, and lets you choose. This file contains the names of your games and apps: keep it to yourself.
+- **Uninstall:** in the **Opti Monor** tab, "Remove Opti Monor" shows everything that was changed and puts it back as before, with a single permission: Windows settings, services, devices, background program and taskbar size. You can keep what you want. It then shows you the folder, for you to delete.
 
-## Limites
+## For developers
 
-- Elle est testée par Monorxc sur Windows 11, avec un processeur et une carte graphique AMD, et par d'autres personnes avec des cartes NVIDIA. Les cartes graphiques Intel, Windows 10 et les PC portables sont prévus, mais pas encore testés.
-- La taille de la barre des tâches se règle seulement sur Windows 11.
-- Elle est en français seulement.
-- Elle n'a pas d'installation : c'est un simple dossier, qu'un logiciel malveillant déjà présent sur ton PC pourrait modifier. Accepte la demande d'autorisation de Windows seulement quand tu viens de cliquer dans l'application.
-- Elle est fournie telle quelle, sans garantie. Crée un point de restauration dans **Réglages** avant de changer beaucoup de choses.
+The app is written in PowerShell 5.1 and WPF. What has to be fast is in C#, in `Application\Lanceur`: opening, reading the registry and the profiles, the building blocks of the window and the colors. `Fabriquer.ps1` rebuilds them with the compiler already in Windows. The Battery Hub battery drivers are in JavaScript and run in the Windows engine: `Pilotes.cs` and the `Pilotes` folder. TrayCompact is in C++, with its sources in `Application\Lanceur\TrayCompact\source`. The tests are in `Application\Tests*.ps1`. A version is published by itself when its tag is pushed: `.github/workflows/publier.yml`.
 
-Un souci ? Dans l'onglet **Opti Monor**, « Signaler un problème » prépare un message avec ta version, ton matériel et les dernières erreurs. Ton nom, celui du PC et tes dossiers en sont retirés. Tu le relis, tu effaces ce que tu veux, puis tu le colles dans une [Issue](https://github.com/Monorxc/Opti-Monor/issues) ou ailleurs : rien ne part tout seul.
+The source code is in French. The English version is a table, `Application\Langues\en.tsv`, applied in memory when the app opens: one line per text, French on the left, English on the right. `Tests-Langue.ps1` finds the texts that have no translation.
 
-## Mettre à jour ou désinstaller
+## Contributors
 
-- **Mettre à jour :** quand une version sort, un bouton apparaît en bas du menu. Un clic, et l'application se remplace et se rouvre. Le fichier reçu est comparé à l'empreinte donnée par GitHub, et tes profils sont gardés.
-- **Tu as la toute première version ?** Elle s'appelle 1.0 ici, mais elle affiche 2.0. Elle n'a pas de bouton de mise à jour. Coupe les logos dans **Batteries**, ferme Opti Monor, puis extrais la nouvelle version par-dessus l'ancienne. Tes profils sont gardés. Si tu as modifié la liste du mode Jeu, `Config.psd1`, garde-en une copie avant.
-- **Changer de PC, ou réinstaller Windows :** dans l'onglet **Opti Monor**, « Garder une copie » met tes profils, l'apparence et les réglages de Windows que tu as changés dans un fichier. « Retrouver une copie » les remet, en te laissant choisir. Ce fichier contient les noms de tes jeux et de tes applis : garde-le pour toi.
-- **Désinstaller :** dans l'onglet **Opti Monor**, « Retirer Opti Monor » montre tout ce qui a été changé et le remet comme avant, avec une seule autorisation : réglages de Windows, services, appareils, programme en arrière-plan et taille de la barre. Tu peux garder ce que tu veux. Il te montre ensuite le dossier, que tu supprimes.
+1. [Monorxc](https://github.com/Monorxc): the idea, the choices, TrayCompact and the testing.
+2. [Claude](https://claude.com/claude-code), Anthropic's AI: the code.
 
-## Pour les développeurs
+Thanks to the people who test it on their PC with an NVIDIA card.
 
-L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. Les pilotes de batterie de Battery Hub sont en JavaScript et tournent dans le moteur de Windows : `Pilotes.cs` et le dossier `Pilotes`. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`. Une version se publie toute seule quand son étiquette est envoyée : `.github/workflows/publier.yml`.
+## Credits
 
-## Contributeurs
+The batteries of many devices are read with the drivers of [Battery Hub](https://github.com/battery-hub/battery-hub) (MIT license, in `Application\Lanceur\Pilotes.js`). Opti Monor only keeps the parts that read: those that would have changed a mode of the device are left out.
 
-1. [Monorxc](https://github.com/Monorxc) : l'idée, les choix, TrayCompact et les essais.
-2. [Claude](https://claude.com/claude-code), l'IA d'Anthropic : le code.
+Customized Spotify relies on [Spicetify](https://github.com/spicetify/cli) and [Marketplace](https://github.com/spicetify/marketplace), two open-source projects. They are not included in Opti Monor: they are taken from their official page when you install them.
 
-Merci aux personnes qui la testent sur leur PC avec une carte NVIDIA.
-
-## Crédits
-
-Les batteries de nombreux appareils sont lues avec les pilotes de [Battery Hub](https://github.com/battery-hub/battery-hub) (licence MIT, dans `Application\Lanceur\Pilotes.js`). Opti Monor n'en garde que ce qui lit : ceux qui auraient changé un mode de l'appareil sont écartés.
-
-Spotify personnalisé s'appuie sur [Spicetify](https://github.com/spicetify/cli) et [Marketplace](https://github.com/spicetify/marketplace), deux projets libres. Ils ne sont pas dans Opti Monor : ils sont pris sur leur page officielle quand tu les installes.
-
-Les messages des casques HyperX sont décrits par [HyperX-Cloud-2-Battery-Monitor](https://github.com/auto94/HyperX-Cloud-2-Battery-Monitor) et [HyperHeadset](https://github.com/LennardKittner/HyperHeadset). Ceux du casque RIG 800 ressemblent à ceux de casques Razer, décrits par [razer-barracuda](https://github.com/leag/razer-barracuda), [barracuda-x-battery](https://github.com/nightdevx/barracuda-x-battery) et [HeadsetControl](https://github.com/Sapd/HeadsetControl). Les marques citées appartiennent à leurs propriétaires, et Opti Monor n'a aucun lien avec elles.
+The messages of HyperX headsets are described by [HyperX-Cloud-2-Battery-Monitor](https://github.com/auto94/HyperX-Cloud-2-Battery-Monitor) and [HyperHeadset](https://github.com/LennardKittner/HyperHeadset). Those of the RIG 800 headset resemble those of Razer headsets, described by [razer-barracuda](https://github.com/leag/razer-barracuda), [barracuda-x-battery](https://github.com/nightdevx/barracuda-x-battery) and [HeadsetControl](https://github.com/Sapd/HeadsetControl). The brands mentioned belong to their owners, and Opti Monor has no connection with them.
