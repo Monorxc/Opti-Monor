@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.7.3.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.8.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -29,7 +29,7 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Accueil** et **Profils** | Un profil par usage ou par jeu : souris, écrans, alimentation, réglages Windows, applis à fermer. Il peut s'appliquer tout seul au lancement d'un jeu, et se partager avec un ami |
 | **Souris** | Fréquence de 125 à 8000 Hz et DPI, pour les souris Logitech avec G HUB |
 | **Écrans** | Fréquence et HDR de chaque écran |
-| **Batteries** | Niveau des souris, casques et manettes, avec des logos dans la barre des tâches, à la taille que tu veux |
+| **Batteries** | Niveau des souris, claviers, casques et manettes sans fil de nombreuses marques (Logitech, Razer, SteelSeries, Corsair, HyperX, PlayStation...), avec des logos dans la barre des tâches, à la taille que tu veux |
 | **Barre des tâches** | L'icône d'Opti Monor et ses raccourcis au clic droit (modes, Hz et DPI de la souris, quitter), icônes toujours visibles à côté de l'horloge, taille de la barre et de ses icônes |
 | **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
 | **Réglages** | Réglages Windows pour le jeu, services de Windows Update et de Windows Search, sécurité avec les risques expliqués, points de restauration |
@@ -111,7 +111,7 @@ Un souci ? Ouvre une [Issue](https://github.com/Monorxc/Opti-Monor/issues) et jo
 
 ## Pour les développeurs
 
-L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`.
+L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. Les pilotes de batterie de Battery Hub sont en JavaScript et tournent dans le moteur de Windows : `Pilotes.cs` et le dossier `Pilotes`. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`.
 
 ## Contributeurs
 
@@ -121,5 +121,7 @@ L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, da
 Merci aux personnes qui la testent sur leur PC avec une carte NVIDIA.
 
 ## Crédits
+
+Les batteries de nombreux appareils sont lues avec les pilotes de [Battery Hub](https://github.com/battery-hub/battery-hub) (licence MIT, dans `Application\Lanceur\Pilotes.js`). Opti Monor n'en garde que ce qui lit : ceux qui auraient changé un mode de l'appareil sont écartés.
 
 Les messages des casques HyperX sont décrits par [HyperX-Cloud-2-Battery-Monitor](https://github.com/auto94/HyperX-Cloud-2-Battery-Monitor) et [HyperHeadset](https://github.com/LennardKittner/HyperHeadset). Les marques citées appartiennent à leurs propriétaires, et Opti Monor n'a aucun lien avec elles.
