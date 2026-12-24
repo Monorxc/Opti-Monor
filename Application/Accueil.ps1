@@ -114,6 +114,7 @@ function Update-Menu {
     $basse = $UI.Racine.ActualHeight -lt 660
     $UI.BasMenu.Visibility = if ($basse) { 'Collapsed' } else { 'Visible' }   # la place va aux onglets
     $UI.Enseigne.Height = if ($basse) { 46 } else { 56 }
+    $UI.Enseigne.Visibility = if ($UI.Racine.ActualHeight -lt 540) { 'Collapsed' } else { 'Visible' }   # très petit écran : le nom laisse sa place aux derniers onglets
     $etroit = $largeur -lt 1060
     $page = $largeur - $(if ($etroit) { 74 } else { 234 }) - 82   # sans les marges ni l'ascenseur
     foreach ($nom in 'Tuiles', 'TuilesStabilite') { $UI[$nom].Columns = if ($page -ge 780) { 4 } else { 2 } }
@@ -144,10 +145,10 @@ function Update-HauteurOnglets {
     $place = $UI.DefilementMenu.ActualHeight
     if ($place -le 0) { return }
     $traits = @($UI.ListeOnglets.Children | Where-Object { $_.Uid -eq 'Separation' })
-    $marge = if ($place -lt 560) { 3 } else { 8 }
+    $marge = if ($place -lt 370) { 0 } elseif ($place -lt 560) { 2 } else { 8 }
     foreach ($t in $traits) { $t.Margin = "12,$marge" }
     $nombre = @($UI.ListeOnglets.Children | Where-Object { $_ -is [Windows.Controls.RadioButton] -and $_.Visibility -eq 'Visible' }).Count
-    $hauteur = [math]::Max(18, [math]::Min(38, [math]::Floor(($place - $traits.Count * (2 * $marge + 1)) / $nombre) - 2))
+    $hauteur = [math]::Max(15, [math]::Min(38, [math]::Floor(($place - $traits.Count * (2 * $marge + 1)) / $nombre) - 2))
     foreach ($nom in $Pages.Keys) { $UI[$nom].Height = $hauteur }
 }
 

@@ -991,7 +991,12 @@ try {
     Test-Egal 'Prefetch est vidé comme avant' "$(@(Get-ChildItem $prefetch -Force).Count) $($bilanTemp[2])" "0 [OK] $prefetch : 0 Mo libérés"
     $ouvert.Close(); & $dater "$bac\vieux-ouvert.txt" 90 90; $ouvert = [IO.File]::Open("$bac\vieux-ouvert.txt", 'Open', 'Read', 'None')
     Test-Egal 'vieux mais ouvert : gardé aussi, et compté à part' "$(@(Invoke-Nettoyage 'Temp' $bac)[1])" "[OK] $bac : 0 Mo libérés. Gardés : 6 de moins de 12 heures, 1 en cours d'utilisation"
-    $ouvert.Close(); Test-Egal 'le lien récent n''a pas été suivi' (Test-Path "$dehors\important.txt") 'True'
+    $ouvert.Close(); foreach ($f in @('vieux-ouvert.txt', 3), @('sorti-zip.txt', 5)) { $avant = Get-Item "$bac\$($f[0])"; $dates = $avant.CreationTimeUtc, $avant.LastWriteTimeUtc; [IO.File]::WriteAllBytes($avant.FullName, [byte[]]::new($f[1] * 1MB)); $avant.CreationTimeUtc = $dates[0]; $avant.LastWriteTimeUtc = $dates[1] }
+    $m = Measure-Temp $bac
+    Test-Egal 'dit d''avance ce qui partirait, sans rien effacer ni suivre les liens' "$($m.Libere / 1MB) $([int]($m.Garde / 1MB)) $($m.Complet) $(Test-Path "$bac\vieux-ouvert.txt")" '3 5 True True'
+    Test-Egal 'le nettoyage libère bien ce qui était annoncé' "$(@(Invoke-Nettoyage 'Temp' $bac)[1])" "[OK] $bac : 3 Mo libérés. Gardés : 6 de moins de 12 heures"
+    Test-Egal 'dossier énorme : le compte s''arrête et le dit' (Measure-Temp $bac 0).Complet 'False'
+    Test-Egal 'le lien récent n''a pas été suivi' (Test-Path "$dehors\important.txt") 'True'
     . (Join-Path $PSScriptRoot 'Nettoyage.ps1')
     Test-Egal 'dossier inattendu refusé' ((Get-DossiersTemp $dehors) -contains $dehors) $false
     Test-Egal 'dossier Temp accepté' ((Get-DossiersTemp $bac) -contains $bac) $true

@@ -72,7 +72,7 @@ $Pages = [ordered]@{
     OngletPeripheriques = @{ Page = 'PagePeripheriques'; Ouvrir = { Show-Peripheriques } }
     OngletMateriel      = @{ Page = 'PageMateriel'; Ouvrir = { Show-Materiel } }
     OngletFps           = @{ Page = 'PageFps'; Ouvrir = { Update-Fps } }
-    OngletNettoyage     = @{ Page = 'PageNettoyage'; Ouvrir = { Show-Revo } }
+    OngletNettoyage     = @{ Page = 'PageNettoyage'; Ouvrir = { Show-Revo; Show-TailleTemp } }
     OngletEvenements    = @{ Page = 'PageEvenements'; Ouvrir = { Show-Evenements } }
     OngletConseils      = @{ Page = 'PageConseils'; Ouvrir = { Show-Conseils } }
 }

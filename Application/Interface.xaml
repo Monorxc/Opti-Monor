@@ -274,6 +274,7 @@
     </Style>
 
     <!-- Onglets du menu. Tag = icône. Menu réduit : le texte sort du cadre, seule l'icône reste. -->
+    <!-- Marges négatives : dans une petite fenêtre, les onglets sont moins hauts qu'une ligne de texte. Sans elles, le bas des lettres serait coupé. -->
     <Style x:Key="Onglet" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource Discret}"/>
       <Setter Property="FontSize" Value="14.5"/>
@@ -287,11 +288,11 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="B" Background="Transparent" CornerRadius="8" ClipToBounds="True">
+            <Border x:Name="B" Background="Transparent" CornerRadius="8">
               <Grid>
-                <Border x:Name="Trace" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
-                <TextBlock x:Name="I" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Icone}" Width="42" TextAlignment="Center" HorizontalAlignment="Left"/>
-                <ContentPresenter Margin="46,0,0,0" VerticalAlignment="Center"/>
+                <Border x:Name="Trace" Width="3" MaxHeight="16" Margin="0,1" CornerRadius="1.5" HorizontalAlignment="Left" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                <TextBlock x:Name="I" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Style="{StaticResource Icone}" Width="42" TextAlignment="Center" HorizontalAlignment="Left" Margin="0,-6"/>
+                <ContentPresenter Margin="46,-6,0,-6" VerticalAlignment="Center"/>
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
@@ -620,7 +621,7 @@
           <Image x:Name="Logo" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" AutomationProperties.Name="Opti Monor"/>
         </Grid>
         <!-- Le profil affiché, valable pour tous les onglets : Vue.ps1 -->
-        <Grid x:Name="PlaceVue" DockPanel.Dock="Top" Margin="0,0,0,8">
+        <Grid x:Name="PlaceVue" DockPanel.Dock="Top" Margin="0,0,0,8" WindowChrome.IsHitTestVisibleInChrome="True">
           <ComboBox x:Name="ChoixVue" Style="{StaticResource ChoixProfil}" AutomationProperties.Name="Profil affiché"/>
           <Border x:Name="CadreVu" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="10" IsHitTestVisible="False" Visibility="Collapsed"/>
           <DockPanel x:Name="ContenuVu" IsHitTestVisible="False" Margin="12,0">
@@ -1294,6 +1295,7 @@
                 <StackPanel>
                   <TextBlock Text="Fichiers temporaires" FontWeight="SemiBold"/>
                   <TextBlock Text="Vide Windows\Temp, Prefetch et ton dossier temporaire. Les fichiers temporaires de moins de 12 heures sont gardés : un programme ouvert peut encore s'en servir." FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,2,0,0"/>
+                  <TextBlock x:Name="TailleTemp" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
                 </StackPanel>
               </DockPanel>
             </Border>

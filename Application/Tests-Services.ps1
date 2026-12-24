@@ -178,7 +178,10 @@ try {
     Write-Host "`nNettoyage : il travaille tout seul"
     $script:FauxProcessus = [pscustomobject]@{ HasExited = $false; Handle = 1 }; $script:Demandes = @(); $script:RefusUac = $false
     function Start-Autorise($Options) { if ($script:RefusUac) { throw 'annulé' }; $script:Demandes += $Options.ArgumentList; $script:FauxProcessus }
-    $UI.OngletNettoyage.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    $script:FauxTemp = @{ Libere = 3MB; Garde = 6GB; Complet = $true }
+    function Measure-Temp { $script:FauxTemp }
+    $UI.OngletNettoyage.IsChecked = $true; Wait-Fenetre { $UI.TailleTemp.Text } 3
+    Test-Egal 'ce qui partirait est dit avant de nettoyer' $UI.TailleTemp.Text "Ton dossier temporaire : environ 3 Mo à libérer, $(Format-Taille 6GB) de moins de 12 heures à garder."
     Test-Egal 'jamais nettoyé : rien à montrer' "[$($UI.TexteNettoyage.Text)] $($UI.DetailNettoyage.Visibility)" '[] Collapsed'
     $script:RefusUac = $true; Invoke-Clic $UI.BoutonNettoyer
     Test-Egal 'autorisation refusée' "$($UI.Statut.Text) $($UI.BoutonNettoyer.Content)" 'Autorisation administrateur refusée : rien n''a été nettoyé. Nettoyer maintenant'
@@ -196,7 +199,9 @@ try {
     [IO.File]::AppendAllText($FichierNettoyage, "[OK] Nettoyage de disque`r`nESPACE 100,1 101,4`r`nFIN`r`n", [Text.Encoding]::UTF8)
     $script:FauxProcessus.HasExited = $true; Wait-Fenetre { -not $script:NettoyageEnCours } 4
     Test-Egal 'fini, dans un autre onglet : dit en bas, sans rien couper' "$($UI.Statut.Text) / $(Get-Fiche)" "Nettoyage terminé. Espace libre sur $env:SystemDrive : 100,1 Go → 101,4 Go. / fermée"
-    $UI.OngletNettoyage.IsChecked = $true; Wait-Fenetre -Secondes 0.1
+    $script:FauxTemp = @{ Libere = 2GB; Garde = 0; Complet = $false }
+    $UI.OngletNettoyage.IsChecked = $true; Wait-Fenetre { $UI.TailleTemp.Text -match 'au moins' } 3
+    Test-Egal 'recompté ; dossier énorme : au moins' $UI.TailleTemp.Text "Ton dossier temporaire : au moins $(Format-Taille 2GB) à libérer."
     Test-Egal 'le dernier nettoyage reste noté' "$($UI.TexteNettoyage.Text -like 'Dernier nettoyage le * Espace libre*') $($UI.BoutonNettoyer.Content)" 'True Nettoyer maintenant'
     Save-Image 'nettoyage-2'
     Invoke-Clic $UI.DetailNettoyage

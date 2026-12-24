@@ -213,14 +213,24 @@ try {
     Test-Egal 'Effacer ne quitte pas la page' (Get-Onglet) 'Recherche'
     $Fenetre.Width = 1180; Wait-Fenetre -Secondes 0.2
     Test-Egal 'De nouveau large : le champ revient dans le menu' "$($UI.PlaceRechercheMenu.Child.Name) $($UI.OngletRecherche.Visibility)" 'ChampRecherche Collapsed'
+    function Get-Descendants($Element) { for ($i = 0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($Element); $i++) { $enfant = [Windows.Media.VisualTreeHelper]::GetChild($Element, $i); $enfant; Get-Descendants $enfant } }
     # Tous les onglets tiennent dans la plus petite hauteur permise.
-    foreach ($h in 900, 700, 560) {
-        $Fenetre.Height = $h; Wait-Fenetre -Secondes 0.2
-        $bas = $UI.OngletConseils.TransformToAncestor($UI.Menu).Transform([Windows.Point]::new(0, $UI.OngletConseils.ActualHeight)).Y
-        $limite = if ($UI.BasMenu.Visibility -eq 'Visible') { $UI.BasMenu.TransformToAncestor($UI.Menu).Transform([Windows.Point]::new(0, 0)).Y } else { $UI.Menu.ActualHeight }
-        Test-Egal "Hauteur $h : le dernier onglet est visible" ($bas -le $limite + 1) $true
+    # 574 : un portable en 1366 x 768 agrandi à 125 %. 472 : à 150 %. 432, plus bas : 1280 x 720 à 150 %. Là, Application.ps1 baisse le minimum de la fenêtre.
+    # Ce que le menu montre vraiment, sans défiler : la zone des onglets s'arrête avant le bord du menu.
+    function Test-DernierVisible { $o = $UI.OngletConseils; $o.TransformToAncestor($UI.DefilementMenu).Transform([Windows.Point]::new(0, $o.ActualHeight)).Y -le $UI.DefilementMenu.ActualHeight + 1 }
+    foreach ($h in 900, 700, 574, 560, 472) {
+        $Fenetre.MinHeight = [math]::Min(560, $h); $Fenetre.Height = $h; Wait-Fenetre -Secondes 0.2
+        Test-Egal "Hauteur $h : le dernier onglet est visible" (Test-DernierVisible) $true
+        $coupes = foreach ($nom in $Pages.Keys) { if ($UI[$nom].Visibility -eq 'Visible') { foreach ($e in Get-Descendants $UI[$nom]) { if ([Windows.Controls.Primitives.LayoutInformation]::GetLayoutClip($e)) { "$nom $($e.GetType().Name)" } } } }
+        Test-Egal "Hauteur $h : rien n'est coupé dans les onglets" ($coupes -join ', ') ''
         Save-Image "06-hauteur-$h"
     }
+    Test-Egal 'Très petit écran : le nom laisse sa place' "$($UI.Enseigne.Visibility)" 'Collapsed'
+    $Fenetre.MinHeight = 432; $Fenetre.Height = 432; $Fenetre.Width = 850; Wait-Fenetre -Secondes 0.2
+    Test-Egal 'Très petit écran, menu réduit : le dernier onglet est visible' (Test-DernierVisible) $true
+    Save-Image '07-tres-petit'
+    $Fenetre.Height = 900; Wait-Fenetre -Secondes 0.2
+    Test-Egal 'De nouveau grand : le nom revient' "$($UI.Enseigne.Visibility)" 'Visible'
 }
 catch { $script:Echecs++; Write-Host "  [KO] arrêt : $($_.Exception.Message) ($($_.InvocationInfo.ScriptName):$($_.InvocationInfo.ScriptLineNumber))" -ForegroundColor Red; Write-Host $_.ScriptStackTrace }
 finally { if ($Fenetre) { $script:Occupe = $false; $Fenetre.Close() }; Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue }

@@ -49,6 +49,25 @@ function Clear-Dossier([string]$Dossier, [datetime]$Limite = [datetime]::MaxValu
     $bilan
 }
 
+# Ce que vider ce dossier libérerait, sans rien effacer. Un dossier énorme n'est compté qu'en partie : Complet le dit.
+function Measure-Temp([string]$Dossier, [int]$Secondes = 10) {
+    $limite = [datetime]::UtcNow.AddHours(-$HeuresGardees); $fin = [datetime]::UtcNow.AddSeconds($Secondes)
+    $bilan = @{ Libere = [long]0; Garde = [long]0; Complet = $true }
+    $pile = [Collections.Generic.Stack[string]]::new(); $pile.Push($Dossier)
+    while ($pile.Count) {
+        if ([datetime]::UtcNow -ge $fin) { $bilan.Complet = $false; break }
+        try {
+            foreach ($e in [IO.DirectoryInfo]::new($pile.Pop()).EnumerateFileSystemInfos()) {
+                if ($e -is [IO.DirectoryInfo]) { if (-not ($e.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $pile.Push($e.FullName) } }
+                elseif ($e.LastWriteTimeUtc -gt $limite -or $e.CreationTimeUtc -gt $limite) { $bilan.Garde += $e.Length }
+                else { $bilan.Libere += $e.Length }
+            }
+        }
+        catch { }   # interdit, ou effacé entre-temps
+    }
+    $bilan
+}
+
 function Format-Taille([long]$Octets) {
     if ($Octets -ge 1GB) { '{0:N1} Go' -f ($Octets / 1GB) } else { '{0:N0} Mo' -f ($Octets / 1MB) }
 }
@@ -130,6 +149,18 @@ function Start-Nettoyage {
     Watch-Nettoyage $processus
 }
 
+# Dit d'avance ce que ça donnerait : juste après une grosse installation, presque tout est trop récent. Windows\Temp et Prefetch ne se lisent qu'en administrateur : pas comptés.
+function Show-TailleTemp {
+    if ($script:NettoyageEnCours) { return }
+    $temp = (Get-Item -LiteralPath $env:TEMP -Force).FullName
+    if ($temp -notin (Get-DossiersTemp $temp)) { return }   # un autre nom que « Temp » : il n'est pas vidé
+    Read-Apart Measure-Temp { param($lecture)
+        $m = $lecture.Lu | Select-Object -First 1
+        $UI.TailleTemp.Visibility = if ($m) { 'Visible' } else { 'Collapsed' }
+        if ($m) { $UI.TailleTemp.Text = "Ton dossier temporaire : $(if ($m.Complet) { 'environ' } else { 'au moins' }) $(Format-Taille $m.Libere) à libérer$(if ($m.Garde -ge 1MB) { ", $(Format-Taille $m.Garde) de moins de $HeuresGardees heures à garder" })." }
+    } @($temp)
+}
+
 function Watch-Nettoyage($Processus) {
     $script:NettoyageEnCours = @{ Processus = $Processus; Debut = [datetime]::Now }
     $MinuteurNettoyage.Start()
@@ -181,6 +212,7 @@ function Update-SuiviNettoyage {
         $MinuteurNettoyage.Stop()
         $script:NettoyageEnCours = $null
         Show-Nettoyage
+        if ($UI.OngletNettoyage.IsChecked) { Show-TailleTemp }
     }
     $n = Read-Nettoyage
     Set-Texte $UI.TexteNettoyage $(if ($n) { "Dernier nettoyage le $($n.Date.ToString('dd/MM/yyyy à HH:mm')). $(Format-Nettoyage $n)" })
