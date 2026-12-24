@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Install
 
-1. Download **Opti-Monor-1.11.1.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Download **Opti-Monor-1.11.2.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 3. Right-click it again, then **Extract All**. Choose a folder of your own, such as Documents.
 4. In the extracted folder, open **Opti Monor.exe**.
