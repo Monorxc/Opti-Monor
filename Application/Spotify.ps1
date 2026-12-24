@@ -70,7 +70,7 @@ function Get-ActionsSpotify($Etat, [switch]$MajSeule) {
     if (-not $MajSeule -and $Etat.Lu.Exe -and -not $script:SpotifyEnCours) { New-Bouton 'Ouvrir' $Etat.Lu.Exe { param($f) Open-Outil $f } }
 }
 
-function Test-SpotifyOuvert { [bool](Get-Process -Name Spotify -ErrorAction SilentlyContinue) }
+function Test-SpotifyOuvert { $session = (Get-Process -Id $PID).SessionId; [bool](Get-Process -Name Spotify -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session }) }
 
 # Ce qui va se passer, avant de le faire.
 function Show-Spotify {

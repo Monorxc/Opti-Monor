@@ -407,6 +407,7 @@ Activé%1 en partie	Partly on
 Activée	On
 activée	on
 Activée, sauf refus du jeu	On, unless the game refuses
+Activés dans Windows : %1 sur %2	On in Windows: %1 of %2
 Actualiser	Refresh	xaml
 Adaptative	Adaptive	CLE
 Affichage de Windows	Windows display
@@ -697,7 +698,9 @@ Ce code ne contient rien que ton PC puisse utiliser.	This code contains nothing 
 Ce code vient d'une version plus récente d'Opti Monor. Mets l'application à jour, puis recommence.	This code comes from a newer version of Opti Monor. Update the app, then try again.
 Ce code vient du matériel, pas d'un pilote.	This code comes from the hardware, not from a driver.
 Ce disque ne peut pas être optimisé, par exemple une petite partition système.	This disk cannot be optimized, a small system partition for example.
+Ce dossier a servi ailleurs entre-temps : l'état d'origine de tes réglages, noté ici la dernière fois, est repris.	This folder was used elsewhere in the meantime: the original state of your settings, noted here last time, is back in place.
 Ce dossier contient le code d'Opti Monor : il se met à jour avec Git.	This folder contains the Opti Monor code: it is updated with Git.
+Ce dossier sert aussi à un autre compte de ce PC : l'état d'origine de tes réglages sera noté à part, pour toi.	This folder is also used by another account on this PC: the original state of your settings will be noted separately, just for you.
 Ce fichier n'est pas une copie faite par Opti Monor, ou il est abîmé.	This file is not a copy made by Opti Monor, or it is damaged.
 Ce PC n'a pas d'imprimante.	This PC has no printer.
 Ce PC n'a pas de Bluetooth.	This PC has no Bluetooth.
@@ -948,6 +951,7 @@ Dans les profils : %1.	In the profiles: %1.
 Dans les réglages de Windows, à « Autres icônes de la barre d'état système ».	In Windows Settings, under "Other system tray icons".
 Dans NVIDIA App : regarde les données d'utilisation et de plantage dans ses paramètres.	In NVIDIA App: look at the usage and crash data in its settings.
 Dans Security ou Boot. Si le BIOS le propose, installe les clés d'usine (« Install default keys »).	In Security or Boot. If the BIOS offers it, install the factory keys ("Install default keys").
+Dans tes applis : %1 sur %2	In your apps: %1 of %2
 Dans un terminal ouvert en administrateur, tape : sfc /scannow	In a terminal opened as administrator, type: sfc /scannow
 Dans Word ou Excel : Fichier > Compte > Gérer les paramètres, les données de diagnostic facultatives.	In Word or Excel: File > Account > Manage Settings, optional diagnostic data.
 dd/MM	yyyy-MM-dd
@@ -2009,6 +2013,7 @@ Opti Monor %1 est installé	Opti Monor %1 is installed
 Opti Monor %1, le %2	Opti Monor %1, on %2
 Opti Monor (logos de batterie)	Opti Monor (battery icons)
 Opti Monor est ouvert en administrateur, et Spotify ne le supporte pas. Ferme-le, rouvre-le normalement, puis réessaie.	Opti Monor is open as administrator, and Spotify does not support that. Close it, open it again normally, then try again.
+Opti Monor est rangé sur un lecteur réseau :⏎%1⏎⏎Windows ne montre pas ce lecteur aux administrateurs : le Mode Jeu et beaucoup de réglages ne marcheraient pas.⏎⏎Copie le dossier entier sur ce PC, dans tes Documents par exemple, puis ouvre-le de là.	Opti Monor is stored on a network drive:⏎%1⏎⏎Windows does not show this drive to administrators: Gaming mode and many settings would not work.⏎⏎Copy the whole folder to this PC, to your Documents for example, then open it from there.
 Opti Monor n'a pas pu se rouvrir.⏎⏎%1⏎⏎Tes profils sont toujours dans son dossier. Télécharge-le de nouveau sur sa page GitHub, puis extrais-le au même endroit.	Opti Monor could not reopen.⏎⏎%1⏎⏎Your profiles are still in its folder. Download it again from its GitHub page, then extract it to the same place.
 Opti Monor sait en créer avec les cartes AMD. %1	Opti Monor can create them with AMD cards. %1
 Opti Monor, mode Bureautique	Opti Monor, Desktop mode
@@ -2689,6 +2694,7 @@ Supprimer	Delete	New-Bouton,xaml
 Supprimer le profil « %1 » ?	Delete the "%1" profile?
 sur batterie	on battery
 Sur ce PC	On this PC
+Sur ce PC, Windows peut aussi se mettre en veille. Bouge la souris ou appuie sur une touche pour revenir.	On this PC, Windows may also go to sleep. Move the mouse or press a key to come back.
 Sur GitHub : le mode d'emploi, le code et toutes les versions.	On GitHub: the manual, the code and every version.
 Sur mesure…	Custom…
 sur secteur	plugged in
@@ -2730,7 +2736,6 @@ Températures, fréquences et tensions en direct.	Live temperatures, frequencies
 Terminal Windows	Windows Terminal
 Terminé	Done
 Tes applis	Your apps
-Dans tes applis : %1 sur %2	In your apps: %1 of %2
 Tes applis et tes services tournent normalement.	Your apps and services are running normally.
 Tes applis restent ouvertes. Un clic ou une touche le réveille.	Your apps stay open. A click or a key wakes it up.
 Tes autres logiciels de batterie	Your other battery programs
@@ -3029,7 +3034,6 @@ Vérifié le {0:dd/MM à HH:mm}	Checked on {0:yyyy-MM-dd} at {0:HH:mm}
 wer wersvc plantage crash microsoft envoyer	wer wersvc crash microsoft send
 wifi réseau internet sans fil	wifi network internet wireless
 Windows (rien à couper ici)	Windows (nothing to turn off here)
-Activés dans Windows : %1 sur %2	On in Windows: %1 of %2
 Windows a aussitôt rétabli la protection (la protection contre les falsifications est peut-être encore active)	Windows immediately restored the protection (tamper protection may still be on)
 Windows a dû recommencer une lecture ou une écriture.	Windows had to repeat a read or a write.
 Windows a dû relancer la liaison avec un disque. Le PC peut se figer quelques secondes.	Windows had to reset the connection to a disk. The PC may freeze for a few seconds.
@@ -3052,6 +3056,7 @@ Windows demande un redémarrage pour ce réglage.	Windows needs a restart for th
 Windows demande une autorisation pour les lire.	Windows asks for permission to read them.
 Windows demande une autorisation pour lire ce rapport : bouton « Lire les rapports » dans l'onglet.	Windows asks for permission to read this report: "Read the reports" button in the tab.
 Windows donne la priorité au jeu et retarde les mises à jour pendant la partie.	Windows gives priority to the game and delays updates while you play.
+Windows empêche Opti Monor d'écrire dans son dossier :⏎%1⏎⏎Il ne pourrait ni garder tes choix, ni remettre tes réglages comme avant.⏎⏎Déplace le dossier entier dans tes Documents, par exemple, puis rouvre-le de là.	Windows keeps Opti Monor from writing to its own folder:⏎%1⏎⏎It could not save your choices or put your settings back as they were.⏎⏎Move the whole folder to your Documents, for example, then open it again from there.
 Windows est resté en %1 × %2.	Windows stayed at %1 × %2.
 Windows est resté à %1 Hz.	Windows stayed at %1 Hz.
 Windows Famille ne peut pas être contrôlé de cette façon.	Windows Home cannot be controlled this way.
@@ -3089,6 +3094,7 @@ Windows ne démarre plus ? Retourne dans le BIOS et désactive « Secure Boot »
 Windows ne garde aucun rapport	Windows keeps no report
 Windows ne notera plus le détail des plantages : l'onglet Événements aura moins d'informations pour t'aider.	Windows will no longer note crash details: the Events tab will have less information to help you.
 Windows ne voit plus cet écran.	Windows no longer sees this display.
+Windows ou ton antivirus empêche Opti Monor d'écrire dans son dossier :⏎%1⏎⏎Il ne pourrait ni garder tes choix, ni remettre tes réglages comme avant.⏎⏎Déplace le dossier entier ailleurs, par exemple directement dans %2\, puis rouvre-le de là.	Windows or your antivirus keeps Opti Monor from writing to its own folder:⏎%1⏎⏎It could not save your choices or put your settings back as they were.⏎⏎Move the whole folder somewhere else, for example directly into %2\, then open it again from there.
 Windows protège le dossier d'Opti Monor : impossible de le remplacer d'ici.	Windows protects the Opti Monor folder: it cannot be replaced from here.
 Windows refuse de compter les images, même avec ton autorisation.	Windows refuses to count frames, even with your permission.
 Windows réessaie tout seul.	Windows tries again by itself.

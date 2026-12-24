@@ -124,7 +124,7 @@ function Complete-Mesure([string[]]$v) {
     $reglages = @(Read-ReglagesMesure)
     $principal = $Cartes.Values | Where-Object { $_.Ecran.Principal } | Select-Object -First 1
     $m = [pscustomobject]@{
-        Date = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss.fff'); Jeu = $jeu; Note = ''
+        Date = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss.fff', [Globalization.CultureInfo]::InvariantCulture); Jeu = $jeu; Note = ''
         Moyenne = [math]::Round([double]$v[1], 2); Un = [math]::Round([double]$v[2], 2); Dixieme = [math]::Round([double]$v[3], 2)
         Images = [int]$v[4]; Incertitude = [math]::Round([double]$v[5], 2); Ecran = [int]$principal.Ecran.Frequence; Reglages = $reglages; Langue = [Langue]::Code
     }

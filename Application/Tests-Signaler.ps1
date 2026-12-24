@@ -67,7 +67,9 @@ try {
     Test-Egal 'la plus récente d''abord, les répétées une seule fois' (@(Read-Erreurs | ForEach-Object { "$($_.Date) x$($_.Fois) $($_.Texte -replace "`n", ' | ')" }) -join ' // ') '24/12/2026 12:30:00 x1 Sans trace // 24/12/2026 12:00:00 x2 Souvent | à C // 22/12/2026 10:00:00 x1 Vieille | à A, C:\Users\Marie\a.ps1 : ligne 1 | à B'
     # Le fichier tel que l'application l'écrit vraiment.
     $vrai = $DossierScripts; $DossierScripts = Join-Path $Temp 'vrai'; $FichierAvant = $FichierErreurs; $FichierErreurs = Join-Path $DossierScripts 'Donnees\erreurs.txt'
+    $fil = [Threading.Thread]::CurrentThread; $culture = $fil.CurrentCulture; $autre = $culture.Clone(); $autre.DateTimeFormat.TimeSeparator = 'h'; $autre.DateTimeFormat.DateSeparator = '.'; $fil.CurrentCulture = $autre   # l'heure réglée à la façon « 22h15 » dans Windows
     try { throw 'une panne' } catch { Write-Erreur $_; Write-Erreur $_ }
+    $fil.CurrentCulture = $culture
     $DossierScripts = $vrai
     $luVrai = @(Read-Erreurs)
     Test-Egal 'comme Write-Erreur les écrit' "$($luVrai.Count) $($luVrai[0].Fois) $($luVrai[0].Texte -like "une panne`n*Tests-Signaler.ps1*")" '1 2 True'

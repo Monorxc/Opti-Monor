@@ -47,6 +47,15 @@ function Test-ReglagePartage($Reglage) { (Test-ReglageProfil $Reglage) -and -not
 
 $script:Abimes = @()   # fichiers trouvés abîmés, à dire à la personne : @{ Fichier; Repris }
 
+# Deux essais : un antivirus peut retenir le premier.
+function Test-Ecriture([string]$Dossier) {
+    $essai = Join-Path $Dossier "essai-$PID.tmp"
+    foreach ($i in 1, 2) {
+        try { [void][IO.Directory]::CreateDirectory($Dossier); [IO.File]::WriteAllText($essai, ''); [IO.File]::Delete($essai); return $true }
+        catch { Start-Sleep -Milliseconds 300 }
+    }
+    $false
+}
 function New-DossierDonnees { if (-not (Test-Path -LiteralPath $Donnees)) { New-Item -ItemType Directory -Path $Donnees | Out-Null } }
 
 # Écrit à côté, jusque sur le disque, puis échange : ni une coupure de courant ni un écran bleu ne peut abîmer le fichier.

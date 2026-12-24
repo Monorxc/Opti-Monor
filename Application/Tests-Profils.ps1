@@ -729,6 +729,9 @@ try {
     $script:FausseAlim.VeillePossible = $true
     Invoke-Clic $LignesAlimentation.eteindre.Droite.Children[0]
     Test-Egal 'éteindre l''écran' $script:Sommeil 'eteindre'
+    $detailEcran = { $LignesAlimentation.eteindre.Detail.Text }; $avantModerne = & $detailEcran; $script:FausseAlim.VeilleModerne = $true; Show-Alimentation
+    Test-Egal 'veille moderne : prévient que le PC peut s''endormir' "$avantModerne / $(& $detailEcran)" 'Bouge la souris pour le rallumer. / Sur ce PC, Windows peut aussi se mettre en veille. Bouge la souris ou appuie sur une touche pour revenir.'
+    $script:FausseAlim.VeilleModerne = $false; Show-Alimentation
     $script:SommeilRefuse = 'dormir'; Set-Statut ''; Invoke-Clic $LignesAlimentation.dormir.Droite.Children[0]
     Wait-Fenetre { $UI.Statut.Text } 3
     Test-Egal 'veille refusée par Windows : c''est dit' $UI.Statut.Text 'Windows a refusé la mise en veille. Essaie depuis le menu Démarrer : s''il refuse aussi, un pilote l''empêche.'
@@ -882,6 +885,9 @@ try {
     Test-Egal 'portable : la carte de jeu, même reliée à aucun écran' (& $quelleCarte @('PCI\VEN_1002&DEV_7590') @('0000', '0001')) 'GTX 1080 Ti (1)'
     Test-Egal 'les deux sont là : pas besoin de la liste lente' (& $quelleCarte @('PCI\VEN_10DE&DEV_1B06', 'PCI\VEN_1002&DEV_7590') @()) 'GTX 1080 Ti (0)'
     Test-Egal 'Windows ne répond pas : la plus grosse' (& $quelleCarte @() @()) 'GTX 1080 Ti (1)'
+    $carteDe = { param($cartes) $script:Fiches = @(foreach ($c in $cartes) { [pscustomobject]@{ PSChildName = '0000'; DriverDesc = $c[0]; MatchingDeviceId = "PCI\VEN_$($c[1])&DEV_0000"; 'HardwareInformation.qwMemorySize' = [long]$c[2] } }); $script:Affichees = @($script:Fiches.MatchingDeviceId); (& $vraieCarte).Nom }
+    Test-Egal 'Intel Arc à côté d''un Ryzen à puce intégrée : l''Arc' (& $carteDe @(@('AMD Radeon(TM) Graphics', '1002', 512MB), @('Intel(R) Arc(TM) B580 Graphics', '8086', 12GB))) 'Intel(R) Arc(TM) B580 Graphics'
+    Test-Egal 'puce « Arc » d''un portable à côté d''une NVIDIA : la NVIDIA' (& $carteDe @(@('Intel(R) Arc(TM) 140V GPU (16GB)', '8086', 16GB), @('NVIDIA GeForce RTX 4050 Laptop GPU', '10DE', 6GB))) 'NVIDIA GeForce RTX 4050 Laptop GPU'
     Set-Item function:Read-FichesCartes $vraiesFiches; Set-Item function:Read-CartesAffichees $vraiesListes[0]; Set-Item function:Read-CartesPresentes $vraiesListes[1]; $script:CartesPresentes = $null
     $deCePc = & $vraieCarte
     Test-Egal 'ce PC : les deux listes la connaissent' "$([bool]$deCePc.Nom) $(@(Read-CartesAffichees | Where-Object { $_ -like 'PCI\*' }).Count -ge 1) $(@(Read-CartesPresentes | Where-Object { $_ -match '^\d{4}$' }).Count -ge 1)" 'True True True'

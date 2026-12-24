@@ -109,8 +109,11 @@ try {
         Invoke-Clic $LignesFps.Mesure.Bouton; & $dire $cas[0]; Test-Egal "message : $($cas[0])" $UI.Statut.Text $cas[1]
     }
     $mesurer = { param($resultat, $exe = 'C:\Jeux\Fortnite\Binaries\Fortnite-Win64-Shipping.exe') Invoke-Clic $LignesFps.Mesure.Bouton; & $dire "Jeu|$exe", 'Mesure|1', $resultat; Wait-Fenetre { -not $script:Mesure } }
+    $fil = [Threading.Thread]::CurrentThread; $culture = $fil.CurrentCulture; $autre = $culture.Clone(); $autre.DateTimeFormat.TimeSeparator = 'h'; $fil.CurrentCulture = $autre
     & $mesurer 'Resultat|187.4231|120.5|80.25|11245|0.8|x'
+    $fil.CurrentCulture = $culture
     $m = @(Get-Mesures)[0]
+    Test-Egal 'heure réglée à la façon « 22h15 » dans Windows : la mesure se relit' "$($m.Date -match '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}$')" 'True'
     Test-Egal 'première mesure gardée' "$($m.Jeu) $($m.Moyenne) $($m.Un) $($m.Dixieme) $($m.Images) $($m.Ecran) / $($UI.Statut.Text)" 'Fortnite 187.42 120.5 80.25 11245 240 / Fortnite : 187 FPS en moyenne, 121 dans les moments les plus lents.'
     Test-Egal 'une seule : rien à comparer' "$($UI.CadreComparer.Visibility) $($UI.TitreMesures.Visibility) $($UI.ListeMesures.Children.Count)" 'Collapsed Visible 1'
     $lire = { param($nom) ($m.Reglages | Where-Object { $_.Nom -eq $nom }).Valeur }

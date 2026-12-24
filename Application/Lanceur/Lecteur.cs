@@ -202,6 +202,17 @@ public static class Lecteur
     {
         var numero = Texte(Lire(@"HKLM:\SOFTWARE\Microsoft\Cryptography", "MachineGuid").Valeur);
         if (numero.Length == 0) throw new InvalidOperationException("Windows n'a pas donné son numéro.");
+        return Brouille(numero);
+    }
+
+    // Pareil pour le compte ouvert.
+    public static string IdentiteCompte()
+    {
+        using (var moi = System.Security.Principal.WindowsIdentity.GetCurrent()) return Brouille(moi.User.Value);
+    }
+
+    static string Brouille(string numero)
+    {
         using (var sha = System.Security.Cryptography.SHA256.Create())
             return BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("Opti Monor " + numero)), 0, 8).Replace("-", "");
     }

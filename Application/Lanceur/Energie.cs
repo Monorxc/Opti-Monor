@@ -47,6 +47,7 @@ static class Energie
         if (GetPwrCapabilities(c))
         {
             Console.WriteLine("VeillePossible\t{0}", c[3] != 0 || c[4] != 0 || c[5] != 0 || c[20] != 0 ? 1 : 0);
+            Console.WriteLine("VeilleModerne\t{0}", c[20] != 0 ? 1 : 0);
             Console.WriteLine("Batterie\t{0}", c[30] != 0 && c[31] == 0 ? 1 : 0);
         }
         var s = new byte[12];   // SYSTEM_POWER_STATUS : 0 = ACLineStatus

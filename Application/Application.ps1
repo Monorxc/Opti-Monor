@@ -17,7 +17,7 @@ function Write-Erreur($Erreur) {
         if ((Test-Path -LiteralPath $fichier) -and (Get-Item -LiteralPath $fichier).Length -gt 200KB) { Remove-Item -LiteralPath $fichier }
         $detail = if ($Erreur -is [Management.Automation.ErrorRecord]) { $Erreur } else { $Erreur.ErrorRecord }
         $message = if ($Erreur.Exception) { $Erreur.Exception.Message } else { $Erreur.Message }
-        Add-Content -LiteralPath $fichier -Encoding UTF8 -Value "$(Get-Date -Format 'dd/MM/yyyy HH:mm:ss')`r`n$message`r`n$($detail.ScriptStackTrace)`r`n"
+        Add-Content -LiteralPath $fichier -Encoding UTF8 -Value "$([datetime]::Now.ToString('dd/MM/yyyy HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture))`r`n$message`r`n$($detail.ScriptStackTrace)`r`n"
     }
     catch { }
 }
@@ -39,6 +39,10 @@ try {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
     }
 
+    if (-not $PourTests -and ($refus = Get-RefusDossier)) {
+        if (-not $Automatique) { if ('Ouverture' -as [type]) { [Ouverture]::Finir() }; [void][Windows.MessageBox]::Show($refus, 'Opti Monor', 'OK', 'Warning') }
+        exit 1
+    }
     $xaml = [Langue]::Xaml([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml')))
     $Fenetre = [Chargeur]::Fenetre()
     if (-not $Fenetre) { $Fenetre = [Windows.Markup.XamlReader]::Parse($xaml) }
@@ -446,7 +450,7 @@ Connect-Souris
 Connect-Profils
 Connect-Vue
 Connect-Apparence
-if ($script:AutrePc) { $script:Profils.Avant = New-Avant; Save-Profils }
+if ($script:AutrePc) { Switch-Avant }
 Connect-Nettoyage
 Connect-Maj
 Connect-Materiel
@@ -476,6 +480,7 @@ Connect-Retirer
 Connect-Copie
 $Fenetre.Add_Activated({
         if ($script:Occupe) { return }
+        if (-not $PourTests) { Sync-AutrePc }
         Update-Mode; Update-Pied
         if ($script:EtatSouris -eq 'Prete' -and $UI.OngletSouris.IsChecked) { Open-Souris }   # changée entre-temps dans G HUB ou par l'icône à côté de l'horloge
         # Un appareil branché, un réglage changé dans AMD Software, un logiciel installé ou fermé... Le clic qui ramène la fenêtre passe avant.

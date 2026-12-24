@@ -157,6 +157,7 @@
         'Rivet Networks*'
         'Synaptics*'
         'ELAN*'
+        'Alps*'
 
         # Son : sans leur service, le casque ou ses effets peuvent se couper
         'Nahimic*'
@@ -166,6 +167,8 @@
         'Waves*'
         'Creative Tech*'
         'Conexant*'
+        'Cirrus*'
+        'Sound Research*'
         'Focusrite*'
         'TC-Helicon*'
 

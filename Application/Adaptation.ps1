@@ -234,28 +234,79 @@ function Show-Adaptation {
     Update-LienPc
 }
 
-# --------------------------------------------------------------- Un autre PC ------
+# ------------------------------------------------- Un autre PC, un autre compte ------
 
-$FichierPc = Join-Path $Donnees 'pc.json'   # pour quel Windows les états d'origine ont été notés
+$FichierPc = Join-Path $Donnees 'pc.json'   # pour quel Windows et quel compte les états d'origine ont été notés
 
-# Le numéro que Windows se donne en s'installant, brouillé : le vrai n'est écrit nulle part.
+# Les numéros de Windows et du compte, brouillés : les vrais ne sont écrits nulle part.
 function Read-IdentiteWindows { [Lecteur]::IdentiteWindows() }
+function Read-IdentiteCompte { [Lecteur]::IdentiteCompte() }
 
-# Dossier copié depuis un autre PC, ou Windows réinstallé : l'état d'origine noté là-bas serait faux ici. Il est mis de côté, pas effacé.
-# Profils, mesures et choix restent. Renvoie $true si c'est le cas.
+# Dossier copié depuis un autre PC, partagé avec lui (clé USB, OneDrive) ou avec un autre compte, ou Windows réinstallé : l'état d'origine noté là-bas
+# serait faux ici. Il est mis de côté, à la marque de son propriétaire, et remis en place quand ce Windows et ce compte reviennent. Le reste est commun.
+# Renvoie 'Repris', 'Compte' ou 'Pc', ou rien si rien n'a changé.
 function Test-AutrePc {
-    $ici = Read-IdentiteWindows; $avant = "$((Read-Json $FichierPc).Windows)"
-    if ($avant -eq $ici) { return $false }
-    if ($avant) {
-        $cote = Join-Path $Donnees "autre-pc-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-        foreach ($f in $FichierSuivi, $FichierPeripheriques, $FichierServices, $FichierDeparts, $FichierPartie, $FichierEtat) {
-            foreach ($x in $f, "$f.bak") { if ([IO.File]::Exists($x)) { [void][IO.Directory]::CreateDirectory($cote); Move-Item -LiteralPath $x -Destination $cote } }
+    $ici = Read-IdentiteWindows; $moi = Read-IdentiteCompte
+    $pc = Read-Json $FichierPc
+    $change = $pc.Windows -and ($pc.Windows -ne $ici -or ($pc.Compte -and $pc.Compte -ne $moi))
+    $etats = foreach ($f in $FichierSuivi, $FichierPeripheriques, $FichierServices, $FichierDeparts, $FichierPartie, $FichierEtat) { $f; "$f.bak" }
+    if ($change) {
+        $cote = Join-Path $Donnees "autre-pc-$($pc.Windows)$(if ($pc.Compte) { "-$($pc.Compte)" })"
+        $avant = (Read-Json $FichierProfils).Avant
+        if ($avant) { Write-Json (Join-Path $cote 'avant.json') $avant } else { [void][IO.Directory]::CreateDirectory($cote) }
+        foreach ($x in $etats) {
+            if (-not [IO.File]::Exists($x)) { continue }
+            $vers = Join-Path $cote ([IO.Path]::GetFileName($x))
+            if ([IO.File]::Exists($vers)) { $vers += ".$([datetime]::Now.Ticks)" }
+            [IO.File]::Move($x, $vers)
         }
     }
-    Write-Json $FichierPc @{ Windows = $ici }
-    [bool]$avant
+    if ($pc.Windows -ne $ici -or $pc.Compte -ne $moi) { Write-Json $FichierPc @{ Windows = $ici; Compte = $moi } }
+    $repris = $false
+    foreach ($nom in "autre-pc-$ici-$moi", "autre-pc-$ici") {   # sans compte : mis de côté pour un dossier d'avant la 1.11.3
+        $mien = Join-Path $Donnees $nom
+        if (-not [IO.Directory]::Exists($mien)) { continue }
+        foreach ($x in @($etats) + $FichierAvant) {
+            $de = Join-Path $mien ([IO.Path]::GetFileName($x))
+            if ([IO.File]::Exists($de) -and -not [IO.File]::Exists($x)) { [IO.File]::Move($de, $x); $repris = $true }
+        }
+        if ([IO.Directory]::GetFileSystemEntries($mien)) { [IO.Directory]::Move($mien, "$mien-$([datetime]::Now.Ticks)") } else { [IO.Directory]::Delete($mien) }
+    }
+    if ($repris) { 'Repris' } elseif (-not $change) { } elseif ($pc.Windows -eq $ici) { 'Compte' } else { 'Pc' }
 }
-function Show-AutrePc { if ($script:AutrePc) { Set-Statut 'Nouveau PC, ou Windows réinstallé : tes profils sont gardés, et l''état d''origine de tes réglages sera noté à nouveau ici.'; $script:AutrePc = $false } }
+function Show-AutrePc {
+    if (-not $script:AutrePc) { return }
+    Set-Statut $(switch ($script:AutrePc) {
+            'Repris' { 'Ce dossier a servi ailleurs entre-temps : l''état d''origine de tes réglages, noté ici la dernière fois, est repris.' }
+            'Compte' { 'Ce dossier sert aussi à un autre compte de ce PC : l''état d''origine de tes réglages sera noté à part, pour toi.' }
+            default { 'Nouveau PC, ou Windows réinstallé : tes profils sont gardés, et l''état d''origine de tes réglages sera noté à nouveau ici.' }
+        })
+    $script:AutrePc = $null
+}
+# Ouverte dans deux sessions à la fois : l'autre compte a pu mettre nos fichiers de côté pendant que cette fenêtre attendait.
+function Sync-AutrePc {
+    $script:AutrePc = try { Test-AutrePc } catch { }   # déjà noté à l'ouverture
+    if ($script:AutrePc) { Switch-Avant; Update-Etats; Show-AutrePc }
+}
+
+# ------------------------------------------------------- Où le dossier est rangé ------
+
+# Un dossier où rien ne peut être gardé, ou que les administrateurs ne voient pas : mieux vaut le dire en s'ouvrant que rester coincé au milieu d'un changement.
+function Get-RefusDossier {
+    if (-not (Test-Ecriture $Donnees)) {
+        if ($DossierApplication.StartsWith("$env:USERPROFILE\", [StringComparison]::OrdinalIgnoreCase)) {
+            return "Windows ou ton antivirus empêche Opti Monor d'écrire dans son dossier :`n$DossierApplication`n`nIl ne pourrait ni garder tes choix, ni remettre tes réglages comme avant.`n`nDéplace le dossier entier ailleurs, par exemple directement dans $env:SystemDrive\, puis rouvre-le de là."
+        }
+        return "Windows empêche Opti Monor d'écrire dans son dossier :`n$DossierApplication`n`nIl ne pourrait ni garder tes choix, ni remettre tes réglages comme avant.`n`nDéplace le dossier entier dans tes Documents, par exemple, puis rouvre-le de là."
+    }
+    if (-not (Test-Admin) -and (Test-LecteurReseau $DossierApplication)) {
+        return "Opti Monor est rangé sur un lecteur réseau :`n$DossierApplication`n`nWindows ne montre pas ce lecteur aux administrateurs : le Mode Jeu et beaucoup de réglages ne marcheraient pas.`n`nCopie le dossier entier sur ce PC, dans tes Documents par exemple, puis ouvre-le de là."
+    }
+}
+function Test-LecteurReseau([string]$Dossier) {
+    if ($Dossier -notmatch '^[A-Za-z]:' -or [IO.DriveInfo]::new($Dossier.Substring(0, 1)).DriveType -ne 'Network') { return $false }
+    (Get-Valeur 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' 'EnableLinkedConnections').Valeur -ne 1   # réglé exprès pour que les administrateurs le voient
+}
 
 # ------------------------------------------------------------------ Accueil ------
 

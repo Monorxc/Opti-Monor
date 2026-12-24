@@ -172,12 +172,14 @@ function Get-SpotifyVersion {
     ''
 }
 
-function Test-SpotifyRunning { [bool](Get-Process -Name Spotify -ErrorAction SilentlyContinue) }
+# Celui de cette session : le Spotify d'un autre compte ouvert sur ce PC ne nous regarde pas.
+function Get-SpotifyProcess { $session = (Get-Process -Id $PID).SessionId; Get-Process -Name Spotify -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session } }
+function Test-SpotifyRunning { [bool](Get-SpotifyProcess) }
 
 function Stop-Spotify {
     if (-not (Test-SpotifyRunning)) { return }
     Write-Work 'Fermeture de Spotify'
-    Get-Process -Name Spotify -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-SpotifyProcess | Stop-Process -Force -ErrorAction SilentlyContinue
     for ($i = 0; $i -lt 40 -and (Test-SpotifyRunning); $i++) { Start-Sleep -Milliseconds 250 }
     if (Test-SpotifyRunning) { throw 'Impossible de fermer Spotify. Ferme-le à la main puis relance.' }
 }

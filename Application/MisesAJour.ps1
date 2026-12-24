@@ -41,12 +41,13 @@ function Test-CartePresente($Cle) {
     $Cle.PSChildName -in $script:CartesPresentes
 }
 
-# La carte graphique de jeu : une carte dédiée passe avant le circuit intégré au processeur.
+# La carte graphique de jeu : une carte dédiée passe avant le circuit intégré au processeur. Chez Intel, ce sont les Arc A et B (A770, B580) ; « Arc 140V » est intégré.
+function Test-CarteDediee($Cle) { (Get-MarqueCarte $Cle) -ne 'Autre' -or $Cle.DriverDesc -match '\bArc\b.* [AB]\d{3}' }
 function Get-MarqueCarte($Cle) { if ($Cle.MatchingDeviceId -match 'VEN_10DE') { 'NVIDIA' } elseif ($Cle.MatchingDeviceId -match 'VEN_1002') { 'AMD' } else { 'Autre' } }
 function Read-FichesCartes { [Lecteur]::FichesCartes() }
 function Get-CarteGraphique {
     $cles = @(Read-FichesCartes | Where-Object { $_.DriverDesc -and $_.MatchingDeviceId -like 'PCI\*' } |
-            Sort-Object @{ Expression = { (Get-MarqueCarte $_) -ne 'Autre' }; Descending = $true }, @{ Expression = { ConvertTo-Memoire $_.'HardwareInformation.qwMemorySize' }; Descending = $true })
+            Sort-Object @{ Expression = { Test-CarteDediee $_ }; Descending = $true }, @{ Expression = { ConvertTo-Memoire $_.'HardwareInformation.qwMemorySize' }; Descending = $true })
     if (-not $cles) { return }
     $cle = if ($cles.Count -gt 1) { $cles | Where-Object { Test-CartePresente $_ } | Select-Object -First 1 }
     if (-not $cle) { $cle = $cles[0] }

@@ -19,7 +19,18 @@ $script:LanceurActif = ''      # dernier lanceur appliqué depuis l'ouverture
 function New-Profil([string]$Nom, [string]$Mode, [string]$Lanceur) { [Profils]::Nouveau($Nom, $Mode, $Lanceur) }
 
 # Ecrans : leur fréquence. Resolutions : « 2560x1440 ».
+$FichierAvant = Join-Path $Donnees 'avant.json'   # le même, mis de côté le temps que le dossier serve ailleurs (Test-AutrePc)
 function New-Avant { @{ Souris = $null; Dpi = $null; Resolutions = @{}; Ecrans = @{}; Hdr = @{}; Alimentation = @{}; Reglages = @{} } }
+
+function ConvertTo-Avant($Lu) {
+    @{ Souris = $Lu.Souris; Dpi = $Lu.Dpi; Resolutions = ConvertTo-Table $Lu.Resolutions; Ecrans = ConvertTo-Table $Lu.Ecrans; Hdr = ConvertTo-Table $Lu.Hdr; Alimentation = ConvertTo-Table $Lu.Alimentation; Reglages = ConvertTo-Table $Lu.Reglages }
+}
+function Switch-Avant {
+    $lu = Read-Json $FichierAvant
+    $script:Profils.Avant = if ($lu) { ConvertTo-Avant $lu } else { New-Avant }
+    Save-Profils
+    [IO.File]::Delete($FichierAvant)
+}
 
 # Met un profil lu sur le disque au format actuel. Une ligne coupée dans l'ancien format devient « Ne pas changer ».
 function Convert-Profil($Lu) { [Profils]::Convertir($Lu) }
@@ -32,7 +43,7 @@ function Read-Profils {
         try {
             $p.Liste = @($json.Liste | Where-Object { $_.Id -and $_.Nom -and $_.Mode -in 'Jeu', 'Bureau' } | ForEach-Object { Convert-Profil $_ })
             $p.Choix = ConvertTo-Table $json.Choix
-            $p.Avant = @{ Souris = $json.Avant.Souris; Dpi = $json.Avant.Dpi; Resolutions = ConvertTo-Table $json.Avant.Resolutions; Ecrans = ConvertTo-Table $json.Avant.Ecrans; Hdr = ConvertTo-Table $json.Avant.Hdr; Alimentation = ConvertTo-Table $json.Avant.Alimentation; Reglages = ConvertTo-Table $json.Avant.Reglages }
+            $p.Avant = ConvertTo-Avant $json.Avant
             $p.Modeles = @(if ($json.Modeles -is [bool]) { if ($json.Modeles) { 'Epic', 'Steam', 'Riot' } } else { $json.Modeles | Where-Object { $_ } })   # avant la 2.1 : les trois d'un coup
         }
         catch {

@@ -335,7 +335,8 @@ function Close-Lecture($Lecture) { try { if (-not $Lecture.Processus.HasExited) 
 function Get-Ouverts {
     $noms = @{}
     foreach ($p in $script:Connus.Programmes) { foreach ($n in $p.Processus) { $noms[$n] = @($noms[$n] | Where-Object { $_ }) + $p } }
-    foreach ($q in Get-Process -Name @($noms.Keys) -ErrorAction SilentlyContinue) { foreach ($p in $noms[$q.ProcessName]) { if (Test-Appartient $p $q.ProcessName $q.Path) { $p.Id } } }
+    $session = (Get-Process -Id $PID).SessionId
+    foreach ($q in Get-Process -Name @($noms.Keys) -ErrorAction SilentlyContinue) { if ($q.SessionId -ne $session) { continue }; foreach ($p in $noms[$q.ProcessName]) { if (Test-Appartient $p $q.ProcessName $q.Path) { $p.Id } } }
 }
 
 $script:Connus = $null                    # le catalogue de ce PC

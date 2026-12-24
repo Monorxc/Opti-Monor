@@ -7,7 +7,7 @@ $DossierApplication = (Split-Path $PSScriptRoot).TrimEnd('\')
 $DossierMaj = Join-Path $Donnees 'maj'
 $FichierMajFaite = Join-Path $Donnees 'maj.json'   # le résultat, écrit par Remplacer.ps1 et montré à la réouverture
 # Config.psd1 tel qu'il est livré. Différent sur ce PC : l'utilisateur l'a modifié, et sa liste est gardée.
-$EmpreinteListe = 'EBC5459E0F2CA1CD6B321FBC21455EC463D0413C08598E1453B272074B7BB2E7'
+$EmpreinteListe = '9B7F5FED543E912A0B7F8284BB3CFEBFF717FD46B4C7F3EBCCB603E4106E2B23'
 
 function Get-VersionOptiMonor {
     $exe = Join-Path $DossierApplication 'Opti Monor.exe'
@@ -20,11 +20,7 @@ function Get-VersionOptiMonor {
 function Get-ObstacleMaj {
     if (Test-Path -LiteralPath (Join-Path $DossierApplication '.git')) { return 'Ce dossier contient le code d''Opti Monor : il se met à jour avec Git.' }
     if ("$($script:Maj.OptiMonor.Empreinte)" -notmatch '^[0-9a-f]{64}$') { return 'GitHub ne donne pas l''empreinte du fichier pour l''instant, impossible de le vérifier. Relance la recherche dans une heure.' }
-    try {
-        $essai = Join-Path $DossierApplication "essai-$PID.tmp"
-        [IO.File]::WriteAllText($essai, ''); [IO.File]::Delete($essai)
-    }
-    catch { return 'Windows protège le dossier d''Opti Monor : impossible de le remplacer d''ici.' }
+    if (-not (Test-Ecriture $DossierApplication)) { return 'Windows protège le dossier d''Opti Monor : impossible de le remplacer d''ici.' }
 }
 
 # Les nouveautés, écrites sur GitHub : « ## Nouveautés », puis une ligne « - **Titre** : explication » par nouveauté. En anglais, « ## What's new », ou le français s'il n'y a que lui.

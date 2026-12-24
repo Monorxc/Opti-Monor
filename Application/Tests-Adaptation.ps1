@@ -162,13 +162,44 @@ try {
     $FichierEtat = Join-Path $Temp 'etat.json'; $quoi = { (@(Get-ChildItem -LiteralPath $Temp -Recurse -File | Where-Object { $_.Name -match '^(suivi|peripheriques|services|departs|partie|etat)\.' } | ForEach-Object { $_.FullName.Substring($Temp.Length + 1) -replace '\d{8}-\d{6}', 'DATE' }) | Sort-Object) -join ', ' }
     foreach ($f in $FichierSuivi, "$FichierSuivi.bak", $FichierPeripheriques, $FichierServices, $FichierDeparts, $FichierPartie, $FichierEtat) { [IO.File]::WriteAllText($f, '{}') }
     $avantPc = & $quoi
-    Test-Egal 'première ouverture : le dossier est celui de ce Windows' "$(Test-AutrePc) $((Read-Json $FichierPc).Windows.Length) $((& $quoi) -eq $avantPc)" 'False 16 True'
-    Test-Egal 'le numéro de Windows n''est pas écrit en clair' ((Read-Json $FichierPc).Windows -in (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography').MachineGuid) 'False'
-    Test-Egal 'ouvertures suivantes : rien' "$(Test-AutrePc) $((& $quoi) -eq $avantPc)" 'False True'
-    Write-Json $FichierPc @{ Windows = 'AUTRE' }
-    Test-Egal 'autre Windows : ses états d''origine sont mis de côté' "$(Test-AutrePc) $(& $quoi)" 'True autre-pc-DATE\departs.json, autre-pc-DATE\etat.json, autre-pc-DATE\partie.json, autre-pc-DATE\peripheriques.json, autre-pc-DATE\services.json, autre-pc-DATE\suivi.json, autre-pc-DATE\suivi.json.bak'
-    Test-Egal 'une seule fois' (Test-AutrePc) 'False'
-    $script:AutrePc = $true; Show-AutrePc; Test-Egal 'et c''est dit' "$($UI.Statut.Text) $($script:AutrePc)" 'Nouveau PC, ou Windows réinstallé : tes profils sont gardés, et l''état d''origine de tes réglages sera noté à nouveau ici. False'
+    Test-Egal 'première ouverture : le dossier est celui de ce Windows et de ce compte' "[$(Test-AutrePc)] $((Read-Json $FichierPc).Windows.Length) $((Read-Json $FichierPc).Compte.Length) $((& $quoi) -eq $avantPc)" '[] 16 16 True'
+    Test-Egal 'les numéros de Windows et du compte ne sont pas écrits en clair' "$([IO.File]::ReadAllText($FichierPc) -match [regex]::Escape((Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography').MachineGuid)) $([IO.File]::ReadAllText($FichierPc) -match 'S-1-')" 'False False'
+    Test-Egal 'ouvertures suivantes : rien' "[$(Test-AutrePc)] $((& $quoi) -eq $avantPc)" '[] True'
+    function Read-IdentiteWindows { $script:FauxWindows }; function Read-IdentiteCompte { $script:FauxCompte }
+    $passer = { param($windows, $compte) $script:FauxWindows = $windows; $script:FauxCompte = $compte; $script:AutrePc = Test-AutrePc; $n = "$($script:AutrePc)"; if ($n) { Switch-Avant }; Show-AutrePc; $n }
+    $noter = { param($texte) [IO.File]::WriteAllText($FichierSuivi, $texte); $script:Profils.Avant.Souris = $texte; Save-Profils }
+    $ouEn = { "$([IO.File]::ReadAllText($FichierSuivi)) $($script:Profils.Avant.Souris)" }
+    Write-Json $FichierPc @{ Windows = 'MAISON' }; & $noter '1000'
+    Test-Egal 'dossier d''avant la 1.11.3 : le compte est ajouté, rien ne bouge' "[$(& $passer 'MAISON' 'MOI')] $((Read-Json $FichierPc).Compte) $((& $quoi) -eq $avantPc) $(& $ouEn)" '[] MOI True 1000 1000'
+    Test-Egal 'autre PC : les états d''origine sont mis de côté' "$(& $passer 'BUREAU' 'MOI') $(& $quoi) [$($script:Profils.Avant.Souris)]" 'Pc autre-pc-MAISON-MOI\departs.json, autre-pc-MAISON-MOI\etat.json, autre-pc-MAISON-MOI\partie.json, autre-pc-MAISON-MOI\peripheriques.json, autre-pc-MAISON-MOI\services.json, autre-pc-MAISON-MOI\suivi.json, autre-pc-MAISON-MOI\suivi.json.bak []'
+    Test-Egal 'et c''est dit, une seule fois' "$($UI.Statut.Text) [$($script:AutrePc)] [$(& $passer 'BUREAU' 'MOI')]" 'Nouveau PC, ou Windows réinstallé : tes profils sont gardés, et l''état d''origine de tes réglages sera noté à nouveau ici. [] []'
+    & $noter '2000'
+    Test-Egal 'de retour sur le premier PC : tout est remis en place' "$(& $passer 'MAISON' 'MOI') $(& $ouEn) $([IO.Directory]::Exists("$Temp\autre-pc-MAISON-MOI")) $([IO.File]::Exists($FichierAvant)) / $($UI.Statut.Text)" 'Repris 1000 1000 False False / Ce dossier a servi ailleurs entre-temps : l''état d''origine de tes réglages, noté ici la dernière fois, est repris.'
+    Test-Egal 'un autre compte de ce PC a le sien' "$(& $passer 'MAISON' 'TOI') $([IO.File]::Exists($FichierSuivi)) / $($UI.Statut.Text)" 'Compte False / Ce dossier sert aussi à un autre compte de ce PC : l''état d''origine de tes réglages sera noté à part, pour toi.'
+    & $noter '3000'
+    Test-Egal 'chacun retrouve le sien' "$(& $passer 'BUREAU' 'MOI') $(& $ouEn), $(& $passer 'MAISON' 'TOI') $(& $ouEn), $(& $passer 'MAISON' 'MOI') $(& $ouEn)" 'Repris 2000 2000, Repris 3000 3000, Repris 1000 1000'
+    [void][IO.Directory]::CreateDirectory("$Temp\autre-pc-MAISON-MOI"); [IO.File]::WriteAllText("$Temp\autre-pc-MAISON-MOI\suivi.json", 'vieux')
+    Test-Egal 'mis de côté deux fois : celui en place reste, l''autre n''est pas perdu' "$(& $passer 'MAISON' 'MOI') $(& $ouEn) $(@(Get-ChildItem -LiteralPath $Temp -Directory -Filter 'autre-pc-MAISON-MOI-*' | ForEach-Object { [IO.File]::ReadAllText("$($_.FullName)\suivi.json") }))" ' 1000 1000 vieux'
+    $script:FauxCompte = 'TOI'; Sync-AutrePc; Test-Egal 'fenêtre restée ouverte pendant qu''un autre compte se sert du dossier' "$(& $ouEn) $($UI.Statut.Text -like 'Ce dossier a servi ailleurs*')" '3000 3000 True'
+
+    Write-Host "`nLe dossier de l'application"
+    $protege = Join-Path $Temp 'Protégé [1]'; [void][IO.Directory]::CreateDirectory($protege); $moiMeme = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    & icacls.exe $protege /deny "*${moiMeme}:(WD,AD)" | Out-Null
+    Test-Egal 'écriture possible, ou refusée par Windows' "$(Test-Ecriture $Temp) $(Test-Ecriture "$Temp\neuf") $(Test-Ecriture $protege) $(@(Get-ChildItem -LiteralPath $Temp -Filter 'essai-*').Count)" 'True True False 0'
+    & icacls.exe $protege /remove:d "*$moiMeme" | Out-Null
+    $vrais = $Donnees, $DossierApplication, ${function:Test-Admin}, ${function:Test-Ecriture}, ${function:Test-LecteurReseau}
+    $script:Ecrit = $true; $script:Reseau = $false; $script:Eleve = $false
+    function Test-Admin { $script:Eleve }; function Test-Ecriture { $script:Ecrit }; function Test-LecteurReseau { $script:Reseau }
+    Test-Egal 'dossier ordinaire : rien à dire' "[$(Get-RefusDossier)]" '[]'
+    $script:Ecrit = $false; $DossierApplication = 'C:\Program Files\Opti Monor'
+    Test-Egal 'rangé dans Program Files : le dit' ((Get-RefusDossier) -replace '\n+', ' | ') 'Windows empêche Opti Monor d''écrire dans son dossier : | C:\Program Files\Opti Monor | Il ne pourrait ni garder tes choix, ni remettre tes réglages comme avant. | Déplace le dossier entier dans tes Documents, par exemple, puis rouvre-le de là.'
+    $DossierApplication = "$env:USERPROFILE\Documents\Opti Monor"
+    Test-Egal 'bloqué dans les Documents : ailleurs' "$((Get-RefusDossier) -like 'Windows ou ton antivirus empêche*') $((Get-RefusDossier) -like "*directement dans $env:SystemDrive\, puis*")" 'True True'
+    $script:Ecrit = $true; $script:Reseau = $true; $DossierApplication = 'Z:\Opti Monor'
+    Test-Egal 'lecteur réseau : le dit' ((Get-RefusDossier) -replace '\n+', ' | ') 'Opti Monor est rangé sur un lecteur réseau : | Z:\Opti Monor | Windows ne montre pas ce lecteur aux administrateurs : le Mode Jeu et beaucoup de réglages ne marcheraient pas. | Copie le dossier entier sur ce PC, dans tes Documents par exemple, puis ouvre-le de là.'
+    $script:Eleve = $true; Test-Egal 'déjà administrateur : le lecteur est visible' "[$(Get-RefusDossier)]" '[]'
+    $DossierApplication = $vrais[1]; Set-Item function:Test-Admin $vrais[2]; Set-Item function:Test-Ecriture $vrais[3]; Set-Item function:Test-LecteurReseau $vrais[4]
+    Test-Egal 'disque du PC, partage sans lettre : pas un lecteur réseau' "$(Test-LecteurReseau $env:SystemRoot) $(Test-LecteurReseau '\\serveur\partage\Opti Monor')" 'False False'
 
     Write-Host "`nPC dont une partie de Windows est en panne (WMI)"
     $sansWmi = "function Get-CimInstance { [CmdletBinding()] param([Parameter(ValueFromRemainingArguments)]`$Reste) Write-Error 'Classe non valide' }; . '$($PSScriptRoot -replace "'", "''")\Application.ps1'; Update-Etats; 'ouverte, ' + (`$Rangees.Count -gt 20) + ', ' + (`$Rangees.Virtualisation.Etat.Text -replace [char]0xC9, 'E')"   # sans accent : la console est partagée avec les autres séries
@@ -181,7 +212,7 @@ try {
 
     Write-Host "`nProfils selon le PC"
     $installes = @('Steam'); function Test-TraceLanceur([string]$Id) { $Id -in $installes }; $script:NomsInstalles = @('EA app')
-    Remove-Item -LiteralPath $FichierProfils -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $FichierProfils, "$FichierProfils.bak" -ErrorAction SilentlyContinue
     $jeux = { param($p) ($p.Liste | Where-Object { $_.Mode -eq 'Jeu' } | ForEach-Object { $_.Nom }) -join ', ' }
     $p = Read-Profils; Test-Egal 'un profil seulement pour les lanceurs installés' "$(& $jeux $p) / $($p.Modeles -join ',')" 'Jeu, Steam / Steam'
     $script:Profils = $p; Save-Profils; $installes = @('Steam', 'Epic'); $p = Read-Profils

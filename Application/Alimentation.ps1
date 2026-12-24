@@ -15,12 +15,12 @@ $ModesPuissance = [ordered]@{
 $ModesProposes = @($ModesPuissance.Keys)[0..2]
 $NomsAlimentation = [ordered]@{ Ecran = 'Extinction de l''écran'; Veille = 'Mise en veille du PC'; Mode = 'Mode d''alimentation' }   # ce qu'un profil peut retenir
 $LignesAlimentation = @{}
-$script:Alimentation = $null   # @{ Plans; Mode; Ecran; Veille; Portable; Secteur; VeillePossible }
+$script:Alimentation = $null   # @{ Plans; Mode; Ecran; Veille; Portable; Secteur; VeillePossible; VeilleModerne }
 
 # ---- Les trois seuls points de contact avec Windows : les tests les remplacent ----
 
 function Read-Alimentation {
-    $a = @{ Plans = @(); Mode = ''; Ecran = ''; Veille = ''; Portable = $false; Secteur = '1'; VeillePossible = $true }
+    $a = @{ Plans = @(); Mode = ''; Ecran = ''; Veille = ''; Portable = $false; Secteur = '1'; VeillePossible = $true; VeilleModerne = $false }
     foreach ($ligne in Invoke-Programme Energie 'lire' 'L''alimentation de Windows') {
         $v = $ligne -split "`t"
         switch ($v[0]) {
@@ -30,6 +30,7 @@ function Read-Alimentation {
             'Batterie' { $a.Portable = $v[1] -eq '1' }
             'Secteur' { $a.Secteur = $v[1] }
             'VeillePossible' { $a.VeillePossible = $v[1] -eq '1' }
+            'VeilleModerne' { $a.VeilleModerne = $v[1] -eq '1' }
         }
     }
     if (-not $a.Portable) { foreach ($cle in 'Ecran', 'Veille') { $a[$cle] = ($a[$cle] -split ',')[0] } }
@@ -187,6 +188,8 @@ function Update-LignesAlimentation {
     }
     Set-Detail $LignesAlimentation.Veille.Ligne "$(& $encore Veille)Tout se met en pause, tes applis restent ouvertes."
     foreach ($bloc in $LignesAlimentation.Veille.Ligne.Bloc, $LignesAlimentation.dormir.Bloc) { $bloc.Visibility = if ($a.VeillePossible) { 'Visible' } else { 'Collapsed' } }
+    # Veille moderne, sur beaucoup de portables récents : l'écran éteint, Windows s'endort aussi.
+    Set-Detail $LignesAlimentation.eteindre $(if ($a.VeilleModerne) { 'Sur ce PC, Windows peut aussi se mettre en veille. Bouge la souris ou appuie sur une touche pour revenir.' } else { 'Bouge la souris pour le rallumer.' })
     # L'écran doit s'éteindre avant la mise en veille, sinon son réglage ne sert à rien.
     $durees = @(@($a.Ecran, $a.Veille) | ForEach-Object { [long]"0$(($_ -split ',')[0])" })
     Set-Detail $LignesAlimentation.Ecran.Ligne $("$(& $encore Ecran)" + $(if ($durees[1] -and $a.VeillePossible -and (-not $durees[0] -or $durees[0] -gt $durees[1])) { "Le PC se met en veille avant, au bout de $(Format-Duree $durees[1])." } else { 'Les programmes continuent. Un mouvement de souris le rallume.' }))
