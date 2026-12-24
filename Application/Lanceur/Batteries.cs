@@ -1,9 +1,10 @@
 ﻿// Batterie des appareils sans fil. Fabriqué par Fabriquer.ps1, utilisé par l'onglet Batteries.
 //   Batteries.exe             affiche les logos dans la barre des tâches de chaque écran, voit les jeux s'ouvrir (Jeux.cs) et montre l'icône d'Opti Monor (Raccourcis.cs), jusqu'à ce que l'application les coupe
 //   Batteries.exe demarrage   la même chose, lancé par Windows : les logos attendent si l'application dit de ne pas les afficher au démarrage
+//   Batteries.exe rig         essaie de lire le casque RIG, pose ce qui s'est dit dans ..\Donnees\essai-rig.txt : résultat, pourcentage, charge, approximatif
 //   Batteries.exe lire        une ligne par appareil : nom, type, pourcentage, charge, minutes depuis la mesure, source, heures restantes, en veille, approximatif
-// Lit les appareils connus d'Appareils.cs, G HUB, ceux que Battery Hub sait lire (Pilotes.cs), puis les fichiers de Battery Hub et de BatteryHub s'ils sont installés.
-// Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Jeux, Icones, Raccourcis }
+// Lit les appareils connus d'Appareils.cs, le casque RIG si on l'a accepté (Rig.cs), G HUB, ceux que Battery Hub sait lire (Pilotes.cs), puis les fichiers de Battery Hub et de BatteryHub s'ils sont installés.
+// Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Jeux, Icones, Raccourcis, Rig }
 //   Taille absente : comme les icônes si TrayCompact les règle, sinon 20 pixels. Raccourcis absent : l'icône d'Opti Monor est là si autre chose est activé
 // Dernières mesures dans ..\Donnees\batteries.tsv, pour montrer aussi un appareil en veille.
 using System;
@@ -62,14 +63,16 @@ static class Sources
     public static List<Batterie> Lire(string memoire, bool seule)
     {
         var tout = new List<Batterie>();
-        bool gHub = !seule && GHubOuvert();
-        var sources = new List<Func<IEnumerable<Batterie>>> { () => Rappeler(memoire).Where(b => !Remplacee(b, tout, gHub)) };
+        var choix = Path.ChangeExtension(memoire, ".json");
+        bool gHub = !seule && GHubOuvert(), rig = Rig.Permis(choix);
+        var sources = new List<Func<IEnumerable<Batterie>>> { () => Rappeler(memoire).Where(b => !Remplacee(b, tout, gHub) && (rig || !Rig.EstSienne(b))) };
         if (!seule)
         {
             var pilotes = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Pilotes.js");
             var debut = Stopwatch.StartNew();
             Pilotes.Lire(pilotes, gHub, 0);   // part tout de suite : certains appareils mettent quelques secondes à répondre
-            sources.InsertRange(0, new Func<IEnumerable<Batterie>>[] { Appareils.Casques, Appareils.PlayStation, GHub, Appareils.Bluetooth, Appareils.Xbox, () => Pilotes.Lire(pilotes, gHub, (int)Math.Max(0, 5500 - debut.ElapsedMilliseconds)) });
+            Rig.Batteries(choix, 0);
+            sources.InsertRange(0, new Func<IEnumerable<Batterie>>[] { Appareils.Casques, Appareils.PlayStation, GHub, Appareils.Bluetooth, Appareils.Xbox, () => Rig.Batteries(choix, (int)Math.Max(0, 5000 - debut.ElapsedMilliseconds)), () => Pilotes.Lire(pilotes, gHub, (int)Math.Max(0, 5500 - debut.ElapsedMilliseconds)) });
             sources.AddRange(new Func<IEnumerable<Batterie>>[] { BatteryHub, Historique });
         }
         // Une source en panne ne doit pas cacher les autres.
@@ -792,6 +795,12 @@ static class Programme
             using (var sortie = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
                 foreach (var b in Sources.Lire(Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees\batteries.tsv")), false))
                     sortie.WriteLine(string.Join("\t", b.Nom.Replace('\t', ' '), b.Type, b.Pourcent, b.EnCharge ? 1 : 0, b.Age, b.Source, b.Heures.ToString("0", CultureInfo.InvariantCulture), b.Veille ? 1 : 0, b.Environ ? 1 : 0));
+            Rig.Finir();
+            return 0;
+        }
+        if (a.Length > 0 && a[0] == "rig")
+        {
+            using (var sortie = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false))) sortie.WriteLine(Rig.Essayer(Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees\essai-rig.txt"))));
             return 0;
         }
         // Tout de suite, sans attendre le programme en arrière-plan : « icones montrer » ou « icones rendre ».

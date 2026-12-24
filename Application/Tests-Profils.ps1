@@ -108,6 +108,10 @@ try {
     }
     function Read-Batteries { Complete-Batteries $script:FaussesBatteries $script:PanneBatteries }
     function Read-AutresLogiciels { $script:FauxAutres }
+    $script:AvecRig = $false; $script:FauxEssaiRig = ''; $script:DetailsRig = 0
+    function Test-RigConnu { $script:AvecRig }
+    function Read-EssaiRig { $script:FauxEssaiRig }
+    function Open-DetailRig { $script:DetailsRig++ }
     function Set-AutreOuvert($Autre, [bool]$Ouvrir) { $script:ChangesAutres += "$($Autre.Cle) ouvert $Ouvrir"; $Autre.Ouvert = $Ouvrir }
     function Set-AutreDemarrage($Autre, [bool]$Actif) { $script:ChangesAutres += "$($Autre.Cle) démarrage $Actif"; $Autre.Demarre = $Actif }
     function Set-Demarrage([bool]$Actif) { $script:Demarrages += $Actif; $script:CommandeLogos = if ($Actif) { $ExeBatteries } else { '' } }
@@ -949,6 +953,31 @@ try {
     Test-Egal 'barre centrée : les logos peuvent aller à gauche' "$($UI.ListeBarres.Children[2].FindName('Titre').Text) $((Read-Barre).Gauche) $((Read-Barre).Actif) $((Read-Barre).Masques) $($UI.Statut.Text)" 'Les mettre à gauche True True S Logos au début de la barre des tâches.'
     $script:Centree = $false; Update-Barres
     Test-Egal 'aucun autre logiciel : pas de rubrique' $UI.AutresBatteries.Visibility 'Collapsed'
+    # Le casque RIG : rien sans son récepteur, un essai au clic, et c'est la personne qui dit si le niveau est le bon.
+    $rig = { "$($UI.PartieRig.Visibility) " + (($UI.ListeRig.Children | ForEach-Object { "$($_.FindName('Titre').Text) [$(($_.FindName('Droite').Children | ForEach-Object { if ($_ -is [Windows.Controls.Primitives.ToggleButton]) { $_.IsChecked } else { $_.Content } }) -join ', ')]" }) -join ' | ') }
+    $boutonRig = { param([int]$n) Invoke-Clic $UI.ListeRig.Children[0].FindName('Droite').Children[$n] }
+    $detailRig = { $UI.ListeRig.Children[0].FindName('Detail').Text }
+    Show-Batteries; Test-Egal 'casque RIG jamais branché : pas de rubrique' "$(& $rig)" 'Collapsed '
+    $script:AvecRig = $true; Show-Batteries
+    Test-Egal 'branché : un essai proposé, rien de lu' "$(& $rig) $((Read-Barre).Rig)" 'Visible Lire la batterie du casque RIG [Essayer] False'
+    Save-Image '11d-rig'
+    $script:FauxEssaiRig = "eteint`t0`t0`t0"; & $boutonRig 0
+    Test-Egal 'casque éteint' "$(& $rig) $(& $detailRig)" 'Visible Lire la batterie du casque RIG [Réessayer] Le récepteur répond, mais le casque est éteint. Allume-le, puis réessaie.'
+    $script:FauxEssaiRig = "muet`t0`t0`t0"; & $boutonRig 0; & $boutonRig 1
+    Test-Egal 'pas de réponse : le détail peut être ouvert' "$(& $rig) $($script:DetailsRig) $((& $detailRig).StartsWith('Le récepteur n''a pas répondu comme prévu'))" 'Visible Lire la batterie du casque RIG [Réessayer, Voir le détail] 1 True'
+    foreach ($rate in '', 'n''importe quoi') { $script:FauxEssaiRig = $rate; & $boutonRig 0; Test-Egal "réponse « $rate » : comme s'il n'avait pas répondu" $script:EssaiRig.Etat 'muet' }
+    $script:FauxEssaiRig = "lu`t70`t0`t1"; & $boutonRig 0
+    Test-Egal 'niveau estimé' (& $rig) 'Visible Ton casque répond : environ 70 % [Oui, l''afficher, Non]'
+    $script:FauxEssaiRig = "lu`t78`t1`t0"; $script:EssaiRig = @{ Etat = '' }; Update-Rig; & $boutonRig 0
+    Test-Egal 'il répond : à comparer avec sa voix, rien de gardé tout seul' "$(& $rig) $((Read-Barre).Rig)" 'Visible Ton casque répond : 78 %, en charge [Oui, l''afficher, Non] False'
+    Save-Image '11e-rig'
+    & $boutonRig 1
+    Test-Egal 'non : rien n''est affiché' "$(& $rig) $((Read-Barre).Rig) $($UI.Statut.Text)" 'Visible Lire la batterie du casque RIG [Réessayer, Voir le détail] False Plus rien n''est demandé au casque RIG.'
+    & $boutonRig 0; $avantRig = Read-Barre; & $boutonRig 0; $apresRig = Read-Barre
+    Test-Egal 'oui : gardé, sans toucher au reste' "$(& $rig) $($apresRig.Rig) $(@($avantRig.Keys | Where-Object { "$($avantRig[$_])" -ne "$($apresRig[$_])" }) -join ',') $($UI.Statut.Text)" 'Visible Lire la batterie du casque RIG [True] True Rig La batterie du casque RIG est affichée.'
+    $UI.ListeRig.Children[0].FindName('Droite').Children[0].IsChecked = $false
+    Test-Egal 'coupé : on repart de l''essai' "$(& $rig) $((Read-Barre).Rig)" 'Visible Lire la batterie du casque RIG [Essayer] False'
+    $script:AvecRig = $false; Show-Batteries
     $script:FauxAutres = @(@{ Cle = 'BatteryHub'; Nom = 'BatteryHub'; Commande = 'x'; Ouvert = $true; Demarre = $true }, @{ Cle = 'Cloud2BatteryMonitorUI'; Nom = 'HyperX Cloud 2 Battery Monitor'; Commande = ''; Ouvert = $false; Demarre = $false })
     Show-Batteries
     $autres = { ($UI.ListeAutres.Children | ForEach-Object { $c = $_.FindName('Droite').Children[0]; "$($_.FindName('Titre').Text)=$(if ($c -is [Windows.Controls.Primitives.ToggleButton]) { $c.IsChecked } else { $c.Content })" }) -join ' | ' }

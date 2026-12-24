@@ -965,6 +965,10 @@
         <WrapPanel x:Name="CartesBatteries" Margin="0,0,-14,0"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeBatteries" Style="{StaticResource Liste}"/></Border>
         <TextBlock x:Name="AucuneBatterie" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="2,4,0,8" Visibility="Collapsed"/>
+        <StackPanel x:Name="PartieRig" Visibility="Collapsed">
+          <TextBlock Text="Ton casque RIG" Style="{StaticResource TitreBloc}"/>
+          <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeRig" Style="{StaticResource Liste}"/></Border>
+        </StackPanel>
         <TextBlock Text="Logos dans la barre des tâches" Style="{StaticResource TitreBloc}"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeBarres" Style="{StaticResource Liste}"/></Border>
         <StackPanel x:Name="AutresBatteries">

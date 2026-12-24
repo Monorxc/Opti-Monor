@@ -16,6 +16,7 @@ $AutresLogiciels = [ordered]@{
 $script:Batteries = $null          # dernière lecture, $null tant qu'il n'y en a pas eu
 $script:ErreurBatteries = ''
 $script:LectureBatteries = $null   # lecture en cours
+$script:EssaiRig = @{ Etat = ''; Pourcent = 0; Charge = $false; Environ = $false }   # casque RIG : rien, attente, faux, ou le résultat de Rig.cs
 
 $ModeleNiveau = @'
 <StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Width="180">
@@ -145,6 +146,12 @@ function Set-AutreDemarrage($Autre, [bool]$Actif) {
     Set-ItemProperty -LiteralPath $CleAutorisations -Name $nom -Value $octets -Type Binary
 }
 
+# Le récepteur du casque RIG a déjà été branché ici.
+function Test-RigConnu { Test-Path -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Enum\USB\VID_3285&PID_0A75' }
+# Lui demande sa batterie, une fois. Tout est dans Lanceur\Rig.cs.
+function Read-EssaiRig { & $ExeBatteries rig | ForEach-Object { $_ } }
+function Open-DetailRig { Start-Process notepad.exe -ArgumentList "`"$(Join-Path $Donnees 'essai-rig.txt')`"" }
+
 # ---------------------------------------------------------------- Lecture ------
 
 # Une ligne par appareil : nom, type, niveau, en charge, minutes, source, heures restantes, en veille, niveau approximatif.
@@ -186,14 +193,14 @@ function Format-Source($Batterie) { "Lu par $($Batterie.Source) $(Format-Age $Ba
 # ---------------------------------------------------------------- Options ------
 
 function Read-Barre {
-    $b = @{ Actif = $false; Demarrage = $true; Prevenir = $true; Gauche = $false; Taille = $null; Masques = @(); Jeux = $false; Icones = $false; Raccourcis = $null }   # Jeux : voir Automatique.ps1. Icones, Raccourcis : voir BarreTaches.ps1
-    if ($lu = Read-JsonGarde $FichierBarre) { $b.Actif = [bool]$lu.Actif; $b.Demarrage = $lu.Demarrage -ne $false; $b.Prevenir = $lu.Prevenir -ne $false; $b.Gauche = [bool]$lu.Gauche; $b.Taille = $lu.Taille; $b.Masques = @($lu.Masques | Where-Object { $_ }); $b.Jeux = [bool]$lu.Jeux; $b.Icones = [bool]$lu.Icones; $b.Raccourcis = $lu.Raccourcis }
+    $b = @{ Actif = $false; Demarrage = $true; Prevenir = $true; Gauche = $false; Taille = $null; Masques = @(); Jeux = $false; Icones = $false; Raccourcis = $null; Rig = $false }   # Jeux : voir Automatique.ps1. Icones, Raccourcis : voir BarreTaches.ps1. Rig : son casque peut être lu
+    if ($lu = Read-JsonGarde $FichierBarre) { $b.Actif = [bool]$lu.Actif; $b.Demarrage = $lu.Demarrage -ne $false; $b.Prevenir = $lu.Prevenir -ne $false; $b.Gauche = [bool]$lu.Gauche; $b.Taille = $lu.Taille; $b.Masques = @($lu.Masques | Where-Object { $_ }); $b.Jeux = [bool]$lu.Jeux; $b.Icones = [bool]$lu.Icones; $b.Raccourcis = $lu.Raccourcis; $b.Rig = $lu.Rig -eq $true }
     $b
 }
 
 # Le programme des logos relit ce fichier chaque seconde.
 function Save-Barre($Barre) {
-    Write-Json $FichierBarre -Garder @{ Actif = [bool]$Barre.Actif; Demarrage = [bool]$Barre.Demarrage; Prevenir = [bool]$Barre.Prevenir; Gauche = [bool]$Barre.Gauche; Taille = $Barre.Taille; Masques = [string[]]@($Barre.Masques); Jeux = [bool]$Barre.Jeux; Icones = [bool]$Barre.Icones; Raccourcis = $Barre.Raccourcis }
+    Write-Json $FichierBarre -Garder @{ Actif = [bool]$Barre.Actif; Demarrage = [bool]$Barre.Demarrage; Prevenir = [bool]$Barre.Prevenir; Gauche = [bool]$Barre.Gauche; Taille = $Barre.Taille; Masques = [string[]]@($Barre.Masques); Jeux = [bool]$Barre.Jeux; Icones = [bool]$Barre.Icones; Raccourcis = $Barre.Raccourcis; Rig = [bool]$Barre.Rig }
 }
 
 # Le même programme affiche les logos, voit les jeux s'ouvrir, garde les icônes visibles et montre celle d'Opti Monor.
@@ -377,6 +384,61 @@ function Update-Barres {
     [void]$UI.ListeBarres.Children.Add((New-Ligne 'Prévenir quand une batterie est faible' 'Une notification Windows sous 15 %, une seule fois par décharge.' $bascule).Bloc)
 }
 
+# Le casque RIG : personne n'a encore pu essayer sa lecture en vrai. On essaie une fois, la personne compare, et c'est elle qui dit de le garder.
+$MotsRig = @{
+    ''      = 'Son récepteur USB devrait pouvoir donner le niveau de la batterie, mais cette lecture n''a pas encore été essayée sur un vrai casque RIG. Allume ton casque, puis clique sur « Essayer » : son niveau est demandé, aucun réglage n''est changé.'
+    attente = 'Question posée au casque...'
+    absent  = 'Son récepteur USB n''est pas branché. Branche-le, allume le casque, puis réessaie.'
+    occupe  = 'Un autre logiciel se sert du récepteur. Ferme-le, puis réessaie.'
+    eteint  = 'Le récepteur répond, mais le casque est éteint. Allume-le, puis réessaie.'
+    muet    = 'Le récepteur n''a pas répondu comme prévu, alors rien d''autre n''a été demandé. Le détail peut aider à comprendre pourquoi.'
+    sans    = 'Le casque répond, mais il ne donne pas son niveau. Le détail peut aider à comprendre pourquoi.'
+    faux    = 'Rien n''est affiché, puisque ce niveau n''était pas le bon. Le détail peut aider à comprendre pourquoi.'
+}
+
+function Update-Rig {
+    $UI.ListeRig.Children.Clear()
+    $UI.PartieRig.Visibility = if (Test-RigConnu) { 'Visible' } else { 'Collapsed' }
+    if ($UI.PartieRig.Visibility -ne 'Visible') { return }
+    $etat = $script:EssaiRig.Etat
+    $ligne = if ((Read-Barre).Rig) {
+        New-Ligne 'Lire la batterie du casque RIG' 'Toutes les quatre minutes environ. Coupe cette ligne pour ne plus rien lui demander.' (New-Bascule 'Lire la batterie du casque RIG' $true $null { param($rien, $actif) Set-Rig $actif })
+    }
+    elseif ($etat -eq 'lu') {
+        $niveau = "$(if ($script:EssaiRig.Environ) { 'environ ' })$($script:EssaiRig.Pourcent) %$(if ($script:EssaiRig.Charge) { ', en charge' })"
+        New-Ligne "Ton casque répond : $niveau" 'Appuie sur le bouton du casque et écoute sa voix. Elle dit à peu près la même chose ?' @((New-Bouton 'Oui, l''afficher' $null { Set-Rig $true } -Principal), (New-Bouton 'Non' $null { Set-Rig $false 'faux' })) -Horizontal
+    }
+    else {
+        $essayer = New-Bouton $(if ($etat -in '', 'attente') { 'Essayer' } else { 'Réessayer' }) $null { Start-EssaiRig }
+        $essayer.IsEnabled = $etat -ne 'attente'
+        New-Ligne 'Lire la batterie du casque RIG' $MotsRig[$etat] $(if ($etat -in 'muet', 'sans', 'faux') { $essayer, (New-Bouton 'Voir le détail' $null { Open-DetailRig }) } else { $essayer }) -Horizontal
+    }
+    [void]$UI.ListeRig.Children.Add($ligne.Bloc)
+}
+
+function Start-EssaiRig {
+    if ($script:EssaiRig.Etat -eq 'attente') { return }
+    $script:EssaiRig = @{ Etat = 'attente' }
+    Update-Rig
+    Read-Apart Read-EssaiRig {
+        param($lecture)
+        $v = "$($lecture.Lu | Select-Object -Last 1)" -split "`t"
+        $script:EssaiRig = if ($v.Count -eq 4 -and ($v[0] -eq 'lu' -or $MotsRig[$v[0]])) { @{ Etat = $v[0]; Pourcent = [int]$v[1]; Charge = $v[2] -eq '1'; Environ = $v[3] -eq '1' } } else { @{ Etat = 'muet' } }
+        Update-Rig
+    }
+}
+
+# Le programme des logos relit ce choix à chaque lecture.
+function Set-Rig([bool]$Actif, [string]$Ensuite = '') {
+    $b = Read-Barre
+    $b.Rig = $Actif
+    try { Save-Barre $b } catch { return Write-Erreur $_ }
+    $script:EssaiRig = @{ Etat = $Ensuite }
+    Set-Statut $(if ($Actif) { 'La batterie du casque RIG est affichée.' } else { 'Plus rien n''est demandé au casque RIG.' })
+    Update-Rig
+    if ($Actif) { Read-Batteries }
+}
+
 # Les autres logiciels de batterie installés. Rien n'est désinstallé.
 function Update-AutresLogiciels { Stop-Lectures Read-AutresLogiciels; Show-AutresLogiciels @(Read-AutresLogiciels) }
 function Show-AutresLogiciels($Autres) {
@@ -410,6 +472,7 @@ function Invoke-AutreDemarrage($Autre, [bool]$Actif) {
 function Show-Batteries {
     if (-not $Cartes.Count) { Show-Ecrans }
     Update-ListeBatteries   # la dernière lecture tout de suite, la nouvelle dès qu'elle arrive
+    Update-Rig
     Update-Barres
     $script:EcransBarres = "$($script:OrdreEcrans)"
     Open-Ecrans { if ($UI.OngletBatteries.IsChecked -and "$($script:OrdreEcrans)" -ne $script:EcransBarres) { Update-Barres } }   # un écran branché ou débranché entre-temps

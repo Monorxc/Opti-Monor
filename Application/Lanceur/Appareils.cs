@@ -1,5 +1,5 @@
 ﻿// Batterie lue directement auprès des appareils, sans le logiciel de leur marque. Compilé avec Batteries.cs.
-// Rien n'est jamais réglé : on pose deux questions aux casques HyperX (niveau, charge) et on écoute le reste. Les autres marques passent par Pilotes.cs.
+// Rien n'est jamais réglé : on pose deux questions aux casques HyperX (niveau, charge) et on écoute le reste. Le casque RIG est dans Rig.cs, les autres marques passent par Pilotes.cs.
 //   Casques HyperX   messages décrits par github.com/auto94/HyperX-Cloud-2-Battery-Monitor et github.com/LennardKittner/HyperHeadset
 //   PlayStation      la batterie est dans les messages que la manette envoie déjà
 //   Xbox             XInput : quatre niveaux seulement
@@ -76,6 +76,9 @@ class Hid
         if (h.IsInvalid) { h.Dispose(); return null; }
         return new FileStream(h, ecrire ? FileAccess.ReadWrite : FileAccess.Read, 1, true);   // sans tampon : une question part tout de suite
     }
+
+    // Pour une vraie conversation (Rig.cs). null : un autre programme garde l'appareil pour lui.
+    public LigneHid Converser() { var f = Ouvrir(true); return f == null ? null : new LigneHid(f, Entree, Sortie); }
 
     static byte[] Recevoir(FileStream f, int taille, int attente)
     {

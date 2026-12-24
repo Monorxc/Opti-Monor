@@ -380,7 +380,7 @@ static class Pilotes
     {
         if (!Hid.Identifier(chemin, out vendeur, out produit)) return false;
         int v = vendeur, p = produit;
-        if (v == 0x3285) return false;                                      // casques RIG et Nacon : leurs messages ne sont pas encore connus, rien ne leur est envoyé
+        if (v == 0x3285) return false;                                      // casques RIG et Nacon : rien ne leur est envoyé d'ici. Le RIG 800 a sa propre lecture, sur accord (Rig.cs)
         if (v == 0x046D && gHub) return false;                              // G HUB les lit déjà
         if (Appareils.Connu(v, p)) return false;                            // lus par Appareils.cs
         return v == 0x057E || chemin.IndexOf("vid&", StringComparison.OrdinalIgnoreCase) < 0;   // en Bluetooth, Windows donne déjà le niveau, sauf pour les manettes Nintendo
