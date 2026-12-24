@@ -115,10 +115,24 @@ function Test-PlusRecent([string]$Derniere, [string]$Installee) {
 
 # ----------------------------------------------------------------- Chercher ------
 
+# Pourquoi un site n'a pas répondu, en français de tous les jours. Sans point à la fin.
+function Format-ErreurWeb($Erreur) {
+    $e = $Erreur
+    while ($e -and $e -isnot [Net.WebException]) { $e = $e.InnerException }
+    if (-not $e) { return $Erreur.GetBaseException().Message.TrimEnd('.') }
+    switch ("$($e.Status)") {
+        { $_ -in 'NameResolutionFailure', 'ProxyNameResolutionFailure', 'ConnectFailure' } { return 'le site est injoignable, vérifie ta connexion à Internet' }
+        { $_ -in 'Timeout', 'RequestCanceled' } { return 'le site ne répond pas' }
+        'ProtocolError' { return "le site a répondu par une erreur ($([int]$e.Response.StatusCode))" }
+        { $_ -in 'TrustFailure', 'SecureChannelFailure' } { return 'la connexion sécurisée a échoué, vérifie la date et l''heure du PC' }
+        default { return 'la connexion a été coupée' }
+    }
+}
+
 # Seul point de contact avec Internet : les tests le remplacent.
 function Get-Page([string]$Adresse) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    (Invoke-WebRequest -Uri $Adresse -UseBasicParsing -TimeoutSec 20 -UserAgent 'OptiMonor/1.0').Content
+    try { (Invoke-WebRequest -Uri $Adresse -UseBasicParsing -TimeoutSec 20 -UserAgent 'OptiMonor/1.0').Content } catch { throw (Format-ErreurWeb $_.Exception) }
 }
 
 function Get-DernierAmd($Carte) {
@@ -131,13 +145,15 @@ function Get-DernierAmd($Carte) {
     if ($Carte.Nom -match 'RX\s*\d{4}|Radeon\(TM\) Graphics|Radeon \d{3}M') { $pages += "$SiteAmd/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html" }
     # Une RX 580 ou une puce Vega ont un pilote à part : les comparer aux autres proposerait une mise à jour qui n'existe pas.
     if ($Carte.Vega -or -not $pages) { return @{ Version = ''; Page = 'https://www.amd.com/fr/support/download/drivers.html' } }
+    $muet = ''   # aucune page n'a pu être lue : le dire, plutôt que d'accuser la carte
     foreach ($page in $pages) {
-        try { $texte = Get-Page $page } catch { continue }
+        try { $texte = Get-Page $page } catch { $muet = $_.Exception.Message; continue }
+        $muet = ''
         $m = [regex]::Match($texte, 'Adrenalin\s+(\d+\.\d+(?:\.\d+)?)[^<]{0,20}Recommended')
         if (-not $m.Success) { $m = [regex]::Match($texte, 'Adrenalin\s+(\d+\.\d+(?:\.\d+)?)') }
         if ($m.Success) { return @{ Version = $m.Groups[1].Value; Page = $page } }
     }
-    throw 'le site d''AMD n''a pas donné de version pour cette carte'
+    throw $(if ($muet) { $muet } else { 'le site d''AMD n''a pas donné de version pour cette carte' })
 }
 
 function Get-DernierNvidia($Carte) {
@@ -204,14 +220,29 @@ function Search-MisesAJour([string]$Seulement) {
     if ($carte.Marque -eq 'AMD') { $sources.Pilote = { Get-DernierAmd $carte } }
     elseif ($carte.Marque -eq 'NVIDIA') { $sources.Pilote = { Get-DernierNvidia $carte } }
     foreach ($nom in @($sources.Keys | Where-Object { -not $Seulement -or $_ -eq $Seulement })) { $r[$nom] = try { & $sources[$nom] } catch { @{ Erreur = $_.Exception.GetBaseException().Message } } }
+    if ($r.Pilote) { $r.Pilote.Carte = $carte.Nom }   # la version trouvée pour une carte ne vaut rien pour la suivante
+    # Aucun site n'a répondu : le PC n'est sans doute pas connecté. Sans date, la recherche sera refaite.
+    if (Test-SitesMuets $r) { $r.Remove('Date') }
     $r
 }
 
-# Une seule source cherchée : les autres, et la date de la dernière recherche complète, restent.
+# $Maj : ce que Search-MisesAJour a trouvé, ou le fichier relu.
+function Test-SitesMuets($Maj) { [bool]($Maj.OptiMonor.Erreur -and $Maj.Revo.Erreur -and (-not $Maj.Pilote -or $Maj.Pilote.Erreur)) }
+
+# Une seule source cherchée : les autres, et la date de la dernière recherche complète, restent. Une source qui n'a pas répondu garde ce
+# qu'on savait d'elle, avec son erreur : une coupure d'Internet ne fait pas oublier les mises à jour déjà trouvées.
 function Join-MisesAJour($Avant, $Trouve) {
     $r = [ordered]@{}
     foreach ($p in $Avant.PSObject.Properties) { $r[$p.Name] = $p.Value }
-    foreach ($nom in $Trouve.Keys) { $r[$nom] = $Trouve[$nom] }
+    foreach ($nom in $Trouve.Keys) {
+        $t = $Trouve[$nom]; $su = $r[$nom]
+        if ($t.Erreur -and $su -and "$($su.Carte)" -eq "$($t.Carte)") {
+            $t = [ordered]@{}
+            foreach ($p in $su.PSObject.Properties) { $t[$p.Name] = $p.Value }
+            $t.Erreur = $Trouve[$nom].Erreur
+        }
+        $r[$nom] = $t
+    }
     $r
 }
 
@@ -221,7 +252,9 @@ $ErrorActionPreference = 'Stop'
 if ($Rechercher -and $Vers) {
     if (-not ('Lecteur' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Lanceur\Lecteur.cs'))) }   # déjà dans Opti Monor.exe, mais la recherche tourne à part
     $trouve = Search-MisesAJour $Seulement
-    if ($Seulement) { $avant = try { Get-Content -LiteralPath $Vers -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }; $trouve = Join-MisesAJour $avant $trouve }
+    $avant = if (Test-Path -LiteralPath $Vers) { try { Get-Content -LiteralPath $Vers -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } }
+    if ($avant -and -not $Seulement -and -not $trouve.Contains('Pilote')) { $avant.PSObject.Properties.Remove('Pilote') }   # une carte AMD ou NVIDIA remplacée par une autre
+    $trouve = Join-MisesAJour $avant $trouve
     ConvertTo-Json -InputObject $trouve -Depth 5 | Set-Content -LiteralPath "$Vers.tmp" -Encoding UTF8
     Move-Item -LiteralPath "$Vers.tmp" -Destination $Vers -Force
 }

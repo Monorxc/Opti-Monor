@@ -343,6 +343,17 @@ try {
     Complete-Recherche $false $true
     Test-Egal 'des sites muets : c''est dit' $UI.Statut.Text 'Rien de nouveau. 2 sites n''ont pas répondu : réessaie plus tard.'
     Test-Egal 'winget n''a rien trouvé : tout est à jour' "$($UI.OngletMaj.Content) / $($UI.ListeMaj.Children[0].Text) / $($m.HWiNFO.Detail.Text)" 'Mises à jour / À jour (3) / Version 8.48, à jour.'
+    # Pas d'Internet : ce qui était connu reste proposé, et la recherche d'ouverture se refera toute seule.
+    '{"Date":"2026-12-22T20:00:00","OptiMonor":{"Erreur":"p"},"Revo":{"Version":"2.7.5","Erreur":"p"},"Pilote":{"Erreur":"p"},"Windows":null,"Winget":{"Index":"2026-10-02","Liste":[{"Id":"REALiX.HWiNFO","Nom":"HWiNFO","Version":"8.48","Derniere":"8.54"}]}}' | Set-Content -LiteralPath $FichierMaj -Encoding UTF8
+    Complete-Recherche $false $true
+    Test-Egal 'pas d''Internet : c''est dit, et rien n''est oublié' "$($UI.Statut.Text) / $($UI.OngletMaj.Content) / $($m.Revo.Detail.Text)" 'Aucun site n''a répondu : vérifie ta connexion à Internet, puis réessaie. En attendant, voici ce qui était connu. / Mises à jour (2) / Version 2.7.2. La version 2.7.5 est disponible.'
+    Test-Egal 'la flèche ronde répond par la panne' $(Complete-RechercheUne @{ Cle = 'Revo'; Nom = 'Revo Uninstaller'; Source = 'Revo' } $true; $UI.Statut.Text) 'Revo Uninstaller : version 2.7.2. Recherche impossible : p.'
+    Test-Egal 'une recherche demandée ne se relance pas seule' $MinuteurRepriseMaj.IsEnabled 'False'
+    $reprises = foreach ($i in 1..4) { Complete-Recherche $true $true; $MinuteurRepriseMaj.IsEnabled; $MinuteurRepriseMaj.Stop() }
+    Test-Egal 'à l''ouverture : trois nouveaux essais, puis plus rien' "$reprises" 'True True True False'
+    $script:ReprisesMaj = 0; $script:Fonds = @(); $MinuteurRepriseMaj.Interval = [timespan]::FromMilliseconds(30); Complete-Recherche $true $true; Wait-Fenetre { $script:Fonds.Count } 3
+    Test-Egal 'le nouvel essai part tout seul' "$($script:Fonds -join ',') $($script:RechercheAuto) $($MinuteurRepriseMaj.IsEnabled)" 'MisesAJour.ps1 True False'
+    $script:Recherche = $null; $script:ReprisesMaj = 0
     $gardee | Set-Content -LiteralPath $FichierMaj -Encoding UTF8; Complete-Recherche $true
     $geek = (Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq 'Geek' }; $avant = $script:OutilsPresents.Geek; $listes = $script:Maj.Winget.Liste
     $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\WinGet\Packages\GeekUninstaller.GeekUninstaller_y\geek.exe'; Version = '1.5.2'; Date = ''; Installe = $false }); $script:Maj.Winget.Liste = @([pscustomobject]@{ Nom = 'Geek'; Id = @($geek.Winget)[0]; Version = '1.5.2'; Derniere = '1.5.3' })
@@ -377,7 +388,7 @@ try {
     Test-Egal 'il quitte la liste' "$($UI.OngletMaj.Content) $((Get-Rangement $UI.ListeMaj) -like '*7-Zip*')" 'Mises à jour (3) False'
     $script:Inventaire = $null
     $UI.OngletOutils.IsChecked = $true; Wait-Fenetre -Secondes 0.1
-    foreach ($cas in @(-1978335215, 'l''éditeur a changé son fichier depuis, winget l''a refusé par sécurité. Passe par le site.'), @(-2145844844, 'winget ne trouve plus cette version. Passe par le site.'), @(-1978335167, 'l''éditeur demande d''accepter ses conditions. Passe par le site pour les lire.'), @(-1978334964, 'l''installation n''est pas allée au bout. Si tu ne l''as pas annulée, passe par le site.')) {
+    foreach ($cas in @(-1978335215, 'l''éditeur a changé son fichier depuis, winget l''a refusé par sécurité. Passe par le site.'), @(-2145844844, 'winget ne trouve plus cette version. Passe par le site.'), @(-2147012889, 'le téléchargement n''a pas abouti. Vérifie ta connexion à Internet, puis réessaie.'), @(-1978335167, 'l''éditeur demande d''accepter ses conditions. Passe par le site pour les lire.'), @(-1978334964, 'l''installation n''est pas allée au bout. Si tu ne l''as pas annulée, passe par le site.')) {
         Invoke-Clic (Get-Bouton $o.Occt 'Installer'); $script:FauxWinget.ExitCode = $cas[0]; $script:FauxWinget.HasExited = $true; Wait-Fenetre { -not $script:Installation } 3
         Test-Egal "échec $('{0:X8}' -f $cas[0])" $UI.Statut.Text "OCCT : $($cas[1])"
     }

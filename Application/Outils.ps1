@@ -273,6 +273,7 @@ function Complete-Winget([int]$Code) {
             '8A150011' { "$($i.Nom) : l'éditeur a changé son fichier depuis, winget l'a refusé par sécurité. Passe par le site." }
             { $_ -in '80190194', '8A150014' } { "$($i.Nom) : winget ne trouve plus cette version. Passe par le site." }
             '8A15002B' { "$($i.Nom) : winget n'a rien de plus récent." }
+            { $_ -in '80072EE2', '80072EE7', '80072EFD', '80072EFE' } { "$($i.Nom) : le téléchargement n'a pas abouti. Vérifie ta connexion à Internet, puis réessaie." }
             '8A150041' { "$($i.Nom) : l'éditeur demande d'accepter ses conditions. Passe par le site pour les lire." }
             default { "$($i.Nom) : l'installation n'est pas allée au bout. Si tu ne l'as pas annulée, passe par le site." }
         })
@@ -283,6 +284,7 @@ function Complete-Winget([int]$Code) {
 
 # Ceux que winget peut mettre à jour et qui ne sont pas dans le catalogue : montrés dans l'onglet Mises à jour.
 function Get-AutresMaj {
+    if (-not (Test-WingetPresent)) { return }
     $connus = @((Get-CatalogueOutils).Categories.Outils | ForEach-Object { $_.Winget })
     @($script:Maj.Winget.Liste | Where-Object { $_ -and $_.Id -notin $connus -and $_.Id -notlike 'RevoUninstaller.*' -and $_.Id -notlike '*BatteryHub*' -and $_.Id -ne 'Microsoft.AppInstaller' })   # Revo a sa ligne ; Opti Monor affiche déjà les batteries ; winget lui-même passe par le Microsoft Store
 }

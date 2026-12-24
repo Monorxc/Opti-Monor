@@ -16,10 +16,11 @@ $PartiesMaj = [ordered]@{ Dispo = 'À mettre à jour'; AJour = 'À jour'; Inconn
 
 function Read-Options {
     $o = @{ RechercheAuto = $true }
-    if (Test-Path -LiteralPath $FichierOptions) { try { $lu = ConvertTo-Table (Get-Content -LiteralPath $FichierOptions -Raw -Encoding UTF8 | ConvertFrom-Json); foreach ($cle in $lu.Keys) { $o[$cle] = $lu[$cle] } } catch { } }
+    $lu = ConvertTo-Table (Read-JsonGarde $FichierOptions)
+    foreach ($cle in $lu.Keys) { $o[$cle] = $lu[$cle] }
     $o
 }
-function Save-Options($Options) { Write-Json $FichierOptions $Options }
+function Save-Options($Options) { Write-Json $FichierOptions $Options -Garder }
 
 # Ceux que l'utilisateur ne veut plus voir proposés. Ils restent en bas de l'onglet, sans compter et sans entrer dans « Tout mettre à jour ».
 function Get-MajIgnorees { @((Read-Options).MajIgnorees | Where-Object { $_ }) }
@@ -59,10 +60,21 @@ function Start-RechercheAuto {
 
 function Start-Recherche([bool]$Auto) {
     if ($script:Recherche -or $script:RechercheUne) { return }
+    $MinuteurRepriseMaj.Stop()
     $script:RechercheAuto = $Auto
     try { $script:Recherche = Start-Fond 'MisesAJour.ps1' "-Rechercher -Vers `"$FichierMaj`"" { param($ok) $script:Recherche = $null; Complete-Recherche $script:RechercheAuto $ok } 150 }
     catch { return Set-Statut "Recherche impossible : $($_.Exception.Message)" }
     Update-Recherche
+}
+
+# Le PC n'était pas encore connecté (Wi-Fi lent au démarrage) : la recherche d'ouverture se refait trois fois, puis attend la prochaine ouverture.
+$script:ReprisesMaj = 0
+$MinuteurRepriseMaj = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMinutes(3) }
+$MinuteurRepriseMaj.Add_Tick({ $MinuteurRepriseMaj.Stop(); if (-not $script:FileMaj -and -not $script:Installation) { Start-Recherche $true } })
+function Resume-Recherche {
+    if ($script:ReprisesMaj -ge 3 -or -not (Read-Options).RechercheAuto) { return }
+    $script:ReprisesMaj++
+    $MinuteurRepriseMaj.Start()
 }
 
 # La petite flèche ronde d'une ligne : chercher pour elle seule. Source : ce que MisesAJour.ps1 doit relire. winget répond pour tous les
@@ -107,7 +119,7 @@ function Complete-RechercheUne($Demande, [bool]$Reussie) {
         $o = Get-EtatOutil ((Get-CatalogueOutils).Categories.Outils | Where-Object { $_.Cle -eq $Demande.Cle })
         @{ Cle = $Demande.Cle; Installee = $o.Copie.Version; Derniere = $(if ($o.Nouvelle) { $o.Nouvelle } else { $o.Copie.Version }); Nouveau = [bool]$o.Nouvelle; Erreur = $script:Maj.Winget.Erreur }
     }
-    if ($etat.Erreur) { $etat.Derniere = '' }
+    if ($etat.Erreur) { $etat.Derniere = ''; $etat.Nouveau = $false }   # c'est la panne qui répond au clic, pas ce qu'on savait déjà
     Set-Statut $(if ($Reussie) { "$($Demande.Nom) : $((Format-EtatMaj $etat) -replace '^V', 'v')" } else { "$($Demande.Nom) : la recherche n'est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie." })
 }
 
@@ -124,8 +136,10 @@ function Update-Recherche {
 function Complete-Recherche([bool]$Auto, [bool]$Reussie = $true) {
     Read-Maj
     Update-Recherche
-    if ($Auto) { return }
+    $muets = Test-SitesMuets $script:Maj
+    if ($Auto) { if ($muets) { Resume-Recherche }; return }
     if (-not $Reussie) { return Set-Statut 'La recherche n''est pas allée au bout. Vérifie ta connexion à Internet, puis réessaie.' }
+    if ($muets) { return Set-Statut "Aucun site n'a répondu : vérifie ta connexion à Internet, puis réessaie.$(if ($script:Maj.Date) { ' En attendant, voici ce qui était connu.' })" }
     $total = @(Get-MajDisponibles).Count
     $pannes = @('OptiMonor', 'Pilote', 'Revo', 'Winget' | Where-Object { $script:Maj.$_.Erreur -and ($_ -ne 'Winget' -or (Test-Winget)) }).Count   # winget absent n'est pas une panne
     $texte = if ($total -gt 1) { "$total mises à jour disponibles." } elseif ($total) { '1 mise à jour disponible.' } elseif (-not $pannes) { 'Recherche terminée : rien de nouveau.' } else { 'Rien de nouveau.' }
@@ -136,7 +150,10 @@ function Complete-Recherche([bool]$Auto, [bool]$Reussie = $true) {
 function Get-EtatMaj([string]$Nom) {
     $installee = switch ($Nom) { 'OptiMonor' { Get-VersionOptiMonor } 'Pilote' { $script:Carte.Version } 'Revo' { Get-VersionExe (Get-ExeRevo) } }
     $lu = if ($script:Maj) { $script:Maj.$Nom }
-    @{ Cle = $Nom; Installee = "$installee"; Derniere = "$($lu.Version)"; Page = "$($lu.Page)"; Erreur = "$($lu.Erreur)"; Nouveau = [bool]($installee -and $lu.Version -and (Test-PlusRecent $lu.Version $installee)) }
+    $nouveau = [bool]($installee -and $lu.Version -and (Test-PlusRecent $lu.Version $installee))
+    # Le site n'a pas répondu : une version plus récente déjà vue reste vraie, « à jour » ne l'est peut-être plus.
+    $derniere = if ($lu.Erreur -and $installee -and -not $nouveau) { '' } else { "$($lu.Version)" }
+    @{ Cle = $Nom; Installee = "$installee"; Derniere = $derniere; Page = "$($lu.Page)"; Erreur = "$($lu.Erreur)"; Nouveau = $nouveau }
 }
 
 function Format-EtatMaj($Etat) {

@@ -15,7 +15,7 @@ function Start-Reception([string]$Nom, [string]$Adresse, [string]$Fichier, [scri
         $client.Headers['User-Agent'] = 'OptiMonor/1.0'
         $tache = $client.DownloadFileTaskAsync([uri]$Adresse, "$Fichier.partiel")
     }
-    catch { return Set-Statut "Téléchargement impossible : $($_.Exception.GetBaseException().Message) Essaie « Télécharger sur le site »." }
+    catch { return Set-Statut "Téléchargement impossible : $(Format-ErreurWeb $_.Exception). Essaie « Télécharger sur le site »." }
 
     $minuteur = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(300) }
     $script:Reception = @{ Client = $client; Tache = $tache; Nom = $Nom; Fichier = $Fichier; Controle = $Controle; Ensuite = $Ensuite; Recu = 0; Vu = [datetime]::Now; Minuteur = $minuteur }
@@ -40,7 +40,7 @@ function Complete-Reception {
     $r = $script:Reception
     $r.Minuteur.Stop()
     $script:Reception = $null
-    $erreur = if ($r.Tache.IsCanceled) { 'le site ne répond plus.' } elseif ($r.Tache.IsFaulted) { $r.Tache.Exception.GetBaseException().Message }
+    $erreur = if ($r.Tache.IsCanceled) { 'le site ne répond plus.' } elseif ($r.Tache.IsFaulted) { "$(Format-ErreurWeb $r.Tache.Exception)." }
     $r.Client.Dispose()
     $partiel = "$($r.Fichier).partiel"
     if (-not $erreur) { $erreur = & $r.Controle $partiel }
