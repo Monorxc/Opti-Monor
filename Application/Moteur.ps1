@@ -336,7 +336,11 @@ function Complete-Photo($Photo, $Reglage) {
 }
 
 # Un service ou une tâche a refusé : le reste est fait quand même, puis c'est dit.
-function Stop-SiRefus($Refus, [bool]$Fait) { if ($Refus.Count) { throw "$($Refus -join ', ')$(if ($Fait) { '. Le reste est fait' })" } }
+function Stop-SiRefus($Refus, [bool]$Fait) {
+    if (-not $Refus.Count) { return }
+    $dit = $Refus -join ', '
+    if ($Fait) { throw "$dit. Le reste est fait" } else { throw $dit }
+}
 
 # Une valeur que Windows n'avait pas : dans la confidentialité, l'écrire serait donner un accord que la personne n'a jamais donné. On l'enlève.
 function Test-SansAccord($Reglage, $Cle, $Origine) { $Reglage.Onglet -eq 'OngletConfidentialite' -and $Origine -and -not $Origine.Existe -and -not $Cle.AbsentCoupe -and -not $Cle.NettoyageSeul }

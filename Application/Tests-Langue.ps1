@@ -15,9 +15,9 @@ function Test-Egal([string]$Nom, $Obtenu, $Attendu) {
 function Test-Aucun([string]$Nom, $Trouves) { $t = @($Trouves | Where-Object { $_ }); Test-Egal $Nom "$($t.Count) $(($t | Select-Object -First 5) -join ' | ')" '0 ' }
 
 $ResteFrancais = [regex]'(?i)[éèêàçùûîôœ«»]|\b(le|la|les|des|du|une?|pas|est|sur|dans|pour|avec|aucune?|et|ton|ta|tes|tu|ce|cette|au|aux|par|qui|que|sans)\b| [:;?!](\s|$)|\d %'
-# Des repères du code ou des adresses, pas des textes affichés. Les scripts lancés dans une console restent en français.
-$Reperes = '^(Aucun|aucun|sans|Français|\^\[AEIOUYÉ\]|https?://\S+|HKLM:\\.+|\.\.\\\.\.\\Services \(.+)$'
-$EnFrancais = 'ModeJeu.ps1', 'SpicetifyAuto.ps1', 'Config.psd1'
+# Des repères du code ou des adresses, pas des textes affichés. SpicetifyAuto.ps1 écrit en français : l'application le traduit en le lisant.
+$Reperes = '^(Aucun|aucun|sans|Français|\^\[AEIOUYÉ\]|https?://\S+|HKLM:\\.+|\.\.\\\.\.\\Services \(.+|forcee \(.+)$'
+$EnFrancais = 'SpicetifyAuto.ps1', 'Config.psd1'
 
 try {
     [void][IO.Directory]::CreateDirectory("$Temp\Application\Donnees")
@@ -65,6 +65,8 @@ try {
     $xaml = [IO.File]::ReadAllText("$PSScriptRoot\Interface.xaml"); $traduit = [Langue]::Xaml($xaml); [void]$sources.AppendLine($xaml)
     $affiche = [regex]'(?<=[\s.](?:Text|Content|ToolTip|Header|Title|Name|HelpText)=")[^"{][^"]*(?=")'
     Test-Aucun 'plus de français dans la fenêtre' ($affiche.Matches($traduit) | Where-Object { $_.Value -cmatch '\s|[éèêàç]' -and $ResteFrancais.IsMatch($_.Value) } | ForEach-Object { $_.Value })
+    Test-Aucun 'les repères de la fenêtre restent' ([regex]::Matches($xaml, 'Property="Tag" Value="([^"]+)"') | ForEach-Object { "Tag=`"$($_.Groups[1].Value)`"" } | Where-Object { $xaml.Contains($_) -and -not $traduit.Contains($_) })
+    Test-Aucun 'aucun libellé comparé à un mot resté en français' ([regex]::Matches($sources.ToString(), '\.(?:Content|Text|ToolTip) -c?(?:eq|ne) ''([^'']+)''') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -in $table.Fr -and $null -eq [Langue]::Texte($_, [Func[string]] { 'op' }) })
     Test-Egal 'elle se construit' ([Windows.Markup.XamlReader]::Parse($traduit).GetType().Name) 'Window'
     $dits = @()
     foreach ($f in Get-ChildItem -LiteralPath "$PSScriptRoot\Lanceur" -Filter '*.cs') {
@@ -88,11 +90,20 @@ try {
     Test-Egal 'le compte rendu du nettoyage, avec ses tailles' ([Langue]::Lire('[OK] C:\Windows\Temp : 1,2 Go libérés. Gardés : 3 de moins de 12 heures, 2 en cours d''utilisation')) '[OK] C:\Windows\Temp: 1.2 GB freed. Kept: 3 less than 12 hours old, 2 in use'
     Test-Egal 'un message plus long qu''un des nôtres garde tout' "$([Langue]::Lire('Désactivé par une stratégie')) / $([Langue]::Lire('Désactivée'))" 'Désactivé par une stratégie / Off'
 
+    Test-Egal 'deux refus à la suite' ([Langue]::Lire('le service DiagTrack n''a pas accepté le changement, la tâche Consolidator n''a pas accepté le changement. Le reste est fait')) 'the DiagTrack service did not accept the change, the Consolidator task did not accept the change. The rest is done'
+    Test-Egal 'un seul, et le reste est fait' ([Langue]::Lire('la tâche Consolidator n''a pas accepté le changement. Le reste est fait')) 'the Consolidator task did not accept the change. The rest is done'
+    Test-Egal 'un nom, puis ce qu''on en dit' ([Langue]::Lire('Discord : introuvable (mise à jour ?), à rouvrir à la main')) 'Discord: not found (update?), reopen it by hand'
+
     Write-Host "`nLe choix de la langue"
     [Langue]::Garder($Temp, 'en'); $choix = "$([Langue]::Voulue($Temp)) $([Langue]::Prevue($Temp))"; [Langue]::Garder($Temp, 'fr'); $choix += " $([Langue]::Prevue($Temp))"; [Langue]::Garder($Temp, '')
-    Test-Egal 'gardé, changé, puis oublié' "$choix [$([Langue]::Voulue($Temp))] $(Test-Path -LiteralPath "$Temp\Application\Donnees\langue.txt")" 'en en fr [] False'
+    Test-Egal 'gardé, changé, puis oublié' "$choix [$([Langue]::Voulue($Temp))] $([IO.File]::ReadAllText("$Temp\Application\Donnees\langue.txt"))" 'en en fr [] windows'
     Test-Egal 'sans choix : celle de Windows' ([Langue]::Prevue($Temp)) $(if ([Globalization.CultureInfo]::InstalledUICulture.TwoLetterISOLanguageName -eq 'fr' -or [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'fr') { 'fr' } else { 'en' })
     [IO.File]::WriteAllText("$Temp\Application\Donnees\langue.txt", '..\..\autre'); Test-Egal 'un fichier abîmé ne compte pas' "[$([Langue]::Voulue($Temp))]" '[]'; [Langue]::Garder($Temp, '')
+    # Un dossier de la 1.10 mis à jour à la main, sur un Windows dans une autre langue.
+    $ici = [Langue]::WindowsFrancais; $reprendre = { param($profils, $langue, $windows) [Langue]::WindowsFrancais = [bool]$windows; $d = "$Temp\Application\Donnees"; [IO.File]::Delete("$d\langue.txt"); [IO.File]::Delete("$d\profils.json"); if ($langue) { [IO.File]::WriteAllText("$d\langue.txt", $langue) }; if ($profils) { [IO.File]::WriteAllText("$d\profils.json", $profils) }; [Langue]::Reprendre($Temp); [Langue]::Prevue($Temp) }
+    $ancien = '{"Liste":[{"Id":"a","Nom":"Jeu"}]}'; $recent = '{"Langue":"en","Liste":[]}'
+    Test-Egal 'mis à jour à la main, il reste en français ; neuf, ou déjà choisi, rien ne change' "$(& $reprendre $ancien) $(& $reprendre '') $(& $reprendre $recent) $(& $reprendre $ancien 'windows') $(& $reprendre $ancien 'en') $(& $reprendre 'abimé') / $(& $reprendre $ancien '' $true) $([IO.File]::Exists("$Temp\Application\Donnees\langue.txt"))" 'fr en en en en en / fr False'
+    [Langue]::WindowsFrancais = $ici; [IO.File]::Delete("$Temp\Application\Donnees\profils.json"); [Langue]::Garder($Temp, '')
     $culture = [Threading.Thread]::CurrentThread.CurrentCulture
     [void][IO.Directory]::CreateDirectory("$Temp\Application\Langues"); Copy-Item -LiteralPath "$PSScriptRoot\Langues\en.tsv" -Destination "$Temp\Application\Langues"
     $script:Suivis = "$([Langue]::Suivre($Temp))"; [Langue]::Garder($Temp, 'fr'); $script:Suivis += " $([Langue]::Suivre($Temp)) $([Langue]::Code) $([Langue]::Suivre($Temp))"

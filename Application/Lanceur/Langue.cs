@@ -27,6 +27,7 @@ public static class Langue
     static volatile Table table;                 // rien : l'application est en français
 
     public static string Code = "fr";
+    public static bool WindowsFrancais = CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "fr" || CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
     public static bool Traduite { get { return table != null; } }
 
     static string Fichier(string dossier) { return Path.Combine(dossier, @"Application\Donnees\langue.txt"); }
@@ -41,14 +42,26 @@ public static class Langue
     {
         var fichier = Fichier(dossier);
         Directory.CreateDirectory(Path.GetDirectoryName(fichier));
-        if (string.IsNullOrEmpty(code)) File.Delete(fichier); else File.WriteAllText(fichier, code);
+        File.WriteAllText(fichier, string.IsNullOrEmpty(code) ? "windows" : code);   // écrit aussi, pour que Reprendre ne choisisse pas à la place de la personne
+    }
+
+    // Un dossier d'avant la 1.11, mis à jour à la main : l'application y était en français, elle le reste. On le voit à ses profils, qui ne disent pas leur langue.
+    public static void Reprendre(string dossier)
+    {
+        try
+        {
+            if (WindowsFrancais || File.Exists(Fichier(dossier))) return;
+            var profils = File.ReadAllText(Path.Combine(dossier, @"Application\Donnees\profils.json"));
+            if (profils.Contains("\"Liste\"") && !profils.Contains("\"Langue\"")) Garder(dossier, "fr");
+        }
+        catch (Exception) { }   // pas de profils : l'application n'a jamais servi ici
     }
 
     // La langue à la prochaine ouverture. Un Windows qui n'est pas en français : anglais.
     public static string Prevue(string dossier)
     {
         var code = Voulue(dossier);
-        return code != "" ? code : CultureInfo.InstalledUICulture.TwoLetterISOLanguageName == "fr" || CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr" ? "fr" : "en";
+        return code != "" ? code : WindowsFrancais ? "fr" : "en";
     }
 
     // Au départ d'un programme. Les nombres et les mois s'écrivent dans la même langue que le reste.
@@ -133,13 +146,23 @@ public static class Langue
         var taille = Taille.Match(texte);
         if (taille.Success) return taille.Groups[1].Value.Replace(',', '.') + " " + taille.Groups[2].Value + "B";
         if (!Francais.IsMatch(texte)) return texte;
+        t = LireSuite(texte); if (t != null) return t;
         foreach (var m in ici.Motifs.Value)
         {
             if (texte.IndexOf(m.Repere, StringComparison.Ordinal) < 0) continue;
             var lu = m.Cherche.Match(texte);
             if (lu.Success) return TrouOuDate.Replace(m.Donne, x => { int i = m.Dedans.IndexOf(x.Value); return i < 0 ? x.Value : LirePartie(lu.Groups[i + 1].Value); });
         }
-        return texte;
+        int deux = texte.IndexOf(" : ", StringComparison.Ordinal);   // « Discord : laissé ouvert » : un nom, puis ce qu'on en dit
+        return deux > 0 ? Lire(texte.Substring(0, deux)) + ": " + Lire(texte.Substring(deux + 3)) : texte;
+    }
+    // Plusieurs messages à la suite, séparés par des virgules : chacun a sa traduction. Lus d'un bloc, le trou de l'un avalerait le début du suivant.
+    static string LireSuite(string texte)
+    {
+        if (!texte.Contains(", ")) return null;
+        var parties = texte.Split(new[] { ", " }, StringSplitOptions.None);
+        for (int i = 0; i < parties.Length; i++) { var lu = Lire(parties[i]); if (lu == parties[i]) return null; parties[i] = lu; }
+        return string.Join(", ", parties);
     }
     // Ce qui remplit un trou : un texte, ou plusieurs séparés par des virgules.
     static string LirePartie(string texte)

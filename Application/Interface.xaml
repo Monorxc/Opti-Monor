@@ -555,9 +555,9 @@
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Survol}"/><Setter Property="Foreground" Value="{DynamicResource Texte}"/></Trigger>
               <Trigger Property="Tag" Value="Survol"><Setter TargetName="B" Property="Background" Value="{DynamicResource Survol}"/><Setter Property="Foreground" Value="{DynamicResource Texte}"/></Trigger>
               <Trigger Property="Tag" Value="Appui"><Setter TargetName="B" Property="Background" Value="{DynamicResource SurvolFort}"/><Setter Property="Foreground" Value="{DynamicResource Texte}"/></Trigger>
-              <Trigger Property="Tag" Value="Apparence"><Setter TargetName="I" Property="FontSize" Value="15"/></Trigger>
+              <Trigger Property="Tag" Value="CadrePetit"><Setter TargetName="I" Property="FontSize" Value="15"/></Trigger>
               <MultiTrigger>
-                <MultiTrigger.Conditions><Condition Property="Tag" Value="Fermer"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions>
+                <MultiTrigger.Conditions><Condition Property="Tag" Value="CadreFermer"/><Condition Property="IsMouseOver" Value="True"/></MultiTrigger.Conditions>
                 <Setter TargetName="B" Property="Background" Value="#C42B1C"/><Setter Property="Foreground" Value="White"/>
               </MultiTrigger>
             </ControlTemplate.Triggers>
@@ -1427,10 +1427,10 @@
 
     <!-- Les boutons de la fenêtre : Apparence.ps1 -->
     <StackPanel x:Name="BoutonsFenetre" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
-      <Button x:Name="BoutonApparence" Style="{StaticResource BoutonCadre}" Content="&#xE790;" Tag="Apparence" ToolTip="Apparence : thème, dégradé, transparence" AutomationProperties.Name="Apparence"/>
+      <Button x:Name="BoutonApparence" Style="{StaticResource BoutonCadre}" Content="&#xE790;" Tag="CadrePetit" ToolTip="Apparence : thème, dégradé, transparence" AutomationProperties.Name="Apparence"/>
       <Button x:Name="BoutonReduire" Style="{StaticResource BoutonCadre}" Content="&#xE921;" AutomationProperties.Name="Réduire"/>
       <Button x:Name="BoutonAgrandir" Style="{StaticResource BoutonCadre}" Content="&#xE922;" AutomationProperties.Name="Agrandir"/>
-      <Button x:Name="BoutonFermer" Style="{StaticResource BoutonCadre}" Content="&#xE8BB;" Tag="Fermer" AutomationProperties.Name="Fermer"/>
+      <Button x:Name="BoutonFermer" Style="{StaticResource BoutonCadre}" Content="&#xE8BB;" Tag="CadreFermer" AutomationProperties.Name="Fermer"/>
     </StackPanel>
     <Popup x:Name="PanneauApparence" PlacementTarget="{Binding ElementName=BoutonApparence}" Placement="Bottom" HorizontalOffset="-192" VerticalOffset="2" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
       <Border Width="348" Margin="14" Background="{DynamicResource Flottant}" BorderBrush="{DynamicResource Bord}" BorderThickness="1" CornerRadius="16" Padding="20,16,20,18" TextElement.Foreground="{DynamicResource Texte}">

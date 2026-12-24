@@ -7,7 +7,6 @@ function Restart-Application {
     if ($script:Occupe) { return Set-Statut 'Encore un instant : un changement est en cours.' }
     # Avant d'ouvrir l'autre : après, il attendrait une fenêtre qui ne se ferme pas.
     if (-not (Confirm-Attente 'de rouvrir Opti Monor' { Restart-Application })) { return }
-    foreach ($f in $FichierOutils, $FichierEvenements) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }   # relus à l'ouverture, dans la nouvelle langue
     Start-Suivante
     Close-Application
 }

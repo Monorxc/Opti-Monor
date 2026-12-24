@@ -187,6 +187,15 @@ class Faux : Form
     $b = Get-Content -LiteralPath $Rapport -Raw -Encoding UTF8 | ConvertFrom-Json
     Test-Egal 'seulement celle demandée' "$(($b.Applis | ForEach-Object { "$($_.Nom)=$($_.Resultat)" }) -join ', ') / $(@(Get-Faux OmtDocile).Count) $(@(Get-Faux OmtSourd).Count)" 'Docile=fermee / 0 1'
 
+    Write-Host "`nLa fenêtre ouverte par un fichier .bat"
+    foreach ($d in 'Langues', 'Donnees') { [void][IO.Directory]::CreateDirectory("$Temp\Application\$d") }
+    Copy-Item "$PSScriptRoot\Lanceur\Langue.cs" "$Temp\Application\Lanceur"; Copy-Item "$PSScriptRoot\Langues\en.tsv" "$Temp\Application\Langues"
+    $fenetre = { param($langue) [IO.File]::WriteAllText("$Temp\Application\Donnees\langue.txt", $langue); (('' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$Temp\ModeJeu.ps1" -Action Restaurer) -join ' ').Trim() -replace '[^\w\s:.,\[\]-]', '?' -replace '\s+', ' ' }
+    Test-Egal 'en anglais' (& $fenetre 'en') '[--] Nothing to restore: gaming mode is not on.'
+    $francais = & $fenetre 'fr'; [IO.File]::Delete("$Temp\Application\Langues\en.tsv")
+    Test-Egal 'en français, et aussi si la table manque' "$($francais -like '*Rien * restaurer : le mode jeu*') $((& $fenetre 'en') -ceq $francais)" 'True True'
+    Test-Egal 'un nom et sa taille' $(. { function Convert-Essai { $script:LangueLue = $true; try { "$(Convert-Affichage 'Mise à jour de Brave (2 Mo)') / $(Convert-Affichage 'Claude (service en arrière-plan) (CoworkVMService)') / $(Convert-Affichage 'Brave (90 Mo), fermée de force (2 processus sur 3)')" } finally { $script:LangueLue = $false } }; Add-Type -TypeDefinition ([IO.File]::ReadAllText("$PSScriptRoot\Lanceur\Langue.cs")) -ReferencedAssemblies System.Core; [Langue]::Charger((Split-Path $PSScriptRoot), 'en'); Convert-Essai }) 'Brave update (2 MB) / Claude (background service) (CoworkVMService) / Brave (90 MB), forced to close (2 processes out of 3)'
+
     Write-Host "`nLes vrais services (lecture seule)"
     [IO.File]::WriteAllText("$Temp\lire.ps1", @'
 param($Config)

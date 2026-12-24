@@ -46,10 +46,17 @@ if (-not ('ProgrammesOuverts' -as [type])) { Add-Type -TypeDefinition ([IO.File]
 
 # ------------------------------------------------------------------ Outils ------
 
-function Write-Titre([string]$Texte) { Write-Host "`n== $Texte" -ForegroundColor Cyan }
-function Write-Ok([string]$Texte) { Write-Host "  [OK] $Texte" -ForegroundColor Green }
-function Write-Info([string]$Texte) { Write-Host "  [--] $Texte" -ForegroundColor DarkGray }
-function Write-Alerte([string]$Texte) { Write-Host "  [!]  $Texte" -ForegroundColor Yellow }
+# Ce qui s'affiche ici, dans la langue de l'application. Le compte rendu reste en français : l'application le traduit elle-même.
+function Convert-Affichage([string]$Texte) {
+    if (-not $script:LangueLue) { return $Texte }
+    $lu = [Langue]::Lire($Texte)
+    if ($lu -ceq $Texte -and $Texte -match '^(.+)( \([^()]*\).*)$') { $lu = "$([Langue]::Lire($matches[1]))$($matches[2])" }   # un nom, puis son détail entre parenthèses
+    $lu -replace '(?<=\d )([KMG])o\b', '$1B' -replace ' : ', ': '
+}
+function Write-Titre([string]$Texte) { Write-Host "`n== $(Convert-Affichage $Texte)" -ForegroundColor Cyan }
+function Write-Ok([string]$Texte) { Write-Host "  [OK] $(Convert-Affichage $Texte)" -ForegroundColor Green }
+function Write-Info([string]$Texte) { Write-Host "  [--] $(Convert-Affichage $Texte)" -ForegroundColor DarkGray }
+function Write-Alerte([string]$Texte) { Write-Host "  [!]  $(Convert-Affichage $Texte)" -ForegroundColor Yellow }
 
 # Le compte Administrateur d'origine de Windows : tout s'y lance en administrateur, il n'y a pas d'autre façon.
 function Test-ToujoursAdmin {
@@ -521,7 +528,7 @@ function Add-ProcessusRestants {
 
 function Invoke-Simulation {
     $config = Import-PowerShellDataFile -LiteralPath $FichierConfig
-    Write-Host 'SIMULATION : rien n''est fermé ni arrêté.' -ForegroundColor Magenta
+    Write-Host (Convert-Affichage 'SIMULATION : rien n''est fermé ni arrêté.') -ForegroundColor Magenta
     $ouvertes = @(Get-ApplisOuvertes $config)
     $aFermer = @(Select-AFermer $ouvertes)
     Write-Titre 'Applis qui seraient fermées'
@@ -541,7 +548,7 @@ function Invoke-Simulation {
     foreach ($t in $liste | Where-Object { $_.Cle -notin $avecElles.Cle }) { Write-Info "$($t.Nom) ($($t.Exe), $($t.Mo) Mo)" }
     $services = @(Get-ServicesConcernes $config (Get-ApplisGardees $ouvertes $aFermer))
     Write-Titre 'Services qui seraient arrêtés'
-    $services | Where-Object { -not $_.Raison } | ForEach-Object { Write-Ok "$($_.Affichage) ($($_.Nom)) - $($_.Type)" }
+    $services | Where-Object { -not $_.Raison } | ForEach-Object { Write-Ok "$($_.Affichage) ($($_.Nom)) - $(Convert-Affichage $_.Type)" }
     $plan = if ($Lanceur) { Get-PlanLanceur $config $Lanceur }
     if ($plan) {
         Write-Titre "Services des lanceurs, pour $($plan.Nom)"
@@ -551,7 +558,7 @@ function Invoke-Simulation {
         if (-not $plan.Arreter -and -not $plan.Demarrer) { Write-Info 'rien à changer' }
     }
     Write-Titre 'Services laissés'
-    $services | Where-Object { $_.Raison } | ForEach-Object { Write-Info "$($_.Affichage) ($($_.Nom)) : $($_.Raison)" }
+    $services | Where-Object { $_.Raison } | ForEach-Object { Write-Info "$($_.Affichage) ($($_.Nom)) : $(Convert-Affichage $_.Raison)" }
 }
 
 function Invoke-Jeu {
@@ -609,8 +616,8 @@ function Invoke-Jeu {
 
     $script:Bilan.Avant = $avant
     $script:Bilan.Apres = Get-RamUtilisee
-    Write-Host ("`nMode jeu activé. Mémoire utilisée : {0} Go -> {1} Go" -f $avant, $script:Bilan.Apres) -ForegroundColor Green
-    Write-Host 'Pour tout remettre : "2 - RESTAURER.bat", ou redémarre simplement le PC.'
+    Write-Host "`n$(Convert-Affichage ('Mode jeu activé. Mémoire utilisée : {0} Go -> {1} Go' -f $avant, $script:Bilan.Apres))" -ForegroundColor Green
+    Write-Host (Convert-Affichage 'Pour tout remettre : "2 - RESTAURER.bat", ou redémarre simplement le PC.')
     Stop-Transcript | Out-Null
     Save-Bilan
     Add-ProcessusRestants
@@ -676,7 +683,7 @@ function Invoke-Restaurer {
 
     Remove-Item -LiteralPath $FichierEtat   # même si un service n'est pas reparti, c'est dit dans le bilan : sinon l'application se croirait encore en mode Jeu
     Save-Bilan
-    Write-Host "`nRestauration terminée." -ForegroundColor Green
+    Write-Host "`n$(Convert-Affichage 'Restauration terminée.')" -ForegroundColor Green
     Wait-Touche
 }
 
@@ -687,12 +694,21 @@ function Invoke-RestaurerServices {
     Start-Sleep -Seconds 2
 }
 
-function Wait-Touche { if (-not $SansPause) { [void](Read-Host "`nAppuie sur Entrée pour fermer") } }
+function Wait-Touche { if (-not $SansPause) { [void](Read-Host "`n$(Convert-Affichage 'Appuie sur Entrée pour fermer')") } }
 
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests
 
+# Personne ne voit cette fenêtre quand l'application la lance. Ouverte par un fichier .bat, elle parle comme l'application ; si la table manque, en français.
+if (-not $SansPause) {
+    try {
+        if (-not ('Langue' -as [type])) { Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Application\Lanceur\Langue.cs'))) -ReferencedAssemblies System.Core }
+        [Langue]::Choisir($PSScriptRoot); $script:LangueLue = [Langue]::Traduite
+    }
+    catch { }
+}
+
 try {
-    $Host.UI.RawUI.WindowTitle = "Mode jeu - $Action"
+    $Host.UI.RawUI.WindowTitle = Convert-Affichage "Mode jeu - $Action"
     switch ($Action) {
         'Simulation' { Invoke-Simulation; Wait-Touche }
         'Jeu' { Invoke-Jeu }
@@ -705,8 +721,8 @@ try {
 catch {
     $script:Bilan.Erreur = $_.Exception.Message
     Save-Bilan
-    Write-Host "`nERREUR : $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "Ligne $($_.InvocationInfo.ScriptLineNumber). En cas de doute, redémarre le PC : tout revient à la normale."
+    Write-Host "`n$(Convert-Affichage "ERREUR : $($_.Exception.Message)")" -ForegroundColor Red
+    Write-Host (Convert-Affichage "Ligne $($_.InvocationInfo.ScriptLineNumber). En cas de doute, redémarre le PC : tout revient à la normale.")
     Wait-Touche
     exit 1
 }

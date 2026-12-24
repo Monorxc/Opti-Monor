@@ -621,7 +621,7 @@ function Start-ChangementAppli {
             param($p)
             $lignes = @(Read-Sortie (Get-FichierSortie))
             $fin = $lignes | Where-Object { $_ -like 'RESULTAT *' } | Select-Object -Last 1
-            $script:DemandeAppli.Suite = @($lignes | Where-Object { $_ -match '^\s*\[!\]\s*(.+)$' } | ForEach-Object { $matches[1] }) -join ' '
+            $script:DemandeAppli.Suite = @($lignes | Where-Object { $_ -match '^\s*\[!\]\s*(.+)$' } | ForEach-Object { [Langue]::Lire($matches[1]) }) -join ' '
             Complete-ChangementAppli $(if (-not $fin) { 'le changement n''a pas répondu' } elseif ($fin -ne 'RESULTAT OK') { [Langue]::Lire($fin.Substring(9)) })
         })
 }
@@ -655,6 +655,7 @@ function Connect-Applis {
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé par l'application ou les tests
 
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)   # la page de codes de Windows n'a pas tous les accents dans chaque pays
 try {
     . (Join-Path $PSScriptRoot 'Moteur.ps1')
     . (Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1')

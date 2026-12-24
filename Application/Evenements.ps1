@@ -296,7 +296,8 @@ function New-LigneEvenement($Element) {
         New-Bouton 'Détails' $Element.Cle { param($cle) Show-DetailEvenement $cle }
         New-Bouton 'Chercher' $Element.Cle { param($cle) Search-Evenement $cle }
     ) -Horizontal
-    foreach ($b in $ligne.Droite.Children) { $b.ToolTip = if ($b.Content -eq 'Chercher') { 'Chercher ce message sur Internet' } else { 'Que faire, les dates et le message complet' } }
+    $ligne.Droite.Children[0].ToolTip = 'Que faire, les dates et le message complet'
+    $ligne.Droite.Children[1].ToolTip = 'Chercher ce message sur Internet'
     $ligne
 }
 function Update-LigneEvenement($Ligne, $Element) {

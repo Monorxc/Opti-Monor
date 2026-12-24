@@ -27,7 +27,7 @@ public static class Chargeur
 
     public static void Commencer(string dossier)
     {
-        Langue.Choisir(dossier);
+        Langue.Reprendre(dossier); Langue.Choisir(dossier);
         var application = Path.Combine(dossier, "Application");
         foreach (var f in Directory.GetFiles(application, "*.ps1"))
             if (!Path.GetFileName(f).StartsWith("Tests", StringComparison.OrdinalIgnoreCase)) Preparer(f);

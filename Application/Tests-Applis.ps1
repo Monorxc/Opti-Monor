@@ -279,8 +279,10 @@ class Faux : Form
     Test-Egal 'et c''est dit' $UI.Statut.Text 'Studio test n''a pas été changé : il ne s''est pas fermé. Ferme-le toi-même (son logo est peut-être près de l''horloge), puis réessaie.'
 
     $tenu = Join-Path $Temp 'tenu.txt'; $flux = [IO.File]::Open($tenu, 'Create', 'Write', 'ReadWrite')
-    $mots = [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage).GetBytes("Réglage changé`r`nRESULTAT OK"); $flux.Write($mots, 0, $mots.Length); $flux.Flush()
+    $mots = [Text.Encoding]::UTF8.GetBytes("Réglage changé`r`nRESULTAT OK"); $flux.Write($mots, 0, $mots.Length); $flux.Flush()
     Test-Egal 'réponse lue même si Windows tient encore le fichier' $(try { (Read-Sortie $tenu) -join '/' } catch { $_.Exception.Message } finally { $flux.Dispose() }) 'Réglage changé/RESULTAT OK'
+    $p = Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSScriptRoot\Applis.ps1`" -ProgrammeAppli Rien -GenreAppli Acceleration -EtatAppli Active -CatalogueApplis `"$CatalogueApplis`"" -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput $tenu
+    Test-Egal 'le programme à part écrit pareil dans tous les pays' "$($p.ExitCode) $([BitConverter]::ToString([IO.File]::ReadAllBytes($tenu)[0..7])) $((Read-Sortie $tenu) -join '/')" '1 52-45-53-55-4C-54-41-54 RESULTAT programme inconnu'
 
     Write-Host "`nCarte graphique en direct"
     Send-Releve $exemple

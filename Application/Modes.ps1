@@ -59,7 +59,7 @@ function Set-ChoixService($Profil, $Choix) {
     $habitude = if ($appli) { $appli.Coche } else { $Choix.Habitude -ne $false }
     $nom = [Langue]::Origine($Choix.Nom); $Profil.Services.Remove($Choix.Cle); $Profil.Taches.Remove($nom)   # le même nom dans les deux langues
     if ($Choix.Coche -and -not $habitude) { $Profil.Taches[$nom] = 'Fermer' }
-    elseif ($habitude -and -not $Choix.Coche) { $Profil.Services[$Choix.Cle] = $Choix.Nom }
+    elseif ($habitude -and -not $Choix.Coche) { $Profil.Services[$Choix.Cle] = $nom }
 }
 
 # Ce que le Gestionnaire des tâches montre en plus des applis : les logiciels qui tournent en arrière-plan (des services, comme NordVPN),

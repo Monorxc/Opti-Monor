@@ -315,9 +315,8 @@ function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, 
 }
 
 function Read-Sortie([string]$Fichier) {
-    $page = [Text.Encoding]::GetEncoding([int][Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Nls\CodePage', 'OEMCP', 850))   # celle de Windows, pas de la langue choisie
     # Le PowerShell qui l'a écrit vient de se fermer : Windows peut le tenir encore un instant.
-    $lecteur = [IO.StreamReader]::new([IO.File]::Open($Fichier, 'Open', 'Read', 'ReadWrite, Delete'), $page)
+    $lecteur = [IO.StreamReader]::new([IO.File]::Open($Fichier, 'Open', 'Read', 'ReadWrite, Delete'), [Text.Encoding]::UTF8)
     try { while ($null -ne ($ligne = $lecteur.ReadLine())) { $ligne } } finally { $lecteur.Dispose() }
 }
 

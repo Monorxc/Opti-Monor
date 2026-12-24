@@ -56,16 +56,16 @@ function Format-MajSpotify($Etat) {
 }
 
 function Get-ActionsSpotify($Etat, [switch]$MajSeule) {
+    if (-not $MajSeule -and $Etat.Etat -eq 'Absent') { New-Bouton 'Site' $PageSpicetify { param($a) Open-Page $a } }
     $boutons = @(
         if (-not $MajSeule) {
-            if ($Etat.Etat -eq 'Absent') { New-Bouton 'Site' $PageSpicetify { param($a) Open-Page $a } }
             if ($Etat.Etat -eq 'Store') { New-Bouton 'Désinstaller des applis' $null { try { Start-Process -FilePath 'ms-settings:appsfeatures' } catch { Set-Statut 'Les paramètres de Windows n''ont pas été ouverts.' } } }
             if ($Etat.Etat -in 'Pret', 'Incomplet' -and $Etat.Lu.Apps -eq 'Modifie') { New-Bouton 'Revenir au Spotify normal' $null { Show-RetourSpotify } }
         }
         $texte = switch ($Etat.Etat) { 'Absent' { 'Installer' } 'Parti' { 'Remettre' } 'Normal' { 'Remettre' } 'Incomplet' { 'Finir l''installation' } 'Pret' { if ($Etat.Nouveau) { 'Mettre à jour' } } }
         if ($texte -and (-not $MajSeule -or $Etat.Nouveau)) { New-Bouton $texte $null { Show-Spotify } }
     )
-    foreach ($b in $boutons) { if ($b.Content -ne 'Site') { $b.IsEnabled = -not $script:SpotifyEnCours -and -not $script:Installation } }
+    foreach ($b in $boutons) { $b.IsEnabled = -not $script:SpotifyEnCours -and -not $script:Installation }
     $boutons
     if (-not $MajSeule -and $Etat.Lu.Exe -and -not $script:SpotifyEnCours) { New-Bouton 'Ouvrir' $Etat.Lu.Exe { param($f) Open-Outil $f } }
 }
