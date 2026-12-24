@@ -137,6 +137,20 @@ try {
     Test-Egal 'Steam : coupé pour tous les comptes' "$(Get-EtatAppli $d) $((Get-Fichier "$Temp\steam\1\l.vdf") -ceq $attendu)" 'Desactive True'
     Set-EtatAppli $d $true
     Test-Egal 'Steam : remis pour tous' "$(Get-EtatAppli $d) $(([regex]::Matches((Get-Fichier "$Temp\steam\1\l.vdf") + (Get-Fichier "$Temp\steam\2\l.vdf"), 'Overlay"\t\t"(\d)') | ForEach-Object { $_.Groups[1].Value }) -join ' ')" 'Active 9 1 9 1'
+    [void][IO.Directory]::CreateDirectory("$Temp\Jeux [SSD]\1"); [IO.File]::WriteAllText("$Temp\Jeux [SSD]\1\l.vdf", 'x')
+    Test-Egal 'Steam : dans un dossier avec des crochets' (@(Get-FichiersReglage @{ Fichier = "$Temp\Jeux [SSD]\*\l.vdf" }).Count) 1
+    New-Item -ItemType Directory "$Temp\steam2\1", "$Temp\steam2\2", "$Temp\steam3\1", "$Temp\steam3\2" | Out-Null
+    $jeune = "`"U`"`n{`n`t`"apps`"`n`t{`n`t}`n}`n"
+    [void](Set-Fichier 'steam2\1\l.vdf' "$debut`t}`n}`n"); [void](Set-Fichier 'steam2\2\l.vdf' $jeune)
+    $d2 = @{ Format = 'Vdf'; Cle = 'system/EnableGameOverlay'; Oui = '1'; Non = '0'; Fichier = "$Temp\steam2\*\l.vdf" }
+    Set-EtatAppli $d2 $false
+    $attendu = "`"U`"`n{`n`t`"apps`"`n`t{`n`t}`n`t`"system`"`n`t{`n`t`t`"EnableGameOverlay`"`t`t`"0`"`n`t}`n}`n"
+    Test-Egal 'Steam : un compte sans ce groupe de réglages' "$(Get-EtatAppli $d2) $((Get-Fichier "$Temp\steam2\2\l.vdf") -ceq $attendu)" 'Desactive True'
+    [void](Set-Fichier 'steam3\1\l.vdf' "$debut`t}`n}`n"); [void](Set-Fichier 'steam3\2\l.vdf' 'autre chose')
+    $d3 = @{ Format = 'Vdf'; Cle = 'system/EnableGameOverlay'; Oui = '1'; Non = '0'; Fichier = "$Temp\steam3\*\l.vdf" }
+    $dit = try { Set-EtatAppli $d3 $false; 'rien' } catch { $_.Exception.Message }
+    $attendu = "$debut`t}`n}`n"
+    Test-Egal 'Steam : un fichier inattendu, aucun compte n''est changé' "$dit / $((Get-Fichier "$Temp\steam3\1\l.vdf") -ceq $attendu)" 'son fichier de réglages n''a pas la forme attendue / True'
 
     New-Item -Path $CleTest -Force | Out-Null
     $g = @{ Format = 'Registre'; Chemin = $CleTest; Cle = @('A', 'B'); Oui = 1; Non = 0 }

@@ -249,12 +249,17 @@ function Update-Mode {
 
 # ------------------------------------------------------------------ Tâches ------
 
+# Start-Process prend les [crochets] d'un dossier pour un motif : il lui faut un chemin protégé, et un fichier de sortie déjà créé.
+function New-Sortie([string]$Fichier) { [IO.File]::WriteAllText($Fichier, ''); [WildcardPattern]::Escape($Fichier) }
+
 # Lance PowerShell sans figer la fenêtre, puis exécute $Ensuite avec le processus terminé.
 function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite, [switch]$Admin, [string]$Sortie) {
     $options = @{ FilePath = 'powershell.exe'; PassThru = $true; WindowStyle = 'Hidden'; ArgumentList = "-NoProfile -ExecutionPolicy Bypass $Arguments" }
-    if ($Sortie) { $options.RedirectStandardOutput = $Sortie }
-    try { $processus = if ($Admin) { Set-Statut 'Windows te demande l''autorisation...'; Start-Autorise $options } else { Start-Process @options } }
-    catch { Set-Statut 'Autorisation administrateur refusée : rien n''a été changé.'; return $false }
+    try {
+        if ($Sortie) { $options.RedirectStandardOutput = New-Sortie $Sortie }
+        $processus = if ($Admin) { Set-Statut 'Windows te demande l''autorisation...'; Start-Autorise $options } else { Start-Process @options }
+    }
+    catch { Set-Statut $(if ($Admin) { 'Autorisation administrateur refusée : rien n''a été changé.' } else { "Rien n'a été changé : $($_.Exception.GetBaseException().Message)" }); return $false }
 
     try { [void]$processus.Handle } catch { }   # garde l'accès au processus après sa fin
     $script:Occupe = $true

@@ -163,6 +163,15 @@ try {
     Test-Egal 'celui qui reste à remettre est toujours retenu' "$((ConvertTo-Table (Read-JsonGarde $FichierDeparts)).Keys -join ' ') $($UI.BoutonOrigineServices.Visibility)" 'JeuUpdate Visible'
     Set-ServiceVoulu Cartes Manuel; Invoke-Clic $UI.BoutonAnnuler
     Test-Egal 'annuler' "$(@(Get-ServicesVoulus).Count) $($LignesReglables.Cartes.Menu.SelectedItem.Content)" '0 Automatique'
+
+    Write-Host "`nUn groupe de services changé à moitié"
+    foreach ($n in 'SCardSvr', 'CertPropSvc') { $script:FauxDeparts[$n] = 'Manuel' }; $script:FauxDeparts.JeuUpdate = 'Automatique'; $script:RefusService = 'SCardSvr'; Update-Services
+    Set-ServiceVoulu Puce Desactive; Set-ServiceVoulu Cartes Desactive; Invoke-Clic $UI.BoutonAppliquer; Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'dit, avec le compte' "$($UI.TitreFiche.Text) / $(Get-Fiche) / $($UI.Statut.Text)" 'Une partie des services a changé / Cartes à puce ! Changé en partie : 1 service sur 2. Windows interdit de changer ce service | Cartes téléchargées : Automatique → Désactivé / Cartes téléchargées : Automatique → Désactivé.'
+    Invoke-Clic $UI.FermerFiche; $script:RefusService = ''; $script:Lancements = @()
+    Test-Egal 'la ligne le dit' ($LignesReglables.Puce.Detail.Text -like '*Changé en partie seulement.*') 'True'
+    Invoke-Clic $UI.BoutonOrigineServices; $avantRetour = Get-Fiche; Invoke-Clic $UI.ValiderFiche; Invoke-Clic $UI.FermerFiche
+    Test-Egal 'et « Remettre comme avant » ne l''oublie pas' "$avantRetour / $($script:Lancements[0] -match '"CertPropSvc=Manuel\|MapsBroker=AutoDiffere"') $($script:FauxDeparts.CertPropSvc) $($UI.BoutonOrigineServices.Visibility)" 'Cartes à puce : Manuel, en partie → Manuel | Cartes téléchargées : Désactivé → Automatique / True Manuel Collapsed'
     Set-ServiceVoulu Cartes Desactive; $UI.VueAcceleration.IsChecked = $true; Wait-Fenetre -Secondes 0.1
     Test-Egal 'ailleurs, le bas de la fenêtre ne parle plus des services' ($UI.BoutonAppliquer.Content -like '*1 changement*') 'False'
     $UI.VueServices.IsChecked = $true; Wait-Fenetre -Secondes 0.1

@@ -192,7 +192,10 @@ function Set-ValeurTexte([string]$Texte, $Reglage, [string]$Voulu) {
         'Vdf' {
             $noms = $Reglage.Cle -split '/'
             $bloc = [regex]::Match($Texte, "(?m)^\t`"$([regex]::Escape($noms[0]))`"[ \t]*\r?\n\t\{\r?\n")
-            if ($bloc.Success) { return $Texte.Insert($bloc.Index + $bloc.Length, "`t`t`"$($noms[1])`"`t`t`"$Voulu`"$saut") }
+            $ligne = "`t`t`"$($noms[1])`"`t`t`"$Voulu`"$saut"
+            if ($bloc.Success) { return $Texte.Insert($bloc.Index + $bloc.Length, $ligne) }
+            $fin = [regex]::Match($Texte, '(?m)^\}\s*\z')   # un compte où ce groupe n'existe pas encore
+            if ($fin.Success) { return $Texte.Insert($fin.Index, "`t`"$($noms[0])`"$saut`t{$saut$ligne`t}$saut") }
         }
     }
     throw 'son fichier de réglages n''a pas la forme attendue'
@@ -208,7 +211,8 @@ function Get-FichiersReglage($Reglage) {
     foreach ($f in $Reglage.Fichier) {
         $chemin = Resolve-Chemin $f
         if (-not $chemin) { continue }
-        if ($chemin.Contains('*')) { Get-Item -Path $chemin -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } }
+        # Seule l'étoile est un motif : un dossier « Jeux [SSD] » est à prendre tel quel.
+        if ($chemin.Contains('*')) { Get-Item -Path ([WildcardPattern]::Escape($chemin).Replace('`*', '*')) -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName } }
         elseif (Test-Path -LiteralPath $chemin) { $chemin }
     }
 }
@@ -262,7 +266,8 @@ function Set-EtatAppli($Reglage, [bool]$Actif) {
             $fichiers = @(Get-FichiersReglage $Reglage)
             if (-not $fichiers -and ($nouveau = Get-FichierACreer $Reglage)) { [IO.File]::WriteAllText($nouveau, "{`r`n}`r`n"); $fichiers = @($nouveau) }
             if (-not $fichiers) { throw 'ouvre-le une première fois, puis réessaie' }
-            foreach ($f in $fichiers) {
+            # Tout est préparé avant d'écrire : un fichier inattendu ne laisse pas un compte changé et l'autre non.
+            $prets = @(foreach ($f in $fichiers) {
                 if ((Get-Item -LiteralPath $f -Force).LinkType -eq 'SymbolicLink') { throw 'son fichier de réglages est un lien vers un autre : change-le dans l''appli' }
                 $lu = Read-Texte $f
                 if ($Reglage.Format -eq 'Json' -and -not $lu.Texte.Trim()) { $lu.Texte = "{`r`n}`r`n" }   # vide : comme s'il n'y avait encore aucun réglage
@@ -270,8 +275,9 @@ function Set-EtatAppli($Reglage, [bool]$Actif) {
                 if ($actuelle -ceq $voulu -or ($Actif -and $null -eq $actuelle)) { continue }
                 $nouveau = Set-ValeurTexte $lu.Texte $Reglage $voulu
                 if ((Get-ValeurTexte $nouveau $Reglage) -cne $voulu) { throw 'son fichier de réglages n''a pas la forme attendue' }
-                Save-Texte $f $nouveau $lu.Marque
-            }
+                @{ Fichier = $f; Texte = $nouveau; Marque = $lu.Marque }
+            })
+            foreach ($p in $prets) { Save-Texte $p.Fichier $p.Texte $p.Marque }
         }
     }
     if ((Get-EtatAppli $Reglage) -ne $(if ($Actif) { 'Active' } else { 'Desactive' })) { throw 'le réglage n''a pas été gardé' }

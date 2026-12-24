@@ -79,7 +79,7 @@ function Read-DpiGHub([string]$Id) {
     @{ Dpi = [int]$actuel.dpi; Zones = @($zones | ForEach-Object { @{ Min = [int]$_.min; Max = [int]$_.max; Pas = [math]::Max(1, [int]$_.steps) } } | Sort-Object { $_.Min }) }
 }
 
-# Change le niveau de DPI en cours dans un préréglage de G HUB. $true si une case a été trouvée.
+# Change le niveau de DPI en cours dans un préréglage de G HUB. $true si une case a été trouvée. Un niveau déjà dans la liste est seulement choisi : les autres restent.
 function Set-DpiPrereglage($Reglages, [int]$Avant, [int]$Niveau, [int]$Dpi) {
     $table = $Reglages.advancedDpiTable
     if ($table.entries) {
@@ -91,7 +91,7 @@ function Set-DpiPrereglage($Reglages, [int]$Avant, [int]$Niveau, [int]$Dpi) {
     }
     $table = $Reglages.dpiTable   # souris plus anciennes : une simple liste
     if ($Avant -notin $table.levels) { return $false }
-    $table.levels = @($table.levels | ForEach-Object { if ($_ -eq $Avant) { $Dpi } else { $_ } } | Sort-Object -Unique)
+    if ($Dpi -notin $table.levels) { $table.levels = @($table.levels | ForEach-Object { if ($_ -eq $Avant) { $Dpi } else { $_ } } | Sort-Object -Unique) }
     foreach ($champ in 'defaultDpi', 'shiftDpi', 'activeDpi') { if ($table.$champ -eq $Avant) { $table.$champ = $Dpi } }
     $true
 }
@@ -131,12 +131,13 @@ function Set-DpiSouris($Souris, [int]$Dpi) {
         if ($avant.dpi -eq $Dpi) { return }
         $prereglage = Get-PrereglageGHub $Souris.Prefixe
         if (-not $prereglage.mouseSettings -or $prereglage.readOnly) { throw 'Ton préréglage G HUB n''est pas modifiable : change les DPI dans G HUB.' }
+        $intact = Get-CarteGHub $prereglage.id
         if (-not (Set-DpiPrereglage $prereglage.mouseSettings $avant.dpi $avant.dpiIndex $Dpi)) { throw 'G HUB n''a pas donné les DPI de cette souris : change-les dans G HUB.' }
         [void](Invoke-GHub SET '/card' $prereglage)
         for ($i = 0; $i -lt 15 -and (Invoke-GHub GET $chemin).dpi -ne $Dpi; $i++) { Start-Sleep -Milliseconds 80 }
         $obtenus = (Invoke-GHub GET $chemin).dpi
         if ($obtenus -eq $Dpi) { return }
-        if (Set-DpiPrereglage $prereglage.mouseSettings $Dpi $avant.dpiIndex $avant.dpi) { [void](Invoke-GHub SET '/card' $prereglage) }
+        [void](Invoke-GHub SET '/card' $intact)
         throw "La souris est restée à $obtenus DPI."
     }
 }

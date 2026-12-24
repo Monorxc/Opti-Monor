@@ -111,6 +111,8 @@ function Test-PaquetComplet([string]$Fichier, [string]$Dossier) {
 # Le fichier est le bon : on le déballe, on vérifie qu'il est complet, puis la fenêtre laisse la place à Remplacer.ps1.
 function Complete-MajApp([string]$Fichier) {
     if ($script:Occupe -or $script:Essai) { return Set-Statut 'La nouvelle version est prête : clique encore sur « Mettre à jour » quand le changement en cours est fini.' }
+    # Avant de lancer le remplacement : après, il attendrait une fenêtre qui ne se ferme pas.
+    if (-not (Confirm-Attente 'de mettre à jour' { param($f) Complete-MajApp $f } $Fichier)) { return }
     try {
         Set-Statut 'Installation de la nouvelle version...'
         $contenu = Join-Path $DossierMaj 'contenu'

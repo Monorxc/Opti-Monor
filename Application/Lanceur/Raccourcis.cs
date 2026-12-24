@@ -100,7 +100,7 @@ static class SourisGHub
         return id.Length == 0 ? null : Carte(socket, id);
     }
 
-    // Change le niveau de DPI en cours dans un préréglage, et lui seul. Faux si aucune case ne correspond.
+    // Change le niveau de DPI en cours dans un préréglage, et lui seul. Faux si aucune case ne correspond. Un niveau déjà dans la liste est seulement choisi : les autres restent.
     public static bool ChangerDpi(IDictionary<string, object> reglages, int avant, int niveau, int dpi)
     {
         var table = Objet(reglages, "advancedDpiTable");
@@ -116,7 +116,7 @@ static class SourisGHub
         table = Objet(reglages, "dpiTable");   // souris plus anciennes : une simple liste
         var niveaux = Nombres(table, "levels");
         if (!niveaux.Contains(avant)) return false;
-        table["levels"] = niveaux.Select(d => d == avant ? dpi : d).Distinct().OrderBy(d => d).ToArray();
+        if (!niveaux.Contains(dpi)) table["levels"] = niveaux.Select(d => d == avant ? dpi : d).Distinct().OrderBy(d => d).ToArray();
         foreach (var champ in new[] { "defaultDpi", "shiftDpi", "activeDpi" }) if (table.ContainsKey(champ) && Entier(table, champ) == avant) table[champ] = dpi;
         return true;
     }
@@ -142,10 +142,11 @@ static class SourisGHub
             bool modifiable = reglages != null && Texte(carte, "readOnly") != "True";
             if (dpi)
             {
+                var intacte = Carte(socket, Texte(carte, "id"));
                 if (!modifiable || !ChangerDpi(reglages, avant, niveau, valeur)) throw new InvalidOperationException("Ton préréglage G HUB n'est pas modifiable : change les DPI dans G HUB.");
                 Sources.Demander(socket, "/card", "SET", carte);
                 if (Attendre(socket, chemin, champ, valeur)) return true;
-                if (ChangerDpi(reglages, valeur, niveau, avant)) Sources.Demander(socket, "/card", "SET", carte);   // rien ne reste à moitié
+                Sources.Demander(socket, "/card", "SET", intacte);   // rien ne reste à moitié
             }
             else
             {

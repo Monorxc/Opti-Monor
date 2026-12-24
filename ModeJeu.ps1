@@ -51,6 +51,11 @@ function Write-Ok([string]$Texte) { Write-Host "  [OK] $Texte" -ForegroundColor 
 function Write-Info([string]$Texte) { Write-Host "  [--] $Texte" -ForegroundColor DarkGray }
 function Write-Alerte([string]$Texte) { Write-Host "  [!]  $Texte" -ForegroundColor Yellow }
 
+# Le compte Administrateur d'origine de Windows : tout s'y lance en administrateur, il n'y a pas d'autre façon.
+function Test-ToujoursAdmin {
+    "$([Security.Principal.WindowsIdentity]::GetCurrent().User)" -like '*-500' -and (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -ErrorAction SilentlyContinue).FilterAdministratorToken -ne 1
+}
+
 function Test-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
     ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -244,7 +249,7 @@ function Start-Appli($Appli) {
         Start-Process "shell:AppsFolder\$id"
     }
     elseif ($Appli.Chemin -and (Test-Path -LiteralPath $Appli.Chemin)) {
-        $options = @{ FilePath = $Appli.Chemin; WorkingDirectory = Split-Path $Appli.Chemin }
+        $options = @{ FilePath = $Appli.Chemin; WorkingDirectory = [WildcardPattern]::Escape((Split-Path $Appli.Chemin)) }
         if ($Appli.Arguments) { $options.ArgumentList = $Appli.Arguments }
         Start-Process @options
     }
@@ -587,6 +592,7 @@ function Invoke-Jeu {
     $revenus = @(Get-ServicesConcernes $config $gardees | Where-Object { -not $_.Raison })
     if ($revenus) {
         Write-Titre 'Deuxième passage'
+        Save-Etat $revenus @()   # l'un d'eux a pu démarrer après la première sauvegarde : il doit être relancé au retour, lui aussi
         Stop-Services $revenus
     }
 
@@ -635,7 +641,7 @@ function Invoke-Restaurer {
 
     # Sinon Brave, Claude, etc. seraient rouverts avec les droits administrateur.
     $uac = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA
-    if ((Test-Admin) -and $uac -ne 0) {
+    if ((Test-Admin) -and $uac -ne 0 -and -not (Test-ToujoursAdmin)) {
         $script:Bilan.Erreur = 'Lance ce fichier par un double-clic normal, pas en tant qu''administrateur. Rien n''a été changé.'
         Write-Alerte $script:Bilan.Erreur
         Save-Bilan
@@ -643,7 +649,6 @@ function Invoke-Restaurer {
     }
 
     Write-Titre 'Services'
-    $manquants = @()
     if (-not $etat.MemeDemarrage) { Write-Ok 'le PC a redémarré depuis, Windows a déjà tout relancé' }
     elseif ($etat.Services) {
         try { Start-Eleve 'RestaurerServices' -Attendre }
@@ -669,7 +674,7 @@ function Invoke-Restaurer {
     }
     Invoke-Fermer
 
-    if (-not $manquants) { Remove-Item -LiteralPath $FichierEtat }
+    Remove-Item -LiteralPath $FichierEtat   # même si un service n'est pas reparti, c'est dit dans le bilan : sinon l'application se croirait encore en mode Jeu
     Save-Bilan
     Write-Host "`nRestauration terminée." -ForegroundColor Green
     Wait-Touche

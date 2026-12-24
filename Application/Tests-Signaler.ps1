@@ -84,6 +84,8 @@ try {
         & $faux '.NET Runtime' "Application : Autre.exe`nException Info: System.Exception")
     function Get-WinEvent { $script:Journal }
     Test-Egal 'seulement nos programmes et l''explorateur' (@(Read-Plantages | ForEach-Object { $_.Texte -replace "`n", ' | ' }) -join ' // ') 'Batteries.exe 1.10.0.0 s''est arrêté : KERNELBASE.dll 10.0, code e0434352 // explorer.exe 10.0.1 s''est arrêté : TrayCompact.dll 1.7, code c0000005 // Opti Monor.exe 1.10.0.0 ne répondait plus // Application : Opti Monor.exe | Framework Version : v4.0.30319 | Exception Info: System.IO.IOException |    at A.B()'
+    $script:Journal = @(& $faux '.NET Runtime' "Anwendung: Batteries.exe`r`nFrameworkversion: v4.0.30319`r`nAusnahmeinformationen: System.IO.IOException")
+    Test-Egal 'dans une autre langue' ((Read-Plantages).Texte -replace "`n", ' | ') 'Anwendung: Batteries.exe | Frameworkversion: v4.0.30319 | Ausnahmeinformationen: System.IO.IOException'
     function Get-WinEvent { throw 'aucun événement' }
     Test-Egal 'journal vide' @(Read-Plantages).Count 0
     Remove-Item function:Get-WinEvent

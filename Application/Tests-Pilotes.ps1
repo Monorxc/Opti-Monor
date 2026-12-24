@@ -56,6 +56,16 @@ class Essai
         using (var m = Pilotes.Charger(code, f)) reconnu = Pilotes.Tour(m, f.Branches, limite, l => lus.AddRange(l));
         return (reconnu ? "" : "rien ") + string.Join(", ", lus.OrderBy(b => b.Nom).Select(b => b.Nom + " [" + b.Type + "] " + b.Pourcent + (b.Charge ? "+" : "") + (b.Logitech ? " L" : ""))) + (Pilotes.Notes.Length > 0 ? " / " + Pilotes.Notes : "");
     }
+    // Des canaux sans vrai appareil derrière : seule leur fermeture compte.
+    public static int ApresFermeture()
+    {
+        var partout = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+        var t = new TransportHid(); var canaux = (System.Collections.IDictionary)typeof(TransportHid).GetField("canaux", partout).GetValue(t);
+        var type = typeof(TransportHid).GetNestedType("Canal", System.Reflection.BindingFlags.NonPublic);
+        for (int i = 0; i < 3; i++) { var c = Activator.CreateInstance(type, true); type.GetField("Fichier").SetValue(c, new Microsoft.Win32.SafeHandles.SafeFileHandle(IntPtr.Zero, false)); canaux.Add(i, c); }
+        t.ToutFermer();
+        return canaux.Count;
+    }
     public static bool Confie(string chemin) { int v, p; return Pilotes.Confie(chemin, out v, out p); }
     public static string Fusion(string[] a, string[] b)
     {
@@ -75,6 +85,7 @@ try {
     $types = Add-Type -PassThru -IgnoreWarnings -WarningAction SilentlyContinue -Path (@('Batteries', 'Verrou', 'Appareils', 'Rig', 'Pilotes', 'Jeux', 'Icones', 'Raccourcis' | ForEach-Object { "$lanceur\$_.cs" }) + "$Temp\Faux.cs") -ReferencedAssemblies System.Core, System.Drawing, System.Windows.Forms, System.Web.Extensions, UIAutomationClient, UIAutomationTypes, WindowsBase
     $typeFaux = $types | Where-Object Name -eq 'Faux'; $E = $types | Where-Object Name -eq 'Essai'
 
+    Test-Egal 'le moteur s''arrête : aucun appareil ne reste ouvert' ($E.GetMethod('ApresFermeture').Invoke($null, @())) 0
     Write-Host "`nCe qui n'est jamais ouvert"
     $confie = { param($chemin) $E.GetMethod('Confie').Invoke($null, @([string]$chemin)) }
     Test-Egal 'casque RIG, et tout ce qui porte sa marque' "$(& $confie '\\?\hid#vid_3285&pid_0a75&mi_03#1') $(& $confie '\\?\hid#VID_3285&PID_0001#1')" 'False False'

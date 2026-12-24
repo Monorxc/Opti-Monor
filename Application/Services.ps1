@@ -28,6 +28,8 @@ function New-ServiceLu($Id, $Noms, $Nom, $Texte, $Avis, $Genre, $Souci, $Entree,
     [pscustomobject]@{
         Cle = $Id; Id = $Id; Noms = @($departs.Keys | Sort-Object); Nom = $Nom; Texte = $Texte; Avis = $Avis; Genre = $Genre; Souci = $Souci; Entree = $Entree
         Departs = $departs; Etat = $etat; Origine = $origine
+        # Un seul service du groupe a pu changer : la ligne se ressemble alors qu'il reste quelque chose à remettre.
+        Change = [bool]@($departs.Keys | Where-Object { $Avant[$_] -and $Avant[$_] -ne $departs[$_] }).Count
         EnMarche = [bool]@($departs.Keys | Where-Object { Test-ServiceEnMarche $_ }).Count
     }
 }
@@ -86,6 +88,10 @@ $LignesReglables = [ordered]@{}   # Id -> ligne de l'onglet
 $RangeesServices = @{ Windows = [ordered]@{}; Logiciel = [ordered]@{} }
 $AvisServices = @{ Inutile = 'Conseillé : désactiver.'; Garder = 'Conseillé : garder.'; Usage = 'Selon ton usage.' }
 
+# Changé en partie : l'état commun est celui d'avant, mais un des services du groupe est resté différent.
+function Test-ServicePartiel($Service) { $Service.Change -and $Service.Etat -eq $Service.Origine }
+function Get-NomDepart($Service) { "$($NomsDepart[$Service.Etat])$(if (Test-ServicePartiel $Service) { ', en partie' })" }
+
 # Windows n'a jamais lancé un service « Manuel » tout seul : « Automatique » n'est proposé que s'il l'était.
 function Get-OptionsService($Service) {
     foreach ($d in $NomsDepart.Keys) { if ($d -ne 'Automatique' -or $Service.Genre -eq 'Logiciel' -or 'Automatique' -in $Service.Etat, $Service.Origine) { @{ Texte = $NomsDepart[$d]; Valeur = $d } } }
@@ -100,14 +106,14 @@ function New-LigneService($Service) {
 }
 function Update-LigneService($c, $Service) {
     $c.Service = $Service
-    if ($c.Voulu -eq $Service.Etat) { $c.Voulu = $null }
+    if ($c.Voulu -eq $Service.Etat -and -not (Test-ServicePartiel $Service)) { $c.Voulu = $null }
     $verrou = [bool]$Service.Entree.Verrou
     Set-Choix $c.Menu @(Get-OptionsService $Service) $(if ($c.Voulu) { $c.Voulu } else { $Service.Etat })
     $c.Menu.Visibility = if ($verrou) { 'Collapsed' } else { 'Visible' }
     $c.Pourquoi.Visibility = if ($verrou) { 'Visible' } else { 'Collapsed' }
     $etat = @(
         if ($Service.EnMarche) { 'En marche.' }
-        if ($Service.Etat -ne $Service.Origine) { "Avant : $($NomsDepart[$Service.Origine].ToLower())." }
+        if ($Service.Etat -ne $Service.Origine) { "Avant : $($NomsDepart[$Service.Origine].ToLower())." } elseif ($Service.Change) { 'Changé en partie seulement.' }
         if ($verrou) { "$($Service.Entree.Verrou)." } elseif (-not $Service.Souci) { $AvisServices["$($Service.Avis)"] }
     ) -join ' '
     Set-Detail $c "$($Service.Texte)$(if ($Service.Souci) { "`n$($Service.Souci)" })$(if ($etat) { "`n$etat" })" -Alerte:([bool]$Service.Souci)
@@ -161,7 +167,7 @@ function Invoke-AppliquerServices {
         Texte  = 'Rien n''est supprimé : « Remettre comme avant » rend à chaque service son démarrage d''origine. Windows va te demander l''autorisation.'
         Lignes = @(foreach ($c in $lignes) {
                 $s = $c.Service
-                @{ Nom = $s.Nom; Avant = $NomsDepart[$s.Etat]; Apres = $NomsDepart[$c.Voulu]; Souci = $(if ($s.Avis -eq 'Garder' -and $c.Voulu -eq 'Desactive') { "Il est conseillé de le garder. $($s.Texte)" } elseif ($s.Genre -eq 'Logiciel' -and $c.Voulu -eq 'Desactive') { 'Son logiciel ne pourra plus l''ouvrir : il peut refuser de marcher.' }) }
+                @{ Nom = $s.Nom; Avant = Get-NomDepart $s; Apres = $NomsDepart[$c.Voulu]; Souci = $(if ($s.Avis -eq 'Garder' -and $c.Voulu -eq 'Desactive') { "Il est conseillé de le garder. $($s.Texte)" } elseif ($s.Genre -eq 'Logiciel' -and $c.Voulu -eq 'Desactive') { 'Son logiciel ne pourra plus l''ouvrir : il peut refuser de marcher.' }) }
             })
         Valider = 'Appliquer'; Action = { Start-ServicesVoulus }; Fermer = 'Annuler'
     }
@@ -188,7 +194,7 @@ function Show-ServicesConseilles {
 }
 
 function Start-ServicesVoulus($Choisis = @(Get-ServicesVoulus)) {
-    $script:DemandesServices = @(foreach ($c in $Choisis) { @{ Id = $c.Service.Id; Nom = $c.Service.Nom; Noms = $c.Service.Noms; Avant = $c.Service.Etat; Voulu = $c.Voulu; Genre = $c.Service.Genre } })
+    $script:DemandesServices = @(foreach ($c in $Choisis) { @{ Id = $c.Service.Id; Nom = $c.Service.Nom; Noms = $c.Service.Noms; Avant = $c.Service.Etat; Lu = $c.Service; Voulu = $c.Voulu; Genre = $c.Service.Genre } })
     if (-not $script:DemandesServices) { return }
     $origines = Read-DepartsAvant
     $voulus = @(foreach ($d in $script:DemandesServices) {
@@ -216,21 +222,25 @@ function Complete-Services {
         $lignes = @(foreach ($d in $script:DemandesServices) {
                 $s = $LignesReglables[$d.Id].Service
                 $notes = @(foreach ($n in $d.Noms) { $r = $script:CompteServicesLu[$n]; if ($r.Note) { $r.Note } }) | Select-Object -Unique
-                if ($s.Etat -eq $d.Voulu) { @{ Nom = $d.Nom; Avant = $NomsDepart[$d.Avant]; Apres = $NomsDepart[$d.Voulu]; Souci = ($notes -join ' ') } }
-                else { @{ Nom = $d.Nom; Souci = $(if ($notes) { "$($notes -join ' ')" } else { 'Windows n''a pas gardé ce changement.' }) } }
+                $reste = $s.Etat -ne $d.Voulu -or ($d.Voulu -eq $s.Origine -and (Test-ServicePartiel $s))
+                if (-not $reste) { @{ Nom = $d.Nom; Avant = Get-NomDepart $d.Lu; Apres = $NomsDepart[$d.Voulu]; Souci = ($notes -join ' ') } }
+                else {
+                    $partie = @($d.Noms | Where-Object { $s.Departs[$_] -ne $d.Lu.Departs[$_] }).Count
+                    @{ Nom = $d.Nom; Partie = [bool]$partie; Souci = "$(if ($partie) { "Changé en partie : $partie service$(if ($partie -gt 1) { 's' }) sur $(@($d.Noms).Count). " })$(if ($notes) { "$($notes -join ' ')" } else { 'Windows n''a pas gardé ce changement.' })" }
+                }
             })
         # Revenu à son démarrage d'avant : plus rien à retenir pour lui.
         $origines = Read-DepartsAvant
         foreach ($n in @($origines.Keys)) { if ((Read-DepartService $n) -eq $origines[$n]) { $origines.Remove($n) } }
         Write-Json $FichierDeparts $origines -Garder
-        $faits = @($lignes | Where-Object { $_.Apres }).Count
-        Set-Statut $(if ($faits -gt 1) { "$faits services changés." } elseif ($faits) { "$($lignes[0].Nom) : $($lignes[0].Avant) → $($lignes[0].Apres)." } else { 'Aucun service n''a été changé.' })
-        if ($lignes.Count -gt 1 -or @($lignes | Where-Object { $_.Souci })) { Show-Fiche @{ Titre = if ($faits -eq $lignes.Count) { 'Services changés' } elseif ($faits) { 'Une partie des services a changé' } else { 'Rien n''a été changé' }; Lignes = $lignes } }
+        $reussis = @($lignes | Where-Object { $_.Apres }); $faits = $reussis.Count; $entames = @($lignes | Where-Object { $_.Partie }).Count
+        Set-Statut $(if ($faits -gt 1) { "$faits services changés." } elseif ($faits) { "$($reussis[0].Nom) : $($reussis[0].Avant) → $($reussis[0].Apres)." } elseif ($entames) { 'Une partie des services a changé.' } else { 'Aucun service n''a été changé.' })
+        if ($lignes.Count -gt 1 -or @($lignes | Where-Object { $_.Souci })) { Show-Fiche @{ Titre = if ($faits -eq $lignes.Count) { 'Services changés' } elseif ($faits -or $entames) { 'Une partie des services a changé' } else { 'Rien n''a été changé' }; Lignes = $lignes } }
     }
 }
 
 # Ce qui n'est plus comme avant le premier changement fait ici.
-function Get-RetoursServices { @($LignesReglables.Values | Where-Object { $_.Service.Etat -ne $_.Service.Origine -and -not $_.Service.Entree.Verrou }) }
+function Get-RetoursServices { @($LignesReglables.Values | Where-Object { ($_.Service.Change -or $_.Service.Etat -ne $_.Service.Origine) -and -not $_.Service.Entree.Verrou }) }
 function Reset-Services {
     foreach ($c in Get-RetoursServices) { $c.Voulu = $c.Service.Origine; Update-LigneService $c $c.Service }
     Update-Pied

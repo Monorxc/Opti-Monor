@@ -378,7 +378,7 @@ function Invoke-Demarrage([string]$Cle, [bool]$Actif) {
     $element = $script:ElementsDemarrage | Where-Object { $_.Cle -eq $Cle } | Select-Object -First 1
     if (-not $element -or $script:Occupe) { return Show-ElementsDemarrage }
     $e = $element.Entree; $nom = $element.Fiche.Nom
-    $script:FinDemarrage = @{ Cle = $Cle; Actif = $Actif; Nom = $nom }
+    $script:FinDemarrage = @{ Cle = $Cle; Actif = $Actif; Nom = $nom; Logos = $e.Nom -eq "\$NomDemarrage" }
     if ($e.Nom -eq "\$NomDemarrage") { Set-DemarrageLogos $Actif; return Complete-Demarrage }   # nos logos : même choix que dans l'onglet Batteries
     if (-not $SourcesDemarrage[$e.Source].Admin) {
         try { Set-EntreeDemarrage $e.Source $e.Nom $Actif } catch { Write-Erreur $_ }
@@ -395,7 +395,10 @@ function Complete-Demarrage {
         $f = $script:FinDemarrage
         $element = $script:ElementsDemarrage | Where-Object { $_.Cle -eq $f.Cle } | Select-Object -First 1
         $e = $element.Entree
-        Set-Statut $(if ($e.Actif -and -not $f.Actif -and $e.Nom -eq "\$NomDemarrage") { 'Les logos ne s''afficheront plus au démarrage. Leur programme se lance encore : « Changer de profil tout seul » en a besoin (onglet Profils).' }
+        $barre = if ($f.Logos) { Read-Barre }
+        $besoins = @(if ($barre.Jeux) { 'le profil qui change tout seul' }; if ($barre.Icones) { 'les icônes toujours visibles' }; if ($barre.Raccourcis) { 'l''icône d''Opti Monor' }) -join ', '
+        Set-Statut $(if ($f.Logos -and -not $f.Actif -and -not $e) { 'Les logos ne s''afficheront plus au démarrage. Pour les remettre : onglet Batteries.' }
+            elseif ($f.Logos -and -not $f.Actif -and $e.Actif -and $besoins) { "Les logos ne s'afficheront plus au démarrage. Leur programme se lance encore, pour $besoins." }
             elseif (-not $e -or $e.Actif -ne $f.Actif) { "$($f.Nom) : le changement n'a pas été pris en compte." }
             elseif ($f.Actif) { "$($f.Nom) se lancera avec Windows." }
             else { "$($f.Nom) ne se lancera plus avec Windows$(if ($e.Source -eq 'Service') { ', à partir du prochain redémarrage' }). $(if (Test-Lancable $element) { 'Pour l''ouvrir quand tu en as besoin : « Lancer », dans « Coupés ».' } else { 'Tu peux le remettre ici quand tu veux.' })" })
@@ -407,7 +410,7 @@ function Open-Lancement([string]$Programme, [string]$Arguments) {
     $options = @{ FilePath = $Programme }
     if ($Arguments) { $options.ArgumentList = $Arguments }
     $dossier = Split-Path $Programme -ErrorAction SilentlyContinue
-    if ($dossier -and (Test-Path -LiteralPath $dossier)) { $options.WorkingDirectory = $dossier }
+    if ($dossier -and (Test-Path -LiteralPath $dossier)) { $options.WorkingDirectory = [WildcardPattern]::Escape($dossier) }
     Start-Process @options
 }
 # L'identifiant d'une appli du Store dans le menu Démarrer : long à trouver, donc à part.

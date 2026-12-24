@@ -162,6 +162,20 @@ try {
     Test-Egal 'refusé par Windows : la ligne ne ment pas' "$([bool]$LignesCoupees.'Service|nordvpn-service') $($LignesCoupees.'Service|nordvpn-service'.Bascule.IsChecked) / $($UI.Statut.Text)" 'True False / NordVPN : le changement n''a pas été pris en compte.'
     $script:FauxServices['nordvpn-service'] = 2; Update-Demarrage
     Test-Egal 'remis en route' ([bool]$LignesServices.'Service|nordvpn-service') 'True'
+    # Notre propre programme : sa tâche disparaît quand plus rien n'en a besoin.
+    $gardes = @{}; foreach ($f in 'Get-EntreesTaches', 'Set-DemarrageLogos', 'Read-Barre') { $gardes[$f] = (Get-Item "function:$f").ScriptBlock }
+    $script:FauxLogos = $true; $script:LogosUtiles = $true
+    function Get-EntreesTaches { if ($script:FauxLogos) { New-EntreeDemarrage Tache "\$NomDemarrage" "`"$ExeBatteries`" demarrage" $true } }
+    function Set-DemarrageLogos([bool]$Actif) { $script:FauxLogos = $script:LogosUtiles }
+    function Read-Barre { @{ Actif = $true; Demarrage = $false; Jeux = $script:LogosUtiles; Icones = $false; Raccourcis = $script:LogosUtiles } }
+    Update-Demarrage; Invoke-Interrupteur $LignesDemarrage."Tache|\$NomDemarrage".Bascule
+    $encore = $UI.Statut.Text; $script:LogosUtiles = $false; Update-Demarrage; Invoke-Interrupteur $LignesDemarrage."Tache|\$NomDemarrage".Bascule
+    Test-Egal 'couper nos logos : ce qui en a encore besoin est dit' $encore 'Les logos ne s''afficheront plus au démarrage. Leur programme se lance encore, pour le profil qui change tout seul, l''icône d''Opti Monor.'
+    Test-Egal 'plus rien n''en a besoin : la ligne part, sans parler d''échec' "$([bool]$LignesDemarrage."Tache|\$NomDemarrage") $($UI.Statut.Text)" 'False Les logos ne s''afficheront plus au démarrage. Pour les remettre : onglet Batteries.'
+    foreach ($f in $gardes.Keys) { Set-Item "function:$f" $gardes[$f] }; Update-Demarrage
+    $crochets = [IO.Directory]::CreateDirectory("$Temp\Jeux [SSD]").FullName
+    Start-Process cmd.exe -ArgumentList '/c echo recu' -WindowStyle Hidden -Wait -RedirectStandardOutput (New-Sortie "$crochets\sortie.txt")
+    Test-Egal 'un dossier avec des crochets' ([IO.File]::ReadAllText("$crochets\sortie.txt").Trim()) 'recu'
 
     Write-Host "`nAu démarrage : lancer à la main"
     $bouton = { param($cle) $c = $LignesCoupees[$cle]; "$($c.Etat.Text)/$($c.Conseil.Text)/$($c.Lancer.Visibility)" }

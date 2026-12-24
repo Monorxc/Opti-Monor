@@ -133,7 +133,7 @@ function Start-SuiviConseil([string]$Id, [string]$Note) {
 
 # ------------------------------------------------------- Ce qui s'affiche ------
 
-function New-Point([string]$Groupe, [string]$Id, [string]$Nom, [string]$Texte, $Boutons) { @{ Cle = $Id; Groupe = $Groupe; Nom = $Nom; Texte = $Texte; Boutons = @($Boutons | Where-Object { $_ }); Alerte = $false } }
+function New-Point([string]$Groupe, [string]$Id, [string]$Nom, [string]$Texte, $Boutons) { @{ Cle = $Id; Suivi = $Id; Groupe = $Groupe; Nom = $Nom; Texte = $Texte; Boutons = @($Boutons | Where-Object { $_ }); Alerte = $false } }
 function New-Guide([string]$Id) { @{ Texte = 'Guide'; Donnee = $Id; Action = { param($id) Show-Guide $id } } }
 
 # Serie : 5 pour un Ryzen 5000, etc. (rien avant les 5000 ni chez Intel). Bride : un X3D dont la fréquence est bloquée d'usine.
@@ -210,7 +210,9 @@ function Get-Points($e) {
     # ---- Réglages avancés, un par un, avec un suivi ----
     if (-not $portable) {
         $attendre = if ($instable) { ' À faire une fois le PC stable.' }
+        $essai = Get-SuiviConseil Integree
         if ($integree -and $carte) { New-Point Tester Integree 'Puce graphique intégrée' "« $($integree[0].Nom) » est active en plus de ta carte. La couper enlève un pilote et libère un peu de mémoire." (New-Guide Integree) }
+        elseif ($carte -and ($essai.Debut -or $essai.Faits -or $essai.Anciens)) { New-Point $(if ($essai.Anciens) { 'Fait' } else { 'Tester' }) Integree 'Puce graphique intégrée' "Elle est coupée$(if (-not $essai.Anciens) { ' : démarre le suivi dans le guide, pour voir si le PC reste stable' })." (New-Guide Integree) }
         # Intel : seulement les puces de PC fixe, celles des portables (HX, H, U, P) n'ont pas ce défaut.
         if ($ryzen) { New-Point Tester UndervoltCpu 'Undervolt du processeur' "Moins de chaleur, et des fréquences mieux tenues.$attendre" (New-Guide UndervoltCpu) }
         elseif ($e.Processeur -match 'i[579]-1[34]\d{3}(?![HUP])') { New-Point Faire Intel 'Réglages d''usine Intel' 'Les Core de 13e et 14e génération peuvent s''abîmer avec un ancien BIOS. Mets-le à jour, puis choisis « Intel Default Settings » dans le BIOS.' @{ Texte = 'Vérifier'; Donnee = 'OngletMaj'; Action = $onglet } }
@@ -220,13 +222,15 @@ function Get-Points($e) {
     }
     foreach ($c in (Get-TextesConseils).Eviter) {
         if (($c.X3D -and -not $puce.Bride) -or ($c.Ryzen -and (-not $ryzen -or $puce.Bride))) { continue }
-        New-Point Eviter $c.Id $c.Nom $c.Texte $(if ($c.Guide) { New-Guide $c.Guide } elseif ($c.Reglage) { @{ Texte = 'Voir'; Donnee = $c.Reglage; Action = { param($id) Open-Reglage $id } } })
+        $point = New-Point Eviter $c.Id $c.Nom $c.Texte $(if ($c.Guide) { New-Guide $c.Guide } elseif ($c.Reglage) { @{ Texte = 'Voir'; Donnee = $c.Reglage; Action = { param($id) Open-Reglage $id } } })
+        if ($c.Guide) { $point.Suivi = $c.Guide }   # deux lignes peuvent mener au même guide, donc au même essai
+        $point
     }
 }
 
 # Un essai en cours change le texte de sa ligne. Réussi, il la fait passer dans « Déjà fait ».
 function Add-BilanPoint($Point) {
-    $b = Get-BilanConseil $Point.Cle
+    $b = Get-BilanConseil $Point.Suivi
     if (-not $b) { return }
     $Point.Texte = Format-BilanConseil $b
     $Point.Alerte = $b.Etat -eq 'Instable'

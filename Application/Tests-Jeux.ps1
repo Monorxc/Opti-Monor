@@ -132,7 +132,12 @@ try {
     Test-Egal 'sinon la même, ou juste en dessous' (& $lireCode 'OPTIMONOR1; nom=F; mode=jeu; souris=4000; ecran1=120; FIN') 'Souris : 4000 Hz → 1000 Hz (Le plus proche sur ta souris.) | First screen : 120 Hz → 100 Hz (Le plus proche sur ton écran.)'
     $script:FausseAlim.Portable = $true; $script:FausseAlim.Ecran = '600,300'; $script:FausseAlim.Veille = '1800,900'; $script:Alimentation = $null
     Test-Egal 'portable : sa durée sur batterie est gardée' (ConvertFrom-CodeProfil 'OPTIMONOR1; nom=F; mode=bureau; eteindre=120; FIN').Profil.Alimentation.Ecran '120,300'
+    $ecarts = { param($cible) $script:Alimentation = $null; @(Get-EcartsAlimentation $cible | ForEach-Object { "$($_.Id)=$($_.Valeur)" }) -join ' ' }
+    $duFixe = "$(& $ecarts @{ Ecran = '600'; Veille = '900' })"; Set-Alimentation @{ Ecran = '600,600'; Veille = '900,900' }
+    Test-Egal 'profil d''un PC fixe sur un portable : les deux durées, et rien à refaire ensuite' "$duFixe / $(& $ecarts @{ Ecran = '600'; Veille = '900' })" 'Ecran=600,600 Veille=900,900 / '
     $script:FausseAlim.Portable = $false; $script:FausseAlim.Ecran = '600'; $script:FausseAlim.Veille = '1800'; $script:Alimentation = $null
+    Test-Egal 'profil d''un portable sur un PC fixe : la durée sur secteur' (& $ecarts @{ Ecran = '600,300'; Veille = '900,300' }) 'Veille=900'
+    $script:Alimentation = $null
     $sauvee = $script:FausseSouris; $script:FausseSouris = $null; $script:Souris = $null
     Test-Egal 'souris Logitech absente : la valeur est gardée, et c''est dit' (& $lireCode 'OPTIMONOR1; nom=F; mode=jeu; souris=2000; FIN') 'Souris = 2000 Hz (Ta souris Logitech n''est pas détectée pour l''instant.)'
     $script:FausseSouris = $sauvee; $script:FausseSouris.Frequences = [int[]](125, 250, 500, 1000, 2000, 4000, 8000)
@@ -411,6 +416,13 @@ try {
     $argument = [object[]]@([uint32]$PID); Test-Egal 'le programme d''un processus' ($tJeux.GetMethod('Chemin', $partout).Invoke($null, $argument) -eq (Get-Process -Id $PID).Path) 'True'
     $jeuOuvert = [Activator]::CreateInstance($tJeu, $true); $estOuvert = { param($motif) $tJeu.GetField('Motif').SetValue($jeuOuvert, $tVeille.GetMethod('Traduire', $partout).Invoke($null, @("$motif"))); $tJeux.GetMethod('EstOuvert', $partout).Invoke($null, @($jeuOuvert)) }
     Test-Egal 'encore ouvert ou non' "$(& $estOuvert (Get-Process -Id $PID).Path) $(& $estOuvert 'C:\Un jeu\qui n''existe pas\*')" 'True False'
+    # La vraie boucle, avec l'option coupée : le jeu en cours est oublié, son profil reviendra donc si l'option est remise pendant la partie.
+    $tVeille.GetField('EnCours', $partout).SetValue($veilleVraie, $jeuOuvert)
+    $x = [Linq.Expressions.Expression]; $coupee = $x::Lambda([Func[bool]], $x::Constant($false), [Linq.Expressions.ParameterExpression[]]@()).Compile()
+    $boucle = $x::Lambda([Threading.ThreadStart], $x::Call($tJeux.GetMethod('Surveiller', $partout), [Linq.Expressions.Expression[]]@($x::Constant("$Temp"), $x::Constant(''), $x::Constant($coupee))), [Linq.Expressions.ParameterExpression[]]@()).Compile()
+    $fil = [Threading.Thread]::new($boucle); $fil.IsBackground = $true; $fil.Start(); Start-Sleep -Milliseconds 300
+    Test-Egal 'option coupée en pleine partie : le jeu est oublié' ($null -eq $tVeille.GetField('EnCours', $partout).GetValue($veilleVraie)) 'True'
+    $fil.Abort()
 
     Write-Host "`nLe programme de la barre des tâches"
     $T = $programme.GetType('Programme'); $reglages = Join-Path $Temp 'essai-reglages.json'
@@ -422,10 +434,10 @@ try {
     Test-Egal 'logos coupés, jeux gardés, puis tout coupé' "$(& $lireBarre '{"Actif":false,"Jeux":true}'), $(& $lireBarre '{"Actif":false,"Jeux":false}')" 'True False True, False False True'
 
     Write-Host "`nPour de vrai, sans fenêtre (rien à régler dans le profil)"
-    $copie = Join-Path $Temp 'Copie'; $app = Join-Path $copie 'Application'
+    $copie = Join-Path $Temp 'Copie [SSD]'; $app = Join-Path $copie 'Application'
     [void][IO.Directory]::CreateDirectory("$app\Lanceur"); [void][IO.Directory]::CreateDirectory("$app\Donnees")
-    $source = Split-Path $PSScriptRoot
-    Copy-Item -Path "$PSScriptRoot\*.ps1", "$PSScriptRoot\*.psd1", "$PSScriptRoot\*.xaml" -Destination $app; Copy-Item -Path "$PSScriptRoot\Lanceur\*" -Destination "$app\Lanceur"; Copy-Item -Path "$source\*.exe", "$source\*.ps1", "$source\*.psd1" -Destination $copie
+    $source = [WildcardPattern]::Escape((Split-Path $PSScriptRoot)); $ici = [WildcardPattern]::Escape($PSScriptRoot)   # d'un dossier à crochets vers un autre
+    Copy-Item -Path "$ici\*.ps1", "$ici\*.psd1", "$ici\*.xaml" -Destination $app; Copy-Item -Path "$ici\Lanceur\*" -Destination "$app\Lanceur"; Copy-Item -Path "$source\*.exe", "$source\*.ps1", "$source\*.psd1" -Destination $copie
     $neutre = { param($nom, $mode) $p = New-Profil $nom $mode; $p.Souris.Frequence = 0; $p.Date = '2026-01-01T00:00:00'; $p }
     $faux = @{ Liste = @((& $neutre 'Bureautique' 'Bureau'), (& $neutre 'Essai' 'Jeu')); Modeles = $true; Avant = New-Avant }; $faux.Choix = @{ Bureau = $faux.Liste[0].Id; Jeu = $faux.Liste[1].Id }
     $faux | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$app\Donnees\profils.json" -Encoding UTF8
@@ -436,13 +448,13 @@ try {
         Write-Json "$app\Donnees\demande.json" @{ Sens = $sens; Nom = 'Jeu test'; Profil = '' }
         $p = Start-Process -FilePath "$copie\Opti Monor.exe" -ArgumentList automatique -PassThru; [void]$p.Handle
         if (-not $p.WaitForExit(30000)) { $p.Kill(); 'bloqué'; return }
-        "$($p.ExitCode) $(Test-Path "$app\Donnees\demande.json") $(Test-Path "$app\Donnees\partie.json") $(Test-Path "$app\Donnees\erreurs.txt")"
+        "$($p.ExitCode) $(foreach ($f in 'demande.json', 'partie.json', 'erreurs.txt') { [IO.File]::Exists("$app\Donnees\$f") })"
     }
     $chrono = [Diagnostics.Stopwatch]::StartNew()
     Test-Egal 'ouverture : la demande est prise, la partie notée, puis l''application se ferme' (& $tour 'Jeu') '0 False True False'
     Write-Host "       ($([math]::Round($chrono.Elapsed.TotalSeconds, 1)) s)"
     Test-Egal 'fermeture : plus de partie' (& $tour 'Fin') '0 False False False'
-    if (Test-Path "$app\Donnees\erreurs.txt") { Get-Content "$app\Donnees\erreurs.txt" -Encoding UTF8 | Select-Object -First 12 | Write-Host }
+    if (Test-Path -LiteralPath "$app\Donnees\erreurs.txt") { Get-Content -LiteralPath "$app\Donnees\erreurs.txt" -Encoding UTF8 | Select-Object -First 12 | Write-Host }
 
     Write-Host "`nLa vraie liste de ce PC (lecture seule)"
     $script:RechercheJeux = $null; $script:Fini = $false; $script:ChoixJeux = $null; Remove-Item $FichierJeux -ErrorAction SilentlyContinue

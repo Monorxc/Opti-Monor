@@ -173,7 +173,7 @@ static class P { static int Main(string[] a) {
     Write-Host "`nRégler"
     foreach ($v in 47, 45, 42, 40) { (& $curseur 'Taille de la barre').Value = $v }; Wait-Fenetre -Secondes 0.7
     Set-Content -LiteralPath (Join-Path $DossierBarre 'TrayCompact.exe') -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"; Unlock-Barre
-    Test-Egal 'mis en place par une version d''avant : corrigé aussi' "$(& $marques $DossierBarre) $((Get-Content (Join-Path $PSScriptRoot 'BarreTaches.ps1') -Raw) -match 'Start-Process')" '0 False'
+    Test-Egal 'mis en place par une version d''avant : corrigé aussi' "$(& $marques $DossierBarre) $((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'BarreTaches.ps1') -Raw) -match 'Start-Process')" '0 False'
     Test-Egal 'un curseur qui glisse : une seule demande' "$(& $lireJournal) / $($UI.Statut.Text)" '--regler 32 40 16 0 / Barre de 40 pixels, icônes de 16, écart de 32.'
     $UI.OngletAccueil.IsChecked = $true; $script:TailleBarre.Profil = 0
     [IO.File]::WriteAllText((Join-Path $DossierBarre 'TrayCompact.ini'), "[TrayCompact]`r`nEcart=32`r`nBarre=40`r`nIcones=16`r`nIconesEgales=20`r`nProfils=2`r`nProfil=0`r`n[Profil 1]`r`nNom=`"Normal`"`r`n[Profil 2]`r`nNom=`"Petite barre`"`r`nEcart=22`r`nBarre=36`r`nIcones=15`r`n", [Text.Encoding]::Unicode)

@@ -234,7 +234,7 @@ function Update-Outils {
 # ---------------------------------------------------- Ouvrir, voir les copies ------
 
 function Open-Outil([string]$Fichier) {
-    try { Start-Process -FilePath $Fichier -WorkingDirectory (Split-Path $Fichier) } catch { Set-Statut "$(Split-Path $Fichier -Leaf) n'a pas été ouvert." }
+    try { Start-Process -FilePath $Fichier -WorkingDirectory ([WildcardPattern]::Escape((Split-Path $Fichier))) } catch { Set-Statut "$(Split-Path $Fichier -Leaf) n'a pas été ouvert." }
 }
 function Show-Dossier([string]$Fichier) { try { Start-Process -FilePath explorer.exe -ArgumentList "/select,`"$Fichier`"" } catch { Set-Statut "Impossible d'ouvrir le dossier : $($_.Exception.Message)" } }
 
@@ -261,7 +261,7 @@ function Show-Copies($Outil) {
 function Invoke-Winget([string]$Id, [bool]$Nouveau) {
     New-DossierDonnees
     $verbe = if ($Nouveau) { 'install' } else { 'upgrade' }
-    $p = Start-Process -FilePath winget.exe -ArgumentList "$verbe --id $Id --exact --source winget --interactive --disable-interactivity --accept-source-agreements" -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $Donnees 'winget.txt')
+    $p = Start-Process -FilePath winget.exe -ArgumentList "$verbe --id $Id --exact --source winget --interactive --disable-interactivity --accept-source-agreements" -WindowStyle Hidden -PassThru -RedirectStandardOutput (New-Sortie (Join-Path $Donnees 'winget.txt'))
     try { [void]$p.Handle } catch { }   # garde l'accès au processus après sa fin
     $p
 }

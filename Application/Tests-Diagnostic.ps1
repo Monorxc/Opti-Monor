@@ -96,6 +96,8 @@ try {
         New-Message 'Logiciel Y' 7 3 1 $null ''
         New-Message 'EventLog' 6005 4 2000
     )
+    $sujet = { param($source, $id, $texte) Get-SujetEvenement (New-Message $source $id 2 1 @($texte)) (Find-Connu $source $id) }
+    Test-Egal 'le nom du programme, dans la langue de Windows' "$(& $sujet '.NET Runtime' 1026 "Anwendung: spiel.exe`r`nFrameworkversion: v4"), $(& $sujet '.NET Runtime' 1026 "Application : jeu.exe`r`nVersion : 4"), $(& $sujet MsiInstaller 11708 'Produkt: Mein Programm -- Installation fehlgeschlagen.'), $(& $sujet MsiInstaller 11708 'Produit : Mon appli -- Échec.')" 'spiel.exe, jeu.exe, Mein Programm, Mon appli'
     $script:FauxDossier = Join-Path $Temp 'Minidump'; [void](New-Item -ItemType Directory -Path $script:FauxDossier)
     function Get-DossierRapports { $script:FauxDossier }
     # Le vrai Read-Journal, avec un faux Windows : des messages, et l'erreur qui les accompagne.
@@ -522,6 +524,18 @@ try {
     Test-Egal 'annuler ne fait rien' "$script:DemandesBios $($UI.Fiche.Visibility)" '0 Collapsed'
     Show-Bios; Invoke-Clic $UI.ValiderFiche
     Test-Egal 'confirmé' $script:DemandesBios 1
+
+    Write-Host "`nConseils : un essai reste visible"
+    $sansPuce = $ryzen.Clone(); $sansPuce.Cartes = @($ryzen.Cartes[1])
+    Show-FauxPc $sansPuce Desactive Desactive $PlanNormal $false @()
+    Test-Egal 'pas de puce intégrée : pas de conseil' ([bool]$LignesConseils.Tester.Integree) 'False'
+    Set-EtapeConseil Integree 'Ouvre le BIOS' $true; Update-Conseils
+    Test-Egal 'coupée en suivant le guide : il reste ouvert pour le suivi' $LignesConseils.Tester.Integree.Detail.Text 'Elle est coupée : démarre le suivi dans le guide, pour voir si le PC reste stable.'
+    Start-SuiviConseil Integree 'coupée'; Start-SuiviConseil Boost '+100 MHz'; Update-Conseils
+    Test-Egal 'le suivi s''affiche, et le Boost aussi sur un X3D' "$($LignesConseils.Tester.Integree.Detail.Text -like 'Essai commencé*coupée*') $($LignesConseils.Eviter.BoostX3D.Detail.Text -like 'Essai commencé*+100 MHz*')" 'True True'
+    Stop-SuiviConseil Integree; Stop-SuiviConseil Boost; Update-Conseils
+    Test-Egal 'essai fini : déjà fait' "$($LignesConseils.Fait.Integree.Detail.Text) $($LignesConseils.Eviter.BoostX3D.Detail.Text -like 'Ton processeur est bridé*')" 'Elle est coupée. True'
+    foreach ($id in 'Integree', 'Boost') { $script:SuiviConseils.Remove($id) }; Save-SuiviConseils
 
     Write-Host "`nConseils : disque chiffré, journal court ou illisible"
     $chiffre = $ryzen.Clone(); $chiffre.Chiffre = $true

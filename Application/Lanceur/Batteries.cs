@@ -841,6 +841,7 @@ static class Programme
             Application.Run();
             if (annonce != null) annonce.Dispose();
         }
+        Rig.Finir();   // une fois la place libérée : un casque en cours de lecture est d'abord remis comme il était
         return 0;
     }
 
@@ -933,7 +934,7 @@ static class Programme
             }
             places = lues;
             // Une fenêtre s'est ouverte ou la barre a changé : le temps que tout se place. Puis une deuxième mesure, car la barre glisse parfois plus longtemps.
-            encore = bouge.WaitOne(encore ? 1200 : lues.Count == 0 ? 500 : depasse ? 3000 : 30000);
+            encore = bouge.WaitOne(encore ? 1200 : !affiches ? 30000 : lues.Count == 0 ? 500 : depasse ? 3000 : 30000);
             if (encore) Thread.Sleep(400);
         }
     }

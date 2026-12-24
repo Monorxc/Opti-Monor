@@ -478,6 +478,22 @@ try {
     $table = [pscustomobject]@{ dpiTable = [pscustomobject]@{ levels = @(400, 800, 1600); defaultDpi = 800; shiftDpi = 400; activeDpi = 800 } }
     $fait = Set-DpiPrereglage $table 800 1 1000
     Test-Egal 'souris plus ancienne' "$fait $($table.dpiTable.levels) $($table.dpiTable.defaultDpi) $($table.dpiTable.shiftDpi) $($table.dpiTable.activeDpi) $(Set-DpiPrereglage $table 555 1 1000)" 'True 400 1000 1600 1000 400 1000 False'
+    $table = [pscustomobject]@{ dpiTable = [pscustomobject]@{ levels = @(400, 800, 1600); defaultDpi = 800; shiftDpi = 400; activeDpi = 800 } }
+    $fait = Set-DpiPrereglage $table 800 1 1600
+    Test-Egal 'un niveau déjà dans la liste : aucun autre ne disparaît' "$fait $($table.dpiTable.levels) $($table.dpiTable.defaultDpi) $($table.dpiTable.shiftDpi) $($table.dpiTable.activeDpi)" 'True 400 800 1600 1600 400 1600'
+    # Une souris qui ne suit pas : G HUB doit retrouver exactement ce qu'il avait.
+    $refus = & {
+        . (Join-Path $PSScriptRoot 'Souris.ps1')
+        $script:CarteGHub = $avantCarte = '{"id":"p","readOnly":false,"mouseSettings":{"dpiTable":{"levels":[400,800,1600],"defaultDpi":800,"shiftDpi":1600,"activeDpi":800}}}'; $script:EcrituresGHub = 0
+        function Use-GHub([scriptblock]$Action) { & $Action }
+        function Get-PrereglageGHub { $script:CarteGHub | ConvertFrom-Json }
+        function Invoke-GHub([string]$Verbe, [string]$Chemin, $Contenu) {
+            if ($Verbe -eq 'SET') { $script:EcrituresGHub++; $script:CarteGHub = $Contenu | ConvertTo-Json -Depth 20 -Compress } elseif ($Chemin -eq '/card') { $script:CarteGHub | ConvertFrom-Json } else { [pscustomobject]@{ dpi = 800; dpiIndex = 1 } }
+        }
+        $dit = try { Set-DpiSouris ([pscustomobject]@{ Id = 'd'; Prefixe = 'x' }) 1600; 'rien' } catch { $_.Exception.Message }
+        "$dit $script:EcrituresGHub $($script:CarteGHub -eq $avantCarte)"
+    }
+    Test-Egal 'la souris ne suit pas : tout est remis' $refus 'La souris est restée à 800 DPI. 2 True'
     $script:FausseSouris.Dpi = 0; Update-Souris; Update-Vue
 
     Write-Host "`nEnregistrer un profil par mode"

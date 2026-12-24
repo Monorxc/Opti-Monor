@@ -43,8 +43,8 @@ class Faux : Form
     function Get-Faux([string]$Nom) { @(Get-Process -Name $Nom -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Temp\*" }) }
     function Start-Faux([string]$Nom, [string]$Avec) { $o = @{}; if ($Avec) { $o.ArgumentList = $Avec }; $p = Start-Process (Get-ChildItem $Temp -Recurse -Filter "$Nom.exe").FullName -PassThru @o; [void]$p.WaitForInputIdle(5000) }
 
-    Copy-Item (Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1') $Temp
-    [void](New-Item -ItemType Directory "$Temp\Application\Lanceur"); Copy-Item (Join-Path $PSScriptRoot 'Lanceur\Programmes.cs') "$Temp\Application\Lanceur"
+    Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1') $Temp
+    [void](New-Item -ItemType Directory "$Temp\Application\Lanceur"); Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Lanceur\Programmes.cs') "$Temp\Application\Lanceur"
     [IO.File]::WriteAllText("$Temp\Config.psd1", @'
 @{
     Applis = @(
@@ -102,11 +102,11 @@ class Faux : Form
     $Taches = '|'
     Test-Egal 'aucune tâche' @(Select-Taches $listeTaches @($ouvertes[0])).Count '0'
 
-    # ---- Faux services : A s'arrête, B est relancé par Windows, C refuse, D ne s'arrête pas ----
+    # ---- Faux services : A s'arrête, B est relancé par Windows, C refuse, D ne s'arrête pas, E démarre pendant qu'on ferme les autres ----
     $script:Faux = [ordered]@{}
-    foreach ($n in 'A', 'B', 'C', 'D') {
-        $s = [pscustomobject]@{ Name = "Omt$n"; DisplayName = "Service $n"; Status = 'Running'; StartType = $(if ($n -eq 'D') { 'Manual' } else { 'Automatic' }); DependentServices = @(); Lectures = 0 }
-        $s | Add-Member ScriptMethod Stop { switch ($this.Name) { 'OmtA' { $this.Status = 'Stopped' } 'OmtB' { $this.Status = 'Stopped'; $this.Lectures = 0 } 'OmtC' { throw 'accès refusé' } } }
+    foreach ($n in 'A', 'B', 'C', 'D', 'E') {
+        $s = [pscustomobject]@{ Name = "Omt$n"; DisplayName = "Service $n"; Status = $(if ($n -eq 'E') { 'Stopped' } else { 'Running' }); StartType = $(if ($n -eq 'D') { 'Manual' } else { 'Automatic' }); DependentServices = @(); Lectures = 0 }
+        $s | Add-Member ScriptMethod Stop { switch ($this.Name) { 'OmtA' { $this.Status = 'Stopped'; $script:Faux.OmtE.Status = 'Running' } 'OmtE' { $this.Status = 'Stopped' } 'OmtB' { $this.Status = 'Stopped'; $this.Lectures = 0 } 'OmtC' { throw 'accès refusé' } } }
         $script:Faux["Omt$n"] = $s
     }
     function Get-Service([string[]]$Name) {
@@ -134,16 +134,36 @@ class Faux : Form
     Test-Egal 'celle qui a une fenêtre n''est pas forcée' "$(@(Get-Faux OmtEnfant).Count) $(@(Get-Faux OmtSeul).Count) $(@(Get-Faux OmtTravail).Count) $(@(Get-Faux OmtPilote).Count)" '0 0 1 1'
     Test-Egal 'elles sont vraiment fermées' "$(@(Get-Faux OmtDocile).Count) $(@(Get-Faux OmtSourd).Count) $(@(Get-Faux OmtBute).Count) $(@(Get-Faux OmtVeille).Count) $(@(Get-Faux OmtLanceur).Count)" '0 0 1 1 0'
     Test-Egal 'le lanceur se ferme de lui-même' ((Get-Content "$Temp\Lanceur\OmtLanceur.txt") -join ',') ',-fin'
-    Test-Egal 'bilan des services' (($b.Services | ForEach-Object { "$($_.Affichage)=$($_.Resultat)" }) -join ', ') 'Service A=pause, Service B=revenu, Service C=refus, Service D=reste'
+    Test-Egal 'bilan des services' (($b.Services | ForEach-Object { "$($_.Affichage)=$($_.Resultat)" }) -join ', ') 'Service A=pause, Service B=revenu, Service C=refus, Service D=reste, Service E=pause'
     Test-Egal 'mémoire, type et programme des services' "$($b.Avant) $($b.Apres) $($b.Services[0].Type) $($b.Services[0].Programme)" '9 8 Windows omt.exe'
     $etat = Get-Content -LiteralPath $FichierEtat -Raw -Encoding UTF8 | ConvertFrom-Json
     Test-Egal 'à rouvrir : ni le lanceur, ni le petit programme de fond, ni ce qu''une appli rouvrira elle-même' (($etat.Applis | ForEach-Object { "$($_.Nom)$(if ($_.Tache) { ' (tâche)' })" }) -join ', ') 'Docile, Bavarde, Butée, OmtSeul.exe (tâche), OmtTravail.exe (tâche)'
     Test-Egal 'services à relancer, avec leur type' "$($etat.Services[0].Type) $($etat.Services[0].Programme)" 'Windows omt.exe'
+    Test-Egal 'celui qui a démarré entre-temps sera relancé aussi' ($etat.Services.Nom -join ' ') 'OmtA OmtB OmtC OmtD OmtE'
     foreach ($n in 'OmtBute', 'OmtTravail', 'OmtPilote') { Get-Faux $n | Stop-Process -Force }
     foreach ($n in 'OmtA', 'OmtD') { $script:Faux[$n].Status = 'Stopped'; $script:Faux[$n] | Add-Member ScriptMethod Start { $this.Status = 'Running' }; $script:Faux[$n] | Add-Member ScriptMethod Refresh { } }
     $script:Faux['OmtA'].StartType = 'Disabled'
     Restore-Services @([pscustomobject]@{ Nom = 'OmtA'; Modele = 'OmtA' }, [pscustomobject]@{ Nom = 'OmtD'; Modele = 'OmtD' }) *> $null
     Test-Egal 'au retour, un service désactivé entre-temps reste coupé, les autres repartent' "$($script:Faux['OmtA'].Status) $($script:Faux['OmtD'].Status)" 'Stopped Running'
+
+    Write-Host "`nRevenir en Bureautique, avec un service qui ne repart pas"
+    $gardes = @{}; foreach ($f in 'Start-Eleve', 'Start-Appli', 'Invoke-Fermer', 'Test-ToujoursAdmin') { $gardes[$f] = (Get-Item "function:$f").ScriptBlock; Set-Item "function:$f" { } }
+    Invoke-Restaurer *> $null
+    $uacActif = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA -ne 0
+    Test-Egal 'lancé en administrateur : refusé, rien n''est perdu' (Test-Path -LiteralPath $FichierEtat) $uacActif
+    $etat | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $FichierEtat -Encoding UTF8
+    function Test-ToujoursAdmin { $true }
+    $script:Faux.OmtA.StartType = 'Automatic'; $script:Faux.OmtA.Status = 'Stopped'
+    $ditRetour = "$(Invoke-Restaurer *>&1)"
+    $b = Get-Content -LiteralPath $Rapport -Raw -Encoding UTF8 | ConvertFrom-Json
+    Test-Egal 'compte Administrateur de Windows : possible, le service est signalé, et on est bien revenu' "$($ditRetour -like '*pas redémarrés : Service A*') $(($b.Services | Where-Object { $_.Affichage -eq 'Service A' }).Resultat) $(Test-Path -LiteralPath $FichierEtat)" 'True echec False'
+    foreach ($f in $gardes.Keys) { Set-Item "function:$f" $gardes[$f] }
+
+    $crochets = [IO.Directory]::CreateDirectory("$Temp\Jeux [SSD]").FullName; [IO.File]::Copy("$Temp\OmtDocile.exe", "$crochets\OmtCrochet.exe")
+    Start-Appli ([pscustomobject]@{ Nom = 'Crochets'; Processus = 'OmtCrochet'; Chemin = "$crochets\OmtCrochet.exe"; Arguments = '-un' }) *> $null
+    for ($i = 0; $i -lt 40 -and -not (Test-Path -LiteralPath "$crochets\OmtCrochet.txt"); $i++) { Start-Sleep -Milliseconds 100 }
+    Test-Egal 'une appli rangée dans un dossier avec des crochets se rouvre' "$(@(Get-Faux OmtCrochet).Count) $([IO.File]::ReadAllText("$crochets\OmtCrochet.txt").Trim())" '1 -un'
+    Get-Faux OmtCrochet | Stop-Process -Force
 
     Write-Host "`nRevenir en Bureautique (vrai lancement du script, sans service)"
     $etat.Services = @(); $etat | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $FichierEtat -Encoding UTF8

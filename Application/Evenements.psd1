@@ -63,7 +63,7 @@
             Texte = 'Le programme s''est fermé à cause d''une erreur.'; Faire = 'Mets-le à jour ou réinstalle-le. Si plusieurs jeux différents plantent, pense plutôt à la mémoire, au pilote graphique ou à un undervolt.' }
         @{ Source = 'Application Hang'; Id = 1002; Sujet = 0; Gravite = 'Surveiller'; Nom = '{0} ne répondait plus'
             Texte = 'Le programme est resté figé et a été fermé.'; Faire = 'Rien à faire si c''est rare. Sinon, mets-le à jour.' }
-        @{ Source = '.NET Runtime'; Id = 1026; Sujet = 0; Motif = 'Application\s*:\s*(.+?)\s*(?:[\r\n]|$)'; Gravite = 'Surveiller'; Nom = '{0} a planté (.NET)'
+        @{ Source = '.NET Runtime'; Id = 1026; Sujet = 0; Motif = '^[^:\r\n]+:\s*(.+?)\s*(?:[\r\n]|$)'; Gravite = 'Surveiller'; Nom = '{0} a planté (.NET)'
             Texte = 'Le programme s''est fermé à cause d''une erreur qu''il n''avait pas prévue.'; Faire = 'Mets-le à jour ou réinstalle-le.' }
         @{ Source = 'Service Control Manager'; Id = 7031, 7034; Sujet = 0; Gravite = 'Surveiller'; Souvent = 3; Nom = 'Le service {0} s''est arrêté tout seul'
             Texte = 'Un programme qui tourne en arrière-plan s''est fermé sans prévenir. Souvent, il redémarre seul.'; Faire = 'Si le logiciel concerné marche mal, réinstalle-le. Sinon, laisse comme ça.' }
@@ -79,7 +79,7 @@
             Texte = 'Une adresse n''a pas été trouvée à temps : petite coupure, ou box en train de redémarrer.'; Faire = 'Si c''est fréquent, redémarre ta box ou change de serveur DNS.' }
         @{ Source = 'Microsoft-Windows-DriverFrameworks-UserMode'; Gravite = 'Surveiller'; Souvent = 3; Nom = 'Un pilote d''appareil a été relancé'
             Texte = 'Souvent un appareil USB : Windows a relancé son pilote.'; Faire = 'Si un appareil se déconnecte, change-le de prise USB.' }
-        @{ Source = 'MsiInstaller'; Sujet = 0; Motif = 'Produ(?:ct|it)\s*:\s*(.+?)\s+--'; Gravite = 'Normal'; Nom = 'Installation ratée {0}'
+        @{ Source = 'MsiInstaller'; Sujet = 0; Motif = '^[^:\r\n]+:\s*(.+?)\s+--'; Gravite = 'Normal'; Nom = 'Installation ratée {0}'
             Texte = 'Un programme n''a pas pu s''installer, se mettre à jour ou se retirer.' }
 
         # ---- Bruit habituel : présent sur presque tous les PC ----

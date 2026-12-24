@@ -51,7 +51,7 @@ function Read-Plantages {
         if ($gardes -ge $ErreursGardees) { break }
         $v = @($e.Properties | ForEach-Object { "$($_.Value)" })
         $texte = if ($e.ProviderName -eq '.NET Runtime') {
-            if ("$($v[0])" -match '(?m)^Application\s*: (.+?)\r?$' -and $matches[1].Trim() -in $ProgrammesMonor) { (@("$($v[0])" -split '\r?\n' | Where-Object { $_.Trim() }) | Select-Object -First 9) -join "`n" }
+            if ("$($v[0])" -match '^[^:\r\n]+:\s*([^\r\n]+)' -and $matches[1].Trim() -in $ProgrammesMonor) { (@("$($v[0])" -split '\r?\n' | Where-Object { $_.Trim() }) | Select-Object -First 9) -join "`n" }
         }
         elseif ($v[0] -in $ProgrammesMonor -or $v[0] -eq 'explorer.exe') {
             if ($e.ProviderName -eq 'Application Hang') { "$($v[0]) $($v[1]) ne répondait plus" } else { "$($v[0]) $($v[1]) s'est arrêté : $($v[3]) $($v[4]), code $($v[6])" }

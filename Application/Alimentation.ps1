@@ -114,11 +114,13 @@ function Get-ChangementAlimentation([string]$Cle, [string]$Avant, [string]$Apres
     @{ Partie = 'Alimentation'; Id = $Cle; Valeur = $Apres; Nom = $NomsAlimentation[$Cle]; Avant = Format-Alimentation $Cle $Avant; Apres = Format-Alimentation $Cle $Apres }
 }
 
-# Ce qui diffère entre une cible (clé -> valeur) et l'état actuel.
+# Ce qui diffère entre une cible (clé -> valeur) et l'état actuel. Les durées sont d'abord mises à la façon de ce PC : une sur un PC fixe, deux sur un portable.
 function Get-EcartsAlimentation($Cible) {
     $a = Get-Alimentation
     foreach ($cle in $NomsAlimentation.Keys) {
-        if ($Cible[$cle] -and $a[$cle] -and $Cible[$cle] -ne $a[$cle]) { Get-ChangementAlimentation $cle $a[$cle] $Cible[$cle] }
+        $voulue = $Cible[$cle]
+        if ($voulue -and $cle -in 'Ecran', 'Veille') { $v = Split-Duree $voulue; $voulue = if ($a.Portable) { $v -join ',' } else { $v[0] } }
+        if ($voulue -and $a[$cle] -and $voulue -ne $a[$cle]) { Get-ChangementAlimentation $cle $a[$cle] $voulue }
     }
 }
 

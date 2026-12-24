@@ -148,6 +148,10 @@ try {
     Test-Egal 'lancé depuis la nouvelle version' ($script:Lances[0] -like '*\Donnees\maj\contenu\Opti Monor\Application\Remplacer.ps1') 'True'
     & $annoncer '2.2' $bonne (Join-Path $Temp 'absent.zip')
     Test-Egal 'déjà reçu : pas repris' ((& $cliquer) -like '2 2 *') 'True'
+    $vraieAttente = ${function:Confirm-Attente}; function Confirm-Attente([string]$Quoi, [scriptblock]$Suite, $Argument) { $script:FausseAttente = @{ Quoi = $Quoi; Suite = $Suite; Argument = $Argument }; $false }
+    [void](& $cliquer); $pendant = "$($script:Lances.Count) $($script:Fermee) $($script:FausseAttente.Quoi)"
+    Set-Item function:Confirm-Attente $vraieAttente; & $script:FausseAttente.Suite $script:FausseAttente.Argument
+    Test-Egal 'des changements en attente : la question d''abord, le remplacement ensuite' "$pendant / $($script:Lances.Count) $($script:Fermee)" '2 2 de mettre à jour / 3 3'
 
     Write-Host "`nRemplacer pour de vrai"
     Set-Item function:Start-Remplacement $vraiRemplacement

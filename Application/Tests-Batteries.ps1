@@ -255,6 +255,7 @@ try {
     Test-Egal "la vraie souris, lue seulement ($([int]$duree.TotalMilliseconds) ms) : $(if ($vraie.Souci) { $vraie.Souci } else { "$($vraie.Hz) Hz, $($vraie.Dpi) DPI" })" ([bool]$vraie.Souci -xor ($vraie.Hz -in $vraie.Frequences)) 'True'
     $vieux = $serie.DeserializeObject('{"dpiTable":{"levels":[400,800,1600],"defaultDpi":800,"shiftDpi":400}}')
     Test-Egal 'souris plus ancienne' "$($T.SourisGHub.GetMethod('ChangerDpi', $partout).Invoke($null, @($vieux, 800, 1, 1000))) $($serie.Serialize($vieux)) $($T.SourisGHub.GetMethod('ChangerDpi', $partout).Invoke($null, @($vieux, 555, 1, 1000)))" 'True {"dpiTable":{"levels":[400,1000,1600],"defaultDpi":1000,"shiftDpi":400}} False'
+    Test-Egal 'un niveau déjà dans la liste : aucun autre ne disparaît' "$($T.SourisGHub.GetMethod('ChangerDpi', $partout).Invoke($null, @($vieux, 1000, 1, 1600))) $($serie.Serialize($vieux))" 'True {"dpiTable":{"levels":[400,1000,1600],"defaultDpi":1600,"shiftDpi":400}}'
 }
 catch { $script:Echecs++; Write-Host "  [KO] arrêt : $($_.Exception.Message)`n$($_.ScriptStackTrace)" -ForegroundColor Red }
 finally { Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue }

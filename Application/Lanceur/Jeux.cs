@@ -108,6 +108,7 @@ static class Jeux
                     if (veille.EnCours == null && DateTime.UtcNow > reprise) { reprise = DateTime.UtcNow.AddMinutes(1); Reprendre(); }
                     Tour();
                 }
+                else veille.EnCours = null;   // remise en marche avec le jeu encore ouvert : son profil doit revenir
             }
             catch (Exception) { }
             Thread.Sleep(2000);

@@ -90,7 +90,7 @@ class TransportHid : ITransport
         }
     }
 
-    class Canal { public SafeFileHandle Fichier; public Capacites Tailles; public Operation Ecoute; }
+    class Canal { public string Chemin; public SafeFileHandle Fichier; public Capacites Tailles; public Operation Ecoute; }
     readonly Dictionary<int, Canal> canaux = new Dictionary<int, Canal>();
     int numero;
 
@@ -146,6 +146,9 @@ class TransportHid : ITransport
         int v, p;
         var c = Pilotes.Confie(chemin, out v, out p) ? OuvrirCanal(chemin) : null;
         if (c == null) return -1;
+        // Les pilotes laissent de côté, sans le fermer, un canal qui attendait encore une réponse. Ils n'en utilisent qu'un par appareil : l'ancien ne sert plus.
+        foreach (var ancien in canaux.Where(x => x.Value.Chemin == chemin).Select(x => x.Key).ToList()) Fermer(ancien);
+        c.Chemin = chemin;
         HidD_SetNumInputBuffers(c.Fichier, 64);
         canaux[++numero] = c;
         return numero;
@@ -225,6 +228,9 @@ class TransportHid : ITransport
         using (c.Fichier) return Commander(c.Fichier, EcrireS, Octets(octets, 0), false, out n) != null;
     }
 
+    // Quand le moteur s'arrête, plus personne ne fermera ce qu'il avait ouvert.
+    public void ToutFermer() { foreach (var canal in canaux.Keys.ToList()) Fermer(canal); }
+
     public void Fermer(int canal)
     {
         Canal c;
@@ -274,7 +280,7 @@ sealed class Moteur : IDisposable
     public Moteur()
     {
         IntPtr contexte;
-        Verifier(JsCreateRuntime(2, IntPtr.Zero, out moteur));   // 2 : sans travail en arrière-plan
+        Verifier(JsCreateRuntime(1, IntPtr.Zero, out moteur));   // 1 : sans travail en arrière-plan
         Verifier(JsCreateContext(moteur, out contexte));
         Verifier(JsSetCurrentContext(contexte));
         Verifier(JsGetUndefinedValue(out rien));
@@ -421,12 +427,12 @@ static class Pilotes
                     {
                         if (moteur == null) moteur = Charger(code, transport);
                         if (Tour(moteur, bruts, 25000, l => { lock (verrou) lues = Garder(lues, l); })) inconnus = null;
-                        else { inconnus = branches; moteur.Dispose(); moteur = null; }
+                        else { inconnus = branches; moteur.Dispose(); moteur = null; transport.ToutFermer(); }
                     }
                     finally { tour.ReleaseMutex(); }
                 }
             }
-            catch (Exception e) { Notes = e.Message; if (moteur != null) { try { moteur.Dispose(); } catch (Exception) { } moteur = null; } }
+            catch (Exception e) { Notes = e.Message; if (moteur != null) { try { moteur.Dispose(); } catch (Exception) { } moteur = null; } try { transport.ToutFermer(); } catch (Exception) { } }
             premier.Set();
         }
     }
