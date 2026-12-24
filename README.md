@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.10.13.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.10.14.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -43,7 +43,7 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Nettoyage** | Fichiers temporaires, périphériques débranchés et nettoyage de disque de Windows, pendant que tu continues à te servir de l'application |
 | **Événements** | Plantages, erreurs et écrans bleus de Windows expliqués simplement, avec le pilote en cause quand le rapport le donne |
 | **Conseils** | Ce qui vaut le coup dans le BIOS et dans Windows, avec un guide pas à pas |
-| **Opti Monor** | La version que tu as, ses nouveautés, et « Signaler un problème », qui prépare le message à ta place |
+| **Opti Monor** | La version que tu as, ses nouveautés, « Signaler un problème », qui prépare le message à ta place, et « Retirer Opti Monor », qui remet tout comme avant |
 
 Le bouton en forme de palette, en haut à droite, change l'apparence : thème sombre ou clair, dégradé, transparence, flou, fond d'écran.
 
@@ -116,11 +116,11 @@ Un souci ? Dans l'onglet **Opti Monor**, « Signaler un problème » prépare un
 
 - **Mettre à jour :** quand une version sort, un bouton apparaît en bas du menu. Un clic, et l'application se remplace et se rouvre. Le fichier reçu est comparé à l'empreinte donnée par GitHub, et tes profils sont gardés.
 - **Tu as la toute première version ?** Elle s'appelle 1.0 ici, mais elle affiche 2.0. Elle n'a pas de bouton de mise à jour. Coupe les logos dans **Batteries**, ferme Opti Monor, puis extrais la nouvelle version par-dessus l'ancienne. Tes profils sont gardés. Si tu as modifié la liste du mode Jeu, `Config.psd1`, garde-en une copie avant.
-- **Désinstaller :** repasse en Bureautique, remets les réglages que tu veux annuler, coupe les logos dans **Batteries**, « Changer de profil tout seul » dans **Profils**, « Toujours visibles » et « Icône d'Opti Monor » dans **Barre des tâches**. Si tu as changé la taille de la barre, clique aussi sur « Enlever » dans cet onglet, puis supprime le dossier.
+- **Désinstaller :** dans l'onglet **Opti Monor**, « Retirer Opti Monor » montre tout ce qui a été changé et le remet comme avant, avec une seule autorisation : réglages de Windows, services, appareils, programme en arrière-plan et taille de la barre. Tu peux garder ce que tu veux. Il te montre ensuite le dossier, que tu supprimes.
 
 ## Pour les développeurs
 
-L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. Les pilotes de batterie de Battery Hub sont en JavaScript et tournent dans le moteur de Windows : `Pilotes.cs` et le dossier `Pilotes`. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`.
+L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. Les pilotes de batterie de Battery Hub sont en JavaScript et tournent dans le moteur de Windows : `Pilotes.cs` et le dossier `Pilotes`. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`. Une version se publie toute seule quand son étiquette est envoyée : `.github/workflows/publier.yml`.
 
 ## Contributeurs
 
