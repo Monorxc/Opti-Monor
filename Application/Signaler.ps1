@@ -148,7 +148,7 @@ function Update-VersionApplication {
     Set-Actions $LignesApplication.Version @(Get-ActionOptiMonor $e)
 }
 
-function Show-Application { Update-VersionApplication }
+function Show-Application { Update-VersionApplication; Open-Liens }
 
 function Connect-Application {
     $LignesApplication.Version = New-Ligne 'Version' '' @() -Horizontal

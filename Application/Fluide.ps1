@@ -5,7 +5,7 @@
 
 $script:Fluide = $false
 # Ce que le PowerShell à part sait faire : lire. Ces fichiers ne touchent à la fenêtre que dans leurs fonctions d'affichage, qu'il n'appelle pas.
-$FichiersLecture = 'Moteur', '..\ModeJeu', 'MisesAJour', 'CarteGraphique', 'Ecrans', 'Resolutions', 'Souris', 'Alimentation', 'Peripheriques', 'Restauration', 'Securite', 'Conseils', 'Batteries', 'Outils', 'Confidentialite', 'Demarrage', 'Services', 'Nettoyage', 'Signaler', 'Retirer'
+$FichiersLecture = 'Moteur', '..\ModeJeu', 'MisesAJour', 'CarteGraphique', 'Ecrans', 'Resolutions', 'Souris', 'Alimentation', 'Peripheriques', 'Restauration', 'Securite', 'Conseils', 'Batteries', 'Outils', 'Confidentialite', 'Demarrage', 'Services', 'Nettoyage', 'Signaler', 'Liens', 'Retirer'
 # Un PowerShell à part commence vide : il charge nos fichiers à sa première lecture, puis les garde.
 $OuvertureLecteur = @'
 param($FonctionLue, $ValeursLues, $DossierScripts, $FichiersLecture, $Trace)

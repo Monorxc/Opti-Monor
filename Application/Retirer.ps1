@@ -20,13 +20,14 @@ $NomsRestes = [ordered]@{
     Appareils = 'Appareils'
     Programme = 'Programme en arrière-plan'
     Barre     = 'Taille de la barre des tâches'
+    Liens     = 'Raccourcis'
 }
 
 # ------------------------------------------------------------ Ce qui reste ------
 
-# À part, sans figer la fenêtre : @{ Services; Appareils; Spotify }. Les deux premiers : @{ Id; Nom; Avant; Voulu }, seulement ce qui n'est plus comme avant.
+# À part, sans figer la fenêtre : @{ Services; Appareils; Spotify; Liens }. Les deux premiers : @{ Id; Nom; Avant; Voulu }, seulement ce qui n'est plus comme avant.
 function Read-RestesWindows {
-    $restes = @{ Services = @(); Appareils = @(); Spotify = $false }
+    $restes = @{ Services = @(); Appareils = @(); Spotify = $false; Liens = Read-Liens }
     $avant = Read-DepartsAvant
     $restes.Services = @(foreach ($n in $avant.Keys) {
             $actuel = Read-DepartService $n
@@ -57,6 +58,7 @@ function Get-Restes($Windows) {
         Appareils = @($Windows.Appareils | ForEach-Object { $_.Nom })
         Programme = @(Get-RolesProgramme)
         Barre     = @(if ([IO.File]::Exists((Join-Path $DossierBarre 'TrayCompact.exe'))) { 'TrayCompact' })
+        Liens     = @($PlacesLien.Keys | Where-Object { @($Windows.Liens.$_ | Where-Object { $_.Ici }) } | ForEach-Object { $PlacesLien[$_].Court })
     }
     foreach ($cle in $NomsRestes.Keys) { if ($noms[$cle]) { @{ Cle = $cle; Nom = $NomsRestes[$cle]; Noms = $noms[$cle] } } }
 }
@@ -76,6 +78,7 @@ function Start-Retirer {
     }
     if (-not (Confirm-Attente 'de retirer Opti Monor' { Start-Retirer })) { return }
     $LignesApplication.Retirer.Droite.Children[0].IsEnabled = $false
+    $script:CopieRetrait = $null
     Set-Statut 'Je regarde ce qu''Opti Monor a changé…'
     Read-Apart Read-RestesWindows { param($lecture)
         $LignesApplication.Retirer.Droite.Children[0].IsEnabled = $true
@@ -89,6 +92,7 @@ function Start-Retirer {
 
 function Show-Retirer($Restes) {
     if (-not $Restes) { return Show-FinRetrait @() }
+    $script:RestesVus = $Restes
     # Le programme est dans le dossier à supprimer : il s'arrête dans tous les cas. Le reste marche aussi sans Opti Monor.
     $script:ChoixRetrait = @(foreach ($r in $Restes) { @{ Cle = $r.Cle; Nom = $r.Nom; Coche = $true } })
     Show-Fiche @{
@@ -99,8 +103,10 @@ function Show-Retirer($Restes) {
                 $noms = Format-NomsRestes $Restes[$i].Noms
                 if ($c.Cle -eq 'Programme') { @{ Nom = $c.Nom; Detail = "Il s'arrête dans tous les cas : $noms." } }
                 else { @{ Nom = $c.Nom; Detail = "$noms."; Controle = New-Bascule "Remettre : $($c.Nom)" $true $c { param($c, $actif) $c.Coche = $actif } } }
-            })
+            }) + @($script:CopieRetrait | Where-Object { $_ })
         Valider = 'Remettre comme avant'; Action = { Start-Retrait @($script:ChoixRetrait | Where-Object { $_.Coche } | ForEach-Object { $_.Cle }) }; Fermer = 'Annuler'
+        # Avant de remettre : la copie contient encore les réglages de Windows.
+        Autre   = $(if (-not $script:CopieRetrait.Detail) { 'Garder une copie' }); ActionAutre = { $script:CopieRetrait = Save-MaCopie; Show-Retirer $script:RestesVus }
     }
 }
 
@@ -114,6 +120,7 @@ function Start-Retrait([string[]]$Parties) {
         $directs = @($Rangees.Keys | Where-Object { $origine[$_] -and -not $Rangees[$_].Reglage.Admin } | ForEach-Object { @{ Id = $_; Voulu = 'Origine' } })
         if ($directs) { $script:Retrait.Soucis.Reglages = Join-Soucis (Invoke-Changements $directs) }
     }
+    if ('Liens' -in $Parties) { try { foreach ($p in $PlacesLien.Values) { Remove-Liens $p.Dossier } } catch { $script:Retrait.Soucis.Liens = $_.Exception.GetBaseException().Message } }
     if ('Barre' -notin $Parties) { return Start-RetraitAdmin }
     Set-Statut 'La barre des tâches reprend sa taille…'
     Start-TravailBarre 'Enlever' { param($probleme)
@@ -183,7 +190,7 @@ function Complete-Retrait {
         Show-FinRetrait @(foreach ($cle in $NomsRestes.Keys) {
                 $souci = "$($script:Retrait.Soucis[$cle])"
                 if ($cle -notin $script:Retrait.Parties) { if ($restes[$cle]) { @{ Nom = $NomsRestes[$cle]; Detail = "Gardé, comme tu l'as choisi : $(Format-NomsRestes $restes[$cle])." } } }
-                elseif (-not $restes[$cle] -and -not $souci) { @{ Nom = $NomsRestes[$cle]; Detail = $(if ($cle -eq 'Programme') { 'Arrêté.' } else { 'Comme avant.' }) } }
+                elseif (-not $restes[$cle] -and -not $souci) { @{ Nom = $NomsRestes[$cle]; Detail = $(if ($cle -eq 'Programme') { 'Arrêté.' } elseif ($cle -eq 'Liens') { 'Enlevés.' } else { 'Comme avant.' }) } }
                 elseif (-not $restes[$cle]) { @{ Nom = $NomsRestes[$cle]; Souci = $souci } }
                 elseif ($script:Retrait.Refus -and $cle -in 'Reglages', 'Services', 'Appareils') { @{ Nom = $NomsRestes[$cle]; Souci = "Autorisation refusée. Reste à remettre : $(Format-NomsRestes $restes[$cle])." } }
                 else { @{ Nom = $NomsRestes[$cle]; Souci = "Pas remis : $(Format-NomsRestes $restes[$cle]).$(if ($souci) { " $souci" })" } }
@@ -196,12 +203,14 @@ function Show-FinRetrait($Lignes) {
     $rates = @($Lignes | Where-Object { $_.Souci }).Count
     Set-Statut ''
     Update-Pied
+    $script:LignesFin = $Lignes
     Show-Fiche @{
         Titre   = if ($rates) { 'Il reste quelque chose à remettre' } elseif ($Lignes) { 'C''est fait' } else { 'Il n''y a rien à remettre' }
-        Texte   = "$(if ($rates) { 'Tu peux recommencer, ou continuer quand même. ' })Pour finir, supprime le dossier d'Opti Monor. Tes profils sont dedans : garde une copie de « Application\Donnees » si tu comptes revenir.$(if ($script:RestesWindows.Spotify) { ' Spotify a encore ses thèmes : « Revenir au Spotify normal », dans l''onglet Applis, avant de supprimer le dossier.' })"
-        Lignes  = $Lignes
+        Texte   = "$(if ($rates) { 'Tu peux recommencer, ou continuer quand même. ' })Pour finir, supprime le dossier d'Opti Monor.$(if (-not $script:CopieRetrait.Detail) { ' Tes profils sont dedans : gardes-en une copie si tu comptes revenir.' })$(if ($script:RestesWindows.Spotify) { ' Spotify a encore ses thèmes : « Revenir au Spotify normal », dans l''onglet Applis, avant de supprimer le dossier.' })"
+        Lignes  = @($Lignes) + @($script:CopieRetrait) | Where-Object { $_ }
         Valider = 'Fermer et montrer le dossier'; Action = { Show-Dossier (Join-Path $DossierApplication 'Opti Monor.exe'); Close-Application }
-        Autre   = $(if ($rates) { 'Recommencer' }); ActionAutre = { Start-Retirer }
+        Autre   = $(if ($rates) { 'Recommencer' } elseif (-not $script:CopieRetrait.Detail) { 'Garder une copie' })
+        ActionAutre = if ($rates) { { Start-Retirer } } else { { $script:CopieRetrait = Save-MaCopie; Show-FinRetrait $script:LignesFin } }
         Fermer  = 'Garder Opti Monor'
     }
 }

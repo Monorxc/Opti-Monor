@@ -1220,9 +1220,11 @@
     <ScrollViewer x:Name="PageApplication" Grid.Column="1" Style="{StaticResource Defilant}">
       <StackPanel Style="{StaticResource Page}">
         <TextBlock Text="Opti Monor" Style="{StaticResource TitrePage}"/>
-        <TextBlock Style="{StaticResource Explication}" Text="La version que tu as, et quoi faire quand quelque chose ne va pas."/>
+        <TextBlock Style="{StaticResource Explication}" Text="La version que tu as, une copie de tes réglages, et quoi faire quand quelque chose ne va pas."/>
         <TextBlock Text="Ta version" Style="{StaticResource TitreBloc}"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeVersion" Style="{StaticResource Liste}"/></Border>
+        <TextBlock Text="Tes réglages" Style="{StaticResource TitreBloc}"/>
+        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeCopie" Style="{StaticResource Liste}"/></Border>
         <TextBlock Text="Un souci ?" Style="{StaticResource TitreBloc}"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeSouci" Style="{StaticResource Liste}"/></Border>
         <TextBlock Text="Tu n'en veux plus ?" Style="{StaticResource TitreBloc}"/>

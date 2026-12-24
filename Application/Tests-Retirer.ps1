@@ -36,6 +36,7 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($place in $PlacesLien.Keys) { $PlacesLien[$place].Dossier = Join-Path $Temp $place; [void][IO.Directory]::CreateDirectory($PlacesLien[$place].Dossier) }   # jamais les vrais raccourcis
     foreach ($f in 'Start-Autorise', 'Stop-ServiceUnMoment', 'Invoke-Services', 'Set-Alimentation', 'Set-FrequenceSouris', 'Set-DpiSouris', 'Invoke-Winget', 'Start-Fond', 'Invoke-Icones', 'Invoke-Changements', 'Start-Logos', 'Stop-AnciensLogos') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }
     foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp; $DossierBarre = Join-Path $Temp 'Barre'; [void][IO.Directory]::CreateDirectory($DossierBarre)
@@ -55,7 +56,7 @@ try {
     $script:LuVrai = $null; Read-Apart Read-RestesWindows { param($lecture) $script:LuVrai = $lecture }
     Wait-Fenetre { $script:LuVrai } 30
     $reste = $script:LuVrai.Lu | Select-Object -Last 1
-    Test-Egal 'sur ce PC, sans rien changer' "[$($script:LuVrai.Erreur)] $(@($reste.Keys | Sort-Object) -join ',') $($reste.Spotify.GetType().Name)" '[] Appareils,Services,Spotify Boolean'
+    Test-Egal 'sur ce PC, sans rien changer' "[$($script:LuVrai.Erreur)] $(@($reste.Keys | Sort-Object) -join ',') $($reste.Spotify.GetType().Name)" '[] Appareils,Liens,Services,Spotify Boolean'
 
     Test-Egal 'sans laisser de journal' ([IO.File]::Exists($journalSpicetify)) $dejaLa
 
@@ -81,7 +82,12 @@ try {
 
     Write-Host "`nRien à remettre"
     & $commencer
-    Test-Egal 'c''est dit, et le dossier est proposé' "$($UI.TitreFiche.Text) / $($UI.ValiderFiche.Content) / $($UI.FermerFiche.Content) / $($UI.AutreFiche.Visibility) / $($script:Faits.Count)" 'Il n''y a rien à remettre / Fermer et montrer le dossier / Garder Opti Monor / Collapsed / 0'
+    Test-Egal 'c''est dit, et le dossier est proposé' "$($UI.TitreFiche.Text) / $($UI.ValiderFiche.Content) / $($UI.FermerFiche.Content) / $($UI.AutreFiche.Content) / $($script:Faits.Count)" 'Il n''y a rien à remettre / Fermer et montrer le dossier / Garder Opti Monor / Garder une copie / 0'
+    $script:CopieFausse = $null; function Save-MaCopie { $script:CopieFausse }
+    $vueCopie = { "$($UI.Fiche.Visibility) / $($UI.TitreFiche.Text) / $(& $lignesFiche) / $($UI.AutreFiche.Visibility) $($UI.TexteFiche.Text -match 'gardes-en une copie')" }
+    Invoke-Clic $UI.AutreFiche; Test-Egal 'copie annulée : la fenêtre revient' (& $vueCopie) 'Visible / Il n''y a rien à remettre /  / Visible True'
+    $script:CopieFausse = @{ Nom = 'Copie'; Souci = 'Pas enregistrée.' }; Invoke-Clic $UI.AutreFiche; Test-Egal 'copie ratée : c''est dit, et reproposé' (& $vueCopie) 'Visible / Il n''y a rien à remettre / Copie : Pas enregistrée. / Visible True'
+    $script:CopieFausse = @{ Nom = 'Copie'; Detail = 'Gardée.' }; Invoke-Clic $UI.AutreFiche; Test-Egal 'copie gardée' (& $vueCopie) 'Visible / Il n''y a rien à remettre / Copie : Gardée. / Collapsed False'
     Test-Egal 'rien sur Spotify' ($UI.TexteFiche.Text -match 'Spotify') 'False'
     Invoke-Clic $UI.FermerFiche; Test-Egal 'garder : rien ne se passe' "$($UI.Fiche.Visibility) $($script:Faits.Count)" 'Collapsed 0'
     $script:SpotifyFaux = $true; & $commencer; Test-Egal 'Spotify a ses thèmes : c''est rappelé' ($UI.TexteFiche.Text -match 'Revenir au Spotify normal') 'True'
@@ -95,11 +101,11 @@ try {
     Write-Json $FichierDeparts @{ MapsBroker = 'AutoDiffere'; TrkWks = 'Automatique'; Spooler = 'Automatique'; Disparu = 'Manuel' }
     $FichierPeripheriques = Join-Path $Temp 'peripheriques.json'; Write-Json $FichierPeripheriques @{ 'USB\VID_1&PID_2\A&1' = 'Active'; 'HDAUDIO\B' = 'Desactive'; 'ROOT\C' = 'Active'; 'USB\PARTI' = 'Active' }
     Save-Barre @{ Actif = $true; Demarrage = $true; Prevenir = $true; Gauche = $true; Taille = 20; Masques = @('E1'); Jeux = $true; Icones = $true; Raccourcis = $null; Rig = $false }; $script:Tourne = $true
-    [IO.File]::WriteAllText("$DossierBarre\TrayCompact.exe", 'x')
+    [IO.File]::WriteAllText("$DossierBarre\TrayCompact.exe", 'x'); Add-Lien $PlacesLien.Bureau.Dossier; $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $PlacesLien.Demarrer.Dossier 'Autre.lnk')); $l.TargetPath = "$env:windir\notepad.exe"; $l.Save()
     function Invoke-Changements($Actions) { $s = Read-Suivi; foreach ($a in $Actions) { $script:Faits += "$($a.Id -eq $direct) $($a.Voulu)"; $s.Origine.Remove($a.Id); [pscustomobject]@{ Id = $a.Id; Nom = 'N'; Voulu = $a.Voulu; Ok = $true; Message = '' } }; Save-Suivi $s }
     & $commencer
     $noms = "$($Rangees[$direct].Reglage.Nom)|$($Rangees[$admins[0]].Reglage.Nom)|$($Rangees[$admins[1]].Reglage.Nom)"
-    Test-Egal 'chaque partie est là' (@($script:LignesVues | ForEach-Object { $_.Nom }) -join ', ') 'Réglages de Windows, Services, Appareils, Programme en arrière-plan, Taille de la barre des tâches'
+    Test-Egal 'chaque partie est là' (@($script:LignesVues | ForEach-Object { $_.Nom }) -join ', ') 'Réglages de Windows, Services, Appareils, Programme en arrière-plan, Taille de la barre des tâches, Raccourcis'
     Test-Egal 'les réglages par leur nom' (@($noms -split '\|' | Where-Object { -not $script:LignesVues[0].Detail.Contains($_) }).Count) 0
     Test-Egal 'seulement les services et appareils changés' "$($script:LignesVues[1].Detail.Contains('Service MapsBroker')) $($script:LignesVues[1].Detail.Contains('TrkWks')) $($script:LignesVues[1].Detail -match 'Spooler|Disparu') / $($script:LignesVues[2].Detail)" 'True True False / Appareil USB\VID_1&PID_2\A&1, Appareil HDAUDIO\B.'
     Test-Egal 'le programme s''arrête toujours : pas d''interrupteur' "$($script:LignesVues[3].Detail) $([bool]$script:LignesVues[3].Controle) $([bool]$script:LignesVues[4].Controle)" 'Il s''arrête dans tous les cas : logos des batteries, profil qui change tout seul, icônes toujours visibles, icône d''Opti Monor. False True'
@@ -114,11 +120,13 @@ try {
         $s = Read-Suivi; foreach ($id in $admins) { $s.Origine.Remove($id) }; Save-Suivi $s
         ConvertTo-Json -InputObject @($admins | ForEach-Object { @{ Id = $_; Nom = 'N'; Ok = $true; Message = '' } }) | Set-Content -LiteralPath $FichierResultat -Encoding UTF8
     }
-    & $commencer; Invoke-Clic $UI.ValiderFiche
+    & $commencer; Invoke-Clic $UI.AutreFiche; Test-Egal 'une copie avant de remettre' "$($UI.TitreFiche.Text) $($script:LignesVues[-2].Detail) $($script:LignesVues[-1].Detail) $($UI.AutreFiche.Visibility)" 'Retirer Opti Monor bureau. Gardée. Collapsed'
+    Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'les raccourcis d''Opti Monor, pas les autres' "$([IO.Directory]::GetFiles($PlacesLien.Bureau.Dossier).Count) $([IO.Directory]::GetFiles($PlacesLien.Demarrer.Dossier).Count)" '0 1'
     Test-Egal 'dans l''ordre, avec une seule autorisation' ($script:Faits -join ', ') 'icones rendre, demarrage False, True Origine, barre Enlever, barre au demarrage False, admin True, barre relue'
     $moi = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; $attendus = $Rangees.Keys | Where-Object { $_ -in $admins }
     Test-Egal 'ce qui est demandé' ($script:Tache2.Replace($PSScriptRoot, 'A').Replace($Temp, 'T').Replace($moi, 'MOI')) ('-File "A\Retirer.ps1" -ServicesRemis "' + (@('MapsBroker=AutoDiffere', 'TrkWks=Automatique' | Sort-Object { $script:Tache2.IndexOf($_) }) -join '|') + '" -CompteRemis "T\services.tsv" -AppareilsCoupes "HDAUDIO\B" -AppareilsRemis "USB\VID_1&PID_2\A&1" -ReglagesRemis "' + ($attendus -join ',') + '" -SidRetrait MOI')
-    Test-Egal 'le bilan' "$($UI.TitreFiche.Text) / $(& $lignesFiche) / $($UI.AutreFiche.Visibility)" 'C''est fait / Réglages de Windows : Comme avant. // Services : Comme avant. // Appareils : Comme avant. // Programme en arrière-plan : Arrêté. // Taille de la barre des tâches : Comme avant. / Collapsed'
+    Test-Egal 'le bilan' "$($UI.TitreFiche.Text) / $(& $lignesFiche) / $($UI.AutreFiche.Visibility)" 'C''est fait / Réglages de Windows : Comme avant. // Services : Comme avant. // Appareils : Comme avant. // Programme en arrière-plan : Arrêté. // Taille de la barre des tâches : Comme avant. // Raccourcis : Enlevés. // Copie : Gardée. / Collapsed'
     $b = Read-Barre; Test-Egal 'le programme n''a plus rien à faire, ses choix restent' "$(@(Get-RolesProgramme).Count) $($b.Raccourcis) $($b.Gauche) $($b.Taille) $($b.Masques)" '0 False True 20 E1'
     Test-Egal 'plus rien à retenir, sauf l''appareil et le service partis' "$(@((Read-DepartsAvant).Keys).Count) $(@((Read-OriginePeripheriques).Keys).Count)" '0 0'
     Save-Image '41-fait'
