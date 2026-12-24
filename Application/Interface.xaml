@@ -976,9 +976,11 @@
     <ScrollViewer x:Name="PageBarreTaches" Grid.Column="1" Style="{StaticResource Defilant}">
       <StackPanel Style="{StaticResource Page}">
         <TextBlock Text="Barre des tâches" Style="{StaticResource TitrePage}"/>
-        <TextBlock Style="{StaticResource Explication}" Text="Les icônes à côté de l'horloge, et la taille de la barre."/>
+        <TextBlock Style="{StaticResource Explication}" Text="Les icônes à côté de l'horloge, ce que la barre montre, et sa taille."/>
         <TextBlock Text="Icônes à côté de l'horloge" Style="{StaticResource TitreBloc}"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeIcones" Style="{StaticResource Liste}"/></Border>
+        <TextBlock Text="Éléments de la barre" Style="{StaticResource TitreBloc}"/>
+        <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeElements" Style="{StaticResource Liste}"/></Border>
         <TextBlock Text="Tailles" Style="{StaticResource TitreBloc}"/>
         <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeTaille" Style="{StaticResource Liste}"/></Border>
       </StackPanel>

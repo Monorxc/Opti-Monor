@@ -898,11 +898,24 @@ static class Programme
         }
     }
 
+    // Ce que Windows doit montrer dans la barre. Quand ça change, ses boutons se déplacent sans qu'aucune fenêtre ne s'ouvre.
+    static string cleWindows = @"Software\Microsoft\Windows\CurrentVersion\";
+    static readonly string[] Elements = { "ShowTaskViewButton", "TaskbarDa", "TaskbarAl", "TaskbarSd", "TaskbarGlomLevel", "MMTaskbarEnabled", "ShowSystrayDateTimeValueName", "ShowSecondsInSystemClock", "ShowNotificationIcon", "TaskbarBadges" };
+    static string Montre()
+    {
+        using (var barre = Registry.CurrentUser.OpenSubKey(cleWindows + @"Explorer\Advanced"))
+        using (var recherche = Registry.CurrentUser.OpenSubKey(cleWindows + "Search"))
+            return string.Join(",", Elements.Select(n => barre == null ? "" : Convert.ToString(barre.GetValue(n)))) + "," + (recherche == null ? "" : Convert.ToString(recherche.GetValue("SearchboxTaskbarMode")));
+    }
+
     static void Surveiller()
     {
         bool encore = false;
+        string montre = Montre();
         while (true)
         {
+            // L'Explorateur refait sa barre : le laisser finir. L'interroger à ce moment-là pourrait le faire planter.
+            for (string neuf; (neuf = Montre()) != montre; Thread.Sleep(2000)) montre = neuf;
             var lues = new Dictionary<IntPtr, Reperes>();
             if (affiches) foreach (var barre in Barres())
             {
@@ -960,7 +973,7 @@ static class Programme
             logos.Remove(l);
         }
         var allure = Allure.EnCours(taille);
-        int maintenant = Ouvertes(barres) ^ allure.Annonce.GetHashCode();   // les icônes changent de taille : la place de l'horloge aussi
+        int maintenant = Ouvertes(barres) ^ allure.Annonce.GetHashCode() ^ Montre().GetHashCode();   // les icônes changent de taille : la place de l'horloge aussi
         if (maintenant != ouvertes) { ouvertes = maintenant; bouge.Set(); }
         foreach (var barre in barres)
         {

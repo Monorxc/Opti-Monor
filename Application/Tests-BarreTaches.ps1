@@ -73,6 +73,13 @@ try {
     Set-ItemProperty "HKCU:\$CleEssai\Ancienne" EnableAutoTray 0
     Test-Egal 'Windows 10, déjà toutes visibles' "$(& $faire Montrer $note, $true) $(& $faire Rendre $note) $(& $ancienne)" '0 0 [0]'
 
+    Write-Host "`nLes logos des batteries surveillent ce que la barre montre"
+    $logos = $icones.Assembly.GetType('Programme'); $logos.GetField('cleWindows', $partout).SetValue($null, "$CleEssai\Windows\"); $montre = { $logos.GetMethod('Montre', $partout).Invoke($null, @()) }
+    $rien = & $montre; [void](New-Item "HKCU:\$CleEssai\Windows\Explorer\Advanced", "HKCU:\$CleEssai\Windows\Search" -Force)
+    Test-Egal 'rien d''écrit : même réponse, clés absentes ou vides' "$rien $($rien -ceq (& $montre))" ',,,,,,,,,, True'
+    $vus = foreach ($e in $ElementsBarre) { if ($e.Valeur -ne 'TaskbarFlashing') { $avant = & $montre; Set-ItemProperty "HKCU:\$CleEssai\Windows\$(if ($e.Recherche) { 'Search' } else { 'Explorer\Advanced' })" $e.Valeur 5; if ($avant -ceq (& $montre)) { $e.Valeur } } }
+    Test-Egal 'chaque élément qui déplace les boutons est vu' "[$vus]" '[]'
+
     Write-Host "`nL'option dans la fenêtre"
     $script:Demandes = @(); $script:PanneIcones = ''; $script:Demarrages = @(); $script:Relances = 0; $script:Onze = $true; $script:PagesWindows = @()
     function Invoke-Icones([string]$Action) { if ($script:PanneIcones) { throw $script:PanneIcones }; $script:Demandes += $Action }
@@ -206,8 +213,41 @@ static class P { static int Main(string[] a) {
     Invoke-Clic $UI.ValiderFiche; Wait-Fenetre { -not $script:TravailBarre } 10
     Test-Egal 'enlevé, les profils restent' "$($UI.Statut.Text) $(& $lireJournal) $((Get-ChildItem $DossierBarre).Name) $(Test-Path $RaccourciBarre) [$((Get-ItemProperty $CleDemarrage).TrayCompact)] $(& $valeurs)" 'TrayCompact est enlevé. La barre a repris sa taille d''origine. --quit TrayCompact.ini False [] 48 16 32'
 
+    Write-Host "`nLes éléments de la barre, dans un coin à part du registre"
+    $CleElements = "HKCU:\$CleEssai\Explorer"; $CleElementRecherche = "HKCU:\$CleEssai\Recherche"; [void](New-Item $CleElements)
+    $script:Version = 26200; function Get-NumeroWindows { $script:Version }; $script:Sans = $false; function Test-SansNotifications { $script:Sans }
+    $ecrit = { param($nom) "[$((Get-ItemProperty $CleElements).$nom)]" }
+    $controle = { param($titre) (& $droite ListeElements $titre)[0] }
+    $etats = { ($UI.ListeElements.Children | ForEach-Object { $c = $_.FindName('Droite').Children[0]; if ($c -is [Windows.Controls.ComboBox]) { $c.SelectedItem.Content } elseif ($c -is [Windows.Controls.Primitives.ToggleButton]) { [int]$c.IsChecked } else { $c.Content } }) -join ' ' }
+    Show-BarreTaches
+    Test-Egal 'rien d''écrit : ce que Windows montre à l''origine' (& $etats) 'Zone de recherche 1 Masquer dans Windows 1 0 1 1 Au centre Toujours 1 1 1'
+    Test-Egal 'regarder n''écrit rien' "$((Get-Item $CleElements).ValueCount) $(Test-Path $CleElementRecherche)" '0 False'
+    (& $controle 'Vue des tâches').IsChecked = $false
+    Test-Egal 'vue des tâches masquée' "$(& $ecrit ShowTaskViewButton) $((Get-Item $CleElements).GetValueKind('ShowTaskViewButton')) $($UI.Statut.Text)" '[0] DWord Vue des tâches : enregistré.'
+    (& $controle 'Vue des tâches').IsChecked = $true; Test-Egal '... et remise' (& $ecrit ShowTaskViewButton) '[1]'
+    (& $controle 'Recherche').SelectedIndex = 0
+    Test-Egal 'recherche masquée, même si sa clé n''existait pas' "$((Get-ItemProperty $CleElementRecherche).SearchboxTaskbarMode) $((Get-Item $CleElements).ValueCount)" '0 1'
+    (& $controle 'Place des icônes').SelectedIndex = 1; (& $controle 'Regrouper les fenêtres').SelectedIndex = 2; (& $controle 'Secondes de l''heure').IsChecked = $true
+    Test-Egal 'place, regroupement et secondes' "$(& $ecrit TaskbarAl) $(& $ecrit TaskbarGlomLevel) $(& $ecrit ShowSecondsInSystemClock)" '[0] [2] [1]'
+    (& $controle 'Sur tous les écrans').IsChecked = $false
+    Test-Egal 'pas d''effet tout de suite : c''est dit' "$(& $ecrit MMTaskbarEnabled) $($UI.Statut.Text)" '[0] Sur tous les écrans : enregistré. Ça se verra à ta prochaine ouverture de session.'
+    (& $controle 'Sur tous les écrans').IsChecked = $true
+    $script:Sans = $true; Show-BarreTaches; Test-Egal 'notifications coupées sur ce PC : pas de cloche' "$($UI.ListeElements.Children.Count) $([bool](& $ligne ListeElements 'Cloche des notifications'))" '11 False'
+    $script:Sans = $false
+    Show-BarreTaches; Test-Egal 'relu en revenant' (& $etats) 'Masquée 1 Masquer dans Windows 1 1 1 1 À gauche Jamais 1 1 1'
+    $script:PagesWindows = @(); & $cliquer ListeElements 'Widgets' 'Masquer dans Windows'; Test-Egal 'widgets : par Windows, rien d''écrit' "$($script:PagesWindows) $(& $ecrit TaskbarDa)" 'ms-settings:taskbar []'
+    Save-Image '4-elements'; $UI.ListeElements.BringIntoView(); Save-Image '4b-elements'
+    function Set-ItemProperty { throw 'accès refusé' }
+    (& $controle 'Clignotement').IsChecked = $false
+    Test-Egal 'Windows refuse : c''est dit, et l''interrupteur revient' "$($UI.Statut.Text -eq 'Windows a refusé ce réglage : accès refusé') $((& $controle 'Clignotement').IsChecked)" 'True True'
+    Remove-Item Function:Set-ItemProperty; Set-ItemProperty $CleElements TaskbarGlomLevel 7; Set-ItemProperty $CleElements TaskbarSd 'abc'
+    Show-BarreTaches; Test-Egal 'valeurs inconnues : la page s''ouvre quand même' "$($UI.ListeElements.Children.Count) $((& $controle 'Afficher le Bureau dans le coin').IsChecked)" '12 True'
+    $script:Version = 22000; Show-BarreTaches
+    Test-Egal 'Windows 11 d''origine : seulement ce qu''il connaît' (& $titres ListeElements) 'Recherche | Vue des tâches | Widgets | Afficher le Bureau dans le coin | Place des icônes | Sur tous les écrans | Badges sur les icônes | Clignotement'
+
     Write-Host "`nWindows 10"
     $script:Onze = $false; Show-BarreTaches
+    Test-Egal 'éléments de la barre : Windows 11 seulement' "$(& $titres ListeElements) $((& $ligne ListeElements 'Éléments de la barre').FindName('Detail').Text)" 'Éléments de la barre Seulement sur Windows 11.'
     Test-Egal 'les icônes oui, les tailles non' "$(& $titres ListeTaille) $((& $ligne ListeTaille 'Taille de la barre et des icônes').FindName('Detail').Text)" 'Taille de la barre et des icônes Seulement sur Windows 11.'
     (& $bascule).IsChecked = $true; Test-Egal '... à la prochaine session' $UI.Statut.Text 'Toutes les icônes seront visibles à la prochaine ouverture de session.'
 

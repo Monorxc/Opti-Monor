@@ -32,7 +32,7 @@ try {
     # ModeJeu.ps1 : pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig.
     $ScriptModeJeu = Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1'
     foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
-        'MisesAJour', 'CarteGraphique', 'OngletMaj', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches',
+        'MisesAJour', 'CarteGraphique', 'OngletMaj', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches', 'BarreElements',
         'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche', 'Navigation',
         'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation') {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))

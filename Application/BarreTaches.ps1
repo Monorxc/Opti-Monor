@@ -262,4 +262,4 @@ function Read-TailleBarre {
     if (-not $script:TailleBarre) { $script:TailleBarre = $OrigineBarre + @{ Profils = @(); Profil = 0; Version = $null; Ouvert = $false; Demarrage = $false; Absente = $true } }
 }
 function Update-BarreTaches { Read-TailleBarre; Update-TailleBarre }
-function Show-BarreTaches { Unlock-Barre; Update-Icones; if (-not $script:TravailBarre) { Update-BarreTaches } }
+function Show-BarreTaches { Unlock-Barre; Update-Icones; Update-Elements; if (-not $script:TravailBarre) { Update-BarreTaches } }
