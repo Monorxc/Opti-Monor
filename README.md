@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.10.1.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.10.2.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -34,9 +34,9 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 | **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
 | **Réglages** | Réglages Windows pour le jeu, services de Windows Update et de Windows Search, sécurité avec les risques expliqués, points de restauration |
 | **Confidentialité** | Ce que Windows et tes applis envoient : diagnostics, publicité, historique. Un interrupteur par ligne, ou tout couper d'un coup dans Windows |
-| **Applis** | Accélération matérielle, overlays en cours, programmes au démarrage. La vue **Services** règle ou désactive ceux de Windows et de tes logiciels, avec un conseil pour chacun |
+| **Applis** | Accélération matérielle, overlays en cours, programmes au démarrage. La vue **Services** règle ou désactive ceux de Windows et de tes logiciels, avec un conseil pour chacun, et peut couper en une fois ceux qui ne servent à rien |
 | **Outils** | Logiciels utiles : ceux que tu as déjà, puis ceux que tu peux installer |
-| **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour. **Tout mettre à jour** les fait l'un après l'autre |
+| **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour. **Tout mettre à jour** les fait l'un après l'autre, et l'œil barré laisse un logiciel de côté |
 | **Périphériques** | Périphériques audio et système à couper si tu ne t'en sers pas |
 | **Carte graphique** | Réglages du pilote AMD ou NVIDIA |
 | **FPS** | Mesure un jeu avant et après un réglage, pour voir s'il change vraiment quelque chose |
