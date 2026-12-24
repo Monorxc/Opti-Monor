@@ -70,6 +70,7 @@ try {
     function New-Message([string]$Source, [int]$Id, [int]$Niveau, [double]$Heures, $Valeurs, [string]$Texte = 'texte de Windows') {
         [pscustomobject]@{ ProviderName = $Source; Id = $Id; Level = $Niveau; TimeCreated = $maintenant.AddHours(-$Heures); Properties = @($Valeurs | ForEach-Object { [pscustomobject]@{ Value = $_ } }); Message = $Texte }
     }
+    $midi = ($maintenant - [datetime]::Today.AddDays(-21).AddHours(12)).TotalHours   # le même jour tous les deux, quelle que soit l'heure du test
     $noyau = 'Microsoft-Windows-Kernel-Power'; $materiel = 'Microsoft-Windows-WHEA-Logger'; $dcom = 'Microsoft-Windows-DistributedCOM'
     $script:FauxJournal = @(
         New-Message $dcom 10016 3 1
@@ -84,8 +85,8 @@ try {
         New-Message 'Microsoft-Windows-WER-SystemErrorReporting' 1001 2 29.9 @('0x0000009f (0x0000000000000003, 0x1)') 'Erreur : 0x0000009f (0x0000000000000003).'
         New-Message $noyau 41 1 200 @(0, 0, 0, 0, 0, 0, 134422842128823187)
         New-Message $noyau 41 1 900 @(0, 0, 0, 0, 0, 0, 0)
-        New-Message $materiel 19 3 500
-        New-Message $materiel 18 2 500.1
+        New-Message $materiel 19 3 $midi
+        New-Message $materiel 18 2 ($midi + 0.1)
         New-Message $materiel 17 3 1
         New-Message 'Service Control Manager' 7034 2 10 @('Truc', 1)
         New-Message 'Service Control Manager' 7031 2 100 @('Truc', 2)

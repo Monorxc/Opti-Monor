@@ -740,7 +740,8 @@ function Connect-Sauver {
 
 function Format-Date([string]$Date) {
     if (-not $Date) { return 'Profil de départ, à personnaliser' }
-    'Enregistré le {0:dd/MM/yyyy à HH:mm}' -f [datetime]::Parse($Date, [Globalization.CultureInfo]::InvariantCulture)
+    $lue = [datetime]::MinValue   # illisible : le reste du profil s'affiche quand même
+    if ([datetime]::TryParse($Date, [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$lue)) { 'Enregistré le {0:dd/MM/yyyy à HH:mm}' -f $lue } else { 'Enregistré' }
 }
 
 function Format-Reglages($Etats) {

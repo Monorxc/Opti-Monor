@@ -22,8 +22,10 @@ function Read-LiensDe([string]$Dossier) {
 function Read-Liens { $lus = @{}; foreach ($place in $PlacesLien.Keys) { $lus[$place] = @(Read-LiensDe $PlacesLien[$place].Dossier) }; $lus }
 
 function Add-Lien([string]$Dossier) {
+    $lus = @(Read-LiensDe $Dossier)
+    if ($lus | Where-Object { $_.Ici }) { return }
     # Celui qui ne mène plus nulle part est réparé, sans en ajouter un deuxième.
-    $perdu = @(Read-LiensDe $Dossier | Where-Object { -not $_.Ici })[0]
+    $perdu = $lus[0]
     $fichier = if ($perdu) { $perdu.Fichier } else { Join-Path $Dossier 'Opti Monor.lnk' }
     if (-not $perdu) { for ($i = 2; [IO.File]::Exists($fichier); $i++) { $fichier = Join-Path $Dossier "Opti Monor ($i).lnk" } }   # ce nom est déjà pris par autre chose
     $lien = (New-Object -ComObject WScript.Shell).CreateShortcut($fichier)
@@ -32,6 +34,7 @@ function Add-Lien([string]$Dossier) {
 function Remove-Liens([string]$Dossier) { foreach ($l in @(Read-LiensDe $Dossier | Where-Object { $_.Ici })) { [IO.File]::Delete($l.Fichier) } }
 
 function Set-Lien([string]$Place, [bool]$Actif) {
+    Stop-Lectures Read-Liens   # une lecture partie avant ce clic dirait l'état d'avant
     $dossier = $PlacesLien[$Place].Dossier
     try {
         if ($Actif) { Add-Lien $dossier } else { Remove-Liens $dossier }
@@ -44,17 +47,18 @@ function Set-Lien([string]$Place, [bool]$Actif) {
 function Update-Liens($Lus) {
     foreach ($place in $LignesLien.Keys) {
         $ici = [bool]@($Lus[$place] | Where-Object { $_.Ici }); $perdu = -not $ici -and @($Lus[$place] | Where-Object { $_ })
-        Set-Bascule $LignesLien[$place].Bascule $ici
+        Set-Bascule $LignesLien[$place].Bascule $ici; $LignesLien[$place].Bascule.IsEnabled = $true
         Set-Detail $LignesLien[$place].Ligne $(if ($perdu) { 'Celui que tu as mène à un ancien dossier. Active-le pour le réparer.' } elseif ($place -eq 'Bureau') { 'Pour ouvrir Opti Monor sans passer par son dossier.' } else { 'Pour l''ouvrir en tapant son nom. De là, un clic droit permet aussi de l''épingler.' }) -Alerte:([bool]$perdu)
     }
 }
 
 # À part : sur un bureau bien rempli, lire chaque raccourci prend un moment.
-function Open-Liens { Read-Apart Read-Liens { param($lecture) $lus = $lecture.Lu | Select-Object -Last 1; if ($lus) { Update-Liens $lus } } }
+function Open-Liens { Read-Apart Read-Liens { param($lecture) $lus = $lecture.Lu | Select-Object -Last 1; if ($lus) { Update-Liens $lus } else { foreach ($l in $LignesLien.Values) { if (-not $l.Bascule.IsEnabled) { Set-Detail $l.Ligne 'Windows n''a pas répondu. Rouvre cet onglet pour réessayer.' } } } } }
 
 function Connect-Liens {
     foreach ($place in $PlacesLien.Keys) {
         $bascule = New-Bascule $PlacesLien[$place].Nom $false $place { param($place, $actif) Set-Lien $place $actif }
+        $bascule.IsEnabled = $false   # jusqu'à la première lecture
         $LignesLien[$place] = @{ Bascule = $bascule; Ligne = New-Ligne $PlacesLien[$place].Nom 'Je regarde…' $bascule }
         [void]$UI.ListeVersion.Children.Add($LignesLien[$place].Ligne.Bloc)
     }

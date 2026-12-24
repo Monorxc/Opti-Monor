@@ -52,18 +52,21 @@ try {
     $noms = { param($dossier) @([IO.Directory]::GetFiles($dossier) | ForEach-Object { Split-Path $_ -Leaf } | Sort-Object) -join ', ' }
     $basculer = { param($place) $LignesLien[$place].Bascule.IsChecked = -not $LignesLien[$place].Bascule.IsChecked; Wait-Fenetre -Secondes 0.05 }
     $etat = { "$($LignesLien.Bureau.Bascule.IsChecked) $($LignesLien.Demarrer.Bascule.IsChecked)" }
+    Test-Egal 'pas encore lus : on ne peut pas cliquer' "$($LignesLien.Bureau.Bascule.IsEnabled) $($LignesLien.Bureau.Ligne.Detail.Text)" 'False Je regarde…'
     # Les vrais, lus à part, sans rien changer.
     $script:LuVrai = $null; Read-Apart Read-Liens { param($lecture) $script:LuVrai = $lecture }; Wait-Fenetre { $script:LuVrai } 30
     Test-Egal 'lecture à part, sur ce PC' "[$($script:LuVrai.Erreur)] $(@(($script:LuVrai.Lu | Select-Object -Last 1).Keys | Sort-Object) -join ',')" '[] Bureau,Demarrer'
+    function Read-Apart($Fonction, $Ensuite) { & $Ensuite @{ Lu = $null; Erreur = 'x' } }; Open-Liens; Test-Egal 'Windows ne répond pas : c''est dit' "$($LignesLien.Bureau.Bascule.IsEnabled) $($LignesLien.Bureau.Ligne.Detail.Text)" 'False Windows n''a pas répondu. Rouvre cet onglet pour réessayer.'
     function Read-Apart($Fonction, $Ensuite) { if ($Fonction -eq 'Read-Liens') { & $Ensuite @{ Lu = @(Read-Liens); Erreur = '' } } }
 
     Write-Host 'Mettre et enlever'
     [IO.File]::WriteAllText("$bureau\Abîmé.lnk", 'pas un raccourci'); & $lier "$bureau\Opti Monor.lnk" "$env:windir\notepad.exe"
     $UI.OngletApplication.IsChecked = $true; Wait-Fenetre -Secondes 0.2
-    Test-Egal 'aucun : les deux sont éteints' "$(& $etat) / $($LignesLien.Bureau.Ligne.Detail.Text)" 'False False / Pour ouvrir Opti Monor sans passer par son dossier.'
+    Test-Egal 'aucun : les deux sont éteints, et cliquables' "$(& $etat) $($LignesLien.Bureau.Bascule.IsEnabled) / $($LignesLien.Bureau.Ligne.Detail.Text)" 'False False True / Pour ouvrir Opti Monor sans passer par son dossier.'
     Save-Image '60-raccourcis'
     & $basculer Bureau
     Test-Egal 'sur le bureau, à côté de celui qui a pris le nom' "$(& $noms $bureau) / $(& $etat) / $($UI.Statut.Text)" 'Abîmé.lnk, Opti Monor (2).lnk, Opti Monor.lnk / True False / Le raccourci est sur ton bureau.'
+    Add-Lien $bureau; Test-Egal 'jamais deux' (& $noms $bureau) 'Abîmé.lnk, Opti Monor (2).lnk, Opti Monor.lnk'
     $l = (New-Object -ComObject WScript.Shell).CreateShortcut("$bureau\Opti Monor (2).lnk")
     Test-Egal 'il ouvre celui-ci, depuis son dossier, avec son icône' "$($l.TargetPath -eq $ExeLien) $([IO.File]::Exists($l.TargetPath)) $($l.WorkingDirectory -eq $DossierApplication) $($l.IconLocation -eq "$ExeLien,0")" 'True True True True'
     & $basculer Demarrer; Test-Egal 'dans le menu Démarrer' "$(& $noms $menu) / $(& $etat)" 'Opti Monor.lnk / True True'

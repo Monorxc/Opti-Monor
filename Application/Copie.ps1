@@ -57,6 +57,9 @@ function Find-EcranIci([string]$Id, [string[]]$Pris) {
 
 function Test-Nombre($Valeur, [long]$Minimum, [long]$Maximum) { $Valeur -is [ValueType] -and $Valeur -isnot [bool] -and $Valeur -ge $Minimum -and $Valeur -le $Maximum }
 
+# Ce qui protège le PC ou l'ouvre à d'autres, et ce qui a un avertissement dans l'onglet Réglages (couper le Wi-Fi...) : jamais repris sans le dire.
+function Test-Risque($Reglage, [string]$Voulu) { [bool]($Reglage.HorsPartage -or $Reglage.Defender -or $(if ($Voulu -eq 'Desactive') { $Reglage.AlerteDesactiver } else { $Reglage.AlerteActiver })) }
+
 # Un profil lu dans une copie, ramené à ce qu'un profil a le droit de contenir. Rien s'il est inutilisable.
 # Ce qui touche aux protections du PC est mis de côté dans $Proteges (Id du profil -> réglages) : la personne choisit.
 function ConvertFrom-ProfilCopie($Lu, [hashtable]$Proteges) {
@@ -79,6 +82,11 @@ function ConvertFrom-ProfilCopie($Lu, [hashtable]$Proteges) {
     foreach ($cle in @($p.Alimentation.Keys)) {
         $bon = if ($cle -eq 'Mode') { "$($p.Alimentation[$cle])" -in $ModesPuissance.Keys } else { $cle -in 'Ecran', 'Veille' -and "$($p.Alimentation[$cle])" -match '^\d{1,5}(,\d{1,5})?$' }
         if (-not $bon) { $p.Alimentation.Remove($cle) }
+    }
+    $date = [datetime]::MinValue; if (-not [datetime]::TryParse("$($p.Date)", [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$date)) { $p.Date = $null }
+    # Ces noms vont dans une ligne de commande : ni guillemet, ni séparateur.
+    foreach ($partie in 'Applis', 'Taches', 'Services') {
+        foreach ($nom in @($p.$partie.Keys)) { if ($nom -notmatch '^[^"|\p{C}]{1,260}$' -or $nom.EndsWith('\') -or ($partie -ne 'Services' -and $p.$partie[$nom] -notin 'Fermer', 'Garder', 'Rouvrir', 'Laisser')) { $p.$partie.Remove($nom) } elseif ($partie -eq 'Services') { $p.Services[$nom] = "$($p.Services[$nom])" } }
     }
     $cotes = @{}
     foreach ($id in @($p.Reglages.Etats.Keys)) {
@@ -118,7 +126,7 @@ function Read-Copie([string]$Fichier) {
         $ici = $Rangees["$($r.Id)"]
         if (-not $ici -or $r.Etat -notin 'Active', 'Desactive' -or $ici.Lu -in 'Absent', 'Verrouille', $r.Etat) { continue }
         $demande = @{ Id = $ici.Reglage.Id; Nom = $ici.Reglage.Nom; Voulu = $r.Etat }
-        if ($ici.Reglage.HorsPartage -or $ici.Reglage.Defender) { $c.Protections += $demande } else { $c.Reglages += $demande }
+        if (Test-Risque $ici.Reglage $r.Etat) { $c.Protections += $demande } else { $c.Reglages += $demande }
     }
     $c
 }
@@ -139,19 +147,19 @@ function Open-Copie {
 function Get-ProfilsRemplaces($Copie) { @($script:Profils.Liste | Where-Object { $ici = $_; @($Copie.Profils | Where-Object { $_.Id -eq $ici.Id -or ($_.Mode -eq $ici.Mode -and $_.Nom -eq $ici.Nom) }) }) }
 
 function Show-Copie($Copie) {
-    $etats = { param($liste) Format-NomsRestes @($liste | ForEach-Object { "$($_.Nom) ($(Format-EtatReglage $_.Voulu))" }) }
+    $etats = { param($liste) @($liste | ForEach-Object { "$($_.Nom) ($(Format-EtatReglage $_.Voulu))" }) }
     $remplaces = @(Get-ProfilsRemplaces $Copie)
     $dansProfils = @($Copie.Proteges.Values | ForEach-Object { $_.Keys } | Sort-Object -Unique | ForEach-Object { $Rangees[$_].Reglage.Nom })
     $parties = @(
         if ($Copie.Profils) { @{ Cle = 'Profils'; Coche = $true; Nom = "$($Copie.Profils.Count) profil$(if ($Copie.Profils.Count -gt 1) { 's' })"; Detail = "$(Format-NomsRestes @($Copie.Profils | ForEach-Object { "$($_.Nom)$(if ($_.Nom -ne $NomsModes[$_.Mode]) { " ($($NomsModes[$_.Mode]))" })" })).$(if ($remplaces) { " Ceux qui ont le même nom ici sont remplacés : $(Format-NomsRestes @($remplaces | ForEach-Object { $_.Nom }))." })$(if ($Copie.Jeux.Count) { " Avec le profil choisi pour chaque jeu." })" } }
         @{ Cle = 'Allure'; Coche = $true; Nom = 'Apparence et options'; Detail = 'Thème, transparence, et mises à jour laissées de côté.' }
-        if ($Copie.Reglages) { @{ Cle = 'Reglages'; Coche = $true; Nom = 'Réglages de Windows'; Detail = "$(& $etats $Copie.Reglages)." } }
-        if ($Copie.Protections -or $dansProfils) { @{ Cle = 'Protections'; Coche = $false; Nom = 'Protections du PC'; Detail = (@(if ($Copie.Protections) { "$(& $etats $Copie.Protections)." }; if ($dansProfils) { "Dans les profils : $(Format-NomsRestes $dansProfils)." }) -join ' '); Souci = 'Coche seulement si cette copie est bien la tienne.' } }
+        if ($Copie.Reglages) { @{ Cle = 'Reglages'; Coche = $true; Nom = 'Réglages de Windows'; Detail = "$(Format-NomsRestes (& $etats $Copie.Reglages))." } }
+        if ($Copie.Protections -or $dansProfils) { @{ Cle = 'Protections'; Coche = $false; Nom = 'Réglages à risque'; Detail = (@(if ($Copie.Protections) { "$((& $etats $Copie.Protections) -join ', ')." }; if ($dansProfils) { "Dans les profils : $($dansProfils -join ', ')." }) -join ' '); Souci = 'Coche seulement si cette copie est bien la tienne.' } }
     )
     $script:CopieLue = @{ Copie = $Copie; Parties = $parties }
     Show-Fiche @{
         Titre   = 'Retrouver mes réglages'
-        Texte   = "Copie$(if ($Copie.Date -gt [datetime]'2020-01-01') { " du $($Copie.Date.ToString('d MMMM yyyy', [Globalization.CultureInfo]'fr-FR'))" })$(if ($Copie.Application) { ", faite avec la version $($Copie.Application)" }). Décoche ce que tu ne veux pas. Un profil ne change rien tant qu'il n'est pas appliqué."
+        Texte   = "Copie$(if ($Copie.Date -gt [datetime]'2020-01-01') { " du $($Copie.Date.ToString('d MMMM yyyy', [Globalization.CultureInfo]'fr-FR'))" })$(if ($Copie.Application) { ", faite avec la version $($Copie.Application)" }). Décoche ce que tu ne veux pas. $(if ((Read-Barre).Jeux) { 'Comme « Changer de profil tout seul » est activé, les profils repris s''appliqueront dès qu''un jeu s''ouvrira ou se fermera.' } else { 'Un profil ne change rien tant qu''il n''est pas appliqué.' })"
         Lignes  = @(foreach ($p in $parties) { @{ Nom = $p.Nom; Detail = $p.Detail; Souci = $p.Souci; Controle = New-Bascule "Reprendre : $($p.Nom)" $p.Coche $p { param($p, $actif) $p.Coche = $actif } } })
         Valider = 'Retrouver'; Action = { Restore-Copie $script:CopieLue.Copie @($script:CopieLue.Parties | Where-Object { $_.Coche } | ForEach-Object { $_.Cle }) }; Fermer = 'Annuler'
     }

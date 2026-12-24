@@ -90,14 +90,17 @@ try {
     $script:Apparence = $ApparenceDepart.Clone(); Save-Options @{ RechercheAuto = $true; VueBatteries = 'Liste' }
     foreach ($id in $etats[0], $protege) { $Rangees[$id].Lu = 'Active' }   # $etats[1] y est déjà
     & $retrouver
-    Test-Egal 'ce qu''elle contient' "$($UI.TitreFiche.Text) / $(@($script:LignesVues | ForEach-Object { $_.Nom }) -join ', ')" 'Retrouver mes réglages / 3 profils, Apparence et options, Réglages de Windows, Protections du PC'
+    Test-Egal 'ce qu''elle contient' "$($UI.TitreFiche.Text) / $(@($script:LignesVues | ForEach-Object { $_.Nom }) -join ', ')" 'Retrouver mes réglages / 3 profils, Apparence et options, Réglages de Windows, Réglages à risque'
     Test-Egal 'les profils remplacés sont annoncés' $script:LignesVues[0].Detail 'Bureautique, Jeu, Fortnite « à moi » (Jeu). Ceux qui ont le même nom ici sont remplacés : Bureautique, Jeu. Avec le profil choisi pour chaque jeu.'
     Test-Egal 'seulement les réglages différents ici' "$($script:LignesVues[2].Detail -ceq "$($Rangees[$etats[0]].Reglage.Nom) (désactivé).") $($script:LignesVues[3].Detail -ceq "$($Rangees[$protege].Reglage.Nom) (désactivé). Dans les profils : $($Rangees[$protege].Reglage.Nom).")" 'True True'
     Test-Egal 'les protections ne sont pas cochées' (@($script:CopieLue.Parties | ForEach-Object { $_.Coche }) -join ' ') 'True True True False'
     Test-Egal 'la date et la version' ($UI.TexteFiche.Text -like "Copie du $((Get-Date).ToString('d MMMM yyyy', [Globalization.CultureInfo]'fr-FR')), faite avec la version $(Get-VersionOptiMonor). *") 'True'
     Save-Image '51-retrouver'
+    Test-Egal 'rien ne change tout seul' ($UI.TexteFiche.Text -like '*Un profil ne change rien tant qu''il n''est pas appliqué.') 'True'
     Invoke-Clic $UI.FermerFiche; Test-Egal 'annuler : rien' "$($script:Profils.Liste.Count) $($script:Apparence.Theme) $($script:Changes.Count) $([IO.File]::Exists($FichierAvantCopie))" "3 $($ApparenceDepart.Theme) 0 False"
-    & $retrouver; Invoke-Clic $UI.ValiderFiche
+    Save-Barre @{ Actif = $false; Demarrage = $false; Prevenir = $false; Gauche = $false; Taille = 20; Masques = @(); Jeux = $true; Icones = $false; Raccourcis = $null; Rig = $false }
+    & $retrouver; Test-Egal 'changement automatique activé : c''est dit' ($UI.TexteFiche.Text -like '*« Changer de profil tout seul » est activé, les profils repris s''appliqueront dès qu''un jeu*') 'True'
+    Invoke-Clic $UI.ValiderFiche
     Test-Egal 'c''est dit, avec de quoi revenir en arrière' "$($UI.Statut.Text) $([IO.File]::Exists($FichierAvantCopie))" 'Ta copie est reprise. Ce qu''il y avait avant est gardé dans « Application\Donnees\avant-copie.json ». True'
     $p = Read-Profils; $j = $p.Liste | Where-Object { $_.Id -eq $jeu.Id }
     Test-Egal 'les profils, sans doublon, le tien en plus' "$((@($p.Liste | ForEach-Object { $_.Nom }) | Sort-Object) -join ', ') / $($p.Choix.Bureau -eq $bureau.Id) $($p.Choix.Jeu -eq $jeu.Id) / $(@($p.Modeles | Sort-Object) -join ',')" 'Bureautique, Fortnite « à moi », Jeu, Voiture / True True / Epic,Steam'
@@ -138,6 +141,20 @@ try {
     foreach ($partie in $script:CopieLue.Parties) { $partie.Coche = $partie.Cle -eq 'Allure' }; $script:Changes = @(); Invoke-Clic $UI.ValiderFiche
     Test-Egal 'apparence ramenée à des valeurs possibles' "$($script:Apparence.Theme) $($script:Apparence.Transparence) $($script:Apparence.Flou)" "$($ApparenceDepart.Theme) 80 $($ApparenceDepart.Flou)"
     Test-Egal 'le reste n''a pas bougé' "$([IO.File]::ReadAllText($FichierProfils) -ceq $avant) $($script:Changes.Count)" 'True 0'
+
+    # Tout ce qui protège le PC, l'ouvre à d'autres ou coupe la connexion : jamais dans la partie cochée d'avance, et nommé en entier.
+    $risques = 'Defender', 'SmartScreen', 'Uac', 'MisesAJour', 'ServiceMaj', 'PilotesWindowsUpdate', 'PartageReseau', 'BureauDistance', 'WiFi', 'Bluetooth'
+    foreach ($id in $risques) { $Rangees[$id].Lu = 'Active' }
+    $piege.Reglages = @($risques | ForEach-Object { @{ Id = $_; Etat = 'Desactive' } }); $piege.Profils.Liste = @(@{ Id = '0123abcf'; Nom = 'Abîmé'; Mode = 'Jeu'; Date = 'hier'; Applis = @{ Discord = 'Garder'; Autre = 'Lancer' }; Taches = @{ 'a.exe (Appli)' = 'Fermer'; 'b" -Action "x' = 'Fermer' }
+            Services = @{ 'Intel(R) TPM Service' = 'Intel'; 'MSSQL$X' = 'SQL'; 'x" -Rouvrir "y' = 'a'; 'c|d' = 'b'; 'fin\' = 'c' } })
+    [IO.File]::WriteAllText($script:Choisi, (ConvertTo-Json -InputObject $piege -Depth 8)); & $retrouver
+    $partie = $script:CopieLue.Parties[-1]
+    Test-Egal 'à risque : à part, pas coché, tous nommés' "$($partie.Cle) $($partie.Coche) $(@($script:CopieLue.Parties | Where-Object { $_.Cle -eq 'Reglages' }).Count) $(@($risques | Where-Object { -not $partie.Detail.Contains($Rangees[$_].Reglage.Nom) }).Count)" 'Protections False 0 0'
+    Test-Egal 'rallumer une protection n''est pas un risque' "$(Test-Risque $Rangees.Uac.Reglage 'Active') $(Test-Risque $Rangees.WiFi.Reglage 'Active') $(Test-Risque $Rangees.MisesAJour.Reglage 'Active')" 'False False True'
+    $script:Changes = @(); Invoke-Clic $UI.ValiderFiche; $j = (Read-Profils).Liste | Where-Object { $_.Id -eq '0123abcf' }
+    Test-Egal 'rien de tout ça n''est changé' $script:Changes.Count 0
+    Test-Egal 'noms piégés retirés, vrais noms gardés' "$(@($j.Services.Keys | Sort-Object) -join ',') / $(@($j.Taches.Keys) -join ',') / $(@($j.Applis.Keys) -join ',')" 'Intel(R) TPM Service,MSSQL$X / a.exe (Appli) / Discord'
+    Test-Egal 'date illisible : sans date, et l''onglet Profils s''affiche' "[$($j.Date)] $(Format-Date 'hier')" '[] Enregistré'
 
     Write-Host "`nPas maintenant"
     $script:EnJeu = $true; & $retrouver; Test-Egal 'en mode Jeu' "$($UI.Fiche.Visibility) $($UI.Statut.Text)" 'Collapsed Repasse d''abord en Bureautique, puis recommence.'; $script:EnJeu = $false

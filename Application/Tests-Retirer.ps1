@@ -56,7 +56,7 @@ try {
     $script:LuVrai = $null; Read-Apart Read-RestesWindows { param($lecture) $script:LuVrai = $lecture }
     Wait-Fenetre { $script:LuVrai } 30
     $reste = $script:LuVrai.Lu | Select-Object -Last 1
-    Test-Egal 'sur ce PC, sans rien changer' "[$($script:LuVrai.Erreur)] $(@($reste.Keys | Sort-Object) -join ',') $($reste.Spotify.GetType().Name)" '[] Appareils,Liens,Services,Spotify Boolean'
+    Test-Egal 'sur ce PC, sans rien changer' "[$($script:LuVrai.Erreur)] $(@($reste.Keys | Sort-Object) -join ',') $($reste.Spotify.GetType().Name)" '[] Appareils,Liens,Redemarrer,Services,Spotify Boolean'
 
     Test-Egal 'sans laisser de journal' ([IO.File]::Exists($journalSpicetify)) $dejaLa
 
@@ -65,7 +65,7 @@ try {
     $script:AppareilsFaux = [ordered]@{ 'USB\VID_1&PID_2\A&1' = 'Desactive'; 'HDAUDIO\B' = 'Active'; 'ROOT\C' = 'Active' }
     function Read-DepartService([string]$Nom) { $script:Departs[$Nom] }
     function Get-Service($Name) { if ($Name -eq 'TrkWks') { throw 'inconnu' }; @{ DisplayName = "Service $Name" } }
-    function Read-Peripheriques { foreach ($id in $script:AppareilsFaux.Keys) { @{ Id = $id; Nom = "Appareil $id"; Etat = $script:AppareilsFaux[$id] } } }
+    function Read-Peripheriques { foreach ($id in $script:AppareilsFaux.Keys) { @{ Id = $id; Nom = "Appareil $id"; Etat = $script:AppareilsFaux[$id]; Attente = $script:EnAttente } } }
     $script:SpotifyFaux = $false; $vraiRestes = ${function:Read-RestesWindows}
     function Read-RestesWindows { $r = & $vraiRestes; $r.Spotify = $script:SpotifyFaux; $r }
     function Read-Apart($Fonction, $Ensuite) { if ($Fonction -ne 'Read-RestesWindows') { return }; & $Ensuite $(try { @{ Lu = @(Read-RestesWindows); Erreur = '' } } catch { @{ Lu = $null; Erreur = "$_" } }) }
@@ -74,7 +74,7 @@ try {
     function Set-Demarrage([bool]$Actif) { $script:Faits += "demarrage $Actif"; if (-not $script:TacheCollee) { $script:Tourne = $Actif } }
     function Get-CommandeDemarrage { if ($script:Tourne) { 'x' } }
     function Set-DemarrageBarre([bool]$Actif) { $script:Faits += "barre au demarrage $Actif" }
-    function Start-TravailBarre([string]$Quoi, [scriptblock]$Ensuite) { $script:Faits += "barre $Quoi"; if (-not $script:SouciBarre) { [IO.File]::Delete("$DossierBarre\TrayCompact.exe") }; & $Ensuite $script:SouciBarre }
+    function Start-TravailBarre([string]$Quoi, [scriptblock]$Ensuite) { $script:Faits += "barre $Quoi"; $script:VerrouVu = $script:Occupe; if (-not $script:SouciBarre) { [IO.File]::Delete("$DossierBarre\TrayCompact.exe") }; & $Ensuite $script:SouciBarre }
     function Show-Dossier([string]$Fichier) { $script:Faits += "dossier $(Split-Path $Fichier -Leaf)" }
     function Close-Application { $script:Faits += 'fermée' }
     function Show-Passage([string]$Mode) { $script:Faits += "passage $Mode" }
@@ -120,8 +120,12 @@ try {
         $s = Read-Suivi; foreach ($id in $admins) { $s.Origine.Remove($id) }; Save-Suivi $s
         ConvertTo-Json -InputObject @($admins | ForEach-Object { @{ Id = $_; Nom = 'N'; Ok = $true; Message = '' } }) | Set-Content -LiteralPath $FichierResultat -Encoding UTF8
     }
-    & $commencer; Invoke-Clic $UI.AutreFiche; Test-Egal 'une copie avant de remettre' "$($UI.TitreFiche.Text) $($script:LignesVues[-2].Detail) $($script:LignesVues[-1].Detail) $($UI.AutreFiche.Visibility)" 'Retirer Opti Monor bureau. Gardée. Collapsed'
+    & $commencer; $script:ChoixRetrait[1].Coche = $false; $script:CopieFausse = $null; Invoke-Clic $UI.AutreFiche
+    Test-Egal 'copie annulée : ce qui était décoché le reste' "$(@($script:ChoixRetrait | ForEach-Object { $_.Coche }) -join ' ') $($script:LignesVues[1].Controle.IsChecked)" 'True False True True True True False'; $script:CopieFausse = @{ Nom = 'Copie'; Detail = 'Gardée.' }
+    Invoke-Clic $UI.FermerFiche; & $commencer; Test-Egal 'une nouvelle fois : tout est coché' (@($script:ChoixRetrait | Where-Object { -not $_.Coche }).Count) 0
+    Invoke-Clic $UI.AutreFiche; Test-Egal 'une copie avant de remettre' "$($UI.TitreFiche.Text) $($script:LignesVues[-2].Detail) $($script:LignesVues[-1].Detail) $($UI.AutreFiche.Visibility)" 'Retirer Opti Monor bureau. Gardée. Collapsed'
     Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'rien d''autre pendant que la barre change, puis c''est relâché' "$($script:VerrouVu) $($script:Occupe)" 'True False'
     Test-Egal 'les raccourcis d''Opti Monor, pas les autres' "$([IO.Directory]::GetFiles($PlacesLien.Bureau.Dossier).Count) $([IO.Directory]::GetFiles($PlacesLien.Demarrer.Dossier).Count)" '0 1'
     Test-Egal 'dans l''ordre, avec une seule autorisation' ($script:Faits -join ', ') 'icones rendre, demarrage False, True Origine, barre Enlever, barre au demarrage False, admin True, barre relue'
     $moi = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; $attendus = $Rangees.Keys | Where-Object { $_ -in $admins }
@@ -131,6 +135,20 @@ try {
     Test-Egal 'plus rien à retenir, sauf l''appareil et le service partis' "$(@((Read-DepartsAvant).Keys).Count) $(@((Read-OriginePeripheriques).Keys).Count)" '0 0'
     Save-Image '41-fait'
     Invoke-Clic $UI.FermerFiche; & $commencer; Test-Egal 'une deuxième fois : plus rien' $UI.TitreFiche.Text 'Il n''y a rien à remettre'; Invoke-Clic $UI.FermerFiche
+
+    Write-Host "`nUn redémarrage à faire"
+    & $noterOrigine; $script:AppareilsFaux['USB\VID_1&PID_2\A&1'] = 'Desactive'; Write-Json $FichierPeripheriques @{ 'USB\VID_1&PID_2\A&1' = 'Active' }; $script:EnAttente = $true
+    $vraiEtats = ${function:Update-Etats}; function Update-Etats { & $vraiEtats; $Rangees[$admins[0]].Attente = $script:EnAttente }
+    & $commencer; Invoke-Clic $UI.ValiderFiche
+    Test-Egal 'c''est dit, pas « comme avant » tout court' "$($UI.TitreFiche.Text) / $(& $lignesFiche) / $($UI.TexteFiche.Text)" "C'est fait / Réglages de Windows : Comme avant au prochain redémarrage : $($Rangees[$admins[0]].Reglage.Nom). // Appareils : Comme avant au prochain redémarrage : Appareil USB\VID_1&PID_2\A&1. / Pour finir, supprime le dossier d'Opti Monor et redémarre le PC. Tes profils sont dedans : gardes-en une copie si tu comptes revenir."
+    $script:EnAttente = $false; Invoke-Clic $UI.FermerFiche
+
+    Write-Host "`nUn profil de jeu encore en place"
+    $script:Faits = @(); Write-Json $FichierPartie @{ Nom = 'Mon jeu'; Profil = 'Jeu'; Date = (Get-Date).ToString('s') }
+    & $commencer; Test-Egal 'appliqué tout seul : repasser d''abord' "$($UI.TitreFiche.Text) / $($UI.AutreFiche.Content)" 'Repasse d''abord en Bureautique / Continuer quand même'
+    Invoke-Clic $UI.ValiderFiche; Test-Egal 'le bouton y mène' ($script:Faits -join ',') 'passage Bureau'
+    & $commencer; Invoke-Clic $UI.AutreFiche; Test-Egal 'ou continuer' $UI.TitreFiche.Text 'Il n''y a rien à remettre'; Invoke-Clic $UI.FermerFiche; Clear-Partie
+    $script:Profils.Avant.Alimentation.Mode = 'x'; & $commencer; Test-Egal 'une valeur d''avant attend encore : pareil' $UI.TitreFiche.Text 'Repasse d''abord en Bureautique'; $script:Profils.Avant.Alimentation.Clear(); Invoke-Clic $UI.FermerFiche
 
     Write-Host "`nQuand ça ne marche pas"
     & $noterOrigine; Write-Json $FichierDeparts @{ TrkWks = 'Manuel' }; $script:Faits = @(); $script:RefusFaux = $true
