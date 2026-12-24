@@ -131,6 +131,16 @@ try {
     Save-Image '3-essai'
     Wait-Fenetre { -not $script:Essai -and -not $script:Passage } 5
     Test-Egal 'sans réponse : tout revient' "$(Get-Taille P) / $($script:Appels[-1]) / $($UI.Statut.Text) / $(@((Get-ProfilActif).Ecrans.Liste).Count)" '2560x1440 240 / \\.\P 2560x1440 240 False / First screen, résolution : retour à 2560 × 1440, 240 Hz. / 0'
+    Select-Taille P '1920x1080'; Invoke-Appliquer; $script:Refus = '1920x1080'; Invoke-Clic $UI.BoutonGarder; Wait-Fenetre { -not $script:Essai -and -not $script:Passage } 5; $script:Refus = ''
+    Test-Egal '« Garder » refusé par Windows : retour, et c''est dit' "$(Get-Taille P) / $($UI.Statut.Text) / $(@((Get-ProfilActif).Ecrans.Liste).Count)" '2560x1440 240 / First screen, résolution : refus de 1920x1080, retour à 2560 × 1440, 240 Hz. / 0'
+    # La fenêtre dans une résolution de 800 × 600 : la question et ses deux boutons doivent rester en vue.
+    $avant = $Fenetre.Width, $Fenetre.Height, $Fenetre.MinHeight
+    Select-Taille P '1280x960'; Invoke-Appliquer; $Fenetre.MinHeight = 552; $Fenetre.Width = 800; $Fenetre.Height = 552; Wait-Fenetre -Secondes 0.2
+    $dehors = @(foreach ($n in 'BoutonRevenir', 'BoutonGarder', 'Decompte', 'Statut') { $e = $UI[$n]; $p = $e.TransformToAncestor($Fenetre.Content).Transform([Windows.Point]::new(0, 0)); if (-not $e.IsVisible -or $p.X -lt 0 -or $p.X + $e.ActualWidth -gt $Fenetre.Content.ActualWidth + 1 -or $p.Y + $e.ActualHeight -gt $Fenetre.Content.ActualHeight + 1) { $n } })
+    Test-Egal 'toute petite fenêtre : la question reste entière' "$($dehors -join ' ')" ''
+    Save-Image '3-essai-petit'
+    $Fenetre.Width, $Fenetre.Height, $Fenetre.MinHeight = $avant
+    Invoke-Clic $UI.BoutonRevenir; Wait-Fenetre { -not $script:Essai -and -not $script:Passage } 5
     Select-Taille P '1280x960'; Invoke-Appliquer; Invoke-Clic $UI.BoutonGarder; Wait-Libre
     Test-Egal 'garder : mémorisé, résolution et fréquence' "$($script:Appels[-1]) / $(Get-Taille P) / $($UI.TitreFiche.Text) / $(($UI.LignesFiche.Children | ForEach-Object { "$($_.FindName('Nom').Text) $($_.FindName('Avant').Text) $($_.FindName('Apres').Text)" }) -join ', ')" '\\.\P 1280x960 143 True / 1280x960 143 / Paramètres appliqués / First screen, résolution 2560 × 1440 1280 × 960, First screen 240 Hz 143 Hz'
     Save-Image '4-bilan'

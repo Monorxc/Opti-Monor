@@ -57,6 +57,28 @@ try {
     $cles = { param($p) (@($p.Keys) | Sort-Object) -join ',' }
     Test-Egal 'clair et sombre ont les mêmes couleurs' ((& $cles ([Palette]::Creer($true, 'Rouge', 0.5))) -ceq (& $cles ([Palette]::Creer($false, 'Aucun', 0)))) 'True'
 
+    # Un vrai changement de résolution n'est pas fait ici : la zone libre de l'écran est remplacée, et la fenêtre reste loin des vrais écrans.
+    Write-Host "`nTenir dans un écran devenu plus petit"
+    $grande = [Windows.Size]::new(2560, 1392); $placer = { param($x, $y, $l, $h, $zone) $r = [Cadre]::Placer([Windows.Rect]::new($x, $y, $l, $h), $grande, $zone); "$($r.X),$($r.Y) $($r.Width)x$($r.Height)" }
+    Test-Egal 'même zone : au même endroit, même un peu dehors' (& $placer -8 40 1180 900 ([Windows.Rect]::new(100, 0, 2560, 1392))) '92,40 1180x900'
+    Test-Egal 'assez grand : seulement rapprochée' (& $placer 1300 400 1180 900 ([Windows.Rect]::new(0, 0, 1920, 1032))) '740,132 1180x900'
+    Test-Egal 'trop petit : rétrécie' (& $placer 700 200 1180 900 ([Windows.Rect]::new(-800, 0, 800, 552))) '-800,0 800x552'
+    $source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Lanceur\Cadre.cs')) -replace '(static bool Libre\(ref string nom, out Rect zone\)\r?\n\s*\{)', 'public static Rect Fausse; $1 nom = "essai"; zone = Fausse; if (Fausse.Width > 0) return true;'
+    $cadre = Add-Type -PassThru -TypeDefinition $source -ReferencedAssemblies ([Windows.Window], [Windows.Media.Visual], [Windows.Threading.Dispatcher], [Xaml.XamlReader] | ForEach-Object { $_.Assembly.Location }) | Where-Object { $_.Name -eq 'Cadre' }
+    $bouton = [Windows.Controls.Button]::new()
+    $f = [Windows.Window]@{ Width = 1180; Height = 900; MinWidth = 760; MinHeight = 560; WindowStartupLocation = 'Manual'; Left = -19000; Top = 60; ShowActivated = $false; ShowInTaskbar = $false; Content = $bouton }
+    $f.Show(); $cadre::Poser($f, $bouton)
+    $ou = { "$([int]$f.Left),$([int]$f.Top) $([int]$f.Width)x$([int]$f.Height), au moins $($f.MinWidth)x$($f.MinHeight)" }
+    $change = { param($l, $h) $cadre::Retenir(); $cadre::Fausse = [Windows.Rect]::new(-20000, 0, $l, $h); $cadre::Ranger(); & $ou }
+    $cadre::Fausse = [Windows.Rect]::new(-20000, 0, 2560, 1392)
+    Test-Egal 'seulement la fréquence : rien ne bouge' (& $change 2560 1392) '-19000,60 1180x900, au moins 760x560'
+    Test-Egal 'petite résolution : elle tient dedans' (& $change 800 552) '-20000,0 800x552, au moins 760x552'
+    Test-Egal 'encore plus petite, sans repasser par la grande' (& $change 640 432) '-20000,0 640x432, au moins 640x432'
+    Test-Egal 'retour : sa taille et sa place' (& $change 2560 1392) '-19000,60 1180x900, au moins 760x560'
+    [void](& $change 1280 672); $f.Width = 900; $f.Height = 600
+    Test-Egal 'retaillée à la main entre-temps : ce choix est gardé' (& $change 2560 1392) '-19900,0 900x600, au moins 760x560'
+    $f.Close()
+
     # Opti Monor déjà ouvert en administrateur, puis un deuxième clic : le verrou du premier est interdit au second.
     Write-Host "`nDeuxième ouverture"
     Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Lanceur\Verrou.cs')) -replace 'static class Verrou', 'public static class Verrou')

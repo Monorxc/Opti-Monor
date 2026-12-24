@@ -166,7 +166,7 @@ function Update-SuiviNettoyage {
         $ouvert = if ($e.Processus) { -not $e.Processus.HasExited } else { Test-ProcessusOuvert $n.Pid }
         if ($ouvert -and -not $n.Fini) {
             $minutes = [int][math]::Floor(([datetime]::Now - $e.Debut).TotalMinutes)
-            Set-Texte $UI.TexteNettoyage "Nettoyage en cours$(if ($minutes) { " depuis $minutes min" })$(if ($n.Etape) { " : $($n.Etape.ToLower())" }). Tu peux continuer à te servir d'Opti Monor, ou même le fermer."
+            Set-Texte $UI.TexteNettoyage "Nettoyage en cours$(if ($minutes) { " depuis $minutes min" })$(if ($n.Etape) { " : $($n.Etape.Substring(0, 1).ToLower())$($n.Etape.Substring(1))" }). Tu peux continuer à te servir d'Opti Monor, ou même le fermer."
             return Update-PiedNettoyage
         }
         $MinuteurNettoyage.Stop()

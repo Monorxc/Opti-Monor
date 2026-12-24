@@ -39,10 +39,9 @@ function Read-Services {
         $noms = @(foreach ($n in $s.Noms) { if ((Read-DepartService $n) -and -not (Test-ServiceFerme $n)) { $n } })
         if ($noms) { New-ServiceLu $s.Id $noms $s.Nom $s.Texte $s.Avis 'Windows' '' $null $avant }
     }
-    foreach ($e in Get-EntreesServices -Tous) {
-        $f = Get-FicheDemarrage $e
-        New-ServiceLu $e.Nom @($e.Nom) $f.Nom $f.Texte $f.Avis 'Logiciel' $(if ($f.Absent) { $f.Souci }) $e $avant
-    }
+    $elements = @(foreach ($e in Get-EntreesServices -Tous) { @{ Entree = $e; Fiche = Get-FicheDemarrage $e } })
+    Add-NomWindows $elements
+    foreach ($s in $elements) { $e = $s.Entree; $f = $s.Fiche; New-ServiceLu $e.Nom @($e.Nom) $f.Nom $f.Texte $f.Avis 'Logiciel' $(if ($f.Absent) { $f.Souci }) $e $avant }
 }
 function Test-ServiceEnMarche([string]$Nom) { try { (Get-Service -Name $Nom -ErrorAction Stop).Status -eq 'Running' } catch { $false } }
 
@@ -62,7 +61,7 @@ function Invoke-Services([string]$Voulus) {
     foreach ($v in $Voulus -split '\|' -ne '') {
         $nom, $depart = $v -split '=', 2
         try {
-            if ($nom -notmatch '^[\w .$()-]+$' -or -not $MotsDepart[$depart]) { throw 'demande inconnue' }
+            if ($nom -notmatch '^[^"|=\\/]+$' -or -not $MotsDepart[$depart]) { throw 'demande inconnue' }
             [void](& "$env:SystemRoot\System32\sc.exe" config $nom start= $MotsDepart[$depart])
             if ($LASTEXITCODE) { throw $(if ($LASTEXITCODE -eq 5) { 'Windows interdit de changer ce service' } else { "Windows a refusé (code $LASTEXITCODE)" }) }
             $note = ''

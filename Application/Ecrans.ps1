@@ -232,6 +232,7 @@ function Wait-Changement([string]$Id, [scriptblock]$Demande, [scriptblock]$Ensui
     $script:Occupe = $true
     if ($Cartes[$Id]) { $Cartes[$Id].Attente = $true; Update-Carte $Cartes[$Id] }
     Update-Pied
+    if ('Cadre' -as [type]) { [Cadre]::Retenir() }   # dans un écran devenu plus petit, la fenêtre devra se faire plus petite aussi
     $minuteur = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(100) }
     $script:Changement = @{ Id = $Id; Tache = (& $Demande); Ensuite = $Ensuite; Minuteur = $minuteur }
     $minuteur.Add_Tick({
@@ -239,6 +240,7 @@ function Wait-Changement([string]$Id, [scriptblock]$Demande, [scriptblock]$Ensui
             if (-not $fini.Tache.IsCompleted) { return }
             $fini.Minuteur.Stop()
             $script:Occupe = $false
+            if ('Cadre' -as [type]) { [Cadre]::Ranger() }
             $erreur = if ($fini.Tache.IsFaulted) { $fini.Tache.Exception.InnerException.Message } else { $fini.Tache.Result }
             if ($Cartes[$fini.Id]) { $Cartes[$fini.Id].Attente = $false }
             & $fini.Ensuite $erreur
@@ -288,14 +290,17 @@ $MinuteurEssai.Add_Tick({
         if ($script:Secondes -le 0) { Undo-Essai } else { Update-PiedEcrans }
     })
 
-function Undo-Essai {
+# $Raison : ce qui a empêché de garder le nouveau mode, s'il y a lieu.
+function Undo-Essai([string]$Raison) {
     if (-not $script:Essai -or $script:Occupe) { return }
     $MinuteurEssai.Stop()
+    $script:Essai.Raison = $Raison
     Start-Changement $script:Essai.Id $script:Essai.Peripherique $script:Essai.Ancienne $false {
         param($erreur)
         $e = $script:Essai
         $script:Essai = $null
-        & $e.Ensuite $(if ($erreur) { "retour à $($e.Avant) impossible : $erreur" } else { "retour à $($e.Avant)." })
+        $retour = if ($erreur) { "retour à $($e.Avant) impossible : $erreur" } else { "retour à $($e.Avant)." }
+        & $e.Ensuite $(if ($e.Raison) { "$($e.Raison.TrimEnd('.')), $retour" } else { $retour })
     } -Tentatives 4 -Taille $script:Essai.AncienneTaille
 }
 
@@ -304,9 +309,10 @@ function Save-Essai {
     $MinuteurEssai.Stop()
     Start-Changement $script:Essai.Id $script:Essai.Peripherique $script:Essai.Nouvelle $true {
         param($erreur)
+        if ($erreur) { return Undo-Essai $erreur }   # Windows ne veut pas le garder : ne pas rester entre les deux
         $e = $script:Essai
         $script:Essai = $null
-        & $e.Ensuite $erreur
+        & $e.Ensuite
     } -Taille $script:Essai.NouvelleTaille
 }
 

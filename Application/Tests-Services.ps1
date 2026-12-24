@@ -70,10 +70,14 @@ try {
     Write-Host "       $($vrais.Count) lignes lues en $($duree.ElapsedMilliseconds) ms"
     Test-Egal 'les vrais services de ce PC se lisent' "$($vrais.Count -gt 5) $(@($vrais | Where-Object { $_.Etat -notin 'Automatique', 'Manuel', 'Desactive' -or -not $_.Nom }).Count)" 'True 0'
 
+    $jumeaux = @(foreach ($n in 'UnMaj', 'DeuxMaj', 'Seul') { @{ Entree = @{ Source = 'Service'; Affichage = "$n Service" }; Fiche = @{ Nom = $(if ($n -eq 'Seul') { 'Seul' } else { 'Mises à jour' }); Texte = 'Texte.' } } })
+    Add-NomWindows $jumeaux
+    Test-Egal 'deux services au même nom : celui de Windows les distingue' (($jumeaux | ForEach-Object { $_.Fiche.Texte }) -join ' / ') 'Texte. Service « UnMaj Service ». / Texte. Service « DeuxMaj Service ». / Texte.'
+
     Write-Host "`nLe programme en administrateur, sur des services qui n'existent pas"
     $compte = Join-Path $Temp 'compte.tsv'; $absent = "OptiMonorAbsent$PID"
-    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'Services.ps1')`" -ServicesVoulus `"$absent=Manuel|a;b=Manuel|$absent=Bizarre`" -CompteServices `"$compte`""
-    Test-Egal 'refusés un par un, sans s''arrêter' "$($p.ExitCode) $(([IO.File]::ReadAllLines($compte) -replace "`t", ',') -join ' | ')" "0 $absent,KO,Windows a refusé (code 1060) | a;b,KO,demande inconnue | $absent,KO,demande inconnue"
+    $p = Start-Process powershell.exe -WindowStyle Hidden -PassThru -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'Services.ps1')`" -ServicesVoulus `"$absent=Manuel|a/b=Manuel|$absent=Bizarre`" -CompteServices `"$compte`""
+    Test-Egal 'refusés un par un, sans s''arrêter' "$($p.ExitCode) $(([IO.File]::ReadAllLines($compte) -replace "`t", ',') -join ' | ')" "0 $absent,KO,Windows a refusé (code 1060) | a/b,KO,demande inconnue | $absent,KO,demande inconnue"
 
     Write-Host "`nLa vue Services"
     # Démarrages du faux PC, et ce que le faux programme administrateur en fait.

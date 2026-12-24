@@ -218,6 +218,13 @@ function Get-FicheDemarrage($Entree) {
     }
 }
 
+# Deux services d'un même logiciel portent parfois le même nom clair : celui de Windows les distingue.
+function Add-NomWindows($Elements) {
+    foreach ($groupe in $Elements | Where-Object { $_.Entree.Source -eq 'Service' } | Group-Object { $_.Fiche.Nom } | Where-Object { $_.Count -gt 1 }) {
+        foreach ($s in $groupe.Group) { $s.Fiche.Texte = "$($s.Fiche.Texte) Service « $($s.Entree.Affichage) »." }
+    }
+}
+
 # ---------------------------------------------------- En marche, et lancer ------
 
 # $Programmes : ceux qui tournent, @{ Nom; Chemin }. Le chemin manque quand l'appli se protège, comme un anti-triche.
@@ -252,10 +259,12 @@ $script:NumeroLecture = 0
 
 function Read-ElementsDemarrage {
     $programmes = @(Read-Programmes)
-    Read-Demarrage | ForEach-Object {
-        if (-not $_.Actif) { $_.Ouvert = Test-EntreeOuverte $_ $programmes }
-        @{ Cle = $_.Cle; Entree = $_; Fiche = Get-FicheDemarrage $_ }
-    } | Sort-Object { $_.Fiche.Nom }
+    $elements = @(Read-Demarrage | ForEach-Object {
+            if (-not $_.Actif) { $_.Ouvert = Test-EntreeOuverte $_ $programmes }
+            @{ Cle = $_.Cle; Entree = $_; Fiche = Get-FicheDemarrage $_ }
+        })
+    Add-NomWindows $elements
+    $elements | Sort-Object { $_.Fiche.Nom }
 }
 
 # Tout lire prend une à deux secondes : c'est fait à part, sans figer la fenêtre. Les tests remplacent cette fonction.
