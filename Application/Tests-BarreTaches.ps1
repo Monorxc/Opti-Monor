@@ -36,6 +36,7 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($f in 'Start-Autorise', 'Stop-ServiceUnMoment', 'Invoke-Services') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }   # jamais une vraie demande d'administrateur, ni un vrai service
     foreach ($c in $Rangees.Values) { $c.Reglage.Admin = $false }   # jamais le vrai moteur en administrateur
     foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }
     $Donnees = $Temp
@@ -250,6 +251,16 @@ static class P { static int Main(string[] a) {
     Test-Egal 'éléments de la barre : Windows 11 seulement' "$(& $titres ListeElements) $((& $ligne ListeElements 'Éléments de la barre').FindName('Detail').Text)" 'Éléments de la barre Seulement sur Windows 11.'
     Test-Egal 'les icônes oui, les tailles non' "$(& $titres ListeTaille) $((& $ligne ListeTaille 'Taille de la barre et des icônes').FindName('Detail').Text)" 'Taille de la barre et des icônes Seulement sur Windows 11.'
     (& $bascule).IsChecked = $true; Test-Egal '... à la prochaine session' $UI.Statut.Text 'Toutes les icônes seront visibles à la prochaine ouverture de session.'
+
+    # Windows marque ce qui vient d'Internet, et redemande s'il faut l'exécuter tant que la marque est là.
+    Write-Host "`nMarque « vient d'Internet »"
+    $copie = Join-Path $Temp 'Copie\Application'; $place = Join-Path $Temp 'Local'
+    $marques = "$copie\Lanceur\Batteries.exe", "$copie\Lanceur\TrayCompact\TrayCompact.exe", "$copie\Lanceur\TrayCompact\TrayCompactHook.dll", "$place\Programs\TrayCompact\TrayCompact.exe", "$(Split-Path $copie)\Opti Monor.exe", "$(Split-Path $copie)\autre.exe"
+    foreach ($f in $marques) { [void][IO.Directory]::CreateDirectory((Split-Path $f)); [IO.File]::WriteAllText($f, 'x'); Set-Content -LiteralPath $f -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BarreTaches.ps1') -Destination $copie
+    $vrai = $env:LOCALAPPDATA
+    try { $env:LOCALAPPDATA = $place; & { . "$copie\BarreTaches.ps1"; Unlock-Programmes } } finally { $env:LOCALAPPDATA = $vrai }
+    Test-Egal 'enlevée à l''ouverture des programmes d''Opti Monor, et d''eux seuls' (($marques | Where-Object { Get-Item -LiteralPath $_ -Stream Zone.Identifier -ErrorAction SilentlyContinue } | Split-Path -Leaf) -join ' ') 'autre.exe'
 
     Write-Host "`nLe vrai TrayCompact fourni"
     $fourni = Join-Path $PSScriptRoot 'Lanceur\TrayCompact'

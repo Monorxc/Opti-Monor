@@ -413,7 +413,7 @@ static class Pilotes
                 var bruts = transport.Lister();
                 var branches = string.Join("|", bruts.Select(b => (string)b["path"]));
                 if (bruts.Count == 0 || branches == inconnus) lock (verrou) lues = new List<Batterie>();
-                else using (var tour = new Mutex(false, "OptiMonor.Pilotes"))   // l'application et les logos ne parlent pas à un appareil en même temps
+                else using (var tour = Verrou.Partager("OptiMonor.Pilotes"))   // l'application et les logos ne parlent pas à un appareil en même temps
                 {
                     bool aMoi = false;
                     try { aMoi = tour.WaitOne(4000); } catch (AbandonedMutexException) { aMoi = true; }

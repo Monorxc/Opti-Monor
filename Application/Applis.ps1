@@ -573,10 +573,11 @@ function Show-Applis {
 }
 
 function Switch-Vue {
-    foreach ($v in 'Acceleration', 'Overlays', 'Direct', 'Demarrage') { $UI["Panneau$v"].Visibility = if ($UI["Vue$v"].IsChecked) { 'Visible' } else { 'Collapsed' } }
+    foreach ($v in 'Acceleration', 'Overlays', 'Direct', 'Demarrage', 'Services') { $UI["Panneau$v"].Visibility = if ($UI["Vue$v"].IsChecked) { 'Visible' } else { 'Collapsed' } }
     if ($UI.OngletApplis.IsChecked) {
         if ($UI.VueDemarrage.IsChecked) { Update-Demarrage }
-        if ($UI.VueDemarrage.IsChecked -or ($UI.VueDirect.IsChecked -and $script:PauseDirect)) { Stop-Direct } else { Start-Direct }
+        if ($UI.VueServices.IsChecked) { Update-Services }
+        if ($UI.VueDemarrage.IsChecked -or $UI.VueServices.IsChecked -or ($UI.VueDirect.IsChecked -and $script:PauseDirect)) { Stop-Direct } else { Start-Direct }
     }
     $UI.BoutonDirect.Content = if ($script:PauseDirect) { 'Reprendre' } else { 'Mettre en pause' }
 }
@@ -638,7 +639,7 @@ function Update-PiedApplis {
 function Connect-Applis {
     $script:MinuteurDirect = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(250) }
     $MinuteurDirect.Add_Tick({ Receive-Direct })
-    foreach ($v in 'VueAcceleration', 'VueOverlays', 'VueDirect', 'VueDemarrage') { $UI[$v].Add_Checked({ $UI.PageApplis.ScrollToTop(); Switch-Vue }) }
+    foreach ($v in 'VueAcceleration', 'VueOverlays', 'VueDirect', 'VueDemarrage', 'VueServices') { $UI[$v].Add_Checked({ $UI.PageApplis.ScrollToTop(); Switch-Vue; Update-Pied }) }
     $UI.BoutonDirect.Add_Click({ $script:PauseDirect = -not $script:PauseDirect; Switch-Vue })
     # De retour sur la fenêtre : un réglage a pu être changé dans le programme lui-même.
 }

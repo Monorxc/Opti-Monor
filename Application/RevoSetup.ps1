@@ -17,7 +17,8 @@ function Test-Editeur([string]$Fichier, [string]$Editeur) {
 function Open-Setup([string]$Fichier) { Start-Process -FilePath $Fichier }
 
 function Start-SetupRevo([string]$Version) {
-    if ($script:Reception) { return }
+    if ($script:Reception -or (Test-NettoyageTemp)) { return }
+    $script:SetupOuvert = $false
     try { $fichier = Join-Path (Get-DossierTelechargements) "revosetup-$(if ($Version) { $Version } else { 'derniere' }).exe" }
     catch { return Set-Statut "Téléchargement impossible : $($_.Exception.GetBaseException().Message) Essaie « Télécharger sur le site »." }
     if ($Version -and (Test-Path -LiteralPath $fichier) -and (Test-Editeur $fichier $EditeurRevo)) { return Complete-SetupRevo $fichier }   # déjà reçu

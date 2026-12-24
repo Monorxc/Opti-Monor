@@ -1,6 +1,6 @@
-﻿# Onglet Écrans : choisir la fréquence et le HDR de chaque écran branché, quel que soit le PC.
+﻿# Onglet Écrans : choisir la résolution (Resolutions.ps1), la fréquence et le HDR de chaque écran branché, quel que soit le PC.
 # Chargé par Application.ps1. Indépendant du Mode Jeu, et sans droits administrateur.
-# Une nouvelle fréquence s'essaie 15 secondes : sans confirmation, l'ancienne revient toute seule.
+# Une nouvelle fréquence ou résolution s'essaie 15 secondes : sans confirmation, l'ancienne revient toute seule.
 
 $FichierEcrans = Join-Path $Donnees 'ecrans.json'   # fréquence habituelle de chaque écran
 $DureeEssai = 15
@@ -17,11 +17,13 @@ $script:Secondes = 0
 
 # Les quatre seuls points de contact avec Windows : les tests les remplacent par de faux écrans.
 function Read-Ecrans { [OptiMonor.Affichage]::Lire() }
-function Start-Frequence([string]$Peripherique, [int]$Frequence, [bool]$Memoriser, [int]$Tentatives) {
-    [OptiMonor.Affichage]::AppliquerAsync($Peripherique, $Frequence, $Memoriser, $Tentatives)
+# $Taille : la résolution à prendre en même temps ; vide, elle ne change pas.
+function Start-Frequence([string]$Peripherique, [int]$Frequence, [bool]$Memoriser, [int]$Tentatives, [string]$Taille) {
+    $largeur, $hauteur = Split-Resolution $Taille
+    [OptiMonor.Affichage]::AppliquerAsync($Peripherique, $largeur, $hauteur, $Frequence, $Memoriser, $Tentatives)
 }
 function Start-Hdr([string]$Peripherique, [bool]$Actif) { [OptiMonor.Affichage]::ReglerHdrAsync($Peripherique, $Actif) }
-function Set-FrequenceDirecte([string]$Peripherique, [int]$Frequence) { [void][OptiMonor.Affichage]::Appliquer($Peripherique, $Frequence, $false) }
+function Set-FrequenceDirecte([string]$Peripherique, [int]$Frequence, [string]$Taille) { $largeur, $hauteur = Split-Resolution $Taille; [void][OptiMonor.Affichage]::Appliquer($Peripherique, $largeur, $hauteur, $Frequence, $false) }
 
 # -------------------------------------------------- Fréquences habituelles ------
 
@@ -64,6 +66,7 @@ $ModeleCarte = @'
   <StackPanel Grid.Row="3" Margin="0,12,0,0">
     <TextBlock x:Name="Nom" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
     <TextBlock x:Name="Resolution" FontSize="13" TextAlignment="Center" Margin="0,2,0,0" Foreground="{DynamicResource Discret}"/>
+    <Border x:Name="PlaceTaille" Margin="0,8,0,4" HorizontalAlignment="Center"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Height="28">
       <TextBlock x:Name="Habituelle" FontSize="13" VerticalAlignment="Center" Foreground="{DynamicResource Discret}"/>
       <Button x:Name="LienHabituelle" Style="{DynamicResource Lien}" Content="En faire l'habituelle" Margin="12,0,0,0" VerticalAlignment="Center"/>
@@ -86,11 +89,13 @@ function New-Carte($Ecran, [string]$Titre) {
     $c = @{ Ecran = $null; Titre = $Titre; Bloc = $bloc; Attente = $false }
     foreach ($nom in 'Frequences', 'Cadre', 'Dalle', 'Image', 'Nombre', 'Nom', 'Resolution', 'Habituelle', 'LienHabituelle', 'TexteHdr', 'Hdr') { $c[$nom] = $bloc.FindName($nom) }
     $bloc.FindName('Titre').Text = $Titre
+    $c.Taille = New-MenuResolution $Ecran $Titre
+    $bloc.FindName('PlaceTaille').Child = $c.Taille
     $c.LienHabituelle.Tag = $Ecran.Id
     $c.LienHabituelle.Add_Click({ param($source)
             $carte = $Cartes[[string]$source.Tag]
             if (-not (Test-VueActive)) {   # « Retirer de ce profil »
-                foreach ($partie in 'Frequence', 'Hdr') { Set-EnAttente $partie $carte.Ecran.Id (Get-NomPartie $carte $partie) $null $null $carte.Titre }
+                foreach ($partie in 'Resolution', 'Frequence', 'Hdr') { Set-EnAttente $partie $carte.Ecran.Id (Get-NomPartie $carte $partie) $null $null $carte.Titre }
                 return Update-Carte $carte
             }
             Set-Habituelle $carte.Ecran.Id $carte.Ecran.Frequence
@@ -111,9 +116,13 @@ function Update-Carte($c) {
     $actif = Test-VueActive
     $frequence = Get-ValeurVue Frequence $e.Id $e.Frequence
     $hdr = Get-ValeurVue Hdr $e.Id ([bool]$e.Hdr)
-    if ("$($c.Frequences.Children | ForEach-Object { $_.Tag.Frequence })" -ne "$($e.Frequences)") {
+    $ici = Get-ResolutionEcran $e
+    $taille = Get-ValeurVue Resolution $e.Id $ici
+    $proposees = if ($taille) { Get-FrequencesResolution $e $taille }   # celles de la résolution choisie
+    if (-not $proposees) { $proposees = $e.Frequences }
+    if ("$($c.Frequences.Children | ForEach-Object { $_.Tag.Frequence })" -ne "$proposees") {
         $c.Frequences.Children.Clear()
-        foreach ($f in $e.Frequences) {
+        foreach ($f in $proposees) {
             $bouton = [Windows.Controls.Primitives.ToggleButton]@{ Content = "$f Hz"; Tag = @{ Id = $e.Id; Frequence = $f }; Style = $Fenetre.FindResource('Frequence') }
             # Checked/Unchecked plutôt que Click : marche aussi avec un lecteur d'écran, comme les interrupteurs.
             $bouton.Add_Checked({ param($source) if (-not $script:Affichage) { Select-Frequence $source.Tag.Id $source.Tag.Frequence } })
@@ -125,6 +134,7 @@ function Update-Carte($c) {
     foreach ($bouton in $c.Frequences.Children) { $bouton.IsChecked = $bouton.Tag.Frequence -eq $frequence }
     $c.Hdr.IsChecked = $hdr
     $script:Affichage = $false
+    Update-MenuResolution $c $taille
     $c.Hdr.Visibility = if ($e.HdrPossible) { 'Visible' } else { 'Collapsed' }
     $c.TexteHdr.Text = if (-not $e.HdrPossible) { 'Pas de HDR sur cet écran' } elseif ($null -eq $hdr) { 'HDR : pas dans ce profil' } else { 'HDR' }
     $c.TexteHdr.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($e.HdrPossible) { 'Texte' } else { 'Discret' }))
@@ -139,12 +149,12 @@ function Update-Carte($c) {
     $c.Cadre.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, $(if ($enEssai) { 'Accent' } else { 'Trait' }))
 
     $c.Nom.Text = $e.Nom
-    $c.Resolution.Text = "$($e.Largeur) × $($e.Hauteur)$(if ($e.Principal) { ', écran principal' })"
+    $c.Resolution.Text = if ($e.Principal) { 'Écran principal' } else { '' }
     $habituelle = $script:Habituelles[$e.Id]
-    $c.Habituelle.Text = if (-not $actif) { if ($frequence) { '' } else { 'Pas dans ce profil' } } elseif ($frequence -ne $e.Frequence) { "Encore à $($e.Frequence) Hz pour l'instant" } elseif ($e.Frequence -eq $habituelle) { 'Fréquence habituelle' } else { "Habituelle : $habituelle Hz" }
+    $c.Habituelle.Text = if (-not $actif) { if ($frequence) { '' } else { 'Pas dans ce profil' } } elseif ($taille -ne $ici) { "Encore en $(Format-ModeEcran $ici $e.Frequence) pour l'instant" } elseif ($frequence -ne $e.Frequence) { "Encore à $($e.Frequence) Hz pour l'instant" } elseif ($e.Frequence -eq $habituelle) { 'Fréquence habituelle' } else { "Habituelle : $habituelle Hz" }
     $c.LienHabituelle.Content = if ($actif) { 'En faire l''habituelle' } else { 'Retirer de ce profil' }
     $c.LienHabituelle.Margin = if ($c.Habituelle.Text) { '12,0,0,0' } else { '0' }
-    $lien = if ($actif) { $frequence -eq $e.Frequence -and $e.Frequence -ne $habituelle -and -not $script:Essai } else { $frequence -or $null -ne $hdr }
+    $lien = if ($actif) { $taille -eq $ici -and $frequence -eq $e.Frequence -and $e.Frequence -ne $habituelle -and -not $script:Essai } else { $frequence -or $taille -or $null -ne $hdr }
     $c.LienHabituelle.Visibility = if ($lien) { 'Visible' } else { 'Collapsed' }
 }
 
@@ -202,17 +212,19 @@ function Update-TailleCartes {
     $max = [math]::Min(320, $carte - 20)
     foreach ($c in $Cartes.Values) {
         $c.Bloc.Width = $carte
-        $echelle = [math]::Min($max / $c.Ecran.Largeur, $max * 9 / 16 / $c.Ecran.Hauteur)
-        $c.Dalle.Width = $c.Ecran.Largeur * $echelle
-        $c.Dalle.Height = $c.Ecran.Hauteur * $echelle
+        $l, $h = Split-Resolution $c.Ecran.Native   # la forme de l'écran ne change pas avec la résolution
+        if (-not $l) { $l, $h = $c.Ecran.Largeur, $c.Ecran.Hauteur }
+        $echelle = [math]::Min($max / $l, $max * 9 / 16 / $h)
+        $c.Dalle.Width = $l * $echelle
+        $c.Dalle.Height = $h * $echelle
     }
 }
 
 # ------------------------------------------------------- Changer et essayer ------
 
 # Demande le changement sans figer la fenêtre, puis appelle $Ensuite avec l'erreur éventuelle.
-function Start-Changement([string]$Id, [string]$Peripherique, [int]$Frequence, [bool]$Memoriser, [scriptblock]$Ensuite, [int]$Tentatives = 1) {
-    Wait-Changement $Id { Start-Frequence $Peripherique $Frequence $Memoriser $Tentatives } $Ensuite
+function Start-Changement([string]$Id, [string]$Peripherique, [int]$Frequence, [bool]$Memoriser, [scriptblock]$Ensuite, [int]$Tentatives = 1, [string]$Taille) {
+    Wait-Changement $Id { Start-Frequence $Peripherique $Frequence $Memoriser $Tentatives $Taille } $Ensuite
 }
 function Start-ChangementHdr([string]$Id, [string]$Peripherique, [bool]$Actif, [scriptblock]$Ensuite) { Wait-Changement $Id { Start-Hdr $Peripherique $Actif } $Ensuite }
 
@@ -236,10 +248,10 @@ function Wait-Changement([string]$Id, [scriptblock]$Demande, [scriptblock]$Ensui
 }
 
 # Un clic prépare le changement : « Appliquer les paramètres » le fera (Vue.ps1).
-function Get-NomPartie($Carte, [string]$Partie) { if ($Partie -eq 'Hdr') { "$($Carte.Titre), HDR" } else { $Carte.Titre } }
+function Get-NomPartie($Carte, [string]$Partie) { "$($Carte.Titre)$(@{ Hdr = ', HDR'; Resolution = ', résolution' }[$Partie])" }
 function Select-Frequence([string]$Id, [int]$Frequence) {
     $c = $Cartes[$Id]
-    if (-not $script:Occupe -and -not $script:Essai) { Switch-EnAttente Frequence $Id $c.Titre $Frequence $c.Ecran.Frequence $c.Titre }
+    if (-not $script:Occupe -and -not $script:Essai) { Switch-EnAttente Frequence $Id $c.Titre $Frequence $c.Ecran.Frequence $c.Titre; Update-FrequenceSuivie $c }
     Update-Carte $c
 }
 function Select-Hdr([string]$Id, [bool]$Actif) {
@@ -249,20 +261,25 @@ function Select-Hdr([string]$Id, [bool]$Actif) {
     Update-Carte $c
 }
 
-# Essaie une fréquence : sans confirmation, l'ancienne revient toute seule. $Ensuite reçoit ce qui a empêché de la garder, ou rien.
-function Start-Essai([string]$Id, [int]$Frequence, [scriptblock]$Ensuite) {
+# Essaie une fréquence, et une résolution si $Taille est donnée : sans confirmation, les anciennes reviennent toutes seules. $Ensuite reçoit ce qui a empêché de les garder, ou rien.
+function Start-Essai([string]$Id, [int]$Frequence, [scriptblock]$Ensuite, [string]$Taille) {
     $c = $Cartes[$Id]
-    $script:Demande = @{ Id = $Id; Peripherique = $c.Ecran.Peripherique; Titre = $c.Titre; Ancienne = $c.Ecran.Frequence; Nouvelle = $Frequence; Ensuite = $Ensuite }
+    $ici = if ($Taille) { Get-ResolutionEcran $c.Ecran }
+    $script:Demande = @{
+        Id = $Id; Peripherique = $c.Ecran.Peripherique; Titre = $c.Titre; Ensuite = $Ensuite
+        Ancienne = $c.Ecran.Frequence; AncienneTaille = "$ici"; Avant = Format-ModeEcran $ici $c.Ecran.Frequence
+        Nouvelle = $Frequence; NouvelleTaille = $Taille; Apres = Format-ModeEcran $Taille $Frequence
+    }
     Start-Changement $Id $c.Ecran.Peripherique $Frequence $false {
         param($erreur)
         if ($erreur) { return & $script:Demande.Ensuite $erreur }
         $script:Essai = $script:Demande
         $script:Secondes = $DureeEssai
-        Set-Statut "Garder $($script:Essai.Nouvelle) Hz sur $($script:Essai.Titre) ?"
+        Set-Statut "Garder $($script:Essai.Apres) sur $($script:Essai.Titre) ?"
         $MinuteurEssai.Start()
         Update-Pied
         [void]$UI.BoutonRevenir.Focus()
-    }
+    } -Taille $Taille
 }
 
 $MinuteurEssai = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromSeconds(1) }
@@ -278,8 +295,8 @@ function Undo-Essai {
         param($erreur)
         $e = $script:Essai
         $script:Essai = $null
-        & $e.Ensuite $(if ($erreur) { "retour à $($e.Ancienne) Hz impossible : $erreur" } else { "retour à $($e.Ancienne) Hz." })
-    } -Tentatives 4
+        & $e.Ensuite $(if ($erreur) { "retour à $($e.Avant) impossible : $erreur" } else { "retour à $($e.Avant)." })
+    } -Tentatives 4 -Taille $script:Essai.AncienneTaille
 }
 
 function Save-Essai {
@@ -290,10 +307,11 @@ function Save-Essai {
         $e = $script:Essai
         $script:Essai = $null
         & $e.Ensuite $erreur
-    }
+    } -Taille $script:Essai.NouvelleTaille
 }
 
-function Get-EcransChanges { @($Cartes.Values | Where-Object { $_.Ecran.Frequence -ne $script:Habituelles[$_.Ecran.Id] }) }
+# Dans une autre résolution, la fréquence habituelle n'existe pas forcément : rien à remettre alors.
+function Get-EcransChanges { @($Cartes.Values | Where-Object { $h = $script:Habituelles[$_.Ecran.Id]; $_.Ecran.Frequence -ne $h -and @($_.Ecran.Frequences | Where-Object { [math]::Abs($_ - $h) -le 1 }) }) }
 
 # Remet chaque écran à sa fréquence habituelle, l'un après l'autre.
 function Restore-Habituelles {
@@ -326,9 +344,9 @@ function Update-PiedEcrans {
     $UI.ChoixEssai.Visibility = if ($e) { 'Visible' } else { 'Collapsed' }
     $UI.Decompte.Visibility = $UI.ChoixEssai.Visibility
     if ($e) {
-        $UI.Decompte.Text = "Retour à $($e.Ancienne) Hz dans $([math]::Max(0, $script:Secondes)) s"
-        $UI.BoutonRevenir.Content = "Revenir à $($e.Ancienne) Hz"
-        $UI.BoutonGarder.Content = "Garder $($e.Nouvelle) Hz"
+        $UI.Decompte.Text = "Retour à $($e.Avant) dans $([math]::Max(0, $script:Secondes)) s"
+        $UI.BoutonRevenir.Content = "Revenir à $($e.Avant)"
+        $UI.BoutonGarder.Content = "Garder $($e.Apres)"
     }
     $libre = -not $script:Occupe
     $UI.BoutonRevenir.IsEnabled = $libre
@@ -371,10 +389,10 @@ function Open-Ecrans([scriptblock]$Ensuite) {
     }
 }
 
-# Fenêtre fermée pendant un essai : on remet l'ancienne fréquence avant de partir.
+# Fenêtre fermée pendant un essai : on remet l'ancien réglage avant de partir.
 function Close-Ecrans {
     $MinuteurEssai.Stop()
-    if ($script:Essai) { Set-FrequenceDirecte $script:Essai.Peripherique $script:Essai.Ancienne }
+    if ($script:Essai) { Set-FrequenceDirecte $script:Essai.Peripherique $script:Essai.Ancienne $script:Essai.AncienneTaille }
 }
 
 function Connect-Ecrans {

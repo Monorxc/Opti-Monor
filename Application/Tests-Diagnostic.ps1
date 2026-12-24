@@ -48,6 +48,7 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($f in 'Start-Autorise', 'Stop-ServiceUnMoment', 'Invoke-Services') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }   # jamais une vraie demande d'administrateur, ni un vrai service
     foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
     function Update-Jeux { }

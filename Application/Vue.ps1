@@ -17,7 +17,7 @@ function Get-ProfilVu {
 function Test-VueActive { -not $script:ProfilVu -or $script:ProfilVu -eq $script:Profils.Choix[(Get-ModeActuel)] }
 
 # ------------------------------------------------------------- Valeurs ------
-# Un réglage : une Partie (Souris, Dpi, Frequence, Hdr, Alimentation ou Reglage) et l'Id de l'écran, de la durée ou du réglage Windows.
+# Un réglage : une Partie (Souris, Dpi, Resolution, Frequence, Hdr, Alimentation ou Reglage) et l'Id de l'écran, de la durée ou du réglage Windows.
 
 # Ce qu'un profil retient. $null : rien, il n'y touche pas.
 function Get-ValeurProfil($Profil, [string]$Partie, [string]$Id) {
@@ -26,7 +26,7 @@ function Get-ValeurProfil($Profil, [string]$Partie, [string]$Id) {
         'Dpi' { if ($Profil.Souris.Dpi) { $Profil.Souris.Dpi } }
         'Alimentation' { if ($Profil.Alimentation[$Id]) { $Profil.Alimentation[$Id] } }
         'Reglage' { if ($Profil.Reglages.Inclus -and $Profil.Reglages.Etats[$Id]) { $Profil.Reglages.Etats[$Id] } }
-        default { foreach ($e in $Profil.Ecrans.Liste) { if ($e.Id -eq $Id) { if ($Partie -eq 'Hdr') { return $e.Hdr }; if ($e.Frequence) { return $e.Frequence } } } }
+        default { foreach ($e in $Profil.Ecrans.Liste) { if ($e.Id -eq $Id) { if ($Partie -eq 'Hdr') { return $e.Hdr }; if ($Partie -eq 'Resolution') { if ($e.Resolution) { return $e.Resolution }; return }; if ($e.Frequence) { return $e.Frequence } } } }
     }
 }
 
@@ -36,6 +36,7 @@ function Format-ValeurProfil([string]$Partie, [string]$Id, $Valeur) {
         'Alimentation' { Format-Alimentation $Id $Valeur }
         'Reglage' { Format-EtatReglage $Valeur }
         'Dpi' { "$Valeur DPI" }
+        'Resolution' { Format-Resolution $Valeur }
         default { "$Valeur Hz" }
     }
 }
@@ -81,7 +82,7 @@ function Switch-EnAttente([string]$Partie, [string]$Id, [string]$Nom, $Valeur, $
 
 # Tout ce qui attend, dans l'ordre où ce sera fait. Une ligne prête pour Show-Fiche et pour Set-ValeurProfil.
 function Get-ChangementsAttente {
-    foreach ($partie in 'Souris', 'Dpi', 'Alimentation', 'Hdr', 'Frequence') { foreach ($c in $ChoixEnAttente.Values) { if ($c.Partie -eq $partie) { $c } } }
+    foreach ($partie in 'Souris', 'Dpi', 'Alimentation', 'Hdr', 'Resolution', 'Frequence') { foreach ($c in $ChoixEnAttente.Values) { if ($c.Partie -eq $partie) { $c } } }
     foreach ($c in $Rangees.Values) {
         if (-not $c.Voulu) { continue }
         $depart = Get-DepartRangee $c
@@ -132,6 +133,7 @@ function Invoke-Parametres([scriptblock]$Ensuite, [switch]$Vu) {
         switch ($c.Partie) {
             'Souris' { $cible.Souris = $c.Valeur; Update-Souris }
             'Dpi' { $cible.Dpi = $c.Valeur; Update-Souris }
+            'Resolution' { $cible.Resolutions[$c.Id] = $c.Valeur }
             'Frequence' { $cible.Ecrans[$c.Id] = $c.Valeur }
             'Hdr' { $cible.Hdr[$c.Id] = $c.Valeur }
             'Alimentation' { $cible.Alimentation[$c.Id] = $c.Valeur; $script:Alimentation = $null }
@@ -157,6 +159,7 @@ function Test-EnPlace($c) {
     switch ($c.Partie) {
         'Souris' { $script:Souris.Frequence -eq $c.Valeur }
         'Dpi' { $script:Souris.Dpi -eq $c.Valeur }
+        'Resolution' { $Cartes[$c.Id] -and (Get-ResolutionEcran $Cartes[$c.Id].Ecran) -eq $c.Valeur }
         'Frequence' { $Cartes[$c.Id] -and (Test-MemeFrequence $Cartes[$c.Id].Ecran.Frequence $c.Valeur) }
         'Hdr' { $Cartes[$c.Id] -and [bool]$Cartes[$c.Id].Ecran.Hdr -eq $c.Valeur }
         'Alimentation' { (Get-Alimentation)[$c.Id] -eq $c.Valeur }
@@ -286,7 +289,7 @@ function Update-ChoixVue {
 
 # ----------------------------------------------------------- Bandeau du bas ------
 
-# Les changements qui attendent, ou le profil regardé quand ce n'est pas celui du PC. L'onglet Périphériques a ses propres choix, sans profil.
+# Les changements qui attendent, ou le profil regardé quand ce n'est pas celui du PC. L'onglet Périphériques et la vue Services ont leurs propres choix, sans profil.
 function Update-PiedVue {
     $libre = -not $script:Occupe -and -not $script:Essai
     $lignes = @(Get-ChangementsAttente)
@@ -296,12 +299,13 @@ function Update-PiedVue {
     $profil = Get-ProfilVu
     $suit = @($OngletsProfil | Where-Object { $UI[$_].IsChecked }).Count -gt 0
     $appareils = [bool]$UI.OngletPeripheriques.IsChecked
-    $nombre = if ($appareils) { @($LignesPeripheriques.Values | Where-Object { $_.Voulu }).Count } elseif ($suit) { $lignes.Count } else { 0 }
+    $services = Test-VueServices
+    $nombre = if ($appareils) { @($LignesPeripheriques.Values | Where-Object { $_.Voulu }).Count } elseif ($services) { @(Get-ServicesVoulus).Count } elseif ($suit) { $lignes.Count } else { 0 }
     $modifie = -not $nombre -and $UI.OngletProfils.IsChecked -and $script:ProfilModifie -eq (Get-ProfilActif).Id
 
     $UI.ChoixReglages.Visibility = if (-not $script:Essai -and ($nombre -or $modifie)) { 'Visible' } else { 'Collapsed' }
     $UI.BoutonAnnuler.Visibility = if ($modifie) { 'Collapsed' } else { 'Visible' }
-    $UI.BoutonAppliquer.Content = if (-not $appareils) { 'Appliquer les paramètres' } elseif ($nombre -gt 1) { "Appliquer $nombre changements" } else { 'Appliquer 1 changement' }
+    $UI.BoutonAppliquer.Content = if (-not $appareils -and -not $services) { 'Appliquer les paramètres' } elseif ($nombre -gt 1) { "Appliquer $nombre changements" } else { 'Appliquer 1 changement' }
     foreach ($nom in 'BoutonAnnuler', 'BoutonAppliquer', 'BoutonRetourVue', 'BoutonUtiliser', 'ChoixVue') { $UI[$nom].IsEnabled = $libre }
     $UI.ChoixAutreVue.Visibility = if (-not $script:Essai -and $suit -and -not $actif -and -not $nombre) { 'Visible' } else { 'Collapsed' }
     $UI.BoutonRetourVue.Content = "Revenir à « $((Get-ProfilActif).Nom) »"

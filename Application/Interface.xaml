@@ -789,9 +789,10 @@
           </StackPanel>
         </Border>
 
-        <TextBlock Text="Le Mode Jeu en détail" Style="{StaticResource TitreBloc}"/>
+        <TextBlock Text="Applis et Mode Jeu" Style="{StaticResource TitreBloc}"/>
         <Border Style="{StaticResource Bloc}">
           <StackPanel Style="{StaticResource Liste}">
+            <Button x:Name="LienLanceurs" Style="{StaticResource LigneBouton}" Content="Fermer les lanceurs de jeux" Tag="Steam, Epic, Riot, Battle.net... tous d'un coup, sans changer de mode."/>
             <Button x:Name="LienListe" Style="{StaticResource LigneBouton}" Content="Modifier la liste" Tag="Les applis proposées à la fermeture et les services à mettre en pause ou à garder, dans le Bloc-notes."/>
             <Button x:Name="LienDernier" Style="{StaticResource LigneBouton}" Content="Dernier changement de mode" Tag="Ce qui a été réglé, fermé, rouvert et mis en pause la dernière fois."/>
           </StackPanel>
@@ -865,7 +866,7 @@
           <TextBlock Text="Écrans" Style="{StaticResource TitrePage}"/>
         </DockPanel>
         <TextBlock Style="{StaticResource Explication}"
-                   Text="Tes écrans sont rangés comme sur ton bureau. Une nouvelle fréquence s'essaie 15 secondes : si l'écran devient noir, ne touche à rien, l'ancienne revient toute seule."/>
+                   Text="Tes écrans sont rangés comme sur ton bureau. Une nouvelle fréquence ou résolution s'essaie 15 secondes : si l'écran devient noir, ne touche à rien, l'ancienne revient toute seule. Changer de résolution peut déplacer les icônes du bureau."/>
         <Border Style="{StaticResource Bloc}" Padding="24,6,24,22">
           <StackPanel>
             <UniformGrid x:Name="ListeEcrans" Margin="0,0,-20,0" Grid.IsSharedSizeScope="True"/>
@@ -995,6 +996,7 @@
           <RadioButton x:Name="VueOverlays" Style="{StaticResource Frequence}" GroupName="Vues" Content="Overlays"/>
           <RadioButton x:Name="VueDirect" Style="{StaticResource Frequence}" GroupName="Vues" Content="En direct"/>
           <RadioButton x:Name="VueDemarrage" Style="{StaticResource Frequence}" GroupName="Vues" Content="Au démarrage"/>
+          <RadioButton x:Name="VueServices" Style="{StaticResource Frequence}" GroupName="Vues" Content="Services"/>
         </WrapPanel>
         <StackPanel x:Name="PanneauAcceleration">
           <TextBlock Style="{StaticResource Explication}"
@@ -1029,6 +1031,18 @@
           <TextBlock x:Name="TexteCoupes" Style="{StaticResource Explication}"
                      Text="Ils ne partent plus avec Windows. Besoin de l'un d'eux ? « Lancer » l'ouvre tout de suite, pour cette fois seulement."/>
           <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeCoupes" Style="{StaticResource Liste}"/></Border>
+        </StackPanel>
+        <StackPanel x:Name="PanneauServices" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource Explication}"
+                     Text="Un service travaille sans fenêtre. « Automatique » : il part avec Windows. « Manuel » : seulement quand un programme en a besoin. « Désactivé » : plus rien ne peut l'ouvrir. Ceux dont Windows a besoin pour marcher ne sont pas dans la liste."/>
+          <DockPanel Margin="2,0,0,10">
+            <Button x:Name="BoutonOrigineServices" DockPanel.Dock="Right" Content="Remettre comme avant" VerticalAlignment="Center" Margin="20,0,0,0" Visibility="Collapsed"/>
+            <TextBlock x:Name="TexteReglables" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock x:Name="TitreServicesWindows" Text="Services de Windows" Style="{StaticResource TitreBloc}" Visibility="Collapsed"/>
+          <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeServicesWindows" Style="{StaticResource Liste}"/></Border>
+          <TextBlock x:Name="TitreServicesLogiciel" Text="Services de tes logiciels" Style="{StaticResource TitreBloc}" Visibility="Collapsed"/>
+          <Border Style="{StaticResource Bloc}"><StackPanel x:Name="ListeServicesLogiciel" Style="{StaticResource Liste}"/></Border>
         </StackPanel>
         <StackPanel x:Name="PanneauDirect" Visibility="Collapsed">
           <DockPanel Margin="0,6,0,14">
@@ -1080,7 +1094,10 @@
       <StackPanel Style="{StaticResource Page}">
         <TextBlock Text="Mises à jour" Style="{StaticResource TitrePage}"/>
         <DockPanel Margin="0,8,0,0">
-          <Button x:Name="BoutonRechercher" DockPanel.Dock="Right" Style="{StaticResource Principal}" Content="Rechercher les mises à jour" VerticalAlignment="Center" Margin="24,0,0,0"/>
+          <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="24,0,0,0">
+            <Button x:Name="BoutonToutMaj" Style="{StaticResource Principal}" Content="Tout mettre à jour" Margin="0,0,0,8" Visibility="Collapsed"/>
+            <Button x:Name="BoutonRechercher" Content="Rechercher les mises à jour"/>
+          </StackPanel>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Style="{StaticResource Explication}" Margin="0" Text="Rien ne s'installe sans toi. La petite flèche ronde cherche pour une seule ligne."/>
             <TextBlock x:Name="DateRecherche" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Discret}" Margin="0,3,0,0"/>
@@ -1265,7 +1282,7 @@
       <StackPanel Style="{StaticResource Page}">
         <TextBlock Text="Nettoyage" Style="{StaticResource TitrePage}"/>
         <TextBlock Style="{StaticResource Explication}"
-                   Text="Reprend Clean Up Tout-en-un. Les fichiers en cours d'utilisation sont gardés. Windows demandera l'autorisation administrateur."/>
+                   Text="Reprend Clean Up Tout-en-un. Les fichiers en cours d'utilisation sont gardés. Windows demandera l'autorisation administrateur, puis le nettoyage se fait de son côté : tu peux continuer à te servir d'Opti Monor."/>
         <Border Style="{StaticResource Bloc}">
           <StackPanel Style="{StaticResource Liste}">
             <Border Uid="Ligne" BorderBrush="{DynamicResource Trait}" BorderThickness="0,1,0,0" Padding="0,12,0,13">
@@ -1297,7 +1314,11 @@
             </Border>
           </StackPanel>
         </Border>
-        <Button x:Name="BoutonNettoyer" Style="{StaticResource Principal}" Content="Nettoyer maintenant" HorizontalAlignment="Left" Margin="0,16,0,0"/>
+        <DockPanel Margin="0,16,0,0">
+          <Button x:Name="BoutonNettoyer" DockPanel.Dock="Left" Style="{StaticResource Principal}" Content="Nettoyer maintenant" VerticalAlignment="Center"/>
+          <Button x:Name="DetailNettoyage" DockPanel.Dock="Right" Style="{StaticResource Lien}" Content="Voir le détail" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="Collapsed"/>
+          <TextBlock x:Name="TexteNettoyage" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource Discret}" Margin="18,0,0,0"/>
+        </DockPanel>
         <TextBlock Text="Désinstaller un logiciel" Style="{StaticResource TitreBloc}" Margin="2,32,0,0"/>
         <TextBlock Style="{StaticResource Explication}" FontSize="13" Margin="2,4,0,10"
                    Text="Revo Uninstaller désinstalle un logiciel puis retire les fichiers et les clés de registre qu'il laisse derrière lui."/>

@@ -101,7 +101,7 @@ function Set-TexteChoix($Choix) {
 function New-LigneChoix($Choix) {
     $Choix.Texte = [Windows.Controls.TextBlock]@{ Width = $(if ($Choix.Mots) { 116 } else { 96 }); TextAlignment = 'Right'; VerticalAlignment = 'Center'; FontSize = 13; Margin = '0,0,14,0' }
     Set-TexteChoix $Choix
-    $Choix.Bascule = New-Bascule "$($Choix.Sens) $($Choix.Nom)" $Choix.Coche $Choix { param($c, $actif) $c.Coche = $actif; $c.Change = $true; Set-TexteChoix $c; Update-Suivants $c; Update-TextePassage }
+    $Choix.Bascule = New-Bascule "$($Choix.Sens) $($Choix.Nom)" $Choix.Coche $Choix { param($c, $actif) $c.Coche = $actif; $c.Change = $true; Set-TexteChoix $c; Update-Suivants $c; Update-MaitreLanceurs; Update-TextePassage }
     @{ Nom = $Choix.Nom; Detail = (@($(if ($Choix.Exe -or $Choix.Mo) { "$(@($Choix.Exe, $(if ($Choix.Mo) { Format-Taille ([long]$Choix.Mo * 1MB) }) | Where-Object { $_ }) -join ', ')." }), $Choix.Note) | Where-Object { $_ }) -join ' '; Controle = @($Choix.Texte, $Choix.Bascule) }
 }
 
@@ -114,6 +114,19 @@ function Update-Suivants($Appli) {
         if ($c.Bascule) { Set-Bascule $c.Bascule $c.Coche; Set-TexteChoix $c }
     }
 }
+
+# Un seul interrupteur pour tous les lanceurs, au-dessus des leurs.
+function Get-ChoixLanceurs { @($script:ChoixPassage | Where-Object { $_.Groupe -eq 'Lanceurs de jeux' }) }
+function New-MaitreLanceurs {
+    $script:MaitreLanceurs = New-Bascule 'Fermer tous les lanceurs de jeux' $false $null {
+        param($rien, $actif)
+        foreach ($c in Get-ChoixLanceurs) { if ($c.Coche -ne $actif) { $c.Coche = $actif; $c.Change = $true; Set-Bascule $c.Bascule $actif; Set-TexteChoix $c; Update-Suivants $c } }
+        Update-TextePassage
+    }
+    Update-MaitreLanceurs
+    @{ Nom = 'Fermer tous les lanceurs'; Detail = 'Ou choisis-les un par un, juste en dessous.'; Controle = $script:MaitreLanceurs; HorsCompte = $true }
+}
+function Update-MaitreLanceurs { if ($script:MaitreLanceurs) { Set-Bascule $script:MaitreLanceurs (-not @(Get-ChoixLanceurs | Where-Object { -not $_.Coche })) } }
 
 # La mémoire que les choix en cours vont libérer, tenue à jour à chaque interrupteur.
 function Update-TextePassage {
@@ -215,6 +228,8 @@ function Complete-ChoixPassage {
     $groupes = [ordered]@{}
     $taches = [ordered]@{ 'Logiciels en arrière-plan' = @(); 'Ouverts par tes applis' = @(); 'Mises à jour et petits programmes' = @(); 'Tes autres programmes' = @(); 'À rouvrir' = @() }
     foreach ($c in $script:ChoixPassage) { $ou = if ($c.Onglet -eq 'Taches') { $taches } else { $groupes }; $ou[$c.Groupe] += @(New-LigneChoix $c) }
+    $script:MaitreLanceurs = $null
+    if (@(Get-ChoixLanceurs).Count -gt 1) { $groupes['Lanceurs de jeux'] = @(New-MaitreLanceurs) + $groupes['Lanceurs de jeux'] }
     if ($Mode -eq 'Jeu') { $taches['Laissés ouverts, utiles en jeu'] = @(Get-TachesLaissees) } else { $taches['Logiciels à relancer'] = @(Get-ServicesARelancer $true) }
     $change = $Mode -eq 'Jeu' -or $script:EnJeu -or $script:AppliARouvrir
     $script:EffetsPassage = @(Get-EffetsProfil (Get-ProfilChoisi $Mode))
@@ -283,6 +298,50 @@ function Complete-Passage {
     elseif (@(@($bilan.Applis) + @($bilan.Taches) + @($bilan.Services) | Where-Object { $_.Resultat -in 'echec', 'introuvable', 'refus' })) { 'Mode Bureautique : presque tout est fait.' }
     else { 'Mode Bureautique : tout est en place.' }
     Start-Profil (Get-ProfilChoisi $script:ModeVoulu) $debut $bilan
+}
+
+# ------------------------------------- Fermer les lanceurs, sans changer de mode ------
+
+function Show-Lanceurs {
+    if ($script:Occupe -or $script:Essai) { return }
+    if (-not (Update-Config)) { return Set-Statut 'La liste des applis (Config.psd1) contient une erreur de saisie. Corrige-la avec « Modifier la liste ».' }
+    Stop-Lectures Read-Ouverts
+    Read-Apart Read-Ouverts { param($lecture) Show-LanceursOuverts $lecture } @($script:ConfigLanceurs, $false)
+}
+
+function Show-LanceursOuverts($Lecture) {
+    if ($Lecture.Erreur) { return Set-Statut "Les lanceurs n'ont pas pu être lus : $($Lecture.Erreur)" }
+    $script:LanceursOuverts = @(foreach ($a in $Lecture.Lu[0].Applis) {
+            if (-not $a.Lanceur) { continue }
+            $enJeu = $a.Lanceur -eq 'Steam' -and (Test-JeuSteam)
+            @{ Nom = $a.Nom; Mo = $a.Mo; Coche = -not $enJeu; Note = $(if ($enJeu) { 'Un jeu ou un outil Steam est ouvert.' }) }
+        })
+    if (-not $script:LanceursOuverts) { return Set-Statut 'Aucun lanceur de jeux n''est ouvert.' }
+    Set-Statut ''
+    Show-Fiche @{
+        Titre   = if ($script:LanceursOuverts.Count -gt 1) { "Fermer les $($script:LanceursOuverts.Count) lanceurs de jeux ?" } else { "Fermer $($script:LanceursOuverts[0].Nom) ?" }
+        Texte   = 'Un téléchargement en cours s''arrêtera, et reprendra quand tu rouvriras le lanceur.'
+        Lignes  = @(foreach ($c in $script:LanceursOuverts) {
+                @{ Nom = $c.Nom; Detail = (@("$(Format-Taille ([long]$c.Mo * 1MB)).", $c.Note) | Where-Object { $_ }) -join ' '; Controle = New-Bascule "Fermer $($c.Nom)" $c.Coche $c { param($c, $actif) $c.Coche = $actif; $UI.ValiderFiche.IsEnabled = [bool]@($script:LanceursOuverts | Where-Object { $_.Coche }).Count } }
+            })
+        Valider = 'Fermer'; Action = { Close-Lanceurs @($script:LanceursOuverts | Where-Object { $_.Coche } | ForEach-Object { $_.Nom }) }; Fermer = 'Annuler'
+    }
+    $UI.ValiderFiche.IsEnabled = [bool]@($script:LanceursOuverts | Where-Object { $_.Coche }).Count
+}
+
+function Close-Lanceurs([string[]]$Noms) {
+    if (-not $Noms) { return }
+    New-DossierDonnees
+    [IO.File]::Delete($FichierBilan)
+    [void](Start-Tache 'Fermeture des lanceurs de jeux...' "-File `"$ScriptModeJeu`" -Rapport `"$FichierBilan`" -SansPause -Fermer `"$($Noms -join '|')`" -Action Fermer" {
+            $bilan = Read-Bilan
+            if (-not $bilan -or $bilan.Erreur) { return Set-Statut "Les lanceurs n'ont pas été fermés. $($bilan.Erreur)".Trim() }
+            $fermes = @($bilan.Applis | Where-Object { $_.Resultat -in 'fermee', 'forcee' })
+            $restes = @($bilan.Applis | Where-Object { $_.Resultat -notin 'fermee', 'forcee' })
+            $mo = ($fermes | Measure-Object Mo -Sum).Sum
+            $texte = if ($fermes.Count -gt 1) { "$($fermes.Count) lanceurs fermés" } elseif ($fermes) { "$($fermes[0].Nom) est fermé" }
+            Set-Statut "$(if ($texte) { "$texte$(if ($mo) { ", environ $(Format-Taille ([long]$mo * 1MB)) de mémoire libérés" })." })$(if ($restes) { " Resté ouvert : $(@($restes | ForEach-Object { $_.Nom }) -join ', ')." })".Trim()
+        })
 }
 
 # -------------------------------------------------- Après : ce qui a changé ------

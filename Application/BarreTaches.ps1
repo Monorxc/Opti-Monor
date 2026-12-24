@@ -33,6 +33,14 @@ function Read-ReglageBarre {
 # Un fichier venu d'Internet garde une marque, même copié : Windows demanderait « Voulez-vous vraiment exécuter ce logiciel ? » à chaque réglage, et à
 # chaque démarrage. TrayCompact est fourni avec Opti Monor : la marque est retirée de sa copie, et il est lancé directement, sans l'Explorateur.
 function Unlock-Barre { Get-ChildItem -LiteralPath $DossierBarre -Filter 'TrayCompact*' -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue }
+# À chaque ouverture : ceux d'Opti Monor, et le TrayCompact qui part avec Windows, même s'il a été mis en place ailleurs par une ancienne version.
+function Unlock-Programmes {
+    Unlock-Barre
+    $dossiers = @((Join-Path $PSScriptRoot 'Lanceur'), $FournisseurBarre)
+    if ("$((Get-ItemProperty -LiteralPath $CleDemarrage -Name $NomBarre -ErrorAction SilentlyContinue).$NomBarre)" -match '^"?([A-Za-z]:\\.+?\\TrayCompact\.exe)') { $dossiers += Split-Path $matches[1] }
+    Get-ChildItem -LiteralPath $dossiers -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.exe', '.dll' -and ($_.DirectoryName -in $dossiers[0..1] -or $_.Name -like 'TrayCompact*') } | Unblock-File -ErrorAction SilentlyContinue
+    Get-ChildItem -LiteralPath (Split-Path $PSScriptRoot) -Filter 'Opti Monor.exe' -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
+}
 function Send-ReglageBarre([string]$Arguments) {
     Unlock-Barre
     [void][Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = Join-Path $DossierBarre 'TrayCompact.exe'; Arguments = $Arguments; UseShellExecute = $false })

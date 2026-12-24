@@ -66,6 +66,7 @@ function Save-Image([string]$Nom) {
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($f in 'Start-Autorise', 'Stop-ServiceUnMoment', 'Invoke-Services') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }   # jamais une vraie demande d'administrateur, ni un vrai service
     foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
     function Update-Jeux { }
@@ -181,10 +182,16 @@ try {
             $r = @(foreach ($p in @{ Activer = 'Active'; Desactiver = 'Desactive' }.GetEnumerator()) { if ($Arguments -match "-$($p.Key) `"([^`"]+)`"") { foreach ($id in $matches[1] -split ',') { Invoke-Changements @(@{ Id = $id; Voulu = $p.Value }) } } })
             ConvertTo-Json -InputObject $r | Set-Content -LiteralPath $FichierResultat -Encoding UTF8
         }
-        elseif ($Arguments -match 'Nettoyage') { "== Fichiers temporaires", "[OK] C:\Temp : 120 Mo libérés", "[!] rien d'autre", 'ESPACE 100,1 101,4' | Set-Content -LiteralPath $FichierNettoyage -Encoding UTF8 }
         & $Ensuite $null
         Update-Mode; Update-Pied
         $true
+    }
+    # Le nettoyage travaille à part : le faux a déjà fini.
+    function Start-Autorise($Options) {
+        $script:Lancements += $Options.ArgumentList
+        if ($Options.ArgumentList -notmatch 'Nettoyage') { throw 'interdit pendant les tests' }
+        'PID 4', '== Fichiers temporaires', '[OK] C:\Temp : 120 Mo libérés', "[!] rien d'autre", 'ESPACE 100,1 101,4', 'FIN' | Set-Content -LiteralPath $FichierNettoyage -Encoding UTF8
+        [pscustomobject]@{ HasExited = $true; Handle = 1 }
     }
     $script:Reponse = $true
     function Confirm-Choix([string]$Texte) { $script:Question = $Texte; $script:Reponse }
@@ -281,7 +288,7 @@ try {
     Invoke-Clic $UI.ModeJeu
     Test-Egal 'demande avant de lancer' "$($UI.TitreFiche.Text) / $($UI.ValiderFiche.Content) / $($UI.FermerFiche.Content) / $($script:Lancements.Count - $nombre)" 'Passer en mode Jeu / Passer en mode Jeu / Annuler / 0'
     Test-Egal 'ouverte sur les applis' (Get-OngletsFiche) 'Réglages, *Applis 4, Tâches 8, Services'
-    Test-Egal 'applis, lanceurs' (Get-Fiche) '[Applis] | Brave (3,3 Go. Tes onglets reviennent.) = Se ferme | Discord (900 Mo.) = Reste ouvert | [Lanceurs de jeux] | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert'
+    Test-Egal 'applis, lanceurs' (Get-Fiche) '[Applis] | Brave (3,3 Go. Tes onglets reviennent.) = Se ferme | Discord (900 Mo.) = Reste ouvert | [Lanceurs de jeux] | Fermer tous les lanceurs (Ou choisis-les un par un, juste en dessous.) =  | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert'
     Test-Egal 'mémoire annoncée' ($UI.TexteFiche.Text -like '*dans le profil « Jeu ». Mémoire à libérer : environ 3,5 Go.') 'True'
     Test-Egal 'tâches : services des autres logiciels, programmes, et ce qui reste' (Get-Fiche 'Tâches') '[Logiciels en arrière-plan] | Service Armoury (Armoury.exe, 100 Mo.) = Se ferme | [Ouverts par tes applis] | node (node.exe, 40 Mo. Ouvert par Brave.) = Se ferme | aide (aide.exe x 2, 10 Mo. Ouvert par Discord.) = Reste ouvert | jeu (jeu.exe, 800 Mo. Ouvert par Steam. Il a une fenêtre ouverte : enregistre ton travail avant.) = Reste ouvert | [Mises à jour et petits programmes] | Mise à jour de Edge (5 Mo.) = Se ferme | [Tes autres programmes] | capture (capture.exe, 200 Mo.) = Reste ouvert | [Laissés ouverts, utiles en jeu] | Service VPN (VPN.exe, VPN connecté) | pilote (pilote.exe)'
     Save-Image '5a-choix-taches'
@@ -317,7 +324,7 @@ try {
 
     $script:FauxApplis = @($script:FauxApplis | Where-Object { $_.Lanceur })
     Invoke-Clic $UI.ModeBureau
-    Test-Egal 'retour : ce qui se rouvre et se ferme' "$($UI.TitreFiche.Text) / $(Get-Fiche)" 'Revenir en Bureautique / [À rouvrir] | Brave = Se rouvre | Discord = Se rouvre | [Lanceurs de jeux] | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme'
+    Test-Egal 'retour : ce qui se rouvre et se ferme' "$($UI.TitreFiche.Text) / $(Get-Fiche)" 'Revenir en Bureautique / [À rouvrir] | Brave = Se rouvre | Discord = Se rouvre | [Lanceurs de jeux] | Fermer tous les lanceurs (Ou choisis-les un par un, juste en dessous.) =  | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme'
     Test-Egal 'services à relancer' (Get-Fiche Services) 'Service A : en pause → en marche | Service B : en pause → en marche'
     Test-Egal 'tâches à rouvrir et logiciels à relancer' (Get-Fiche 'Tâches') '[À rouvrir] | capture.exe = Se rouvre | [Logiciels à relancer] | NordVPN (nord.exe) : en pause → en marche'
     Set-ChoixFiche 'capture.exe' $false
@@ -334,7 +341,7 @@ try {
     $script:FauxApplis = @((New-Fausse 'Discord' 900 @{ Garder = $true }), (New-Fausse 'Epic Games Launcher' 115 @{ Garder = $true } 'Epic'), (New-Fausse 'Steam' 300 @{ Garder = $true } 'Steam')); $script:ARouvrir = @()
     Set-FauxBilan @(, @('Epic Games Launcher', 'fermee', '', 115)) @()
     Invoke-Clic $UI.ModeBureau
-    Test-Egal 'déjà en Bureautique : seulement les lanceurs, le choix d''avant est gardé' "$($UI.TitreFiche.Text) / $(Get-OngletsFiche) / $(Get-Fiche)" 'Réappliquer le profil / Réglages, *Applis 2 / [Lanceurs de jeux] | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert'
+    Test-Egal 'déjà en Bureautique : seulement les lanceurs, le choix d''avant est gardé' "$($UI.TitreFiche.Text) / $(Get-OngletsFiche) / $(Get-Fiche)" 'Réappliquer le profil / Réglages, *Applis 2 / [Lanceurs de jeux] | Fermer tous les lanceurs (Ou choisis-les un par un, juste en dessous.) =  | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Se ferme | Steam (300 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert'
     Invoke-Clic $UI.ValiderFiche
     Test-Egal 'ferme les lanceurs, sans autorisation' ($script:Lancements[-1] -match '-Fermer "Epic Games Launcher" -Action Fermer$') 'True'
     Invoke-Clic $UI.ModeJeu
@@ -342,7 +349,7 @@ try {
     Invoke-Clic $UI.FermerFiche
     Select-Menu $MenusProfil.Jeu 'Fortnite'; Invoke-Clic $UI.FermerFiche; $script:JeuSteam = $true
     Invoke-Clic $UI.ModeJeu
-    Test-Egal 'profil Fortnite : Epic reste, un jeu Steam en cours aussi' (Get-Fiche) '[Applis] | Discord (900 Mo.) = Reste ouvert | [Lanceurs de jeux] | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert | Steam (300 Mo. Un jeu ou un outil Steam est ouvert.) = Reste ouvert'
+    Test-Egal 'profil Fortnite : Epic reste, un jeu Steam en cours aussi' (Get-Fiche) '[Applis] | Discord (900 Mo.) = Reste ouvert | [Lanceurs de jeux] | Fermer tous les lanceurs (Ou choisis-les un par un, juste en dessous.) =  | Epic Games Launcher (115 Mo. Un téléchargement en cours s''arrêtera.) = Reste ouvert | Steam (300 Mo. Un jeu ou un outil Steam est ouvert.) = Reste ouvert'
     Set-ChoixFiche 'Steam' $true
     Test-Egal 'mais on peut le fermer quand même' ((Get-Fiche) -like '*Steam (300 Mo. Un jeu ou un outil Steam est ouvert.) = Se ferme') 'True'
     Invoke-Clic $UI.FermerFiche; $script:JeuSteam = $false; Invoke-Clic $UI.ModeJeu
@@ -949,7 +956,7 @@ try {
     Test-Egal 'Revo Uninstaller' (($UI.ListeRevo.Children[0].FindName('Droite').Children | ForEach-Object { $_.Content -replace [char]0xE72C, '(o)' }) -join ', ') '(o), Télécharger sur le site, Mettre à jour, Ouvrir Revo'
     Save-Image '8-nettoyage'
     $UI.NettoyerPeripheriques.IsChecked = $false
-    Invoke-Clic $UI.BoutonNettoyer
+    Invoke-Clic $UI.BoutonNettoyer; Wait-Fenetre { -not $script:NettoyageEnCours } 3
     Test-Egal 'étapes choisies' ($script:Lancements[-1] -match '-Etapes "Temp,Disque" -DossierTemp "[^"~]+\\Temp"') 'True'
     Test-Egal 'bilan' $UI.Statut.Text "Nettoyage terminé. Espace libre sur $env:SystemDrive : 100,1 Go → 101,4 Go."
     Save-Image '9-nettoyage-fini'

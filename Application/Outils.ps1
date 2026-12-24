@@ -242,6 +242,7 @@ function Invoke-Winget([string]$Id, [bool]$Nouveau) {
 # $Demande : @{ Id; Nom; Cle; Nouveau }
 function Start-Winget($Demande) {
     if ($script:Installation) { return Set-Statut "$($script:Installation.Nom) d'abord : une installation à la fois." }
+    if (Test-NettoyageTemp) { return }
     try { $p = Invoke-Winget $Demande.Id ([bool]$Demande.Nouveau) } catch { return Set-Statut "winget n'a pas démarré : $($_.Exception.Message)" }
     $script:Installation = @{ Id = $Demande.Id; Nom = $Demande.Nom; Cle = "$($Demande.Cle)"; Processus = $p }
     Set-Statut "$($Demande.Nom) : winget le télécharge chez l'éditeur. Son installation va s'ouvrir, suis-la jusqu'au bout."
@@ -275,6 +276,7 @@ function Complete-Winget([int]$Code) {
             '8A150041' { "$($i.Nom) : l'éditeur demande d'accepter ses conditions. Passe par le site pour les lire." }
             default { "$($i.Nom) : l'installation n'est pas allée au bout. Si tu ne l'as pas annulée, passe par le site." }
         })
+    Add-FaitMaj (-not $Code) $UI.Statut.Text   # « Tout mettre à jour » passe au suivant
 }
 
 # ------------------------------------------- Les autres logiciels du PC ------

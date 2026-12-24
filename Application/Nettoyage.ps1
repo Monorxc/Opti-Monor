@@ -2,7 +2,8 @@
 #   Temp          vide Windows\Temp, Prefetch et le dossier temporaire de l'utilisateur
 #   Peripheriques retire les périphériques débranchés (sauf Bluetooth, pour garder les appairages)
 #   Disque        nettoyage de disque de Windows, avec les cases enregistrées (réglage no 50)
-# Chargé par Application.ps1 pour l'onglet, et relancé en administrateur pour nettoyer.
+# Chargé par Application.ps1 pour l'onglet, et relancé en administrateur pour nettoyer. Ce travail-là vit de son côté : pendant ce temps, on peut
+# continuer à se servir d'Opti Monor, ou même le fermer. Le compte rendu, écrit au fur et à mesure, est leur seul lien.
 param(
     [string]$Etapes,
     [string]$DossierTemp,   # celui de l'utilisateur : en administrateur, %TEMP% peut en désigner un autre
@@ -101,24 +102,96 @@ function Invoke-Nettoyage([string[]]$Liste, [string]$Utilisateur) {
 # ----------------------------------------------------------------- Onglet ------
 
 $FichierNettoyage = if ($Donnees) { Join-Path $Donnees 'nettoyage.txt' }
+$MinuteurNettoyage = if ($Donnees) { [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromSeconds(1) } }
+$script:NettoyageEnCours = $null   # @{ Processus; Debut }. Processus : absent s'il a été lancé avant l'ouverture de cette fenêtre
 $CasesNettoyage = [ordered]@{ NettoyerTemp = 'Temp'; NettoyerPeripheriques = 'Peripheriques'; NettoyerDisque = 'Disque' }
 
 function Start-Nettoyage {
     $choix = @($CasesNettoyage.Keys | Where-Object { $UI[$_].IsChecked } | ForEach-Object { $CasesNettoyage[$_] })
-    if (-not $choix) { return }
+    if (-not $choix -or $script:NettoyageEnCours -or $script:Occupe) { return }
+    if ($script:Installation) { return Set-Statut 'Une installation est en cours : attends sa fin, elle se sert du dossier temporaire.' }
     New-DossierDonnees
     if (Test-Path -LiteralPath $FichierNettoyage) { Remove-Item -LiteralPath $FichierNettoyage -Force }
     $temp = (Get-Item -LiteralPath $env:TEMP -Force).FullName   # chemin complet, pas "C:\Users\PRENOM~1"
     $arguments = "-File `"$(Join-Path $PSScriptRoot 'Nettoyage.ps1')`" -Etapes `"$($choix -join ',')`" -DossierTemp `"$temp`" -Compte `"$FichierNettoyage`""
-    [void](Start-Tache -Admin 'Nettoyage en cours. Le nettoyage de disque peut prendre plusieurs minutes.' $arguments { param($p) Show-Nettoyage })
+    try { $processus = Start-Autorise @{ FilePath = 'powershell.exe'; PassThru = $true; WindowStyle = 'Hidden'; ArgumentList = "-NoProfile -ExecutionPolicy Bypass $arguments" } }
+    catch { return Set-Statut 'Autorisation administrateur refusée : rien n''a été nettoyé.' }
+    try { [void]$processus.Handle } catch { }   # garde l'accès au processus après sa fin
+    Set-Statut 'Nettoyage lancé. Tu peux continuer à te servir d''Opti Monor.'
+    Watch-Nettoyage $processus
 }
 
-function Show-Nettoyage {
-    if (-not (Test-Path -LiteralPath $FichierNettoyage)) { return Set-Statut 'Le nettoyage n''a pas répondu. Réessaie.' }
-    $lignes = @(Get-Content -LiteralPath $FichierNettoyage -Encoding UTF8)
-    $espace = [regex]::Match(($lignes -join "`n"), '(?m)^ESPACE (\S+) (\S+)')
-    $texte = if ($espace.Success) { "Espace libre sur $env:SystemDrive : $($espace.Groups[1].Value) Go → $($espace.Groups[2].Value) Go." } else { 'Le nettoyage s''est arrêté avant la fin.' }
-    Set-Statut $(if ($espace.Success) { "Nettoyage terminé. $texte" } else { $texte })
+function Watch-Nettoyage($Processus) {
+    $script:NettoyageEnCours = @{ Processus = $Processus; Debut = [datetime]::Now }
+    $MinuteurNettoyage.Start()
+    Update-SuiviNettoyage
+}
+
+# Où en est le compte rendu : @{ Lignes; Etape; Fini; Pid; Date }, ou rien s'il n'existe pas encore.
+function Read-Nettoyage {
+    if (-not [IO.File]::Exists($FichierNettoyage)) { return }
+    try {
+        $lecteur = [IO.StreamReader]::new([IO.File]::Open($FichierNettoyage, 'Open', 'Read', 'ReadWrite, Delete'), [Text.Encoding]::UTF8)   # l'autre est peut-être en train d'écrire
+        try { $lignes = @($lecteur.ReadToEnd() -split "\r?\n" -ne '') } finally { $lecteur.Dispose() }
+    }
+    catch { return }
+    $etape = $lignes | Where-Object { $_ -like '== *' } | Select-Object -Last 1
+    @{
+        Lignes = $lignes; Etape = "$etape" -replace '^== '; Fini = 'FIN' -in $lignes
+        Pid = [int]([regex]::Match("$($lignes[0])", '^PID (\d+)').Groups[1].Value); Date = [IO.File]::GetLastWriteTime($FichierNettoyage)
+    }
+}
+function Test-ProcessusOuvert([int]$Numero) { $Numero -and [bool](Get-Process -Id $Numero -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'powershell' }) }
+
+# À l'ouverture : un nettoyage lancé avant de fermer Opti Monor travaille peut-être encore.
+function Resume-Nettoyage {
+    $n = Read-Nettoyage
+    if ($n -and -not $n.Fini -and (Test-ProcessusOuvert $n.Pid)) { Watch-Nettoyage $null; $script:NettoyageEnCours.Debut = [IO.File]::GetCreationTime($FichierNettoyage) } else { Update-SuiviNettoyage }
+}
+
+# Les installeurs se servent du dossier temporaire : ils attendent qu'il soit vidé. La suite du nettoyage ne les gêne pas.
+function Test-NettoyageTemp {
+    if (-not $script:NettoyageEnCours) { return $false }
+    $n = Read-Nettoyage
+    $attente = -not $n -or -not $n.Etape -or $n.Etape -eq 'Fichiers temporaires'
+    if ($attente) { Set-Statut 'Le nettoyage vide le dossier temporaire : réessaie dans quelques secondes.' }
+    $attente
+}
+
+# Chaque seconde pendant le nettoyage, puis une dernière fois à la fin.
+function Update-SuiviNettoyage {
+    $n = Read-Nettoyage
+    $e = $script:NettoyageEnCours
+    if ($e) {
+        $ouvert = if ($e.Processus) { -not $e.Processus.HasExited } else { Test-ProcessusOuvert $n.Pid }
+        if ($ouvert -and -not $n.Fini) {
+            $minutes = [int][math]::Floor(([datetime]::Now - $e.Debut).TotalMinutes)
+            Set-Texte $UI.TexteNettoyage "Nettoyage en cours$(if ($minutes) { " depuis $minutes min" })$(if ($n.Etape) { " : $($n.Etape.ToLower())" }). Tu peux continuer à te servir d'Opti Monor, ou même le fermer."
+            return Update-PiedNettoyage
+        }
+        $MinuteurNettoyage.Stop()
+        $script:NettoyageEnCours = $null
+        Show-Nettoyage
+    }
+    $n = Read-Nettoyage
+    Set-Texte $UI.TexteNettoyage $(if ($n) { "Dernier nettoyage le $($n.Date.ToString('dd/MM/yyyy à HH:mm')). $(Format-Nettoyage $n)" })
+    $UI.DetailNettoyage.Visibility = if ($n) { 'Visible' } else { 'Collapsed' }
+    Update-PiedNettoyage
+}
+function Format-Nettoyage($Lu) {
+    $espace = [regex]::Match(($Lu.Lignes -join "`n"), '(?m)^ESPACE (\S+) (\S+)')
+    if ($espace.Success) { "Espace libre sur $env:SystemDrive : $($espace.Groups[1].Value) Go → $($espace.Groups[2].Value) Go." } else { 'Il s''est arrêté avant la fin.' }
+}
+
+# La fenêtre du compte rendu ne coupe pas ce que l'on fait dans un autre onglet : le bas de la fenêtre le dit, le détail reste dans l'onglet.
+function Show-Nettoyage([switch]$Demande) {
+    $n = Read-Nettoyage
+    if (-not $n) { return Set-Statut 'Le nettoyage n''a pas répondu. Réessaie.' }
+    $lignes = $n.Lignes; $texte = Format-Nettoyage $n
+    if (-not $Demande) {
+        Set-Statut "Nettoyage terminé. $texte"
+        if (-not $UI.OngletNettoyage.IsChecked -or $script:Occupe -or $script:Essai -or $UI.Fiche.Visibility -eq 'Visible') { return }
+    }
     Show-Fiche @{
         Titre = 'Nettoyage'; Texte = $texte
         Lignes = @(switch -Regex ($lignes) { '^== (.+)$' { @{ Groupe = $matches[1] } } '^\[!\] (.+)$' { @{ Nom = 'À vérifier'; Souci = $matches[1] } } '^\[(OK|--)\] (.+)$' { @{ Nom = $matches[2] } } })
@@ -126,11 +199,14 @@ function Show-Nettoyage {
 }
 
 function Update-PiedNettoyage {
-    $UI.BoutonNettoyer.IsEnabled = -not $script:Occupe -and -not $script:Essai -and @($CasesNettoyage.Keys | Where-Object { $UI[$_].IsChecked }).Count
+    $UI.BoutonNettoyer.Content = if ($script:NettoyageEnCours) { 'Nettoyage en cours...' } else { 'Nettoyer maintenant' }
+    $UI.BoutonNettoyer.IsEnabled = -not $script:NettoyageEnCours -and -not $script:Occupe -and -not $script:Essai -and @($CasesNettoyage.Keys | Where-Object { $UI[$_].IsChecked }).Count
 }
 
 function Connect-Nettoyage {
     $UI.BoutonNettoyer.Add_Click({ Start-Nettoyage })
+    $UI.DetailNettoyage.Add_Click({ Show-Nettoyage -Demande })
+    $MinuteurNettoyage.Add_Tick({ Update-SuiviNettoyage })
     foreach ($nom in $CasesNettoyage.Keys) { $UI[$nom].Add_Checked({ Update-Pied }); $UI[$nom].Add_Unchecked({ Update-Pied }) }
 }
 
@@ -139,6 +215,8 @@ function Connect-Nettoyage {
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé par l'application ou les tests
 
 $ErrorActionPreference = 'Stop'
-# Écrit ligne par ligne : si une étape échoue, le compte rendu garde les précédentes.
+# Écrit ligne par ligne : si une étape échoue, le compte rendu garde les précédentes. PID et FIN : la fenêtre sait qu'il travaille encore, même rouverte entre-temps.
+Add-Content -LiteralPath $Compte -Value "PID $PID" -Encoding UTF8
 try { Invoke-Nettoyage ($Etapes -split ',' -ne '') $DossierTemp | ForEach-Object { Add-Content -LiteralPath $Compte -Value $_ -Encoding UTF8 } }
-catch { Add-Content -LiteralPath $Compte -Value "[!] $($_.Exception.Message)" -Encoding UTF8; exit 1 }
+catch { Add-Content -LiteralPath $Compte -Value "[!] $($_.Exception.Message)" -Encoding UTF8 }
+finally { Add-Content -LiteralPath $Compte -Value 'FIN' -Encoding UTF8 }

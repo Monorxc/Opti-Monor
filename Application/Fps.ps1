@@ -19,8 +19,7 @@ function Test-MesureLibre { try { [void](Invoke-Programme Fps 'peut' 'Le suivi d
 function Start-Compteur([string]$Tube, [bool]$Admin) {
     $exe = Join-Path $PSScriptRoot 'Lanceur\Fps.exe'
     $options = @{ FilePath = 'powershell.exe'; WindowStyle = 'Hidden'; PassThru = $true; ArgumentList = "-NoProfile -ExecutionPolicy Bypass -Command `"& '$($exe -replace "'", "''")' mesurer $Tube $PID $DureeMesure $AttenteMesure`"" }
-    if ($Admin) { $options.Verb = 'RunAs' }
-    try { $processus = Start-Process @options } catch { return }
+    try { $processus = if ($Admin) { Start-Autorise $options } else { Start-Process @options } } catch { return }
     try { [void]$processus.Handle } catch { }   # garde l'accès au processus après sa fin
     $processus
 }

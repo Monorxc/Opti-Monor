@@ -1,4 +1,4 @@
-﻿// Les écrans : lire leur fréquence, leur place et leur HDR, les changer, et savoir quand l'un d'eux change (voir Ecrans.ps1).
+﻿// Les écrans : lire leur résolution, leur fréquence, leur place et leur HDR, les changer, et savoir quand l'un d'eux change (voir Ecrans.ps1).
 // Compilé dans Opti Monor.exe.
 using System;
 using System.Collections.Generic;
@@ -10,6 +10,15 @@ using System.Windows.Interop;
 
 namespace OptiMonor
 {
+    // Une résolution proposée par Windows, avec les fréquences acceptées.
+    public sealed class Definition
+    {
+        public int Largeur { get; set; }
+        public int Hauteur { get; set; }
+        public int[] Frequences { get; set; }
+        public string Cle { get { return Largeur + "x" + Hauteur; } }   // « 2560x1440 »
+    }
+
     public sealed class Ecran
     {
         public string Id { get; set; }              // chemin matériel du moniteur, stable
@@ -19,6 +28,9 @@ namespace OptiMonor
         public int Hauteur { get; set; }
         public int Frequence { get; set; }
         public int[] Frequences { get; set; }       // acceptées à la résolution actuelle
+        public Definition[] Resolutions { get; set; }   // de la plus grande à la plus petite
+        public string Native { get; set; }          // celle de la dalle, « 2560x1440 » ; vide si l'écran ne la donne pas
+        public string Marque { get; set; }          // de la carte graphique où il est branché : AMD, NVIDIA, Intel ou vide
         public bool Principal { get; set; }
         public int X { get; set; }
         public int Y { get; set; }
@@ -29,24 +41,37 @@ namespace OptiMonor
 
     public static class Affichage
     {
-        const int ModeActuel = -1, ModeGarde = -2, ChampFrequence = 0x400000, Entrelace = 0x2, TamponTropPetit = 122;
+        const int ModeActuel = -1, ModeGarde = -2, ChampLargeur = 0x80000, ChampHauteur = 0x100000, ChampFrequence = 0x400000, Entrelace = 0x2, TamponTropPetit = 122;
+        const int PlusPetite = 1024 * 720;   // en dessous, l'interface de Windows ne tient plus à l'écran
         const uint Memoriser = 0x1, Tester = 0x2, CheminsActifs = 0x2;
 
         public static Ecran[] Lire()
         {
             var ecrans = new List<Ecran>();
+            var marques = LireMarques();
             // En mode « dupliquer », plusieurs moniteurs partagent la même sortie : un seul réglage pour tous.
             foreach (var groupe in LireMoniteurs().GroupBy(m => m.Peripherique))
             {
                 Mode actuel, mode;
                 if (!LireMode(groupe.Key, ModeActuel, out actuel)) continue;
-                var frequences = new List<int>();
+                var frequences = new Dictionary<long, List<int>>();
+                frequences[Cle(actuel)] = new List<int>();
                 for (var i = 0; LireMode(groupe.Key, i, out mode); i++)
                 {
-                    if (mode.Largeur == actuel.Largeur && mode.Hauteur == actuel.Hauteur
-                        && mode.BitsParPixel == actuel.BitsParPixel && (mode.Drapeaux & Entrelace) == 0)
-                        frequences.Add(mode.Frequence);
+                    if (mode.BitsParPixel != actuel.BitsParPixel || (mode.Drapeaux & Entrelace) != 0) continue;
+                    var cle = Cle(mode);
+                    if (!frequences.ContainsKey(cle))
+                    {
+                        if ((long)mode.Largeur * mode.Hauteur < PlusPetite) continue;
+                        frequences[cle] = new List<int>();
+                    }
+                    frequences[cle].Add(mode.Frequence);
                 }
+                var ici = Nettoyer(frequences[Cle(actuel)].ToArray(), actuel.Frequence);
+                var native = groupe.First().Native;
+                if (native != null && (actuel.Orientation & 1) != 0) native = new[] { native[1], native[0] };   // écran tourné
+                string marque;
+                marques.TryGetValue(groupe.Key, out marque);
                 ecrans.Add(new Ecran
                 {
                     Id = groupe.First().Id,
@@ -55,7 +80,11 @@ namespace OptiMonor
                     Largeur = actuel.Largeur,
                     Hauteur = actuel.Hauteur,
                     Frequence = actuel.Frequence,
-                    Frequences = Nettoyer(frequences.ToArray(), actuel.Frequence),
+                    Frequences = ici,
+                    Resolutions = frequences.Select(f => new Definition { Largeur = (int)(f.Key >> 32), Hauteur = (int)(f.Key & 0xFFFFFFFF), Frequences = f.Key == Cle(actuel) ? ici : Nettoyer(f.Value.ToArray(), f.Value.Max()) })
+                        .OrderByDescending(d => (long)d.Largeur * d.Hauteur).ThenByDescending(d => d.Largeur).ToArray(),
+                    Native = native == null ? "" : native[0] + "x" + native[1],
+                    Marque = marque ?? "",
                     Principal = actuel.X == 0 && actuel.Y == 0,
                     X = actuel.X,
                     Y = actuel.Y,
@@ -65,6 +94,22 @@ namespace OptiMonor
                 });
             }
             return ecrans.ToArray();
+        }
+
+        static long Cle(Mode mode) { return ((long)mode.Largeur << 32) | (uint)mode.Hauteur; }
+
+        // Le fabricant de la carte graphique de chaque sortie, d'après son numéro PCI.
+        static Dictionary<string, string> LireMarques()
+        {
+            var marques = new Dictionary<string, string>();
+            var sortie = new Sortie { Taille = Marshal.SizeOf(typeof(Sortie)) };
+            for (uint i = 0; EnumDisplayDevices(null, i, ref sortie, 0); i++)
+            {
+                var id = (sortie.Id ?? "").ToUpperInvariant();
+                marques[sortie.Nom] = id.Contains("VEN_1002") ? "AMD" : id.Contains("VEN_10DE") ? "NVIDIA" : id.Contains("VEN_8086") ? "Intel" : "";
+                sortie = new Sortie { Taille = Marshal.SizeOf(typeof(Sortie)) };
+            }
+            return marques;
         }
 
         // Windows liste souvent 59 et 60 Hz pour un seul vrai mode (59,94) : on garde le plus haut,
@@ -84,39 +129,63 @@ namespace OptiMonor
                 || (frequenceGardee > 1 && Math.Abs(frequence - frequenceGardee) > 1);
         }
 
-        // null si tout va bien, sinon la raison. Sans memoriser, un redémarrage suffit à revenir en arrière.
-        public static string Appliquer(string peripherique, int frequence, bool memoriser)
+        // null si tout va bien, sinon la raison. Largeur et hauteur à 0 : la résolution ne change pas. Sans memoriser, un redémarrage suffit à revenir en arrière.
+        public static string Appliquer(string peripherique, int largeur, int hauteur, int frequence, bool memoriser)
         {
             Mode mode, obtenu;
             if (!LireMode(peripherique, ModeActuel, out mode)) return "Windows ne voit plus cet écran.";
+            var taille = largeur > 0 && hauteur > 0;
+            // Retour à ce que Windows garde : il remet tout, y compris la place des autres écrans, que la résolution d'essai a pu décaler.
+            if (taille && !memoriser && LireMode(peripherique, ModeGarde, out obtenu) && EstEn(obtenu, largeur, hauteur, frequence)
+                && RemettreTout(null, IntPtr.Zero, IntPtr.Zero, 0, IntPtr.Zero) == 0 && LireMode(peripherique, ModeActuel, out obtenu) && EstEn(obtenu, largeur, hauteur, frequence))
+                return null;
             // Garder la fréquence garde aussi la résolution : pas celle qu'un jeu impose pour l'instant.
-            if (memoriser && LireMode(peripherique, ModeGarde, out obtenu) && Differe(mode.Largeur, mode.Hauteur, 0, obtenu.Largeur, obtenu.Hauteur, 0))
+            if (!taille && memoriser && LireMode(peripherique, ModeGarde, out obtenu) && Differe(mode.Largeur, mode.Hauteur, 0, obtenu.Largeur, obtenu.Hauteur, 0))
                 return "Un jeu a changé la résolution de cet écran. Ferme-le, puis réessaie.";
 
-            // On repart du mode actuel : résolution, position et rotation restent identiques.
-            mode.Frequence = frequence;
-            mode.Champs |= ChampFrequence;
+            // On repart du mode actuel : position et rotation restent identiques, et la résolution aussi si elle n'est pas demandée.
+            Demander(ref mode, largeur, hauteur, frequence);
             var code = ChangeDisplaySettingsEx(peripherique, ref mode, IntPtr.Zero, Tester, IntPtr.Zero);
             if (code == 0) code = ChangeDisplaySettingsEx(peripherique, ref mode, IntPtr.Zero, memoriser ? Memoriser : 0u, IntPtr.Zero);
-            if (code == -2) return "L'écran ou le pilote refuse " + frequence + " Hz.";
+            if (code == -2) return "L'écran ou le pilote refuse " + (taille ? largeur + " × " + hauteur + " à " : "") + frequence + " Hz.";
             if (code == 1) return "Windows demande un redémarrage pour ce réglage.";
             if (code != 0) return "Windows a refusé le changement (code " + code + ").";
 
             // Certains pilotes arrondissent (143 pour 144) : un écart de 1 Hz n'est pas un échec.
-            if (LireMode(peripherique, ModeActuel, out obtenu) && Math.Abs(obtenu.Frequence - frequence) > 1)
-                return "Windows est resté à " + obtenu.Frequence + " Hz.";
+            if (!LireMode(peripherique, ModeActuel, out obtenu)) return null;
+            if (taille && (obtenu.Largeur != largeur || obtenu.Hauteur != hauteur)) return "Windows est resté en " + obtenu.Largeur + " × " + obtenu.Hauteur + ".";
+            if (Math.Abs(obtenu.Frequence - frequence) > 1) return "Windows est resté à " + obtenu.Frequence + " Hz.";
             return null;
         }
 
+        // La question seule : rien ne change à l'écran.
+        public static bool Accepte(string peripherique, int largeur, int hauteur, int frequence)
+        {
+            Mode mode;
+            if (!LireMode(peripherique, ModeActuel, out mode)) return false;
+            Demander(ref mode, largeur, hauteur, frequence);
+            return ChangeDisplaySettingsEx(peripherique, ref mode, IntPtr.Zero, Tester, IntPtr.Zero) == 0;
+        }
+
+        static void Demander(ref Mode mode, int largeur, int hauteur, int frequence)
+        {
+            mode.Frequence = frequence;
+            mode.Champs |= ChampFrequence;
+            if (largeur <= 0 || hauteur <= 0) return;
+            mode.Largeur = largeur; mode.Hauteur = hauteur;
+            mode.Champs |= ChampLargeur | ChampHauteur;
+        }
+        static bool EstEn(Mode mode, int largeur, int hauteur, int frequence) { return mode.Largeur == largeur && mode.Hauteur == hauteur && Math.Abs(mode.Frequence - frequence) <= 1; }
+
         // Hors du fil de la fenêtre : Windows peut mettre une à deux secondes à répondre.
         // Un écran qui n'a pas supporté sa fréquence peut disparaître un instant : d'où plusieurs tentatives.
-        public static Task<string> AppliquerAsync(string peripherique, int frequence, bool memoriser, int tentatives)
+        public static Task<string> AppliquerAsync(string peripherique, int largeur, int hauteur, int frequence, bool memoriser, int tentatives)
         {
             return Task.Run(() =>
             {
                 for (var i = 1; ; i++)
                 {
-                    var erreur = Appliquer(peripherique, frequence, memoriser);
+                    var erreur = Appliquer(peripherique, largeur, hauteur, frequence, memoriser);
                     if (erreur == null || i >= tentatives) return erreur;
                     Thread.Sleep(1000);
                 }
@@ -177,7 +246,7 @@ namespace OptiMonor
 
         // ---- Noms des moniteurs ----
 
-        sealed class Moniteur { public string Peripherique, Id, Nom; public uint CarteBas, CarteHaut, Cible; public bool HdrPossible, Hdr; }
+        sealed class Moniteur { public string Peripherique, Id, Nom; public uint CarteBas, CarteHaut, Cible; public bool HdrPossible, Hdr; public int[] Native; }
 
         static List<Moniteur> LireMoniteurs()
         {
@@ -206,6 +275,7 @@ namespace OptiMonor
                 if (nom.Length == 0) nom = integre ? "Écran intégré" : "Écran";
                 bool hdrPossible, hdr;
                 LireHdr(chemin.CibleCarteBas, chemin.CibleCarteHaut, chemin.CibleId, out hdrPossible, out hdr);
+                var prefere = new ModePrefere { Type = 3, Taille = Marshal.SizeOf(typeof(ModePrefere)), CarteBas = chemin.CibleCarteBas, CarteHaut = chemin.CibleCarteHaut, Id = chemin.CibleId };
                 moniteurs.Add(new Moniteur
                 {
                     Peripherique = source.Peripherique,
@@ -215,7 +285,8 @@ namespace OptiMonor
                     CarteHaut = chemin.CibleCarteHaut,
                     Cible = chemin.CibleId,
                     HdrPossible = hdrPossible,
-                    Hdr = hdr
+                    Hdr = hdr,
+                    Native = LireModePrefere(ref prefere) == 0 && prefere.Largeur > 0 && prefere.Hauteur > 0 ? new[] { (int)prefere.Largeur, (int)prefere.Hauteur } : null
                 });
             }
             return moniteurs;
@@ -272,6 +343,20 @@ namespace OptiMonor
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string CheminMateriel;
         }
 
+        [StructLayout(LayoutKind.Sequential, Size = 80)]
+        struct ModePrefere { public uint Type; public int Taille; public uint CarteBas, CarteHaut, Id, Largeur, Hauteur; }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct Sortie
+        {
+            public int Taille;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Nom;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Carte;
+            public uint Etat;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Registre;
+        }
+
         // Commune aux demandes 9 (32 octets) et 15 (36 octets) : le début est identique.
         [StructLayout(LayoutKind.Sequential)]
         struct InfoCouleur { public uint Type; public int Taille; public uint CarteBas, CarteHaut, Id, Valeur, Codage, Bits, Mode; }
@@ -287,6 +372,12 @@ namespace OptiMonor
         static extern bool EnumDisplaySettingsEx(string peripherique, int numero, ref Mode mode, uint options);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         static extern int ChangeDisplaySettingsEx(string peripherique, ref Mode mode, IntPtr fenetre, uint options, IntPtr param);
+        [DllImport("user32.dll", EntryPoint = "ChangeDisplaySettingsExW", CharSet = CharSet.Unicode)]
+        static extern int RemettreTout(string peripherique, IntPtr mode, IntPtr fenetre, uint options, IntPtr param);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern bool EnumDisplayDevices(string carte, uint numero, ref Sortie sortie, uint options);
+        [DllImport("user32.dll", EntryPoint = "DisplayConfigGetDeviceInfo")]
+        static extern int LireModePrefere(ref ModePrefere info);
         [DllImport("user32.dll")]
         static extern int GetDisplayConfigBufferSizes(uint options, out uint chemins, out uint modes);
         [DllImport("user32.dll")]

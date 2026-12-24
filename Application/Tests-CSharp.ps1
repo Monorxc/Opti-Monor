@@ -56,6 +56,27 @@ try {
     Test-Egal 'mélange' "$([Palette]::Alpha('#FF000000', 0.5)) $([Palette]::Ajouter('#FF000000', '#80FFFFFF'))" '#80000000 #FF808080'
     $cles = { param($p) (@($p.Keys) | Sort-Object) -join ',' }
     Test-Egal 'clair et sombre ont les mêmes couleurs' ((& $cles ([Palette]::Creer($true, 'Rouge', 0.5))) -ceq (& $cles ([Palette]::Creer($false, 'Aucun', 0)))) 'True'
+
+    # Opti Monor déjà ouvert en administrateur, puis un deuxième clic : le verrou du premier est interdit au second.
+    Write-Host "`nDeuxième ouverture"
+    Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Lanceur\Verrou.cs')) -replace 'static class Verrou', 'public static class Verrou')
+    $nom = "OptiMonorEssai-$PID"; $premier = $false
+    $interdit = [Security.AccessControl.MutexSecurity]::new()
+    $interdit.AddAccessRule([Security.AccessControl.MutexAccessRule]::new([Security.Principal.SecurityIdentifier]::new('S-1-5-18'), 'FullControl', 'Allow'))
+    $neuf = $false; $admin = [Threading.Mutex]::new($true, "$nom.Admin", [ref]$neuf, $interdit)
+    Test-Egal 'avant, une erreur de Windows' $(try { [void][Threading.Mutex]::new($true, "$nom.Admin", [ref]$neuf); 'ouvert' } catch { $_.Exception.GetBaseException().GetType().Name }) 'UnauthorizedAccessException'
+    $temps = [Diagnostics.Stopwatch]::StartNew()
+    $v = [Verrou]::Prendre("$nom.Admin", [ref]$premier)
+    Test-Egal 'maintenant : pas le premier, sans erreur ni attente' "$premier [$v] $($temps.ElapsedMilliseconds -lt 500)" 'False [] True'
+    $p = [Verrou]::Partager("$nom.Admin"); Test-Egal 'attendre son tour : on s''en passe' $p.WaitOne(500) 'True'; $p.ReleaseMutex(); $p.Dispose()
+    $admin.Dispose()
+    $v = [Verrou]::Prendre("$nom.Normal", [ref]$premier); $un = $premier
+    $autre = [Verrou]::Prendre("$nom.Normal", [ref]$premier)
+    Test-Egal 'cas normal : le premier l''a, le deuxième non' "$un $premier" 'True False'
+    $autre.Dispose(); $v.ReleaseMutex(); $v.Dispose()
+    $s = [Verrou]::Signal("$nom.Montrer"); $demande = [Threading.EventWaitHandle]::OpenExisting("$nom.Montrer"); [void]$demande.Set()
+    Test-Egal 'la fenêtre ouverte reçoit la demande' $s.WaitOne(1000) 'True'
+    $demande.Dispose(); $s.Dispose()
 }
 catch { $script:Echecs++; Write-Host "arrêt : $($_ | Out-String) $($_.ScriptStackTrace)" }
 finally {

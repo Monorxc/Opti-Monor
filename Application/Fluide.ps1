@@ -5,7 +5,7 @@
 
 $script:Fluide = $false
 # Ce que le PowerShell à part sait faire : lire. Ces fichiers ne touchent à la fenêtre que dans leurs fonctions d'affichage, qu'il n'appelle pas.
-$FichiersLecture = 'Moteur', '..\ModeJeu', 'MisesAJour', 'CarteGraphique', 'Ecrans', 'Souris', 'Alimentation', 'Peripheriques', 'Restauration', 'Securite', 'Conseils', 'Batteries', 'Outils', 'Confidentialite'
+$FichiersLecture = 'Moteur', '..\ModeJeu', 'MisesAJour', 'CarteGraphique', 'Ecrans', 'Resolutions', 'Souris', 'Alimentation', 'Peripheriques', 'Restauration', 'Securite', 'Conseils', 'Batteries', 'Outils', 'Confidentialite', 'Demarrage', 'Services'
 # Un PowerShell à part commence vide : il charge nos fichiers à sa première lecture, puis les garde.
 $OuvertureLecteur = @'
 param($FonctionLue, $ValeursLues, $DossierScripts, $FichiersLecture, $Trace)
@@ -90,6 +90,26 @@ $MinuteurLecture.Add_Tick({
         }
         Start-Lectures
     })
+
+# ------------------------------------------- Attendre l'autorisation de Windows ------
+
+# Lance un programme en administrateur. Windows ne répond qu'une fois l'autorisation donnée ou refusée : demandée d'ici, la fenêtre resterait
+# figée pendant ce temps, et cliquer dessus ferait dire à Windows qu'Opti Monor ne répond pas. Elle continue donc de vivre, mais rien ne peut y être lancé.
+function Start-Autorise($Options) {
+    $Options.Verb = 'RunAs'
+    if (-not $script:Fluide) { return Start-Process @Options }
+    $occupe = $script:Occupe
+    $script:Occupe = $true
+    Update-Pied
+    $travail = [PowerShell]::Create().AddScript('param($options) $ErrorActionPreference = ''Stop''; Start-Process @options').AddArgument($Options)
+    $attente = $travail.BeginInvoke()
+    $cadre = [Windows.Threading.DispatcherFrame]::new()
+    $minuteur = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(40); Tag = @{ Attente = $attente; Cadre = $cadre } }
+    $minuteur.Add_Tick({ param($source) if ($source.Tag.Attente.IsCompleted) { $source.Stop(); $source.Tag.Cadre.Continue = $false } })
+    $minuteur.Start()
+    try { [Windows.Threading.Dispatcher]::PushFrame($cadre); $travail.EndInvoke($attente) | Select-Object -First 1 }
+    finally { $minuteur.Stop(); $travail.Dispose(); $script:Occupe = $occupe; Update-Pied }
+}
 
 # --------------------------------------------------- Remplir un onglet ------
 

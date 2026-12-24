@@ -56,7 +56,7 @@ function Show-Partage([string]$Mode) {
     Set-Statut "Code du profil « $($profil.Nom) » copié."
     Show-Fiche @{
         Titre  = "Code du profil « $($profil.Nom) » copié"
-        Texte  = 'Colle-le dans un message à ton ami. Chez lui : il copie ton message, puis « Importer un profil » dans l''onglet Profils d''Opti Monor. Voici ce que le code contient. Les applis à fermer, Windows Update et les accès à distance n''y sont pas : à chacun de choisir.'
+        Texte  = 'Colle-le dans un message à ton ami. Chez lui : il copie ton message, puis « Importer un profil » dans l''onglet Profils d''Opti Monor. Voici ce que le code contient. Les applis à fermer, la résolution des écrans, Windows Update et les accès à distance n''y sont pas : à chacun de choisir.'
         Lignes = @($lu.Lignes | ForEach-Object { @{ Nom = $_.Nom; Controle = $_.Controle } })
     }
 }
@@ -108,7 +108,7 @@ function ConvertFrom-CodeProfil([string]$Texte) {
         $voulue, $max, $hdr = [int]$matches[1], [bool]$matches[2], $matches[3]
         $c = $ecrans[$numero - 1]
         if (-not $c) { $ignores += "un écran de plus que toi"; continue }
-        $e = [pscustomobject]@{ Id = $c.Ecran.Id; Titre = $c.Titre; Frequence = $NePasChanger; Hdr = $null }
+        $e = [pscustomobject]@{ Id = $c.Ecran.Id; Titre = $c.Titre; Resolution = $null; Frequence = $NePasChanger; Hdr = $null }
         if ($voulue) {
             $e.Frequence = [int](Get-FrequenceProche $voulue $max $c.Ecran.Frequences)
             $lignes += New-LigneFrequence $c.Titre $voulue $e.Frequence $(if ($max) { 'Le maximum de ton écran.' } else { 'Le plus proche sur ton écran.' })

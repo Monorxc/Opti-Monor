@@ -95,7 +95,7 @@ static class Icones
     // L'application et le programme des logos peuvent s'en occuper au même moment.
     static int Seul(Func<int> action)
     {
-        using (var m = new Mutex(false, "OptiMonor.Icones"))
+        using (var m = Verrou.Partager("OptiMonor.Icones"))
         {
             try { if (!m.WaitOne(5000)) return 0; } catch (AbandonedMutexException) { }
             try { return action(); } finally { m.ReleaseMutex(); }

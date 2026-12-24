@@ -90,6 +90,7 @@ function Get-FichierService($Cle) {
 }
 # Une appli du Store peut protéger son service : même un administrateur n'a alors pas le droit « DC », celui de changer son démarrage.
 $ServicesFermes = @{}
+$ProtegeParWindows = 'Protégé par Windows'
 function Test-ServiceFerme([string]$Nom) {
     if ($ServicesFermes.ContainsKey($Nom)) { return $ServicesFermes[$Nom] }
     $p = [Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = "$env:SystemRoot\System32\sc.exe"; Arguments = "sdshow `"$Nom`""; UseShellExecute = $false; CreateNoWindow = $true; RedirectStandardOutput = $true })
@@ -98,19 +99,20 @@ function Test-ServiceFerme([string]$Nom) {
 }
 # Services d'autres logiciels qui partent avec Windows, ou coupés. Ceux de Windows ne sont pas montrés : les utiles se règlent dans l'onglet Réglages.
 $ServicesDeWindows = '\\Windows (?:Defender|Media Player|NT|Mail)|\\Microsoft Update Health Tools\\|\\System32\\OpenSSH\\'
-function Get-EntreesServices {
+# $Tous : même ceux qui ne partent pas avec Windows, pour la vue « Services » (Services.ps1).
+function Get-EntreesServices([switch]$Tous) {
     Add-Type -AssemblyName System.ServiceProcess
     $coupes = @(Read-ServicesCoupes)
     $racine = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\CurrentControlSet\Services')
     foreach ($n in $racine.GetSubKeyNames()) {
         try { $cle = $racine.OpenSubKey($n) } catch { continue }   # réservé à Windows
         $type = [int]$cle.GetValue('Type'); $depart = $cle.GetValue('Start')
-        if (-not ($type -band 0x30) -or $type -band 0x80 -or -not ($depart -in 2, 4 -or ($depart -eq 3 -and $n -in $coupes))) { continue }   # ni pilote, ni copie propre à une session
+        if (-not ($type -band 0x30) -or $type -band 0x80 -or -not ($depart -in 2, 4 -or ($depart -eq 3 -and ($Tous -or $n -in $coupes)))) { continue }   # ni pilote, ni copie propre à une session
         $fichier = Get-FichierService $cle
         if (-not $fichier) { continue }
         $editeur = try { [Diagnostics.FileVersionInfo]::GetVersionInfo($fichier).CompanyName } catch { }
         if (($editeur -like '*Microsoft*' -and $fichier -like "$env:SystemRoot\*") -or $fichier -match $ServicesDeWindows) { continue }
-        $verrou = if ($cle.GetValue('LaunchProtected')) { 'Géré par ton antivirus' } elseif ($type -band 0x200 -and (Test-ServiceFerme $n)) { 'Protégé par son appli' }
+        $verrou = if ($cle.GetValue('LaunchProtected')) { 'Géré par ton antivirus' } elseif ($type -band 0x200 -and (Test-ServiceFerme $n)) { $ProtegeParWindows }
         $affichage = try { [ServiceProcess.ServiceController]::new($n).DisplayName } catch { $n }
         New-EntreeDemarrage Service $n "`"$fichier`"" ($depart -eq 2) $verrou $affichage
     }
@@ -276,6 +278,10 @@ function New-RangeeDemarrage($Element) {
     # « Lancer », juste avant l'interrupteur : visible seulement si l'entrée est coupée et que rien ne tourne.
     $grille.ColumnDefinitions.Insert(2, [Windows.Controls.ColumnDefinition]@{ Width = 'Auto' })
     [Windows.Controls.Grid]::SetColumn($c.Bascule, 3)
+    $c.Pourquoi = New-Bouton 'Pourquoi ?' $Element.Cle { param($cle) Show-Protege ($script:ElementsDemarrage | Where-Object { $_.Cle -eq $cle } | Select-Object -First 1) }
+    [Windows.Automation.AutomationProperties]::SetName($c.Pourquoi, "Pourquoi $($Element.Fiche.Nom) ne peut pas être coupé")
+    [Windows.Controls.Grid]::SetColumn($c.Pourquoi, 3)
+    [void]$grille.Children.Add($c.Pourquoi)
     $c.Lancer = New-Bouton 'Lancer' $Element.Cle { param($cle) Start-EntreeCoupee $cle }
     $c.Lancer.Margin = '0,0,16,0'
     [Windows.Automation.AutomationProperties]::SetName($c.Lancer, "Lancer $($Element.Fiche.Nom)")
@@ -291,7 +297,9 @@ function Update-RangeeDemarrage($Rangee, $Element) {
     Set-Texte $Rangee.Conseil $(if ($e.Ouvert) { 'Ouvert en ce moment' } else { switch ($f.Avis) { 'Garder' { 'Conseillé : garder' } 'Inutile' { 'Conseillé : couper' } default { 'Selon ton usage' } } })
     $Rangee.Lancer.Visibility = if (-not $e.Ouvert -and (Test-Lancable $Element)) { 'Visible' } else { 'Collapsed' }
     Set-Bascule $Rangee.Bascule $e.Actif
-    $Rangee.Bascule.IsEnabled = -not $e.Verrou
+    # Un interrupteur grisé ne dit pas pourquoi : à sa place, un bouton qui l'explique.
+    $Rangee.Bascule.Visibility = if ($e.Verrou) { 'Collapsed' } else { 'Visible' }
+    $Rangee.Pourquoi.Visibility = if ($e.Verrou) { 'Visible' } else { 'Collapsed' }
 }
 
 # Relit tout, puis montre. Seule la dernière lecture demandée compte.
@@ -324,6 +332,38 @@ function Show-ElementsDemarrage {
     $UI.TexteDemarrage.Text = "$(if ($n -and $s) { "$n programme$(if ($n -gt 1) { 's' }) et $s service$(if ($s -gt 1) { 's' }) se lancent" } elseif ($n -gt 1) { "$n programmes se lancent" } elseif ($n) { 'Un programme se lance' } else { 'Aucun programme ne se lance' }) avec Windows$(if ($inutiles -gt 1) { ", dont $inutiles à couper sans risque" } elseif ($inutiles) { ', dont un à couper sans risque' })."
 }
 
+# « Pourquoi ? » : ce service ne se change pas d'ici, même en administrateur. $Element : @{ Entree; Fiche }.
+function Show-Protege($Element) {
+    if (-not $Element -or $script:Occupe) { return }
+    $e = $Element.Entree; $nom = $Element.Fiche.Nom
+    $script:ServiceProtege = @{ Nom = $e.Nom; Affiche = $nom }
+    if ($e.Verrou -eq 'Géré par une organisation') {
+        return Show-Fiche @{ Titre = "$nom est géré par une organisation"; Texte = 'Un réglage d''entreprise ou d''école décide à la place de ce PC. Seule la personne qui s''en occupe peut le changer.' }
+    }
+    if ($e.Verrou -ne $ProtegeParWindows) {
+        return Show-Fiche @{
+            Titre  = "$nom se règle dans ton antivirus"
+            Texte  = 'Un antivirus protège ses services : personne d''autre que lui ne peut les couper, pas même un administrateur. Sinon, le premier virus venu le ferait. Pour l''arrêter, passe par ses propres réglages.'
+        }
+    }
+    $ouvert = Test-ServiceEnMarche $e.Nom
+    Show-Fiche @{
+        Titre  = "Pourquoi $nom ne se coupe pas ici"
+        Texte  = "Ce service vient d'une appli du Microsoft Store. Windows garde ces services sous clé : même en administrateur, leur démarrage ne peut pas être changé, ni par Opti Monor, ni par le Gestionnaire des tâches. Pour ne plus l'avoir du tout, il faut désinstaller son appli."
+        Lignes = @(@{ Nom = $nom; Detail = $Element.Fiche.Texte; Controle = New-Valeur $(if ($ouvert) { 'en marche' } else { 'arrêté' }) })
+        Valider = if ($ouvert) { 'L''arrêter pour cette fois' }; Action = { Stop-ServiceProtege }
+        Autre = 'Ouvrir les applis installées'; ActionAutre = { Open-Lancement 'ms-settings:appsfeatures' }
+    }
+}
+# L'arrêter est permis à tout le monde. Il repartira avec Windows, ou quand son appli en aura besoin.
+function Stop-ServiceProtege {
+    $s = $script:ServiceProtege
+    Read-Apart Stop-ServiceUnMoment { param($lecture)
+        $s = $script:ServiceProtege
+        Set-Statut $(if ($lecture.Erreur) { "$($s.Affiche) n'a pas pu être arrêté : $($lecture.Erreur.TrimEnd('.'))." } elseif ($lecture.Lu[0]) { "$($s.Affiche) est arrêté, jusqu'au prochain démarrage de Windows ou de son appli." } else { "$($s.Affiche) s'est relancé tout seul : son appli s'en sert en ce moment." })
+        Switch-Vue
+    } @($s.Nom)
+}
 function Invoke-Demarrage([string]$Cle, [bool]$Actif) {
     $element = $script:ElementsDemarrage | Where-Object { $_.Cle -eq $Cle } | Select-Object -First 1
     if (-not $element -or $script:Occupe) { return Show-ElementsDemarrage }

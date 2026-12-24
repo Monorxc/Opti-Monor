@@ -69,6 +69,7 @@
         @{ Titre = 'Passer en mode Jeu'; Detail = 'Ferme les applis que tu choisis et met en pause les services inutiles en jeu.'; Onglet = 'OngletAccueil'; Cible = 'CarteJeu'; Mots = 'gaming jouer performance fermer applis services' }
         @{ Titre = 'Passer en Bureautique'; Detail = 'Rouvre tes applis et relance les services.'; Onglet = 'OngletAccueil'; Cible = 'CarteBureau'; Mots = 'bureau travail normal rouvrir' }
         @{ Titre = 'Liste du mode Jeu'; Detail = 'Les applis à fermer et les services à mettre en pause, dans le Bloc-notes.'; Onglet = 'OngletAccueil'; Cible = 'LienListe'; Mots = 'config modifier services applis fermer garder' }
+        @{ Titre = 'Fermer les lanceurs de jeux'; Detail = 'Steam, Epic Games, Battle.net, Xbox... ceux que tu choisis, ou tous d''un coup.'; Onglet = 'OngletAccueil'; Cible = 'LienLanceurs'; Mots = 'launchers launcher tous quitter arrêter steam epic riot ubisoft ea gog battle.net rockstar xbox' }
         @{ Titre = 'Dernier changement de mode'; Detail = 'Ce qui a été réglé, fermé, rouvert et mis en pause la dernière fois.'; Onglet = 'OngletAccueil'; Cible = 'LienDernier'; Mots = 'historique avant après journal' }
         @{ Titre = 'Profils'; Detail = 'Ce que chaque mode règle : souris, écrans, alimentation, Windows, lanceur. « + Nouveau » en crée un.'; Onglet = 'OngletProfils'; Cible = 'ListeProfils'; Mots = 'créer nouveau sauvegarde enregistrer jeu bureautique fortnite steam riot games epic valorant lanceur' }
         @{ Titre = 'Partager un profil'; Detail = 'Copie un code à envoyer à un ami.'; Onglet = 'OngletProfils'; Cible = 'ListeProfils'; Mots = 'envoyer exporter ami code copier' }
@@ -78,6 +79,8 @@
         @{ Titre = 'Fréquence de la souris'; Detail = 'De 125 à 8000 Hz, pour les souris Logitech.'; Onglet = 'OngletSouris'; Cible = 'CarteSouris'; Mots = 'hz polling rate taux 1000 2000 4000 8000 logitech g hub ghub latence réactivité' }
         @{ Titre = 'DPI de la souris'; Detail = 'La sensibilité, pour les souris Logitech.'; Onglet = 'OngletSouris'; Cible = 'PartieDpi'; Mots = 'dpi sensibilité vitesse curseur 400 800 1600 logitech g hub ghub' }
         @{ Titre = 'Fréquence des écrans'; Detail = 'Hz de chaque écran, essayés 15 secondes avant d''être gardés.'; Onglet = 'OngletEcrans'; Cible = 'ListeEcrans'; Mots = 'hz rafraîchissement 60 120 144 165 240 360 moniteur screen fluide' }
+        @{ Titre = 'Résolution des écrans'; Detail = 'Celle de chaque écran, essayée 15 secondes avant d''être gardée.'; Onglet = 'OngletEcrans'; Cible = 'ListeEcrans'; Mots = 'définition taille image étirée stretched 1080p 1440p 4k 4:3 1920x1080 1280x960 moniteur screen' }
+        @{ Titre = 'Résolution sur mesure'; Detail = 'Créer la tienne, à la fin du menu de résolution d''un écran.'; Onglet = 'OngletEcrans'; Cible = 'ListeEcrans'; Mots = 'custom personnalisée étirée stretched créer ajouter 1720x1080 1728x1080 1440x1080 amd nvidia' }
         @{ Titre = 'HDR'; Detail = 'L''activer ou le couper, écran par écran.'; Onglet = 'OngletEcrans'; Cible = 'ListeEcrans'; Mots = 'couleurs luminosité contraste moniteur screen' }
 
         @{ Titre = 'Mesurer les FPS d''un jeu'; Detail = 'Compte les images pendant une minute, puis compare avant et après un réglage.'; Onglet = 'OngletFps'; Cible = 'ListeMesure'; Mots = 'images par seconde benchmark performance fluide saccade 1 % low comparer frametime' }
@@ -104,6 +107,7 @@
         @{ Titre = 'Accélération matérielle des applis'; Detail = 'Un interrupteur par appli : navigateurs, Discord, Steam...'; Onglet = 'OngletApplis'; Vue = 'VueAcceleration'; Cible = 'ListeAcceleration'; Mots = 'hardware acceleration gpu carte graphique brave chrome edge firefox opera discord steam spotify epic games' }
         @{ Titre = 'Overlays'; Detail = 'Ce que les logiciels affichent par-dessus tes jeux.'; Onglet = 'OngletApplis'; Vue = 'VueOverlays'; Cible = 'ListeOverlays'; Mots = 'superposition discord steam epic games xbox game bar nvidia geforce amd fps compteur' }
         @{ Titre = 'Ce qui utilise la carte graphique'; Detail = 'En direct, appli par appli.'; Onglet = 'OngletApplis'; Vue = 'VueDirect'; Cible = 'PanneauDirect'; Mots = 'gpu engine dxva checker processus' }
+        @{ Titre = 'Services de Windows et des logiciels'; Detail = 'Les désactiver, les mettre en manuel, ou remettre leur départ d''origine.'; Onglet = 'OngletApplis'; Vue = 'VueServices'; Cible = 'PanneauServices'; Mots = 'services.msc serviwin désactiver couper disable manuel automatique arrêter' }
         @{ Titre = 'Programmes et services au démarrage de Windows'; Detail = 'Cocher ou décocher ce qui se lance tout seul.'; Onglet = 'OngletApplis'; Vue = 'VueDemarrage'; Cible = 'PanneauDemarrage'; Mots = 'autoruns autorun lancer allumage startup applications tâches services discord steam epic' }
 
         # ---- Outils, mises à jour, périphériques, carte graphique ----
@@ -113,7 +117,8 @@
         @{ Titre = 'Mise à jour d''Opti Monor'; Detail = 'La version installée, la dernière, et ce qu''elle apporte.'; Onglet = 'OngletMaj'; Cible = 'Opti Monor'; Mots = 'nouvelle version maj github nouveautés télécharger application logiciel' }
         @{ Titre = 'Pilote de la carte graphique'; Detail = 'Version installée et mise à jour.'; Onglet = 'OngletMaj'; Cible = 'ListeMaj'; Mots = 'driver amd nvidia intel radeon geforce adrenalin maj' }
         @{ Titre = 'BIOS de la carte mère'; Detail = 'Version installée et page du fabricant.'; Onglet = 'OngletMaj'; Mots = 'uefi firmware asrock asus msi gigabyte maj' }
-        @{ Titre = 'Mises à jour de tes logiciels'; Detail = 'Ce que winget peut mettre à jour sur ton PC, un logiciel à la fois.'; Onglet = 'OngletMaj'; Cible = 'ListeMaj'; Mots = 'winget nouvelle version maj update logiciel programme application' }
+        @{ Titre = 'Tout mettre à jour'; Detail = 'Tes logiciels et tes outils à la suite, sans cliquer sur chacun.'; Onglet = 'OngletMaj'; Cible = 'BoutonToutMaj'; Mots = 'tous toutes maj update all winget logiciels d''un coup' }
+        @{ Titre = 'Mises à jour de tes logiciels'; Detail = 'Ce que winget peut mettre à jour sur ton PC, un par un ou tous à la suite.'; Onglet = 'OngletMaj'; Cible = 'ListeMaj'; Mots = 'winget nouvelle version maj update logiciel programme application' }
         @{ Titre = 'Réglages de la carte graphique'; Detail = 'Anti-lag, synchronisation verticale, limite de FPS... reliés au pilote.'; Onglet = 'OngletMateriel'; Cible = 'ListeCarte'; Mots = 'amd nvidia radeon geforce vsync freesync gsync fps chill boost rsr sharpening' }
 
         # ---- Nettoyage, événements, conseils ----

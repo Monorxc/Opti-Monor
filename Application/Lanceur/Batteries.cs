@@ -808,7 +808,7 @@ static class Programme
         auDemarrage = a.Length > 0 && a[0] == "demarrage";
         essai = a.Length > 1 && a[0] == "reglages";
         bool premier;
-        using (new Mutex(true, "OptiMonor.Batteries", out premier))
+        using (Verrou.Prendre("OptiMonor.Batteries", out premier))
         {
             if (!premier || !LireReglages()) return 0;
             Bulle = new Etiquette();

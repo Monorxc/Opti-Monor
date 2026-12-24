@@ -31,9 +31,9 @@ try {
     }
     # ModeJeu.ps1 : pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig.
     $ScriptModeJeu = Join-Path (Split-Path $PSScriptRoot) 'ModeJeu.ps1'
-    foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
-        'MisesAJour', 'CarteGraphique', 'OngletMaj', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches', 'BarreElements',
-        'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche', 'Navigation',
+    foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Resolutions', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
+        'MisesAJour', 'CarteGraphique', 'OngletMaj', 'MajTout', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches', 'BarreElements',
+        'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Services', 'Outils', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche', 'Navigation',
         'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation') {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
     }
@@ -220,6 +220,7 @@ function Update-Pied {
     Update-PiedApplis
     Update-PiedConfidentialite
     Update-PiedPeripheriques
+    Update-PiedServices
     Update-PiedAdaptation
     Update-PiedAccueil
     Update-PiedFps
@@ -250,9 +251,8 @@ function Update-Mode {
 # Lance PowerShell sans figer la fenêtre, puis exécute $Ensuite avec le processus terminé.
 function Start-Tache([string]$Message, [string]$Arguments, [scriptblock]$Ensuite, [switch]$Admin, [string]$Sortie) {
     $options = @{ FilePath = 'powershell.exe'; PassThru = $true; WindowStyle = 'Hidden'; ArgumentList = "-NoProfile -ExecutionPolicy Bypass $Arguments" }
-    if ($Admin) { $options.Verb = 'RunAs' }
     if ($Sortie) { $options.RedirectStandardOutput = $Sortie }
-    try { $processus = Start-Process @options }
+    try { $processus = if ($Admin) { Set-Statut 'Windows te demande l''autorisation...'; Start-Autorise $options } else { Start-Process @options } }
     catch { Set-Statut 'Autorisation administrateur refusée : rien n''a été changé.'; return $false }
 
     try { [void]$processus.Handle } catch { }   # garde l'accès au processus après sa fin
@@ -411,6 +411,7 @@ foreach ($nom in 'ModeJeu', 'PetitJeu') { $UI[$nom].Add_Click({ Show-Passage Jeu
 foreach ($nom in 'ModeBureau', 'PetitBureau') { $UI[$nom].Add_Click({ Show-Passage Bureau }) }
 $UI.LienListe.Add_Click({ Start-Process notepad.exe -ArgumentList "`"$FichierConfig`"" })
 $UI.LienDernier.Add_Click({ Show-Dernier })
+$UI.LienLanceurs.Add_Click({ Show-Lanceurs })
 $UI.BoutonConseil.Add_Click({
         foreach ($c in $Rangees.Values) { if ($c.Reglage.Onglet -ne 'OngletReglages') { continue }; $etat = (Get-ConseilPc $c.Reglage).Etat; if ($etat) { Set-Voulu $c $etat } }
         Update-Pied
@@ -422,11 +423,12 @@ $UI.BoutonTout.Add_Click({
         Set-Statut 'Vérifie les lignes marquées, puis applique. La virtualisation s''active à part.'
     })
 $UI.BoutonAnnuler.Add_Click({
-        if ($UI.OngletPeripheriques.IsChecked) { foreach ($c in $LignesPeripheriques.Values) { Set-Voulu $c $null }; Update-Pied } else { Clear-EnAttente; Update-Vue }
+        if ($UI.OngletPeripheriques.IsChecked) { foreach ($c in $LignesPeripheriques.Values) { Set-Voulu $c $null }; Update-Pied } elseif (Test-VueServices) { Clear-ServicesVoulus } else { Clear-EnAttente; Update-Vue }
         Set-Statut ''
     })
 $UI.BoutonAppliquer.Add_Click({
         if ($UI.OngletPeripheriques.IsChecked) { Invoke-AppliquerPeripheriques }
+        elseif (Test-VueServices) { Invoke-AppliquerServices }
         elseif (@(Get-ChangementsAttente)) { Invoke-Parametres }
         else { Start-Profil (Get-ProfilActif) '' }   # le profil actif, changé dans l'onglet Profils
     })
@@ -451,6 +453,7 @@ Connect-Applis
 Connect-Confidentialite
 Connect-Outils
 Connect-Peripheriques
+Connect-Services
 Connect-Accueil
 Connect-Recherche
 Connect-Navigation
@@ -501,7 +504,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         })
     # Le reste attend la fin du fondu, pour ne pas le saccader.
     $MinuteurOuverture = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(320) }
-    $MinuteurOuverture.Add_Tick({ $MinuteurOuverture.Stop(); Show-Icone; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation })
+    $MinuteurOuverture.Add_Tick({ $MinuteurOuverture.Stop(); Unlock-Programmes; Resume-Nettoyage; Show-Icone; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation })
 }
 
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests

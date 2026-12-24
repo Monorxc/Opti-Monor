@@ -44,6 +44,7 @@ function Get-Bouton($Ligne, [string]$Texte) { $Ligne.Droite.Children | Where-Obj
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     . (Join-Path $PSScriptRoot 'Application.ps1')
+    foreach ($f in 'Start-Autorise', 'Stop-ServiceUnMoment', 'Invoke-Services') { Set-Item "function:$f" { throw 'interdit pendant les tests' } }   # jamais une vraie demande d'administrateur, ni un vrai service
     foreach ($v in Get-Variable -Name Fichier*) { if ("$($v.Value)".StartsWith($Donnees)) { Set-Variable -Name $v.Name -Value $v.Value.Replace($Donnees, $Temp) } }   # rien dans le vrai dossier
     $Donnees = $Temp
     function Update-Jeux { }
@@ -109,11 +110,11 @@ try {
     Test-Egal 'ce qui est coupé' (& $vue Coupes) "Mises à jour de NordVPN, $([Diagnostics.FileVersionInfo]::GetVersionInfo($programme).FileDescription)"
     Test-Egal 'services des autres logiciels' "$($UI.TitreServices.Text) : $(& $vue Services)" 'Services d''autres logiciels (3) : NordVPN, Service MonAntivirus, Statistiques de NVIDIA'
     Test-Egal 'résumé' $UI.TexteDemarrage.Text '9 programmes et 3 services se lancent avec Windows, dont 3 à couper sans risque.'
-    Test-Egal 'service verrouillé' "$($LignesServices.'Service|MonAntivirus'.Etat.Text) $($LignesServices.'Service|MonAntivirus'.Bascule.IsEnabled)" 'Géré par ton antivirus False'
+    Test-Egal 'service verrouillé' "$($LignesServices.'Service|MonAntivirus'.Etat.Text) $($LignesServices.'Service|MonAntivirus'.Bascule.Visibility) $($LignesServices.'Service|MonAntivirus'.Pourquoi.Visibility)" 'Géré par ton antivirus Collapsed Visible'
     $l = $LignesDemarrage
     Test-Egal 'programme disparu signalé' ($l.'CU|Disparu'.Description.Text -replace "`n", ' / ') 'C:\Dossier inexistant\vieux.exe / Le programme n''existe plus : c''est un reste, tu peux le couper.'
     Test-Egal 'avis' "$($l.'CU|EpicGamesLauncher'.Conseil.Text) ; $($l.'CU|Disparu'.Conseil.Text) ; $($l.'LM|SecurityHealth'.Conseil.Text) ; $($l.'CU|Discord'.Conseil.Text)" 'Conseillé : couper ; Conseillé : couper ; Conseillé : garder ; Selon ton usage'
-    Test-Egal 'géré par une organisation' "$($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Etat.Text) $($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Bascule.IsEnabled)" 'Géré par une organisation False'
+    Test-Egal 'géré par une organisation' "$($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Etat.Text) $($l.'Store|Societe.Appli_8wekyb3d8bbwe\Demarrage'.Bascule.Visibility)" 'Géré par une organisation Collapsed'
     Test-Egal 'tâche planifiée' ($l.'Tache|\MSIAfterburner'.Description.Text -like '*Lancé par une tâche planifiée.') 'True'
     # Le nom ne doit pas venir du dossier où le programme est rangé.
     $fiche = { param($source, $nom, $commande, $aussi) $f = Get-FicheDemarrage (New-EntreeDemarrage $source $nom $commande $true -Aussi ([bool]$aussi)); "$($f.Nom) [$($f.Avis)]" }

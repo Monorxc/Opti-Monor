@@ -1,7 +1,7 @@
 ﻿# Onglet Mises à jour : ce qui est à mettre à jour, ce qui est à jour, puis ce que l'application ne peut pas vérifier (BIOS, Windows,
 # outils sans installation). Chargé par Application.ps1. La recherche tourne à part (MisesAJour.ps1), sans bloquer la fenêtre.
 # Rien n'est installé en silence : l'application dit ce qui est disponible, puis ouvre le bon logiciel, la page officielle ou
-# l'installation de l'éditeur (RevoSetup.ps1 pour Revo, winget pour les autres : Outils.ps1).
+# l'installation de l'éditeur (RevoSetup.ps1 pour Revo, winget pour les autres : Outils.ps1). MajTout.ps1 les fait toutes, l'une après l'autre.
 
 $FichierMaj = Join-Path $Donnees 'mises-a-jour.json'
 $FichierOptions = Join-Path $Donnees 'options.json'
@@ -171,6 +171,7 @@ function Get-MajDisponibles { Get-SuivisMaj | Where-Object { $_.Section -eq 'Dis
 # Petit compteur sur l'onglet, visible depuis les autres.
 function Update-OngletMaj($Suivis = @(Get-SuivisMaj)) {
     $nombre = @($Suivis | Where-Object { $_.Section -eq 'Dispo' }).Count
+    $script:NombreMaj = $nombre
     $UI.OngletMaj.Content = if ($nombre) { "Mises à jour ($nombre)" } else { 'Mises à jour' }
 }
 
@@ -302,10 +303,12 @@ function Show-Maj {
 }
 
 function Update-PiedMaj {
-    $UI.BoutonRechercher.IsEnabled = -not $script:Recherche -and -not $script:RechercheUne
+    $UI.BoutonRechercher.IsEnabled = -not $script:Recherche -and -not $script:RechercheUne -and -not $script:FileMaj
+    Update-PiedToutMaj
     $UI.BoutonRechercher.Content = if ($script:Recherche) { 'Recherche en cours...' } else { 'Rechercher les mises à jour' }
 }
 
 function Connect-Maj {
     $UI.BoutonRechercher.Add_Click({ Start-Inventaire; Start-Recherche $false })
+    Connect-ToutMaj
 }

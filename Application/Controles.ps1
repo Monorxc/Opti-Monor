@@ -138,7 +138,7 @@ function Show-LignesFiche($Partie) {
 # Le nombre de lignes à côté du nom de l'onglet, en orange s'il y a un souci. Inconnu tant que l'onglet n'a pas été ouvert.
 function Update-CompteFiche($Onglet) {
     if ($Onglet.Lignes -is [scriptblock]) { return Set-Texte $Onglet.Compte '' }
-    $lignes = @($Onglet.Lignes | Where-Object { $_ -and -not $_.Groupe })
+    $lignes = @($Onglet.Lignes | Where-Object { $_ -and -not $_.Groupe -and -not $_.HorsCompte })
     Set-Texte $Onglet.Compte $(if ($lignes) { "$($lignes.Count)" })
     $Onglet.Compte.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if (@($lignes | Where-Object { $_.Souci })) { 'Alerte' } else { 'Discret' }))
 }

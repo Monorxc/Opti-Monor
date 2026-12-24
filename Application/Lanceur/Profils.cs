@@ -46,7 +46,7 @@ public static class Profils
             "Mode", mode ?? "",
             "Date", null,
             "Souris", Objet("Frequence", null, "Dpi", null),               // Dpi : vide ou 0 = ne pas changer
-            "Ecrans", Objet("Liste", new object[0]),                       // @{ Id; Titre; Frequence; Hdr = $true, $false ou $null }
+            "Ecrans", Objet("Liste", new object[0]),                       // @{ Id; Titre; Resolution = « 1920x1080 » ou $null; Frequence; Hdr = $true, $false ou $null }
             "Alimentation", Table(),                                       // Ecran, Veille ou Mode -> valeur (voir Alimentation.ps1) ; absent = ne pas changer
             "Reglages", Objet("Inclus", true, "Etats", Table()),           // Id -> Active | Desactive
             "Lanceur", lanceur ?? "",                                      // Id dans Config.psd1, vide = tous
@@ -68,7 +68,7 @@ public static class Profils
         var liste = Lire(lu, "Ecrans", "Liste");
         var nue = liste is PSObject ? ((PSObject)liste).BaseObject : liste;
         foreach (var e in nue is IEnumerable && !(nue is string) ? (IEnumerable)nue : new[] { liste })
-            if (e != null) ecrans.Add(Objet("Id", Lire(e, "Id"), "Titre", Lire(e, "Titre"), "Frequence", coupes ? NePasChanger : Lire(e, "Frequence"), "Hdr", Lire(e, "Hdr")));
+            if (e != null) ecrans.Add(Objet("Id", Lire(e, "Id"), "Titre", Lire(e, "Titre"), "Resolution", Lire(e, "Resolution"), "Frequence", coupes ? NePasChanger : Lire(e, "Frequence"), "Hdr", Lire(e, "Hdr")));
         p.Properties["Ecrans"].Value = Objet("Liste", ecrans.ToArray());
 
         p.Properties["Reglages"].Value = Objet("Inclus", !EstFaux(Lire(lu, "Reglages", "Inclus")), "Etats", EnTable(Lire(lu, "Reglages", "Etats")));

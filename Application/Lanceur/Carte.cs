@@ -1,6 +1,8 @@
 ﻿// Lit et change les réglages 3D de la carte graphique, pour l'onglet Carte graphique. Fabriqué par Fabriquer.ps1.
 //   Carte.exe lire AMD|NVIDIA                    une ligne par réglage : clé, possible, valeur, min, max
 //   Carte.exe regler AMD|NVIDIA <clé> <valeur>   rien si c'est fait, sinon le message d'erreur et le code 1
+//   Carte.exe resolutions AMD <EDID>             une ligne par résolution sur mesure : largeur, hauteur, fréquence (voir Resolutions.cs)
+//   Carte.exe creer|enlever AMD <EDID> <largeur> <hauteur> <fréquence>
 // Programme à part : si le pilote le fait planter, la fenêtre de l'application reste ouverte.
 using System;
 using System.Collections.Generic;
@@ -23,6 +25,13 @@ namespace OptiMonor
                 {
                     int valeur = int.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
                     if (amd) Adlx.Regler(a[2], valeur); else Nvapi.Regler(a[2], valeur);
+                    return 0;
+                }
+                if (a[0] == "resolutions") { foreach (SurMesure s in Resolutions.Lire(a[2])) Console.WriteLine(string.Join("\t", s.Largeur, s.Hauteur, s.Frequence)); return 0; }
+                if (a[0] == "creer" || a[0] == "enlever")
+                {
+                    var n = Array.ConvertAll(new[] { a[3], a[4], a[5] }, delegate(string x) { return int.Parse(x, System.Globalization.CultureInfo.InvariantCulture); });
+                    if (a[0] == "creer") Resolutions.Creer(a[2], n[0], n[1], n[2]); else Resolutions.Enlever(a[2], n[0], n[1], n[2]);
                     return 0;
                 }
                 foreach (OptionCarte o in amd ? Adlx.Lire() : Nvapi.Lire())
@@ -51,12 +60,12 @@ namespace OptiMonor
         [DllImport("amdadlx64.dll", CallingConvention = CallingConvention.Cdecl)] static extern int ADLXInitialize(ulong version, out IntPtr systeme);
         [DllImport("amdadlx64.dll", CallingConvention = CallingConvention.Cdecl)] static extern int ADLXTerminate();
 
-        delegate int Objet(IntPtr soi, out IntPtr objet);
-        delegate int ObjetDe(IntPtr soi, IntPtr carte, out IntPtr objet);
-        delegate int ObjetNumero(IntPtr soi, uint numero, out IntPtr objet);
+        internal delegate int Objet(IntPtr soi, out IntPtr objet);
+        internal delegate int ObjetDe(IntPtr soi, IntPtr carte, out IntPtr objet);
+        internal delegate int ObjetNumero(IntPtr soi, uint numero, out IntPtr objet);
         delegate int Demande(IntPtr soi, [MarshalAs(UnmanagedType.LPWStr)] string nom, out IntPtr objet);
-        delegate uint Nombre(IntPtr soi);
-        delegate int LireOctet(IntPtr soi, out byte valeur);
+        internal delegate uint Nombre(IntPtr soi);
+        internal delegate int LireOctet(IntPtr soi, out byte valeur);
         delegate int LireEntier(IntPtr soi, out int valeur);
         delegate int LirePlage(IntPtr soi, out Plage valeur);
         delegate int EcrireOctet(IntPtr soi, byte valeur);
@@ -77,14 +86,14 @@ namespace OptiMonor
             new Reglage { Cle = "LimiteFps", Rang = 9, Ecrire = 7, Carte = true }
         };
 
-        static T F<T>(IntPtr objet, int rang) where T : class
+        internal static T F<T>(IntPtr objet, int rang) where T : class
         {
             IntPtr f = Marshal.ReadIntPtr(Marshal.ReadIntPtr(objet), rang * IntPtr.Size);
             return (T)(object)Marshal.GetDelegateForFunctionPointer(f, typeof(T));
         }
-        static bool Ok(int code) { return code >= 0 && code <= 2; }   // réussi, déjà activé, déjà démarré
-        static void Verifier(int code, string quoi) { if (!Ok(code)) throw new Exception("Le pilote AMD a refusé : " + quoi + " (code " + code + ")."); }
-        static void Liberer(IntPtr objet) { if (objet != IntPtr.Zero) F<Nombre>(objet, 1)(objet); }
+        internal static bool Ok(int code) { return code >= 0 && code <= 2; }   // réussi, déjà activé, déjà démarré
+        internal static void Verifier(int code, string quoi) { if (!Ok(code)) throw new Exception("Le pilote AMD a refusé : " + quoi + " (code " + code + ")."); }
+        internal static void Liberer(IntPtr objet) { if (objet != IntPtr.Zero) F<Nombre>(objet, 1)(objet); }
 
         // Ouvre ADLX sur la carte dédiée qui a le plus de mémoire, le temps de l'action.
         static void Avec(Action<IntPtr, IntPtr, IntPtr> action)
@@ -112,6 +121,28 @@ namespace OptiMonor
                 action(services, recents, carte);
             }
             finally { Liberer(recents); Liberer(services); Liberer(carte); Liberer(liste); ADLXTerminate(); }
+        }
+
+        // Chaque écran branché, avec les services qui savent le régler.
+        internal static void AvecEcrans(Action<IntPtr, IntPtr> action)
+        {
+            if (IntPtr.Size != 8) throw new Exception("Lecture possible seulement en 64 bits.");
+            ulong version; IntPtr systeme, services = IntPtr.Zero, ecrans = IntPtr.Zero;
+            Verifier(ADLXQueryFullVersion(out version), "version");
+            Verifier(ADLXInitialize(version, out systeme), "ouverture");
+            try
+            {
+                Verifier(F<Objet>(systeme, 3)(systeme, out services), "écrans");
+                Verifier(F<Objet>(services, 4)(services, out ecrans), "liste des écrans");
+                uint n = F<Nombre>(ecrans, 3)(ecrans);
+                for (uint i = 0; i < n; i++)
+                {
+                    IntPtr ecran;
+                    if (!Ok(F<ObjetNumero>(ecrans, 11)(ecrans, i, out ecran))) continue;
+                    try { action(services, ecran); } finally { Liberer(ecran); }
+                }
+            }
+            finally { Liberer(ecrans); Liberer(services); ADLXTerminate(); }
         }
 
         static IntPtr Trouver(Reglage r, IntPtr services, IntPtr recents, IntPtr carte)

@@ -187,7 +187,12 @@ static class Jeux
         depot = DateTime.UtcNow;
         if (!FenetreOuverte()) Lancer();
     }
-    static bool FenetreOuverte() { Mutex fenetre; if (!Mutex.TryOpenExisting("OptiMonor.Application", out fenetre)) return false; fenetre.Dispose(); return true; }
+    static bool FenetreOuverte()
+    {
+        Mutex fenetre;
+        try { if (!Mutex.TryOpenExisting("OptiMonor.Application", out fenetre)) return false; } catch (UnauthorizedAccessException) { return true; }   // ouverte en administrateur
+        fenetre.Dispose(); return true;
+    }
     static void Lancer() { if (File.Exists(exe)) Process.Start(new ProcessStartInfo(exe, "automatique") { UseShellExecute = false }); }
 
     // Titre et texte de la notification laissée par l'application, ou null.
