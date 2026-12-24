@@ -73,6 +73,10 @@ try {
     $jumeaux = @(foreach ($n in 'UnMaj', 'DeuxMaj', 'Seul') { @{ Entree = @{ Source = 'Service'; Affichage = "$n Service" }; Fiche = @{ Nom = $(if ($n -eq 'Seul') { 'Seul' } else { 'Mises à jour' }); Texte = 'Texte.' } } })
     Add-NomWindows $jumeaux
     Test-Egal 'deux services au même nom : celui de Windows les distingue' (($jumeaux | ForEach-Object { $_.Fiche.Texte }) -join ' / ') 'Texte. Service « UnMaj Service ». / Texte. Service « DeuxMaj Service ». / Texte.'
+    $jumeaux = @(foreach ($n in 'GamingServices', 'GamingServicesNet') { @{ Entree = @{ Source = 'Service'; Nom = $n; Affichage = 'Gaming Services' }; Fiche = @{ Nom = 'Jeux Xbox'; Texte = 'Texte.' } } }) +
+    @(foreach ($n in 'AlphaStartupTask', 'BetaTask', 'Task') { @{ Entree = @{ Source = 'Store'; Nom = "Un.Appli_abc\$n" }; Fiche = @{ Nom = 'Appli'; Texte = 'Texte.' } } }) + @(@{ Entree = @{ Source = 'CU'; Nom = 'Appli' }; Fiche = @{ Nom = 'Appli'; Texte = 'Texte.' } })
+    Add-NomWindows $jumeaux
+    Test-Egal 'même nom dans Windows aussi, et les parties d''une appli du Store' (($jumeaux | ForEach-Object { $_.Fiche.Texte -replace '^Texte\. ?' }) -join ' / ') 'Service « GamingServices ». / Service « GamingServicesNet ». / Partie « Alpha ». / Partie « Beta ». / Partie « Task ». / '
 
     Write-Host "`nLe programme en administrateur, sur des services qui n'existent pas"
     $compte = Join-Path $Temp 'compte.tsv'; $absent = "OptiMonorAbsent$PID"
@@ -202,6 +206,9 @@ try {
     $script:FauxTemp = @{ Libere = 2GB; Garde = 0; Complet = $false }
     $UI.OngletNettoyage.IsChecked = $true; Wait-Fenetre { $UI.TailleTemp.Text -match 'au moins' } 3
     Test-Egal 'recompté ; dossier énorme : au moins' $UI.TailleTemp.Text "Ton dossier temporaire : au moins $(Format-Taille 2GB) à libérer."
+    $script:FauxTemp = @{ Libere = 0; Garde = 6GB; Complet = $true }
+    $UI.OngletApplis.IsChecked = $true; Wait-Fenetre -Secondes 0.05; $UI.OngletNettoyage.IsChecked = $true; Wait-Fenetre { $UI.TailleTemp.Text -match 'rien' } 3
+    Test-Egal 'rien à libérer' $UI.TailleTemp.Text "Ton dossier temporaire : rien à libérer, $(Format-Taille 6GB) de moins de 12 heures à garder."
     Test-Egal 'le dernier nettoyage reste noté' "$($UI.TexteNettoyage.Text -like 'Dernier nettoyage le * Espace libre*') $($UI.BoutonNettoyer.Content)" 'True Nettoyer maintenant'
     Save-Image 'nettoyage-2'
     Invoke-Clic $UI.DetailNettoyage

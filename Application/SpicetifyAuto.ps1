@@ -286,6 +286,7 @@ function Update-CliFromChocolatey([string]$Exe, [version]$Current) {
     $available = ("$line" -split '\|')[1] -as [version]
     if (-not $available -or $available -le $Current) {
         Write-Work "Nouvelle version pas encore disponible sur Chocolatey"
+        $script:KeptReason = 'Chocolatey, qui a installé le tien, ne l''a pas encore. Réessaie dans quelques jours'
         return
     }
     Write-Work "Accepte la demande administrateur de Windows (Chocolatey)"
@@ -293,7 +294,7 @@ function Update-CliFromChocolatey([string]$Exe, [version]$Current) {
         $p = Start-Process -FilePath $choco -ArgumentList 'upgrade spicetify-cli -y' -Verb RunAs -Wait -PassThru
         Write-Log "choco upgrade spicetify-cli (code $($p.ExitCode))"
     }
-    catch { Write-Work 'Demande administrateur refusée' }
+    catch { Write-Work 'Demande administrateur refusée'; $script:KeptReason = 'l''autorisation de Windows a été refusée' }
 }
 
 # Renvoie le chemin et la version à utiliser pour la suite.
@@ -315,6 +316,7 @@ function Update-Cli($Latest) {
 
     if (-not $Latest) {
         Write-Status 'Spicetify CLI' 'ATTENTION' "$version (GitHub injoignable, mise à jour non vérifiée)"
+        $script:Offline = $true
     }
     elseif ($version -ge $Latest.Version) {
         Write-Status 'Spicetify CLI' 'OK' "$version, à jour"
@@ -325,6 +327,7 @@ function Update-Cli($Latest) {
     else {
         Write-Work "Mise à jour de Spicetify $version -> $($Latest.Version) via $manager"
         $before = $version
+        $script:KeptReason = if ($manager -eq 'GitHub') { 'le téléchargement n''a pas marché. Réessaie plus tard' } else { "$manager, qui a installé le tien, ne l'a pas encore ou n'a pas pu l'installer. Réessaie dans quelques jours" }
         try {
             switch ($manager) {
                 'Chocolatey' { Update-CliFromChocolatey $exe $version }
@@ -337,7 +340,10 @@ function Update-Cli($Latest) {
 
         $version = Get-CliVersion $exe
         if ($version -gt $before) { Write-Status 'Spicetify CLI' 'MAJ' "$before -> $version" }
-        else { Write-Status 'Spicetify CLI' 'ATTENTION' "$version conservé ($($Latest.Version) non installé)" }
+        else {
+            Write-Status 'Spicetify CLI' 'ATTENTION' "$version conservé ($($Latest.Version) non installé)"
+            $script:Kept += "Spicetify $($Latest.Version) n'est pas installé : $($script:KeptReason)"
+        }
     }
     [pscustomobject]@{ Exe = $exe; Version = $version }
 }
@@ -421,6 +427,7 @@ function Update-Marketplace([string]$Exe, $Latest) {
             Write-Log "Marketplace : $($_.Exception.Message)"
             if (-not (Get-MarketplaceVersion)) { throw "Marketplace n'a pas pu être installé : $($_.Exception.Message)" }
             Write-Status 'Marketplace' 'ATTENTION' "$version conservé : $($_.Exception.Message)"
+            $script:Kept += "Marketplace $($Latest.Version) n'a pas pu être installé, l'ancienne version est gardée. Réessaie plus tard"
         }
     }
 
@@ -476,6 +483,7 @@ function Update-Customization($Cli, [bool]$Reapply) {
         throw "Spicetify n'a pas pu modifier Spotify. $detail"
     }
     Write-Status 'Personnalisation' 'MAJ' 'appliquée'
+    $script:Applied = $true
 }
 
 # Remet les fichiers d'origine de Spotify. Le thème et les extensions restent rangés, pour pouvoir les remettre.
@@ -520,6 +528,8 @@ function Invoke-SpicetifyAuto {
 
     $wasRunning = Test-SpotifyRunning
     $script:ExitCode = 0
+    $script:Offline = $script:Applied = $false
+    $script:Kept = @()   # ce qui aurait dû être mis à jour, et pourquoi ça ne l'a pas été
     try {
         $me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
         if ($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -556,7 +566,10 @@ function Invoke-SpicetifyAuto {
         if ($Check) { Write-Host "  Vérification terminée, rien n'a été modifié." -ForegroundColor Green }
         else {
             if (-not $NoLaunch -and -not (Test-SpotifyRunning)) { Start-Process -FilePath $SpotifyExe }
-            if (Get-MarketplaceVersion) { Send-Status 'done' 'Terminé' } else { Send-Status 'error' 'Spicetify est en place, mais sa boutique Marketplace n''a pas pu être téléchargée. Réessaie plus tard' }
+            if (-not (Get-MarketplaceVersion)) { Send-Status 'error' 'Spicetify est en place, mais sa boutique Marketplace n''a pas pu être téléchargée. Réessaie plus tard' }
+            elseif ($script:Kept) { Send-Status 'kept' ($script:Kept -join '. ') }
+            elseif ($script:Offline -and -not $script:Applied) { Send-Status 'kept' 'GitHub est injoignable, rien n''a changé. Vérifie ta connexion Internet' }
+            else { Send-Status 'done' 'Terminé' }
             Write-Host '  Terminé. Bonne écoute !' -ForegroundColor Green
         }
     }

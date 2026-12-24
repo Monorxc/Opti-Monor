@@ -149,7 +149,7 @@ function Complete-Spotify {
     $texte = switch ("$($lu.State)") {
         'done' { if ($retour) { 'il est revenu à sa version normale.' } else { 'c''est prêt. La boutique Marketplace est dans le menu de Spotify.' } }
         'login' { 'Spotify est ouvert. Connecte-toi, attends une minute, puis clique encore sur « Installer » : il restera à ajouter la boutique.' }
-        'error' { "$($lu.Text)".TrimEnd('.') + '.' }
+        { $_ -in 'error', 'kept' } { "$($lu.Text)".TrimEnd('.') + '.' }   # kept : l'ancienne version reste, et marche toujours
         default { 'le travail s''est arrêté avant la fin. Réessaie.' }
     }
     Set-Statut "Spotify personnalisé : $texte"

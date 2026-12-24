@@ -157,7 +157,7 @@ function Show-TailleTemp {
     Read-Apart Measure-Temp { param($lecture)
         $m = $lecture.Lu | Select-Object -First 1
         $UI.TailleTemp.Visibility = if ($m) { 'Visible' } else { 'Collapsed' }
-        if ($m) { $UI.TailleTemp.Text = "Ton dossier temporaire : $(if ($m.Complet) { 'environ' } else { 'au moins' }) $(Format-Taille $m.Libere) à libérer$(if ($m.Garde -ge 1MB) { ", $(Format-Taille $m.Garde) de moins de $HeuresGardees heures à garder" })." }
+        if ($m) { $UI.TailleTemp.Text = "Ton dossier temporaire : $(if ($m.Complet -and $m.Libere -lt 1MB) { 'rien' } else { "$(if ($m.Complet) { 'environ' } else { 'au moins' }) $(Format-Taille $m.Libere)" }) à libérer$(if ($m.Garde -ge 1MB) { ", $(Format-Taille $m.Garde) de moins de $HeuresGardees heures à garder" })." }
     } @($temp)
 }
 

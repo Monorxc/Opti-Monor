@@ -112,7 +112,7 @@ try {
     Test-Egal 'le résumé' (Get-Haut) "4 réglages sont encore activés / Windows : 2 sur $n. Tes applis : 2 sur 2. Et une appli à vérifier toi-même. / Visible"
     Test-Egal 'programmes absents : ni ligne, ni titre' "$($Rangees.DiagnosticEdge.Bloc.Visibility) $(@($UI.ListeConfidentialite.Children | Where-Object { $_ -is [Windows.Controls.TextBlock] -and $_.Visibility -eq 'Visible' } | ForEach-Object { $_.Text }) -join ', ')" 'Collapsed Diagnostics envoyés à Microsoft, Ce que Windows retient de toi, Publicité et suggestions'
     Test-Egal 'les applis' (Get-Applis) 'Éditeur test Activé en partie | Installeur test Activé | Discussion test À vérifier dans l''appli'
-    Test-Egal 'les autres : pas deux fois la même' (@($UI.ListeRapporteurs.Children | ForEach-Object { Get-TextesLigne $_ }) -join ', ') 'Course, Module trouvé : celui de Unity., Lanceur, Module trouvé : celui de Crashpad., Tir, Module trouvé : celui de Unreal Engine.'
+    Test-Egal 'les autres : pas deux fois la même' (@($UI.ListeRapporteurs.Children | ForEach-Object { Get-TextesLigne $_ }) -join ', ') 'Course, Module trouvé : celui d''Unity., Lanceur, Module trouvé : celui de Crashpad., Tir, Module trouvé : celui d''Unreal Engine.'
     Save-Image '1-page'
     $UI.OngletReglages.IsChecked = $true; $UI.OngletConfidentialite.IsChecked = $true; Wait-Fenetre -Secondes 0.1
     Test-Egal 'cherché une seule fois' $script:Cherches 1

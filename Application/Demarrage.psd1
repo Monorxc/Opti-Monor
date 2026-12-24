@@ -11,6 +11,7 @@
         # ---- Windows, pilotes, périphériques ----
         @{ Motif = 'SecurityHealth'; Nom = 'Sécurité Windows'; Avis = 'Garder'; Texte = 'L''icône de l''antivirus de Windows.' }
         @{ Motif = 'Opti Monor Batteries|Application\\Lanceur\\Batteries\.exe'; Nom = 'Batteries et jeux (Opti Monor)'; Avis = 'Garder'; Texte = 'Tes batteries dans la barre des tâches, et le profil de chaque jeu. Se règle dans les onglets Batteries et Profils.' }
+        @{ Motif = 'TrayCompact'; Nom = 'TrayCompact (Opti Monor)'; Avis = 'Garder'; Texte = 'Tient ta barre des tâches à la taille choisie. Se règle dans l''onglet Barre des tâches.' }
         @{ Motif = 'RtkAudUService|RAVCpl|RtkNGUI'; Nom = 'Pilote audio Realtek'; Avis = 'Garder'; Texte = 'Détecte ce que tu branches et garde tes réglages de son.' }
         @{ Motif = 'lghub'; Nom = 'Logitech G HUB'; Avis = 'Garder'; Texte = 'Applique tes réglages de souris. Opti Monor en a besoin pour changer sa fréquence.' }
         @{ Motif = 'iCUE|Razer|SteelSeries|Armoury|HyperX NGENUITY'; Avis = 'Garder'; Texte = 'Gère tes périphériques : boutons, lumières, profils.' }
@@ -62,6 +63,11 @@
         # ---- Applis du Store dont le nom interne n'est pas clair ----
         @{ Motif = 'Microsoft\.WindowsTerminal'; Nom = 'Terminal Windows' }
         @{ Motif = 'Microsoft\.YourPhone'; Nom = 'Lien avec le téléphone' }
+        @{ Motif = 'iCloudCKKS'; Nom = 'iCloud (mots de passe)'; Texte = 'Synchronise tes mots de passe Apple avec ce PC.' }
+        @{ Motif = 'iCloudDrive'; Nom = 'iCloud Drive'; Texte = 'Synchronise tes fichiers iCloud. À garder si tu t''en sers.' }
+        @{ Motif = 'iCloudPhotoStreams'; Nom = 'iCloud (flux de photos)'; Texte = 'Reçoit les photos partagées sur iCloud.' }
+        @{ Motif = 'iCloudPhotos'; Nom = 'iCloud Photos'; Texte = 'Synchronise tes photos iCloud. À garder si tu t''en sers.' }
+        @{ Motif = 'iCloudHome'; Nom = 'iCloud'; Texte = 'L''application elle-même : son icône et ses réglages.' }
     )
 
     Services   = @(
@@ -92,6 +98,7 @@
         @{ Motif = 'Razer|RzActionSvc|Corsair|iCUE|SteelSeries|HyperX|NGENUITY|Roccat|Wooting|Glorious'; Avis = 'Garder'; Texte = 'Gère tes appareils : boutons, lumières, profils.' }
         @{ Motif = 'Nefarius|ViGEm|HidHide|DSX|DS4Windows'; Avis = 'Garder'; Texte = 'Manettes virtuelles : utilisé par DSX et DS4Windows.' }
         @{ Motif = 'GameInput'; Nom = 'GameInput'; Avis = 'Garder'; Texte = 'Lit les manettes et les volants dans les jeux récents.' }
+        @{ Motif = 'XboxService'; Nom = 'Manettes Xbox et GameInput'; Avis = 'Garder'; Texte = 'Service de Microsoft : garde les réglages de tes manettes, volants et claviers pour chaque jeu.' }
         @{ Motif = 'LightingService|AuraService|Mystic_Light|RGBFusion|LightKeeper|OpenRGB|SignalRgb|NZXT'; Texte = 'Gère les lumières du PC. Coupé, elles gardent leurs couleurs de base.' }
 
         # ---- Marques de PC et de cartes mères ----
@@ -106,6 +113,7 @@
 
         # ---- Jeux et anti-triche ----
         @{ Motif = 'GamingServices'; Nom = 'Jeux Xbox (Gaming Services)'; Avis = 'Garder'; Texte = 'Sans lui, les jeux Xbox et Game Pass ne s''installent plus et ne s''ouvrent plus.' }
+        @{ Motif = 'CODBroker'; Nom = 'Call of Duty (COD Broker)'; Texte = 'Installé par un jeu Call of Duty.' }
         @{ Motif = 'PnkBstr'; Nom = 'PunkBuster'; Texte = 'Anti-triche des anciens Battlefield et Assassin''s Creed. Inutile si tu n''y joues plus.' }
         @{ Motif = 'FACEIT'; Nom = 'Anti-triche FACEIT'; Texte = 'Obligatoire pour jouer sur FACEIT.' }
         @{ Motif = '\bvgc\b|Vanguard'; Nom = 'Riot Vanguard'; Avis = 'Garder'; Texte = 'Anti-triche de VALORANT et League of Legends : ils refusent de se lancer sans lui.'; Suite = 'Si le jeu demande un redémarrage, redémarre le PC : son pilote ne part qu''avec Windows.' }
@@ -134,6 +142,9 @@
         @{ Motif = 'CoworkVM'; Nom = 'Claude'; Texte = 'Ouvre un espace à part quand Claude travaille sur tes fichiers.' }
         @{ Motif = 'CodexSandbox'; Nom = 'ChatGPT (Codex)'; Texte = 'Isole ce que ChatGPT lance sur ce PC.' }
         @{ Motif = 'wallpaper'; Nom = 'Wallpaper Engine'; Texte = 'Ouvre ton fond d''écran animé dès l''allumage du PC.' }
+        @{ Motif = 'LibreOffice'; Nom = 'Mises à jour de LibreOffice'; Texte = 'Installe les nouvelles versions de LibreOffice. LibreOffice marche sans.' }
+        @{ Motif = 'VSInstallerElevation'; Nom = 'Installation de Visual Studio'; Texte = 'Sert à installer et à mettre à jour Visual Studio. Il s''ouvre quand il en a besoin.' }
+        @{ Motif = 'VSStandardCollector|StandardCollector\.Service'; Nom = 'Mesures de Visual Studio'; Texte = 'Sert à mesurer un programme que tu écris. Inutile si tu ne programmes pas.' }
         @{ Motif = 'docker|VMware|VMAuthd|VMnet|VMUSB|VirtualBox|VBoxSDS'; Texte = 'Machines virtuelles. S''ouvre aussi avec son logiciel.' }
         @{ Motif = 'MySQL|MariaDB|postgres|MSSQL|SQLWriter|SQLBrowser|MongoDB|Redis'; Texte = 'Base de données. À garder si un de tes logiciels s''en sert.' }
         @{ Motif = 'MBAM|Malwarebytes|McAfee|\bmfe|Norton|Symantec|avast|\bavg|bdservicehost|Bitdefender|VSSERV|ekrn|ESET|\bAVP|Kaspersky|Sophos|Avira|TrendMicro|Trend Micro|F-Secure|Panda'; Avis = 'Garder'; Texte = 'Ton antivirus. S''il ne te sert plus, désinstalle-le plutôt que de le couper.' }

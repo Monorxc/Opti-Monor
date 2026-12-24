@@ -84,7 +84,7 @@ function Show-Confidentialite {
 function Show-Rapporteurs {
     $connus = @($LignesConfidentialite.Values | ForEach-Object { $_.Programme.Nom })
     $autres = @($script:Rapporteurs | Where-Object { $_ -and $_.Nom -notin $connus })
-    $creer = { param($r) $l = New-Ligne $r.Nom $(if ($r.Module -eq 'module à elle') { 'Module trouvé : le sien.' } else { "Module trouvé : celui de $($r.Module)." }); $l }
+    $creer = { param($r) $l = New-Ligne $r.Nom $(if ($r.Module -eq 'module à elle') { 'Module trouvé : le sien.' } else { "Module trouvé : celui $(if ($r.Module -match '^[AEIOUYÉ]') { "d'$($r.Module)" } else { "de $($r.Module)" })." }); $l }
     Sync-Lignes $UI.ListeRapporteurs $LignesRapporteurs $autres $creer { }
     $UI.CadreRapporteurs.Visibility = if ($autres) { 'Visible' } else { 'Collapsed' }
     $UI.TexteRapporteurs.Text = if ($autres) { 'Ces applis contiennent un module qui peut envoyer un rapport quand elles plantent. Opti Monor ne peut pas dire s''il est actif : regarde dans leurs paramètres. Ne supprime pas ces fichiers, l''appli pourrait ne plus s''ouvrir.' } else { 'Aucune autre appli avec un module de rapport connu.' }

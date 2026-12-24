@@ -216,10 +216,14 @@ function Get-FicheDemarrage($Entree) {
     }
 }
 
-# Deux services d'un même logiciel portent parfois le même nom clair : celui de Windows les distingue.
+# Deux services d'un même logiciel portent parfois le même nom clair : celui de Windows les distingue, ou leur nom interne si Windows aussi leur
+# donne le même. Pareil pour une appli du Store qui se lance en plusieurs parties.
 function Add-NomWindows($Elements) {
-    foreach ($groupe in $Elements | Where-Object { $_.Entree.Source -eq 'Service' } | Group-Object { $_.Fiche.Nom } | Where-Object { $_.Count -gt 1 }) {
-        foreach ($s in $groupe.Group) { $s.Fiche.Texte = "$($s.Fiche.Texte) Service « $($s.Entree.Affichage) »." }
+    foreach ($groupe in $Elements | Where-Object { $_.Entree.Source -in 'Service', 'Store' } | Group-Object { "$($_.Entree.Source) $($_.Fiche.Nom)" } | Where-Object { $_.Count -gt 1 }) {
+        $memes = @($groupe.Group | ForEach-Object { $_.Entree.Affichage } | Select-Object -Unique).Count -lt $groupe.Count
+        foreach ($s in $groupe.Group) {
+            $s.Fiche.Texte += if ($s.Entree.Source -eq 'Store') { " Partie « $(($s.Entree.Nom -split '\\')[-1] -replace '(?<=.)(Startup)?(Task)?$') »." } else { " Service « $(if ($memes) { $s.Entree.Nom } else { $s.Entree.Affichage }) »." }
+        }
     }
 }
 

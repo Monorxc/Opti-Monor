@@ -108,7 +108,7 @@ try {
         function Set-Sauvegarde($Version, $Avec) { [void](New-Item -ItemType Directory -Force "$env:APPDATA\spicetify"); "[Backup]`r`nversion = $Version`r`nwith    = $Avec" | Set-Content "$env:APPDATA\spicetify\config-xpui.ini" -Encoding UTF8 }
         function Set-VersionFausse($Version) { "app.last-launched-version=`"$Version`"" | Set-Content "$env:APPDATA\Spotify\prefs" -Encoding UTF8 }
         function New-Faux { [void](New-Item -ItemType Directory -Force "$env:APPDATA\Spotify\Apps"); [void](New-Item -ItemType File -Force "$env:APPDATA\Spotify\Spotify.exe", "$env:APPDATA\Spotify\Apps\xpui.spa") }
-        $lancer = { param([switch]$Retour, [switch]$SansOuvrir) $Restore = $Retour; $NoLaunch = $SansOuvrir; $script:actes = @(); Invoke-SpicetifyAuto; $fin = [IO.File]::ReadAllText($suivi) | ConvertFrom-Json; "$ExitCode $($fin.State) [$($script:actes -join ', ')]$(if ($fin.State -eq 'error') { " $($fin.Text)" })" }
+        $lancer = { param([switch]$Retour, [switch]$SansOuvrir) $Restore = $Retour; $NoLaunch = $SansOuvrir; $script:actes = @(); Invoke-SpicetifyAuto; $fin = [IO.File]::ReadAllText($suivi) | ConvertFrom-Json; "$ExitCode $($fin.State) [$($script:actes -join ', ')]$(if ($fin.State -in 'error', 'kept') { " $($fin.Text)" })" }
         $lire = { $s = Get-SpicetifyState; "$($s.Spotify)|$([bool]$s.Exe)|$($s.Store)|$($s.Cli)|$($s.Marketplace)|$($s.Apps)|$($s.BackupVersion)|$($s.BackupWith)" }
         $script:cli = ''; $script:versionCli = '2.46.0'
 
@@ -137,6 +137,21 @@ try {
         & $dire 'Spicetify n''y arrive pas : c''est dit' (& $lancer -SansOuvrir) '1 error [-n backup apply] Spicetify n''a pas pu modifier Spotify. fatal  Spotify inconnu'
         $script:refus = $false; $script:coupe = $true
         & $dire 'sans Internet : ce qui est là suffit' (& $lancer -SansOuvrir) '0 done [-n backup apply]'
+        & $dire 'sans Internet, et rien à remettre : c''est dit' (& $lancer -SansOuvrir) '0 kept [] GitHub est injoignable, rien n''a changé. Vérifie ta connexion Internet'
+        # L'outil qui a installé Spicetify n'a pas encore la nouvelle version : l'ancienne reste, et c'est dit.
+        $script:coupe = $false; $script:versionCli = '2.46.0'; Set-Sauvegarde (Get-SpotifyVersion) '2.46.0'
+        function Get-CliManager { $script:gerant }; $vraiOutil = ${function:Invoke-Tool}
+        function Invoke-Tool([string]$Exe, [string[]]$Arguments) { $script:actes += "$([IO.Path]::GetFileName($Exe)) $($Arguments[0])"; [pscustomobject]@{ Code = 0; Lines = @('spicetify-cli|2.46.0') } }
+        $tard = @(foreach ($g in 'Chocolatey', 'WinGet', 'Scoop') { $script:gerant = $g; $script:cli = 'C:\x\spicetify.exe'; & $lancer -SansOuvrir })
+        & $dire 'Chocolatey en retard' $tard[0] '0 kept [choco.exe search] Spicetify 2.47.0 n''est pas installé : Chocolatey, qui a installé le tien, ne l''a pas encore. Réessaie dans quelques jours'
+        & $dire 'winget et Scoop aussi' ($tard[1, 2] -join ' / ') '0 kept [winget.exe upgrade] Spicetify 2.47.0 n''est pas installé : WinGet, qui a installé le tien, ne l''a pas encore ou n''a pas pu l''installer. Réessaie dans quelques jours / 0 kept [scoop.cmd update, scoop.cmd update] Spicetify 2.47.0 n''est pas installé : Scoop, qui a installé le tien, ne l''a pas encore ou n''a pas pu l''installer. Réessaie dans quelques jours'
+        $script:gerant = 'Chocolatey'
+        function Invoke-Tool { [pscustomobject]@{ Code = 0; Lines = @('spicetify-cli|2.47.0') } }; function Start-Process { throw 'refusé' }
+        & $dire 'autorisation refusée' (& $lancer -SansOuvrir) '0 kept [] Spicetify 2.47.0 n''est pas installé : l''autorisation de Windows a été refusée'
+        Set-Item function:Invoke-Tool $vraiOutil; $script:gerant = 'GitHub'
+        function Install-Marketplace { throw 'coupé' }; $script:versionCli = '2.47.0'; Set-Sauvegarde (Get-SpotifyVersion) '2.47.0'; [IO.File]::WriteAllText("$env:APPDATA\spicetify\CustomApps\marketplace\extension.js", 'window.Marketplace={a:1,version:"1.0.12"}')
+        & $dire 'boutique pas mise à jour' (& $lancer -SansOuvrir) '0 kept [] Marketplace 1.0.13 n''a pas pu être installé, l''ancienne version est gardée. Réessaie plus tard'
+        $script:coupe = $true
         Rename-Item "$env:APPDATA\spicetify\CustomApps\marketplace" 'ailleurs'
         & $dire 'sans la boutique : pas annoncé comme prêt' (& $lancer -SansOuvrir) '0 error [] Spicetify est en place, mais sa boutique Marketplace n''a pas pu être téléchargée. Réessaie plus tard'
         $script:cli = ''
@@ -206,7 +221,7 @@ try {
     Test-Egal 'ni winget ni nettoyage en même temps' "$refus / $($UI.Statut.Text)" 'Spotify personnalisé d''abord : une installation à la fois. / Une installation est en cours : attends sa fin, elle se sert du dossier temporaire.'
     [IO.File]::WriteAllText($FichierSpotify, '{"State":"login","Text":"x"}'); & $script:SuiteFond $false
     Test-Egal 'première connexion' "$($UI.Statut.Text) / $($script:Fonds[-1] -like 'Outils.ps1 -Chercher*') $($MinuteurSpotify.IsEnabled) $([bool]$script:SpotifyEnCours)" 'Spotify personnalisé : Spotify est ouvert. Connecte-toi, attends une minute, puis clique encore sur « Installer » : il restera à ajouter la boutique. / True False False'
-    foreach ($cas in @('{"State":"done"}', 'c''est prêt. La boutique Marketplace est dans le menu de Spotify.'), @('{"State":"error","Text":"Spotify n''a pas pu être installé."}', 'Spotify n''a pas pu être installé.'), @('{"State":"work","Text":"y"}', 'le travail s''est arrêté avant la fin. Réessaie.')) {
+    foreach ($cas in @('{"State":"done"}', 'c''est prêt. La boutique Marketplace est dans le menu de Spotify.'), @('{"State":"error","Text":"Spotify n''a pas pu être installé."}', 'Spotify n''a pas pu être installé.'), @('{"State":"kept","Text":"Spicetify 2 n''est pas installé"}', 'Spicetify 2 n''est pas installé.'), @('{"State":"work","Text":"y"}', 'le travail s''est arrêté avant la fin. Réessaie.')) {
         Set-Etat; Start-Spotify; [IO.File]::WriteAllText($FichierSpotify, $cas[0]); & $script:SuiteFond $true
         Test-Egal 'à la fin' $UI.Statut.Text "Spotify personnalisé : $($cas[1])"
     }
