@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.10.4.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.10.5.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -95,7 +95,7 @@ Si l'application ne s'ouvre plus alors que le mode Jeu est actif, double-clique 
 
 ## Internet et vie privée
 
-L'application n'a pas de compte et n'envoie rien sur toi. Une fois par jour, elle regarde sur les sites d'AMD ou de NVIDIA, de Revo Uninstaller, de GitHub et de winget s'il y a une nouvelle version. Tu peux couper cette recherche dans **Mises à jour**, avec « Rechercher à l'ouverture ».
+L'application n'a pas de compte et n'envoie rien sur toi. Une fois par jour, elle regarde sur les sites d'AMD ou de NVIDIA, de Revo Uninstaller, de GitHub et de winget s'il y a une nouvelle version. Si le PC n'est pas encore connecté, elle garde ce qu'elle savait et réessaie quelques minutes plus tard. Tu peux couper cette recherche dans **Mises à jour**, avec « Rechercher à l'ouverture ».
 
 Tes profils et tes réglages restent sur ton PC, dans le dossier `Application\Donnees`.
 
