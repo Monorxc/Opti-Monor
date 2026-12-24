@@ -4,9 +4,9 @@
 <p align="center">A Windows optimization app with a Gaming mode and a Desktop mode: one click switches from one to the other, and you can go back whenever you want.<br>It also shows the battery level of your mouse, headset and controller in the taskbar.</p>
 <p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/latest"><b>Download Opti Monor</b></a></p>
 
-**Opti Monor in one minute** (video in French, the devices shown are examples):
+**Opti Monor in one minute** (the devices shown are examples):
 
-https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
+https://github.com/user-attachments/assets/867e9733-2a55-4450-b2e4-a2f2402c3db0
 
 ![The Opti Monor home page](.github/images/en/home.png)
 
