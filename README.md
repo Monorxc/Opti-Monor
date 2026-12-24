@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.9.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.10.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -26,21 +26,21 @@ La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus,
 
 | Onglet | À quoi il sert |
 |---|---|
-| **Accueil** et **Profils** | Un profil par usage ou par jeu : souris, écrans, alimentation, réglages Windows, applis à fermer. Il peut s'appliquer tout seul au lancement d'un jeu, et se partager avec un ami |
+| **Accueil** et **Profils** | Un profil par usage ou par jeu : souris, écrans, alimentation, réglages Windows, applis à fermer. Tu peux aussi fermer tous les lanceurs de jeux d'un coup. Un profil peut s'appliquer tout seul au lancement d'un jeu, et se partager avec un ami |
 | **Souris** | Fréquence de 125 à 8000 Hz et DPI, pour les souris Logitech avec G HUB |
-| **Écrans** | Fréquence et HDR de chaque écran |
+| **Écrans** | Fréquence, résolution et HDR de chaque écran. Avec une carte AMD, tu peux aussi créer une résolution sur mesure |
 | **Batteries** | Niveau des souris, claviers, casques et manettes sans fil de nombreuses marques (Logitech, Razer, SteelSeries, Corsair, HyperX, PlayStation...), avec des logos dans la barre des tâches, à la taille que tu veux |
 | **Barre des tâches** | L'icône d'Opti Monor et ses raccourcis au clic droit (modes, Hz et DPI de la souris, quitter), icônes toujours visibles à côté de l'horloge, éléments à masquer (recherche, vue des tâches, heure, cloche...), taille de la barre et de ses icônes |
 | **Alimentation** | Extinction de l'écran, mise en veille, mode d'alimentation |
 | **Réglages** | Réglages Windows pour le jeu, services de Windows Update et de Windows Search, sécurité avec les risques expliqués, points de restauration |
 | **Confidentialité** | Ce que Windows et tes applis envoient : diagnostics, publicité, historique. Un interrupteur par ligne, ou tout couper d'un coup dans Windows |
-| **Applis** | Accélération matérielle, overlays en cours, programmes et services au démarrage |
+| **Applis** | Accélération matérielle, overlays en cours, programmes au démarrage. La vue **Services** règle ou désactive ceux de Windows et de tes logiciels, avec un conseil pour chacun |
 | **Outils** | Logiciels utiles : ceux que tu as déjà, puis ceux que tu peux installer |
-| **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour |
+| **Mises à jour** | Opti Monor, pilote graphique, BIOS et logiciels du PC : ce qui est à mettre à jour, ce qui est à jour. **Tout mettre à jour** les fait l'un après l'autre |
 | **Périphériques** | Périphériques audio et système à couper si tu ne t'en sers pas |
 | **Carte graphique** | Réglages du pilote AMD ou NVIDIA |
 | **FPS** | Mesure un jeu avant et après un réglage, pour voir s'il change vraiment quelque chose |
-| **Nettoyage** | Fichiers temporaires et périphériques débranchés |
+| **Nettoyage** | Fichiers temporaires, périphériques débranchés et nettoyage de disque de Windows, pendant que tu continues à te servir de l'application |
 | **Événements** | Plantages, erreurs et écrans bleus de Windows expliqués simplement, avec le pilote en cause quand le rapport le donne |
 | **Conseils** | Ce qui vaut le coup dans le BIOS et dans Windows, avec un guide pas à pas |
 
@@ -60,6 +60,10 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 
 **Quelle fréquence choisir pour la souris ?** Plus elle est haute, plus le processeur travaille. À 4000 ou 8000 Hz, un PC peu puissant peut perdre des FPS ou avoir des saccades quand la souris bouge. Il n'y a pas de réglage idéal pour tout le monde : essaie sur ton PC, dans tes jeux. L'onglet **FPS** permet de comparer avant et après. Si tu vois une baisse, descends à 2000 ou 1000 Hz.
 
+![Les écrans : résolution et fréquence, essayées 15 secondes](.github/images/ecrans.png)
+
+![Les services de Windows et de tes logiciels](.github/images/services.png)
+
 ![Les mises à jour : Opti Monor, le pilote et les logiciels du PC](.github/images/mises-a-jour.png)
 
 ![Les outils : ceux que tu as, puis ceux que tu peux installer](.github/images/outils.png)
@@ -78,6 +82,8 @@ Le bouton en forme de palette, en haut à droite, change l'apparence : thème so
 
 - **Mode Jeu :** l'application te montre d'abord les applis, les tâches et les services concernés, et tu coches ce qui se ferme. Une appli que tu gardes ouverte garde aussi ses services. Aucun service n'est désactivé : repasse en Bureautique, ou redémarre le PC, et tout revient.
 - **Réglages Windows :** dans **Réglages** et **Confidentialité**, avant d'appliquer, l'application te montre les services, les tâches planifiées et les valeurs du registre qui vont changer, avec l'avant et l'après. Rien n'est fait sans ton accord, et chaque réglage peut être remis comme avant. Windows demande ton autorisation quand il faut être administrateur.
+- **Écrans :** une nouvelle résolution ou fréquence s'essaie 15 secondes. Si tu ne la gardes pas, l'ancienne revient toute seule. Changer de résolution peut déplacer les icônes du bureau. Une résolution sur mesure est ajoutée par le pilote AMD, et tu peux l'enlever au même endroit.
+- **Services :** en désactiver un peut empêcher un logiciel de marcher. L'application retient son démarrage d'origine, et « Remettre comme avant » le lui rend. Ceux dont Windows a besoin ne sont pas dans la liste.
 - **Windows Update :** tu peux empêcher l'installation automatique, ou couper tout le service. Sans lui, plus de correctifs de sécurité ni de Microsoft Store : rallume-le de temps en temps. Windows le remet parfois tout seul.
 - **Confidentialité :** Brave, Visual Studio Code et winget se coupent directement dans l'application. Pour les autres, elle t'indique où regarder.
 - **Sécurité :** les interrupteurs de SmartScreen, des demandes d'autorisation (UAC) et de l'antivirus Microsoft Defender sont là, avec leurs risques. L'interrupteur de Defender coupe la protection en temps réel ; il reste grisé si Windows la protège (protection contre les falsifications) ou si un autre antivirus a pris le relais, et des boutons t'emmènent vers Sécurité Windows et vers l'exclusion d'un dossier. Les couper ne donne pas de FPS : mieux vaut les laisser activés.
