@@ -46,10 +46,10 @@ function Write-Log([string]$Text) {
     try { Add-Content -LiteralPath $LogFile -Value "$(Get-Date -Format 'HH:mm:ss')  $Text" -Encoding UTF8 } catch { }
 }
 
-# Pour Opti Monor : work = en cours, done = fini, login = se connecter à Spotify, error = arrêté.
+# Pour Opti Monor, avec le numéro de ce PowerShell : fermé puis rouvert entre-temps, il retrouve le travail en cours. work = en cours, done = fini, login = se connecter à Spotify, error = arrêté.
 function Send-Status([string]$State, [string]$Text) {
     if (-not $StatusFile) { return }
-    try { [IO.File]::WriteAllText($StatusFile, (ConvertTo-Json -InputObject @{ State = $State; Text = $Text } -Compress)) } catch { }
+    try { [IO.File]::WriteAllText($StatusFile, (ConvertTo-Json -InputObject @{ State = $State; Text = $Text; Pid = $PID } -Compress)) } catch { }
 }
 
 function Write-Status([string]$Name, [ValidateSet('OK', 'MAJ', 'INFO', 'ATTENTION', 'ERREUR')][string]$State, [string]$Text) {

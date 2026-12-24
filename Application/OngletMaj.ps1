@@ -239,7 +239,7 @@ function Set-LigneMaj($Ligne, $Suivi) {
     $demande = @{ Id = $Suivi.Id; Nom = $Suivi.Nom; Cle = $Suivi.Cle; Nouveau = $false }
     $Ligne.Titre.Text = $Suivi.Nom
     if ($Suivi.Genre -in 'OptiMonor', 'Pilote', 'Revo', 'Outil', 'Autre') { Set-Detail $Ligne (Format-EtatMaj $e) }   # le titre de la partie dit déjà ce qui est à mettre à jour
-    if ($script:Installation -and $script:Installation.Cle -eq $Suivi.Cle) { Set-Detail $Ligne 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
+    if ($script:Installation.Processus -and $script:Installation.Cle -eq $Suivi.Cle) { Set-Detail $Ligne 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
 
     if ($Suivi.Section -eq 'Ignore') { return Set-Actions $Ligne @(New-Bouton 'Proposer à nouveau' $Suivi { param($s) Set-MajIgnoree $s $false }) }
 

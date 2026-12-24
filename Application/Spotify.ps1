@@ -4,7 +4,7 @@
 $FichierSpotify = Join-Path $Donnees 'spotify.json'          # où en est SpicetifyAuto.ps1
 $JournalSpotify = Join-Path $Donnees 'spotify.log'
 $PageSpicetify = 'https://spicetify.app/'
-$script:SpotifyEnCours = $null   # @{ Quoi; Texte } pendant le travail
+$script:SpotifyEnCours = $null   # @{ Retour; Texte; Pid } pendant le travail. Pid : seulement s'il a été lancé avant l'ouverture de cette fenêtre
 $MinuteurSpotify = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(400) }
 
 function Format-VersionSpotify([string]$Version) { $Version -replace '\.g[0-9a-f]+$' }   # 1.3.14.3042.gfdd7fef95d9f
@@ -108,12 +108,22 @@ function Start-Spotify([switch]$Retour) {
     [IO.File]::Delete($FichierSpotify)
     # Fermé et déjà installé : on ne l'ouvre pas pour rien.
     $options = "$(if ($Retour) { '-Restore ' })$(if ($script:OutilsPresents.Spicetify.Spotify -and -not (Test-SpotifyOuvert)) { '-NoLaunch ' })"
-    $script:SpotifyEnCours = @{ Retour = [bool]$Retour; Texte = 'Je regarde ce qu''il y a à faire' }
     try { [void](Start-Fond 'SpicetifyAuto.ps1' "$options-StatusFile `"$FichierSpotify`" -LogPath `"$JournalSpotify`"" { Complete-Spotify } 3600) }
-    catch { $script:SpotifyEnCours = $null; return Set-Statut "Spotify : $($_.Exception.Message)" }
-    $MinuteurSpotify.Start()
+    catch { return Set-Statut "Spotify : $($_.Exception.Message)" }
+    Watch-Spotify @{ Retour = [bool]$Retour; Texte = 'Je regarde ce qu''il y a à faire' }
     Set-Statut 'Spotify personnalisé : c''est parti. Tu peux continuer à te servir d''Opti Monor.'
+}
+# Compte comme une installation : winget et le nettoyage du dossier temporaire attendent la fin.
+function Watch-Spotify($Travail) {
+    $script:SpotifyEnCours = $Travail
+    $script:Installation = @{ Cle = 'Spicetify'; Nom = 'Spotify personnalisé' }
+    $MinuteurSpotify.Start()
     Update-Recherche
+}
+# À l'ouverture : lancé avant de fermer Opti Monor, il travaille peut-être encore.
+function Resume-Spotify {
+    $lu = Read-SuiviSpotify
+    if ($lu.State -eq 'work' -and (Test-ProcessusOuvert $lu.Pid)) { Watch-Spotify @{ Retour = $lu.Text -like '*Spotify normal*'; Texte = $lu.Text; Pid = [int]$lu.Pid } }
 }
 
 function Read-SuiviSpotify { if ([IO.File]::Exists($FichierSpotify)) { try { [IO.File]::ReadAllText($FichierSpotify) | ConvertFrom-Json } catch { } } }
@@ -121,6 +131,7 @@ function Read-SuiviSpotify { if ([IO.File]::Exists($FichierSpotify)) { try { [IO
 # Pendant le travail : seulement le texte des deux lignes, sans toucher au reste de la fenêtre.
 function Update-SuiviSpotify {
     $lu = Read-SuiviSpotify
+    if ($script:SpotifyEnCours.Pid -and -not (Test-ProcessusOuvert $script:SpotifyEnCours.Pid)) { return Complete-Spotify }
     if (-not $script:SpotifyEnCours -or $lu.State -ne 'work') { return }
     $texte = $script:SpotifyEnCours.Texte = $lu.Text -replace ' \(spicetify .*\)$'
     if ($LignesOutils.Spicetify) { Set-Texte $LignesOutils.Spicetify.Etat "$texte..." }
@@ -132,7 +143,7 @@ function Complete-Spotify {
     $MinuteurSpotify.Stop()
     $lu = Read-SuiviSpotify
     $retour = $script:SpotifyEnCours.Retour
-    $script:SpotifyEnCours = $null
+    $script:SpotifyEnCours = $script:Installation = $null
     $script:Inventaire = $null; Start-Inventaire   # ce qui est sur le PC a changé
     Update-Recherche
     $texte = switch ("$($lu.State)") {

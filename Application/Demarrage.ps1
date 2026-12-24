@@ -92,9 +92,7 @@ function Get-FichierService($Cle) {
 $ServicesFermes = @{}
 $ProtegeParWindows = 'Protégé par Windows'
 function Test-ServiceFerme([string]$Nom) {
-    if ($ServicesFermes.ContainsKey($Nom)) { return $ServicesFermes[$Nom] }
-    $p = [Diagnostics.Process]::Start([Diagnostics.ProcessStartInfo]@{ FileName = "$env:SystemRoot\System32\sc.exe"; Arguments = "sdshow `"$Nom`""; UseShellExecute = $false; CreateNoWindow = $true; RedirectStandardOutput = $true })
-    $ServicesFermes[$Nom] = $p.StandardOutput.ReadToEnd() -notmatch '\(A;;(?:[A-Z]{2})*?DC(?:[A-Z]{2})*;;;BA\)'
+    if (-not $ServicesFermes.ContainsKey($Nom)) { $ServicesFermes[$Nom] = [ServicesWindows]::Ferme($Nom) }
     $ServicesFermes[$Nom]
 }
 # Services d'autres logiciels qui partent avec Windows, ou coupés. Ceux de Windows ne sont pas montrés : les utiles se règlent dans l'onglet Réglages.

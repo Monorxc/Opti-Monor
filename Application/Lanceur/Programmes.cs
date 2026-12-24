@@ -1,8 +1,9 @@
-﻿// Fermer une application proprement, et savoir lesquelles ont une fenêtre (voir ModeJeu.ps1).
+﻿// Fermer une application proprement, savoir lesquelles ont une fenêtre (voir ModeJeu.ps1), et quels services Windows protège (Demarrage.ps1).
 // Compilé dans Opti Monor.exe ; ModeJeu.ps1 le compile lui-même quand il est lancé tout seul.
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 public static class FinDeSession
 {
     delegate bool EnumProc(IntPtr h, IntPtr l);
@@ -65,5 +66,30 @@ public static class ProgrammesOuverts
             return true;
         }, IntPtr.Zero);
         var liste = new int[pids.Count]; pids.CopyTo(liste); return liste;
+    }
+}
+public static class ServicesWindows
+{
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern IntPtr OpenSCManager(string machine, string baseDonnees, uint acces);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern IntPtr OpenService(IntPtr gestion, string nom, uint acces);
+    [DllImport("advapi32.dll")] static extern bool QueryServiceObjectSecurity(IntPtr service, uint quoi, byte[] recu, uint taille, out uint voulu);
+    [DllImport("advapi32.dll")] static extern bool CloseServiceHandle(IntPtr h);
+
+    // Vrai si même un administrateur n'a pas le droit de changer le démarrage de ce service, ou si Windows ne veut pas le dire.
+    public static bool Ferme(string nom)
+    {
+        IntPtr gestion = OpenSCManager(null, null, 1), service = IntPtr.Zero;
+        try {
+            if (gestion == IntPtr.Zero || (service = OpenService(gestion, nom, 0x20000)) == IntPtr.Zero) return true;   // READ_CONTROL
+            uint taille; QueryServiceObjectSecurity(service, 4, new byte[0], 0, out taille);   // 4 : qui a le droit de quoi
+            var recu = new byte[taille];
+            if (taille == 0 || !QueryServiceObjectSecurity(service, 4, recu, taille, out taille)) return true;
+            foreach (var regle in new RawSecurityDescriptor(recu, 0).DiscretionaryAcl) {
+                var r = regle as CommonAce;
+                if (r != null && r.AceType == AceType.AccessAllowed && r.AceFlags == AceFlags.None && (r.AccessMask & 2) != 0 && r.SecurityIdentifier.Value == "S-1-5-32-544") return false;   // SERVICE_CHANGE_CONFIG, administrateurs
+            }
+            return true;
+        }
+        finally { if (service != IntPtr.Zero) CloseServiceHandle(service); if (gestion != IntPtr.Zero) CloseServiceHandle(gestion); }
     }
 }

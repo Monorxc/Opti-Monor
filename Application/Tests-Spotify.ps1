@@ -111,6 +111,7 @@ try {
         & $dire 'Spotify absent : installé, puis ouvert pour s''y connecter' (& $lancer) '2 login [installer Spotify, ouvrir Spotify.exe]'
         Set-VersionFausse '1.3.14.3042.gabc'; $script:ouvert = $true
         & $dire 'la suite : tout est ajouté' (& $lancer) '0 done [Spicetify 2.47.0, Marketplace 1.0.13, fermer, -n backup apply, ouvrir Spotify.exe]'
+        & $dire 'le suivi dit quel PowerShell travaille' (([IO.File]::ReadAllText($suivi) | ConvertFrom-Json).Pid -eq $PID) 'True'
         & $dire 'ce qui est sur le PC' (& $lire) '1.3.14.3042.gabc|True|False|2.47.0|1.0.13|Modifie|1.3.14.3042.gabc|2.47.0'
         & $dire 'tout est à jour : rien ne bouge' (& $lancer -SansOuvrir) '0 done []'
         $script:versionCli = '2.46.0'; Set-Sauvegarde '1.3.14.3042.gabc' '2.46.0'
@@ -190,12 +191,24 @@ try {
     Test-Egal 'où il en est, sans effacer un autre message' "$($ligne.Etat.Text) / $($UI.Statut.Text)" 'Modification des fichiers de Spotify : 42 %... / autre chose'
     Start-Spotify
     Test-Egal 'un seul à la fois' $script:Fonds.Count '1'
+    function Invoke-Winget { throw 'interdit pendant les tests' }
+    Start-Winget @{ Id = 'x.y'; Nom = 'Autre' }; $refus = $UI.Statut.Text; $UI.NettoyerTemp.IsChecked = $true; Start-Nettoyage
+    Test-Egal 'ni winget ni nettoyage en même temps' "$refus / $($UI.Statut.Text)" 'Spotify personnalisé d''abord : une installation à la fois. / Une installation est en cours : attends sa fin, elle se sert du dossier temporaire.'
     [IO.File]::WriteAllText($FichierSpotify, '{"State":"login","Text":"x"}'); & $script:SuiteFond $false
     Test-Egal 'première connexion' "$($UI.Statut.Text) / $($script:Fonds[-1] -like 'Outils.ps1 -Chercher*') $($MinuteurSpotify.IsEnabled) $([bool]$script:SpotifyEnCours)" 'Spotify personnalisé : Spotify est ouvert. Connecte-toi, attends une minute, puis clique encore sur « Installer » : il restera à ajouter la boutique. / True False False'
     foreach ($cas in @('{"State":"done"}', 'c''est prêt. La boutique Marketplace est dans le menu de Spotify.'), @('{"State":"error","Text":"Spotify n''a pas pu être installé."}', 'Spotify n''a pas pu être installé.'), @('{"State":"work","Text":"y"}', 'le travail s''est arrêté avant la fin. Réessaie.')) {
         Set-Etat; Start-Spotify; [IO.File]::WriteAllText($FichierSpotify, $cas[0]); & $script:SuiteFond $true
         Test-Egal 'à la fin' $UI.Statut.Text "Spotify personnalisé : $($cas[1])"
     }
+    # Opti Monor fermé puis rouvert pendant le travail.
+    function Test-ProcessusOuvert([int]$Numero) { $Numero -eq 4242 -and $script:Vivant }
+    $script:Vivant = $false; [IO.File]::WriteAllText($FichierSpotify, '{"State":"work","Text":"z","Pid":4242}'); Resume-Spotify
+    Test-Egal 'travail coupé : rien à suivre' "$([bool]$script:SpotifyEnCours) $([bool]$script:Installation)" 'False False'
+    $script:Vivant = $true; Resume-Spotify
+    Test-Egal 'travail encore en cours : retrouvé' "$($ligne.Etat.Text) $(@($ligne.Droite.Children | Where-Object { $_.IsEnabled }).Count) $($script:Installation.Nom)" 'z... 0 Spotify personnalisé'
+    [IO.File]::WriteAllText($FichierSpotify, '{"State":"done","Pid":4242}'); $script:Vivant = $false; Wait-Fenetre { -not $script:SpotifyEnCours } 3
+    Test-Egal '... et sa fin aussi' "$($UI.Statut.Text) $([bool]$script:Installation) $($MinuteurSpotify.IsEnabled)" 'Spotify personnalisé : c''est prêt. La boutique Marketplace est dans le menu de Spotify. False False'
+    Resume-Spotify; Test-Egal 'déjà fini : rien' ([bool]$script:SpotifyEnCours) 'False'
     $script:Fonds = @(); $script:Eleve = $true; Start-Spotify; $script:Eleve = $false
     Test-Egal 'ouvert en administrateur : refusé, et dit' "$($script:Fonds.Count) $($UI.Statut.Text)" '0 Opti Monor est ouvert en administrateur, et Spotify ne le supporte pas. Ferme-le, rouvre-le normalement, puis réessaie.'
 

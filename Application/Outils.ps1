@@ -96,9 +96,10 @@ if ($MyInvocation.InvocationName -ne '.') {
     $ErrorActionPreference = 'Stop'
     if ($Chercher -and $Vers) {
         $trouves = Find-Outils @(Get-ProgrammesInstalles) @(Get-RacinesOutils)
-        # Le script de Spotify sait où regarder. Il n'écrit pas dans son journal pour ça.
+        # Le script de Spotify sait où regarder. Lire l'état ne remplit pas son journal.
         try {
             . (Join-Path $PSScriptRoot 'SpicetifyAuto.ps1')
+            function Write-Log { }
             $trouves.Spicetify = Get-SpicetifyState
         }
         catch { }
@@ -153,8 +154,8 @@ function Get-EtatOutil($Outil) {
 # ------------------------------------------------------------- Affichage ------
 
 function Format-EtatOutil($Outil, $Etat) {
-    if ($script:Installation.Cle -eq $Outil.Cle) { return 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
     if ($Etat.Spotify) { return Format-EtatSpotify $Etat.Spotify }
+    if ($script:Installation.Cle -eq $Outil.Cle) { return 'winget le télécharge chez l''éditeur. Son installation va s''ouvrir.' }
     $c = $Etat.Copie
     if (-not $c) { return '' }
     $texte = if ($c.Version) { "Version $($c.Version)" } else { 'Sur ce PC' }

@@ -504,7 +504,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         })
     # Le reste attend la fin du fondu, pour ne pas le saccader.
     $MinuteurOuverture = [Windows.Threading.DispatcherTimer]@{ Interval = [timespan]::FromMilliseconds(320) }
-    $MinuteurOuverture.Add_Tick({ $MinuteurOuverture.Stop(); Unlock-Programmes; Resume-Nettoyage; Show-Icone; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation })
+    $MinuteurOuverture.Add_Tick({ $MinuteurOuverture.Stop(); Unlock-Programmes; Resume-Nettoyage; Resume-Spotify; Show-Icone; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation })
 }
 
 if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests

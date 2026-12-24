@@ -51,6 +51,7 @@ function Use-GHub([scriptblock]$Action) {
     try {
         $script:SocketGHub.Options.AddSubProtocol('json')
         $script:SocketGHub.Options.SetRequestHeader('Origin', 'file://')
+        $script:SocketGHub.Options.Proxy = $null   # il est sur ce PC : sinon Windows cherche d'abord comment sortir sur Internet
         if (-not $script:SocketGHub.ConnectAsync([Uri]"ws://127.0.0.1:$PortGHub", [Threading.CancellationToken]::None).Wait(2000)) { throw 'G HUB ne répond pas.' }
         & $Action
     }
