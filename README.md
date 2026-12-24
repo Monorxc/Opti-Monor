@@ -12,8 +12,8 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Install
 
-1. Download **Opti-Monor-1.11.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
-2. Right-click the ZIP file, then **Properties**. Tick **Unblock** at the bottom, then **OK**.
+1. Download **Opti-Monor-1.11.1.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+2. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 3. Right-click it again, then **Extract All**. Choose a folder of your own, such as Documents.
 4. In the extracted folder, open **Opti Monor.exe**.
 
@@ -50,7 +50,7 @@ The search box at the top of the menu finds a setting and takes you to it. Just 
 
 The palette button at the top right changes the look: dark or light theme, gradient, transparency, blur, wallpaper.
 
-![Before switching to Gaming mode, you tick the apps, tasks and services to close](.github/images/en/gaming-mode.png)
+![Before switching to Gaming mode, you choose the apps, tasks and services to close](.github/images/en/gaming-mode.png)
 
 ![The details of what will change in Windows, before applying](.github/images/en/before-after.png)
 
@@ -74,7 +74,7 @@ The palette button at the top right changes the look: dark or light theme, gradi
 
 ## What changes on your PC
 
-- **Gaming mode:** the app first shows you the apps, tasks and services involved, and you tick what closes. An app you keep open also keeps its services. No service is disabled: switch back to Desktop mode, or restart the PC, and everything comes back.
+- **Gaming mode:** the app first shows you the apps, tasks and services involved, and you choose what closes. An app you keep open also keeps its services. No service is disabled: switch back to Desktop mode, or restart the PC, and everything comes back.
 - **Windows settings:** in **Settings** and **Privacy**, before applying, the app shows you the services, scheduled tasks and registry values that will change, with before and after. Nothing is done without your agreement, and each setting can be put back as before. Windows asks for your permission when administrator rights are needed.
 - **Displays:** a new resolution or refresh rate is tried for 15 seconds. If you do not keep it, the old one comes back by itself. Changing the resolution can move the icons on your desktop. A custom resolution is added by the AMD driver, and you can remove it in the same place.
 - **Services:** disabling one can stop a program from working. The app remembers how it originally started, and "Put back as before" restores it. The ones Windows needs are not in the list.
@@ -99,7 +99,7 @@ Your profiles and settings stay on your PC, in the `Application\Donnees` folder.
 
 - It is tested by Monorxc on Windows 11, with an AMD processor and graphics card, and by other people with NVIDIA cards. Intel graphics cards, Windows 10 and laptops are planned for, but not tested yet.
 - The taskbar size can only be changed on Windows 11.
-- It was written in French first. The English version translates the whole app, but the two `.bat` files and the windows they open stay in French. If a sentence sounds wrong, tell us in an [issue](https://github.com/Monorxc/Opti-Monor/issues).
+- It was written in French first. The English version translates the whole app, including the windows opened by the `.bat` files; only the names of those files stay in French. If a sentence sounds wrong, tell us in an [issue](https://github.com/Monorxc/Opti-Monor/issues).
 - It has no installer: it is a simple folder, which malware already on your PC could modify. Accept the Windows permission request only when you have just clicked something in the app.
 - It is provided as is, without warranty. Create a restore point in **Settings** before changing a lot of things.
 

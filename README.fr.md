@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.11.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.11.1.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -109,7 +109,7 @@ Tes profils et tes réglages restent sur ton PC, dans le dossier `Application\Do
 
 - Elle est testée par Monorxc sur Windows 11, avec un processeur et une carte graphique AMD, et par d'autres personnes avec des cartes NVIDIA. Les cartes graphiques Intel, Windows 10 et les PC portables sont prévus, mais pas encore testés.
 - La taille de la barre des tâches se règle seulement sur Windows 11.
-- Elle a été écrite en français. La version anglaise traduit toute l'application, mais les deux fichiers `.bat` et les fenêtres qu'ils ouvrent restent en français.
+- Elle a été écrite en français. La version anglaise traduit toute l'application, et les fenêtres ouvertes par les fichiers `.bat` ; seuls les noms de ces fichiers restent en français.
 - Elle n'a pas d'installation : c'est un simple dossier, qu'un logiciel malveillant déjà présent sur ton PC pourrait modifier. Accepte la demande d'autorisation de Windows seulement quand tu viens de cliquer dans l'application.
 - Elle est fournie telle quelle, sans garantie. Crée un point de restauration dans **Réglages** avant de changer beaucoup de choses.
 
