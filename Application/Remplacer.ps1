@@ -80,6 +80,12 @@ try {
     # Un antivirus retire un fichier dans la seconde qui suit sa copie.
     Start-Sleep -Milliseconds 1500
     foreach ($e in $faits) { if (-not [IO.File]::Exists($e.Cible)) { throw "Un fichier a été retiré, sans doute par ton antivirus : $(Split-Path $e.Cible -Leaf)." } }
+    # Avant la 1.11, tout le monde l'avait en français : ça ne change pas sans le demander, même sur un Windows dans une autre langue.
+    try {
+        $langue = Join-Path $donnees 'langue.txt'; $windows = @([Globalization.CultureInfo]::InstalledUICulture, [Globalization.CultureInfo]::CurrentUICulture).TwoLetterISOLanguageName
+        if ([version]$Avant -lt [version]'1.11' -and 'fr' -notin $windows -and -not [IO.File]::Exists($langue)) { [IO.File]::WriteAllText($langue, 'fr') }
+    }
+    catch { }
     $bilan.Ok = $true
 }
 catch { Undo-Remplacement $_.Exception.GetBaseException().Message }
@@ -94,7 +100,9 @@ if ($Relancer) {
             if ($bilan.Ok) { Undo-Remplacement "La nouvelle version n'a pas pu s'ouvrir : $raison"; Write-Bilan; continue }   # l'ancienne reprend sa place et s'ouvre
             # Sans cette fenêtre, l'application aurait disparu sans un mot.
             Add-Type -AssemblyName PresentationFramework
-            [void][Windows.MessageBox]::Show("Opti Monor n'a pas pu se rouvrir.`n`n$raison`n`nTes profils sont toujours dans son dossier. Télécharge-le de nouveau sur sa page GitHub, puis extrais-le au même endroit.", 'Opti Monor', 'OK', 'Warning')
+            $dire = "Opti Monor n'a pas pu se rouvrir.`n`n$raison`n`nTes profils sont toujours dans son dossier. Télécharge-le de nouveau sur sa page GitHub, puis extrais-le au même endroit."
+            try { Add-Type -LiteralPath (Join-Path $Application 'Application\Lanceur\Langue.cs') -ReferencedAssemblies System.Core; [Langue]::Choisir($Application); $dire = [Langue]::Lire($dire) } catch { }
+            [void][Windows.MessageBox]::Show($dire, 'Opti Monor', 'OK', 'Warning')
             break
         }
     }

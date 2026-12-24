@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 
 $DossierScripts = $PSScriptRoot
+$PourTests = $MyInvocation.InvocationName -eq '.' -and -not $DansOptiMonor   # traduit, ce script est chargé avec un point par Opti Monor.exe
 
 # Garde une trace des erreurs imprévues, pour les comprendre même sur un autre PC. Repart de zéro au-delà de 200 Ko.
 function Write-Erreur($Erreur) {
@@ -26,7 +27,7 @@ try {
     if (-not ('Chargeur' -as [type])) { try { [void][Reflection.Assembly]::Load([IO.File]::ReadAllBytes((Join-Path (Split-Path $PSScriptRoot) 'Opti Monor.exe'))) } catch { } }
     # Un .exe d'avant la 1.6 ne les a pas : une mise à jour coupée au milieu, par exemple. Windows les compile, l'ouverture est juste plus lente.
     if (-not ('Chargeur' -as [type])) {
-        $morceaux = 'Chargeur', 'Lecteur', 'Elements', 'Palette', 'Profils', 'Affichage', 'Programmes' | ForEach-Object { Join-Path $PSScriptRoot "Lanceur\$_.cs" }
+        $morceaux = 'Langue', 'Chargeur', 'Lecteur', 'Elements', 'Palette', 'Profils', 'Affichage', 'Programmes' | ForEach-Object { Join-Path $PSScriptRoot "Lanceur\$_.cs" }
         Add-Type -Path $morceaux -ReferencedAssemblies (@([Windows.Window], [Windows.Media.Brush], [Windows.Threading.Dispatcher], [Windows.Markup.XamlReader], [Xaml.XamlReader], [psobject] | ForEach-Object { $_.Assembly.Location } | Sort-Object -Unique) + 'System.Core', 'System.Management')
     }
     # ModeJeu.ps1 : pour Read-Etat, les applis ouvertes, les services, les lanceurs et $FichierConfig.
@@ -34,11 +35,11 @@ try {
     foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Resolutions', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
         'MisesAJour', 'CarteGraphique', 'OngletMaj', 'MajTout', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches', 'BarreElements',
         'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Services', 'Outils', 'Spotify', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche', 'Navigation',
-        'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation', 'Signaler', 'Liens', 'Retirer', 'Copie') {
+        'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation', 'Signaler', 'Liens', 'ChoixLangue', 'Retirer', 'Copie') {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
     }
 
-    $xaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml'))
+    $xaml = [Langue]::Xaml([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Interface.xaml')))
     $Fenetre = [Chargeur]::Fenetre()
     if (-not $Fenetre) { $Fenetre = [Windows.Markup.XamlReader]::Parse($xaml) }
 }
@@ -47,7 +48,7 @@ catch {
     if ('Ouverture' -as [type]) { [Ouverture]::Finir() }   # le logo d'ouverture cacherait le message
     if ($Automatique) { exit 1 }   # rien ne doit s'afficher par-dessus le jeu
     [void][Windows.MessageBox]::Show("L'application n'a pas pu démarrer.`n`n$($_.Exception.Message)", 'Opti Monor', 'OK', 'Error')
-    if ($MyInvocation.InvocationName -eq '.') { throw }
+    if ($PourTests) { throw }
     exit 1
 }
 
@@ -192,7 +193,7 @@ function Update-Etats {
 # $Changements : ce qui vient de changer, à proposer pour un profil (voir Profils.ps1).
 function Set-Statut([string]$Texte, $Changements) {
     $script:Changements = @($Changements | Where-Object { $_ })
-    $UI.Statut.Text = $Texte
+    $UI.Statut.Text = [Langue]::Lire($Texte)
     $UI.SauverPied.Visibility = if ($script:Changements) { 'Visible' } else { 'Collapsed' }
     Update-Bandeau
 }
@@ -314,7 +315,7 @@ function Start-Fond([string]$Script, [string]$Arguments, [scriptblock]$Ensuite, 
 }
 
 function Read-Sortie([string]$Fichier) {
-    $page = [Text.Encoding]::GetEncoding([Globalization.CultureInfo]::CurrentCulture.TextInfo.OEMCodePage)
+    $page = [Text.Encoding]::GetEncoding([int][Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Nls\CodePage', 'OEMCP', 850))   # celle de Windows, pas de la langue choisie
     # Le PowerShell qui l'a écrit vient de se fermer : Windows peut le tenir encore un instant.
     $lecteur = [IO.StreamReader]::new([IO.File]::Open($Fichier, 'Open', 'Read', 'ReadWrite, Delete'), $page)
     try { while ($null -ne ($ligne = $lecteur.ReadLine())) { $ligne } } finally { $lecteur.Dispose() }
@@ -381,7 +382,7 @@ function Start-Changements($Demandes, [scriptblock]$Fin) {
             Update-Etats; return Set-Statut 'Les réglages administrateur n''ont pas répondu. Réessaie.'
         }
         # Parenthèses : ConvertFrom-Json envoie le tableau d'un bloc, sinon il compte pour un seul élément.
-        $script:Resultats += @((Get-Content -LiteralPath $FichierResultat -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { $_ })
+        $script:Resultats += @((Get-Content -LiteralPath $FichierResultat -Raw -Encoding UTF8 | ConvertFrom-Json) | ForEach-Object { Read-Traduit $_ })
         Complete-Changements
     }
     if (-not $lance -and $Fin) { $script:Resultats += $script:RefusAdmin; return Complete-Changements }
@@ -440,7 +441,7 @@ $UI.BoutonAppliquer.Add_Click({
     })
 $UI.BoutonOrigine.Add_Click({ Invoke-Origine })
 foreach ($nom in $Pages.Keys) { $UI[$nom].Add_Checked({ Switch-Onglet }) }
-$script:AutrePc = if ($MyInvocation.InvocationName -ne '.') { try { Test-AutrePc } catch { Write-Erreur $_ } }   # avant de relire quoi que ce soit
+$script:AutrePc = if (-not $PourTests) { try { Test-AutrePc } catch { Write-Erreur $_ } }   # avant de relire quoi que ce soit
 Connect-Ecrans
 Connect-Souris
 Connect-Profils
@@ -471,6 +472,7 @@ Connect-Fps
 Connect-Adaptation
 Connect-Application
 Connect-Liens
+Connect-ChoixLangue
 Connect-Retirer
 Connect-Copie
 $Fenetre.Add_Activated({
@@ -504,7 +506,7 @@ Update-Etats
 Update-Profils
 if ($Automatique) { return Start-SansFenetre }
 Switch-Onglet
-if ($MyInvocation.InvocationName -ne '.') {
+if (-not $PourTests) {
     $Fenetre.Add_ContentRendered({
             $script:Fluide = $true
             Start-Fondu
@@ -517,5 +519,5 @@ if ($MyInvocation.InvocationName -ne '.') {
     $MinuteurOuverture.Add_Tick({ $MinuteurOuverture.Stop(); Unlock-Programmes; Resume-Nettoyage; Resume-Spotify; Show-Icone; Start-RechercheAuto; Repair-Demarrage; Start-Veille; Start-Ecoute; Start-Adaptation })
 }
 
-if ($MyInvocation.InvocationName -eq '.') { return }   # chargé pour les tests
+if ($PourTests) { return }
 [void]$Fenetre.ShowDialog()

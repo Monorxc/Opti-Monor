@@ -41,7 +41,7 @@ function Open-Page([string]$Adresse) {
 
 function Read-Maj {
     $script:Maj = $null
-    if (Test-Path -LiteralPath $FichierMaj) { try { $script:Maj = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } }
+    if (Test-Path -LiteralPath $FichierMaj) { try { $script:Maj = Read-Traduit (Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { } }
     # La 1.2 a remplacé la 2.0 : ce vieux numéro n'est pas une nouveauté. L'entrée enlevée, la recherche se refait tout de suite.
     if ($script:Maj.OptiMonor.Version -eq '2.0') { $script:Maj.PSObject.Properties.Remove('OptiMonor') }
 }

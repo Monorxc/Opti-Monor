@@ -112,6 +112,9 @@ function Read-Suivi {
     }
 }
 
+# Ce qu'un programme lancé à part a écrit, en français, dans la langue de l'application.
+function Read-Traduit($Lu) { if ('Langue' -as [type] -and [Langue]::Traduite) { [Chargeur]::Objet($Lu) } else { $Lu } }
+
 # Lance un petit programme du dossier Lanceur et rend ses lignes. Ils sont à part pour qu'un plantage ne ferme pas l'application.
 # $Sujet : ce qui est en cause s'il ne répond pas. Code 1 : le programme explique lui-même l'erreur.
 function Invoke-Programme([string]$Nom, [string]$Arguments, [string]$Sujet, [int]$Delai = 6000) {
@@ -121,7 +124,7 @@ function Invoke-Programme([string]$Nom, [string]$Arguments, [string]$Sujet, [int
     try {
         $texte = $p.StandardOutput.ReadToEndAsync()
         if (-not $p.WaitForExit($Delai)) { $p.Kill(); throw "$Sujet ne répond pas." }
-        if ($p.ExitCode -eq 1 -and $texte.Result.Trim()) { throw ($texte.Result.Trim() -replace "^ERREUR\t") }
+        if ($p.ExitCode -eq 1 -and $texte.Result.Trim()) { throw (Read-Traduit ($texte.Result.Trim() -replace "^ERREUR\t")) }
         if ($p.ExitCode) { throw "$Sujet a eu un problème. Redémarre le PC puis réessaie." }
         $texte.Result -split "\r?\n" | Where-Object { $_ }
     }

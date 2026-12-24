@@ -12,7 +12,7 @@ param($FonctionLue, $ValeursLues, $DossierScripts, $FichiersLecture, $Trace)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
 Set-Item function:Write-Erreur $Trace
-foreach ($fichier in $FichiersLecture) { . "$DossierScripts\$fichier.ps1" }
+foreach ($fichier in $FichiersLecture) { . $(if ('Langue' -as [type] -and [Langue]::Traduite) { [Chargeur]::Script([IO.Path]::GetFullPath("$DossierScripts\$fichier.ps1")) } else { "$DossierScripts\$fichier.ps1" }) }
 & $FonctionLue @ValeursLues
 '@
 $LecteursMaximum = 2

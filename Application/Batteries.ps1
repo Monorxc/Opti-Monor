@@ -307,7 +307,7 @@ function New-CarteBatterie($b) {
     [void]$bloc.FindName('Anneau').Children.Add($forme)
     $bloc.FindName('Niveau').Text = "$($b.Pourcent) %"
     $bloc.FindName('Niveau').SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, (Get-TeinteBatterie $b))
-    $bloc.FindName('Titre').Text = $b.Nom
+    $bloc.FindName('Titre').Text = [Langue]::Lire($b.Nom)
     $bloc.FindName('Detail').Text = Format-Mesure $b
     if ($b.Charge -and -not $b.Veille) {
         $bloc.FindName('EnCharge').Visibility = 'Visible'

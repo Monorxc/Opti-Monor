@@ -101,7 +101,7 @@ static class Essai
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     [IO.File]::WriteAllText("$Temp\Faux.cs", $faux, [Text.UTF8Encoding]::new($true))
-    $types = Add-Type -PassThru -IgnoreWarnings -WarningAction SilentlyContinue -Path (@('Batteries', 'Verrou', 'Appareils', 'Rig', 'Pilotes', 'Jeux', 'Icones', 'Raccourcis' | ForEach-Object { "$lanceur\$_.cs" }) + "$Temp\Faux.cs") -ReferencedAssemblies System.Core, System.Drawing, System.Windows.Forms, System.Web.Extensions, UIAutomationClient, UIAutomationTypes, WindowsBase
+    $types = Add-Type -PassThru -IgnoreWarnings -WarningAction SilentlyContinue -Path (@('Batteries', 'Langue', 'Verrou', 'Appareils', 'Rig', 'Pilotes', 'Jeux', 'Icones', 'Raccourcis' | ForEach-Object { "$lanceur\$_.cs" }) + "$Temp\Faux.cs") -ReferencedAssemblies System.Core, System.Drawing, System.Windows.Forms, System.Web.Extensions, UIAutomationClient, UIAutomationTypes, WindowsBase
     $partout = [Reflection.BindingFlags]'Static, Public, NonPublic'
     $typeCasque = $types | Where-Object { $_.Name -eq 'FauxCasque' }; $typeEssai = $types | Where-Object { $_.Name -eq 'Essai' }; $typeRig = $types | Where-Object { $_.Name -eq 'Rig' }
     function Invoke-Essai([string]$Nom) { $a = [object[]]::new($args.Count); for ($i = 0; $i -lt $a.Count; $i++) { $a[$i] = $args[$i].psobject.BaseObject }; try { $typeEssai.GetMethod($Nom, $partout).Invoke($null, $a) } catch { throw $_.Exception.GetBaseException() } }

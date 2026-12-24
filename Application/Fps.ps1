@@ -126,7 +126,7 @@ function Complete-Mesure([string[]]$v) {
     $m = [pscustomobject]@{
         Date = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss.fff'); Jeu = $jeu; Note = ''
         Moyenne = [math]::Round([double]$v[1], 2); Un = [math]::Round([double]$v[2], 2); Dixieme = [math]::Round([double]$v[3], 2)
-        Images = [int]$v[4]; Incertitude = [math]::Round([double]$v[5], 2); Ecran = [int]$principal.Ecran.Frequence; Reglages = $reglages
+        Images = [int]$v[4]; Incertitude = [math]::Round([double]$v[5], 2); Ecran = [int]$principal.Ecran.Frequence; Reglages = $reglages; Langue = [Langue]::Code
     }
     $precedente = Get-Mesures | Where-Object { $_.Jeu -eq $jeu } | Select-Object -First 1
     $script:Mesures = @($m) + @(Get-Mesures) | Select-Object -First $MesuresGardees
@@ -150,14 +150,17 @@ function Compare-Mesures($Avant, $Apres) {
     $r = @{ Moyenne = 100 * ($Apres.Moyenne - $Avant.Moyenne) / $Avant.Moyenne; Un = 100 * ($Apres.Un - $Avant.Un) / $Avant.Un; Dixieme = 100 * ($Apres.Dixieme - $Avant.Dixieme) / $Avant.Dixieme }
     $r.Seuil = [math]::Max([double]3, 2 * [math]::Sqrt([math]::Pow($Avant.Incertitude, 2) + [math]::Pow($Apres.Incertitude, 2)))
     $r.Sens = if ($Avant.Jeu -ne $Apres.Jeu -or [math]::Abs($r.Moyenne) -lt $r.Seuil) { 0 } else { [math]::Sign($r.Moyenne) }
-    $ancien = @{}; foreach ($x in $Avant.Reglages) { $ancien[$x.Nom] = $x.Valeur }
-    $r.Changes = @(foreach ($x in $Apres.Reglages) { if ($ancien.ContainsKey($x.Nom) -and $ancien[$x.Nom] -cne $x.Valeur) { @{ Nom = $x.Nom; Avant = $ancien[$x.Nom]; Apres = $x.Valeur } } })
+    # Les réglages sont notés en clair, dans la langue du moment. Avant la 1.11 : en français.
+    $pareille = "$($Avant.Langue)".Replace('fr', '') -eq "$($Apres.Langue)".Replace('fr', '')
+    $ancien = @{}; if ($pareille) { foreach ($x in $Avant.Reglages) { $ancien[$x.Nom] = $x.Valeur } }
+    $r.Changes = @(foreach ($x in $Apres.Reglages) { if ($ancien.ContainsKey($x.Nom) -and $ancien[$x.Nom] -cne $x.Valeur) { @{ Nom = [Langue]::Lire($x.Nom); Avant = [Langue]::Lire($ancien[$x.Nom]); Apres = [Langue]::Lire($x.Valeur) } } })
 
     $r.Titre = if ($Avant.Jeu -ne $Apres.Jeu) { 'Deux jeux différents' } elseif (-not $r.Sens) { 'Pas de différence nette' } elseif ($r.Sens -gt 0) { 'Plus fluide' } else { 'Moins fluide' }
     $r.Texte = if ($Avant.Jeu -ne $Apres.Jeu) { 'L''écart vient des jeux, pas de tes réglages. Choisis deux mesures du même jeu.' }
     elseif (-not $r.Sens) { "Sous $([math]::Ceiling($r.Seuil)) %, l'écart peut venir du hasard : l'endroit du jeu, les autres joueurs." }
     elseif ($r.Changes.Count -gt 1) { "$($r.Changes.Count) réglages ont changé entre les deux : pour savoir lequel compte, change-en un seul à la fois." }
     elseif ($r.Changes.Count) { 'Un seul réglage a changé entre les deux. Refais la mesure une fois pour en être sûr.' }
+    elseif (-not $pareille) { 'Ces deux mesures n''ont pas été faites dans la même langue : leurs réglages ne se comparent pas.' }
     else { 'Aucun réglage lu par Opti Monor n''a changé : l''écart vient du jeu, du BIOS ou d''un autre logiciel.' }
     # À moins de 2 % de la fréquence de l'écran, des deux côtés : quelque chose bloque les FPS.
     if ($Avant.Jeu -eq $Apres.Jeu -and @($Avant, $Apres | Where-Object { $_.Ecran -and [math]::Abs($_.Moyenne - $_.Ecran) / $_.Ecran -lt 0.02 }).Count -eq 2) {

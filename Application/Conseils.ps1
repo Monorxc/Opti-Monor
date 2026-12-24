@@ -72,13 +72,18 @@ function Read-SuiviConseils {
     $lus = ConvertTo-Table (Read-JsonGarde $FichierConseils)
     if ($lus.Count) {
         try {
-            foreach ($id in $lus.Keys) { $suivis[$id] = @{ Faits = @($lus[$id].Faits | Where-Object { $_ }); Debut = "$($lus[$id].Debut)"; Note = "$($lus[$id].Note)"; Anciens = @($lus[$id].Anciens | Where-Object { $_ }) } }
+            foreach ($id in $lus.Keys) { $suivis[$id] = @{ Faits = @($lus[$id].Faits | Where-Object { $_ } | ForEach-Object { [Langue]::Lire($_) }); Debut = "$($lus[$id].Debut)"; Note = "$($lus[$id].Note)"; Anciens = @($lus[$id].Anciens | Where-Object { $_ }) } }
         }
         catch { }
     }
     $suivis
 }
-function Save-SuiviConseils { Write-Json $FichierConseils $script:SuiviConseils -Garder }
+# Les étapes faites sont enregistrées en français : elles restent cochées si l'application change de langue.
+function Save-SuiviConseils {
+    $suivis = $script:SuiviConseils
+    if ([Langue]::Traduite) { $suivis = @{}; foreach ($id in $script:SuiviConseils.Keys) { $suivis[$id] = $script:SuiviConseils[$id].Clone(); $suivis[$id].Faits = @($suivis[$id].Faits | ForEach-Object { [Langue]::Origine($_) }) } }
+    Write-Json $FichierConseils $suivis -Garder
+}
 function Get-SuiviConseil([string]$Id) {
     if (-not $script:SuiviConseils) { $script:SuiviConseils = Read-SuiviConseils }
     if (-not $script:SuiviConseils[$Id]) { $script:SuiviConseils[$Id] = @{ Faits = @(); Debut = ''; Note = ''; Anciens = @() } }

@@ -448,9 +448,9 @@ class Logos : NativeWindow
 
     public static string Decrire(Batterie b)
     {
-        var suite = b.EnCharge ? (b.Pourcent >= 100 ? "chargé" : "en charge") : b.Heures >= 1 ? "encore " + b.Heures.ToString("0") + " h environ" : "";
-        if (b.Veille) suite = "mesuré il y a " + (b.Age < 90 ? b.Age + " min" : Math.Round(b.Age / 60.0) + " h");
-        return b.Nom + "\n" + (b.Environ ? "environ " : "") + b.Pourcent + " %" + (suite.Length > 0 ? ", " + suite : "");
+        var suite = b.EnCharge ? Langue.Dire(b.Pourcent >= 100 ? "chargé" : "en charge") : b.Heures >= 1 ? Langue.Dire("encore %1 h environ", b.Heures.ToString("0")) : "";
+        if (b.Veille) suite = Langue.Dire("mesuré il y a %1", b.Age < 90 ? b.Age + " min" : Math.Round(b.Age / 60.0) + " h");
+        return Langue.Lire(b.Nom) + "\n" + (b.Environ ? Langue.Dire("environ ") : "") + b.Pourcent + (Langue.Traduite ? "%" : " %") + (suite.Length > 0 ? ", " + suite : "");
     }
 
     // Ce qui est dessiné sous les logos quand ils passent sur le dernier bouton : la couleur de la barre, lue dans un coin qu'aucun
@@ -820,6 +820,7 @@ static class Programme
         using (Verrou.Prendre("OptiMonor.Batteries", out premier))
         {
             if (!premier || !LireReglages()) return 0;
+            Langue.Choisir(Path.GetFullPath(Path.Combine(Dossier, @"..\..")));
             Bulle = new Etiquette();
             // Les dernières mesures connues s'affichent tout de suite, en pâle si elles datent. Les nouvelles arrivent juste après.
             try { batteries = Montrables(Sources.Lire(memoire, true)); } catch (Exception) { }
@@ -975,6 +976,7 @@ static class Programme
     static void Actualiser()
     {
         if (!LireReglages()) { Application.Exit(); return; }
+        if (Langue.Suivre(Path.GetFullPath(Path.Combine(Dossier, @"..\.."))) && annonce != null) { annonce.ContextMenuStrip = null; menu = null; }   // refait dans l'autre langue
         bool clair = Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) ?? 0) != 0;
         var barres = affiches ? Barres().Where(b => !masques.Contains(Win.EcranDe(b))).ToList() : new List<IntPtr>();
         foreach (var l in logos.Where(l => !barres.Contains(l.Barre) || !Win.IsWindow(l.Handle)).ToList())   // écran débranché ou masqué, Explorateur relancé
@@ -996,7 +998,7 @@ static class Programme
         }
         if (raccourcis) MontrerRaccourcis();
         else if (annonce != null && annonce.Visible && DateTime.UtcNow > finAnnonce) { annonce.ContextMenuStrip = null; annonce.Visible = false; }
-        if (affiches) foreach (var b in APrevenir(batteries)) Annoncer("Batterie faible : " + b.Pourcent + " %", "Pense à recharger : " + b.Nom + ".");
+        if (affiches) foreach (var b in APrevenir(batteries)) Annoncer(Langue.Dire("Batterie faible : %1 %", b.Pourcent), Langue.Dire("Pense à recharger : %1.", Langue.Lire(b.Nom)));
         var jeu = jeux ? Jeux.Annonce(Path.GetDirectoryName(reglages)) : null;
         if (jeu != null) Annoncer(jeu[0], jeu[1]);
     }

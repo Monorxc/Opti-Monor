@@ -27,11 +27,15 @@ function Get-ObstacleMaj {
     catch { return 'Windows protège le dossier d''Opti Monor : impossible de le remplacer d''ici.' }
 }
 
-# Les nouveautés, écrites sur GitHub : « ## Nouveautés », puis une ligne « - **Titre** : explication » par nouveauté.
+# Les nouveautés, écrites sur GitHub : « ## Nouveautés », puis une ligne « - **Titre** : explication » par nouveauté. En anglais, « ## What's new », ou le français s'il n'y a que lui.
 function Get-Nouveautes([string]$Notes) {
+    if ([Langue]::Traduite) { $anglais = @(Read-Nouveautes $Notes 'What''s new*'); if ($anglais) { return $anglais } }
+    Read-Nouveautes $Notes 'Nouveau*'
+}
+function Read-Nouveautes([string]$Notes, [string]$Partie) {
     $dedans = $false
     foreach ($l in $Notes -split '\r?\n') {
-        if ($l -match '^#+\s*(.+?)\s*$') { $dedans = $matches[1] -like 'Nouveau*'; continue }
+        if ($l -match '^#+\s*(.+?)\s*$') { $dedans = $matches[1] -like $Partie; continue }
         if (-not $dedans -or $l -notmatch '^\s*[-*]\s+(.+)$') { continue }
         $texte = $matches[1] -replace '`' -replace '\[([^\]]+)\]\([^)]+\)', '$1'
         if ($texte -match '^\*\*(.+?)\s*:?\s*\*\*\s*:?\s*(.*)$') { @{ Nom = $matches[1]; Detail = $(if ($matches[2]) { $matches[2].Substring(0, 1).ToUpper() + $matches[2].Substring(1) }) } } else { @{ Nom = $texte -replace '\*\*' } }
@@ -137,7 +141,7 @@ function Close-Application { $Fenetre.Close() }
 # Au premier lancement après une mise à jour : dit comment elle s'est passée, une seule fois.
 function Show-MajFaite {
     if (-not (Test-Path -LiteralPath $FichierMajFaite)) { return }
-    $r = try { Get-Content -LiteralPath $FichierMajFaite -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+    $r = try { Read-Traduit (Get-Content -LiteralPath $FichierMajFaite -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { }
     Remove-Item -LiteralPath $FichierMajFaite -Force -ErrorAction SilentlyContinue
     if (-not $r) { return }
     Remove-Item -LiteralPath $DossierMaj -Recurse -Force -ErrorAction SilentlyContinue

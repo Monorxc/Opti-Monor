@@ -42,9 +42,9 @@ function Read-Profils {
             $p = @{ Liste = @(); Choix = @{}; Avant = New-Avant; Modeles = @() }
         }
     }
-    foreach ($mode in 'Bureau', 'Jeu') {
-        if (-not @($p.Liste | Where-Object { $_.Mode -eq $mode })) { $p.Liste += New-Profil $NomsModes[$mode] $mode }
-    }
+    if ($json) { Convert-NomsBase $p.Liste $json.Langue }
+    $p.Langue = [Langue]::Code
+    foreach ($mode in 'Bureau', 'Jeu') { if (-not @($p.Liste | Where-Object { $_.Mode -eq $mode })) { $p.Liste += New-Profil $NomsModes[$mode] $mode } }
     # Fortnite, Steam et Riot Games : ajoutés quand leur lanceur est installé, et une seule fois, pour pouvoir les supprimer.
     foreach ($l in Get-Lanceurs | Where-Object { $_.Profil -and $_.Id -notin $p.Modeles -and (Test-TraceLanceur $_.Id) }) {
         if (-not @($p.Liste | Where-Object { $_.Mode -eq 'Jeu' -and $_.Nom -eq $l.Profil })) { $p.Liste += New-Profil $l.Profil 'Jeu' $l.Id }
@@ -54,6 +54,17 @@ function Read-Profils {
         if ($p.Choix[$mode] -notin @($p.Liste | Where-Object { $_.Mode -eq $mode }).Id) { $p.Choix[$mode] = @($p.Liste | Where-Object { $_.Mode -eq $mode })[0].Id }
     }
     $p
+}
+
+# Le profil de base porte le nom de son mode : il suit la langue de l'application, seulement si elle a changé depuis. $Langue : celle où la liste a été enregistrée.
+function Convert-NomsBase($Liste, [string]$Langue) {
+    if (-not $Langue) { $Langue = 'fr' }   # avant la 1.11
+    if ($Langue -eq [Langue]::Code) { return }
+    foreach ($mode in 'Bureau', 'Jeu') {
+        $autre = @{ Bureau = 'Bureautique;Desktop'; Jeu = 'Jeu;Gaming' }[$mode] -split ';' | Where-Object { $_ -ne $NomsModes[$mode] }
+        $base = @($Liste | Where-Object { $_.Mode -eq $mode -and $_.Nom -eq $autre })
+        if ($base.Count -eq 1 -and $NomsModes[$mode] -notin @($Liste | Where-Object { $_.Mode -eq $mode } | ForEach-Object { $_.Nom })) { $base[0].Nom = $NomsModes[$mode] }
+    }
 }
 
 function Save-Profils {
@@ -812,7 +823,7 @@ function Update-Profils {
 function Format-ApplisProfil($Profil) {
     $verbes = [ordered]@{ Fermer = 'Ferme'; Garder = 'Garde ouvert'; Rouvrir = 'Rouvre'; Laisser = 'Laisse fermé' }
     @(
-        foreach ($choix in $verbes.Keys) { $noms = @(foreach ($partie in $Profil.Applis, $Profil.Taches) { $partie.Keys | Where-Object { $partie[$_] -eq $choix } | Sort-Object }); if ($noms) { "$($verbes[$choix]) : $($noms -join ', ')." } }
+        foreach ($choix in $verbes.Keys) { $noms = @(foreach ($partie in $Profil.Applis, $Profil.Taches) { $partie.Keys | Where-Object { $partie[$_] -eq $choix } | Sort-Object }); if ($noms) { "$($verbes[$choix]) : $(@($noms | ForEach-Object { [Langue]::Lire($_) }) -join ', ')." } }
         if ($Profil.Services.Count) { "Laisse en marche : $(@($Profil.Services.Values | Sort-Object) -join ', ')." }
     ) -join ' '
 }

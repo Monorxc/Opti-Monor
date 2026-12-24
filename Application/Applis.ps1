@@ -413,7 +413,7 @@ function Receive-Direct {
     if ($Fenetre.WindowState -eq 'Minimized') { return Stop-Direct }   # rien à montrer : rien à mesurer. Reprend au retour de la fenêtre.
     $complet = $null
     foreach ($ligne in Read-Lecture $script:GpuDirect) {
-        if ($ligne -like "ERREUR`t*") { $UI.TexteDirect.Text = ($ligne -split "`t")[1]; return Stop-Direct }
+        if ($ligne -like "ERREUR`t*") { $UI.TexteDirect.Text = [Langue]::Lire(($ligne -split "`t")[1]); return Stop-Direct }
         if ($ligne -eq 'FIN') { $complet = $script:LignesLecture; $script:LignesLecture = @() } else { $script:LignesLecture += $ligne }
     }
     if ($null -ne $complet) {
@@ -622,7 +622,7 @@ function Start-ChangementAppli {
             $lignes = @(Read-Sortie (Get-FichierSortie))
             $fin = $lignes | Where-Object { $_ -like 'RESULTAT *' } | Select-Object -Last 1
             $script:DemandeAppli.Suite = @($lignes | Where-Object { $_ -match '^\s*\[!\]\s*(.+)$' } | ForEach-Object { $matches[1] }) -join ' '
-            Complete-ChangementAppli $(if (-not $fin) { 'le changement n''a pas répondu' } elseif ($fin -ne 'RESULTAT OK') { $fin.Substring(9) })
+            Complete-ChangementAppli $(if (-not $fin) { 'le changement n''a pas répondu' } elseif ($fin -ne 'RESULTAT OK') { [Langue]::Lire($fin.Substring(9)) })
         })
 }
 

@@ -123,10 +123,10 @@ function Watch-Spotify($Travail) {
 # À l'ouverture : lancé avant de fermer Opti Monor, il travaille peut-être encore.
 function Resume-Spotify {
     $lu = Read-SuiviSpotify
-    if ($lu.State -eq 'work' -and (Test-ProcessusOuvert $lu.Pid)) { Watch-Spotify @{ Retour = $lu.Text -like '*Spotify normal*'; Texte = $lu.Text; Pid = [int]$lu.Pid } }
+    if ($lu.State -eq 'work' -and (Test-ProcessusOuvert $lu.Pid)) { Watch-Spotify @{ Retour = $lu.Text -match 'Spotify normal|normal Spotify'; Texte = $lu.Text; Pid = [int]$lu.Pid } }
 }
 
-function Read-SuiviSpotify { if ([IO.File]::Exists($FichierSpotify)) { try { [IO.File]::ReadAllText($FichierSpotify) | ConvertFrom-Json } catch { } } }
+function Read-SuiviSpotify { if ([IO.File]::Exists($FichierSpotify)) { try { Read-Traduit ([IO.File]::ReadAllText($FichierSpotify) | ConvertFrom-Json) } catch { } } }
 
 # Pendant le travail : seulement le texte des deux lignes, sans toucher au reste de la fenêtre.
 function Update-SuiviSpotify {

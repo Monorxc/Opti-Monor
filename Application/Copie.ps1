@@ -22,6 +22,7 @@ function New-Copie {
     [ordered]@{
         Format    = 'CopieOptiMonor'; Version = 1
         Date      = (Get-Date).ToString('s'); Application = Get-VersionOptiMonor
+        Langue    = [Langue]::Code   # celle des noms des profils de base
         Profils   = @{ Liste = @($script:Profils.Liste); Choix = $script:Profils.Choix; Modeles = @($script:Profils.Modeles) }
         Jeux      = @{ Choix = $jeux.Choix; Ajoutes = @($jeux.Ajoutes) }
         Apparence = $script:Apparence
@@ -113,6 +114,7 @@ function Read-Copie([string]$Fichier) {
     $date = [datetime]::MinValue; [void][datetime]::TryParse("$($lu.Date)", [ref]$date)
     $c = @{ Date = $date; Application = "$($lu.Application)" -replace '[^\d.]'; Profils = @(); Choix = @{}; Jeux = @{}; Ajoutes = @(); Reglages = @(); Protections = @(); Proteges = @{} }
     foreach ($p in @($lu.Profils.Liste | Select-Object -First 100)) { $bon = try { ConvertFrom-ProfilCopie $p $c.Proteges } catch { }; if ($bon -and $bon.Id -notin @($c.Profils | ForEach-Object { $_.Id })) { $c.Profils += $bon } }
+    Convert-NomsBase $c.Profils "$($lu.Langue)"
     $ids = @($c.Profils | ForEach-Object { $_.Id })
     foreach ($mode in 'Bureau', 'Jeu') { $id = "$($lu.Profils.Choix.$mode)"; if (@($c.Profils | Where-Object { $_.Id -eq $id -and $_.Mode -eq $mode })) { $c.Choix[$mode] = $id } }
     $c.Modeles = @($lu.Profils.Modeles | Where-Object { $_ -in (Get-Lanceurs).Id })

@@ -216,7 +216,7 @@ function Start-ServicesVoulus($Choisis = @(Get-ServicesVoulus)) {
 
 function Complete-Services {
     $script:CompteServicesLu = @{}
-    if ([IO.File]::Exists($FichierCompteServices)) { foreach ($l in [IO.File]::ReadAllLines($FichierCompteServices)) { $nom, $ok, $note = $l -split "`t"; $script:CompteServicesLu[$nom] = @{ Ok = $ok -eq 'OK'; Note = $note } } }
+    if ([IO.File]::Exists($FichierCompteServices)) { foreach ($l in [IO.File]::ReadAllLines($FichierCompteServices)) { $nom, $ok, $note = $l -split "`t"; $script:CompteServicesLu[$nom] = @{ Ok = $ok -eq 'OK'; Note = [Langue]::Lire($note) } } }
     foreach ($d in $script:DemandesServices) { $LignesReglables[$d.Id].Voulu = $null }   # les autres choix en attente restent
     Update-Services {
         $lignes = @(foreach ($d in $script:DemandesServices) {

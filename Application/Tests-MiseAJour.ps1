@@ -180,6 +180,13 @@ try {
     Invoke-Clic $UI.FermerFiche; Show-MajFaite
     Test-Egal 'pas deux fois' $UI.Fiche.Visibility 'Collapsed'
 
+    Write-Host "`nLa langue, quand on vient d'une version seulement en français"
+    # Le morceau de Remplacer.ps1, avec un Windows dans une autre langue que celui de ce PC.
+    $morceau = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Remplacer.ps1')), '(?s)\$langue = Join-Path.*?\n    \}').Value -replace '\$windows = .*', '$windows = $faux' -replace '\}$'
+    $passeLangue = { param($Avant, $faux, $garde) $donnees = Join-Path $Temp 'langue'; [void][IO.Directory]::CreateDirectory($donnees); $f = "$donnees\langue.txt"; [IO.File]::Delete($f); if ($garde) { [IO.File]::WriteAllText($f, $garde) }; . ([scriptblock]::Create($morceau)); if ([IO.File]::Exists($f)) { [IO.File]::ReadAllText($f) } else { 'comme Windows' } }
+    Test-Egal 'elle reste en français sur un Windows dans une autre langue' "$(& $passeLangue '1.10.16' @('en', 'en')) / $(& $passeLangue '1.2' @('en', 'de'))" 'fr / fr'
+    Test-Egal 'rien n''est écrit si Windows est en français, ni ensuite, ni par-dessus un choix' "$(& $passeLangue '1.10.16' @('en', 'fr')) / $(& $passeLangue '1.11' @('en', 'en')) / $(& $passeLangue '1.10.16' @('en', 'en') 'en')" 'comme Windows / comme Windows / en'
+
     Write-Host "`nListe d'applis modifiée"
     & $installer; [IO.File]::WriteAllText("$DossierApplication\Config.psd1", 'ma liste')
     & $annoncer; [void](& $cliquer)

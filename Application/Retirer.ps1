@@ -177,7 +177,7 @@ function Start-RetraitAdmin {
     if (-not $arguments) { return Complete-Retrait }
     $lance = Start-Tache -Admin 'Tout revient comme avant. La virtualisation peut prendre quelques minutes.' "-File `"$(Join-Path $PSScriptRoot 'Retirer.ps1')`"$arguments" { param($p)
         # Parenthèses : ConvertFrom-Json envoie le tableau d'un bloc.
-        if ([IO.File]::Exists($FichierResultat)) { $rate = Join-Soucis @(([IO.File]::ReadAllText($FichierResultat) | ConvertFrom-Json) | ForEach-Object { $_ }); $script:Retrait.Soucis.Reglages = @($script:Retrait.Soucis.Reglages, $rate | Where-Object { $_ }) -join ' ; ' }
+        if ([IO.File]::Exists($FichierResultat)) { $rate = Join-Soucis @(([IO.File]::ReadAllText($FichierResultat) | ConvertFrom-Json) | ForEach-Object { Read-Traduit $_ }); $script:Retrait.Soucis.Reglages = @($script:Retrait.Soucis.Reglages, $rate | Where-Object { $_ }) -join ' ; ' }
         Complete-Retrait
     }
     if (-not $lance) { $script:Retrait.Refus = $true; Complete-Retrait }

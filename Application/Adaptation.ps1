@@ -54,7 +54,7 @@ function Start-LecturePc([scriptblock]$Ensuite) {
         param($dossier)
         $ErrorActionPreference = 'Stop'; $script:Erreurs = @()
         ${function:Write-Erreur} = { param($e) $script:Erreurs += @{ Erreur = $e } }   # notées ensuite par l'application
-        foreach ($f in 'Moteur', 'MisesAJour', 'Conseils', 'Adaptation') { . "$dossier\$f.ps1" }
+        foreach ($f in 'Moteur', 'MisesAJour', 'Conseils', 'Adaptation') { . $(if ('Chargeur' -as [type]) { [Chargeur]::Script("$dossier\$f.ps1") } else { "$dossier\$f.ps1" }) }
         @{ Etat = Read-EtatPc; Materiel = Read-MaterielPc }
         $script:Erreurs
     } $PSScriptRoot $Ensuite
@@ -71,7 +71,7 @@ function Complete-Adaptation($Lus) {
     Update-ConseilsPc
     $vus = Read-Json $FichierAdaptation
     $composants = Get-Composants
-    $script:PiecesNouvelles = @(foreach ($cle in $NomsComposants.Keys) { if ($vus.$cle -and $composants[$cle] -and $vus.$cle -cne $composants[$cle]) { "$($NomsComposants[$cle]) $($composants[$cle])" } })
+    $script:PiecesNouvelles = @(foreach ($cle in $NomsComposants.Keys) { if ($vus.$cle -and $composants[$cle] -and ("$($vus.$cle)" -replace ' G[oB]$') -cne ($composants[$cle] -replace ' G[oB]$')) { "$($NomsComposants[$cle]) $($composants[$cle])" } })
     Update-LienPc
     # Premier lancement sur ce PC. Pas par-dessus une autre fenêtre, ni si on est déjà parti ailleurs : ce sera pour la prochaine fois.
     if (-not $vus -and $UI.Fiche.Visibility -ne 'Visible' -and $UI.OngletAccueil.IsChecked -and -not $script:Occupe -and -not $script:Essai) { Show-Adaptation }

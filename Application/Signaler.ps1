@@ -16,7 +16,7 @@ $script:Message = $null   # les deux champs de la fenêtre, tant qu'elle est ouv
 function Hide-Personnel([string]$Texte, [string]$Compte = [Environment]::UserName, [string]$Machine = [Environment]::MachineName, [string]$Dossier = $DossierApplication, [string]$Profil = [Environment]::GetFolderPath('UserProfile')) {
     $t = $Texte
     foreach ($m in @($Dossier, '[Opti Monor]'), @($Profil, 'C:\Users\(nom)')) { if ($m[0].Length -gt 3) { $t = $t -ireplace [regex]::Escape($m[0]), $m[1] -ireplace [regex]::Escape($m[0].Replace('\', '/')), $m[1] } }
-    $t = $t -ireplace '\b([a-z]:[\\/]+Users[\\/]+)(?!\(nom\)|Public\b|Default\b)[^\\/"''<>|:*?\r\n]+', '$1(nom)'
+    $t = $t -ireplace '\b([a-z]:[\\/]+Users[\\/]+)(?!\((?:nom|name)\)|Public\b|Default\b)[^\\/"''<>|:*?\r\n]+', '$1(nom)'
     $t = $t -ireplace '(OneDrive) - [^\\/"''<>|:*?\r\n]+', '$1'
     $t = $t -ireplace '[\w.+-]+@[\w-]+(\.[\w-]+)+', '(adresse e-mail)'
     $t = $t -ireplace '\bS-1-(5-21|12-1)(-\d+)+', '(compte)'

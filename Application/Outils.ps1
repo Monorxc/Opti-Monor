@@ -120,7 +120,7 @@ $script:Installation = $null     # winget au travail : @{ Id; Nom; Cle; Processu
 
 function Read-Outils {
     $script:OutilsPresents = $null
-    if (Test-Path -LiteralPath $FichierOutils) { try { $script:OutilsPresents = Get-Content -LiteralPath $FichierOutils -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } }
+    if (Test-Path -LiteralPath $FichierOutils) { try { $script:OutilsPresents = Read-Traduit (Get-Content -LiteralPath $FichierOutils -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { } }
 }
 function Start-Inventaire {
     if ($script:Inventaire) { return }

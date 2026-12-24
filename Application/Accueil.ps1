@@ -61,11 +61,11 @@ function Update-TuileBatteries {
     foreach ($b in @($script:Batteries | Select-Object -First 4)) {
         $bloc = [Windows.Markup.XamlReader]::Parse($ModelePile)
         $bloc.Children.Insert(0, (New-Forme $b.Type 17 (Get-TeinteDessin $b) '0,0,8,0'))
-        $bloc.FindName('Nom').Text = $b.Nom
+        $bloc.FindName('Nom').Text = [Langue]::Lire($b.Nom)
         $bloc.FindName('Niveau').Text = "$($b.Pourcent) %"
         $bloc.FindName('Niveau').SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, (Get-TeinteBatterie $b))
         if ($b.Veille) { $bloc.Opacity = 0.55 }
-        $bloc.ToolTip = "$($b.Nom)`n$(Format-Mesure $b)"   # le nom est souvent coupé
+        $bloc.ToolTip = "$([Langue]::Lire($b.Nom))`n$(Format-Mesure $b)"   # le nom est souvent coupé
         [void]$UI.PilesAccueil.Children.Add($bloc)
     }
     Set-Texte $UI.DetailTuileBatteries $(if ($null -eq $script:Batteries) { 'Lecture en cours...' } elseif ($script:ErreurBatteries) { $script:ErreurBatteries } elseif (-not $script:Batteries) { 'Aucun appareil sans fil trouvé.' } elseif ($script:Batteries.Count -gt 4) { "et $($script:Batteries.Count - 4) de plus" })

@@ -57,8 +57,8 @@ function Get-LigneAppli([string]$Nom) { if ($Nom) { foreach ($c in $script:Choix
 function Set-ChoixService($Profil, $Choix) {
     $appli = Get-LigneAppli $Choix.Appli
     $habitude = if ($appli) { $appli.Coche } else { $Choix.Habitude -ne $false }
-    $Profil.Services.Remove($Choix.Cle); $Profil.Taches.Remove($Choix.Nom)
-    if ($Choix.Coche -and -not $habitude) { $Profil.Taches[$Choix.Nom] = 'Fermer' }
+    $nom = [Langue]::Origine($Choix.Nom); $Profil.Services.Remove($Choix.Cle); $Profil.Taches.Remove($nom)   # le même nom dans les deux langues
+    if ($Choix.Coche -and -not $habitude) { $Profil.Taches[$nom] = 'Fermer' }
     elseif ($habitude -and -not $Choix.Coche) { $Profil.Services[$Choix.Cle] = $Choix.Nom }
 }
 
@@ -71,7 +71,7 @@ function Get-ChoixTaches($Taches) {
         # Le service d'une appli suit son interrupteur : garder Claude garde aussi le sien. Un choix différent, fait à la main, passe avant.
         $appli = Get-LigneAppli $s.Appli
         $habitude = if ($appli) { $appli.Coche } else { -not $s.Appli -or $profil.Applis[$s.Appli] -ne 'Garder' }
-        $ferme = if ($profil.Services[$s.Modele]) { $false } else { $habitude -or $profil.Taches[$s.Affichage] -eq 'Fermer' }
+        $ferme = if ($profil.Services[$s.Modele]) { $false } else { $habitude -or $profil.Taches[[Langue]::Origine($s.Affichage)] -eq 'Fermer' }
         @{
             Nom = $s.Affichage; Groupe = 'Logiciels en arrière-plan'; Onglet = 'Taches'; Partie = 'Services'; Cle = $s.Modele; Sens = 'Fermer'; Exe = $s.Programme; Mo = $s.Mo
             Note = $(if ($s.Appli) { "Va avec $($s.Appli)." }); Appli = $s.Appli; Habitude = $habitude
@@ -284,7 +284,13 @@ function Start-Passage {
     else { Clear-Partie; Start-Profil $profil 'Le mode Bureautique est déjà actif.' }
 }
 
-function Read-Bilan { if (Test-Path -LiteralPath $FichierBilan) { try { Get-Content -LiteralPath $FichierBilan -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } } }
+# Ses noms ne sont pas traduits : ils servent de repères, comme dans Config.psd1.
+function Read-Bilan {
+    if (-not (Test-Path -LiteralPath $FichierBilan)) { return }
+    $b = try { Get-Content -LiteralPath $FichierBilan -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+    if ([Langue]::Traduite) { foreach ($x in @($b.Applis) + @($b.Taches) + @($b.Services)) { foreach ($cle in 'Detail', 'Type', 'Affichage') { if ($x.$cle) { $x.$cle = [Langue]::Lire($x.$cle) } } }; if ($b.Erreur) { $b.Erreur = [Langue]::Lire($b.Erreur) } }
+    $b
+}
 
 function Complete-Passage {
     Update-Mode
@@ -428,7 +434,7 @@ function Save-Dernier($Contenu) {
 }
 
 function Show-Dernier {
-    $d = try { Get-Content -LiteralPath $FichierDernier -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+    $d = try { Read-Traduit (Get-Content -LiteralPath $FichierDernier -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { }
     if (-not $d) { return Set-Statut 'Le dernier changement de mode est illisible.' }
     $date = [datetime]::Parse($d.Date, [Globalization.CultureInfo]::InvariantCulture)
     Show-Fiche @{

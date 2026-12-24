@@ -175,6 +175,7 @@ function Read-Nettoyage {
         try { $lignes = @($lecteur.ReadToEnd() -split "\r?\n" -ne '') } finally { $lecteur.Dispose() }
     }
     catch { return }
+    if ([Langue]::Traduite) { $lignes = @($lignes | ForEach-Object { [Langue]::Lire($_) }) }
     $etape = $lignes | Where-Object { $_ -like '== *' } | Select-Object -Last 1
     @{
         Lignes = $lignes; Etape = "$etape" -replace '^== '; Fini = 'FIN' -in $lignes

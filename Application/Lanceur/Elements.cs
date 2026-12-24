@@ -97,7 +97,7 @@ public static class Elements
     // Un texte vide ne prend pas de place.
     public static void MettreTexte(TextBlock bloc, string texte)
     {
-        texte = texte ?? "";
+        texte = Langue.Lire(texte ?? "");
         if (!string.Equals(bloc.Text, texte, StringComparison.Ordinal)) bloc.Text = texte;
         bloc.Visibility = Si(texte.Length > 0);
     }
@@ -120,7 +120,7 @@ public static class Elements
         var leTitre = Nommer(bloc, "Titre", Bloc(0, true, null));
         var leDetail = Nommer(bloc, "Detail", Bloc(13, false, "Discret"));
         leDetail.Margin = new Thickness(0, 2, 0, 0);
-        leTitre.Text = titre ?? "";
+        leTitre.Text = Langue.Lire(titre ?? "");
         MettreTexte(leDetail, detail);
         textes.Children.Add(leTitre); textes.Children.Add(leDetail);
         contenu.Children.Add(icone); contenu.Children.Add(droite); contenu.Children.Add(textes);
@@ -162,7 +162,7 @@ public static class Elements
         var leNom = Nommer(bloc, "Nom", Bloc(0, true, null));
         var laDescription = Nommer(bloc, "Description", Bloc(13, false, "Discret"));
         laDescription.Margin = new Thickness(0, 2, 0, 0);
-        leNom.Text = nom ?? ""; laDescription.Text = description ?? "";
+        leNom.Text = Langue.Lire(nom ?? ""); laDescription.Text = Langue.Lire(description ?? "");
         gauche.Children.Add(leNom); gauche.Children.Add(laDescription);
 
         var milieu = new StackPanel { MaxWidth = 174, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
@@ -193,7 +193,7 @@ public static class Elements
     public static FrameworkElement LigneFiche(object ligne)
     {
         var groupe = Texte(Lire(ligne, "Groupe"));
-        if (groupe.Length > 0) return new TextBlock { Text = groupe, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 8), Tag = "Groupe" };
+        if (groupe.Length > 0) return new TextBlock { Text = Langue.Lire(groupe), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 18, 0, 8), Tag = "Groupe" };
 
         var bloc = Cadre();
         bloc.Padding = new Thickness(0, 9, 10, 10);
@@ -307,7 +307,7 @@ public static class Elements
             if (rang < 0 && Pareil(Texte(v), voulue)) rang = liste.Count;
             liste.Add(new KeyValuePair<string, object>(Texte(Lire(o, "Texte")), v));
         }
-        if (rang < 0) { rang = liste.Count; liste.Add(new KeyValuePair<string, object>(voulue + " (indisponible)", valeur)); }
+        if (rang < 0) { rang = liste.Count; liste.Add(new KeyValuePair<string, object>(Langue.Dire("%1 (indisponible)", voulue), valeur)); }
         var signature = new StringBuilder();
         foreach (var o in liste) signature.Append(o.Key).Append('=').Append(Texte(o.Value)).Append('|');
 
@@ -356,8 +356,8 @@ public static class Elements
     // Le champ en haut d'une section, et le message quand rien ne correspond.
     public static Hashtable ChampSection(Panel racine, string onglet, string nom, object boutonPartout)
     {
-        var champ = new TextBox { Style = (Style)fenetre.FindResource("Recherche"), Tag = "Rechercher ici", Width = 220, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Uid = onglet };
-        AutomationProperties.SetName(champ, "Rechercher dans " + nom);
+        var champ = new TextBox { Style = (Style)fenetre.FindResource("Recherche"), Tag = Langue.Dire("Rechercher ici"), Width = 220, Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Uid = onglet };
+        AutomationProperties.SetName(champ, Langue.Dire("Rechercher dans %1", nom));
         DockPanel.SetDock(champ, Dock.Right);
         var premier = racine.Children[0];
         var rang = premier as DockPanel;

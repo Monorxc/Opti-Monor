@@ -30,8 +30,8 @@ jobs:
 
           # Une étiquette sans notes, ou dont le numéro n'est pas celui du programme : on s'arrête là.
           [ "$(git cat-file -t "refs/tags/$ETIQUETTE")" = tag ] || { echo "::error::Cette étiquette n'a pas de notes."; exit 1; }
-          grep -qF "AssemblyFileVersion(\"$version.0\")" Application/Lanceur/OptiMonor.cs || { echo "::error::Le programme n'est pas en $version."; exit 1; }
-          grep -qF "Opti-Monor-$version.zip" README.md || { echo "::error::Le mode d'emploi n'est pas en $version."; exit 1; }
+          grep -qE "AssemblyFileVersion\(\"${version//./\\.}(\.0)+\"\)" Application/Lanceur/OptiMonor.cs || { echo "::error::Le programme n'est pas en $version."; exit 1; }
+          grep -qF "Opti-Monor-$version.zip" README.md && grep -qF "Opti-Monor-$version.zip" README.fr.md || { echo "::error::Le mode d'emploi n'est pas en $version."; exit 1; }
           git for-each-ref --format='%(contents)' "refs/tags/$ETIQUETTE" > ../notes.md
 
           # Sans les tests, ni les sources C# qui ne servent qu'à fabriquer les .exe. Les autres sont compilées par les scripts : elles restent. Voir aussi .gitattributes.

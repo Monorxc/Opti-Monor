@@ -216,19 +216,19 @@ class Raccourcis
     {
         donnees = dossierDonnees; ouvrir = ouvrirApplication; annoncer = annonce;
         etatJeu = Path.GetFullPath(Path.Combine(donnees, @"..\..\etat.json"));   // écrit par ModeJeu.ps1 tant que le mode Jeu est actif
-        var titre = Ajouter("Ouvrir Opti Monor", delegate { ouvrir(); });
+        var titre = Ajouter(Langue.Dire("Ouvrir Opti Monor"), delegate { ouvrir(); });
         titre.Font = new Font(Menu.Font, FontStyle.Bold);
         Menu.Items.Add(new ToolStripSeparator());
-        bureau = Ajouter("Mode Bureautique", delegate { Demander("Bureau"); });
-        jeu = Ajouter("Mode Jeu", delegate { Demander("Jeu"); });
+        bureau = Ajouter(Langue.Dire("Mode Bureautique"), delegate { Demander("Bureau"); });
+        jeu = Ajouter(Langue.Dire("Mode Jeu"), delegate { Demander("Jeu"); });
         Menu.Items.Add(new ToolStripSeparator());
-        hz = Ajouter("Souris", null);
+        hz = Ajouter(Langue.Dire("Souris"), null);
         dpi = Ajouter("DPI", null);
         Menu.Items.Add(new ToolStripSeparator());
-        Ajouter("Rechercher les mises à jour", delegate { Demander("MisesAJour"); });
-        Ajouter("Régler cette icône", delegate { Demander("Icone"); });
+        Ajouter(Langue.Dire("Rechercher les mises à jour"), delegate { Demander("MisesAJour"); });
+        Ajouter(Langue.Dire("Régler cette icône"), delegate { Demander("Icone"); });
         Menu.Items.Add(new ToolStripSeparator());
-        Ajouter("Quitter Opti Monor", delegate { quitter(); });
+        Ajouter(Langue.Dire("Quitter Opti Monor"), delegate { quitter(); });
         Arrondir(Menu); Arrondir(hz.DropDown); Arrondir(dpi.DropDown);
         Menu.Opening += delegate { Preparer(Clair()); };
         var force = Menu.Handle;   // créée ici, sur le fil des fenêtres : les lectures y renvoient leur résultat
@@ -252,12 +252,12 @@ class Raccourcis
         bool enJeu = EnJeu(etatJeu, Demarrage());
         jeu.Checked = enJeu; bureau.Checked = !enJeu;
         var noms = Profils(Path.Combine(donnees, "profils.json"));
-        jeu.Text = Nommer("Mode Jeu", noms[0], "Jeu"); bureau.Text = Nommer("Mode Bureautique", noms[1], "Bureautique");
+        jeu.Text = Nommer(Langue.Dire("Mode Jeu"), noms[0], "Jeu;Gaming"); bureau.Text = Nommer(Langue.Dire("Mode Bureautique"), noms[1], "Bureautique;Desktop");
         Peindre(false);
         Relire(2);
     }
-    // Le profil choisi, s'il porte un autre nom que son mode. « & » soulignerait la lettre suivante.
-    public static string Nommer(string mode, string profil, string ordinaire) { return string.IsNullOrEmpty(profil) || profil == ordinaire ? mode : mode + " : " + profil.Replace("&", "&&"); }
+    // Le profil choisi, s'il porte un autre nom que son mode (dans chaque langue). « & » soulignerait la lettre suivante.
+    public static string Nommer(string mode, string profil, string ordinaires) { return string.IsNullOrEmpty(profil) || ordinaires.Split(';').Contains(profil) ? mode : mode + (Langue.Traduite ? ": " : " : ") + profil.Replace("&", "&&"); }
 
     // Le profil choisi pour chaque mode : Jeu, puis Bureautique.
     public static string[] Profils(string fichier)
@@ -290,7 +290,7 @@ class Raccourcis
     }
 
     // Le texte montré au survol, et la souris lue d'avance : le menu s'ouvrira avec les bonnes valeurs.
-    public string Survol() { return "Opti Monor, mode " + (EnJeu(etatJeu, Demarrage()) ? "Jeu" : "Bureautique"); }
+    public string Survol() { return Langue.Dire(EnJeu(etatJeu, Demarrage()) ? "Opti Monor, mode Jeu" : "Opti Monor, mode Bureautique"); }
 
     // Lit la souris sans bloquer, si la dernière lecture a plus de $secondes.
     public void Relire(int secondes)
@@ -311,8 +311,8 @@ class Raccourcis
     void Peindre(bool change)
     {
         bool prete = souris != null && souris.Souci.Length == 0;
-        hz.Text = souris == null ? "Souris : lecture..." : prete ? "Souris : " + souris.Hz + " Hz" : "Souris : " + souris.Souci;
-        dpi.Text = prete ? "DPI : " + souris.Dpi : "DPI";
+        hz.Text = souris == null ? Langue.Dire("Souris : lecture...") : Langue.Dire("Souris : %1", prete ? souris.Hz + " Hz" : Langue.Lire(souris.Souci));
+        dpi.Text = prete ? Langue.Dire("DPI : %1", souris.Dpi) : "DPI";
         hz.Enabled = prete && souris.Frequences.Length > 0;
         dpi.Available = prete && souris.Dpi > 0;
         if (!change) return;
@@ -340,8 +340,8 @@ class Raccourcis
         ThreadPool.QueueUserWorkItem(delegate
         {
             string[] annonce;
-            try { SourisGHub.Regler(s, sensibilite, valeur); annonce = new[] { "Souris : " + avant + unite + " → " + valeur + unite, "Jusqu'au prochain changement de profil. Pour le garder, règle-le dans l'onglet Souris." }; }
-            catch (Exception e) { annonce = new[] { "La souris n'a pas changé", e.GetBaseException().Message }; }
+            try { SourisGHub.Regler(s, sensibilite, valeur); annonce = new[] { Langue.Dire("Souris : %1", avant + unite + " → " + valeur + unite), Langue.Dire("Jusqu'au prochain changement de profil. Pour le garder, règle-le dans l'onglet Souris.") }; }
+            catch (Exception e) { annonce = new[] { Langue.Dire("La souris n'a pas changé"), Langue.Lire(e.GetBaseException().Message) }; }
             Finir(SourisGHub.Lire(), annonce);
         });
     }

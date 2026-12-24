@@ -8,7 +8,7 @@ $CatalogueEvenements = Join-Path $PSScriptRoot 'Evenements.psd1'
 $MaximumLu = 20000          # au-delà, les plus anciens sont laissés
 $script:MessagesConnus = $null
 $script:ConnusTrouves = @{}
-. (Join-Path $PSScriptRoot 'EcransBleus.ps1')
+. $(if ('Chargeur' -as [type]) { [Chargeur]::Script((Join-Path $PSScriptRoot 'EcransBleus.ps1')) } else { Join-Path $PSScriptRoot 'EcransBleus.ps1' })
 
 # ------------------------------------------------------------------ Lire ------
 
@@ -223,7 +223,7 @@ function Get-Stabilite {
 
 function Read-Evenements {
     $script:Evenements = $null
-    if (Test-Path -LiteralPath $FichierEvenements) { try { $script:Evenements = Get-Content -LiteralPath $FichierEvenements -Raw -Encoding UTF8 | ConvertFrom-Json } catch { } }
+    if (Test-Path -LiteralPath $FichierEvenements) { try { $script:Evenements = Read-Traduit (Get-Content -LiteralPath $FichierEvenements -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { } }
 }
 
 function Start-Analyse {

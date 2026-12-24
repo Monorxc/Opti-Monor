@@ -133,7 +133,7 @@ namespace OptiMonor
         public static string Appliquer(string peripherique, int largeur, int hauteur, int frequence, bool memoriser)
         {
             Mode mode, obtenu;
-            if (!LireMode(peripherique, ModeActuel, out mode)) return "Windows ne voit plus cet écran.";
+            if (!LireMode(peripherique, ModeActuel, out mode)) return Langue.Dire("Windows ne voit plus cet écran.");
             var taille = largeur > 0 && hauteur > 0;
             // Retour à ce que Windows garde : il remet tout, y compris la place des autres écrans, que la résolution d'essai a pu décaler.
             if (taille && !memoriser && LireMode(peripherique, ModeGarde, out obtenu) && EstEn(obtenu, largeur, hauteur, frequence)
@@ -141,20 +141,20 @@ namespace OptiMonor
                 return null;
             // Garder la fréquence garde aussi la résolution : pas celle qu'un jeu impose pour l'instant.
             if (!taille && memoriser && LireMode(peripherique, ModeGarde, out obtenu) && Differe(mode.Largeur, mode.Hauteur, 0, obtenu.Largeur, obtenu.Hauteur, 0))
-                return "Un jeu a changé la résolution de cet écran. Ferme-le, puis réessaie.";
+                return Langue.Dire("Un jeu a changé la résolution de cet écran. Ferme-le, puis réessaie.");
 
             // On repart du mode actuel : position et rotation restent identiques, et la résolution aussi si elle n'est pas demandée.
             Demander(ref mode, largeur, hauteur, frequence);
             var code = ChangeDisplaySettingsEx(peripherique, ref mode, IntPtr.Zero, Tester, IntPtr.Zero);
             if (code == 0) code = ChangeDisplaySettingsEx(peripherique, ref mode, IntPtr.Zero, memoriser ? Memoriser : 0u, IntPtr.Zero);
-            if (code == -2) return "L'écran ou le pilote refuse " + (taille ? largeur + " × " + hauteur + " à " : "") + frequence + " Hz.";
-            if (code == 1) return "Windows demande un redémarrage pour ce réglage.";
-            if (code != 0) return "Windows a refusé le changement (code " + code + ").";
+            if (code == -2) return taille ? Langue.Dire("L'écran ou le pilote refuse %1 × %2 à %3 Hz.", largeur, hauteur, frequence) : Langue.Dire("L'écran ou le pilote refuse %1 Hz.", frequence);
+            if (code == 1) return Langue.Dire("Windows demande un redémarrage pour ce réglage.");
+            if (code != 0) return Langue.Dire("Windows a refusé le changement (code %1).", code);
 
             // Certains pilotes arrondissent (143 pour 144) : un écart de 1 Hz n'est pas un échec.
             if (!LireMode(peripherique, ModeActuel, out obtenu)) return null;
-            if (taille && (obtenu.Largeur != largeur || obtenu.Hauteur != hauteur)) return "Windows est resté en " + obtenu.Largeur + " × " + obtenu.Hauteur + ".";
-            if (Math.Abs(obtenu.Frequence - frequence) > 1) return "Windows est resté à " + obtenu.Frequence + " Hz.";
+            if (taille && (obtenu.Largeur != largeur || obtenu.Hauteur != hauteur)) return Langue.Dire("Windows est resté en %1 × %2.", obtenu.Largeur, obtenu.Hauteur);
+            if (Math.Abs(obtenu.Frequence - frequence) > 1) return Langue.Dire("Windows est resté à %1 Hz.", obtenu.Frequence);
             return null;
         }
 
@@ -214,13 +214,13 @@ namespace OptiMonor
         public static string ReglerHdr(string peripherique, bool actif)
         {
             var cibles = LireMoniteurs().Where(m => m.Peripherique == peripherique && m.HdrPossible).ToArray();
-            if (cibles.Length == 0) return "Cet écran ne propose pas le HDR.";
+            if (cibles.Length == 0) return Langue.Dire("Cet écran ne propose pas le HDR.");
             foreach (var c in cibles)
             {
                 var demande = new EtatCouleur { Type = 16, Taille = 24, CarteBas = c.CarteBas, CarteHaut = c.CarteHaut, Id = c.Cible, Valeur = actif ? 1u : 0u };
                 var code = EcrireCouleur(ref demande);
                 if (code != 0) { demande.Type = 10; code = EcrireCouleur(ref demande); }
-                if (code != 0) return "Windows a refusé de changer le HDR (code " + code + ").";
+                if (code != 0) return Langue.Dire("Windows a refusé de changer le HDR (code %1).", code);
             }
             // L'écran met parfois une ou deux secondes à basculer.
             for (var i = 0; i < 30; i++)
@@ -228,7 +228,7 @@ namespace OptiMonor
                 if (LireMoniteurs().Where(m => m.Peripherique == peripherique && m.HdrPossible).All(m => m.Hdr == actif)) return null;
                 Thread.Sleep(100);
             }
-            return "Le HDR n'a pas changé.";
+            return Langue.Dire("Le HDR n'a pas changé.");
         }
 
         public static Task<string> ReglerHdrAsync(string peripherique, bool actif) { return Task.Run(() => ReglerHdr(peripherique, actif)); }
@@ -272,7 +272,7 @@ namespace OptiMonor
 
                 var nom = connu ? cible.Nom.Trim() : "";
                 var integre = connu && (cible.Technologie == 0x80000000 || cible.Technologie == 6 || cible.Technologie == 11 || cible.Technologie == 13);
-                if (nom.Length == 0) nom = integre ? "Écran intégré" : "Écran";
+                if (nom.Length == 0) nom = Langue.Dire(integre ? "Écran intégré" : "Écran");
                 bool hdrPossible, hdr;
                 LireHdr(chemin.CibleCarteBas, chemin.CibleCarteHaut, chemin.CibleId, out hdrPossible, out hdr);
                 var prefere = new ModePrefere { Type = 3, Taille = Marshal.SizeOf(typeof(ModePrefere)), CarteBas = chemin.CibleCarteBas, CarteHaut = chemin.CibleCarteHaut, Id = chemin.CibleId };

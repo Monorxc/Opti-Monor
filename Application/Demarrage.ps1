@@ -275,8 +275,7 @@ function Start-LectureDemarrage([scriptblock]$Ensuite, $Suivi) {
         param($dossier)
         $ErrorActionPreference = 'Stop'; $script:Erreurs = @()
         ${function:Write-Erreur} = { param($e) $script:Erreurs += @{ Erreur = $e } }   # notées ensuite par l'application
-        . "$dossier\Moteur.ps1"
-        . "$dossier\Demarrage.ps1"
+        foreach ($f in 'Moteur', 'Demarrage') { . $(if ('Chargeur' -as [type]) { [Chargeur]::Script("$dossier\$f.ps1") } else { "$dossier\$f.ps1" }) }
         Read-ElementsDemarrage
         $script:Erreurs
     } $PSScriptRoot $Ensuite $Suivi

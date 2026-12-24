@@ -82,7 +82,7 @@ function New-Faux([scriptblock]$Regler) { $f = [Activator]::CreateInstance($type
 New-Item -ItemType Directory -Path $Temp | Out-Null
 try {
     [IO.File]::WriteAllText("$Temp\Faux.cs", $faux, [Text.UTF8Encoding]::new($true))
-    $types = Add-Type -PassThru -IgnoreWarnings -WarningAction SilentlyContinue -Path (@('Batteries', 'Verrou', 'Appareils', 'Rig', 'Pilotes', 'Jeux', 'Icones', 'Raccourcis' | ForEach-Object { "$lanceur\$_.cs" }) + "$Temp\Faux.cs") -ReferencedAssemblies System.Core, System.Drawing, System.Windows.Forms, System.Web.Extensions, UIAutomationClient, UIAutomationTypes, WindowsBase
+    $types = Add-Type -PassThru -IgnoreWarnings -WarningAction SilentlyContinue -Path (@('Batteries', 'Langue', 'Verrou', 'Appareils', 'Rig', 'Pilotes', 'Jeux', 'Icones', 'Raccourcis' | ForEach-Object { "$lanceur\$_.cs" }) + "$Temp\Faux.cs") -ReferencedAssemblies System.Core, System.Drawing, System.Windows.Forms, System.Web.Extensions, UIAutomationClient, UIAutomationTypes, WindowsBase
     $typeFaux = $types | Where-Object Name -eq 'Faux'; $E = $types | Where-Object Name -eq 'Essai'
 
     Test-Egal 'le moteur s''arrête : aucun appareil ne reste ouvert' ($E.GetMethod('ApresFermeture').Invoke($null, @())) 0

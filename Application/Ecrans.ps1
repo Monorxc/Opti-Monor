@@ -366,7 +366,7 @@ function Update-PiedEcrans {
 function Initialize-Affichage {
     if ('OptiMonor.Affichage' -as [type]) { return }
     $refs = 'System.Core', [Windows.Interop.HwndSource].Assembly.Location, [Windows.Threading.Dispatcher].Assembly.Location
-    Add-Type -TypeDefinition ([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Lanceur\Affichage.cs'))) -ReferencedAssemblies $refs   # seulement hors de l'application
+    Add-Type -LiteralPath (Join-Path $PSScriptRoot 'Lanceur\Affichage.cs'), (Join-Path $PSScriptRoot 'Lanceur\Langue.cs') -ReferencedAssemblies $refs   # seulement hors de l'application
 }
 function Read-EcransApart { Initialize-Affichage; Read-Ecrans }
 

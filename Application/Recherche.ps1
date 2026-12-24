@@ -7,6 +7,7 @@ $VuesApplis = @{ PanneauAcceleration = 'VueAcceleration'; PanneauOverlays = 'Vue
 $SansFiltre = 'OngletAccueil', 'OngletRecherche', 'OngletSouris', 'OngletEcrans', 'OngletFps', 'OngletApplication'   # tout y tient sur un écran, ou il n'y a rien à régler
 $SansIndex = 'OngletAccueil', 'OngletRecherche', 'OngletSouris', 'OngletEcrans', 'OngletProfils', 'OngletFps'   # décrits dans Recherche.psd1
 $MotsVides = 'a', 'au', 'aux', 'avec', 'ce', 'ces', 'c', 'comment', 'd', 'dans', 'de', 'des', 'du', 'en', 'est', 'et', 'j', 'l', 'la', 'le', 'les', 'ma', 'mes', 'mettre', 'mon', 'n', 'ne', 'ou', 'par', 'pas', 'plus', 'pour', 'qu', 'que', 'qui', 's', 'se', 'ses', 'son', 'sur', 'un', 'une'
+if ([Langue]::Traduite) { $MotsVides += 'an', 'and', 'at', 'by', 'do', 'for', 'from', 'how', 'i', 'in', 'is', 'it', 'my', 'of', 'on', 'or', 'set', 'the', 'this', 'to', 'with' }
 $MaximumTrouves = 25
 $Filtres = @{}                 # onglet -> @{ Champ; Message; Texte; Partout; Caches; Empreinte }
 $PagesSuivies = @{}

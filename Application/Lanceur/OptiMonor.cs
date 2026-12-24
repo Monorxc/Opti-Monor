@@ -16,8 +16,8 @@ using System.Windows;
 [assembly: AssemblyTitle("Opti Monor")]
 [assembly: AssemblyProduct("Opti Monor")]
 [assembly: AssemblyDescription("Opti Monor")]
-[assembly: AssemblyVersion("1.10.16.0")]
-[assembly: AssemblyFileVersion("1.10.16.0")]   // affichée en bas du menu
+[assembly: AssemblyVersion("1.11.0.0")]
+[assembly: AssemblyFileVersion("1.11.0.0")]   // affichée en bas du menu
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 static class OptiMonorLanceur
@@ -28,6 +28,9 @@ static class OptiMonorLanceur
     static int Main(string[] a)
     {
         automatique = a.Length > 0 && a[0] == "automatique";
+        // « rouvrir <processus> » : la fenêtre qui change de langue se ferme, celle-ci prend sa place.
+        int ancien;
+        if (a.Length > 1 && a[0] == "rouvrir" && int.TryParse(a[1], out ancien)) try { Process.GetProcessById(ancien).WaitForExit(15000); } catch (Exception) { }
         bool premier;
         using (var verrou = Verrou.Prendre(automatique ? "OptiMonor.Automatique" : "OptiMonor.Application", out premier))
         {
@@ -35,7 +38,7 @@ static class OptiMonorLanceur
             if (!automatique) EcouterDemandes();
             var dossier = AppDomain.CurrentDomain.BaseDirectory;
             var script = Path.Combine(dossier, @"Application\Application.ps1");
-            if (!File.Exists(script)) return Erreur("Il manque le dossier « Application » à côté de Opti Monor.exe.\n\nSi tu viens de télécharger l'application : clic droit sur le fichier ZIP, « Extraire tout », puis ouvre Opti Monor.exe dans le dossier extrait.");
+            if (!File.Exists(script)) return Erreur(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "fr" ? "The \"Application\" folder is missing next to Opti Monor.exe.\n\nIf you have just downloaded the app: right-click the ZIP file, \"Extract All\", then open Opti Monor.exe in the extracted folder." : "Il manque le dossier « Application » à côté de Opti Monor.exe.\n\nSi tu viens de télécharger l'application : clic droit sur le fichier ZIP, « Extraire tout », puis ouvre Opti Monor.exe dans le dossier extrait.");
             Chargeur.Commencer(dossier);   // les scripts s'analysent sur les autres cœurs pendant ce temps
             if (!automatique && Ouverture.Voulue(dossier)) Ouverture.Commencer();   // le logo, le temps du chargement
             if (!automatique) LaisserFinir();
@@ -55,8 +58,13 @@ static class OptiMonorLanceur
                     using (var ps = PowerShell.Create())
                     {
                         ps.Runspace = espace;
-                        ps.AddCommand(script, false);
-                        if (automatique) ps.AddParameter("Automatique");
+                        var traduit = Langue.Traduite ? Chargeur.Script(script) as ScriptBlock : null;
+                        if (traduit == null) { ps.AddCommand(script, false); if (automatique) ps.AddParameter("Automatique"); }
+                        else
+                        {
+                            espace.SessionStateProxy.SetVariable("DansOptiMonor", true);
+                            ps.AddScript("param($ScriptTraduit, $SansFenetre) . $ScriptTraduit -Automatique:$SansFenetre", false).AddArgument(traduit).AddArgument(automatique);
+                        }
                         try { ps.Invoke(); }
                         catch (Exception e) { return Arret(e); }   // PowerShell est encore là : la fenêtre à moitié ouverte en a besoin tant que le message est affiché
                     }
@@ -78,7 +86,7 @@ static class OptiMonorLanceur
         }
     }
 
-    static int Arret(Exception e) { return Erreur("L'application s'est arrêtée.\n\n" + e.GetBaseException().Message); }
+    static int Arret(Exception e) { return Erreur(Langue.Dire("L'application s'est arrêtée.\n\n%1", e.GetBaseException().Message)); }
     static int Erreur(string texte)
     {
         if (automatique) return 1;

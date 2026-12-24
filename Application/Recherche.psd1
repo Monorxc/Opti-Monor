@@ -64,6 +64,7 @@
         'Le profil de chaque jeu'                  = 'choisir fortnite valorant steam jeu par jeu'
         'Raccourci sur le bureau'                  = 'icone lancer ouvrir desktop raccourcis'
         'Dans le menu Démarrer'                    = 'icone lancer ouvrir epingler start raccourci'
+        'Langue (Language)'                        = 'langue changer anglais english french traduire traduction translate'
         'Garder une copie'                         = 'sauvegarder sauvegarde exporter enregistrer profils nouveau pc reinstaller windows fichier'
         'Retrouver une copie'                      = 'restaurer importer recuperer sauvegarde profils nouveau pc fichier'
         'Retirer Opti Monor'                       = 'desinstaller supprimer enlever effacer tout remettre comme avant annuler reinitialiser'
