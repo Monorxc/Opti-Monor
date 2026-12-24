@@ -34,7 +34,7 @@ try {
     foreach ($fichier in 'Moteur', '..\ModeJeu', 'Fluide', 'Controles', 'Apparence', 'Ecrans', 'Resolutions', 'Souris', 'Profils', 'Vue', 'Modes', 'Effets', 'Nettoyage',
         'MisesAJour', 'CarteGraphique', 'OngletMaj', 'MajTout', 'Materiel', 'Telechargement', 'RevoSetup', 'MajApp', 'Batteries', 'BarreTaches', 'BarreElements',
         'Alimentation', 'Evenements', 'Conseils', 'Applis', 'Confidentialite', 'Demarrage', 'Services', 'Outils', 'Spotify', 'Restauration', 'Peripheriques', 'Accueil', 'Recherche', 'Navigation',
-        'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation', 'Signaler') {
+        'Securite', 'Partage', 'Jeux', 'Automatique', 'Fps', 'Adaptation', 'Signaler', 'Retirer') {
         . ([Chargeur]::Script([IO.Path]::GetFullPath("$PSScriptRoot\$fichier.ps1")))
     }
 
@@ -470,6 +470,7 @@ Connect-Automatique
 Connect-Fps
 Connect-Adaptation
 Connect-Application
+Connect-Retirer
 $Fenetre.Add_Activated({
         if ($script:Occupe) { return }
         Update-Mode; Update-Pied

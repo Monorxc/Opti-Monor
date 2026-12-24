@@ -1,0 +1,42 @@
+# Publie une version toute seule : à chaque étiquette « vX.Y.Z » envoyée, GitHub fabrique le ZIP et crée la version, avec les notes écrites dans l'étiquette.
+#   git tag -a v1.10.14 --cleanup=verbatim -F notes.md
+#   git push origin v1.10.14
+# Seul quelqu'un qui peut écrire dans ce projet peut envoyer une étiquette. Rien d'extérieur n'est téléchargé.
+name: Publier une version
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+*']
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fabriquer le ZIP et publier
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ETIQUETTE: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="${ETIQUETTE#v}"
+          git clone --quiet --depth 1 --branch "$ETIQUETTE" "https://github.com/$GH_REPO.git" projet
+          cd projet
+
+          # Une étiquette sans notes, ou dont le numéro n'est pas celui du programme : on s'arrête là.
+          [ "$(git cat-file -t "refs/tags/$ETIQUETTE")" = tag ] || { echo "::error::Cette étiquette n'a pas de notes."; exit 1; }
+          grep -qF "AssemblyFileVersion(\"$version.0\")" Application/Lanceur/OptiMonor.cs || { echo "::error::Le programme n'est pas en $version."; exit 1; }
+          grep -qF "Opti-Monor-$version.zip" README.md || { echo "::error::Le mode d'emploi n'est pas en $version."; exit 1; }
+          git for-each-ref --format='%(contents)' "refs/tags/$ETIQUETTE" > ../notes.md
+
+          # Sans les tests, ni les sources C# qui ne servent qu'à fabriquer les .exe. Les autres sont compilées par les scripts : elles restent. Voir aussi .gitattributes.
+          sans=(':(exclude)README.md' ':(exclude)Application/Tests*.ps1' ':(exclude)Application/Lanceur/*.manifest' ':(exclude)Application/Lanceur/Fabriquer.ps1')
+          for source in Appareils Batteries Cadre Carte Energie Fps Icones Jeux Lecture Logo OptiMonor Ouverture Pilotes Raccourcis Resolutions Rig Systeme Verrou; do sans+=(":(exclude)Application/Lanceur/$source.cs"); done
+          git archive --format=zip --prefix='Opti Monor/' -o "../Opti-Monor-$version.zip" HEAD -- . "${sans[@]}"
+
+          gh release create "$ETIQUETTE" "../Opti-Monor-$version.zip" --verify-tag --latest --title "Opti Monor $version" --notes-file ../notes.md

@@ -62,6 +62,7 @@
         'Plan d''alimentation'                     = 'ultimate haute performance utilisation normale'
         'Changer de profil tout seul'              = 'automatique automatiquement lancement jeu ouvrir'
         'Le profil de chaque jeu'                  = 'choisir fortnite valorant steam jeu par jeu'
+        'Retirer Opti Monor'                       = 'desinstaller supprimer enlever effacer tout remettre comme avant annuler reinitialiser'
         'Signaler un problème'                     = 'bug erreur plantage souci aide contact rapport envoyer discord github support'
         'La page du projet'                        = 'github site mode d''emploi code source'
     }

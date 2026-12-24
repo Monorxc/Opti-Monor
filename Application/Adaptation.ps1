@@ -248,7 +248,7 @@ function Test-AutrePc {
     if ($avant -eq $ici) { return $false }
     if ($avant) {
         $cote = Join-Path $Donnees "autre-pc-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-        foreach ($f in $FichierSuivi, $FichierPeripheriques, $FichierServices, $FichierPartie, $FichierEtat) {
+        foreach ($f in $FichierSuivi, $FichierPeripheriques, $FichierServices, $FichierDeparts, $FichierPartie, $FichierEtat) {
             foreach ($x in $f, "$f.bak") { if ([IO.File]::Exists($x)) { [void][IO.Directory]::CreateDirectory($cote); Move-Item -LiteralPath $x -Destination $cote } }
         }
     }

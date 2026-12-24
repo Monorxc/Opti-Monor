@@ -159,14 +159,14 @@ try {
     Test-Egal 'lu en arrière-plan, sans erreur' "$erreurs $($vrai.Materiel.Coeurs -gt 0) $($vrai.Materiel.Memoire -gt 0) $([bool]$vrai.Etat.Processeur) $([bool]$vrai.Materiel.Edition)" '0 True True True True'
 
     Write-Host "`nDossier copié depuis un autre PC, ou Windows réinstallé"
-    $FichierEtat = Join-Path $Temp 'etat.json'; $quoi = { (@(Get-ChildItem -LiteralPath $Temp -Recurse -File | Where-Object { $_.Name -match '^(suivi|peripheriques|services|partie|etat)\.' } | ForEach-Object { $_.FullName.Substring($Temp.Length + 1) -replace '\d{8}-\d{6}', 'DATE' }) | Sort-Object) -join ', ' }
-    foreach ($f in $FichierSuivi, "$FichierSuivi.bak", $FichierPeripheriques, $FichierServices, $FichierPartie, $FichierEtat) { [IO.File]::WriteAllText($f, '{}') }
+    $FichierEtat = Join-Path $Temp 'etat.json'; $quoi = { (@(Get-ChildItem -LiteralPath $Temp -Recurse -File | Where-Object { $_.Name -match '^(suivi|peripheriques|services|departs|partie|etat)\.' } | ForEach-Object { $_.FullName.Substring($Temp.Length + 1) -replace '\d{8}-\d{6}', 'DATE' }) | Sort-Object) -join ', ' }
+    foreach ($f in $FichierSuivi, "$FichierSuivi.bak", $FichierPeripheriques, $FichierServices, $FichierDeparts, $FichierPartie, $FichierEtat) { [IO.File]::WriteAllText($f, '{}') }
     $avantPc = & $quoi
     Test-Egal 'première ouverture : le dossier est celui de ce Windows' "$(Test-AutrePc) $((Read-Json $FichierPc).Windows.Length) $((& $quoi) -eq $avantPc)" 'False 16 True'
     Test-Egal 'le numéro de Windows n''est pas écrit en clair' ((Read-Json $FichierPc).Windows -in (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography').MachineGuid) 'False'
     Test-Egal 'ouvertures suivantes : rien' "$(Test-AutrePc) $((& $quoi) -eq $avantPc)" 'False True'
     Write-Json $FichierPc @{ Windows = 'AUTRE' }
-    Test-Egal 'autre Windows : ses états d''origine sont mis de côté' "$(Test-AutrePc) $(& $quoi)" 'True autre-pc-DATE\etat.json, autre-pc-DATE\partie.json, autre-pc-DATE\peripheriques.json, autre-pc-DATE\services.json, autre-pc-DATE\suivi.json, autre-pc-DATE\suivi.json.bak'
+    Test-Egal 'autre Windows : ses états d''origine sont mis de côté' "$(Test-AutrePc) $(& $quoi)" 'True autre-pc-DATE\departs.json, autre-pc-DATE\etat.json, autre-pc-DATE\partie.json, autre-pc-DATE\peripheriques.json, autre-pc-DATE\services.json, autre-pc-DATE\suivi.json, autre-pc-DATE\suivi.json.bak'
     Test-Egal 'une seule fois' (Test-AutrePc) 'False'
     $script:AutrePc = $true; Show-AutrePc; Test-Egal 'et c''est dit' "$($UI.Statut.Text) $($script:AutrePc)" 'Nouveau PC, ou Windows réinstallé : tes profils sont gardés, et l''état d''origine de tes réglages sera noté à nouveau ici. False'
 
