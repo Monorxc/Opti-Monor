@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/867e9733-2a55-4450-b2e4-a2f2402c3db0
 
 ## Install
 
-1. Download **Opti-Monor-1.11.4.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Download **Opti-Monor-1.11.5.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 3. Right-click it again, then **Extract All**. Choose a folder of your own, such as Documents.
 4. In the extracted folder, open **Opti Monor.exe**.
@@ -124,7 +124,7 @@ A problem? In the **Opti Monor** tab, "Report a problem" prepares a message with
 
 ## For developers
 
-The app is written in PowerShell 5.1 and WPF. What has to be fast is in C#, in `Application\Lanceur`: opening, reading the registry and the profiles, the building blocks of the window and the colors. `Fabriquer.ps1` rebuilds them with the compiler already in Windows. The Battery Hub battery drivers are in JavaScript and run in the Windows engine: `Pilotes.cs` and the `Pilotes` folder. TrayCompact is in C++, with its sources in `Application\Lanceur\TrayCompact\source`. The tests are in `Application\Tests*.ps1`. A version is published by itself when its tag is pushed: `.github/workflows/publier.yml`.
+The app is written in PowerShell 5.1 and WPF. What has to be fast is in C#, in `Application\Lanceur`: opening, reading the registry and the profiles, the building blocks of the window and the colors. `Fabriquer.ps1` rebuilds them with the compiler already in Windows. The Battery Hub battery drivers are in JavaScript and run in the Windows engine: `Pilotes.cs` and the `Pilotes` folder. TrayCompact is in C++, with its sources in `Application\Lanceur\TrayCompact\source`. `Lecture.exe`, which reads the graphics card and the devices, is in Rust: its sources are in [`Rust/lecture`](https://github.com/Monorxc/Opti-Monor/tree/rust/Rust/lecture), on the `rust` branch. The tests are in `Application\Tests*.ps1`. A version is published by itself when its tag is pushed: `.github/workflows/publier.yml`.
 
 The source code is in French. The English version is a table, `Application\Langues\en.tsv`, applied in memory when the app opens: one line per text, French on the left, English on the right. `Tests-Langue.ps1` finds the texts that have no translation.
 

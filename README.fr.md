@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.11.4.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.11.5.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -134,7 +134,7 @@ Un souci ? Dans l'onglet **Opti Monor**, « Signaler un problème » prépare un
 
 ## Pour les développeurs
 
-L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. Les pilotes de batterie de Battery Hub sont en JavaScript et tournent dans le moteur de Windows : `Pilotes.cs` et le dossier `Pilotes`. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. Les tests sont dans `Application\Tests*.ps1`. Une version se publie toute seule quand son étiquette est envoyée : `.github/workflows/publier.yml`.
+L'application est en PowerShell 5.1 et WPF. Ce qui doit aller vite est en C#, dans `Application\Lanceur` : l'ouverture, la lecture du registre et des profils, les briques de la fenêtre et les couleurs. `Fabriquer.ps1` les refait avec le compilateur déjà présent dans Windows. Les pilotes de batterie de Battery Hub sont en JavaScript et tournent dans le moteur de Windows : `Pilotes.cs` et le dossier `Pilotes`. TrayCompact est en C++, avec ses sources dans `Application\Lanceur\TrayCompact\source`. `Lecture.exe`, qui lit la carte graphique et les périphériques, est en Rust : ses sources sont dans [`Rust/lecture`](https://github.com/Monorxc/Opti-Monor/tree/rust/Rust/lecture), sur la branche `rust`. Les tests sont dans `Application\Tests*.ps1`. Une version se publie toute seule quand son étiquette est envoyée : `.github/workflows/publier.yml`.
 
 Le code est en français. La version anglaise est une table, `Application\Langues\en.tsv`, appliquée en mémoire à l'ouverture : une ligne par texte, le français à gauche, l'anglais à droite. `Tests-Langue.ps1` trouve les textes sans traduction.
 
