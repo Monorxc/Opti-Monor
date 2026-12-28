@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor in Rust: preview</h1>
 <p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
 <p align="center">The whole Opti Monor app, rewritten in Rust, with a new look and a few new features.<br>It is a preview: the normal version is <a href="https://github.com/Monorxc/Opti-Monor">on the main page</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.10"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.11"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
@@ -24,7 +24,7 @@ Create a restore point first, in **Settings**. If you want something proven, tak
 ## Try it
 
 1. If you already use Opti Monor: turn off the icons in **Batteries**, then close it. The two versions must not run at the same time.
-2. Download **Opti-Monor-Rust-0.8.10.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.10).
+2. Download **Opti-Monor-Rust-0.8.11.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.11).
 3. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 4. Right-click it again, then **Extract All**, in a folder of its own. Do not extract it over the normal version.
 5. Open **OptiMonorRust.exe**.
@@ -45,7 +45,8 @@ The app is not signed: if Windows shows "Windows protected your PC", click **Mor
 - **Light battery icons:** the small program that stays open for them all day now uses about 4 MB of memory instead of about 50, and reads your devices faster. Same look, same menus.
 - **Your Logitech mouse without G HUB:** a switch in the Mouse tab closes G HUB and frees about 250 MB of memory. Opti Monor sets the polling rate and the DPI itself, and gives them back every time the mouse turns on. One click brings G HUB back.
 - **Its own search:** a switch in the Taskbar tab replaces Windows search, which keeps about 280 MB of memory. Type in the Start menu: your apps, settings, files and calculations show up. Closed, it uses nothing. One click and a restart bring the Windows one back.
-- **Disconnect a controller:** right-click its icon, or use the **Batteries** tab. Never the mouse or the keyboard. A wireless controller comes back when you press its button; with a cable, plug it back in or bring it back from the app. You can also choose that it stays disconnected until you bring it back yourself.
+- **Time left:** under the name of each wireless device, how long its battery will last. It starts from what the maker announces, then learns from your own use.
+- **Disconnect a controller:** right-click its icon, or use the **Batteries** tab. Never the mouse or the keyboard. A wireless controller comes back when you press its button; with a cable, plug it back in or bring it back from the app. Wired controllers such as the DualSense keep charging in the meantime. You can also choose that it stays disconnected until you bring it back yourself.
 - **Taskbar, display by display:** hide it on some displays and keep it on others, in the **Taskbar** tab.
 - **Cleanup without the wait:** disk cleanup no longer goes through the Windows tool. The same things are cleared, several at a time: you check what goes, on which drives, and see what each one frees. The small blue screen reports and the Downloads folder are never cleared.
 - **What fills your drives:** the **Files** tab shows which folders and files take up space, on every drive. One million files are read in a few seconds, and nothing is deleted from there. You can also find any file by its name, on all your drives, while you type.
