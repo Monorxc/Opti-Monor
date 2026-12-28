@@ -258,7 +258,7 @@ fn lectures(d: &Dossier) -> Vec<Essai> {
         ("Logiciels installés", Box::new(|| compter(pc::installes().len()))),
         ("Tâches planifiées", Box::new(|| compter(pc::taches().len()))),
         ("Journal de Windows", Box::new(move || logs().and_then(|v| compter(v.len())))),
-        ("Nettoyage de disque", Box::new(|| disque::tailles().ok_or_else(|| t("rien trouvé")).and_then(|x| compter(x.len())))),
+        ("Nettoyage de disque", Box::new(|| disque::tailles().ok_or_else(|| t("rien trouvé")).and_then(|x| compter(x.values().map(|v| v.len()).sum())))),
         ("Appareils débranchés", Box::new(|| Ok(tf("%1 trouvés", &[&nettoyer::debranches().len()])))),
         ("Écriture dans le dossier", Box::new(move || {
             let r = std::fs::write(&ici, "essai").map(|_| "OK".to_string()).map_err(|e| e.to_string());

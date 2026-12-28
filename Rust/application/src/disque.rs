@@ -10,8 +10,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
+use windows::Win32::Storage::FileSystem::{CreateFileW, GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING};
 use windows::Win32::System::Com::*;
+use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Registry::*;
 use windows::Win32::UI::LegacyWindowsEnvironmentFeatures::*;
 use windows::Win32::UI::Shell::SHLoadIndirectString;
@@ -19,8 +20,9 @@ use windows::Win32::UI::Shell::SHLoadIndirectString;
 const VOLUMES: &str = "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches";
 /// Les cases déjà choisies dans l'outil de Windows : son réglage nº 50, celui de « Clean Up Tout-en-un ».
 const CASES: &str = "StateFlags0050";
-/// Les choix faits ici : `{ "Recycle Bin": true }`. Ceux de l'outil de Windows ne sont jamais changés.
+/// Les choix faits ici : `{ "Recycle Bin": true, "Disques": { "D:\\": false } }`. Ceux de l'outil de Windows ne sont jamais changés.
 const CHOIX: &str = "nettoyage.json";
+const DISQUES: &str = "Disques";
 /// Jamais proposés. Les petits rapports d'écran bleu servent à l'onglet Événements, et le dossier Téléchargements est à la personne : il ne se vide pas en passant.
 const JAMAIS: [&str; 2] = ["System error minidump files", "DownloadsFolder"];
 fn jamais(cle: &str) -> bool {
@@ -42,93 +44,93 @@ const ENSEMBLE: usize = 6;
 
 /// Le nom de Windows, le nôtre, ce que c'est, et si c'est conseillé. Dans l'ordre où la page les montre.
 const CONNUS: &[(&str, &str, &str, bool)] = &[
-    (LONG, "Anciennes mises à jour de Windows", "Ce que Windows garde après une mise à jour. C'est la partie la plus longue quand il y en a : Windows fait ce tri lui-même.", true),
-    ("Temporary Files", "Fichiers temporaires et journaux de Windows", "Ceux qui n'ont pas servi depuis sept jours.", true),
-    ("Delivery Optimization Files", "Mises à jour gardées pour d'autres PC", "Des morceaux de mises à jour que Windows partage avec d'autres PC.", true),
-    ("Thumbnail Cache", "Miniatures", "Les petites images des photos et des vidéos. Windows les refait quand tu rouvres un dossier.", true),
+    (LONG, "Nettoyage de Windows Update", "Les anciennes mises à jour, que Windows garde après les avoir remplacées. C'est la partie la plus longue quand il y en a : Windows fait ce tri lui-même.", true),
+    ("Windows Defender", "Antivirus Microsoft Defender", "Ses copies de travail. La protection ne change pas.", true),
+    ("Temporary Files", "Fichiers temporaires de Windows", "Ceux qui n'ont pas servi depuis sept jours, et les journaux de Windows. Le reste part avec l'étape « Fichiers temporaires », en haut.", true),
+    ("Delivery Optimization Files", "Fichiers d'optimisation de livraison", "Des morceaux de mises à jour que Windows partage avec d'autres PC.", true),
     ("Internet Cache Files", "Fichiers Internet temporaires", "Ceux de Windows et de ses applis, pas ceux de Chrome ou de Firefox.", true),
-    ("Windows Error Reporting Files", "Rapports d'erreurs", "Ce que Windows note quand un programme plante.", true),
-    ("System error memory dump files", "Gros rapport d'écran bleu", "Le fichier MEMORY.DMP. Les petits rapports sont toujours gardés, pour l'onglet Événements.", true),
+    ("D3D Shader Cache", "Cache de nuanceur DirectX", "Le cache des jeux. Refait par chaque jeu : le premier lancement suivant peut saccader un peu.", false),
+    ("Thumbnail Cache", "Miniatures", "Les petites images des photos et des vidéos. Windows les refait quand tu rouvres un dossier.", true),
+    ("Recycle Bin", "Corbeille", "Ce qu'elle contient ne pourra plus être repris.", false),
+    ("Windows Error Reporting Files", "Rapports d'erreurs Windows", "Ce que Windows note quand un programme plante.", true),
+    ("System error memory dump files", "Vidage mémoire d'erreurs système", "Le gros rapport d'écran bleu, MEMORY.DMP. Les petits rapports sont toujours gardés, pour l'onglet Événements.", true),
     ("Setup Log Files", "Journaux d'installation", "Ce que Windows a noté pendant son installation.", true),
-    ("Windows Defender", "Restes de Microsoft Defender", "Ses copies de travail. La protection ne change pas.", true),
     ("Diagnostic Data Viewer database files", "Données de diagnostic", "La copie que Windows garde de ce qu'il envoie à Microsoft.", true),
     ("Feedback Hub Archive log files", "Journaux du Hub de commentaires", "", true),
-    ("Downloaded Program Files", "Anciens modules de sites web", "Pour Internet Explorer.", true),
+    ("Downloaded Program Files", "Fichiers programmes téléchargés", "D'anciens modules de sites web, pour Internet Explorer. Ce n'est pas ton dossier Téléchargements.", true),
     ("Active Setup Temp Folders", "Dossiers temporaires d'installation", "Laissés par d'anciennes installations.", true),
-    ("Old ChkDsk Files", "Restes d'une réparation de disque", "Les dossiers FOUND.000. Ils peuvent contenir des morceaux de tes fichiers récupérés.", false),
     ("RetailDemo Offline Content", "Démonstration pour les magasins", "", true),
     ("BranchCache", "Fichiers partagés en entreprise", "BranchCache : ne sert que sur le réseau d'une entreprise.", true),
-    ("Recycle Bin", "Corbeille", "Sur tous tes disques. Ce qu'elle contient ne pourra plus être repris.", false),
-    ("D3D Shader Cache", "Cache des jeux (DirectX)", "Refait par chaque jeu : le premier lancement suivant peut saccader un peu.", false),
     ("Language Pack", "Langues de Windows qui ne servent pas", "", false),
-    ("User file versions", "Anciennes versions de tes fichiers", "Gardées par l'Historique des fichiers de Windows.", false),
-    ("Device Driver Packages", "Anciens pilotes", "Tu ne pourras plus revenir au pilote d'avant.", false),
-    ("Previous Installations", "Ancienne installation de Windows", "Le dossier Windows.old. Tu ne pourras plus revenir à la version d'avant.", false),
-    ("Windows ESD installation files", "Fichiers pour réinitialiser Windows", "« Réinitialiser ce PC » en a besoin.", false),
-    ("Temporary Setup Files", "Restes de l'installation de Windows", "", false),
-    ("Upgrade Discarded Files", "Fichiers écartés par une mise à niveau", "Des fichiers que Windows n'a pas su où remettre : ils peuvent être à toi.", false),
-    ("Windows Upgrade Log Files", "Journaux de mise à niveau", "Ils servent à comprendre une mise à niveau ratée.", false),
+    ("Old ChkDsk Files", "Anciens fichiers Chkdsk", "Les restes d'une réparation de disque. Ils peuvent contenir des morceaux de tes fichiers récupérés.", false),
+    ("User file versions", "Historique des fichiers", "Les anciennes versions de tes fichiers, en attente d'être copiées par Windows.", false),
+    ("Device Driver Packages", "Packages de pilotes de périphériques", "Les anciens pilotes. Tu ne pourras plus revenir au pilote d'avant.", false),
+    ("Previous Installations", "Précédentes installations de Windows", "Le dossier Windows.old. Tu ne pourras plus revenir à la version d'avant.", false),
+    ("Windows ESD installation files", "Fichiers d'installation Windows ESD", "« Réinitialiser ce PC » en a besoin.", false),
+    ("Temporary Setup Files", "Fichiers d'installation temporaires de Windows", "", false),
+    ("Upgrade Discarded Files", "Fichiers ignorés par la mise à niveau de Windows", "Des fichiers que Windows n'a pas su où remettre : ils peuvent être à toi.", false),
+    ("Windows Upgrade Log Files", "Journaux de la mise à niveau de Windows", "Ils servent à comprendre une mise à niveau ratée.", false),
     ("Windows Reset Log Files", "Journaux de réinitialisation", "", false),
     ("Temporary Sync Files", "Restes de synchronisation", "", false),
     ("Offline Pages Files", "Pages web hors connexion", "", false),
     ("Content Indexer Cleaner", "Ancien index de recherche", "", false),
 ];
 pub const TEXTES: &[(&str, &str)] = &[
-    ("Anciennes mises à jour de Windows", "Old Windows updates"),
-    ("Ce que Windows garde après une mise à jour. C'est la partie la plus longue quand il y en a : Windows fait ce tri lui-même.", "What Windows keeps after an update. This is the longest part when there is something to clear: Windows does the sorting itself."),
-    ("Fichiers temporaires et journaux de Windows", "Windows temporary files and logs"),
-    ("Ceux qui n'ont pas servi depuis sept jours.", "Those that have not been used for seven days."),
-    ("Mises à jour gardées pour d'autres PC", "Updates kept for other PCs"),
+    ("Nettoyage de Windows Update", "Windows Update Cleanup"),
+    ("Les anciennes mises à jour, que Windows garde après les avoir remplacées. C'est la partie la plus longue quand il y en a : Windows fait ce tri lui-même.", "Old updates, which Windows keeps after replacing them. This is the longest part when there is something to clear: Windows does the sorting itself."),
+    ("Antivirus Microsoft Defender", "Microsoft Defender Antivirus"),
+    ("Ses copies de travail. La protection ne change pas.", "Its working copies. Protection does not change."),
+    ("Fichiers temporaires de Windows", "Windows temporary files"),
+    ("Ceux qui n'ont pas servi depuis sept jours, et les journaux de Windows. Le reste part avec l'étape « Fichiers temporaires », en haut.", "Those that have not been used for seven days, and the Windows logs. The rest goes with the \"Temporary files\" step, above."),
+    ("Fichiers d'optimisation de livraison", "Delivery Optimization Files"),
     ("Des morceaux de mises à jour que Windows partage avec d'autres PC.", "Pieces of updates that Windows shares with other PCs."),
+    ("Fichiers Internet temporaires", "Temporary Internet Files"),
+    ("Ceux de Windows et de ses applis, pas ceux de Chrome ou de Firefox.", "Those of Windows and its apps, not those of Chrome or Firefox."),
+    ("Cache de nuanceur DirectX", "DirectX Shader Cache"),
+    ("Le cache des jeux. Refait par chaque jeu : le premier lancement suivant peut saccader un peu.", "The game cache. Rebuilt by each game: the next first launch may stutter a little."),
     ("Miniatures", "Thumbnails"),
     ("Les petites images des photos et des vidéos. Windows les refait quand tu rouvres un dossier.", "The small pictures of your photos and videos. Windows makes them again when you open a folder."),
-    ("Fichiers Internet temporaires", "Temporary Internet files"),
-    ("Ceux de Windows et de ses applis, pas ceux de Chrome ou de Firefox.", "Those of Windows and its apps, not those of Chrome or Firefox."),
-    ("Rapports d'erreurs", "Error reports"),
+    ("Corbeille", "Recycle Bin"),
+    ("Ce qu'elle contient ne pourra plus être repris.", "What it contains can no longer be restored."),
+    ("Rapports d'erreurs Windows", "Windows error reports"),
     ("Ce que Windows note quand un programme plante.", "What Windows writes down when a program crashes."),
-    ("Gros rapport d'écran bleu", "Large blue screen report"),
-    ("Le fichier MEMORY.DMP. Les petits rapports sont toujours gardés, pour l'onglet Événements.", "The MEMORY.DMP file. The small reports are always kept, for the Events tab."),
-    ("Journaux d'installation", "Setup logs"),
+    ("Vidage mémoire d'erreurs système", "System error memory dump files"),
+    ("Le gros rapport d'écran bleu, MEMORY.DMP. Les petits rapports sont toujours gardés, pour l'onglet Événements.", "The large blue screen report, MEMORY.DMP. The small reports are always kept, for the Events tab."),
+    ("Journaux d'installation", "Setup log files"),
     ("Ce que Windows a noté pendant son installation.", "What Windows wrote down while it was being installed."),
-    ("Restes de Microsoft Defender", "Microsoft Defender leftovers"),
-    ("Ses copies de travail. La protection ne change pas.", "Its working copies. Protection does not change."),
     ("Données de diagnostic", "Diagnostic data"),
     ("La copie que Windows garde de ce qu'il envoie à Microsoft.", "The copy Windows keeps of what it sends to Microsoft."),
     ("Journaux du Hub de commentaires", "Feedback Hub logs"),
-    ("Anciens modules de sites web", "Old website add-ons"),
-    ("Pour Internet Explorer.", "For Internet Explorer."),
+    ("Fichiers programmes téléchargés", "Downloaded Program Files"),
+    ("D'anciens modules de sites web, pour Internet Explorer. Ce n'est pas ton dossier Téléchargements.", "Old website add-ons, for Internet Explorer. This is not your Downloads folder."),
     ("Dossiers temporaires d'installation", "Temporary setup folders"),
     ("Laissés par d'anciennes installations.", "Left behind by old installations."),
-    ("Restes d'une réparation de disque", "Disk repair leftovers"),
-    ("Les dossiers FOUND.000. Ils peuvent contenir des morceaux de tes fichiers récupérés.", "The FOUND.000 folders. They may contain recovered pieces of your files."),
     ("Démonstration pour les magasins", "Store demo content"),
     ("Fichiers partagés en entreprise", "Files shared inside a company"),
     ("BranchCache : ne sert que sur le réseau d'une entreprise.", "BranchCache: only used on a company network."),
-    ("Corbeille", "Recycle Bin"),
-    ("Sur tous tes disques. Ce qu'elle contient ne pourra plus être repris.", "On all your drives. What it contains can no longer be restored."),
-    ("Cache des jeux (DirectX)", "Game cache (DirectX)"),
-    ("Refait par chaque jeu : le premier lancement suivant peut saccader un peu.", "Rebuilt by each game: the next first launch may stutter a little."),
     ("Langues de Windows qui ne servent pas", "Unused Windows languages"),
-    ("Anciennes versions de tes fichiers", "Old versions of your files"),
-    ("Gardées par l'Historique des fichiers de Windows.", "Kept by Windows File History."),
-    ("Anciens pilotes", "Old drivers"),
-    ("Tu ne pourras plus revenir au pilote d'avant.", "You will no longer be able to go back to the previous driver."),
-    ("Ancienne installation de Windows", "Previous Windows installation"),
+    ("Anciens fichiers Chkdsk", "Old Chkdsk files"),
+    ("Les restes d'une réparation de disque. Ils peuvent contenir des morceaux de tes fichiers récupérés.", "What a disk repair left behind. They may contain recovered pieces of your files."),
+    ("Historique des fichiers", "File History"),
+    ("Les anciennes versions de tes fichiers, en attente d'être copiées par Windows.", "Old versions of your files, waiting to be copied by Windows."),
+    ("Packages de pilotes de périphériques", "Device driver packages"),
+    ("Les anciens pilotes. Tu ne pourras plus revenir au pilote d'avant.", "Old drivers. You will no longer be able to go back to the previous driver."),
+    ("Précédentes installations de Windows", "Previous Windows installations"),
     ("Le dossier Windows.old. Tu ne pourras plus revenir à la version d'avant.", "The Windows.old folder. You will no longer be able to go back to the previous version."),
-    ("Fichiers pour réinitialiser Windows", "Files used to reset Windows"),
+    ("Fichiers d'installation Windows ESD", "Windows ESD installation files"),
     ("« Réinitialiser ce PC » en a besoin.", "\"Reset this PC\" needs them."),
-    ("Restes de l'installation de Windows", "Windows setup leftovers"),
-    ("Fichiers écartés par une mise à niveau", "Files discarded by an upgrade"),
+    ("Fichiers d'installation temporaires de Windows", "Temporary Windows installation files"),
+    ("Fichiers ignorés par la mise à niveau de Windows", "Files discarded by Windows upgrade"),
     ("Des fichiers que Windows n'a pas su où remettre : ils peuvent être à toi.", "Files Windows did not know where to put back: they may be yours."),
-    ("Journaux de mise à niveau", "Upgrade logs"),
+    ("Journaux de la mise à niveau de Windows", "Windows upgrade log files"),
     ("Ils servent à comprendre une mise à niveau ratée.", "They help understand a failed upgrade."),
     ("Journaux de réinitialisation", "Reset logs"),
     ("Restes de synchronisation", "Sync leftovers"),
     ("Pages web hors connexion", "Offline web pages"),
     ("Ancien index de recherche", "Old search index"),
     ("Ajouté par un autre logiciel.", "Added by another program."),
-    ("Anciennes mises à jour de Windows : Windows fait ce tri, ça peut être long", "Old Windows updates: Windows does this sorting, it can take a while"),
-    ("== Anciennes mises à jour de Windows : Windows fait ce tri, ça peut être long", "== Old Windows updates: Windows does this sorting, it can take a while"),
+    ("Nettoyage de Windows Update : Windows fait ce tri, ça peut être long", "Windows Update Cleanup: Windows does this sorting, it can take a while"),
+    ("== Nettoyage de Windows Update : Windows fait ce tri, ça peut être long", "== Windows Update Cleanup: Windows does this sorting, it can take a while"),
 ];
 
 // ----------------------------------------------------------- Les cases ------
@@ -141,6 +143,8 @@ pub struct Case {
     pub nom: String,
     pub quoi: String,
     pub choisie: bool,
+    /// Rien ne ramène ce qu'elle vide, ou bien on ne sait pas ce que c'est.
+    pub sans_retour: bool,
     /// Cochée par le réglage de Windows, et rien ne la ramène : à demander avant.
     pub a_demander: bool,
 }
@@ -158,7 +162,8 @@ fn ranger(presents: &[String], choix: &Value, windows: &BTreeMap<String, bool>, 
         let (nom, quoi, conseil) = n.map_or_else(|| (nommer(cle), "Ajouté par un autre logiciel.".to_string(), false), |n| (CONNUS[n].1.into(), CONNUS[n].2.into(), CONNUS[n].3));
         let ici = choix[cle.as_str()].as_bool();
         let choisie = ici.unwrap_or(if deja { windows.get(cle).copied().unwrap_or(false) } else { conseil });
-        (n.unwrap_or(usize::MAX), Case { cle: cle.clone(), nom, quoi, choisie, a_demander: choisie && ici.is_none() && (n.is_none() || dans(&SANS_RETOUR, cle)) })
+        let sans_retour = n.is_none() || dans(&SANS_RETOUR, cle);
+        (n.unwrap_or(usize::MAX), Case { cle: cle.clone(), nom, quoi, choisie, sans_retour, a_demander: choisie && ici.is_none() && sans_retour })
     }).collect();
     v.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.nom.cmp(&b.1.nom)));
     v.into_iter().map(|x| x.1).collect()
@@ -168,13 +173,24 @@ pub fn cases(d: &Dossier) -> Vec<Case> {
     let windows = presents.iter().map(|k| (k.clone(), pc::lire_nombre(&format!("{VOLUMES}\\{k}"), CASES) == Some(2))).collect();
     ranger(&presents, &d.lire(CHOIX), &windows, &|k| Some(texte_windows(&pc::lire_texte(&format!("{VOLUMES}\\{k}"), "Display"))).filter(|s| !s.is_empty()).unwrap_or_else(|| k.into()))
 }
-pub fn choisir(d: &Dossier, cle: &str, oui: bool) -> std::result::Result<(), String> {
+fn garder(d: &Dossier, f: impl FnOnce(&mut Value)) -> std::result::Result<(), String> {
     let mut v = d.lire(CHOIX);
     if !v.is_object() {
         v = json!({});
     }
-    v[cle] = json!(oui);
+    f(&mut v);
     d.ecrire(CHOIX, &v).map_err(|e| e.to_string())
+}
+pub fn choisir(d: &Dossier, cles: &[String], oui: bool) -> std::result::Result<(), String> {
+    garder(d, |v| cles.iter().for_each(|c| v[c.as_str()] = json!(oui)))
+}
+pub fn choisir_disque(d: &Dossier, racine: &str, oui: bool) -> std::result::Result<(), String> {
+    garder(d, |v| {
+        if !v[DISQUES].is_object() {
+            v[DISQUES] = json!({});
+        }
+        v[DISQUES][racine] = json!(oui);
+    })
 }
 pub fn est_long(cle: &str) -> bool {
     cle.eq_ignore_ascii_case(LONG)
@@ -196,7 +212,7 @@ pub fn dire_quoi(c: &Case) -> String {
 /// Ce que les fils à part racontent : la case, et un signe de vie ou sa fin sur un disque.
 enum Nouvelle {
     Vivant(usize),
-    Fini(usize, Part),
+    Fini(usize, String, Part),
 }
 /// Une case sur un disque.
 #[derive(Default)]
@@ -281,19 +297,63 @@ impl Drop for Nettoyeur {
     }
 }
 
-/// « C:\ », puis les autres disques du PC. Une clé USB n'en est pas un.
+// ----------------------------------------------------------- Les disques ------
+
+/// Celui de Windows : « C:\ ».
+fn systeme() -> String {
+    format!("{}\\", std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into()).to_uppercase())
+}
+/// Un disque en ligne (Google Drive...) se dit fixe, mais n'occupe aucune place sur un vrai disque : ce qui est dessus n'est pas sur ce PC.
+fn vrai_disque(racine: &str) -> bool {
+    const MORCEAUX: u32 = 0x0056_0000; // IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS
+    let nom = HSTRING::from(format!("\\\\.\\{}", racine.trim_end_matches('\\')));
+    let Ok(h) = (unsafe { CreateFileW(&nom, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING, FILE_FLAGS_AND_ATTRIBUTES(0), None) }) else { return false };
+    // Un nombre de morceaux, puis pour chacun : le disque, le début, la longueur.
+    let (mut lu, mut recu) = ([0u64; 4], 0u32);
+    let r = unsafe { DeviceIoControl(h, MORCEAUX, None, 0, Some(lu.as_mut_ptr().cast()), 32, Some(&mut recu), None) };
+    let _ = unsafe { CloseHandle(h) };
+    match r {
+        Ok(()) => lu[0] as u32 > 0 && lu[3] > 0,
+        // Étalé sur plusieurs disques : trop long pour cette réponse, donc bien réel.
+        Err(e) => e.code() == ERROR_MORE_DATA.to_hresult(),
+    }
+}
+/// Celui de Windows, puis les autres disques du PC. Ni les clés USB, ni les disques en ligne.
 fn disques() -> Vec<String> {
-    let systeme = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into()).to_uppercase();
-    let mut v = vec![format!("{systeme}\\")];
+    let mut v = vec![systeme()];
     let presents = unsafe { GetLogicalDrives() };
     for n in 0..26u8 {
         let d = format!("{}:\\", (b'A' + n) as char);
         // 3 : un disque fixe.
-        if presents & (1 << n) != 0 && d != v[0] && unsafe { GetDriveTypeW(&HSTRING::from(d.as_str())) } == 3 {
+        if presents & (1 << n) != 0 && d != v[0] && unsafe { GetDriveTypeW(&HSTRING::from(d.as_str())) } == 3 && vrai_disque(&d) {
             v.push(d);
         }
     }
     v
+}
+/// Un disque à nettoyer, ou à laisser.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Lecteur {
+    /// « D:\ »
+    pub racine: String,
+    /// Le nom que la personne lui a donné.
+    pub nom: String,
+    pub libre: u64,
+    pub total: u64,
+    pub windows: bool,
+    pub choisi: bool,
+}
+pub fn lecteurs(d: &Dossier) -> Vec<Lecteur> {
+    let (choix, systeme) = (d.lire(CHOIX), systeme());
+    disques().into_iter().map(|racine| {
+        let (r, mut nom, mut libre, mut total) = (HSTRING::from(racine.as_str()), [0u16; 261], 0, 0);
+        unsafe {
+            let _ = GetVolumeInformationW(&r, Some(&mut nom), None, None, None, None);
+            let _ = GetDiskFreeSpaceExW(&r, Some(&mut libre), Some(&mut total), None);
+        }
+        let choisi = choix[DISQUES][racine.as_str()].as_bool().unwrap_or(true);
+        Lecteur { nom: pc::u16z(&nom), libre, total, windows: racine == systeme, choisi, racine }
+    }).collect()
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -310,6 +370,8 @@ pub struct Fait {
     /// Quelque chose est parti, sans que Windows sache dire combien.
     pub inconnu: bool,
     pub souci: Option<Souci>,
+    /// Combien sur chaque disque, quand il y en a.
+    pub sur: BTreeMap<String, u64>,
 }
 struct Travail {
     racine: isize,
@@ -324,7 +386,7 @@ impl Travail {
         let chemin = format!("{}\\{cle}", self.chemin);
         let refus = |e: Error| Some(Souci::Refus(format!("0x{:08X}", e.code().0)));
         // Beaucoup ne connaissent que le disque de Windows, et le disent par une erreur sur les autres.
-        let rate = |e: Error| Part { souci: refus(e).filter(|_| disque == self.disques[0]), ..Default::default() };
+        let rate = |e: Error| Part { souci: refus(e).filter(|_| disque == systeme()), ..Default::default() };
         let oreille: IEmptyVolumeCacheCallBack = Oreille(n, dire.clone()).into();
         let moi = match Nettoyeur::ouvrir(racine, &chemin, cle, disque) {
             Ok(Some(x)) => x,
@@ -379,7 +441,7 @@ fn passer(t: Travail, silence: [Duration; 2], dire: &mut dyn FnMut(Fait), attend
                 for n in groupe {
                     for disque in &t.disques {
                         let p = t.un(n, disque, &parler);
-                        let _ = parler.send(Nouvelle::Fini(n, p));
+                        let _ = parler.send(Nouvelle::Fini(n, disque.clone(), p));
                     }
                 }
             }
@@ -401,7 +463,7 @@ fn passer(t: Travail, silence: [Duration; 2], dire: &mut dyn FnMut(Fait), attend
         let seuls = matches!(nouvelle, Err(RecvTimeoutError::Disconnected));
         match nouvelle {
             Ok(Nouvelle::Vivant(n)) => signes[long(n)] = Instant::now(),
-            Ok(Nouvelle::Fini(n, p)) => {
+            Ok(Nouvelle::Fini(n, disque, p)) => {
                 signes[long(n)] = Instant::now();
                 // Trop tard : on ne l'attendait plus.
                 let Some(disques) = restent.get_mut(&n) else { continue };
@@ -409,6 +471,9 @@ fn passer(t: Travail, silence: [Duration; 2], dire: &mut dyn FnMut(Fait), attend
                 let (f, fini) = (&mut faits[n], *disques == 0);
                 (f.octets, f.inconnu) = (f.octets + p.octets, f.inconnu | p.inconnu);
                 f.souci = f.souci.take().or(p.souci);
+                if p.octets > 0 {
+                    f.sur.insert(disque, p.octets);
+                }
                 if fini {
                     restent.remove(&n);
                     dire(faits[n].clone());
@@ -437,33 +502,42 @@ pub fn executer(args: &[String]) -> bool {
     println!("{}", json!(mesurer(&cles)));
     true
 }
-/// Ce que chaque case libérerait, sans rien effacer. À lancer à part. Sans les droits, Windows ne dit rien de ses anciennes mises à jour.
-pub fn tailles() -> Option<BTreeMap<String, u64>> {
+/// Pour chaque disque, ce que chaque case y libérerait.
+pub type Tailles = BTreeMap<String, BTreeMap<String, u64>>;
+/// Mesure sans rien effacer. À lancer à part. Sans les droits, Windows ne dit rien de ses anciennes mises à jour.
+pub fn tailles() -> Option<Tailles> {
     let exe = std::env::current_exe().ok()?;
     let s = pc::commande(&exe.to_string_lossy(), &["--disque"], 30).ok()?;
     serde_json::from_str(s.texte.trim()).ok()
 }
-fn mesurer(cles: &[String]) -> BTreeMap<String, u64> {
-    let mut v = BTreeMap::new();
-    passer(travail(cles.to_vec(), false), [Duration::from_secs(15); 2], &mut |f| _ = v.insert(f.cle, f.octets), &mut || ());
+fn mesurer(cles: &[String]) -> Tailles {
+    let disques = disques();
+    let mut v: Tailles = disques.iter().map(|d| (d.clone(), BTreeMap::new())).collect();
+    passer(travail(cles.to_vec(), disques, false), [Duration::from_secs(15); 2], &mut |f| for (d, n) in f.sur {
+        v.entry(d).or_default().insert(f.cle.clone(), n);
+    }, &mut || ());
     v
 }
-fn travail(cles: Vec<String>, vider: bool) -> Travail {
-    Travail { racine: HKEY_LOCAL_MACHINE.0 as isize, chemin: VOLUMES.trim_start_matches("HKLM:\\").into(), cles, disques: disques(), vider }
+fn travail(cles: Vec<String>, disques: Vec<String>, vider: bool) -> Travail {
+    Travail { racine: HKEY_LOCAL_MACHINE.0 as isize, chemin: VOLUMES.trim_start_matches("HKLM:\\").into(), cles, disques, vider }
 }
-/// Vide les cases données. Refuse ce que Windows ne connaît pas, et ce qui ne se vide jamais. Rend ce qui est parti, et le temps passé.
+/// Vide les cases données, sur les disques donnés (`None` : tous). Refuse ce que Windows ne connaît pas, et ce qui ne se vide jamais. Rend ce qui est parti de chaque disque, et le temps passé.
 /// `attendre` : il ne reste que les anciennes mises à jour, qui peuvent être longues.
-pub fn vider(cles: &[String], dire: &mut dyn FnMut(Fait), attendre: &mut dyn FnMut()) -> Rendu<(u64, Duration)> {
+pub fn vider(cles: &[String], sur: Option<&[String]>, dire: &mut dyn FnMut(Fait), attendre: &mut dyn FnMut()) -> Rendu<(BTreeMap<String, u64>, Duration)> {
     let bonnes: Vec<String> = pc::cles(VOLUMES).into_iter().filter(|p| cles.iter().any(|c| c.eq_ignore_ascii_case(p)) && !jamais(p)).collect();
-    let (debut, mut total) = (Instant::now(), 0);
-    effet(&format!("nettoyage de disque : {}", bonnes.join(", ")), || {
-        passer(travail(bonnes, true), [Duration::from_secs(15 * 60), Duration::from_secs(2 * 3600)], &mut |f| {
-            total += f.octets;
+    let disques: Vec<String> = disques().into_iter().filter(|d| sur.is_none_or(|v| v.iter().any(|x| x.eq_ignore_ascii_case(d)))).collect();
+    if disques.is_empty() {
+        return Err("aucun disque choisi n'est là".into());
+    }
+    let (debut, mut partis) = (Instant::now(), disques.iter().map(|d| (d.clone(), 0)).collect::<BTreeMap<_, _>>());
+    effet(&format!("nettoyage de disque sur {} : {}", disques.join(" "), bonnes.join(", ")), || {
+        passer(travail(bonnes, disques, true), [Duration::from_secs(15 * 60), Duration::from_secs(2 * 3600)], &mut |f| {
+            f.sur.iter().for_each(|(d, n)| *partis.entry(d.clone()).or_default() += n);
             dire(f);
         }, attendre);
         Ok::<_, String>(())
     })?;
-    Ok((total, debut.elapsed()))
+    Ok((partis, debut.elapsed()))
 }
 
 #[cfg(test)]
@@ -477,13 +551,13 @@ mod essais {
         let vide = BTreeMap::new();
         let dire = |choix: Value, w: &BTreeMap<String, bool>| ranger(&presents, &choix, w, &|k| format!("<{k}>")).into_iter().map(|c| format!("{}{}", c.nom, if c.choisie { "+" } else { "" })).collect::<Vec<_>>().join(", ");
         // Jamais les petits rapports d'écran bleu, ni les téléchargements, même cochés.
-        assert_eq!(dire(Value::Null, &vide), "Anciennes mises à jour de Windows+, Miniatures+, Corbeille, <Autre Logiciel>");
+        assert_eq!(dire(Value::Null, &vide), "Nettoyage de Windows Update+, Miniatures+, Corbeille, <Autre Logiciel>");
         let mut w: BTreeMap<String, bool> = presents.iter().map(|k| (k.clone(), false)).collect();
-        assert_eq!(dire(json!({ "DownloadsFolder": true }), &w), "Anciennes mises à jour de Windows+, Miniatures+, Corbeille, <Autre Logiciel>", "rien de coché chez Windows : les conseillées");
+        assert_eq!(dire(json!({ "DownloadsFolder": true }), &w), "Nettoyage de Windows Update+, Miniatures+, Corbeille, <Autre Logiciel>", "rien de coché chez Windows : les conseillées");
         w.insert("Recycle Bin".into(), true);
         w.insert("DownloadsFolder".into(), true);
-        assert_eq!(dire(Value::Null, &w), "Anciennes mises à jour de Windows, Miniatures, Corbeille+, <Autre Logiciel>", "les cases de Windows");
-        assert_eq!(dire(json!({ "Recycle Bin": false, "Autre Logiciel": true }), &w), "Anciennes mises à jour de Windows, Miniatures, Corbeille, <Autre Logiciel>+", "un choix fait ici passe avant");
+        assert_eq!(dire(Value::Null, &w), "Nettoyage de Windows Update, Miniatures, Corbeille+, <Autre Logiciel>", "les cases de Windows");
+        assert_eq!(dire(json!({ "Recycle Bin": false, "Autre Logiciel": true }), &w), "Nettoyage de Windows Update, Miniatures, Corbeille, <Autre Logiciel>+", "un choix fait ici passe avant");
     }
     #[test]
     fn demander_avant() {
@@ -493,6 +567,24 @@ mod essais {
         assert_eq!(demandees(Value::Null), ["Recycle Bin", "Autre Logiciel"], "cochées chez Windows, jamais confirmées ici");
         assert_eq!(demandees(json!({ "Recycle Bin": true, "Autre Logiciel": false })), Vec::<String>::new(), "la personne a répondu");
         assert!(SANS_RETOUR.iter().chain(&PERSONNELLES).chain(&JAMAIS[..0]).all(|x| CONNUS.iter().any(|c| c.0 == *x)));
+    }
+    #[test]
+    fn quels_disques() {
+        assert!(vrai_disque(&systeme()));
+        assert!(!vrai_disque("?:\\"));
+        let d = Dossier(std::env::temp_dir().join(format!("OptiMonorDisques-{}", std::process::id())));
+        fs::create_dir_all(d.donnee("")).unwrap();
+        let v = lecteurs(&d);
+        assert!(v[0].windows && v[0].total > v[0].libre && v[0].libre > 0 && v.iter().all(|x| x.choisi), "{:?}", v[0].racine);
+        choisir(&d, &["Recycle Bin".into(), "Thumbnail Cache".into()], true).unwrap();
+        choisir_disque(&d, &v[0].racine, false).unwrap();
+        assert!(!lecteurs(&d)[0].choisi);
+        assert_eq!(d.lire(CHOIX), json!({ "Recycle Bin": true, "Thumbnail Cache": true, "Disques": { &v[0].racine: false } }), "l'un ne change pas l'autre");
+        choisir_disque(&d, &v[0].racine, true).unwrap();
+        assert!(lecteurs(&d)[0].choisi);
+        // Un disque débranché entre-temps : rien n'est vidé à sa place.
+        assert!(vider(&["Thumbnail Cache".into()], Some(&["?:\\".into()]), &mut |_| panic!(), &mut || panic!()).is_err());
+        fs::remove_dir_all(&d.0).unwrap();
     }
     /// Un nettoyeur qui ne répond plus ne retient ni les autres, ni la fin.
     #[test]
@@ -579,7 +671,7 @@ mod essais {
         let cles: Vec<String> = pc::cles(VOLUMES).into_iter().filter(|c| !jamais(c)).collect();
         for d in disques() {
             let mut v = vec![];
-            passer(Travail { disques: vec![d.clone()], ..travail(cles.clone(), false) }, [Duration::from_secs(15); 2], &mut |f| if f.octets > 0 || f.inconnu { v.push(format!("{} {}{}", f.cle, f.octets, if f.inconnu { " ?" } else { "" })) }, &mut || ());
+            passer(travail(cles.clone(), vec![d.clone()], false), [Duration::from_secs(15); 2], &mut |f| if f.octets > 0 || f.inconnu { v.push(format!("{} {}{}", f.cle, f.octets, if f.inconnu { " ?" } else { "" })) }, &mut || ());
             println!("{d} {v:?}");
         }
     }
@@ -591,10 +683,10 @@ mod essais {
         let cles: Vec<String> = pc::cles(VOLUMES).into_iter().filter(|c| !jamais(c)).collect();
         let debut = Instant::now();
         let m = mesurer(&cles);
-        assert_eq!(m.len(), cles.len());
+        assert_eq!(m.keys().collect::<Vec<_>>().len(), d.len());
         println!("{} cases, {} disques, {:?}", cles.len(), d.len(), debut.elapsed());
-        for (k, n) in m.iter().filter(|x| *x.1 > 0) {
-            println!("  {} : {}", nom(k), pc::taille(*n));
+        for (d, k, n) in m.iter().flat_map(|(d, v)| v.iter().map(move |(k, n)| (d, k, n))) {
+            println!("  {d} {} : {}", nom(k), pc::taille(*n));
         }
     }
 }

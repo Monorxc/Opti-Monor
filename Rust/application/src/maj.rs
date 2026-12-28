@@ -21,6 +21,9 @@ pub struct Maj {
     pub rates: Vec<String>,
 }
 
+/// Opti Monor en Rust, dans `mises-a-jour.json`. La version normale écrit « OptiMonor » dans le même fichier : chacune suit ses propres versions.
+pub const OPTI: &str = "OptiMonorRust";
+
 /// Les deux à quatre nombres d'une version.
 pub fn version(s: &str) -> Option<[i64; 4]> {
     let c: Vec<char> = s.chars().collect();
@@ -172,8 +175,13 @@ fn branchees_ici() -> Vec<String> {
 
 // ------------------------------------------------------------- Ce qui est lu ------
 
+/// La version normale, celle du dossier.
 pub fn version_opti(d: &Dossier) -> String {
     version_fichier(&d.exe()).map_or(String::new(), |v| if v[2] > 0 { format!("{}.{}.{}", v[0], v[1], v[2]) } else { format!("{}.{}", v[0], v[1]) })
+}
+/// Cette version-ci, celle qui tourne.
+pub fn version_ici() -> String {
+    env!("CARGO_PKG_VERSION").into()
 }
 pub fn winget_present() -> bool {
     std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()).any(|p| p.join("winget.exe").symlink_metadata().is_ok())
@@ -322,7 +330,7 @@ fn lire_revo() -> Option<(String, String)> {
 
 impl Lu {
     pub fn lire(d: &Dossier) -> Lu {
-        let mut l = Lu { catalogue: Arc::new(crate::inventaire::catalogue(d)), carte: carte().unwrap_or(Carte { marque: "Autre", ..Default::default() }), version_opti: version_opti(d), winget: winget_present(), ..Default::default() };
+        let mut l = Lu { catalogue: Arc::new(crate::inventaire::catalogue(d)), carte: carte().unwrap_or(Carte { marque: "Autre", ..Default::default() }), version_opti: version_ici(), winget: winget_present(), ..Default::default() };
         l.logiciel = l.carte.logiciel();
         l.relire(d);
         l
@@ -331,12 +339,6 @@ impl Lu {
     pub fn relire(&mut self, d: &Dossier) {
         let o = d.options();
         self.maj = d.lire("mises-a-jour.json");
-        // La 1.2 a remplacé la 2.0 : ce vieux numéro n'est pas une nouveauté. Sans lui, la recherche se refait tout de suite.
-        if self.maj["OptiMonor"]["Version"] == "2.0" {
-            if let Some(m) = self.maj.as_object_mut() {
-                m.remove("OptiMonor");
-            }
-        }
         self.outils = d.lire("outils.json");
         self.ignorees = liste(&o["MajIgnorees"]).into_iter().map(mot).filter(|s| !s.is_empty()).collect();
         self.auto = o["RechercheAuto"].is_null() || vrai(&o["RechercheAuto"]);
@@ -356,7 +358,7 @@ impl Lu {
     /// Opti Monor, le pilote ou Revo.
     pub fn etat(&self, source: &str) -> EtatMaj {
         let ici = match source {
-            "OptiMonor" => self.version_opti.clone(),
+            OPTI => self.version_opti.clone(),
             "Pilote" => self.carte.version.clone(),
             _ => self.revo.clone().map_or(String::new(), |r| r.1),
         };
@@ -417,7 +419,7 @@ impl Lu {
     /// Les notes de cette version, sur GitHub, ont une partie « Nouveautés » qui dit quelque chose.
     pub fn a_des_nouveautes(&self) -> bool {
         let mut dedans = false;
-        mot(&self.maj["OptiMonor"]["Notes"]).lines().any(|l| {
+        mot(&self.maj[OPTI]["Notes"]).lines().any(|l| {
             if l.starts_with('#') {
                 let titre = l.trim_start_matches('#').trim().to_lowercase();
                 dedans = titre.starts_with("nouveau") || (langue::anglais() && titre.starts_with("what's new"));
@@ -442,7 +444,7 @@ impl Lu {
             }
         };
         let ligne = |cle: &str, nom: String, genre: Genre, section: Option<Section>, etat: EtatMaj| Suivi { section: section.unwrap_or_else(|| ranger(cle, &etat)), cle: cle.into(), nom, genre, etat, site: String::new(), cherche: false, id: String::new(), spotify: None };
-        let mut v = vec![ligne("OptiMonor", "Opti Monor".into(), Genre::OptiMonor, None, self.etat("OptiMonor"))];
+        let mut v = vec![ligne(OPTI, "Opti Monor".into(), Genre::OptiMonor, None, self.etat(OPTI))];
         let e = self.etat("Pilote");
         let main = !self.carte.connue() || (!e.page.is_empty() && e.derniere.is_empty() && e.erreur.is_empty());
         v.push(ligne("Pilote", self.nom_pilote(), Genre::Pilote, main.then_some(Section::Main), e));
@@ -505,7 +507,7 @@ impl Lu {
             cherche: self.maj.is_object(),
             date: mot(&self.maj["Date"]),
             disponibles: suivis.iter().filter(|s| s.section == Section::Dispo).map(|s| s.nom.clone()).collect(),
-            rates: [("OptiMonor", "Opti Monor".to_string()), ("Pilote", self.nom_pilote()), ("Revo", "Revo Uninstaller".into())].into_iter().filter(|x| rate(x.0)).map(|x| x.1).collect(),
+            rates: [(OPTI, "Opti Monor".to_string()), ("Pilote", self.nom_pilote()), ("Revo", "Revo Uninstaller".into())].into_iter().filter(|x| rate(x.0)).map(|x| x.1).collect(),
         }
     }
     /// Aucun site n'a répondu : le PC n'est sans doute pas connecté.
@@ -515,7 +517,7 @@ impl Lu {
 }
 pub fn muets(maj: &Value) -> bool {
     let rate = |cle: &str| vrai(&maj[cle]["Erreur"]);
-    rate("OptiMonor") && rate("Revo") && (maj["Pilote"].is_null() || rate("Pilote"))
+    rate(OPTI) && rate("Revo") && (maj["Pilote"].is_null() || rate("Pilote"))
 }
 pub fn lire(d: &Dossier) -> Maj {
     let l = Lu::lire(d);
@@ -577,7 +579,7 @@ pub mod essais {
     #[test]
     fn compte() {
         langue::forcer(None);
-        let maj = json!({ "Date": "x", "OptiMonor": { "Version": "1.12" }, "Pilote": { "Version": "26.12.1", "Erreur": "injoignable" }, "Winget": { "Liste": [{ "Id": "A.B", "Nom": "Zed", "Derniere": "2.0" }, { "Id": "c.d", "Nom": "Uninstall Abc", "Derniere": "3" }, { "Id": "Out.Il", "Nom": "o", "Derniere": "5.1" }], "Connues": { "Pro.Che": "2.5" } } });
+        let maj = json!({ "Date": "x", "OptiMonorRust": { "Version": "1.12" }, "Pilote": { "Version": "26.12.1", "Erreur": "injoignable" }, "Winget": { "Liste": [{ "Id": "A.B", "Nom": "Zed", "Derniere": "2.0" }, { "Id": "c.d", "Nom": "Uninstall Abc", "Derniere": "3" }, { "Id": "Out.Il", "Nom": "o", "Derniere": "5.1" }], "Connues": { "Pro.Che": "2.5" } } });
         let outils = json!({ "Outil": { "Fichier": "x", "Version": "5.0", "Installe": true }, "Proche": [{ "Fichier": "y", "Version": "2.1", "Installe": false }] });
         let cat = json!({ "Categories": [{ "Outils": [{ "Cle": "Outil", "Nom": "Mon outil", "Winget": ["Out.Il"], "Site": "s" }, { "Cle": "Proche", "Nom": "Portable", "Winget": ["Pro.Che"], "Site": "s" }, { "Cle": "Absent", "Nom": "Non", "Winget": ["No.N"] }] }] });
         let mut l = Lu { ignorees: vec!["winget:c.d".into()], ..faux(maj, outils.clone(), cat.clone()) };
@@ -609,7 +611,7 @@ pub mod essais {
         assert_eq!((dit("Parsec"), dit("Revo")), ("Version 150, à jour.".into(), "Version 2.7.2. La version 2.7.5 est disponible.".into()));
         assert_eq!(dit("Geek"), "Version 1.4.7.142, sans installation. La version 1.6.1.201 est disponible.");
         assert_eq!((dit("Occt"), dit("UserDiag")), ("Version 9.8, sans installation. Compare le numéro sur le site.".into(), "Version inconnue, sans installation. Compare le numéro sur le site.".into()));
-        assert_eq!((dit("winget:Ubisoft.Connect"), dit("OptiMonor")), ("Version avant 174.0. La version 174.0.0.13368 est disponible.".into(), "Version 1.11.3. Pas encore vérifié.".into()));
+        assert_eq!((dit("winget:Ubisoft.Connect"), dit(OPTI)), ("Version avant 174.0. La version 174.0.0.13368 est disponible.".into(), "Version 1.11.3. Pas encore vérifié.".into()));
         assert_eq!(EtatMaj { derniere: "2.7.5".into(), ..Default::default() }.phrase(false), "Pas installé. Dernière version : 2.7.5.");
         assert_eq!(EtatMaj::default().phrase(true), "Installé : non. Recherche en cours...");
         let e = l.etat_outil(l.outil("Geek").unwrap());
@@ -623,6 +625,6 @@ pub mod essais {
         l.outils["Geek"][0] = json!({ "Fichier": "C:\\x\\WinGet\\Packages\\GeekUninstaller.GeekUninstaller_y\\geek.exe", "Version": "1.5.2" });
         l.maj["Winget"] = json!({ "Liste": [{ "Id": "GeekUninstaller.GeekUninstaller", "Derniere": "1.5.3" }] });
         assert_eq!(l.etat_outil(l.outil("Geek").unwrap()).nouvelle, "1.5.3", "rangé par winget : sa mise à jour est annoncée");
-        assert!(muets(&json!({ "OptiMonor": { "Erreur": "p" }, "Revo": { "Erreur": "p" } })) && !muets(&json!({ "OptiMonor": { "Erreur": "p" }, "Revo": { "Erreur": "p" }, "Pilote": {} })));
+        assert!(muets(&json!({ "OptiMonorRust": { "Erreur": "p" }, "Revo": { "Erreur": "p" } })) && !muets(&json!({ "OptiMonorRust": { "Erreur": "p" }, "Revo": { "Erreur": "p" }, "Pilote": {} })));
     }
 }

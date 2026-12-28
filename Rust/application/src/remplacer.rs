@@ -1,4 +1,5 @@
-//! La mise à jour d'Opti Monor : la nouvelle version vient de la page GitHub du projet, est comparée à l'empreinte donnée par GitHub, puis prend la place de l'ancienne. Même logique que MajApp.ps1 et Remplacer.ps1.
+//! La mise à jour d'Opti Monor en Rust : la nouvelle version vient de la page GitHub du projet, est comparée à l'empreinte donnée par GitHub, puis prend la place de l'ancienne. Même logique que MajApp.ps1 et Remplacer.ps1.
+//! Rangée dans le dossier d'Opti Monor, elle remplace tout le dossier. Lancée à côté d'une version normale, elle ne remplace qu'elle-même et le programme des logos : le reste est à l'autre.
 //! Profils, réglages et sauvegardes (dossier Donnees) ne bougent pas. Rien n'est effacé : les fichiers remplacés vont dans Donnees\version-precedente, et reviennent à leur place au moindre problème.
 use crate::adaptation::sha256;
 use crate::donnees::{effet, mot, vrai, Dossier, Value};
@@ -9,7 +10,11 @@ use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-pub const PAGE: &str = "https://github.com/Monorxc/Opti-Monor/releases/latest";
+const PAGE: &str = "https://github.com/Monorxc/Opti-Monor/releases";
+/// Son nom dans le paquet.
+const PROGRAMME: &str = "OptiMonorRust.exe";
+/// Ce qu'elle change aussi quand elle est à côté.
+const A_COTE: &str = "Application\\Lanceur\\Batteries.exe";
 /// `Config.psd1` tel qu'il est livré. Différent sur ce PC : la personne l'a modifié, et sa liste est gardée. À changer avec lui, comme dans MajApp.ps1 ; un essai le vérifie.
 pub const LISTE: &str = "9b7f5fed543e912a0b7f8284bb3cfebff717fd46b4c7f3ebccb603e4106e2b23";
 const NOUVELLE_LISTE: &str = "Config (nouvelle liste).psd1";
@@ -37,29 +42,35 @@ pub struct Derniere {
     pub fichier: String,
     pub empreinte: String,
     pub notes: String,
+    page: String,
 }
 impl Derniere {
     pub fn lire(d: &Dossier) -> Derniere {
-        let v = &d.lire("mises-a-jour.json")["OptiMonor"];
-        Derniere { version: mot(&v["Version"]), fichier: mot(&v["Fichier"]), empreinte: mot(&v["Empreinte"]), notes: mot(&v["Notes"]) }
+        let v = &d.lire("mises-a-jour.json")[crate::maj::OPTI];
+        Derniere { version: mot(&v["Version"]), fichier: mot(&v["Fichier"]), empreinte: mot(&v["Empreinte"]), notes: mot(&v["Notes"]), page: mot(&v["Page"]) }
+    }
+    /// Où la prendre à la main.
+    pub fn site(&self) -> String {
+        if self.page.starts_with(PAGE) { self.page.clone() } else { PAGE.into() }
     }
     /// Une seule fois par version : déjà reçu, il n'est pas repris.
     fn zip(&self, d: &Dossier) -> PathBuf {
         let version: String = self.version.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-')).collect();
-        d.donnee("maj").join(format!("Opti-Monor-{version}.zip"))
+        d.donnee("maj").join(format!("Opti-Monor-Rust-{version}.zip"))
     }
 }
 /// Ce qui empêche de se mettre à jour d'un clic.
 pub fn obstacle(d: &Dossier, m: &Derniere) -> Option<String> {
-    if d.0.join(".git").exists() {
+    let exe = std::env::current_exe().unwrap_or_default();
+    if dedans(&exe, d) && d.0.join(".git").exists() {
         return Some(t("Ce dossier contient le code d'Opti Monor : il se met à jour avec Git."));
     }
     if m.empreinte.len() != 64 || !m.empreinte.bytes().all(|c| c.is_ascii_hexdigit()) {
         return Some(t("GitHub ne donne pas l'empreinte du fichier pour l'instant, impossible de le vérifier. Relance la recherche dans une heure."));
     }
-    let f = d.0.join(format!("essai-{}.tmp", std::process::id()));
-    let ecrit = patient(2, 300, || std::fs::write(&f, "").and_then(|_| std::fs::remove_file(&f)));
-    ecrit.is_err().then(|| t("Windows protège le dossier d'Opti Monor : impossible de le remplacer d'ici."))
+    let nom = format!("essai-{}.tmp", std::process::id());
+    let ecrit = |f: PathBuf| patient(2, 300, || std::fs::write(&f, "").and_then(|_| std::fs::remove_file(&f))).is_ok();
+    (!ecrit(d.0.join(&nom)) || !ecrit(exe.with_file_name(&nom))).then(|| t("Windows protège le dossier d'Opti Monor : impossible de le remplacer d'ici."))
 }
 /// Une nouveauté : son nom, et ce qu'elle apporte.
 pub type Nouveaute = (String, String);
@@ -69,7 +80,7 @@ pub fn nouveautes(notes: &str) -> Vec<Nouveaute> {
     if v.is_empty() { partie(notes, "nouveau") } else { v }
 }
 fn partie(notes: &str, titre: &str) -> Vec<Nouveaute> {
-    let (mut v, mut dedans) = (vec![], false);
+    let (mut v, mut dedans) = (Vec::<Nouveaute>::new(), false);
     for l in notes.lines() {
         if l.starts_with('#') {
             dedans = l.trim_start_matches('#').trim().to_lowercase().starts_with(titre);
@@ -77,9 +88,14 @@ fn partie(notes: &str, titre: &str) -> Vec<Nouveaute> {
         }
         let Some(x) = l.trim().strip_prefix(['-', '*']).filter(|x| dedans && x.starts_with(char::is_whitespace)) else { continue };
         let x = sans_liens(&x.trim().replace('`', ""));
+        // Une précision sous une nouveauté va avec elle.
+        if let Some(d) = v.last_mut().filter(|_| l.starts_with(char::is_whitespace)) {
+            d.1 = format!("{} {}", d.1, x.replace("**", "")).trim().into();
+            continue;
+        }
         let coupe = x.strip_prefix("**").and_then(|r| r.split_once("**")).filter(|c| !c.0.trim().is_empty());
         v.push(match coupe {
-            Some((nom, reste)) => (nom.trim_end_matches([' ', ':', '\u{a0}']).to_string(), crate::moteur::majuscule(reste.trim_start_matches([' ', ':', '\u{a0}']))),
+            Some((nom, reste)) => (nom.trim_end_matches([' ', ':', '\u{a0}']).to_string(), crate::moteur::majuscule(&reste.replace("**", "").trim_start_matches([' ', ':', '\u{a0}']))),
             None => (x.replace("**", ""), String::new()),
         });
     }
@@ -167,7 +183,7 @@ fn preparer(d: &Dossier, m: &Derniere, pause: Duration) -> Rendu<PathBuf> {
     }
     let exe = v.iter().find(|f| f.file_name().is_some_and(|n| n == "Opti Monor.exe")).ok_or_else(|| t("le fichier reçu est incomplet"))?;
     let source = contenu.join(exe).parent().map(Path::to_path_buf).unwrap_or(contenu);
-    if !source.join("Application").is_dir() {
+    if !source.join("Application").is_dir() || !source.join(PROGRAMME).is_file() {
         return Err(t("le fichier reçu est incomplet"));
     }
     Ok(source)
@@ -202,10 +218,11 @@ impl Echanges {
         dit
     }
 }
-/// Rend vrai si la liste modifiée de la personne a été gardée.
-fn echanger(source: &Path, d: &Dossier, v: &mut Echanges, pause: Duration) -> Rendu<bool> {
+/// `exe` : ce programme-ci. Rend vrai si la liste modifiée de la personne a été gardée.
+fn echanger(source: &Path, d: &Dossier, exe: &Path, v: &mut Echanges, pause: Duration) -> Rendu<bool> {
     let dit = |e: std::io::Error| e.to_string();
-    if !d.exe().is_file() {
+    let tout = dedans(exe, d);
+    if !d.exe().is_file() || !exe.is_file() {
         return Err(t("Le dossier d'Opti Monor n'a pas été trouvé."));
     }
     // La sauvegarde de la fois d'avant. Un programme en tient un fichier : elle attendra, la nouvelle va à côté.
@@ -216,17 +233,22 @@ fn echanger(source: &Path, d: &Dossier, v: &mut Echanges, pause: Duration) -> Re
     if v.garde.exists() {
         v.garde = d.donnee(&format!("version-precedente-{}", dates::format(dates::ici(), "yyyyMMdd-HHmmss")));
     }
-    // D'abord tout comparer. L'échange est ensuite très court, le programme en dernier : si le PC s'éteint au milieu, c'est encore l'ancienne version qui s'annonce, et elle propose à nouveau la mise à jour.
+    // D'abord tout comparer. L'échange est ensuite très court, les programmes en dernier : si le PC s'éteint au milieu, c'est encore l'ancienne version qui s'annonce, et elle propose à nouveau la mise à jour.
     let mut fichiers = vec![];
     tous(source, &mut fichiers).map_err(dit)?;
-    fichiers.sort_by_key(|f| (court(f) == "Opti Monor.exe", f.clone()));
+    fichiers.sort_by_key(|f| (court(f) == PROGRAMME, court(f) == "Opti Monor.exe", f.clone()));
     let (mut a_faire, mut liste) = (vec![], false);
     for f in fichiers {
         let nom = f.strip_prefix(source).map_err(|e| e.to_string())?.to_path_buf();
         if nom.starts_with("Application\\Donnees") {
             continue;
         }
-        let cible = d.0.join(&nom);
+        let nous = nom == Path::new(PROGRAMME);
+        let cible = if nous { exe.to_path_buf() } else { d.0.join(&nom) };
+        // Le programme normal ne prend pas la place de celui-ci s'il porte son nom.
+        if !nous && (cible == exe || !tout && nom != Path::new(A_COTE)) {
+            continue;
+        }
         let mut ancien = None;
         if cible.is_file() {
             let ici = patient(20, 250, || std::fs::read(&cible)).map_err(dit)?;
@@ -238,7 +260,8 @@ fn echanger(source: &Path, d: &Dossier, v: &mut Echanges, pause: Duration) -> Re
                 liste = true;
                 continue;
             }
-            ancien = Some(v.garde.join(&nom));
+            // Un programme ouvert se déplace, mais seulement sur le même disque.
+            ancien = Some(if nous && !tout { exe.with_file_name("version-precedente").join(PROGRAMME) } else { v.garde.join(&nom) });
         }
         a_faire.push((f, Echange { cible, ancien }));
     }
@@ -272,19 +295,19 @@ impl Drop for Verrous {
         }
     }
 }
-/// Ce programme-ci est dans le dossier remplacé : il laisse sa place au neuf.
-pub fn chez_nous(d: &Dossier) -> bool {
+/// Ce programme-ci est dans le dossier d'Opti Monor : tout le dossier est à lui.
+fn dedans(exe: &Path, d: &Dossier) -> bool {
     let plat = |p: &Path| std::fs::canonicalize(p).unwrap_or(p.into());
-    std::env::current_exe().is_ok_and(|e| plat(&e).starts_with(plat(&d.0)))
+    plat(exe).starts_with(plat(&d.0))
 }
-/// Installe le paquet reçu, puis dit dans `maj.json` comment ça s'est passé. `Err` : rien n'a commencé. Vrai : la nouvelle version s'ouvre, cette fenêtre doit se fermer.
+/// Installe le paquet reçu, puis dit dans `maj.json` comment ça s'est passé. `Err` : rien n'a commencé. Vrai : la nouvelle version s'ouvre, cette fenêtre doit se fermer. Faux : rien n'a changé, cette fenêtre reste et le dit.
 pub fn installer(d: &Dossier, m: &Derniere) -> Rendu<bool> {
     if !recue(d, m) {
         return Err(t("le fichier reçu est incomplet"));
     }
     let source = preparer(d, m, Duration::from_millis(1000))?;
-    let avant = crate::maj::version_opti(d);
-    let nous = chez_nous(d);
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let avant = crate::maj::version_ici();
     let bilan = effet(&format!("Opti Monor {avant} remplacé par la version {}", m.version), || -> Rendu<Value> {
         // Les logos de la barre des tâches tournent depuis ce dossier.
         let logos = d.batteries_exe().display().to_string();
@@ -292,7 +315,7 @@ pub fn installer(d: &Dossier, m: &Derniere) -> Rendu<bool> {
         let b = {
             let _verrous = Verrous::prendre();
             ouverts.iter().for_each(|p| drop(p.arreter()));
-            faire(&source, d, &avant, ANTIVIRUS, &|| if nous { systeme::ouvrir(&d.exe().display().to_string(), &format!("rouvrir {}", std::process::id())) } else { Ok(()) })
+            faire(&source, d, &exe, &avant, ANTIVIRUS, &|| systeme::ouvrir(&exe.display().to_string(), &format!("rouvrir {}", std::process::id())))
         };
         if !ouverts.is_empty() {
             let _ = systeme::ouvrir(&logos, "");
@@ -303,19 +326,18 @@ pub fn installer(d: &Dossier, m: &Derniere) -> Rendu<bool> {
         return Ok(false); // à blanc
     }
     d.ecrire(BILAN, &bilan).map_err(|e| e.to_string())?;
-    Ok(nous)
+    Ok(vrai(&bilan["Ok"]))
 }
-/// L'échange, puis l'ouverture de la nouvelle version : si elle ne s'ouvre pas, l'ancienne reprend sa place.
-fn faire(source: &Path, d: &Dossier, avant: &str, pause: Duration, ouvrir: &dyn Fn() -> std::result::Result<(), String>) -> Value {
+/// L'échange, puis l'ouverture de la nouvelle version : si elle ne s'ouvre pas, l'ancienne, encore ouverte, reprend sa place.
+fn faire(source: &Path, d: &Dossier, exe: &Path, avant: &str, pause: Duration, ouvrir: &dyn Fn() -> std::result::Result<(), String>) -> Value {
     let mut v = Echanges::default();
     let (mut liste, mut message) = (false, String::new());
-    match echanger(source, d, &mut v, pause) {
+    match echanger(source, d, exe, &mut v, pause) {
         Err(e) => message = v.annuler(&e),
         Ok(l) => {
             liste = l;
             if let Err(e) = ouvrir() {
                 message = v.annuler(&tf("La nouvelle version n'a pas pu s'ouvrir : %1", &[&e]));
-                let _ = ouvrir();
             }
         }
     }
@@ -363,7 +385,7 @@ mod essais {
         let b = std::env::temp_dir().join(format!("OptiMonorEssai-{nom}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&b);
         let d = Dossier(b.join("App"));
-        for (f, x) in [("Opti Monor.exe", "ancien"), ("Config.psd1", "ma liste"), ("Application\\a.ps1", "un"), ("Application\\pareil.ps1", "pareil"), ("Application\\Donnees\\profils.json", "mes profils"), ("Application\\Donnees\\version-precedente\\vieux.txt", "x")] {
+        for (f, x) in [("Opti Monor.exe", "ancien"), (PROGRAMME, "ancien rust"), ("Config.psd1", "ma liste"), ("Application\\a.ps1", "un"), ("Application\\pareil.ps1", "pareil"), ("Application\\Donnees\\profils.json", "mes profils"), ("Application\\Donnees\\version-precedente\\vieux.txt", "x")] {
             ecrire(&d.0.join(f), x);
         }
         (b, d)
@@ -375,7 +397,7 @@ mod essais {
     fn lire(f: PathBuf) -> String {
         std::fs::read_to_string(f).unwrap_or("absent".into())
     }
-    const PAQUET: [(&str, &[u8]); 6] = [("MODE JEU/Opti Monor.exe", b"neuf"), ("MODE JEU/Config.psd1", b"nouvelle liste"), ("MODE JEU/Application/a.ps1", b"deux"), ("MODE JEU/Application/pareil.ps1", b"pareil"), ("MODE JEU/Application/Sous/b.ps1", b"plus"), ("MODE JEU/Application/Donnees/profils.json", b"PIEGE")];
+    const PAQUET: [(&str, &[u8]); 8] = [("MODE JEU/Opti Monor.exe", b"neuf"), ("MODE JEU/OptiMonorRust.exe", b"neuf rust"), ("MODE JEU/Application/Lanceur/Batteries.exe", b"logos"), ("MODE JEU/Config.psd1", b"nouvelle liste"), ("MODE JEU/Application/a.ps1", b"deux"), ("MODE JEU/Application/pareil.ps1", b"pareil"), ("MODE JEU/Application/Sous/b.ps1", b"plus"), ("MODE JEU/Application/Donnees/profils.json", b"PIEGE")];
     fn recu(d: &Dossier, o: &[u8]) -> Derniere {
         let mut m = Derniere { version: "2.2".into(), fichier: format!("{}/x.zip", crate::signaler::PAGE), ..Default::default() };
         let f = m.zip(d);
@@ -391,18 +413,50 @@ mod essais {
         let m = recu(&d, &deballer::emballer(&PAQUET));
         assert!(recue(&d, &m) && obstacle(&d, &m).is_none());
         let source = preparer(&d, &m, Duration::ZERO).unwrap();
-        let r = faire(&source, &d, "2.1", Duration::ZERO, &|| Ok(()));
+        let r = faire(&source, &d, &d.0.join(PROGRAMME), "2.1", Duration::ZERO, &|| Ok(()));
         assert_eq!(r, json!({ "Avant": "2.1", "Ok": true, "Liste": true, "Message": "" }));
         let app = |f: &str| lire(d.0.join(f));
-        assert_eq!([app("Opti Monor.exe"), app("Application\\a.ps1"), app("Application\\Sous\\b.ps1"), app("Application\\Donnees\\profils.json")], ["neuf", "deux", "plus", "mes profils"]);
+        assert_eq!([app("Opti Monor.exe"), app(PROGRAMME), app("Application\\a.ps1"), app("Application\\Sous\\b.ps1"), app("Application\\Donnees\\profils.json")], ["neuf", "neuf rust", "deux", "plus", "mes profils"]);
         assert_eq!([app("Config.psd1"), app(NOUVELLE_LISTE)], ["ma liste", "nouvelle liste"]);
         let garde = |f: &str| lire(d.donnee("version-precedente").join(f));
-        assert_eq!([garde("Opti Monor.exe"), garde("Application\\a.ps1"), garde("Application\\pareil.ps1"), garde("vieux.txt")], ["ancien", "un", "absent", "absent"]);
+        assert_eq!([garde("Opti Monor.exe"), garde(PROGRAMME), garde("Application\\a.ps1"), garde("Application\\pareil.ps1"), garde("vieux.txt")], ["ancien", "ancien rust", "un", "absent", "absent"]);
         // Dit une seule fois ; le paquet part avec.
         d.ecrire(BILAN, &r).unwrap();
         assert_eq!(bilan(&d), Some(Bilan { ok: true, avant: "2.1".into(), liste: true, message: String::new() }));
         assert!(bilan(&d).is_none() && !d.donnee("maj").exists());
         std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Lancée à côté d'une version normale : elle ne change qu'elle-même et les logos.
+    #[test]
+    fn a_cote() {
+        crate::langue::forcer(None);
+        let (b, d) = base("cote");
+        let exe = b.join("Rust").join("Mon Opti.exe");
+        ecrire(&exe, "ancien rust");
+        ecrire(&exe.with_file_name("version-precedente").join(PROGRAMME), "encore avant");
+        assert!(!dedans(&exe, &d) && dedans(&d.0.join(PROGRAMME), &d));
+        let source = preparer(&d, &recu(&d, &deballer::emballer(&PAQUET)), Duration::ZERO).unwrap();
+        let app = |f: &str| lire(d.0.join(f));
+        // Elle ne s'ouvre pas : tout revient.
+        assert_eq!(faire(&source, &d, &exe, "2.1", Duration::ZERO, &|| Err("non".into()))["Ok"], json!(false));
+        assert_eq!([lire(exe.clone()), app(A_COTE)], ["ancien rust", "absent"]);
+        assert_eq!(faire(&source, &d, &exe, "2.1", Duration::ZERO, &|| Ok(())), json!({ "Avant": "2.1", "Ok": true, "Liste": false, "Message": "" }));
+        assert_eq!([lire(exe.clone()), app(A_COTE), lire(exe.with_file_name("version-precedente").join(PROGRAMME))], ["neuf rust", "logos", "ancien rust"]);
+        assert_eq!([app("Opti Monor.exe"), app(PROGRAMME), app("Application\\a.ps1"), app("Config.psd1"), app(NOUVELLE_LISTE)], ["ancien", "ancien rust", "un", "ma liste", "absent"], "le reste est à l'autre version");
+        // Mise à la place de la version normale, sous son nom : c'est bien la version en Rust qui prend la suite.
+        assert!(faire(&source, &d, &d.exe(), "2.1", Duration::ZERO, &|| Ok(()))["Ok"] == json!(true) && app("Opti Monor.exe") == "neuf rust");
+        std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Un vrai remplacement : ce programme d'essai, copié sous le nom d'Opti Monor, change sa propre place pendant qu'il tourne, puis ouvre le nouveau. Lancé par essai-remplacement.sh.
+    #[test]
+    #[ignore = "se remplace lui-même"]
+    fn pour_de_vrai() {
+        let d = Dossier(std::env::var_os("OPTI_ESSAI_DOSSIER").unwrap().into());
+        let mut m = Derniere { version: "0.8.4".into(), ..Default::default() };
+        m.empreinte = empreinte(&m.zip(&d)).unwrap();
+        assert_eq!(obstacle(&d, &m), None);
+        assert_eq!(installer(&d, &m), Ok(std::env::var_os("OPTI_ESSAI_RATE").is_none()));
+        println!("{}", d.lire(BILAN));
     }
     #[test]
     fn retour_en_arriere() {
@@ -410,25 +464,25 @@ mod essais {
         let (b, d) = base("retour");
         let source = preparer(&d, &recu(&d, &deballer::emballer(&PAQUET)), Duration::ZERO).unwrap();
         let app = |f: &str| lire(d.0.join(f));
-        let comme_avant = || assert_eq!([app("Opti Monor.exe"), app("Application\\a.ps1"), app("Application\\Sous\\b.ps1"), app("Config.psd1")], ["ancien", "un", "absent", "ma liste"]);
-        // La nouvelle version ne s'ouvre pas : l'ancienne reprend sa place, puis s'ouvre.
+        let comme_avant = || assert_eq!([app("Opti Monor.exe"), app(PROGRAMME), app("Application\\a.ps1"), app("Application\\Sous\\b.ps1"), app("Config.psd1")], ["ancien", "ancien rust", "un", "absent", "ma liste"]);
+        // La nouvelle version ne s'ouvre pas : l'ancienne reprend sa place. Sa fenêtre est encore là, elle n'est pas rouverte.
         let fois = std::cell::Cell::new(0);
-        let r = faire(&source, &d, "2.1", Duration::ZERO, &|| {
+        let r = faire(&source, &d, &d.0.join(PROGRAMME), "2.1", Duration::ZERO, &|| {
             fois.set(fois.get() + 1);
-            if fois.get() == 1 { Err("refusé.".into()) } else { Ok(()) }
+            Err("refusé.".into())
         });
-        assert_eq!((&r["Ok"], mot(&r["Message"]), fois.get()), (&json!(false), "La nouvelle version n'a pas pu s'ouvrir : refusé.".into(), 2));
+        assert_eq!((&r["Ok"], mot(&r["Message"]), fois.get()), (&json!(false), "La nouvelle version n'a pas pu s'ouvrir : refusé.".into(), 1));
         comme_avant();
         // Un dossier a pris la place d'un fichier à écrire : arrêté au milieu.
         std::fs::create_dir_all(d.0.join("Application\\Sous\\b.ps1")).unwrap();
         let mut v = Echanges::default();
-        assert!(echanger(&source, &d, &mut v, Duration::ZERO).is_err());
+        assert!(echanger(&source, &d, &d.0.join(PROGRAMME), &mut v, Duration::ZERO).is_err());
         assert!(!v.faits.is_empty());
         std::fs::remove_dir_all(d.0.join("Application\\Sous\\b.ps1")).unwrap();
         v.annuler("x");
         comme_avant();
         std::fs::remove_file(d.exe()).unwrap();
-        assert_eq!(mot(&faire(&source, &d, "2.1", Duration::ZERO, &|| Ok(()))["Message"]), "Le dossier d'Opti Monor n'a pas été trouvé.");
+        assert_eq!(mot(&faire(&source, &d, &d.0.join(PROGRAMME), "2.1", Duration::ZERO, &|| Ok(()))["Message"]), "Le dossier d'Opti Monor n'a pas été trouvé.");
         std::fs::remove_dir_all(&b).unwrap();
     }
     #[test]
@@ -442,8 +496,8 @@ mod essais {
         assert!(!recue(&d, &m) && installer(&d, &m).is_err());
         m.empreinte = String::new();
         assert!(obstacle(&d, &m).unwrap().starts_with("GitHub ne donne pas l'empreinte"));
-        std::fs::create_dir_all(d.0.join(".git")).unwrap();
-        assert!(obstacle(&d, &m).unwrap().contains("Git."));
+        // La version normale, pas la nôtre.
+        assert!(preparer(&d, &recu(&d, &deballer::emballer(&[("Opti Monor.exe", b"x"), ("Application/a.ps1", b"x")])), Duration::ZERO).is_err());
         // Une adresse d'ailleurs n'est jamais demandée.
         m.fichier = "https://exemple.fr/x.zip".into();
         assert!(recevoir(&d, &m, &mut |_| {}).is_err());
@@ -459,9 +513,9 @@ mod essais {
     #[test]
     fn notes() {
         crate::langue::forcer(None);
-        let n = "Texte\n- hors partie\n## Nouveautés\n- **Un** : deux `x`\n* **Trois :** voir [la page](https://a.b/c)\n- Simple **gras**\ntexte\n## What's new\n- **One**: two\n## Autre\n- rien";
+        let n = "Texte\n- hors partie\n## Nouveautés\n- **Un** : deux `x`, **y**\n  - Et **encore**.\n* **Trois :** voir [la page](https://a.b/c)\n- Simple **gras**\ntexte\n## What's new\n- **One**: two\n## Autre\n- rien";
         let v = |a: &str, b: &str| (a.to_string(), b.to_string());
-        assert_eq!(nouveautes(n), [v("Un", "Deux x"), v("Trois", "Voir la page"), v("Simple gras", "")]);
+        assert_eq!(nouveautes(n), [v("Un", "Deux x, y Et encore."), v("Trois", "Voir la page"), v("Simple gras", "")]);
         assert_eq!(partie(n, "what's new"), [v("One", "Two")]);
         assert_eq!(sans_liens("[a] b [c](d) [e"), "[a] b c [e");
     }

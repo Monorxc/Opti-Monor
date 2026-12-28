@@ -11,6 +11,7 @@ use crate::maj::EtatMaj;
 use crate::moteur::{self, Demande, Reglages, Voulu};
 use crate::pc::Rendu;
 use crate::profil::{self, Pc};
+use crate::maj::OPTI;
 use crate::remplacer::{self, Derniere};
 use crate::retirer::{self, enumerer, Restes};
 use crate::signaler::{self, Rapport};
@@ -21,6 +22,8 @@ use std::path::Path;
 pub const TEXTES: &[(&str, &str)] = &[
     ("Windows n'a pas répondu.", "Windows did not answer."),
     ("Version %1", "Version %1"),
+    ("Prends le fichier ZIP « Opti-Monor-Rust ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.%1", "Get the \"Opti-Monor-Rust\" ZIP file. Close Opti Monor, then extract it over the old folder.%1"),
+    ("Prends le fichier ZIP « Opti-Monor-Rust ». %1 Opti Monor, puis extrais-le par-dessus l'ancien dossier.%2", "Get the \"Opti-Monor-Rust\" ZIP file. %1 Opti Monor, then extract it over the old folder.%2"),
     ("(numéro)", "(number)"),
     ("la réponse du site est illisible", "the website's answer is unreadable"),
     ("Raconte ce qui s'est passé. Dessous, ce qui aidera à comprendre : ton nom, celui du PC et tes dossiers en sont retirés, et tu peux décocher ce que tu veux. Rien ne part tout seul : tu copies le message ou tu l'enregistres dans un fichier, puis tu l'envoies où tu veux.", "Describe what happened. Below is what will help make sense of it: your name, the PC's name and your folders are removed from it, and you can uncheck whatever you want. Nothing is sent by itself: you copy the message or save it to a file, then send it where you want."),
@@ -32,7 +35,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Fichier texte", "Text file"),
     ("Diagnostic enregistré dans « %1 » : tu peux l'envoyer sur Discord ou ailleurs.", "Diagnostic saved to \"%1\": you can send it on Discord or elsewhere."),
     ("Le diagnostic n'a pas pu être enregistré : %1", "The diagnostic could not be saved: %1"),
-    ("Prends le fichier ZIP « Opti-Monor ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.%1", "Get the \"Opti-Monor\" ZIP file. Close Opti Monor, then extract it over the old folder.%1"),
+    ("Prends le fichier ZIP « Opti-Monor-Rust ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.%1", "Get the \"Opti-Monor\" ZIP file. Close Opti Monor, then extract it over the old folder.%1"),
 ];
 pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("retirer", retirer::avec_droits)];
 const ICI: Page = Page::OptiMonor;
@@ -48,7 +51,7 @@ fn sauf<T>(f: impl FnOnce() -> T) -> Option<T> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).ok()
 }
 pub fn etat_maj(e: &Etat) -> EtatMaj {
-    e.lu::<Commun>().map_or_else(|| EtatMaj { ici: e.version.clone(), ..Default::default() }, |x| x.lu.etat("OptiMonor"))
+    e.lu::<Commun>().map_or_else(|| EtatMaj { ici: crate::maj::version_ici(), ..Default::default() }, |x| x.lu.etat(OPTI))
 }
 fn installation(e: &Etat) -> bool {
     e.lu::<Commun>().is_some_and(|x| !x.libre())
@@ -103,9 +106,9 @@ fn a_la_main(l: &Logos, liste_modifiee: bool) -> String {
     let couper: Vec<String> = [(l.oui("Actif"), "les logos dans Batteries"), (l.oui("Jeux"), "« Changer de profil tout seul » dans Profils"), (l.oui("Icones"), "« Toujours visibles » dans Barre des tâches"), (l.raccourcis(), "« Icône d'Opti Monor » dans Barre des tâches")].into_iter().filter(|x| x.0).map(|x| t(x.1)).collect(); // leur programme tourne depuis ce dossier
     let liste = if liste_modifiee { t(" Tu as modifié la liste du mode Jeu : garde avant une copie de Config.psd1.") } else { String::new() };
     if couper.is_empty() {
-        return tf("Prends le fichier ZIP « Opti-Monor ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.%1", &[&liste]);
+        return tf("Prends le fichier ZIP « Opti-Monor-Rust ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.%1", &[&liste]);
     }
-    tf("Prends le fichier ZIP « Opti-Monor ». %1 Opti Monor, puis extrais-le par-dessus l'ancien dossier.%2", &[&tf("Coupe %1, ferme", &[&couper.join(&t(" et "))]), &liste])
+    tf("Prends le fichier ZIP « Opti-Monor-Rust ». %1 Opti Monor, puis extrais-le par-dessus l'ancien dossier.%2", &[&tf("Coupe %1, ferme", &[&couper.join(&t(" et "))]), &liste])
 }
 fn fiche_faite(e: &Etat, b: &remplacer::Bilan, version: &str) -> Fiche {
     if !b.ok {
@@ -291,7 +294,7 @@ impl Ici {
             Ligne::nouvelle(tf("Version %1", &[&m.ici]), t(if m.derniere.is_empty() { "La dernière version n'a pas encore été cherchée." } else { "C'est la dernière." }))
         };
         let c = e.lu::<Commun>();
-        let l = c.into_iter().fold(l, |l, x| l.bouton(x.fleche("OptiMonor", "Opti Monor", "OptiMonor")));
+        let l = c.into_iter().fold(l, |l, x| l.bouton(x.fleche(OPTI, "Opti Monor", OPTI)));
         if m.nouveau {
             return l.bouton(B::simple(t("Télécharger sur le site"), faire("voir site", Value::Null))).bouton(B::plein(t("Mettre à jour"), faire("maj", Value::Null)).si(!self.recoit));
         }
@@ -317,7 +320,7 @@ impl Ici {
         c.faire("liens", move || (n, sauf(|| liens::lire(&d))));
     }
     fn site(&self, c: &mut Ctx) {
-        c.page_web(remplacer::PAGE);
+        c.page_web(&c.dossier().map_or_else(Derniere::default, |d| Derniere::lire(&d)).site());
         c.dire(a_la_main(&c.e.logos, c.dossier().is_some_and(|d| remplacer::liste_modifiee(&d))));
     }
     fn mettre_a_jour(&mut self, c: &mut Ctx) {
@@ -344,14 +347,14 @@ impl Ici {
         }
         c.occuper(&t("Installation de la nouvelle version..."));
         c.faire("installe", move || {
-            let (m, avant) = (Derniere::lire(&d), crate::maj::version_opti(&d));
+            let (m, avant) = (Derniere::lire(&d), crate::maj::version_ici());
             let r = sauf(|| remplacer::installer(&d, &m)).unwrap_or_else(|| Err(t("Windows n'a pas répondu.")));
             // Une fenêtre qui reste ouverte dit elle-même comment ça s'est passé.
             let bilan = match &r {
                 Ok(false) => remplacer::bilan(&d).or(pc::a_blanc().then(|| remplacer::Bilan { ok: true, avant, liste: false, message: String::new() })),
                 _ => None,
             };
-            (r, bilan, if pc::a_blanc() { m.version } else { crate::maj::version_opti(&d) })
+            (r, bilan, if pc::a_blanc() { m.version } else { crate::maj::version_ici() })
         });
     }
 
@@ -521,7 +524,7 @@ impl Onglet for Ici {
     fn demarrer(&mut self, c: &mut Ctx) {
         let Some(d) = c.dossier() else { return };
         self.langue = langue_voulue(&d);
-        c.faire("bilan", move || remplacer::bilan(&d).map(|b| (b, crate::maj::version_opti(&d))));
+        c.faire("bilan", move || remplacer::bilan(&d).map(|b| (b, crate::maj::version_ici())));
     }
     fn ouvrir(&mut self, c: &mut Ctx) {
         self.lire_liens(c);
@@ -661,7 +664,6 @@ impl Onglet for Ici {
                 match prendre::<(Rendu<bool>, Option<remplacer::Bilan>, String)>(r) {
                     Some((Ok(true), ..)) => c.agir(Action::Fermer),
                     Some((Ok(false), b, version)) => {
-                        c.e.version = version.clone();
                         c.e.lu_mut::<Commun>().into_iter().for_each(|x| x.lu.version_opti = version.clone());
                         b.map(|b| fiche_faite(c.e, &b, &version)).into_iter().for_each(|f| repondre(c, f));
                     }
@@ -799,9 +801,9 @@ mod essais {
     #[test]
     fn mise_a_jour() {
         langue::forcer(None);
-        assert_eq!(a_la_main(&Logos(json!({})), false), "Prends le fichier ZIP « Opti-Monor ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.");
+        assert_eq!(a_la_main(&Logos(json!({})), false), "Prends le fichier ZIP « Opti-Monor-Rust ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.");
         let s = a_la_main(&Logos(json!({ "Actif": true, "Raccourcis": false, "Jeux": true })), true);
-        assert_eq!(s, "Prends le fichier ZIP « Opti-Monor ». Coupe les logos dans Batteries et « Changer de profil tout seul » dans Profils, ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier. Tu as modifié la liste du mode Jeu : garde avant une copie de Config.psd1.");
+        assert_eq!(s, "Prends le fichier ZIP « Opti-Monor-Rust ». Coupe les logos dans Batteries et « Changer de profil tout seul » dans Profils, ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier. Tu as modifié la liste du mode Jeu : garde avant une copie de Config.psd1.");
         let d = dossier("maj");
         let mut e = etat(&d);
         let b = |ok, message: &str| remplacer::Bilan { ok, avant: "1.11.3".into(), liste: ok, message: message.into() };

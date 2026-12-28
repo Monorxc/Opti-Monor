@@ -84,7 +84,6 @@ pub fn dessiner(e: &Etat, p: &mut Toile, haut: f32) {
     // Le bas : changer de mode d'un clic, et la version.
     let mut bas = haut - 14.0;
     if fenetre >= 660.0 {
-        let lv = if e.version.is_empty() { tf("Rust %1", &[&env!("CARGO_PKG_VERSION")]) } else { format!("{} · {}", tf("Rust %1", &[&env!("CARGO_PKG_VERSION")]), e.version) };
         // Tout en bas, visible depuis tous les onglets : une nouvelle version attend.
         let m_opti = crate::onglets::optimonor::etat_maj(e);
         if m_opti.nouveau {
@@ -101,10 +100,24 @@ pub fn dessiner(e: &Etat, p: &mut Toile, haut: f32) {
             z.aide = tf("Opti Monor %1 : voir les nouveautés et mettre à jour", &[&m_opti.derniere]);
             bas -= 8.0;
         }
+        // La version, et sa petite flèche pour chercher : comme dans la version normale.
         if !e.etroit {
-            bas -= 16.0;
-            p.texte(&lv, rect(x + 4.0, bas, l - 4.0, 16.0), style(12.0, NORMAL, c.discret));
-            bas -= 6.0;
+            let commun = e.lu::<crate::onglets::maj::Commun>();
+            let cherche = commun.is_some_and(|x| x.cherche(crate::maj::OPTI, true));
+            let suite = if cherche { t(", recherche...") } else if !m_opti.derniere.is_empty() && !m_opti.nouveau { t(", à jour") } else { String::new() };
+            let lv = tf("Rust %1", &[&m_opti.ici]) + &suite;
+            bas -= 22.0;
+            let place = p.large(&lv, 12.0, NORMAL);
+            p.texte(&lv, rect(x + 4.0, bas, l - 34.0, 22.0), style(12.0, NORMAL, c.discret));
+            if let Some(b) = commun.map(|x| x.fleche(crate::maj::OPTI, "Opti Monor", crate::maj::OPTI)) {
+                let r = rect(x + 10.0 + place, bas - 1.0, 24.0, 24.0);
+                p.force = if b.actif { 1.0 } else { 0.45 };
+                let g = p.groupe(r, |p| p.icone(crate::onglets::maj::RAFRAICHIR, r, 12.0, c.discret));
+                p.force = 1.0;
+                let z = p.zone(r, 8.0, Role::Bouton, &b.nom, b.action);
+                (z.groupe, z.actif, z.aide) = (Some(g), b.actif, b.aide);
+            }
+            bas -= 4.0;
         }
         let n = if e.etroit { 1.0 } else { 2.0 };
         let hb = if e.etroit { 74.0 } else { 40.0 };

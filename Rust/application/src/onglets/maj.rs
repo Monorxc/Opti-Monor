@@ -23,7 +23,7 @@ pub const TEXTES: &[(&str, &str)] = &[
 ];
 pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("chocolatey-spicetify", spotify::chocolatey)];
 
-const RAFRAICHIR: char = '\u{E72C}';
+pub const RAFRAICHIR: char = '\u{E72C}';
 const OEIL_BARRE: char = '\u{ED1A}';
 const EN_COURS: &str = "winget le télécharge chez l'éditeur. Son installation va s'ouvrir.";
 /// Le PC n'était pas encore connecté (Wi-Fi lent au démarrage) : la recherche d'ouverture se refait trois fois, puis attend la prochaine ouverture.
@@ -105,7 +105,7 @@ impl Commun {
         self.suivis.iter().filter(|s| s.section == Section::Dispo)
     }
     /// Une recherche concerne cette ligne en ce moment. `loin` : rien à chercher pour elle, son site refuse d'être lu.
-    fn cherche(&self, cle: &str, loin: bool) -> bool {
+    pub fn cherche(&self, cle: &str, loin: bool) -> bool {
         self.recherche.as_ref().is_some_and(|r| if r.cle.is_empty() { !loin } else { r.cle == cle })
     }
     pub fn libre(&self) -> bool {
@@ -225,7 +225,7 @@ impl Commun {
         }
         match s.genre {
             Genre::OptiMonor => {
-                v.push(self.fleche(&s.cle, &s.nom, "OptiMonor"));
+                v.push(self.fleche(&s.cle, &s.nom, crate::maj::OPTI));
                 let a = |quoi: &str| Action::faire(Page::OptiMonor, quoi, Value::Null);
                 if e.nouveau {
                     v.push(B::simple(t("Télécharger sur le site"), a("site")));
@@ -450,7 +450,7 @@ impl Ici {
     /// Une fois par jour à l'ouverture. Un fichier écrit par une vieille version, sans Opti Monor lui-même, est à refaire tout de suite.
     fn chercher_seul(&mut self, c: &mut Ctx) {
         let l = &commun(c).lu;
-        let recent = l.maj["OptiMonor"].is_object() && secondes(&mot(&l.maj["Date"])).is_some_and(|s| maintenant() - s < 86400);
+        let recent = l.maj[crate::maj::OPTI].is_object() && secondes(&mot(&l.maj["Date"])).is_some_and(|s| maintenant() - s < 86400);
         if l.auto && !recent {
             self.chercher(Demande { auto: true, ..Default::default() }, c);
         }
@@ -783,7 +783,7 @@ impl Commun {
         }
         let n = self.disponibles().count();
         // L'absence de winget n'est pas une panne.
-        let pannes = ["OptiMonor", "Pilote", "Revo", "Spicetify", "Winget"].iter().filter(|s| vrai(&self.lu.maj[**s]["Erreur"]) && (**s != "Winget" || self.lu.winget)).count();
+        let pannes = [crate::maj::OPTI, "Pilote", "Revo", "Spicetify", "Winget"].iter().filter(|s| vrai(&self.lu.maj[**s]["Erreur"]) && (**s != "Winget" || self.lu.winget)).count();
         let texte = match n {
             0 if pannes == 0 => t("Recherche terminée : rien de nouveau."),
             0 => t("Rien de nouveau."),
@@ -1158,10 +1158,10 @@ pub mod essais {
         x.lu.maj["Revo"]["Version"] = json!("2.7.5");
         x.refaire();
         assert_eq!(x.bilan_ligne(&d("Revo", "Revo Uninstaller", "Revo"), true), "Revo Uninstaller : version 2.7.2. Recherche impossible : p.", "la panne répond au clic");
-        x.lu.maj = json!({ "Date": "x", "OptiMonor": { "Erreur": "p" }, "Revo": { "Version": "2.7.5", "Erreur": "p" }, "Pilote": { "Erreur": "p" }, "Winget": { "Erreur": "p" } });
+        x.lu.maj = json!({ "Date": "x", "OptiMonorRust": { "Erreur": "p" }, "Revo": { "Version": "2.7.5", "Erreur": "p" }, "Pilote": { "Erreur": "p" }, "Winget": { "Erreur": "p" } });
         x.refaire();
         assert_eq!(x.bilan(), "Aucun site n'a répondu : vérifie ta connexion à Internet, puis réessaie. En attendant, voici ce qui était connu.");
-        x.lu.maj = json!({ "Date": "x", "OptiMonor": { "Version": "1.11.3" }, "Revo": { "Version": "2.7.2" }, "Winget": { "Liste": [] } });
+        x.lu.maj = json!({ "Date": "x", "OptiMonorRust": { "Version": "1.11.3" }, "Revo": { "Version": "2.7.2" }, "Winget": { "Liste": [] } });
         x.refaire();
         assert_eq!(x.bilan(), "Recherche terminée : rien de nouveau.");
     }
@@ -1169,7 +1169,7 @@ pub mod essais {
     #[test]
     fn tout_mettre_a_jour() {
         let mut m = maj();
-        m["OptiMonor"] = json!({ "Version": "1.12.0" });
+        m["OptiMonorRust"] = json!({ "Version": "1.12.0" });
         m["Pilote"] = json!({ "Version": "27.1.1", "Page": "https://www.amd.com/" });
         let Some(mut x) = commun_faux(m, outils()) else { return };
         let dit = |v: &[AFaire]| v.iter().map(|a| format!("{}{} {} > {}", if a.coche { "" } else { "- " }, a.nom, a.avant, a.apres)).collect::<Vec<_>>().join(", ");

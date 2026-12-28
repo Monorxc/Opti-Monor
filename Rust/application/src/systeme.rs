@@ -183,7 +183,9 @@ pub fn ouvrir(cible: &str, arguments: &str) -> std::result::Result<(), String> {
     if r.0 as usize > 32 {
         Ok(())
     } else {
-        Err(Error::from_thread().message())
+        // Windows laisse parfois sa place vide pour le nom du programme.
+        let nom = Path::new(cible).file_name().map_or(cible.into(), |n| n.to_string_lossy());
+        Err(Error::from_thread().message().replace("%1", &nom))
     }
 }
 
