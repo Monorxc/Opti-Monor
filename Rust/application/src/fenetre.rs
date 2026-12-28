@@ -344,6 +344,9 @@ extern "system" fn messages(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_CLOSE => {
                 // Un changement en cours, un écran à l'essai ou un choix pas encore appliqué passent avant.
                 if let Some(Ok(false)) = avec(|a| a.fermeture()) {
+                    if IsIconic(f).as_bool() {
+                        let _ = ShowWindow(f, SW_RESTORE); // la question, ou la raison d'attendre, doit se voir
+                    }
                     return LRESULT(0);
                 }
             }

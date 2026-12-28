@@ -304,7 +304,7 @@ impl Vue {
             *fait = true;
         }
         for (i, (r, cmds)) in self.dessin.groupes.iter().enumerate() {
-            let (c, fait) = &mut self.groupes[i];
+            let Some((c, fait)) = self.groupes.get_mut(i) else { break };
             if *fait {
                 continue;
             }
@@ -333,7 +333,7 @@ impl Vue {
         let Some(t) = refait.map(|r| *r.0).or(self.peint.map(|p| p.1)) else { return Ok(()) };
         let neuf = refait.is_some_and(|r| r.2);
         for (i, b) in self.dessin.bascules.iter().enumerate() {
-            let x = &mut self.interrupteurs[i];
+            let Some(x) = self.interrupteurs.get_mut(i) else { break };
             if !vu(b.r.y, b.r.bottom()) {
                 if let Some(x) = x.as_mut().filter(|x| neuf || x.vu != *b) {
                     x.piste.montrer(false, Duration::ZERO)?;

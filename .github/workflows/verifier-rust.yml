@@ -30,4 +30,9 @@ jobs:
           set -euo pipefail
           rustup toolchain install 1.101.0 --profile minimal --no-self-update
           cd "projet/Rust/${{ matrix.programme }}"
-          cargo +1.101.0 test --locked
+          # Ce qui a raté est écrit en clair sur la page : pas besoin de se connecter pour le lire.
+          if ! cargo +1.101.0 test --locked 2>&1 | tee ../essais.txt; then
+            rate=$(grep -aE -A6 "^error|panicked at|^test result" ../essais.txt | head -c 6000 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\r\{0,1\}\n/%0A/g')
+            echo "::error::$rate"
+            exit 1
+          fi

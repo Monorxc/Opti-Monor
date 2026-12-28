@@ -238,6 +238,10 @@ const BANDE: f32 = 34.0;
 fn muette(s: &souris::Souris) -> bool {
     matches!(s, souris::Souris::Absente | souris::Souris::Muette(_) | souris::Souris::Ferme)
 }
+/// Le temps de lire une phrase, en millisecondes.
+fn duree(phrase: &str) -> u32 {
+    6000 + (phrase.chars().count() as u32).saturating_sub(60) * 40
+}
 /// Combien attendre avant de lui reparler : de plus en plus longtemps, mais jamais plus de huit secondes sur son onglet.
 fn patience(rates: u32, regardee: bool) -> Duration {
     Duration::from_secs((2u64 << rates.min(5)).min(if regardee { 8 } else { 60 }))
@@ -312,6 +316,10 @@ pub struct App {
     a_refaire: bool,
     a_relire: bool,
     decor_change: bool,
+    /// Dit pendant qu'elle était réduite : la bulle attend le retour pour être lue.
+    message_attend: bool,
+    /// À montrer au retour : la ligne d'un onglet, arrivée pendant qu'elle était réduite.
+    amener_apres: Option<(Page, String)>,
     /// Une lecture de la souris à la fois. `relire_souris` : ce qui est en route date d'avant un changement.
     lit_souris: bool,
     relire_souris: bool,
@@ -417,6 +425,8 @@ impl App {
             a_refaire: false,
             a_relire: false,
             decor_change: false,
+            message_attend: false,
+            amener_apres: None,
             lit_souris: false,
             relire_souris: false,
             souris_dans: Instant::now(),
@@ -480,12 +490,7 @@ impl App {
                 Suite::Copier(s) => {
                     crate::fenetre::copier(self.f, &s);
                 }
-                Suite::Amener(nom) if self.e.page == p => {
-                    self.refaire()?;
-                    if let Some(y) = self.page.dessin.zones.iter().find(|z| z.nom == nom).map(|z| z.r.y) {
-                        self.defiler((y - 20.0) * self.k, true)?;
-                    }
-                }
+                Suite::Amener(nom) if self.e.page == p => self.amener_ligne(p, nom)?,
                 Suite::Amener(_) => {}
             }
         }
@@ -735,7 +740,25 @@ impl App {
         } else if refaire {
             self.refaire()?;
         }
+        if let Some((p, nom)) = self.amener_apres.take().filter(|x| x.0 == self.e.page) {
+            self.amener_ligne(p, nom)?;
+        }
+        if std::mem::take(&mut self.message_attend) {
+            self.armer(T_MESSAGE, duree(&self.texte_message));
+        }
         Ok(())
+    }
+    /// Fait défiler la page jusqu'à cette ligne. Réduite, elle le fera au retour.
+    fn amener_ligne(&mut self, p: Page, nom: String) -> Result<()> {
+        if self.reduite {
+            self.amener_apres = Some((p, nom));
+            return self.refaire();
+        }
+        self.refaire()?;
+        match self.page.dessin.zones.iter().find(|z| z.nom == nom).map(|z| z.r.y) {
+            Some(y) => self.defiler((y - 20.0) * self.k, true),
+            None => Ok(()),
+        }
     }
     /// Relit les fichiers, si leur tour a été sauté.
     pub(crate) fn a_jour(&mut self) {
@@ -816,6 +839,7 @@ impl App {
                     self.decor.Children()?.Remove(&c.visual)?;
                 }
             }
+            T_MESSAGE if self.message_attend => self.arreter(T_MESSAGE),
             T_MESSAGE => {
                 self.arreter(T_MESSAGE);
                 return self.taire();
@@ -1269,12 +1293,14 @@ impl App {
         self.message.eclairer(&self.verre, &self.e.t)?;
         let p = self.message.place;
         self.message.eclore((p.w / 2.0, p.h), &self.m)?;
-        self.armer(T_MESSAGE, 6000 + (s.chars().count() as u32).saturating_sub(60) * 40);
+        self.message_attend = self.reduite;
+        self.armer(T_MESSAGE, duree(s));
         Ok(())
     }
     /// Ce que disait la bulle ne vaut plus.
     pub fn taire(&mut self) -> Result<()> {
         self.arreter(T_MESSAGE);
+        self.message_attend = false;
         self.texte_message.clear();
         self.change = true;
         self.message.montrer(false)

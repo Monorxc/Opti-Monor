@@ -98,6 +98,12 @@ pub fn etape(f: HWND) {
             let (x, y) = reste.split_once(',').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).unwrap_or((0, 0));
             unsafe { SetWindowPos(f, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) }
         }
+        // La vraie demande de Windows : si rien ne retient la fenêtre, le scénario s'arrête là.
+        "fermer" => {
+            delai = 300;
+            unsafe { SendMessageW(f, WM_CLOSE, None, None) };
+            Ok(())
+        }
         // Pour de vrai, comme depuis la barre des tâches. Le temps noté : jusqu'à ce que la fenêtre soit prête.
         "reduire" | "remontrer" => {
             delai = 300;
