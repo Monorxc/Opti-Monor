@@ -2,9 +2,12 @@
 //   Batteries.exe             affiche les logos dans la barre des tâches de chaque écran, voit les jeux s'ouvrir (Jeux.cs) et montre l'icône d'Opti Monor (Raccourcis.cs), jusqu'à ce que l'application les coupe
 //   Batteries.exe demarrage   la même chose, lancé par Windows : les logos attendent si l'application dit de ne pas les afficher au démarrage
 //   Batteries.exe rig         essaie de lire le casque RIG, pose ce qui s'est dit dans ..\Donnees\essai-rig.txt : résultat, pourcentage, charge, approximatif
+//   Batteries.exe manettes, manette, gardien : voir Manettes.cs et Cachees.cs
 //   Batteries.exe lire        une ligne par appareil : nom, type, pourcentage, charge, minutes depuis la mesure, source, heures restantes, en veille, approximatif
 // Lit les appareils connus d'Appareils.cs, le casque RIG si on l'a accepté (Rig.cs), G HUB, ceux que Battery Hub sait lire (Pilotes.cs), puis les fichiers de Battery Hub et de BatteryHub s'ils sont installés.
-// Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Jeux, Icones, Raccourcis, Rig }
+// Réglages dans ..\Donnees\batteries.json : { Actif, Demarrage, Prevenir, Gauche, Taille : 0 comme les icônes de la barre, sinon en pixels, Masques : [écrans sans logos], Places, Decalages, BarresCachees : [écrans sans barre des tâches], ToutesCachees : il ne doit en rester aucune, Jeux, Icones, Raccourcis, Rig }
+//   Places : { écran : "horloge", "debut" (au début de la barre) ou "demarrer" (contre le bouton Démarrer) }. Un écran absent suit Gauche : au début si vrai, sinon près de l'horloge
+//   Decalages : { écran : pixels à 100 % }, depuis cette place vers la place libre
 //   Taille absente : comme les icônes si TrayCompact les règle, sinon 20 pixels. Raccourcis absent : l'icône d'Opti Monor est là si autre chose est activé
 // Dernières mesures dans ..\Donnees\batteries.tsv, pour montrer aussi un appareil en veille.
 using System;
@@ -35,20 +38,20 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Opti Monor")]
 [assembly: AssemblyDescription("Batteries dans la barre des tâches (Opti Monor)")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.3.1.0")]   // 1.1 : une place par écran ; 1.2 : un clic ouvre la version en Rust si c'est elle qui sert ; 1.3 : déconnecter une manette, cacher la barre d'un écran
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 class Batterie
 {
     public string Nom = "", Type = "autre", Source = "", Modele = "";   // Modele : son nom de code chez Battery Hub, le seul à en avoir un
     public int Pourcent;
-    public bool Charge, Logitech, Environ;   // Environ : l'appareil ne donne que quelques niveaux
+    public bool Charge, Logitech, Environ, Coupee;   // Environ : l'appareil ne donne que quelques niveaux. Coupee : une manette déconnectée d'ici (Manettes.cs)
     public double Heures;
     public DateTime Mesure = DateTime.UtcNow;
     public int Age { get { return Math.Max(0, (int)(DateTime.UtcNow - Mesure).TotalMinutes); } }
     public Batterie Copie() { return (Batterie)MemberwiseClone(); }
     public bool EnCharge { get { return Charge && !Veille; } }
-    public bool Veille { get { return Age > (Source == "BatteryHub" ? 75 : 5); } }   // en veille ou éteint. BatteryHub écrit une mesure par demi-heure environ
+    public bool Veille { get { return Coupee || Age > (Source == "BatteryHub" ? 75 : 5); } }   // en veille ou éteint. BatteryHub écrit une mesure par demi-heure environ
 }
 
 // ------------------------------------------------------------------ Lecture ------
@@ -345,12 +348,27 @@ static class Win
     [DllImport("user32.dll")] public static extern bool EnumWindows(Visite v, IntPtr p);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowTextLength(IntPtr f);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr f, StringBuilder texte, int taille);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr f);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int RegisterWindowMessage(string nom);
+    [DllImport("user32.dll")] public static extern bool RegisterShellHookWindow(IntPtr f);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr f, int message, IntPtr w, IntPtr l);
+
+    // Un jeu ou une vidéo couvre tout son écran, barre comprise.
+    public static bool PleinEcran()
+    {
+        Rect r;
+        IntPtr f = GetForegroundWindow();
+        var info = new Moniteur { Taille = Marshal.SizeOf(typeof(Moniteur)) };
+        return f != IntPtr.Zero && GetWindowRect(f, out r) && GetMonitorInfo(MonitorFromWindow(f, 2), ref info) && r.G <= info.Ecran.G && r.H <= info.Ecran.H && r.D >= info.Ecran.D && r.B >= info.Ecran.B;
+    }
 
     // Identifiant stable de l'écran qui porte cette fenêtre : le même que dans l'onglet Écrans.
-    public static string EcranDe(IntPtr fenetre)
+    public static string EcranDe(IntPtr fenetre) { return EcranDe(fenetre, MonitorFromWindow(fenetre, 2)); }
+    public static string EcranDe(IntPtr fenetre, IntPtr moniteur)
     {
         var info = new Moniteur { Taille = Marshal.SizeOf(typeof(Moniteur)) };
-        if (!GetMonitorInfo(MonitorFromWindow(fenetre, 2), ref info)) return "";
+        if (!GetMonitorInfo(moniteur, ref info)) return "";
         var a = new Affichage { Taille = Marshal.SizeOf(typeof(Affichage)) };
         return EnumDisplayDevices(info.Nom, 0, ref a, 1) && a.Id.Length > 0 ? a.Id : info.Nom;
     }
@@ -431,6 +449,11 @@ class Logos : NativeWindow
     {
         if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }      // un clic ne prend pas la main sur le jeu ou la fenêtre en cours
         if (m.Msg == 0x202) { Programme.OuvrirApplication(); return; }
+        if (m.Msg == 0x204 || m.Msg == 0x205)                      // clic droit sur une manette : son menu. Ailleurs, celui de la barre des tâches
+        {
+            int i = Math.Max(0, (short)(m.LParam.ToInt64() & 0xFFFF) - decalage) / cellule;
+            if (i < montrees.Count && montrees[i].Type == "manette") { if (m.Msg == 0x205) { Survoler(-1); Programme.OuvrirManette(this, montrees[i].Nom, themeClair); } return; }
+        }
         if (m.Msg == 0x200) Survoler(Math.Max(0, (short)(m.LParam.ToInt64() & 0xFFFF) - decalage) / cellule);
         if (m.Msg == 0x2A3) Survoler(-1);                          // la souris est partie
         base.WndProc(ref m);
@@ -449,7 +472,8 @@ class Logos : NativeWindow
     public static string Decrire(Batterie b)
     {
         var suite = b.EnCharge ? Langue.Dire(b.Pourcent >= 100 ? "chargé" : "en charge") : b.Heures >= 1 ? Langue.Dire("encore %1 h environ", b.Heures.ToString("0")) : "";
-        if (b.Veille) suite = Langue.Dire("mesuré il y a %1", b.Age < 90 ? b.Age + " min" : Math.Round(b.Age / 60.0) + " h");
+        if (b.Coupee) suite = Langue.Dire("déconnectée");
+        else if (b.Veille) suite = Langue.Dire("mesuré il y a %1", b.Age < 90 ? b.Age + " min" : Math.Round(b.Age / 60.0) + " h");
         return Langue.Lire(b.Nom) + "\n" + (b.Environ ? Langue.Dire("environ ") : "") + b.Pourcent + (Langue.Traduite ? "%" : " %") + (suite.Length > 0 ? ", " + suite : "");
     }
 
@@ -472,11 +496,41 @@ class Logos : NativeWindow
         if (c != -1 && (clair ? lue.GetBrightness() > 0.5 : lue.GetBrightness() < 0.6)) fond = lue;   // toujours lisible sous le texte
     }
 
-    // Bord gauche des logos : contre l'horloge ($droite), ou au début de la barre si c'est demandé et que la place est libre.
-    public static int Position(Win.Rect barre, Reperes reperes, int droite, int largeur, int marge, bool gauche)
+    // Bord gauche des logos : contre l'horloge ($droite), ou là où c'est demandé si la place est libre.
+    // $decalage : de combien ils s'en éloignent, sans jamais passer sur un bouton.
+    public static int Position(Win.Rect barre, Reperes reperes, int droite, int largeur, int marge, string place, int decalage)
     {
-        int debut = Math.Max(barre.G, reperes.Widgets) + 2 * marge;
-        return gauche && reperes.Debut != int.MaxValue && debut + largeur + marge <= reperes.Debut ? debut : droite - largeur - marge;
+        int x, horloge = droite - largeur - marge;
+        if (place == "debut" && reperes.Debut != int.MaxValue)
+        {
+            int debut = Math.Max(barre.G, reperes.Widgets) + 2 * marge, fin = reperes.Debut - marge - largeur;
+            if (debut <= fin) return Math.Min(debut + decalage, fin);
+        }
+        if (place == "demarrer" && ContreDemarrer(barre, reperes, droite, largeur, marge, decalage, out x)) return x;
+        if (place != "horloge") return horloge;   // pas de place là où c'est demandé
+        int libre = reperes.Prises.Where(p => p[0] < horloge + largeur).Select(p => p[1]).Concat(new[] { barre.G }).Max() + marge;
+        return Math.Max(horloge - decalage, Math.Min(horloge, libre));
+    }
+
+    // La place libre la plus proche du bouton Démarrer : à sa gauche, ou, s'il est au bord de l'écran, après la dernière application (avant elle s'il est tout à droite).
+    static bool ContreDemarrer(Win.Rect barre, Reperes reperes, int droite, int largeur, int marge, int decalage, out int x)
+    {
+        x = 0;
+        int g = reperes.DemarrerG != int.MaxValue ? reperes.DemarrerG : reperes.Debut, d = Math.Max(reperes.DemarrerD, g);
+        if (g == int.MaxValue) return false;
+        int fin = droite > g ? droite : barre.D, libre = barre.G, mieux = int.MaxValue;   // dans une langue écrite de droite à gauche, l'horloge est de l'autre côté
+        foreach (var p in reperes.Prises.Where(p => p[0] < fin && p[1] > barre.G).OrderBy(p => p[0]).Concat(new[] { new[] { fin, fin } }))
+        {
+            int avant = libre, apres = p[0];
+            libre = Math.Max(libre, p[1]);
+            if (apres - avant < largeur + 2 * marge) continue;
+            bool aGauche = apres <= g;
+            int loin = aGauche ? g - apres : avant - d;
+            if (loin < 0 || loin >= mieux) continue;
+            mieux = loin;
+            x = aGauche ? Math.Max(apres - marge - largeur - decalage, avant + marge) : Math.Min(avant + marge + decalage, apres - marge - largeur);
+        }
+        return mieux != int.MaxValue;
     }
 
     // Bord gauche de la zone de l'horloge. $zone : ce que Windows annonce. Sur certains PC, ses icônes dépassent à gauche, surtout avec une barre plus
@@ -489,7 +543,7 @@ class Logos : NativeWindow
 
     // $droite : là où les logos doivent s'arrêter, $horloge : bord gauche de la zone de l'horloge (coordonnées écran).
     // Redessine seulement si quelque chose a changé.
-    public void Placer(List<Batterie> batteries, Reperes reperes, int droite, int horloge, bool gauche, bool clair, Allure allure)
+    public void Placer(List<Batterie> batteries, Reperes reperes, int droite, int horloge, string place, int decale, bool clair, Allure allure)
     {
         Win.Rect r;
         if (!Win.GetWindowRect(Barre, out r)) return;
@@ -497,7 +551,7 @@ class Logos : NativeWindow
         float e = Win.GetDpiForWindow(Barre) / 96f;
         // D'abord à leur taille normale. S'ils cachent un bouton, ils se resserrent, et le fond couvre un peu plus à gauche pour le fondu.
         var gabarit = new Gabarit(allure.Icone, hauteur / e);
-        int largeur = Cellule(gabarit, allure, e, false) * batteries.Count, x = Position(r, reperes, droite, largeur, (int)(4 * e), gauche);
+        int largeur = Cellule(gabarit, allure, e, false) * batteries.Count, x = Position(r, reperes, droite, largeur, (int)(4 * e), place, (int)Math.Round(decale * e));
         bool dessus = x < reperes.Fin && x + largeur > reperes.Debut;
         montrees = batteries; echelle = e; cellule = Cellule(gabarit, allure, e, dessus); decalage = Fondu(e, dessus);
         if (dessus) { largeur = decalage + cellule * batteries.Count; x = Math.Max(r.G, droite - largeur - (int)(4 * e)); }
@@ -705,14 +759,22 @@ class Logos : NativeWindow
 class Reperes
 {
     public int Horloge = int.MaxValue, Debut = int.MaxValue, Fin = int.MinValue, Widgets = int.MinValue;   // Debut et Fin : du bouton Démarrer au dernier programme
+    public int DemarrerG = int.MaxValue, DemarrerD = int.MinValue, Meteo = int.MaxValue;                   // Meteo : les widgets, quand Windows les met à côté de l'horloge
+    public readonly List<int[]> Prises = new List<int[]>();                                                // où il y a un bouton : gauche, droite
 
     public void Ajouter(string classe, string nom, int gauche, int droite, int milieu)
     {
         if (droite <= gauche) return;
         if (classe.StartsWith("SystemTray.") && !classe.EndsWith("Frame") || classe == "ClockButton") Horloge = Math.Min(Horloge, gauche);
-        else if (nom == "WidgetsButton") { if (droite < milieu) Widgets = droite; }
+        else if (nom == "WidgetsButton") { if (droite < milieu) Widgets = droite; else Meteo = gauche; }
         else if (classe == "ToggleButton" || classe.StartsWith("Taskbar.") && nom != "TaskbarFrame") { Debut = Math.Min(Debut, gauche); Fin = Math.Max(Fin, droite); }
+        else return;
+        if (nom == "StartButton") { DemarrerG = gauche; DemarrerD = droite; }
+        Prises.Add(new[] { gauche, droite });
     }
+
+    // Les mêmes boutons au même endroit.
+    public bool Pareil(Reperes r) { return r != null && Horloge == r.Horloge && Widgets == r.Widgets && Meteo == r.Meteo && DemarrerG == r.DemarrerG && Prises.Count == r.Prises.Count && !Prises.Where((p, i) => p[0] != r.Prises[i][0] || p[1] != r.Prises[i][1]).Any(); }
 
     public static Reperes Lire(IntPtr barre)
     {
@@ -729,6 +791,29 @@ class Reperes
             if (!place.IsEmpty) r.Ajouter(e.Cached.ClassName ?? "", e.Cached.AutomationId ?? "", (int)place.Left, (int)place.Right, (b.G + b.D) / 2);
         }
         return r;
+    }
+}
+
+// Reçoit de Windows l'ouverture et la fermeture de chaque fenêtre, et le signal d'Opti Monor quand un choix vient d'être gardé : les logos suivent tout de suite,
+// sans attendre la seconde suivante. Invisible, jamais dans la barre.
+class Ecoute : NativeWindow
+{
+    public const string Titre = "Opti Monor Batteries Ecoute";
+    public const int Replacer = 0x8001;
+    readonly int coquille = Win.RegisterWindowMessage("SHELLHOOK");
+    readonly Action bouge, replacer;
+
+    public Ecoute(Action bouge, Action replacer)
+    {
+        this.bouge = bouge; this.replacer = replacer;
+        CreateHandle(new CreateParams { Caption = Titre, Style = unchecked((int)0x80000000), ExStyle = 0x00000080 | 0x08000000 });
+        Win.RegisterShellHookWindow(Handle);
+    }
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == coquille) { int quoi = (int)m.WParam.ToInt64() & 0x7FFF; if (quoi == 1 || quoi == 2) bouge(); return; }   // une fenêtre s'ouvre, une autre se ferme
+        if (m.Msg == Replacer) { try { replacer(); } catch (Exception) { } return; }
+        base.WndProc(ref m);
     }
 }
 
@@ -777,7 +862,13 @@ static class Programme
     public static Etiquette Bulle;
     static DateTime dateReglages = DateTime.MinValue;
     static int absences;
-    static HashSet<string> masques = new HashSet<string>();
+    static HashSet<string> masques = new HashSet<string>(), sansBarre = new HashSet<string>();   // les écrans sans logos, et ceux sans barre des tâches
+    static bool toutesCachees;
+    static MenuManette menuManette;
+    static Dictionary<string, string> placesDe = new Dictionary<string, string>();   // la place choisie sur un écran, et de combien les logos s'en éloignent
+    static Dictionary<string, int> decalages = new Dictionary<string, int>();
+    static volatile bool suivi;                                                      // des logos suivent le bouton Démarrer
+    static Ecoute ecoute;
     static volatile List<Batterie> batteries = new List<Batterie>();
     static volatile Dictionary<IntPtr, Reperes> places = new Dictionary<IntPtr, Reperes>();
     static readonly AutoResetEvent bouge = new AutoResetEvent(false), relire = new AutoResetEvent(false);
@@ -793,8 +884,12 @@ static class Programme
         if (a.Length > 0 && a[0] == "lire")
         {
             using (var sortie = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
-                foreach (var b in Sources.Lire(Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees\batteries.tsv")), false))
-                    sortie.WriteLine(string.Join("\t", b.Nom.Replace('\t', ' '), b.Type, b.Pourcent, b.EnCharge ? 1 : 0, b.Age, b.Source, b.Heures.ToString("0", CultureInfo.InvariantCulture), b.Veille ? 1 : 0, b.Environ ? 1 : 0));
+            {
+                var lues = Sources.Lire(Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees\batteries.tsv")), false);
+                try { Manettes.Relever(Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees"))); } catch (Exception) { }
+                foreach (var b in lues) b.Coupee = b.Type == "manette" && Manettes.EstCoupee(b.Nom);
+                foreach (var b in lues) sortie.WriteLine(string.Join("\t", b.Nom.Replace('\t', ' '), b.Type, b.Pourcent, b.EnCharge ? 1 : 0, b.Age, b.Source, b.Heures.ToString("0", CultureInfo.InvariantCulture), b.Veille ? 1 : 0, b.Environ ? 1 : 0));
+            }
             Rig.Finir();
             return 0;
         }
@@ -810,6 +905,19 @@ static class Programme
             try { if (a[1] == "montrer") Icones.Montrer(note, true); else Icones.Rendre(note); return 0; }
             catch (Exception) { return 1; }
         }
+        if (a.Length > 0 && (a[0] == "manettes" || a[0] == "manette" && a.Length > 2 || a[0] == "gardien" && a.Length > 1))
+        {
+            var donnees = Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees"));
+            if (a[0] == "gardien") { Cachees.Attendre(donnees, a[1], Barres); return 0; }
+            using (var sortie = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))
+            {
+                if (a[0] == "manettes") { Manettes.Ecrire(donnees, sortie); return 0; }
+                string mot;
+                try { mot = Manettes.Demander(donnees, a[1], a[2]); } catch (Exception e) { mot = "rate"; Manettes.Detail = e.Message; }
+                sortie.WriteLine(mot + "\t" + Manettes.Detail);
+                return Array.IndexOf(Manettes.Mots, mot);
+            }
+        }
         // Tests : « reglages <fichier> » lit un autre fichier, « memoire » en plus ne montre que les mesures du .tsv voisin.
         reglages = a.Length > 1 && a[0] == "reglages" ? a[1] : Path.GetFullPath(Path.Combine(Dossier, @"..\Donnees\batteries.json"));
         memoire = Path.ChangeExtension(reglages, ".tsv");
@@ -819,15 +927,21 @@ static class Programme
         bool premier;
         using (Verrou.Prendre("OptiMonor.Batteries", out premier))
         {
-            if (!premier || !LireReglages()) return 0;
+            if (!premier) return 0;
+            // Avant tout le reste : même s'il n'a plus rien à montrer, il remet les barres qu'un arrêt forcé aurait laissées cachées.
+            if (!essai) Cachees.Reprendre(Path.GetDirectoryName(reglages), Barres());
+            if (!LireReglages()) return 0;
             Langue.Choisir(Path.GetFullPath(Path.Combine(Dossier, @"..\..")));
             Bulle = new Etiquette();
+            menuManette = new MenuManette(Path.GetDirectoryName(reglages), OuvrirApplication, Annoncer);
             // Les dernières mesures connues s'affichent tout de suite, en pâle si elles datent. Les nouvelles arrivent juste après.
             try { batteries = Montrables(Sources.Lire(memoire, true)); } catch (Exception) { }
             // Tout ce qui peut attendre (G HUB, horloge) reste hors du fil des fenêtres : la barre des tâches ne doit jamais attendre.
+            ecoute = new Ecoute(() => { if (suivi) bouge.Set(); }, Actualiser);
             new Thread(Surveiller) { IsBackground = true }.Start();
             new Thread(Lire) { IsBackground = true }.Start();
             if (!essai) new Thread(GarderIcones) { IsBackground = true }.Start();
+            if (!essai) new Thread(() => Manettes.Surveiller(Path.GetDirectoryName(reglages), nom => menuManette.Menu.BeginInvoke((MethodInvoker)delegate { Annoncer(Langue.Dire("Ta manette est revenue"), Langue.Dire("Un programme s'en sert : %1 n'a pas pu rester déconnectée.", Langue.Lire(nom))); }))) { IsBackground = true }.Start();
             new Thread(() => Jeux.Surveiller(Path.GetDirectoryName(reglages), essai ? "" : ExeApplication, () => jeux)) { IsBackground = true }.Start();
             var minuteur = new System.Windows.Forms.Timer { Interval = 60 };
             minuteur.Tick += delegate
@@ -840,6 +954,7 @@ static class Programme
             };
             minuteur.Start();
             Application.Run();
+            Cachees.RendreTout(Path.GetDirectoryName(reglages));
             if (annonce != null) annonce.Dispose();
         }
         Rig.Finir();   // une fois la place libérée : un casque en cours de lecture est d'abord remis comme il était
@@ -871,8 +986,9 @@ static class Programme
             var date = File.GetLastWriteTimeUtc(reglages);
             if (date == dateReglages) return true;
             var o = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(reglages)) as IDictionary<string, object>;
-            object liste, choix;
-            bool autre = o != null && (Vrai(o, "Actif", false) || Vrai(o, "Jeux", false) || Vrai(o, "Icones", false));
+            object choix;
+            var barres = o == null ? new HashSet<string>() : Ecrans(o, "BarresCachees");
+            bool autre = o != null && (Vrai(o, "Actif", false) || Vrai(o, "Jeux", false) || Vrai(o, "Icones", false) || barres.Count > 0 || Manettes.AGarder(Path.GetDirectoryName(reglages)));
             if (o == null || !Vrai(o, "Raccourcis", autre) && !autre) return false;
             raccourcis = Vrai(o, "Raccourcis", autre);
             jeux = Vrai(o, "Jeux", false);
@@ -881,9 +997,13 @@ static class Programme
             bool avant = affiches;
             affiches = Vrai(o, "Actif", false) && (!auDemarrage || Vrai(o, "Demarrage", true));
             if (affiches && !avant) { relire.Set(); bouge.Set(); }
-            masques = new HashSet<string>(o.TryGetValue("Masques", out liste) && liste is IEnumerable && !(liste is string) ? ((IEnumerable)liste).OfType<string>() : new string[0], StringComparer.OrdinalIgnoreCase);
+            masques = Ecrans(o, "Masques");
+            sansBarre = barres;
+            toutesCachees = Vrai(o, "ToutesCachees", false);
             prevenir = Vrai(o, "Prevenir", true);
             gauche = Vrai(o, "Gauche", false);
+            placesDe = Table(o, "Places").Where(p => p.Value is string).ToDictionary(p => p.Key, p => (string)p.Value, StringComparer.OrdinalIgnoreCase);
+            decalages = Table(o, "Decalages").Where(p => p.Value is int).ToDictionary(p => p.Key, p => Math.Max(0, (int)p.Value), StringComparer.OrdinalIgnoreCase);
             taille = o.TryGetValue("Taille", out choix) && choix is int ? (int)choix : -1;
             dateReglages = date;
         }
@@ -891,6 +1011,11 @@ static class Programme
         catch (ArgumentException) { }
         return true;
     }
+
+    static IDictionary<string, object> Table(IDictionary<string, object> o, string nom) { object v; return (o.TryGetValue(nom, out v) ? v as IDictionary<string, object> : null) ?? new Dictionary<string, object>(); }
+    static HashSet<string> Ecrans(IDictionary<string, object> o, string nom) { object v; return new HashSet<string>(o.TryGetValue(nom, out v) && v is IEnumerable && !(v is string) ? ((IEnumerable)v).OfType<string>() : new string[0], StringComparer.OrdinalIgnoreCase); }
+    static string PlaceSur(string ecran) { string p; return placesDe.TryGetValue(ecran, out p) ? p : gauche ? "debut" : "horloge"; }
+    static int DecalageSur(string ecran) { int d; return decalages.TryGetValue(ecran, out d) ? d : 0; }
 
     static IEnumerable<IntPtr> Barres()
     {
@@ -921,22 +1046,27 @@ static class Programme
 
     static void Surveiller()
     {
-        bool encore = false;
+        int encore = 0;   // les mesures qui restent à faire après un changement
         string montre = Montre();
         while (true)
         {
             // L'Explorateur refait sa barre : le laisser finir. L'interroger à ce moment-là pourrait le faire planter.
             for (string neuf; (neuf = Montre()) != montre; Thread.Sleep(2000)) montre = neuf;
             var lues = new Dictionary<IntPtr, Reperes>();
-            if (affiches) foreach (var barre in Barres())
+            if (affiches) foreach (var barre in Barres().Where(Win.IsWindowVisible))
             {
                 try { lues[barre] = Reperes.Lire(barre); }
                 catch (Exception) { Reperes avant; if (places.TryGetValue(barre, out avant)) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
             }
+            var avantLui = places;
             places = lues;
+            if (suivi && lues.Any(l => { Reperes r; return !avantLui.TryGetValue(l.Key, out r) || !l.Value.Pareil(r); })) Win.PostMessage(ecoute.Handle, Ecoute.Replacer, IntPtr.Zero, IntPtr.Zero);
             // Une fenêtre s'est ouverte ou la barre a changé : le temps que tout se place. Puis une deuxième mesure, car la barre glisse parfois plus longtemps.
-            encore = bouge.WaitOne(encore ? 1200 : !affiches ? 30000 : lues.Count == 0 ? 500 : depasse ? 3000 : 30000);
-            if (encore) Thread.Sleep(400);
+            // Des logos qui suivent le bouton Démarrer sont replacés plus vite, et un bouton peut bouger sans qu'aucune fenêtre s'ouvre (une application épinglée).
+            bool vite = suivi;
+            int attente = encore > 0 ? (vite ? 350 : 1200) : !affiches ? 30000 : lues.Count == 0 ? 500 : (depasse || vite) && !(vite && Win.PleinEcran()) ? 3000 : 30000;
+            if (bouge.WaitOne(attente)) { Thread.Sleep(vite ? 120 : 400); encore = vite ? 3 : 1; }
+            else encore = Math.Max(0, encore - 1);
         }
     }
 
@@ -978,12 +1108,18 @@ static class Programme
         if (!LireReglages()) { Application.Exit(); return; }
         if (Langue.Suivre(Path.GetFullPath(Path.Combine(Dossier, @"..\.."))) && annonce != null) { annonce.ContextMenuStrip = null; menu = null; }   // refait dans l'autre langue
         bool clair = Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "SystemUsesLightTheme", 0) ?? 0) != 0;
-        var barres = affiches ? Barres().Where(b => !masques.Contains(Win.EcranDe(b))).ToList() : new List<IntPtr>();
+        var presentes = affiches || sansBarre.Count > 0 || Cachees.Une ? Barres().Select(b => new KeyValuePair<IntPtr, string>(b, Cachees.Ecran(b))).ToList() : new List<KeyValuePair<IntPtr, string>>();
+        var ecrans = presentes.ToDictionary(b => b.Key, b => b.Value);
+        Cachees.Suivre(presentes, sansBarre, toutesCachees, Path.GetDirectoryName(reglages));
+        var barres = ecrans.Where(b => affiches && !masques.Contains(b.Value) && !Cachees.EstCachee(b.Key)).Select(b => b.Key).ToList();
+        foreach (var b in batteries) b.Coupee = b.Type == "manette" && Manettes.EstCoupee(b.Nom);
         foreach (var l in logos.Where(l => !barres.Contains(l.Barre) || !Win.IsWindow(l.Handle)).ToList())   // écran débranché ou masqué, Explorateur relancé
         {
             if (Win.IsWindow(l.Handle)) l.DestroyHandle(); else l.ReleaseHandle();
             logos.Remove(l);
         }
+        bool suit = barres.Any(b => PlaceSur(ecrans[b]) == "demarrer");
+        if (suit != suivi) { suivi = suit; bouge.Set(); }
         var allure = Allure.EnCours(taille);
         int maintenant = Ouvertes(barres) ^ allure.Annonce.GetHashCode() ^ Montre().GetHashCode();   // les icônes changent de taille : la place de l'horloge aussi
         if (maintenant != ouvertes) { ouvertes = maintenant; bouge.Set(); }
@@ -994,7 +1130,7 @@ static class Programme
             Reperes reperes;
             if (!places.TryGetValue(barre, out reperes)) reperes = new Reperes();
             int horloge = BordHorloge(barre, reperes);
-            l.Placer(batteries, reperes, BordVoisin(barre, horloge), horloge, gauche, clair, allure);
+            l.Placer(batteries, reperes, Math.Min(BordVoisin(barre, horloge), reperes.Meteo), horloge, PlaceSur(ecrans[barre]), DecalageSur(ecrans[barre]), clair, allure);
         }
         if (raccourcis) MontrerRaccourcis();
         else if (annonce != null && annonce.Visible && DateTime.UtcNow > finAnnonce) { annonce.ContextMenuStrip = null; annonce.Visible = false; }
@@ -1046,7 +1182,7 @@ static class Programme
         ThreadPool.QueueUserWorkItem(delegate
         {
             bool fermee = true;
-            try { fermee = FermerApplication(ExeApplication, OuvrirApplication, 2500, 30000); } catch (Exception) { }
+            try { fermee = new[] { ExeApplication, ExeFenetre }.Distinct().All(exe => FermerApplication(exe, () => Ouvrir(exe), 2500, 30000)); } catch (Exception) { }
             Interlocked.Exchange(ref depart, 0);
             if (fermee) menu.Menu.BeginInvoke((MethodInvoker)Application.Exit);
         });
@@ -1069,5 +1205,30 @@ static class Programme
     static bool EstLui(Process p, string exe) { try { return string.Equals(p.MainModule.FileName, exe, StringComparison.OrdinalIgnoreCase); } catch (Exception) { return false; } }   // déjà fermé, ou pas à nous
 
     static string ExeApplication { get { return Path.GetFullPath(Path.Combine(Dossier, @"..\..\Opti Monor.exe")); } }
-    public static void OuvrirApplication() { if (!essai) ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(new ProcessStartInfo(ExeApplication) { UseShellExecute = false }); } catch (Exception) { } }); }
+    static string ExeFenetre { get { return Fenetre(Path.GetDirectoryName(reglages), ExeApplication); } }
+    // La version en Rust, posée à côté, laisse son chemin en s'ouvrant : un clic sur les logos la ramène, elle. Partie, ou jamais ouverte : l'application habituelle.
+    public static string Fenetre(string donnees, string habituelle)
+    {
+        try
+        {
+            var autre = File.ReadAllText(Path.Combine(donnees, "fenetre.txt")).Trim();
+            if (string.Equals(Path.GetFileName(autre), "OptiMonorRust.exe", StringComparison.OrdinalIgnoreCase) && File.Exists(autre)) return autre;
+        }
+        catch (Exception) { }
+        return habituelle;
+    }
+    // Le menu d'une manette, juste au-dessus de son logo.
+    public static void OuvrirManette(Logos l, string nom, bool clair)
+    {
+        Win.Rect r;
+        Win.GetWindowRect(l.Barre, out r);
+        menuManette.Montrer(nom, new Point(Cursor.Position.X, r.H - 4), clair, () => Win.SetForegroundWindow(menuManette.Menu.Handle));
+    }
+    // Une demande du menu de l'icône (changer de mode, mises à jour) est lue par l'application habituelle si elle est ouverte : c'est elle qu'on montre.
+    public static void OuvrirApplication()
+    {
+        bool demande = File.Exists(Path.Combine(Path.GetDirectoryName(reglages), "raccourci.json"));
+        Ouvrir(demande && Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExeApplication)).Any(p => EstLui(p, ExeApplication)) ? ExeApplication : ExeFenetre);
+    }
+    static void Ouvrir(string exe) { if (!essai) ThreadPool.QueueUserWorkItem(delegate { try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false }); } catch (Exception) { } }); }
 }

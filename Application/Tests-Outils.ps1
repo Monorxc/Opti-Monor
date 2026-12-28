@@ -230,7 +230,7 @@ try {
     $poser = { param($chemin, $date) $f = Join-Path $bureau $chemin; New-Item -ItemType Directory -Path (Split-Path $f) -Force | Out-Null; Copy-Item "$env:SystemRoot\System32\where.exe" $f; (Get-Item $f).LastWriteTime = [datetime]$date; $f }
     $vieux = & $poser 'Outils\Autoruns.exe' '2019-06-28'; $recent = & $poser 'Suite\Autoruns64.exe' '2026-06-17'
     foreach ($f in 'Suite\autorunsc.exe', 'Suite\autorunsc64.exe', 'Suite\Autoruns64a.exe', 'Suite\Autoruns.exe', 'node_modules\x\geek.exe', 'a\b\c\d\e\geek.exe') { [void](& $poser $f '2026-06-17') }
-    [void](& $poser 'geek (1).exe' '2020-01-01'); [void](& $poser 'AnyDesk.exe' '2025-12-11'); $hw = & $poser 'Programmes\HWiNFO64\HWiNFO64.EXE' '2026-05-26'; $ab = & $poser 'Programmes\Afterburner\MSIAfterburner.exe' '2025-09-29'
+    [void](& $poser 'geek (1).exe' '2020-01-01'); [void](& $poser 'RustDesk.exe' '2025-12-11'); $hw = & $poser 'Programmes\HWiNFO64\HWiNFO64.EXE' '2026-05-26'; $ab = & $poser 'Programmes\Afterburner\MSIAfterburner.exe' '2025-09-29'
     $installes = @(
         [pscustomobject]@{ Nom = 'HWiNFO® 64'; Version = '8.48'; Dossier = (Split-Path $hw); Icone = "$hw,0"; Retrait = '' }
         [pscustomobject]@{ Nom = 'MSI Afterburner 4.6.6'; Version = '4.6.6'; Dossier = ''; Icone = "`"$(Split-Path $ab)\uninstall.exe`""; Retrait = '' }
@@ -277,7 +277,7 @@ try {
     $dit = { param($l) @($l.Detail.Text, $l.Etat.Text | Where-Object { $_ }) -join ' / ' }
     Test-Egal 'première ouverture : le PC est lu, et rien ne passe pour absent en attendant' "$($script:Fonds -join ',') / $($UI.TexteOutils.Text) / $($UI.ListeOutils.Children.Count)" 'Outils.ps1 / Je regarde ce qui est déjà sur ton PC... / 0'
     Copy-Item (Join-Path $Temp 'inventaire.json') $FichierOutils; & $script:SuiteFond $true; Wait-Fenetre -Secondes 0.1
-    Test-Egal 'sur ton PC d''abord, puis ce qui n''est pas installé' (Get-Rangement $UI.ListeOutils) 'Sur ton PC (7) / [Diagnostic] HWiNFO [Nettoyage] Revo Uninstaller Geek Uninstaller [Réglages de Windows] Autoruns [Pilotes et carte graphique] MSI Afterburner [Accès à distance] AnyDesk Parsec / Pas installés (15) / [Diagnostic] CrystalDiskInfo WhoCrashed UserDiag LatencyMon [Tests de stabilité] OCCT CoreCycler MemTest86 [Nettoyage] Device Cleanup Tool [Réglages de Windows] O&O ShutUp10++ Winaero Tweaker [Pilotes et carte graphique] Display Driver Uninstaller (DDU) AMD Cleanup Utility [Périphériques] Logitech G HUB DSX [Musique] Spotify personnalisé'
+    Test-Egal 'sur ton PC d''abord, puis ce qui n''est pas installé' (Get-Rangement $UI.ListeOutils) 'Sur ton PC (7) / [Diagnostic] HWiNFO [Nettoyage] Revo Uninstaller Geek Uninstaller [Réglages de Windows] Autoruns [Pilotes et carte graphique] MSI Afterburner [Accès à distance] RustDesk Parsec / Pas installés (15) / [Diagnostic] CrystalDiskInfo WhoCrashed UserDiag LatencyMon [Tests de stabilité] OCCT CoreCycler MemTest86 [Nettoyage] Device Cleanup Tool [Réglages de Windows] O&O ShutUp10++ Winaero Tweaker [Pilotes et carte graphique] Display Driver Uninstaller (DDU) AMD Cleanup Utility [Périphériques] Logitech G HUB DSX [Musique] Spotify personnalisé'
     Test-Egal 'plus de texte d''attente' $UI.TexteOutils.Visibility 'Collapsed'
     Test-Egal 'mise à jour disponible' "$(& $dit $o.HWiNFO) [$(Get-Boutons $o.HWiNFO)]" 'Températures, fréquences et tensions en direct. / Version 8.48. La 8.54 est disponible. [Mettre à jour, Ouvrir]'
     Test-Egal 'pas sur ce PC' "$(& $dit $o.Occt) [$(Get-Boutons $o.Occt)]" 'Met le processeur, la mémoire et la carte graphique à l''épreuve, et compte les erreurs. [Site, Installer]'
@@ -320,7 +320,7 @@ try {
     Invoke-Clic $UI.BoutonOutils; Wait-Fenetre -Secondes 0.1
     $m = $LignesMaj
     Test-Egal '« Voir les mises à jour » y mène' $UI.OngletMaj.IsChecked 'True'
-    Test-Egal 'rangé par ce qu''il y a à faire' (Get-Rangement $UI.ListeMaj) 'À mettre à jour (5) / Revo Uninstaller HWiNFO 7-Zip 26.02 (x64) Microsoft Windows Desktop Runtime - 8.0.19 (x64) Ubisoft Connect / À jour (2) / MSI Afterburner Parsec / Pas vérifié (2) / Opti Monor Pilote AMD / À vérifier toi-même (5) / BIOS de la carte mère Windows Geek Uninstaller Autoruns AnyDesk'
+    Test-Egal 'rangé par ce qu''il y a à faire' (Get-Rangement $UI.ListeMaj) 'À mettre à jour (5) / Revo Uninstaller HWiNFO 7-Zip 26.02 (x64) Microsoft Windows Desktop Runtime - 8.0.19 (x64) Ubisoft Connect / À jour (2) / MSI Afterburner Parsec / Pas vérifié (2) / Opti Monor Pilote AMD / À vérifier toi-même (5) / BIOS de la carte mère Windows Geek Uninstaller Autoruns RustDesk'
     Test-Egal 'un outil à mettre à jour : les deux chemins' "$($m.HWiNFO.Detail.Text) [$(Get-Boutons $m.HWiNFO)]" 'Version 8.48. La version 8.54 est disponible. [(x), (o), Télécharger sur le site, Mettre à jour]'
     Test-Egal 'Revo aussi' (Get-Boutons $m.Revo) '(x), (o), Télécharger sur le site, Mettre à jour'
     Test-Egal 'un autre logiciel du PC' "$($m.'winget:7zip.7zip'.Detail.Text) [$(Get-Boutons $m.'winget:7zip.7zip')]" 'Version 26.02. La version 26.03 est disponible. [(x), Mettre à jour]'
@@ -379,19 +379,20 @@ try {
     Write-Host "`nSans installation : winget dit la dernière version, le site donne le fichier"
     Test-Egal 'comparer : neuve, à jour, ou on ne sait pas' (@(@('9.8.6', '9.6'), @('9.8.6', '9.8'), @('3.8.1146', '3.8.1146.0'), @('14.31', '14.4'), @('14.31', '14.3'), @('', '1.0')).ForEach({ "$(Get-AvisPortable $_[0] $_[1])," }) -join ' ') 'Neuve, , AJour, , Neuve, ,'
     $fauxInventaire = Join-Path $Temp 'portables.json'
-    '{"Geek":[{"Fichier":"C:\\x\\geek.exe","Version":"1.4","Installe":false}],"Autoruns":[{"Fichier":"C:\\x\\WinGet\\Packages\\a\\Autoruns64.exe","Version":"14.11","Installe":false}],"HWiNFO":[{"Version":"8.48","Installe":true}],"UserDiag":[{"Version":"26.6","Installe":false}],"AnyDesk":[]}' | Set-Content -LiteralPath $fauxInventaire -Encoding UTF8
+    '{"Geek":[{"Fichier":"C:\\x\\geek.exe","Version":"1.4","Installe":false}],"Autoruns":[{"Fichier":"C:\\x\\WinGet\\Packages\\a\\Autoruns64.exe","Version":"14.11","Installe":false}],"HWiNFO":[{"Version":"8.48","Installe":true}],"UserDiag":[{"Version":"26.6","Installe":false}],"RustDesk":[]}' | Set-Content -LiteralPath $fauxInventaire -Encoding UTF8
     $tousIds = @(Get-IdsPortables (Join-Path $Temp 'absent.json'))
     Test-Egal 'demandés à winget : seulement ceux qu''il ne suit pas' "$(@(Get-IdsPortables $fauxInventaire) -join ' ') / $($tousIds.Count -gt 10) $('Spicetify.Spicetify' -in $tousIds)" 'GeekUninstaller.GeekUninstaller / True False'
     function winget.exe { if ($args[2] -like 'Geek*') { 'Nom              ID                              Version'; '-' * 40; 'Geek Uninstaller GeekUninstaller.GeekUninstaller 1.6.1.201' } else { 'Aucun package ne correspond aux critères.' } }
     Test-Egal 'sa réponse' (ConvertTo-Json -InputObject (Get-VersionsWinget 'GeekUninstaller.GeekUninstaller', 'Rien.Rien') -Compress) '{"GeekUninstaller.GeekUninstaller":"1.6.1.201"}'
     Remove-Item function:winget.exe
-    $gardeMaj = $script:Maj; $gardeAny = $script:OutilsPresents.AnyDesk
-    $script:Maj = [pscustomobject]@{ Date = '2026-12-24T10:00:00'; Winget = [pscustomobject]@{ Liste = @(); Connues = [pscustomobject]@{ 'GeekUninstaller.GeekUninstaller' = '1.6.1.201'; 'AnyDesk.AnyDesk' = '9.8.6' } } }
-    $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\geek.exe'; Version = '1.4.7.142'; Date = ''; Installe = $false }); $script:OutilsPresents.AnyDesk = @([pscustomobject]@{ Fichier = 'C:\x\AnyDesk.exe'; Version = '9.8'; Date = ''; Installe = $false })
+    $gardeMaj = $script:Maj; $gardeOcct = $script:OutilsPresents.Occt; $gardeRust = $script:OutilsPresents.RustDesk
+    $script:Maj = [pscustomobject]@{ Date = '2026-12-24T10:00:00'; Winget = [pscustomobject]@{ Liste = @(); Connues = [pscustomobject]@{ 'GeekUninstaller.GeekUninstaller' = '1.6.1.201'; 'OCBase.OCCT.Personal' = '9.8.6' } } }
+    $script:OutilsPresents.Geek = @([pscustomobject]@{ Fichier = 'C:\x\geek.exe'; Version = '1.4.7.142'; Date = ''; Installe = $false }); $script:OutilsPresents.Occt = @([pscustomobject]@{ Fichier = 'C:\x\OCCT.exe'; Version = '9.8'; Date = ''; Installe = $false }); $script:OutilsPresents.RustDesk = @([pscustomobject]@{ Fichier = 'C:\x\rustdesk-1.5.5-x86_64.exe'; Version = '1.5.5'; Date = ''; Installe = $true })
     Update-Recherche; Update-Outils
     Test-Egal 'en retard : annoncé, avec son site' "$($LignesMaj.Geek.Detail.Text) [$(Get-Boutons $LignesMaj.Geek)]" 'Version 1.4.7.142, sans installation. La version 1.6.1.201 est disponible. [(x), (o), Télécharger sur le site]'
     Test-Egal 'dans Outils aussi' "$($LignesOutils.Geek.Etat.Text -replace '(disponible\.).*', '$1') [$(Get-Boutons $LignesOutils.Geek)]" 'Version 1.4.7.142, sans installation. La 1.6.1.201 est disponible. [Télécharger sur le site, Ouvrir]'
-    Test-Egal 'le fichier n''en dit pas assez : à comparer' "$($LignesMaj.AnyDesk.Detail.Text) [$(Get-Boutons $LignesMaj.AnyDesk)]" 'Version 9.8, sans installation. Compare le numéro sur le site. [(o), Télécharger sur le site]'
+    Test-Egal 'le fichier n''en dit pas assez : à comparer' "$($LignesMaj.Occt.Detail.Text) [$(Get-Boutons $LignesMaj.Occt)]" 'Version 9.8, sans installation. Compare le numéro sur le site. [(o), Télécharger sur le site]'
+    Test-Egal 'RustDesk, que winget n''a plus : son site' "$($LignesMaj.RustDesk.Detail.Text) [$(Get-Boutons $LignesMaj.RustDesk)]" 'Version 1.5.5. Compare le numéro sur le site. [Télécharger sur le site]'
     $c = @(Get-ChoixMaj | Where-Object { $_.Genre -eq 'Site' })
     Test-Egal '« Tout mettre à jour » ouvre son site' "$($c.Count) $($c[0].Nom) $($c[0].Avant) > $($c[0].Apres) $($c[0].Page) $($c[0].Note)" '1 Geek Uninstaller 1.4.7.142 > 1.6.1.201 https://geekuninstaller.com/download Sans installation : son site s''ouvrira, et tu remplaceras le fichier.'
     $script:PagesOuvertes = @(); Start-FileMaj $c; Wait-Fenetre -Secondes 0.1
@@ -401,7 +402,7 @@ try {
     Test-Egal 'remplacé : à jour' "$($LignesMaj.Geek.Detail.Text) [$(Get-Boutons $LignesMaj.Geek)] $((Get-SuivisMaj | Where-Object { $_.Cle -eq 'Geek' }).Section)" 'Version 1.6.1.201, sans installation, à jour. [(o)] AJour'
     $script:Maj.Winget | Add-Member Erreur 'winget n''a pas répondu' -Force; Update-Recherche
     Test-Egal 'winget en panne : « à jour » n''est plus promis' $LignesMaj.Geek.Detail.Text 'Version 1.6.1.201, sans installation. Compare le numéro sur le site.'
-    $script:Maj = $gardeMaj; $script:OutilsPresents.Geek = $avant; $script:OutilsPresents.AnyDesk = $gardeAny; Update-Recherche; Update-Outils
+    $script:Maj = $gardeMaj; $script:OutilsPresents.Geek = $avant; $script:OutilsPresents.Occt = $gardeOcct; $script:OutilsPresents.RustDesk = $gardeRust; Update-Recherche; Update-Outils
 
     Write-Host "`nLa flèche ronde d'un logiciel"
     $garde = Get-Content -LiteralPath $FichierMaj -Raw -Encoding UTF8

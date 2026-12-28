@@ -33,8 +33,8 @@ class Hid
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_Interface_List(ref Guid g, string id, char[] b, int n, int f);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern SafeFileHandle CreateFile(string n, uint acces, uint partage, IntPtr s, uint creation, uint options, IntPtr t);
 
-    // En USB « vid_0951&pid_1718 », en Bluetooth « vid&0002054c_pid&0df2 ».
-    static readonly Regex Identite = new Regex(@"vid[_&](?:[0-9a-f]{4})?([0-9a-f]{4})[_&]pid[_&]([0-9a-f]{4})", RegexOptions.IgnoreCase);
+    // En USB « vid_0951&pid_1718 », en Bluetooth « vid&0002054c_pid&0df2 », en Bluetooth basse consommation « vid&02045e_pid&0b13 ».
+    static readonly Regex Identite = new Regex(@"vid[_&](?:[0-9a-f]{2}|[0-9a-f]{4})?([0-9a-f]{4})[_&]pid[_&]([0-9a-f]{4})", RegexOptions.IgnoreCase);
 
     public static bool Identifier(string chemin, out int vendeur, out int produit)
     {
@@ -196,6 +196,8 @@ static class Appareils
     // --------------------------------------------------------- Manettes PlayStation ------
 
     static readonly Dictionary<int, string> Manettes = new Dictionary<int, string> { { 0x0CE6, "Manette DualSense" }, { 0x0DF2, "Manette DualSense Edge" }, { 0x05C4, "Manette DualShock 4" }, { 0x09CC, "Manette DualShock 4" } };
+
+    public static string NomManette(int vendeur, int produit) { string nom; return vendeur == 0x054C && Manettes.TryGetValue(produit, out nom) ? nom : null; }
 
     public static Batterie DecoderManette(int produit, byte[] r)
     {

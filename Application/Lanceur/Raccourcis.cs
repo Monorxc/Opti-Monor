@@ -362,7 +362,7 @@ class Raccourcis
     }
 
     // Coins arrondis de Windows 11. Sans effet sur Windows 10.
-    static void Arrondir(ToolStripDropDown m)
+    public static void Arrondir(ToolStripDropDown m)
     {
         EventHandler poser = delegate { int rond = 2; DwmSetWindowAttribute(m.Handle, 33, ref rond, 4); };
         m.HandleCreated += poser;

@@ -55,6 +55,7 @@
         'Afficher les logos'                       = 'icônes batterie barre des tâches horloge'
         'Les afficher au démarrage de Windows'     = 'logos batterie allumage lancer'
         'Les mettre à gauche'                      = 'logos batterie place position'
+        'RustDesk'                                 = 'anydesk teamviewer distance dépannage contrôle prendre la main'
         'Prévenir quand une batterie est faible'   = 'alerte notification message'
         'Éteindre l''écran après'                  = 'veille minutes délai'
         'Mettre le PC en veille après'             = 'dormir minutes délai'
@@ -119,7 +120,7 @@
         @{ Titre = 'Programmes et services au démarrage de Windows'; Detail = 'Cocher ou décocher ce qui se lance tout seul.'; Onglet = 'OngletApplis'; Vue = 'VueDemarrage'; Cible = 'PanneauDemarrage'; Mots = 'autoruns autorun lancer allumage startup applications tâches services discord steam epic' }
 
         # ---- Outils, mises à jour, périphériques, carte graphique ----
-        @{ Titre = 'Outils utiles'; Detail = 'Ouvrir ceux que tu as, installer les autres.'; Onglet = 'OngletOutils'; Cible = 'ListeOutils'; Mots = 'winget installer logiciel hwinfo afterburner ddu occt autoruns whocrashed crystaldiskinfo anydesk parsec spotify spicetify marketplace musique thème' }
+        @{ Titre = 'Outils utiles'; Detail = 'Ouvrir ceux que tu as, installer les autres.'; Onglet = 'OngletOutils'; Cible = 'ListeOutils'; Mots = 'winget installer logiciel hwinfo afterburner ddu occt autoruns whocrashed crystaldiskinfo rustdesk anydesk parsec spotify spicetify marketplace musique thème' }
         @{ Titre = 'Contrôleurs audio, vidéo et jeu'; Detail = 'Couper les sorties et les micros en double.'; Onglet = 'OngletPeripheriques'; Mots = 'son haut-parleurs micro casque hdmi realtek doublon gestionnaire' }
         @{ Titre = 'Périphériques système'; Detail = 'Six appareils virtuels dont beaucoup de PC se passent.'; Onglet = 'OngletPeripheriques'; Mots = 'bus énumérateur composite racine umbus ndis virtuel lecteur iso hyper-v bureau à distance rdp gestionnaire' }
         @{ Titre = 'Mise à jour d''Opti Monor'; Detail = 'La version installée, la dernière, et ce qu''elle apporte.'; Onglet = 'OngletMaj'; Cible = 'Opti Monor'; Mots = 'nouvelle version maj github nouveautés télécharger application logiciel' }

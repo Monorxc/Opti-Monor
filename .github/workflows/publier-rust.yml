@@ -1,0 +1,63 @@
+# Publie l'aperçu en Rust : à chaque étiquette « rust-vX.Y.Z » envoyée, GitHub fabrique le programme à partir de ce code, prépare le ZIP et crée une version marquée « aperçu », avec les notes écrites dans l'étiquette.
+#   git tag -a rust-v0.8.0 --cleanup=verbatim -F notes.md
+#   git push origin rust-v0.8.0
+# Un aperçu n'est jamais « la dernière version » : Opti Monor ne le propose à personne comme mise à jour.
+# Téléchargé pendant la fabrication : le compilateur Rust, et les briques de Rust/application/Cargo.lock, comparées à leur empreinte.
+name: Publier l'aperçu en Rust
+
+on:
+  push:
+    tags: ['rust-v[0-9]+.[0-9]+*']
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_REPO: ${{ github.repository }}
+      ETIQUETTE: ${{ github.ref_name }}
+    steps:
+      - name: Prendre le code
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$ETIQUETTE" "https://github.com/$GH_REPO.git" projet
+          cd projet
+          version="${ETIQUETTE#rust-v}"
+          # Une étiquette sans notes, ou dont le numéro n'est pas celui du programme : on s'arrête là.
+          [ "$(git cat-file -t "refs/tags/$ETIQUETTE")" = tag ] || { echo "::error::Cette étiquette n'a pas de notes."; exit 1; }
+          grep -qFx "version = \"$version\"" Rust/application/Cargo.toml || { echo "::error::Le programme n'est pas en $version."; exit 1; }
+          grep -qF "Opti-Monor-Rust-$version.zip" README.md && grep -qF "Opti-Monor-Rust-$version.zip" README.fr.md || { echo "::error::Le mode d'emploi n'est pas en $version."; exit 1; }
+          git for-each-ref --format='%(contents)' "refs/tags/$ETIQUETTE" > ../notes.md
+
+      - name: Fabriquer le programme
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --no-self-update
+          cd projet/Rust/application
+          cargo +1.101.0 build --release --locked
+
+      - name: Vérifier son numéro et son icône
+        shell: pwsh
+        run: |
+          $exe = 'projet/Rust/application/target/release/OptiMonorRust.exe'
+          $v = (Get-Item $exe).VersionInfo.FileVersion
+          if ("rust-v$v" -ne $env:ETIQUETTE) { Write-Output "::error::Le programme dit « $v »."; exit 1 }
+
+      - name: Faire le ZIP et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${ETIQUETTE#rust-v}"
+          cd projet
+          # Le contenu habituel d'Opti Monor, avec le programme en Rust et les licences de ses briques en plus. Sans les tests, ni les sources qui ne servent qu'à fabriquer les .exe.
+          sans=(':(exclude)README.md' ':(exclude)Rust' ':(exclude)Application/Tests*.ps1' ':(exclude)Application/Lanceur/*.manifest' ':(exclude)Application/Lanceur/Fabriquer.ps1')
+          for source in Appareils Batteries Cachees Cadre Carte Energie Fps Icones Jeux Lecture Logo Manettes OptiMonor Ouverture Pilotes Raccourcis Resolutions Rig Systeme Verrou; do sans+=(":(exclude)Application/Lanceur/$source.cs"); done
+          git archive --format=zip --prefix='Opti Monor Rust/' --add-file=Rust/application/target/release/OptiMonorRust.exe --add-file=Rust/Licences.txt -o "../Opti-Monor-Rust-$version.zip" HEAD -- . "${sans[@]}"
+          gh release create "$ETIQUETTE" "../Opti-Monor-Rust-$version.zip" --verify-tag --prerelease --latest=false --title "Opti Monor Rust $version (preview / aperçu)" --notes-file ../notes.md

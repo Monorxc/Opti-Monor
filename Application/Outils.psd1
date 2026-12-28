@@ -74,8 +74,9 @@
         @{
             Nom    = 'Accès à distance'
             Outils = @(
-                @{ Cle = 'AnyDesk'; Nom = 'AnyDesk'; Texte = 'Prendre la main sur un autre PC, pour dépanner quelqu''un.'; Motif = '^AnyDesk'; Fichier = '^AnyDesk.*\.exe$'; Winget = @('AnyDesk.AnyDesk'); Site = 'https://anydesk.com/en/downloads/windows' }
-                @{ Cle = 'Parsec'; Nom = 'Parsec'; Texte = 'Jouer sur ton PC depuis un autre appareil, ou à plusieurs.'; Motif = '^Parsec'; Fichier = '^parsecd\.exe$'; Winget = @('Parsec.Parsec'); Site = 'https://parsec.app/downloads'; Doublon = @{ Avec = 'AnyDesk'; Texte = 'Garde seulement celui que tu utilises : c''est plus sûr.' } }
+                # Son éditeur l'a retiré de winget en mars 2026 : des antivirus le prenaient à tort pour un virus. Son site mène à ses fichiers officiels, sur GitHub.
+                @{ Cle = 'RustDesk'; Nom = 'RustDesk'; Texte = 'Prendre la main sur un autre PC, pour dépanner quelqu''un. Gratuit. Sur la page, prends le fichier qui finit par x86_64.exe.'; Motif = '^RustDesk'; Fichier = '^rustdesk.*\.exe$'; Site = 'https://rustdesk.com/download' }
+                @{ Cle = 'Parsec'; Nom = 'Parsec'; Texte = 'Jouer sur ton PC depuis un autre appareil, ou à plusieurs.'; Motif = '^Parsec'; Fichier = '^parsecd\.exe$'; Winget = @('Parsec.Parsec'); Site = 'https://parsec.app/downloads'; Doublon = @{ Avec = 'RustDesk'; Texte = 'Garde seulement celui que tu utilises : c''est plus sûr.' } }
             )
         }
     )

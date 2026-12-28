@@ -14,7 +14,7 @@ function Test-Egal([string]$Nom, $Obtenu, $Attendu) {
 
 $programme = [Reflection.Assembly]::Load([IO.File]::ReadAllBytes($Exe))
 $partout = [Reflection.BindingFlags]'Static, Instance, Public, NonPublic'
-$T = @{}; foreach ($n in 'Batterie', 'Sources', 'Appareils', 'Hid', 'Casque', 'Logos', 'Programme', 'Allure', 'Gabarit', 'EtatSouris', 'SourisGHub', 'Raccourcis') { $T[$n] = $programme.GetType($n) }
+$T = @{}; foreach ($n in 'Batterie', 'Sources', 'Appareils', 'Hid', 'Casque', 'Logos', 'Programme', 'Allure', 'Gabarit', 'EtatSouris', 'SourisGHub', 'Raccourcis', 'Manette', 'Manettes', 'MenuManette', 'Cachees') { $T[$n] = $programme.GetType($n) }
 function Invoke-Methode([string]$Type, [string]$Nom, [object[]]$Arguments) {
     $m = $T[$Type].GetMethods($partout) | Where-Object { $_.Name -eq $Nom -and $_.GetParameters().Count -eq $Arguments.Count } | Select-Object -First 1
     for ($i = 0; $i -lt $Arguments.Count; $i++) { if ($Arguments[$i] -is [psobject]) { $Arguments[$i] = $Arguments[$i].psobject.BaseObject } }
@@ -161,13 +161,37 @@ try {
     $libre = New-Reperes $cadre
     Test-Egal 'boutons repérés' "$($libre.Debut) $($libre.Fin) $($libre.Horloge)" '458 1384 1442'
     $ecran = [Activator]::CreateInstance($programme.GetType('Win').GetNestedType('Rect')); $ecran.D = 1920; $ecran.H = 1032; $ecran.B = 1080
-    $place = { param($reperes, $gauche, $largeur = 132) Invoke-Methode Logos Position @($ecran, $reperes, 1442, $largeur, 4, $gauche) }
+    $place = { param($reperes, $gauche, $largeur = 132) Invoke-Methode Logos Position @($ecran, $reperes, 1442, $largeur, 4, $(if ($gauche) { 'debut' } else { 'horloge' }), 0) }
+    $ou = { param($reperes, $place, $decalage = 0, $largeur = 132, $droite = 1442) Invoke-Methode Logos Position @($ecran, $reperes, $droite, $largeur, 4, $place, $decalage) }
     $bord = { param($zone, $premiere) Invoke-Methode Logos Bord @($ecran, $zone, $premiere, 100) }
     Test-Egal 'zone de l''horloge : des icônes qui dépassent, Windows et l''écran d''accord, une seule des deux, rien' "$(& $bord 1442 1380) $(& $bord 1442 1442) $(& $bord 1442 1500) $(& $bord 1442 ([int]::MaxValue)) $(& $bord 0 1380) $(& $bord 0 ([int]::MaxValue))" '1380 1442 1442 1442 1380 1820'
     Test-Egal 'le cadre de toute la zone n''est pas une icône' (New-Reperes ($cadre + , @('SystemTray.SystemTrayFrame', '', 10, 1908))).Horloge 1442
     $meteo = New-Reperes ($cadre + , @('ToggleButton', 'WidgetsButton', 0, 150)); $calee = New-Reperes @(@('ToggleButton', 'StartButton', 6, 50), @($bouton, 'a', 50, 700))
     Test-Egal 'près de l''horloge, à gauche, après la météo' "$(& $place $libre $false) $(& $place $libre $true) $(& $place $meteo $true)" '1306 8 158'
     Test-Egal 'pas de place à gauche : près de l''horloge' "$(& $place $calee $true) $(& $place $libre $true 460) $(& $place (New-Reperes @()) $true)" '1306 978 1306'
+
+    # Une barre centrée avec n applications : Démarrer part vers la gauche à chaque nouvelle fenêtre.
+    $centree = { param($n, $icones = 1442) $l = 45 + 44 * $n; $x = [int](960 - $l / 2); New-Reperes (@(@('SystemTray.OmniButton', '', $icones, 1908), @('ToggleButton', 'StartButton', $x, ($x + 45))) + @(for ($i = 0; $i -lt $n; $i++) { , @($bouton, "a$i", ($x + 45 + 44 * $i), ($x + 89 + 44 * $i)) })) }
+    $ecarts = foreach ($n in 0..20) { $r = & $centree $n; $r.DemarrerG - (& $ou $r 'demarrer') - 132 }
+    Test-Egal 'à côté de Démarrer : toujours collés à lui, de 0 à 20 applications' "$($ecarts | Sort-Object -Unique)" '4'
+    Test-Egal 'barre pleine : après la dernière application, puis près de l''horloge' "$(& $ou (New-Reperes @(@('ToggleButton', 'StartButton', 60, 105), @($bouton, 'a', 105, 1250))) 'demarrer') $(& $ou (New-Reperes @(@('ToggleButton', 'StartButton', 60, 105), @($bouton, 'a', 105, 1400))) 'demarrer')" '1254 1306'
+    Test-Egal 'Démarrer à gauche : juste après la dernière application, qui avance' "$(& $ou $calee 'demarrer') $(& $ou (New-Reperes @(@('ToggleButton', 'StartButton', 6, 50), @($bouton, 'a', 50, 744))) 'demarrer') $(& $ou (New-Reperes @(, @('ToggleButton', 'StartButton', 6, 50))) 'demarrer')" '704 748 54'
+    $droitier = New-Reperes @(@('SystemTray.OmniButton', '', 12, 400), @($bouton, 'a', 1200, 1244), @($bouton, 'b', 1244, 1870), @('ToggleButton', 'StartButton', 1870, 1915))
+    Test-Egal 'Démarrer à droite, horloge à gauche : avant la dernière application' "$(& $ou $droitier 'demarrer' 0 132 12) $(& $ou $droitier 'demarrer' 100 132 12)" '1064 964'
+    Test-Egal 'Démarrer au milieu, des boutons des deux côtés' (& $ou (New-Reperes @(@($bouton, 'a', 700, 900), @('ToggleButton', 'StartButton', 900, 945), @($bouton, 'b', 945, 1000))) 'demarrer') '1004'
+    Test-Egal 'Démarrer sans son nom : le premier bouton ; aucun bouton connu : près de l''horloge' "$(& $ou (New-Reperes @(@('ToggleButton', '', 458, 503), @($bouton, 'a', 503, 900))) 'demarrer') $(& $ou (New-Reperes @()) 'demarrer')" '322 1306'
+    $aDroite = New-Reperes ($cadre + , @('ToggleButton', 'WidgetsButton', 1392, 1440))
+    Test-Egal 'la météo près de l''horloge : les logos s''arrêtent avant elle' "$($aDroite.Meteo) $($aDroite.Widgets) $($aDroite.Fin)" "1392 $([int]::MinValue) 1384"
+    Test-Egal 'déplacés depuis Démarrer, arrêtés avant la météo et au bord' "$(& $ou $libre 'demarrer' 50) $(& $ou $meteo 'demarrer' 5000) $(& $ou $libre 'demarrer' 5000)" '272 154 4'
+    Test-Egal 'déplacés depuis le début, arrêtés avant Démarrer' "$(& $ou $libre 'debut' 60) $(& $ou $libre 'debut' 5000)" '68 322'
+    $peu = & $centree 5
+    Test-Egal 'déplacés depuis l''horloge, arrêtés après la dernière application' "$(& $ou $peu 'horloge' 40) $(& $ou $peu 'horloge' 5000) $(& $ou $libre 'horloge' 40)" "1266 $($peu.Fin + 4) 1306"
+    Test-Egal 'pas la place demandée : le déplacement ne compte pas' "$(& $ou $calee 'debut' 90) $(& $ou (New-Reperes @()) 'demarrer' 90)" '1306 1306'
+    $faux = @(foreach ($n in 0..24) { foreach ($p in 'debut', 'demarrer', 'horloge') { foreach ($d in 0, 7, 60, 333, 900) { foreach ($l in 44, 132, 300) {
+                        $r = & $centree $n; $x = & $ou $r $p $d $l; $touche = @($r.Prises | Where-Object { $x -lt $_[1] -and $x + $l -gt $_[0] }).Count
+                        if ($x -lt 0 -or $x + $l -gt 1442 -or ($touche -and $x -ne 1442 - $l - 4)) { "$n $p $d $l : $x" } } } } })
+    Test-Egal '1125 cas : jamais sur un bouton, sauf près de l''horloge quand la barre est pleine' "$($faux | Select-Object -First 3)" ''
+    Test-Egal 'mêmes boutons, un bouton qui bouge, un de plus' "$((& $centree 3).Pareil((& $centree 3))) $((& $centree 3).Pareil((& $centree 4))) $((& $centree 3).Pareil($null))" 'True False False'
 
     Write-Host "`nAu survol"
     Test-Egal 'textes au survol' ((@((New-Batterie 'Souris' 'souris' 92 @{ Heures = 81.6 }), (New-Batterie 'Casque' 'casque' 100 @{ Charge = $true }), (New-Batterie 'Casque' 'casque' 40 @{ Charge = $true }), (New-Batterie 'Xbox' 'manette' 60 @{ Environ = $true }), (New-Batterie 'Casque' 'casque' 40 @{ Age = 200 })) | ForEach-Object { (Invoke-Methode Logos Decrire @($_)) -replace "`n", ' : ' }) -join ' | ') 'Souris : 92 %, encore 82 h environ | Casque : 100 %, chargé | Casque : 40 %, en charge | Xbox : environ 60 % | Casque : 40 %, mesuré il y a 3 h'
@@ -177,10 +201,153 @@ try {
     $lire = { param($texte) if ($null -ne $texte) { [IO.File]::WriteAllText($reglages, $texte); (Get-Item $reglages).LastWriteTimeUtc = $script:Date = $script:Date.AddSeconds(5) }; Invoke-Methode Programme LireReglages @() }
     $script:Date = [datetime]::UtcNow.AddHours(-1)
     Test-Egal 'pas de fichier, coupés, activés, en cours d''écriture' "$(& $lire $null) $(& $lire '{"Actif":false}') $(& $lire '{"Actif":true,"Masques":["S"],"Prevenir":false,"Gauche":true,"Taille":22}') $(& $lire '{"Act')" 'False False True True'
+    $sur = { param($ecran) "$(Invoke-Methode Programme PlaceSur @($ecran)) $(Invoke-Methode Programme DecalageSur @($ecran))" }
+    Test-Egal 'ancien réglage : le même côté partout' "$(& $sur 'A') / $(& $sur 'B')" 'debut 0 / debut 0'
     Test-Egal 'écran masqué, sans message, à gauche, taille choisie' (('masques', 'prevenir', 'gauche', 'taille' | ForEach-Object { $T.Programme.GetField($_, $partout).GetValue($null) }) -join ' ') 'S False True 22'
+
+    [void](& $lire '{"Actif":true,"Gauche":true,"Places":{"\\\\?\\A":"demarrer","B":"horloge","D":3},"Decalages":{"\\\\?\\a":40,"B":-5,"C":"x"}}')
+    Test-Egal 'une place par écran, les autres suivent l''ancien réglage' "$(& $sur '\\?\A') / $(& $sur 'B') / $(& $sur 'C') / $(& $sur 'D')" 'demarrer 40 / horloge 0 / debut 0 / debut 0'
+    [void](& $lire '{"Actif":true,"Places":[1],"Decalages":null}')
+    Test-Egal 'places illisibles : près de l''horloge' (& $sur 'A') 'horloge 0'
 
     $icone = { param($texte) "$(& $lire $texte) $($T.Programme.GetField('raccourcis', $partout).GetValue($null))" }
     Test-Egal 'icône d''Opti Monor : avec le reste, coupée, toute seule, tout coupé' "$(& $icone '{"Actif":true}'), $(& $icone '{"Jeux":true,"Raccourcis":null}'), $(& $icone '{"Actif":true,"Raccourcis":false}'), $(& $icone '{"Raccourcis":true}'), $(& $lire '{"Actif":false,"Raccourcis":false}')" 'True True, True True, True False, True True, False'
+
+    Write-Host "`nDéconnecter une manette"
+    # Aucune vraie manette n'est touchée : tout ce qui parle à Windows est remplacé ici.
+    $paire = [Collections.Generic.KeyValuePair[string, bool]]
+    $racine = { param([object[]]$Lignee) $l = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($paire)); foreach ($x in $Lignee) { $l.Add($paire::new($x[0], $x[1])) }; $r = Invoke-Methode Manettes Racine @(, $l); if ($r) { "$($r.Key) $($r.Value)" } else { 'rien' } }
+    Test-Egal 'par câble : la manette entière, pas sa prise' (& $racine @(@('HID\VID_054C&PID_0DF2&MI_03\9&1', $false), @('USB\VID_054C&PID_0DF2&MI_03\8&1', $false), @('USB\VID_054C&PID_0DF2\7&1', $true), @('USB\VID_05E3&PID_0610\6&1', $true))) 'usb USB\VID_054C&PID_0DF2\7&1'
+    Test-Egal 'Bluetooth' (& $racine @(@('HID\{00001124}_VID&0002054C_PID&0CE6\8&1', $false), @('BTHENUM\{00001124}_VID&0002054C_PID&0CE6\8&1&0&A0AB51112233_C00000000', $false), @('BTH\MS_BTHBRB\7&1', $false), @('USB\VID_8087&PID_0032\5', $true))) 'bluetooth BTHENUM\{00001124}_VID&0002054C_PID&0CE6\8&1&0&A0AB51112233_C00000000'
+    Test-Egal 'fausse manette créée par un programme, appareil fixe' "$(& $racine @(@('HID\VID_045E&PID_028E&IG_00\3&1', $false), @('USB\VID_045E&PID_028E\01', $true), @('ROOT\SYSTEM\0001', $false))) $(& $racine @(@('HID\VID_1234&PID_0001\1', $false), @('ACPI\X\1', $false)))" 'rien rien'
+    Test-Egal 'une prise qui se dit fixe : jamais le concentrateur, avec tout ce qui y est branché' (& $racine @(@('HID\VID_1234&PID_0001&MI_00\1', $false), @('USB\VID_1234&PID_0001&MI_00\2', $true), @('USB\VID_1234&PID_0001\3', $false), @('USB\VID_05E3&PID_0610\6&1', $true), @('USB\ROOT_HUB30\5', $false))) 'rien'
+    Test-Egal 'adaptateur sans fil Xbox : pas lui ; la même manette avec son câble' "$(& $racine @(@('HID\VID_045E&PID_02FF&IG_00\1', $false), @('USB\VID_045E&PID_02FF&IG_00\2', $true), @('USB\VID_045E&PID_02FE\3', $true), @('USB\ROOT_HUB30\5', $false))) $(& $racine @(@('HID\VID_045E&PID_02FF&IG_00\1', $false), @('USB\VID_045E&PID_02FF&IG_00\2', $true), @('USB\VID_045E&PID_0B12\3', $true), @('USB\ROOT_HUB30\5', $false)))" 'rien usb USB\VID_045E&PID_0B12\3'
+    $identite = { param($chemin) $a = [object[]]@($chemin, 0, 0); $oui = $programme.GetType('Hid').GetMethod('Identifier').Invoke($null, $a); "$oui $('{0:X4} {1:X4}' -f $a[1], $a[2])" }
+    Test-Egal 'câble, Bluetooth, Bluetooth basse consommation' "$(& $identite 'hid#vid_0951&pid_1718#1') / $(& $identite 'hid#{00001124}_vid&0002054c_pid&0df2#1') / $(& $identite 'hid#{00001812}_dev_vid&02045e_pid&0b13_rev&0509#1')" 'True 0951 1718 / True 054C 0DF2 / True 045E 0B13'
+    $vue = { param($usage, $vendeur, $nom, $lien, $id) $v = [Activator]::CreateInstance($programme.GetType('Manettes+Vue')); $v.Usage = $usage; $v.Vendeur = $vendeur; $v.Nom = $nom; if ($lien) { $v.Racine = [Collections.Generic.KeyValuePair[string, string]]::new($lien, $id) }; $v }
+    $choisir = { param([object[]]$Vues, [int[]]$Xbox = @()) $l = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($programme.GetType('Manettes+Vue'))); foreach ($v in $Vues) { $l.Add($v) }; $x = [Collections.Generic.List[int]]::new(); foreach ($n in $Xbox) { $x.Add($n) }; (Invoke-Methode Manettes Choisir @($l, $x) | ForEach-Object { $_ } | ForEach-Object { "$($_.Nom) [$($_.Lien) $($_.Id)]" }) -join ', ' }
+    Test-Egal 'une souris ou un clavier qui se dit aussi manette n''est jamais proposé' (& $choisir @((& $vue 5 1 'Clavier' 'usb' 'USB\A'), (& $vue 6 1 'Clavier' 'usb' 'USB\a'), (& $vue 2 2 'Souris' 'usb' 'USB\B'), (& $vue 5 2 'Souris' 'usb' 'USB\B'), (& $vue 5 3 'Pad' 'usb' 'USB\C'), (& $vue 5 3 'Pad' 'usb' 'USB\C'))) 'Pad [usb USB\C]'
+    Test-Egal 'deux pareilles, une sans nom, une fausse' (& $choisir @((& $vue 5 1 'Manette DualSense' 'usb' 'USB\A'), (& $vue 5 1 'Manette DualSense' 'usb' 'USB\B'), (& $vue 5 1 '' 'usb' 'USB\C'), (& $vue 5 1 'Fausse' $null))) 'Manette DualSense [usb USB\A], Manette DualSense 2 [usb USB\B], Manette [usb USB\C]'
+    Test-Egal 'Xbox sans fil : par XInput, sans toucher à son adaptateur' "$(& $choisir @(, (& $vue 5 0x045E 'Manette Xbox' 'usb' 'USB\ADAPTATEUR')) @(0, 2)) / $(& $choisir @(, (& $vue 5 0x045E 'Manette Xbox' 'usb' 'USB\CABLE'))) / $(& $choisir @(, (& $vue 5 0x045E 'Manette Xbox' 'bluetooth' 'BTHENUM\{1}_VID&0002045E_PID&02E0\1&A0AB51112233_C0')) @(0))" 'Manette Xbox [xbox xinput:0], Manette Xbox 2 [xbox xinput:2] / Manette Xbox [usb USB\CABLE] / Manette Xbox [bluetooth BTHENUM\{1}_VID&0002045E_PID&02E0\1&A0AB51112233_C0]'
+
+    $poser = { param($nom, $quoi, $type = 'Manettes') $c = $T[$type].GetField($nom, $partout); $c.SetValue($null, ($quoi -as $c.FieldType)) }
+    function New-Manette([string]$Id, [string]$Nom, [string]$Lien) { $m = [Activator]::CreateInstance($T.Manette); $m.Id = $Id; $m.Nom = $Nom; $m.Lien = $Lien; $m }
+    $script:La = @(); $script:Soucis = @{}; $script:Mot = 'fait'; $script:Admin = $false; $script:Gestes = @()
+    & $poser Presentes { $l = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($T.Manette)); foreach ($m in $script:La) { $l.Add((New-Manette $m[0] $m[1] $m[2])) }; , $l }
+    & $poser Perdues { , [Array]::CreateInstance($T.Manette, 0) }
+    $script:Retenues = @(); & $poser Retenue { param($id) $script:Retenues -contains $id }
+    & $poser SouciDe { param($id) if ($script:Soucis.ContainsKey($id)) { $script:Soucis[$id] } else { -1 } }
+    $partir = { param($id) $script:La = @($script:La | Where-Object { $_[0] -ne $id }); $script:Soucis[$id] = 47 }
+    & $poser Couper1 { param($m) $script:Gestes += "coupe $($m.Lien)"; if ($script:Mot -eq 'fait') { & $partir $m.Id }; $script:Mot }
+    & $poser Couper2 { param($id) $script:Gestes += 'force'; & $partir $id; 'fait' }
+    & $poser Remettre1 { param($id) $script:Gestes += 'rallume'; $script:Soucis[$id] = 0; 'fait' }
+    & $poser Administrateur { $script:Admin }
+    $dm = "$Temp\manettes"; [void](New-Item -ItemType Directory $dm)
+    $demander = { param($quoi, $id) $script:Gestes = @(); $r = Invoke-Methode Manettes Demander @($dm, "$quoi", "$id"); "$r$(if ($script:Gestes) { " ($($script:Gestes -join ', '))" })" }
+    $etat = { (Invoke-Methode Manettes Toutes @(, $dm) | ForEach-Object { $_ } | ForEach-Object { "$($_.Nom) $($_.Etat)$(if ($_.Garder) { ' gardée' })" }) -join ', ' }
+    $passer = { $script:Gestes = @(); $r = Invoke-Methode Manettes Passer @(, $dm); "$r$($script:Gestes -join ', ')" }
+    $coupee = { param($nom) Invoke-Methode Manettes EstCoupee @(, $nom) }
+    $edge = @('USB\EDGE', 'Manette DualSense Edge', 'usb'); $ds = @('BTHENUM\DS', 'Manette DualSense', 'bluetooth')
+    $script:La = @($edge, $ds)
+    Test-Egal 'au départ' "$(& $etat) / $(Invoke-Methode Manettes Revient @(, $dm)) $(Invoke-Methode Manettes AGarder @(, $dm))" 'Manette DualSense Edge la, Manette DualSense la / True False'
+    Test-Egal 'une inconnue, une demande inconnue : rien n''est fait' "$(& $demander couper 'USB\SOURIS') $(& $demander effacer 'USB\EDGE')" 'introuvable impossible'
+    $script:Mot = 'occupee'
+    Test-Egal 'un programme s''en sert : rien n''est noté' "$(& $demander couper $edge[0]) / $(& $etat)" 'occupee (coupe usb) / Manette DualSense Edge la, Manette DualSense la'
+    Test-Egal 'forcer demande les droits, puis coupe sans la garder' "$(& $demander forcer $edge[0]) / $($script:Admin = $true; & $demander forcer $edge[0]) / $(& $etat)" 'droits / fait (force) / Manette DualSense la, Manette DualSense Edge coupee'
+    [void](& $passer); $script:Admin = $false
+    Test-Egal 'son logo pâlit, pas celui de l''autre' "$(& $coupee 'Manette DualSense Edge') $(& $coupee 'Manette DualSense')" 'True False'
+    Test-Egal 'remettre : avec les droits' "$(& $demander remettre $edge[0]) / $($script:Admin = $true; & $demander remettre $edge[0])" 'droits / fait (rallume)'
+    $script:La = @($edge, $ds); $script:Admin = $false; $script:Mot = 'fait'
+    Test-Egal 'rebranchée : elle revient toute seule' "$(& $demander couper $edge[0]) / $($script:La = @($edge, $ds); $script:Soucis[$edge[0]] = 0; & $passer) / $(& $etat) $(& $passer) $(& $coupee 'Manette DualSense Edge')" 'fait (coupe usb) /  / Manette DualSense Edge la, Manette DualSense la  False'
+    Test-Egal 'option coupée : revenue par son bouton, elle est recoupée' "$(& $demander revient 0) $(& $demander couper $ds[0]) / $(& $etat) / $($script:La = @($edge, $ds); & $passer) / $(& $etat)" 'fait fait (coupe bluetooth) / Manette DualSense Edge la, Manette DualSense coupee gardée / coupe bluetooth / Manette DualSense Edge la, Manette DualSense coupee gardée'
+    Test-Egal 'remise dans l''application : son bouton marche de nouveau' "$(Invoke-Methode Manettes AGarder @(, $dm)) $(& $demander remettre $ds[0]) $(Invoke-Methode Manettes AGarder @(, $dm)) / $($script:La = @($edge, $ds); & $passer)" 'True fait False / '
+    [void](& $demander couper $edge[0]); $script:La = @($edge, $ds); $script:Soucis[$edge[0]] = 0; $script:Mot = 'occupee'
+    Test-Egal 'elle ne veut pas rester coupée : cinq essais, puis c''est dit' "$((1..5 | ForEach-Object { & $passer }) -join ' | ') / $(& $etat)" 'coupe usb | coupe usb | coupe usb | coupe usb | Manette DualSense Edgecoupe usb / Manette DualSense Edge la, Manette DualSense la'
+    $script:Mot = 'fait'; [void](& $demander couper $edge[0]); $script:Soucis = @{}
+    Test-Egal 'gardée et débranchée ; l''option change ce qui est déjà coupé' "$(& $etat) / $(& $demander revient 1) $(& $etat)" 'Manette DualSense la, Manette DualSense Edge debranchee gardée / fait Manette DualSense la'
+    # Coupée, puis débranchée : plus rien à suivre, sauf si Windows la garde désactivée.
+    $script:La = @($edge, $ds); [void](& $demander couper $edge[0]); $script:Soucis = @{}; $script:Retenues = @($edge[0])
+    Test-Egal 'débranchée mais retenue par Windows : elle reste dans la liste, et se remet avec les droits' "$(& $passer)$(& $etat) / $($script:Admin = $false; & $demander remettre $edge[0]) $($script:Admin = $true; & $demander remettre $edge[0])" 'Manette DualSense la, Manette DualSense Edge debranchee / droits fait (rallume)'
+    $script:La = @($edge, $ds); [void](& $demander couper $edge[0]); $script:Soucis = @{}; $script:Retenues = @(); [void](& $passer)
+    Test-Egal 'débranchée et libre : oubliée' ([IO.File]::ReadAllText("$dm\manettes.tsv").Trim()) "revient`t1"
+    $xb = @('xinput:0', 'Manette Xbox', 'xbox'); $script:La = @(, $xb); [void](& $demander revient 0)
+    Test-Egal 'adaptateur Xbox : jamais gardée coupée, sa place peut servir à une autre' "$(& $demander couper $xb[0]) $(Invoke-Methode Manettes AGarder @(, $dm)) / $($script:La = @(, $xb); & $passer)" 'fait (coupe xbox) False / '
+    [void](& $demander revient 1); $script:La = @($edge, $ds); [void](& $demander couper $edge[0]); $notes = [IO.File]::ReadAllText("$dm\manettes.tsv")
+    $tenu = [IO.File]::Open("$dm\manettes.tsv", 'Open', 'Read', 'None')
+    $erreur = try { & $demander couper $ds[0] } catch { 'erreur' }
+    Test-Egal 'liste tenue par un autre programme : rien n''est coupé, rien n''est oublié' "$erreur $($script:Gestes.Count) $(Invoke-Methode Manettes AGarder @(, $dm)) $($tenu.Close(); [IO.File]::ReadAllText("$dm\manettes.tsv") -eq $notes) $(@(Get-ChildItem $dm).Count)" 'erreur 0 True True 1'
+    $script:La = @(, $ds); $script:Soucis = @{}
+    [IO.File]::WriteAllText("$dm\manettes.tsv", "revient`t0`nx`n`t`t`t`nUSB\Z`tPad`tdisque`t1`nUSB\Y`tPad`tusb`t1`n")
+    Test-Egal 'notes abîmées' "$(& $etat) / $(@(Get-ChildItem $dm).Count) fichier" 'Manette DualSense la, Pad debranchee gardée / 1 fichier'
+    Remove-Item "$dm\manettes.tsv"
+
+    $mm = [Activator]::CreateInstance($T.MenuManette, @([string]$dm, [Action] { }, [Action[string, string]] { }))
+    $lignesM = { param([object[]]$Liste, $revient) $l = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($T.Manette)); foreach ($m in $Liste) { $l.Add($m) }; $mm.Remplir('x', $l, $revient, $false); ($mm.Menu.Items | ForEach-Object { if ($_ -is [Windows.Forms.ToolStripSeparator]) { '-' } else { "$(if ($_.Checked) { '*' })$($_.Text)$(if (-not $_.Enabled) { ' (grisé)' })" } }) -join ' | ' }
+    $m1 = New-Manette @edge; $m2 = New-Manette @ds; $m2.Etat = 'coupee'
+    Test-Egal 'menu : par câble, sans fil coupée, aucune' "$(& $lignesM @($m1) $true) // $(& $lignesM @($m2) $true) // $(& $lignesM @() $true)" 'Manette DualSense Edge (grisé) | Déconnecter la manette | - | *Revient quand on rebranche son câble | - | Ouvrir Opti Monor // Manette DualSense (grisé) | Déconnectée : appuie sur son bouton pour la remettre (grisé) | - | *Revient quand on appuie sur son bouton | - | Ouvrir Opti Monor // Cette manette n''est pas connectée (grisé) | - | Ouvrir Opti Monor'
+    $m1.Etat = 'coupee'; $m2.Garder = $true
+    Test-Egal 'menu : les remettre' "$(& $lignesM @($m1) $true) // $(& $lignesM @($m2) $false)" 'Manette DualSense Edge (grisé) | Remettre la manette | - | *Revient quand on rebranche son câble | - | Ouvrir Opti Monor // Manette DualSense (grisé) | Remettre la manette | - | Revient quand on appuie sur son bouton | - | Ouvrir Opti Monor'
+    if ($env:OPTIMONOR_CAPTURES) {
+        $m1.Etat = 'la'
+        foreach ($clair in $false, $true) {
+            $l = [Activator]::CreateInstance([Collections.Generic.List`1].MakeGenericType($T.Manette)); $l.Add($m1); $mm.Remplir('x', $l, $true, $clair); $mm.Menu.Items[1].Select()
+            $mm.Menu.PerformLayout(); $mm.Menu.Size = $mm.Menu.PreferredSize; $mm.Menu.PerformLayout()
+            $image = [Drawing.Bitmap]::new($mm.Menu.Width, $mm.Menu.Height); $mm.Menu.DrawToBitmap($image, [Drawing.Rectangle]::new(0, 0, $image.Width, $image.Height)); $image.Save("$env:OPTIMONOR_CAPTURES\manette-$(if ($clair) { 'clair' } else { 'sombre' }).png"); $image.Dispose()
+        }
+    }
+    $phrase = { (Invoke-Methode MenuManette Phrase $args) -join ' : ' }
+    Test-Egal 'ce qui est dit' "$(& $phrase usb couper fait $true) / $(& $phrase usb couper refus $true) / $(& $phrase bluetooth remettre fait $false)" 'Manette déconnectée : Pour la remettre : rebranche son câble, ou fais un clic droit sur son logo. / La manette est restée connectée : Windows n''a pas eu ton autorisation. / Manette remise : Appuie sur son bouton pour la rallumer.'
+    $b = New-Batterie 'Manette DualSense Edge' 'manette' 100 @{ Charge = $true; Coupee = $true }
+    Test-Egal 'au survol de son logo' "$((Invoke-Methode Logos Decrire @(, $b)) -replace "`n", ' : ') $($b.EnCharge)" 'Manette DualSense Edge : 100 %, déconnectée False'
+
+    Write-Host "`nLa barre des tâches cachée sur certains écrans"
+    $rect = { param([int]$g, [int]$h, [int]$d, [int]$b) $r = [Activator]::CreateInstance($programme.GetType('Win+Rect')); foreach ($c in @{ G = $g; H = $h; D = $d; B = $b }.GetEnumerator()) { $r.GetType().GetField($c.Key).SetValue($r, $c.Value) }; $r }
+    $dire = { param($r) "$($r.G),$($r.H),$($r.D),$($r.B)" }
+    $place = { param($libre, $barre, $avec) & $dire (Invoke-Methode Cachees Place @((& $rect 0 0 2560 1440), (& $rect @libre), (& $rect @barre), $avec)) }
+    Test-Egal 'en bas : sa place rendue, puis reprise' "$(& $place @(0, 0, 2560, 1392) @(0, 1392, 2560, 1440) $false) $(& $place @(0, 0, 2560, 1440) @(0, 1392, 2560, 1440) $true)" '0,0,2560,1440 0,0,2560,1392'
+    Test-Egal 'en haut, à gauche, à droite' "$(& $place @(0, 48, 2560, 1440) @(0, 0, 2560, 48) $false) $(& $place @(60, 0, 2560, 1440) @(0, 0, 60, 1440) $false) $(& $place @(0, 0, 2500, 1440) @(2500, 0, 2560, 1440) $false)" '0,0,2560,1440 0,0,2560,1440 0,0,2560,1440'
+    Test-Egal 'la place d''une autre barre n''est pas prise' "$(& $place @(0, 0, 2560, 1300) @(0, 1392, 2560, 1440) $false) $(& $place @(80, 0, 2560, 1392) @(0, 1392, 2560, 1440) $false)" '0,0,2560,1300 80,0,2560,1440'
+    $script:Vues = @{ 1 = $true; 2 = $true }; $script:Travail = @{ 1 = (& $rect 0 0 2560 1392); 2 = (& $rect -1920 0 0 1032) }; $script:Faits = @()
+    & $poser Visible { param($f) $script:Vues[[int]$f] } Cachees
+    & $poser Montrer { param($f, $oui) $script:Vues[[int]$f] = $oui; $script:Faits += "$(if ($oui) { 'montre' } else { 'cache' }) $f" } Cachees
+    & $poser Mesurer { param($f) $n = [int]$f; $tab = [Array]::CreateInstance($programme.GetType('Win+Rect'), 3); $tab[0] = if ($n -eq 1) { & $rect 0 0 2560 1440 } else { & $rect -1920 0 0 1080 }; $tab[1] = $script:Travail[$n]; $tab[2] = if ($n -eq 1) { & $rect 0 1392 2560 1440 } else { & $rect -1920 1032 0 1080 }; , $tab } Cachees
+    & $poser Placer { param($r) $script:Travail[$(if ($r.G -eq 0) { 1 } else { 2 })] = $r; $script:Faits += "place $(& $dire $r)" } Cachees
+    & $poser Escamotable { $false } Cachees; $script:Garde = $true; & $poser Gardee { $script:Garde } Cachees; & $poser Garder { param($oui) $script:Faits += "gardien $oui" } Cachees
+    $dico = { $d = [Collections.Generic.List[Collections.Generic.KeyValuePair[IntPtr, string]]]::new(); foreach ($n in $args) { $d.Add([Collections.Generic.KeyValuePair[IntPtr, string]]::new([IntPtr]([int]"$n".Split('=')[0]), "E$("$n".Split('=')[-1])")) }; , $d }
+    $suivre = { param($barres, [string[]]$ecrans, $toutes = $false) $script:Faits = @(); $h = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase); foreach ($e in $ecrans) { [void]$h.Add($e) }; [void](Invoke-Methode Cachees Suivre @($barres, $h, $toutes, $dm)); $script:Faits -join ', ' }
+    Test-Egal 'rien à cacher : rien n''est touché' (& $suivre (& $dico 1 2) @()) ''
+    Test-Egal 'cachée sur un seul écran, puis sa place rendue, puis plus rien' "$(& $suivre (& $dico 1 2) @('E2')) / $(& $suivre (& $dico 1 2) @('e2')) / $(& $suivre (& $dico 1 2) @('E2'))" 'cache 2 / place -1920,0,0,1080 / '
+    Test-Egal 'notée pour le gardien' ([IO.File]::ReadAllText("$dm\barres.txt")) '2'
+    $script:Vues[2] = $true
+    Test-Egal 'l''Explorateur la remontre : recachée' (& $suivre (& $dico 1 2) @('E2')) 'cache 2'
+    Test-Egal 'remise sur cet écran, cachée sur l''autre' "$(& $suivre (& $dico 1 2) @('E1')) / $(Test-Path "$dm\barres.txt")" 'cache 1, montre 2, place -1920,0,0,1032 / True'
+    $script:Vues[3] = $true; $script:Travail[3] = & $rect -1920 0 0 1032
+    Test-Egal 'l''Explorateur a redémarré : la nouvelle barre est cachée' (& $suivre (& $dico 3 2) @('E3')) 'cache 3'
+    $script:Garde = $false
+    Test-Egal 'le gardien n''est plus là : un autre le remplace' (& $suivre (& $dico 3 2) @('E3')) 'place -1920,0,0,1080, gardien True'
+    $script:Garde = $true
+    # L'écran 1, avec la barre principale, est débranché : elle passe sur l'écran 2, où elle était cachée.
+    $script:Vues[1] = $script:Vues[2] = $true; $script:Travail[2] = & $rect -1920 0 0 1032; $script:Travail[1] = & $rect 0 0 2560 1392
+    [void](& $suivre (& $dico 1 2) @('E2'))
+    Test-Egal 'un écran débranché : la dernière barre reste' "$(& $suivre (& $dico '1=2') @('E2')) / $($script:Vues[1])" 'gardien False / True'
+    $script:Vues[2] = $true
+    Test-Egal 'rebranché : comme avant' "$(& $suivre (& $dico 1 2) @('E2')) / $($script:Vues[1])" 'cache 2 / True'
+    Test-Egal 'cachée partout, et c''est voulu ; sinon la principale reste' "$(& $suivre (& $dico 1 2) @('E1', 'E2') $true) / $(& $suivre (& $dico 1 2) @('E1', 'E2'))" 'cache 1, place -1920,0,0,1080 / montre 1'
+    [void](& $suivre (& $dico 1 2) @()); $script:Vues[3] = $true; [void](& $suivre (& $dico 3 2) @('E3'))
+    $ancre = { param([int[]]$r, $bord) $p = Invoke-Methode Cachees Ancre @((& $rect @r), $bord); "$($p.X),$($p.Y)" }
+    Test-Egal 'réglée pour se cacher toute seule : son bord qui dépasse dit sur quel écran elle est' "$(& $ancre @(0, 1438, 2560, 1486) 3) $(& $ancre @(0, -46, 2560, 2) 1) $(& $ancre @(-58, 0, 2, 1440) 0) $(& $ancre @(2558, 0, 2618, 1440) 2)" '1280,1438 1280,1 1,720 2558,720'
+    $script:Faits = @(); [void](Invoke-Methode Cachees RendreTout @(, $dm))
+    Test-Egal 'le programme s''arrête : tout revient' "$($script:Faits -join ', ') $(Test-Path "$dm\barres.txt")" 'montre 3, gardien False False'
+    [IO.File]::WriteAllText("$dm\barres.txt", "2`n77"); $script:Faits = @()
+    [void](Invoke-Methode Cachees Reprendre @($dm, [IntPtr[]](1, 2)))
+    Test-Egal 'arrêté de force : le gardien remet ce qui était noté, et seulement ça' "$($script:Faits -join ', ') $(Test-Path "$dm\barres.txt")" 'montre 2 False'
+    [IO.File]::WriteAllText("$dm\barres.txt", '2'); $script:Vues[1] = $false; $script:Vues[2] = $true; $script:Faits = @()
+    $tenu = [IO.File]::Open("$dm\barres.txt", 'Open', 'Read', 'None'); [void](Invoke-Methode Cachees Reprendre @($dm, [IntPtr[]](1, 2))); $tenu.Close()
+    Test-Egal 'liste illisible : tout ce qui est caché revient' ($script:Faits -join ', ') 'montre 1'
+    Remove-Item "$dm\barres.txt" -ErrorAction SilentlyContinue
+
+    [void](& $lire '{"Actif":false,"BarresCachees":["S1"]}')
+    Test-Egal 'une barre cachée suffit à garder le programme ouvert' "$(& $lire '{"Actif":false,"BarresCachees":["S1"]}') $(& $lire '{"Actif":false,"BarresCachees":[]}') $(& $lire '{"Actif":false,"BarresCachees":null}')" 'True False False'
 
     Remove-Item -LiteralPath $reglages
     Test-Egal 'fichier absent un instant : les logos restent' "$(& $lire $null) $(& $lire $null) $(& $lire $null)" 'True True False'
@@ -244,6 +411,12 @@ try {
         Test-Egal 'une copie d''un autre dossier, et un profil qui s''applique, ne sont pas touchés' "$($autre.HasExited) $($sans.HasExited) $(Test-Path "$Temp\ailleurs\OmtFaux.exe.txt")" 'False False False'
     }
     finally { $script:lances | Where-Object { -not $_.HasExited } | ForEach-Object { $_.Kill(); [void]$_.WaitForExit(3000) } }
+
+    Write-Host "`nUn clic sur les logos ouvre l'application qui sert"
+    $ouvre = { param($texte) if ($null -ne $texte) { [IO.File]::WriteAllText("$Temp\fenetre.txt", $texte) } else { Remove-Item "$Temp\fenetre.txt" -ErrorAction SilentlyContinue }; (Invoke-Methode Programme Fenetre @($Temp, 'C:\habituelle.exe')).Replace("$Temp\", '') }
+    [IO.File]::WriteAllText("$Temp\OptiMonorRust.exe", 'faux'); [IO.File]::WriteAllText("$Temp\autre.exe", 'faux')
+    Test-Egal 'la version en Rust, si elle s''est annoncée et si elle est toujours là' "$(& $ouvre $null) $(& $ouvre "$Temp\OptiMonorRust.exe`r`n") $(& $ouvre "$Temp\partie\OptiMonorRust.exe")" 'C:\habituelle.exe OptiMonorRust.exe C:\habituelle.exe'
+    Test-Egal 'jamais un autre programme, ni un chemin abîmé' "$(& $ouvre "$Temp\autre.exe") $(& $ouvre '<|>') $(& $ouvre '')" 'C:\habituelle.exe C:\habituelle.exe C:\habituelle.exe'
 
     $etat = { param($date) [IO.File]::WriteAllText("$Temp\etat.json", "{`"Demarrage`":`"$($date.ToString('o'))`",`"Services`":[]}"); $T.Raccourcis.GetMethod('EnJeu', $partout).Invoke($null, @("$Temp\etat.json", [datetime]::UtcNow)) }
     Test-Egal 'mode actif : ce démarrage, un ancien, aucun' "$(& $etat ([datetime]::UtcNow.AddMinutes(1))) $(& $etat ([datetime]::UtcNow.AddDays(-1))) $($T.Raccourcis.GetMethod('EnJeu', $partout).Invoke($null, @("$Temp\rien.json", [datetime]::UtcNow)))" 'True False False'

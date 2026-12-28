@@ -1,0 +1,165 @@
+//! winget, l'outil de Microsoft : ce qu'il sait mettre à jour, et l'installation d'un logiciel. Il prend le programme chez l'éditeur, vérifie que c'est le bon fichier, puis ouvre son installation : rien ne s'installe en silence.
+use crate::donnees::*;
+use crate::langue::tf;
+use crate::pc::{self, Rendu, Sortie};
+use serde_json::{json, Map};
+use std::time::Duration;
+
+/// Pour lire. Pendant un essai, les réponses viennent du dossier `faux-web` : « winget_upgrade », « winget_7zip.7zip ».
+fn demander(args: &[&str]) -> Rendu<Sortie> {
+    let suite = ["--source", "winget", "--accept-source-agreements", "--disable-interactivity"];
+    if pc::a_blanc() {
+        let nom = args.iter().rev().find(|a| !a.starts_with("--")).unwrap_or(&"");
+        let _ = effet(&format!("winget {}", args.join(" ")), || Ok::<(), String>(()));
+        let f = std::env::current_exe().unwrap_or_default().with_file_name("faux-web").join(format!("winget_{nom}"));
+        return Ok(std::fs::read(f).map_or(Sortie { code: 0x8A15_000Fu32 as i32, texte: String::new(), erreur: String::new() }, |o| Sortie { code: 0, texte: pc::decoder(&o), erreur: String::new() }));
+    }
+    pc::commande("winget.exe", &[args, &suite].concat(), 120)
+}
+/// Son tableau, dans la langue de Windows. Chaque ligne se lit par la fin : le nom, l'identifiant (toujours avec un point), la version installée, la version disponible.
+pub fn tableau(texte: &str) -> Vec<Value> {
+    let mut v = vec![];
+    let mut dedans = false;
+    for l in texte.lines().map(|l| l.trim_end().rsplit('\r').next().unwrap_or("")) {
+        if l.len() >= 20 && l.bytes().all(|c| c == b'-') {
+            dedans = true;
+            continue;
+        }
+        let mut reste = l;
+        let mut dernier = || {
+            let mot = reste.split_whitespace().next_back()?;
+            reste = reste[..reste.rfind(mot)?].trim_end();
+            Some(mot)
+        };
+        let (Some(apres), Some(avant), Some(mut id)) = (dernier(), dernier(), dernier()) else { continue };
+        let mut ici = avant.to_string();
+        if id == "<" || id == ">" {
+            ici = format!("avant {avant}");
+            let Some(x) = dernier() else { continue };
+            id = x;
+        }
+        // Un identifiant coupé par des points de suspension ne servirait à rien.
+        if dedans && !reste.is_empty() && id.contains('.') && id.split('.').all(|x| !x.is_empty()) && !id.ends_with('…') {
+            v.push(json!({ "Id": id, "Nom": reste, "Version": ici, "Derniere": apres }));
+        }
+    }
+    v
+}
+/// Les outils rangés dans un dossier, sans installation : winget ne les met pas à jour, mais il connaît leur dernière version. Pas encore d'inventaire : tous ceux du catalogue.
+fn portables(catalogue: &Value, inventaire: &Value) -> Vec<String> {
+    let outils = crate::inventaire::outils(catalogue).into_iter().filter(|o| vrai(&o["Winget"]) && o["Cle"] != "Spicetify");
+    let utiles = outils.filter(|o| {
+        let copie = liste(&inventaire[mot(&o["Cle"])]).first().copied();
+        !inventaire.is_object() || copie.is_some_and(|c| !vrai(&c["Installe"]) && !crate::inventaire::dans_winget(&mot(&c["Fichier"])))
+    });
+    utiles.filter_map(|o| liste(&o["Winget"]).first().map(|x| mot(x))).collect()
+}
+/// La version écrite après l'identifiant.
+fn version_de(id: &str, texte: &str) -> Option<String> {
+    texte.lines().find_map(|l| {
+        let mots: Vec<&str> = l.split_whitespace().collect();
+        let i = mots.iter().position(|m| m.eq_ignore_ascii_case(id)).filter(|i| *i > 0)?;
+        mots.get(i + 1).filter(|v| v.starts_with(|c: char| c.is_ascii_digit())).map(|v| v.to_string())
+    })
+}
+/// La date de sa liste : « 2026.1227.1530.12 » → « 2026-12-27 ». Elle ne se rafraîchit plus quand Windows Update est bloqué.
+fn date_de(paquet: &str) -> Option<String> {
+    let v: Vec<&str> = paquet.split('_').nth(1)?.split('.').collect();
+    let (an, jour) = (v.first()?, v.get(1)?);
+    if an.len() != 4 || !(3..=4).contains(&jour.len()) {
+        return None;
+    }
+    let (mois, jour) = jour.split_at(jour.len() - 2);
+    Some(format!("{an}-{:02}-{jour}", mois.parse::<u32>().ok()?))
+}
+/// Pour `mises-a-jour.json`. Une erreur est rendue en français : c'est ainsi qu'elle s'enregistre.
+pub fn chercher(d: &Dossier) -> Rendu<Value> {
+    if !crate::maj::winget_present() {
+        return Err("winget n'est pas sur ce PC".into());
+    }
+    let ids = portables(&crate::inventaire::catalogue(d), &d.lire("outils.json"));
+    let (tout, connues) = std::thread::scope(|s| {
+        let tout = s.spawn(|| demander(&["upgrade"]));
+        // Deux à la fois : il est lent à démarrer, et il lit la même liste.
+        let moities: Vec<_> = ids.chunks(ids.len().div_ceil(2).max(1)).map(|v| s.spawn(move || v.iter().filter_map(|id| Some((id.clone(), version_de(id, &demander(&["search", "--id", id, "--exact"]).ok()?.texte)?))).collect::<Vec<_>>())).collect();
+        let connues: Map<String, Value> = moities.into_iter().flat_map(|m| m.join().unwrap_or_default()).map(|(k, v)| (k, json!(v))).collect();
+        (tout.join().unwrap_or_else(|_| Err("?".into())), connues)
+    });
+    let tout = tout?;
+    let (liste, code) = (tableau(&tout.texte), format!("{:08X}", tout.code));
+    // Les deux derniers : rien à mettre à jour.
+    if liste.is_empty() && !["00000000", "8A150014", "8A15002B"].contains(&code.as_str()) {
+        return Err(format!("winget n'a pas répondu, code {code}"));
+    }
+    let index = crate::spotify::paquets("Microsoft.Winget.Source_8wekyb3d8bbwe").iter().filter_map(|p| date_de(p)).max();
+    Ok(json!({ "Liste": liste, "Connues": connues, "Index": index }))
+}
+
+/// Lance l'installation et attend sa fin ; rend le code de winget. La fenêtre de l'éditeur s'ouvre (`--interactive`), mais winget ne pose pas de question lui-même : sans fenêtre, il attendrait une réponse sans fin. Fermer Opti Monor ne l'arrête pas.
+pub fn installer(d: &Dossier, id: &str, nouveau: bool) -> Rendu<i32> {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    let args = [if nouveau { "install" } else { "upgrade" }, "--id", id, "--exact", "--source", "winget", "--interactive", "--disable-interactivity", "--accept-source-agreements"];
+    if pc::a_blanc() {
+        let _ = effet(&format!("winget {}", args.join(" ")), || Ok::<(), String>(()));
+        std::thread::sleep(Duration::from_millis(2500));
+        return Ok(0);
+    }
+    let sortie = std::fs::File::create(d.donnee("winget.txt")).map_err(|e| e.to_string())?;
+    let mut p = Command::new("winget.exe").args(args).creation_flags(0x0800_0000).stdin(Stdio::null()).stdout(sortie).stderr(Stdio::null()).spawn().map_err(|e| e.to_string())?;
+    p.wait().map(|s| s.code().unwrap_or(-1)).map_err(|e| e.to_string())
+}
+/// Ce que veut dire la fin de winget.
+pub fn bilan(nom: &str, code: i32) -> String {
+    let modele = match format!("{code:08X}").as_str() {
+        "00000000" => "%1 : installation terminée.",
+        "8A150011" => "%1 : l'éditeur a changé son fichier depuis, winget l'a refusé par sécurité. Passe par le site.",
+        "80190194" | "8A150014" => "%1 : winget ne trouve plus cette version. Passe par le site.",
+        "8A15002B" => "%1 : winget n'a rien de plus récent.",
+        "80072EE2" | "80072EE7" | "80072EFD" | "80072EFE" => "%1 : le téléchargement n'a pas abouti. Vérifie ta connexion à Internet, puis réessaie.",
+        "8A150041" => "%1 : l'éditeur demande d'accepter ses conditions. Passe par le site pour les lire.",
+        _ => "%1 : l'installation n'est pas allée au bout. Si tu ne l'as pas annulée, passe par le site.",
+    };
+    tf(modele, &[&nom])
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    #[test]
+    fn son_tableau() {
+        let v = tableau("\r   - \r   \\ \rÉchec de la tentative de mise à jour de la source : winget\r\n\
+            Nom                                              ID                                             Version            Disponible\r\n\
+            -------------------------------------------------------------------------------------------------------------------------------------\r\n\
+            7-Zip 26.02 (x64)                                7zip.7zip                                      26.02              26.03\r\n\
+            HWiNFO® 64                                       REALiX.HWiNFO                                  8.48               8.54\r\n\
+            Microsoft Windows Desktop Runtime - 8.0.19 (x64) Microsoft.DotNet.DesktopRuntime.8              8.0.19             8.0.31\r\n\
+            Ubisoft Connect                                  Ubisoft.Connect                                < 174.0.0.13368    174.0.0.13368\r\n\
+            Un nom beaucoup trop long pour la fenêtre        Editeur.Logiciel.Au.Nom.Coup…                  1.0                2.0\r\n\
+            19 mises à niveau disponibles.\r\n\
+            2 package(s) a(ont) des numéros de version qui ne peuvent pas être déterminés. Utilisez --include-unknown pour afficher tous les résultats.\r\n");
+        let dit: Vec<String> = v.iter().map(|x| ["Nom", "Id", "Version", "Derniere"].map(|k| mot(&x[k])).join("|")).collect();
+        assert_eq!(dit, ["7-Zip 26.02 (x64)|7zip.7zip|26.02|26.03", "HWiNFO® 64|REALiX.HWiNFO|8.48|8.54", "Microsoft Windows Desktop Runtime - 8.0.19 (x64)|Microsoft.DotNet.DesktopRuntime.8|8.0.19|8.0.31", "Ubisoft Connect|Ubisoft.Connect|avant 174.0.0.13368|174.0.0.13368"]);
+        assert!(tableau("Aucun package installé ne correspond aux critères.").is_empty());
+    }
+    #[test]
+    fn ce_qui_est_demande() {
+        let cat = crate::inventaire::essais::vrai_catalogue();
+        if cat.is_null() {
+            return;
+        }
+        let ici = json!({ "Geek": [{ "Fichier": "C:\\x\\geek.exe", "Version": "1.4", "Installe": false }], "Autoruns": [{ "Fichier": "C:\\x\\WinGet\\Packages\\a\\Autoruns64.exe", "Installe": false }], "HWiNFO": [{ "Installe": true }], "UserDiag": [{ "Installe": false }], "Occt": [] });
+        assert_eq!(portables(&cat, &ici), ["GeekUninstaller.GeekUninstaller"], "seulement ceux qu'il ne suit pas");
+        let tous = portables(&cat, &Value::Null);
+        assert!(tous.len() > 10 && !tous.iter().any(|x| x.starts_with("Spicetify")));
+        assert_eq!(version_de("GeekUninstaller.GeekUninstaller", "Nom ID Version\n-----\nGeek Uninstaller GeekUninstaller.GeekUninstaller 1.6.1.201"), Some("1.6.1.201".into()));
+        assert_eq!(version_de("Rien.Rien", "Aucun package ne correspond aux critères."), None);
+        assert_eq!((date_de("Microsoft.Winget.Source_2026.1227.1530.12_neutral__8wekyb3d8bbwe"), date_de("Microsoft.Winget.Source_2026.903.1.2_neutral__x"), date_de("x")), (Some("2026-12-27".into()), Some("2026-09-03".into()), None));
+    }
+    #[test]
+    fn fins() {
+        crate::langue::forcer(None);
+        assert_eq!(bilan("X", 0), "X : installation terminée.");
+        assert!(bilan("X", 0x8A15_002Bu32 as i32).ends_with("rien de plus récent.") && bilan("X", 0x8007_2EE7u32 as i32).contains("connexion à Internet") && bilan("X", 1602).contains("n'est pas allée au bout"));
+    }
+}

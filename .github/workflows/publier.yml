@@ -36,7 +36,7 @@ jobs:
 
           # Sans les tests, ni les sources C# qui ne servent qu'à fabriquer les .exe. Les autres sont compilées par les scripts : elles restent. Voir aussi .gitattributes.
           sans=(':(exclude)README.md' ':(exclude)Application/Tests*.ps1' ':(exclude)Application/Lanceur/*.manifest' ':(exclude)Application/Lanceur/Fabriquer.ps1')
-          for source in Appareils Batteries Cadre Carte Energie Fps Icones Jeux Lecture Logo OptiMonor Ouverture Pilotes Raccourcis Resolutions Rig Systeme Verrou; do sans+=(":(exclude)Application/Lanceur/$source.cs"); done
+          for source in Appareils Batteries Cachees Cadre Carte Energie Fps Icones Jeux Lecture Logo Manettes OptiMonor Ouverture Pilotes Raccourcis Resolutions Rig Systeme Verrou; do sans+=(":(exclude)Application/Lanceur/$source.cs"); done
           git archive --format=zip --prefix='Opti Monor/' -o "../Opti-Monor-$version.zip" HEAD -- . "${sans[@]}"
 
           gh release create "$ETIQUETTE" "../Opti-Monor-$version.zip" --verify-tag --latest --title "Opti Monor $version" --notes-file ../notes.md
