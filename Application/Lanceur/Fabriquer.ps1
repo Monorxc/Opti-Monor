@@ -52,7 +52,8 @@ $exe = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'Opti Monor.exe'
     "/reference:$([psobject].Assembly.Location)" @($wpf | ForEach-Object { "/reference:$_" }) "/reference:$(Join-Path $net 'System.Management.dll')" @('OptiMonor', 'Verrou', 'Logo', 'Ouverture', 'Cadre', 'Langue', 'Chargeur', 'Lecteur', 'Elements', 'Palette', 'Profils', 'Affichage', 'Programmes' | ForEach-Object { Join-Path $PSScriptRoot "$_.cs" })
 if ($LASTEXITCODE) { throw 'La fabrication du .exe a échoué.' }
 
-foreach ($nom in 'Carte', 'Lecture', 'Energie', 'Systeme', 'Fps') {
+# Lecture.exe est écrit en Rust (Rust/lecture) : cargo build --release, puis le copier ici.
+foreach ($nom in 'Carte', 'Energie', 'Systeme', 'Fps') {
     & (Join-Path $net 'csc.exe') /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 "/out:$(Join-Path $PSScriptRoot "$nom.exe")" @(@($nom) + @(if ($nom -eq 'Carte') { 'Resolutions' }) | ForEach-Object { Join-Path $PSScriptRoot "$_.cs" })
     if ($LASTEXITCODE) { throw "La fabrication de $nom.exe a échoué." }
 }
@@ -67,4 +68,4 @@ $ouvert | ForEach-Object { $_.Kill(); [void]$_.WaitForExit(3000) }
     "/reference:$(Join-Path $net 'WPF\UIAutomationTypes.dll')" "/reference:$(Join-Path $net 'WPF\WindowsBase.dll')" (Join-Path $PSScriptRoot 'Batteries.cs') (Join-Path $PSScriptRoot 'Langue.cs') (Join-Path $PSScriptRoot 'Verrou.cs') (Join-Path $PSScriptRoot 'Appareils.cs') (Join-Path $PSScriptRoot 'Rig.cs') (Join-Path $PSScriptRoot 'Pilotes.cs') (Join-Path $PSScriptRoot 'Jeux.cs') (Join-Path $PSScriptRoot 'Icones.cs') (Join-Path $PSScriptRoot 'Raccourcis.cs') (Join-Path $PSScriptRoot 'Manettes.cs') (Join-Path $PSScriptRoot 'Cachees.cs')
 if ($LASTEXITCODE) { throw 'La fabrication de Batteries.exe a échoué.' }
 if ($ouvert) { Start-Process -FilePath $batteries }
-Write-Host "Fait : $exe, Carte.exe, Lecture.exe, Energie.exe, Fps.exe, Systeme.exe et Batteries.exe" -ForegroundColor Green
+Write-Host "Fait : $exe, Carte.exe, Energie.exe, Fps.exe, Systeme.exe et Batteries.exe" -ForegroundColor Green

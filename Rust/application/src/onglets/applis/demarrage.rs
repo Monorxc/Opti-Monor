@@ -286,7 +286,13 @@ impl Vue {
     pub fn recevoir(&mut self, quoi: &str, r: Resultat, c: &mut Ctx) {
         match quoi {
             "demarrage" => {
-                let Some(l) = prendre::<Lecture>(r) else { return };
+                let Some(l) = prendre::<Lecture>(r) else {
+                    // Arrêtée brusquement : l'interrupteur touché redit ce qui est connu.
+                    if self.touche.take().is_some() {
+                        c.liberer();
+                    }
+                    return;
+                };
                 // Une lecture plus ancienne que celle qui est montrée ne dit plus vrai.
                 if l.numero > self.montree {
                     (self.montree, self.lus) = (l.numero, Some(l.lus));

@@ -133,6 +133,8 @@ pub const TOUTES: [Quoi; 7] = [Quoi::Page, Quoi::Menu, Quoi::Bandeau, Quoi::Pied
 pub struct Phrase(pub String);
 /// D'un travail à part : le changement est fini, les boutons répondent de nouveau.
 pub struct Libre;
+/// D'un travail à part, à la place de ce qu'il devait rendre : il s'est arrêté brusquement.
+pub struct Arret;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Volet {
     Apparence,
@@ -155,6 +157,8 @@ pub enum Nouvelle {
     Rig(EssaiRig),
     RigConnu(bool),
     Index(Vec<recherche::Entree>),
+    /// Un travail à part s'est arrêté brusquement : la raison est dans le journal, à côté du programme.
+    Perdue,
     /// La suite d'un travail à part, à faire dans la fenêtre.
     Suite(Box<dyn FnOnce(&mut App) -> Result<()> + Send>),
     /// Une phrase à montrer ; les fichiers ont pu changer.
@@ -177,7 +181,15 @@ const T_TAILLE: usize = 10;
 const T_FONDU: usize = 11;
 pub const T_ONGLETS: usize = 12;
 const T_MANETTES: usize = 14;
+const T_SOMMEIL: usize = 15;
+/// Réduite depuis ce temps-là, en millisecondes, elle rend ses images. Un aller-retour rapide ne coûte donc rien.
+const SOMMEIL: u32 = 5000;
 pub const T_AUTO: usize = 13;
+
+/// `None` : ce travail s'est arrêté brusquement. Celui qui l'attend doit le savoir, sinon il l'attendrait toujours.
+fn prudent<T>(f: impl FnOnce() -> T) -> Option<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).ok()
+}
 
 #[derive(Clone)]
 pub struct Messager(Sender<Nouvelle>, isize);
@@ -190,13 +202,13 @@ impl Messager {
     /// Fait un travail à part ; la fenêtre reste vive.
     fn faire(&self, f: impl FnOnce() -> Nouvelle + Send + 'static) {
         let m = self.clone();
-        std::thread::spawn(move || m.dire(f()));
+        std::thread::spawn(move || m.dire(prudent(f).unwrap_or(Nouvelle::Perdue)));
     }
     /// Fait un travail à part, puis la suite dans la fenêtre. Rien (`None`) : il s'est arrêté brusquement.
     pub fn puis<T: Send + 'static>(&self, f: impl FnOnce() -> T + Send + 'static, ensuite: impl FnOnce(&mut App, Option<T>) -> Result<()> + Send + 'static) {
         let m = self.clone();
         std::thread::spawn(move || {
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).ok();
+            let r = prudent(f);
             m.suite(move |a| ensuite(a, r));
         });
     }
@@ -221,6 +233,15 @@ impl Messager {
 }
 
 const BANDE: f32 = 34.0;
+
+/// Une souris qui pourrait répondre d'un instant à l'autre : en veille, éteinte, ou G HUB pas encore ouvert.
+fn muette(s: &souris::Souris) -> bool {
+    matches!(s, souris::Souris::Absente | souris::Souris::Muette(_) | souris::Souris::Ferme)
+}
+/// Combien attendre avant de lui reparler : de plus en plus longtemps, mais jamais plus de huit secondes sur son onglet.
+fn patience(rates: u32, regardee: bool) -> Duration {
+    Duration::from_secs((2u64 << rates.min(5)).min(if regardee { 8 } else { 60 }))
+}
 
 pub struct App {
     pub f: HWND,
@@ -282,6 +303,23 @@ pub struct App {
     glisse_en_cours: bool,
     glisse_fin: bool,
     batteries_lues: Instant,
+    /// Réduite dans la barre des tâches : rien n'est redessiné ni relu.
+    reduite: bool,
+    /// Ses images ont été rendues : elles se refont au retour.
+    endormie: bool,
+    /// Endormie, une seule image d'elle, deux fois plus petite : c'est elle que montre la barre des tâches quand la souris passe sur l'icône.
+    apercu: Option<Layer>,
+    a_refaire: bool,
+    a_relire: bool,
+    decor_change: bool,
+    /// Une lecture de la souris à la fois. `relire_souris` : ce qui est en route date d'avant un changement.
+    lit_souris: bool,
+    relire_souris: bool,
+    /// La prochaine lecture d'une souris qui ne répond pas, et combien de fois elle n'a pas répondu.
+    souris_dans: Instant,
+    souris_rates: u32,
+    lit_manettes: bool,
+    relire_manettes: bool,
     avant_recherche: Page,
     passage: Option<Passage>,
     etape: Option<Etape>,
@@ -370,7 +408,21 @@ impl App {
             actif: true,
             change: true,
             relu: Instant::now(),
-            batteries_lues: Instant::now(), glisse_en_cours: false, glisse_fin: false,
+            batteries_lues: Instant::now(),
+            glisse_en_cours: false,
+            glisse_fin: false,
+            reduite: false,
+            endormie: false,
+            apercu: None,
+            a_refaire: false,
+            a_relire: false,
+            decor_change: false,
+            lit_souris: false,
+            relire_souris: false,
+            souris_dans: Instant::now(),
+            souris_rates: 0,
+            lit_manettes: false,
+            relire_manettes: false,
             avant_recherche: Page::Accueil,
             passage: None,
             etape: None,
@@ -452,7 +504,7 @@ impl App {
         }
         let m = self.messager.clone();
         m.faire(|| Nouvelle::Ecrans(affichage::lire()));
-        m.faire(|| Nouvelle::Souris(souris::lire()));
+        self.lire_souris();
         let Some(d) = self.e.dossier.clone() else { return };
         self.lire_batteries();
         let (d2, d3) = (d.clone(), d.clone());
@@ -515,13 +567,40 @@ impl App {
         let Some(d) = self.e.dossier.clone().filter(|_| !self.e.lecture) else { return };
         self.e.lecture = true;
         self.batteries_lues = Instant::now();
-        self.messager.faire(move || Nouvelle::Batteries(batteries::lire(&d)));
+        self.messager.faire(move || Nouvelle::Batteries(prudent(|| batteries::lire(&d)).unwrap_or_else(|| Err(t("Ce travail s'est arrêté avant la fin.")))));
         self.lire_manettes();
+    }
+    /// La souris, une lecture à la fois : sans G HUB, chacune lance un programme, et une souris en veille le fait attendre.
+    pub fn lire_souris(&mut self) {
+        if self.lit_souris {
+            self.relire_souris = true;
+            return;
+        }
+        self.lit_souris = true;
+        self.messager.faire(|| Nouvelle::Souris(prudent(souris::lire).unwrap_or_else(|| souris::Souris::Muette(t("Ce travail s'est arrêté avant la fin.")))));
+    }
+    fn recevoir_souris(&mut self, s: souris::Souris) {
+        self.lit_souris = false;
+        self.souris_rates = if muette(&s) { self.souris_rates + 1 } else { 0 };
+        self.souris_dans = Instant::now() + patience(self.souris_rates, self.e.page == Page::Souris);
+        if std::mem::take(&mut self.relire_souris) {
+            return self.lire_souris();
+        }
+        // Pendant un changement, la lecture qui le suit fera foi.
+        if !self.e.occupe {
+            self.e.souris = s;
+        }
     }
     /// Les manettes à déconnecter ou à remettre. Une lecture ratée garde la précédente.
     fn lire_manettes(&mut self) {
-        let Some(d) = self.e.dossier.clone().filter(|_| self.e.sait_couper) else { return };
+        let Some(d) = self.e.dossier.clone().filter(|_| self.e.sait_couper && !self.lit_manettes) else { return };
+        self.lit_manettes = true;
         self.messager.puis(move || manettes::lire(&d), |a, lues| {
+            a.lit_manettes = false;
+            if std::mem::take(&mut a.relire_manettes) {
+                a.lire_manettes();
+                return Ok(());
+            }
             if let Some(Ok(m)) = lues {
                 // Une manette coupée peut revenir d'un instant à l'autre : tant que l'onglet est montré, il suit.
                 if m.liste.iter().any(|x| !x.la()) {
@@ -547,6 +626,8 @@ impl App {
         let g2 = g.clone();
         self.messager.puis(move || manettes::faire(&d, &g2), move |a, r| {
             (a.e.occupe, a.e.phrase_occupe) = (false, String::new());
+            // Une lecture en route peut dater d'avant ce geste.
+            a.relire_manettes = a.lit_manettes;
             a.lire_batteries();
             a.lire_manettes();
             a.refaire()?;
@@ -574,7 +655,7 @@ impl App {
         self.messager.puis(travail, move |a, r| {
             (a.e.occupe, a.e.phrase_occupe) = (false, String::new());
             a.e.relire();
-            a.messager.faire(|| Nouvelle::Souris(souris::lire()));
+            a.lire_souris();
             a.refaire()?;
             match r {
                 Some(Ok((_, true))) => a.demarrer_ghub(),
@@ -587,13 +668,80 @@ impl App {
     }
     /// Le fond d'écran a pu changer.
     pub fn relire_decor(&mut self) -> Result<()> {
+        if self.reduite {
+            self.decor_change = true;
+            return Ok(());
+        }
         self.photo = None;
         self.messager.faire(|| Nouvelle::Ecrans(affichage::lire()));
         self.habiller()
     }
+    /// Pour les essais : comme réduite depuis un moment, mais encore visible.
+    #[cfg(feature = "scenario")]
+    pub fn veiller(&mut self) -> Result<()> {
+        self.reduite = true;
+        self.endormir()
+    }
     #[cfg(feature = "scenario")]
     pub fn oublier_lecture(&mut self) {
         self.relu -= Duration::from_secs(60);
+    }
+    /// Elle vient d'être réduite dans la barre des tâches.
+    pub fn reduire(&mut self) {
+        if !self.reduite && !crate::automatique::sans_fenetre() {
+            self.reduite = true;
+            self.armer(T_SOMMEIL, SOMMEIL);
+        }
+    }
+    /// Rend les images : elles ne servent à personne tant qu'elle est réduite. Le fond et les ombres restent, pour un retour sans attente.
+    pub fn endormir(&mut self) -> Result<()> {
+        self.endormie = true;
+        let c = self.gfx.layer()?;
+        let (t, voile) = (self.e.t, self.ouvert == Some(Volet::Fiche));
+        let App { page, menu, bandeau, pied, volet, dedans, liste, message, .. } = &*self;
+        c.paint(self.dim.0 / self.k, self.dim.1 / self.k, self.k / 2.0, |p| {
+            [page, menu, pied, bandeau].into_iter().for_each(|v| v.esquisser(p, &t));
+            if voile {
+                p.fill(p.area(), 0.0, Color::BLACK.alpha(0.42));
+            }
+            [volet, dedans, liste, message].into_iter().for_each(|v| v.esquisser(p, &t));
+        })?;
+        c.stretch()?;
+        c.visual.SetSize(Vector2 { X: self.dim.0, Y: self.dim.1 })?;
+        self.racine.Children()?.InsertAtTop(&c.visual)?;
+        self.apercu = Some(c);
+        self.voile.SetIsVisible(false)?;
+        for q in [&mut self.page, &mut self.menu, &mut self.bandeau, &mut self.pied, &mut self.volet, &mut self.dedans, &mut self.liste, &mut self.message, &mut self.aide] {
+            q.endormir()?;
+        }
+        fond::alleger();
+        Ok(())
+    }
+    /// Elle est de nouveau montrée : ce qui a attendu se fait maintenant, d'un coup.
+    pub fn reveiller(&mut self) -> Result<()> {
+        if !std::mem::take(&mut self.reduite) {
+            return Ok(());
+        }
+        self.arreter(T_SOMMEIL);
+        // D'abord : si la suite rate, l'aperçu flou ne doit pas rester par-dessus.
+        if let Some(c) = self.apercu.take() {
+            self.voile.SetIsVisible(self.ouvert == Some(Volet::Fiche))?;
+            self.racine.Children()?.Remove(&c.visual)?;
+        }
+        self.a_jour();
+        let refaire = std::mem::take(&mut self.endormie) | std::mem::take(&mut self.a_refaire);
+        if std::mem::take(&mut self.decor_change) {
+            self.relire_decor()?;
+        } else if refaire {
+            self.refaire()?;
+        }
+        Ok(())
+    }
+    /// Relit les fichiers, si leur tour a été sauté.
+    pub(crate) fn a_jour(&mut self) {
+        if std::mem::take(&mut self.a_relire) {
+            self.e.relire();
+        }
     }
     /// Au retour dans la fenêtre : ce que la 1.11.3 a pu changer entre-temps.
     pub fn revenir(&mut self, actif: bool) -> Result<()> {
@@ -602,13 +750,15 @@ impl App {
             self.aider(None)?;
             return Ok(());
         }
+        self.a_relire = false; // c'est fait plus bas
+        self.souris_rates = 0;
         if self.relu.elapsed() > Duration::from_secs(5) {
             self.relu = Instant::now();
             // Leur niveau bouge lentement : pas la peine de relancer la lecture à chaque passage.
             if self.batteries_lues.elapsed() > Duration::from_secs(30) {
                 self.lire_batteries();
             }
-            self.messager.faire(|| Nouvelle::Souris(souris::lire()));
+            self.lire_souris();
             self.messager.faire(|| Nouvelle::Ecrans(affichage::lire()));
             self.messager.faire(|| Nouvelle::Autres(batteries::autres()));
             self.lire_windows();
@@ -624,9 +774,11 @@ impl App {
     }
     pub fn minuterie(&mut self, n: usize) -> Result<()> {
         match n {
+            // Personne ne regarde : les fichiers seront relus au retour.
+            T_FICHIERS if self.reduite => self.a_relire = true,
             T_FICHIERS => {
-                if self.actif && matches!(self.e.souris, souris::Souris::Absente | souris::Souris::Muette(_) | souris::Souris::Ferme) && !self.e.occupe {
-                    self.messager.faire(|| Nouvelle::Souris(souris::lire()));
+                if self.actif && muette(&self.e.souris) && !self.e.occupe && !self.lit_souris && Instant::now() >= self.souris_dans {
+                    self.lire_souris();
                 }
                 let etat = |e: &Etat| (e.situation.clone(), e.logos.clone(), e.profils.0.clone(), e.habituelles.clone());
                 let avant = etat(&self.e);
@@ -638,6 +790,16 @@ impl App {
             T_BATTERIES if self.actif => self.lire_batteries(),
             T_MANETTES if self.e.page != Page::Batteries || !self.actif => self.arreter(T_MANETTES),
             T_MANETTES if self.e.libre() => self.lire_manettes(),
+            T_SOMMEIL => {
+                self.arreter(T_SOMMEIL);
+                if self.reduite && !self.endormie {
+                    self.endormir()?;
+                    // Windows ne lâche les images qu'un instant après : la place se rend au passage suivant.
+                    self.armer(T_SOMMEIL, 1000);
+                } else if self.reduite {
+                    self.gfx.trim();
+                }
+            }
             T_LUMIERE => {
                 self.arreter(T_LUMIERE);
                 return self.eclairer();
@@ -680,8 +842,9 @@ impl App {
             T_CURSEUR => {
                 if self.e.saisie.is_none() {
                     self.arreter(T_CURSEUR);
-                } else {
-                    self.e.clignote = !self.e.clignote;
+                } else if self.actif || self.e.clignote {
+                    // Dans une autre fenêtre, le trait s'efface et attend.
+                    self.e.clignote = self.actif && !self.e.clignote;
                     return self.refaire();
                 }
             }
@@ -718,10 +881,15 @@ impl App {
                         fond::retenir(p);
                     }
                 }
+                Nouvelle::Perdue => {
+                    // Le seul qui en fasse attendre un autre : le fond se repeindra à la prochaine demande.
+                    self.en_cuisson = false;
+                    refaire = false;
+                }
                 // Pendant un changement, la lecture qui le suit fera foi.
                 Nouvelle::Ecrans(v) if !self.e.occupe => self.e.recevoir_ecrans(v),
-                Nouvelle::Souris(s) if !self.e.occupe => self.e.souris = s,
-                Nouvelle::Ecrans(_) | Nouvelle::Souris(_) => {}
+                Nouvelle::Ecrans(_) => {}
+                Nouvelle::Souris(s) => self.recevoir_souris(s),
                 Nouvelle::Suite(f) => f(self)?,
                 Nouvelle::Maj(m) => self.e.maj = Some(m),
                 Nouvelle::Batteries(r) => {
@@ -917,8 +1085,12 @@ impl App {
     fn toile(&self) -> Toile<'_> {
         Toile::nouvelle(&self.e.t, &self.gfx.shared)
     }
-    /// Redessine ce qui a changé.
+    /// Redessine ce qui a changé. Réduite, elle attend le retour.
     pub fn refaire(&mut self) -> Result<()> {
+        if self.reduite {
+            self.a_refaire = true;
+            return Ok(());
+        }
         (self.e.t.accent, self.e.t.vif) = if self.e.situation.en_jeu { (self.e.t.jeu, self.e.t.vif_jeu) } else { (self.e.t.bureau, self.e.t.vif_bureau) };
         // Le fond change de couleur avec le mode.
         if self.voulu.is_some_and(|v| v.jeu != self.e.situation.en_jeu) {
@@ -1634,7 +1806,7 @@ impl App {
             self.messager.faire(|| Nouvelle::Autres(batteries::autres()));
         }
         match p {
-            Page::Souris => self.messager.faire(|| Nouvelle::Souris(souris::lire())),
+            Page::Souris => self.lire_souris(),
             Page::Ecrans => self.messager.faire(|| Nouvelle::Ecrans(affichage::lire())),
             Page::Alimentation | Page::Reglages | Page::Confidentialite | Page::Profils => self.lire_windows(),
             _ => {}
@@ -1841,7 +2013,8 @@ impl App {
             Action::EssayerRig => {
                 let Some(d) = dossier else { return self.sans_dossier() };
                 self.e.rig = EssaiRig { etat: "attente".into(), ..Default::default() };
-                self.messager.faire(move || Nouvelle::Rig(batteries::essayer_rig(&d)));
+                // Le bouton attend toujours une réponse, même celle d'une lecture arrêtée brusquement.
+                self.messager.faire(move || Nouvelle::Rig(prudent(|| batteries::essayer_rig(&d)).unwrap_or_else(|| EssaiRig { etat: "muet".into(), ..Default::default() })));
                 self.refaire()
             }
             Action::RigFaux => {
@@ -1947,4 +2120,21 @@ impl App {
 /// La 1.11.3 garde les profils en mémoire tant qu'elle est ouverte.
 pub fn ouverte_ailleurs() -> bool {
     !crate::automatique::principale() && !A_BLANC.load(std::sync::atomic::Ordering::Relaxed) && (systeme::verrou_pris("OptiMonor.Application") || systeme::verrou_pris("Local\\OptiMonor.Application"))
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    #[test]
+    fn souris_en_veille() {
+        use souris::Souris::*;
+        assert!([Absente, Muette("x".into()), Ferme].iter().all(muette) && ![Aucune, SansGHub].iter().any(muette), "on ne redemande que si elle peut encore répondre");
+        let s = |regardee| [0, 1, 2, 3, 4, 5, 6, u32::MAX].map(|n| patience(n, regardee).as_secs());
+        assert_eq!(s(false), [2, 4, 8, 16, 32, 60, 60, 60]);
+        assert_eq!(s(true), [2, 4, 8, 8, 8, 8, 8, 8], "sur son onglet, la réponse est attendue");
+    }
+    #[test]
+    fn travail_rate() {
+        assert_eq!((prudent(|| 3), prudent(|| -> i32 { panic!("panne voulue par cet essai") })), (Some(3), None));
+    }
 }

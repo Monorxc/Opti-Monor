@@ -110,7 +110,7 @@ pub fn regarder(donnees: &Path) {
     let fichier = donnees.join(FICHIER);
     std::thread::spawn(move || {
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-        suivre(f, &fichier);
+        let _ = std::panic::catch_unwind(|| suivre(f, &fichier));
         *OCCUPE.lock().unwrap_or_else(|e| e.into_inner()) = false;
         ARRIVE.notify_all();
     });

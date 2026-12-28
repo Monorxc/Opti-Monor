@@ -62,6 +62,16 @@ pub fn lire_texte(f: &Path, fin: u64) -> Option<String> {
 pub fn lire_json(f: &Path) -> Option<Value> {
     serde_json::from_str(&lire_texte(f, 0)?).ok()
 }
+/// Ajoute une ligne à un petit journal. Trop gros, il repart de rien.
+pub fn noter(f: &Path, texte: &str) {
+    use std::io::Write;
+    if std::fs::metadata(f).is_ok_and(|m| m.len() > 200_000) {
+        let _ = std::fs::remove_file(f);
+    }
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(f) {
+        let _ = writeln!(f, "{} {texte}", maintenant());
+    }
+}
 /// Écrit à côté, puis prend la place de l'ancien : personne ne lit un fichier à moitié écrit.
 pub fn poser(f: &Path, contenu: &[u8]) -> std::io::Result<()> {
     let mut neuf = f.as_os_str().to_owned();

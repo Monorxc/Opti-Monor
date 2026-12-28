@@ -169,6 +169,44 @@ impl Vue {
         self.racine.SetIsVisible(oui)
     }
 
+    /// La même vue, peinte d'un seul coup et sans le verre : pour la petite image de la fenêtre endormie. En unités de la fenêtre.
+    pub fn esquisser(&self, p: &mut Painter, t: &Theme) {
+        if !self.visible {
+            return;
+        }
+        let (k, d) = (self.k, &self.dessin);
+        let ici = rect(self.place.x / k, self.place.y / k, self.place.w / k, self.place.h / k);
+        p.clip(ici);
+        p.inner(rect(ici.x, ici.y - self.defile / k, d.taille.0, d.taille.1), |p| {
+            for x in &d.panneaux {
+                let c = match (x.genre, t.sombre) {
+                    (Genre::Volet, _) => t.flottant,
+                    (_, true) => Color::WHITE.alpha(0.07),
+                    _ => Color::WHITE.alpha(0.5),
+                };
+                p.fill(x.r, x.rayon, c);
+            }
+            if let Some((r, q)) = d.pastille {
+                p.fill(r, q, t.pastille);
+            }
+            d.cmds.iter().for_each(|c| c.peindre(p));
+            d.groupes.iter().flat_map(|g| &g.1).for_each(|c| c.peindre(p));
+            for b in &d.bascules {
+                let (rond, x) = (b.r.h / 2.0, if b.oui { b.r.right() } else { b.r.x });
+                p.fill(b.r, rond, if b.oui { b.accent } else { t.survol_fort });
+                p.circle(if b.partiel { b.r.cx() } else if b.oui { x - rond } else { x + rond }, b.r.y + rond, rond - 3.0, Color::WHITE);
+            }
+        });
+        p.unclip();
+    }
+    /// Rend toutes ses images. Ce qu'elle montre reste connu, et le prochain `poser` les refait.
+    pub fn endormir(&mut self) -> Result<()> {
+        self.textes.Children()?.RemoveAll()?;
+        self.dessus.Children()?.RemoveAll()?;
+        self.fonds.Children()?.RemoveAll()?;
+        (self.bandes, self.groupes, self.interrupteurs, self.plaques, self.peint) = (vec![], vec![], vec![], vec![], None);
+        Ok(())
+    }
     /// Prend un nouveau dessin : seul ce qui a changé est repeint.
     pub fn poser(&mut self, d: Dessin, k: f32, t: &Theme, m: &Motion) -> Result<()> {
         let neuf = self.peint != Some((k, *t)) || self.bandes.iter().any(|b| b.1 && b.0.stale());
@@ -242,6 +280,9 @@ impl Vue {
     }
     /// Peint ce qui se voit, et un peu autour. `refait` : le dessin vient de changer ; sinon la page a seulement défilé.
     fn peindre(&mut self, refait: Option<(&Theme, &Motion, bool)>) -> Result<()> {
+        if refait.is_none() && self.peint.is_none() {
+            return Ok(()); // en veille : elle n'a plus d'images, et le prochain `poser` peindra tout
+        }
         let k = self.k;
         let (haut, bas) = (self.defile - self.place.h.max(200.0), self.defile + 2.0 * self.place.h.max(200.0));
         let vu = |y: f32, b: f32| b * k >= haut && y * k <= bas;

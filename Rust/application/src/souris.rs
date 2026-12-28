@@ -89,6 +89,11 @@ pub fn ghub() -> std::path::PathBuf {
 
 pub fn lire() -> Souris {
     let absent = || if ghub().is_file() { Souris::Ferme } else { Souris::SansGHub };
+    // Pour les mesures : comme sur un PC sans G HUB.
+    #[cfg(feature = "scenario")]
+    if std::env::var_os("OPTI_SANS_GHUB").is_some() {
+        return directement().unwrap_or_else(absent);
+    }
     // Sans lui, frapper à une porte fermée prendrait deux secondes.
     if PORT.load(Relaxed) == VRAI_PORT && systeme::processus(&["lghub_agent"]).is_empty() {
         return directement().unwrap_or_else(absent);

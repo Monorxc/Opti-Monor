@@ -371,6 +371,7 @@ impl App {
         }
         let libre = self.e.libre() && self.passage.is_none();
         if libre && !a_cote && automatique::attend(&d) {
+            self.a_jour();
             return self.demande_jeu(&d);
         }
         if automatique::sans_fenetre() {
@@ -378,6 +379,8 @@ impl App {
         }
         let Some(quoi) = automatique::raccourci(&d, libre) else { return Ok(()) };
         self.montrer_fenetre();
+        self.reveiller()?;
+        self.a_jour();
         match quoi.as_str() {
             "Jeu" | "Bureau" => {
                 self.fermer_volet()?;
@@ -392,12 +395,14 @@ impl App {
             _ => Ok(()),
         }
     }
-    fn montrer_fenetre(&self) {
+    fn montrer_fenetre(&mut self) {
         unsafe {
             if IsIconic(self.f).as_bool() {
                 let _ = ShowWindow(self.f, SW_RESTORE);
             }
             let _ = SetForegroundWindow(self.f);
+            // Windows vient de l'annoncer, mais cette annonce ne nous parvient pas : l'application est en train de travailler.
+            self.actif = GetForegroundWindow() == self.f;
         }
     }
     fn fin_sans_fenetre(&mut self, fini: bool) -> Result<()> {

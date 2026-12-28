@@ -311,6 +311,10 @@ pub fn oublier() {
     VIGNETTES.with(|v| v.borrow_mut().clear());
     PHOTO.with(|p| *p.borrow_mut() = None);
 }
+/// Les fonds en petit se refont en un instant : pas la peine de les garder quand personne ne regarde.
+pub fn alleger() {
+    VIGNETTES.with(|v| *v.borrow_mut() = HashMap::new());
+}
 /// Un fond en petit, en pixels.
 pub fn vignette(a: Ambiance, sombre: bool, jeu: bool, l: u32, h: u32) -> Vignette {
     let (l, h) = (l.clamp(4, 900), h.clamp(4, 600));

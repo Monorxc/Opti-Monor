@@ -461,6 +461,7 @@ impl App {
         let m = self.messager.clone();
         self.messager.puis(move || f(&m), move |a, r| {
             a.e.occupe = false;
+            a.relire_souris |= a.lit_souris; // ce qui est en route a pu être lu avant ce changement
             if let Some(p) = &mut a.passage {
                 noter(&mut a.e, p, r);
             }
@@ -813,7 +814,7 @@ impl App {
         let prete = self.e.souris_prete();
         if !prete && self.e.attente_ghub > 0 {
             if self.e.attente_ghub % 2 == 0 {
-                self.messager.faire(|| Nouvelle::Souris(souris::lire()));
+                self.lire_souris();
             }
             return Ok(());
         }

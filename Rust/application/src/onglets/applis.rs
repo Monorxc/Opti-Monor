@@ -136,23 +136,6 @@ fn resume(texte: String, bouton: Option<(String, Action)>, libre: bool) -> Bloc 
         y + h
     })
 }
-/// Rien à montrer dans une fenêtre réduite : rien à mesurer.
-fn reduite() -> bool {
-    use windows::core::BOOL;
-    use windows::Win32::Foundation::{HWND, LPARAM, TRUE};
-    use windows::Win32::UI::WindowsAndMessaging::{EnumThreadWindows, IsIconic};
-    unsafe extern "system" fn une(f: HWND, v: LPARAM) -> BOOL {
-        unsafe {
-            if IsIconic(f).as_bool() {
-                *(v.0 as *mut bool) = true;
-            }
-        }
-        TRUE
-    }
-    let mut oui = false;
-    let _ = unsafe { EnumThreadWindows(windows::Win32::System::Threading::GetCurrentThreadId(), Some(une), LPARAM(&mut oui as *mut _ as isize)) };
-    oui
-}
 
 impl Ici {
     fn etat(&self, g: Quel, id: &str) -> Option<Lu> {

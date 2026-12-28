@@ -3,7 +3,7 @@
 //!   Lecture.exe graphique <pid>    pareil, un relevé par seconde, tant que le programme <pid> est ouvert
 //!   Lecture.exe peripheriques      audio, vidéo et jeux, périphériques système, sorties son et micros
 //! Une ligne par élément, colonnes séparées par des tabulations. Chaque relevé se termine par FIN.
-//! Il remplace Lecture.exe écrit en C# (Application/Lanceur/Lecture.cs) : mêmes commandes, mêmes réponses.
+//! Il remplace celui écrit en C# (toujours dans la branche main : Application/Lanceur/Lecture.cs) : mêmes commandes, mêmes réponses.
 mod base;
 mod graphique;
 mod peripheriques;

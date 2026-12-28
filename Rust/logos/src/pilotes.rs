@@ -183,7 +183,13 @@ pub fn lire(code: &Path, avec_ghub: bool, attente: Duration) -> Vec<Batterie> {
     if !s.lancee {
         s.lancee = true;
         let code = code.to_path_buf();
-        std::thread::spawn(move || tourner(code));
+        std::thread::spawn(move || {
+            if std::panic::catch_unwind(|| tourner(code)).is_err() {
+                // Arrêté brusquement : la prochaine lecture le relance.
+                *suivi() = Suivi { lancee: false, demande: false, premier: true, lues: vec![] };
+                SUIVI.1.notify_all();
+            }
+        });
     }
     s.demande = true;
     SUIVI.1.notify_all();

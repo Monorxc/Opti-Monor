@@ -144,12 +144,10 @@ fn mesurer(f: HWND, bouge: bool, taille: bool) {
         let _ = GetClientRect(f, &mut r);
         let _ = ClientToScreen(f, &mut p);
         let k = GetDpiForWindow(f) as f32 / 96.0;
-        if IsIconic(f).as_bool() {
-            return;
-        }
-        let ok = fait(
+        let ok = if IsIconic(f).as_bool() { fait("réduite", avec(|a| { a.reduire(); Ok(()) })) } else { fait(
             "mise en place",
             avec(|a| {
+                a.reveiller()?;
                 if bouge {
                     a.bouger(p.x as f32, p.y as f32)?;
                 }
@@ -158,7 +156,7 @@ fn mesurer(f: HWND, bouge: bool, taille: bool) {
                 }
                 Ok(())
             }),
-        );
+        ) };
         if !ok {
             let _ = PostMessageW(Some(f), M_REFAIRE, WPARAM(0), LPARAM(0));
         }

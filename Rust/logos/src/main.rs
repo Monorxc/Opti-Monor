@@ -63,6 +63,9 @@ fn main() {
     let mots: Vec<&str> = mots.iter().map(String::as_str).collect();
     let donnees = base::ici().join("..\\Donnees");
     let donnees = std::path::absolute(&donnees).unwrap_or(donnees);
+    // Une panne laisse sa raison dans un fichier, jamais ailleurs.
+    let note = donnees.join("batteries.log");
+    std::panic::set_hook(Box::new(move |p| base::noter(&note, &format!("arrêt imprévu : {p}"))));
     let code = match mots[..] {
         ["lire", ..] => {
             dire(&lire(&donnees));

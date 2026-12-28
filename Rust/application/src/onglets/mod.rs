@@ -55,6 +55,24 @@ onglets! {
 /// Le résultat d'un travail à part.
 pub type Resultat = Box<dyn Any + Send>;
 
+/// La fenêtre est réduite : rien à montrer, donc rien à mesurer ni à garder.
+pub(crate) fn reduite() -> bool {
+    use windows::core::BOOL;
+    use windows::Win32::Foundation::{HWND, LPARAM, TRUE};
+    use windows::Win32::UI::WindowsAndMessaging::{EnumThreadWindows, IsIconic};
+    unsafe extern "system" fn une(f: HWND, v: LPARAM) -> BOOL {
+        unsafe {
+            if IsIconic(f).as_bool() {
+                *(v.0 as *mut bool) = true;
+            }
+        }
+        TRUE
+    }
+    let mut oui = false;
+    let _ = unsafe { EnumThreadWindows(windows::Win32::System::Threading::GetCurrentThreadId(), Some(une), LPARAM(&mut oui as *mut _ as isize)) };
+    oui
+}
+
 #[allow(unused_variables)]
 pub trait Onglet {
     /// Au lancement d'Opti Monor, une seule fois. Seulement pour ce qui sert ailleurs que dans l'onglet (l'accueil, un jeu qui démarre) : la fenêtre s'ouvre pendant ce temps.
@@ -132,7 +150,7 @@ impl<'a> Ctx<'a> {
     pub(crate) fn nouveau(e: &'a mut Etat, page: Page, messager: &'a Messager) -> Ctx<'a> {
         Ctx { e, page, messager, suites: vec![] }
     }
-    /// Un travail à part ; ce qu'il rend arrive dans `recevoir` sous ce nom. S'il s'arrête brusquement, rien n'arrive.
+    /// Un travail à part ; ce qu'il rend arrive dans `recevoir` sous ce nom. S'il s'arrête brusquement, c'est `Arret` qui arrive : `prendre` rend `None`.
     pub fn faire<T: Any + Send>(&mut self, cle: &str, f: impl FnOnce() -> T + Send + 'static) {
         self.faire_suivi(cle, |_| f());
     }
@@ -143,8 +161,11 @@ impl<'a> Ctx<'a> {
             let s = Suivi(Some((m.clone(), p, cle.clone())));
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&s))) {
                 Ok(v) => m.dire(Nouvelle::Onglet(p, cle, Box::new(v))),
-                // Arrêté brusquement : la fenêtre ne doit pas rester bloquée.
-                Err(_) => s.dire(crate::app::Libre),
+                // Arrêté brusquement : la fenêtre ne doit pas rester bloquée, ni l'onglet attendre ce résultat.
+                Err(_) => {
+                    s.dire(crate::app::Libre);
+                    m.dire(Nouvelle::Onglet(p, cle, Box::new(crate::app::Arret)));
+                }
             }
         });
     }

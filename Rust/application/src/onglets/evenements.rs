@@ -484,7 +484,7 @@ impl Onglet for Ici {
                 }
             }
             "analyse" => {
-                let Some(r) = prendre::<Rendu<Value>>(r) else { return };
+                let r = prendre::<Rendu<Value>>(r).unwrap_or_else(|| Err(String::new()));
                 let d = c.dossier();
                 let Some(ev) = c.e.lu_mut::<Evenements>() else { return };
                 ev.en_cours = false;

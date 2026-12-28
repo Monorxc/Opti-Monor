@@ -112,6 +112,8 @@ pub struct Ici {
     numero: u32,
     rate: String,
     loin: u32,
+    /// Oubliée pendant que la fenêtre était réduite : relue au retour, au même endroit.
+    a_reprendre: bool,
 }
 /// Un nombre lisible : « 1 127 251 ».
 fn nombre(n: u64) -> String {
@@ -194,6 +196,12 @@ impl Ici {
             x.2.store(true, Ordering::Relaxed);
         }
         *self = Ici { disques: std::mem::take(&mut self.disques), sorte: self.sorte, numero: self.numero + 1, ..Default::default() };
+    }
+    /// Pareil, en retenant où la personne en était.
+    fn ranger(&mut self) {
+        let ou = self.voulu.take().map(|(racine, chemin)| (racine, self.endroit.as_ref().map_or(chemin, |x| x.ici.chemin.clone())));
+        self.oublier();
+        (self.voulu, self.a_reprendre) = (ou, true);
     }
     fn arbre(&self) -> Option<&Arc<Arbre>> {
         let racine = &self.voulu.as_ref()?.0;
@@ -331,6 +339,14 @@ impl Onglet for Ici {
     fn ouvrir(&mut self, c: &mut Ctx) {
         self.loin = 0;
         c.faire("disques", fichiers::lecteurs);
+        if std::mem::take(&mut self.a_reprendre) {
+            if !c.e.champ(CHAMP).trim().is_empty() {
+                self.chercher(c);
+            }
+            if let Some((racine, _)) = &self.voulu {
+                self.lire(vec![racine.clone()], c);
+            }
+        }
     }
     fn page(&self, e: &Etat) -> Contenu {
         let intro = t("Retrouve un fichier par son nom, ou regarde ce qui prend de la place sur tes disques. Rien n'est effacé d'ici : « Montrer » ouvre le dossier dans Windows, et c'est toi qui décides.");
@@ -415,6 +431,12 @@ impl Onglet for Ici {
                     }
                 }
             }
+            "lu" if r.is::<crate::app::Arret>() => {
+                if self.lecture.take().is_some_and(|x| self.voulu.as_ref().is_some_and(|v| v.0 == x.0)) {
+                    self.rate = t("Ce disque ne peut pas être lu.");
+                }
+                self.suivant(c);
+            }
             "lu" => {
                 // Interrompue : la page a été oubliée entre-temps.
                 let Some(a) = prendre::<Option<Arc<Arbre>>>(r).flatten().filter(|a| self.lecture.as_ref().is_some_and(|x| x.0 == a.racine)) else { return };
@@ -454,11 +476,18 @@ impl Onglet for Ici {
     }
     /// La liste des disques pèse jusqu'à cent mégaoctets : elle ne reste pas quand personne ne la regarde.
     fn seconde(&mut self, c: &mut Ctx) {
-        self.loin = if c.e.page == ICI { 0 } else { self.loin + 1 };
-        if self.loin > OUBLI {
-            c.e.champs.remove(CHAMP);
-            self.oublier();
+        let ici = c.e.page == ICI;
+        // Réduite pendant une lecture : la personne attend sans doute la fin, en faisant autre chose.
+        let regardee = ici && (!super::reduite() || self.lecture.is_some());
+        self.loin = if regardee { 0 } else { self.loin + 1 };
+        if self.loin <= OUBLI {
+            return;
         }
+        if ici {
+            return self.ranger();
+        }
+        c.e.champs.remove(CHAMP);
+        self.oublier();
     }
 }
 /// Ouvre le dossier de ce fichier dans Windows, et le montre.
@@ -515,5 +544,23 @@ mod essais {
         let arret = ici.lecture.as_ref().unwrap().2.clone();
         ici.oublier();
         assert!(arret.load(Ordering::Relaxed) && ici.trouves.is_none() && ici.lecture.is_none() && ici.sorte == Sorte::Videos && ici.numero == 5);
+        // Fenêtre réduite : tout est rendu aussi, sauf l'endroit où la personne en était.
+        let la = Objet { nom: "Films".into(), chemin: "C:\\Films".into(), ..o("", Some((4, 2))) };
+        (ici.voulu, ici.endroit) = (Some(("C:\\".into(), String::new())), Some(Endroit { numero: 4, ici: la, dedans: vec![], reste: (0, 0), gros: vec![] }));
+        ici.ranger();
+        assert!(ici.endroit.is_none() && ici.arbres.is_empty() && ici.a_reprendre && ici.voulu == Some(("C:\\".into(), "C:\\Films".into())));
+        // Rangée une deuxième fois sans être revenu : l'endroit ne se perd pas.
+        ici.ranger();
+        assert!(ici.a_reprendre && ici.voulu == Some(("C:\\".into(), "C:\\Films".into())));
+    }
+    #[test]
+    fn lecture_arretee_brusquement() {
+        crate::langue::forcer(None);
+        let mut e = Etat::nouveau(None, std::env::temp_dir().join("opti-rien.json"));
+        let m = crate::app::Messager::muet();
+        let mut c = Ctx::nouveau(&mut e, ICI, &m);
+        let mut ici = Ici { voulu: Some(("D:\\".into(), String::new())), lecture: Some(("D:\\".into(), 12, Arc::default())), ..Default::default() };
+        ici.recevoir("lu", Box::new(crate::app::Arret), &mut c);
+        assert!(ici.lecture.is_none() && ici.rate == "Ce disque ne peut pas être lu.", "le bouton « Relire » répond de nouveau");
     }
 }

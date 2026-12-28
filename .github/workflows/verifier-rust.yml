@@ -1,0 +1,33 @@
+# Essaie le code en Rust sur une machine neuve de GitHub : à chaque envoi sur la branche « rust », et avant chaque publication.
+# Les essais qui demandent un vrai PC (écrans, barre des tâches, appareils) sont mis de côté : ils se lancent à la main, avec --ignored.
+name: Vérifier le code en Rust
+
+on:
+  push:
+    branches: [rust]
+    paths: ['Rust/**', 'Application/**', '.github/workflows/verifier-rust.yml']
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  essais:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        programme: [application, logos, lecture]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Prendre le code
+        run: git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" projet
+      - name: Lancer les essais
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --no-self-update
+          cd "projet/Rust/${{ matrix.programme }}"
+          cargo +1.101.0 test --locked

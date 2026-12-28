@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant, SystemTime};
 use windows::core::w;
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 use windows::Win32::UI::Shell::NIN_BALLOONUSERCLICK;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -185,11 +185,21 @@ fn montre() -> Vec<Option<String>> {
     v.extend(lire("Search", &["SearchboxTaskbarMode"]));
     v
 }
+/// Combien attendre avant la mesure suivante, en millisecondes, si rien ne prévient d'ici là : chacune fait travailler l'Explorateur.
+/// `surveille` : un bouton peut bouger sans prévenir. `calme` : combien de mesures de suite n'ont rien vu bouger.
+fn repos(surveille: bool, plein_ecran: bool, calme: u32) -> u64 {
+    match calme {
+        _ if !surveille || plein_ecran => 30_000,
+        0..20 => 3000,
+        _ => 10_000,
+    }
+}
 /// Mesure les boutons de chaque barre. À part : l'Explorateur peut faire attendre sa réponse.
 fn guetter() {
     unsafe { _ = CoInitializeEx(None, COINIT_MULTITHREADED) };
     let mut lecteur = None;
     let mut encore = 0; // les mesures qui restent à faire après un changement
+    let mut calme = 0u32;
     let mut vu = montre();
     loop {
         // L'Explorateur refait sa barre : le laisser finir. L'interroger à ce moment-là pourrait le faire planter.
@@ -216,8 +226,9 @@ fn guetter() {
             }
         }
         let vite = SUIVI.load(Relaxed);
-        let (change, aucune) = (lues.iter().any(|(b, r)| avant.get(b).is_none_or(|a| !r.pareil(a))), lues.is_empty());
+        let (change, aucune, partie) = (lues.iter().any(|(b, r)| avant.get(b).is_none_or(|a| !r.pareil(a))), lues.is_empty(), avant.keys().any(|b| !lues.contains_key(b)));
         *pris(&PLACES) = Some(lues);
+        calme = if change || partie { 0 } else { calme.saturating_add(1) };
         if vite && change {
             win::envoyer(ECOUTE.load(Relaxed), REPLACER);
         }
@@ -228,11 +239,9 @@ fn guetter() {
         } else if !AFFICHES.load(Relaxed) {
             30_000
         } else if aucune {
-            500
-        } else if (DEPASSE.load(Relaxed) || vite) && !(vite && win::plein_ecran()) {
-            3000
+            if calme < 120 { 500 } else { 3000 }
         } else {
-            30_000
+            repos(DEPASSE.load(Relaxed) || vite, win::plein_ecran(), calme)
         };
         if BOUGE.attendre(Duration::from_millis(attente)) {
             std::thread::sleep(Duration::from_millis(if vite { 120 } else { 400 }));
@@ -241,6 +250,35 @@ fn guetter() {
             encore = (encore - 1).max(0);
         }
     }
+}
+
+// ---------------------------------------------------------------- Les travaux de fond ------
+
+/// Un travail qui dure autant que le programme. S'il s'arrête brusquement, il repart un peu plus tard, de plus en plus tard : sans lui, les logos resteraient figés sans rien dire. La raison est dans batteries.log.
+/// Toujours sur un fil neuf : ce que l'ancien tenait (une fenêtre, des touches) est rendu avec lui.
+fn tenir_bon(travail: fn(), attente: u64) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(attente));
+        if std::panic::catch_unwind(travail).is_err() {
+            tenir_bon(travail, (attente * 2).clamp(5, 300));
+        }
+    });
+}
+/// Rendu quoi qu'il arrive : une demande ratée ne doit pas empêcher les suivantes.
+struct Occupe(&'static AtomicBool);
+impl Occupe {
+    /// `None` : une autre est en cours.
+    fn prendre(b: &'static AtomicBool) -> Option<Occupe> {
+        (!b.swap(true, Relaxed)).then_some(Occupe(b))
+    }
+}
+impl Drop for Occupe {
+    fn drop(&mut self) {
+        self.0.store(false, Relaxed);
+    }
+}
+fn lire_souris() -> EtatSouris {
+    std::panic::catch_unwind(souris::lire).unwrap_or_else(|_| EtatSouris { souci: "aucune, ou en veille", ..Default::default() })
 }
 
 // --------------------------------------------------------------------- L'application ------
@@ -273,15 +311,13 @@ fn ouvrir_application() {
 /// « Quitter » dans le menu de l'icône : la fenêtre se ferme, puis l'icône et les logos. Tout revient en rouvrant Opti Monor, ou avec Windows.
 fn quitter() {
     static DEPART: AtomicBool = AtomicBool::new(false);
-    if DEPART.swap(true, Relaxed) {
-        return;
-    }
-    std::thread::spawn(|| {
+    let Some(depart) = Occupe::prendre(&DEPART) else { return };
+    std::thread::spawn(move || {
         let habituelle = exe_application();
         let mut exes = vec![habituelle.clone(), exe_fenetre(&lieux().donnees, habituelle)];
         exes.dedup();
         let fermee = exes.iter().all(|exe| systeme::fermer_application(exe, || lancer(exe), 2500, 30_000));
-        DEPART.store(false, Relaxed);
+        drop(depart);
         if fermee {
             envoyer(Lettre::Quitter);
         }
@@ -298,9 +334,7 @@ fn menu_manette(logo: String, point: POINT, clair: bool) {
 }
 fn demander_manette(m: manettes::Manette, quoi: &'static str) {
     static OCCUPE: AtomicBool = AtomicBool::new(false); // une seule demande à la fois
-    if OCCUPE.swap(true, Relaxed) {
-        return;
-    }
+    let Some(occupe) = Occupe::prendre(&OCCUPE) else { return };
     std::thread::spawn(move || {
         let d = &lieux().donnees;
         let revient = manettes::revient(d).unwrap_or(true);
@@ -311,7 +345,7 @@ fn demander_manette(m: manettes::Manette, quoi: &'static str) {
             }
             mot = manettes::avec_autorisation(if quoi == "couper" { "forcer" } else { quoi }, &m.id);
         }
-        OCCUPE.store(false, Relaxed);
+        drop(occupe);
         manettes::VITE.sonner();
         let (titre, texte) = menu::phrase(m.lien, quoi, mot, revient);
         envoyer(Lettre::Annonce(titre.into(), texte.into()));
@@ -330,6 +364,10 @@ struct Programme {
     langue: langue::Suivi,
     logos: Vec<Logos>,
     vues: (u64, Allure),
+    /// L'écran de chaque barre, là où elle était, et jusqu'à quand le croire.
+    ecrans: Vec<Connu>,
+    /// etat.json au dernier regard, et ce qu'il disait.
+    jeu: (Option<SystemTime>, bool),
     prevenus: HashSet<String>,
     icone: Icone,
     fin_annonce: Instant,
@@ -411,6 +449,23 @@ impl Programme {
             BOUGE.sonner();
         }
     }
+    /// Les barres et leur écran.
+    fn barres(&mut self) -> Vec<(Fen, String)> {
+        let (barres, maintenant) = (win::barres(), Instant::now());
+        self.ecrans.retain(|x| barres.contains(&x.0));
+        barres.into_iter().map(|b| (b, ecran_connu(&mut self.ecrans, b, win::place(b).unwrap_or_default(), maintenant, cachees::ecran_de))).collect()
+    }
+    /// Le fichier n'est relu que s'il vient de changer.
+    fn en_jeu(&mut self) -> bool {
+        let f = lieux().racine.join("etat.json");
+        let date = std::fs::metadata(&f).and_then(|m| m.modified()).ok();
+        // Tout frais, il est peut-être encore en cours d'écriture : ce qui vient d'être lu ne vaut que pour cette fois.
+        let frais = date.is_some_and(|d| d.elapsed().map_or(true, |e| e.as_secs() < 5));
+        if frais || date != self.jeu.0 {
+            self.jeu = (date, date.is_some() && menu::en_jeu(&f));
+        }
+        self.jeu.1
+    }
     fn actualiser(&mut self) {
         if !self.relire() {
             unsafe { PostQuitMessage(0) };
@@ -419,7 +474,7 @@ impl Programme {
         self.langue.change(&lieux().racine);
         let affiches = AFFICHES.load(Relaxed);
         let clair = win::clair();
-        let ecrans: Vec<(Fen, String)> = if affiches || !self.choix.sans_barre.is_empty() || cachees::une() { win::barres().into_iter().map(|b| (b, cachees::ecran_de(b))).collect() } else { vec![] };
+        let ecrans: Vec<(Fen, String)> = if affiches || !self.choix.sans_barre.is_empty() || cachees::une() { self.barres() } else { vec![] };
         cachees::suivre(&ecrans, &self.choix.sans_barre, self.choix.toutes_cachees, &lieux().donnees);
         let barres: Vec<(Fen, String)> = ecrans.into_iter().filter(|(b, e)| affiches && !self.choix.masque(e) && !cachees::est_cachee(*b)).collect();
         let mut batteries = pris(&BATTERIES).clone();
@@ -447,7 +502,7 @@ impl Programme {
             l.placer(&batteries, r, bord_voisin(*b, horloge).min(r.meteo), horloge, self.choix.place_sur(e), self.choix.decalage_sur(e), clair, &allure);
         }
         if self.choix.raccourcis {
-            let jeu = menu::en_jeu(&lieux().racine.join("etat.json"));
+            let jeu = self.en_jeu();
             self.icone.montrer(t(if jeu { "Opti Monor, mode Jeu" } else { "Opti Monor, mode Bureautique" }));
         } else if Instant::now() > self.fin_annonce {
             self.icone.cacher();
@@ -471,7 +526,7 @@ impl Programme {
             return;
         }
         self.lecture = true;
-        std::thread::spawn(|| envoyer(Lettre::Souris(souris::lire(), None)));
+        std::thread::spawn(|| envoyer(Lettre::Souris(lire_souris(), None)));
     }
     fn regler_souris(&mut self, dpi: bool, valeur: i32) {
         let Some(s) = self.souris.clone().filter(|_| !self.lecture) else { return };
@@ -481,11 +536,12 @@ impl Programme {
         }
         self.lecture = true;
         std::thread::spawn(move || {
-            let annonce = match souris::regler(&lieux().donnees, &s, dpi, valeur) {
+            let fait = std::panic::catch_unwind(|| souris::regler(&lieux().donnees, &s, dpi, valeur)).unwrap_or_else(|_| Err(String::new()));
+            let annonce = match fait {
                 Ok(()) => (tf("Souris : %1", &[&format!("{avant} {unite} → {valeur} {unite}")]), t("Jusqu'au prochain changement de profil. Pour le garder, règle-le dans l'onglet Souris.").into()),
                 Err(e) => (t("La souris n'a pas changé").into(), e),
             };
-            envoyer(Lettre::Souris(souris::lire(), Some(annonce)));
+            envoyer(Lettre::Souris(lire_souris(), Some(annonce)));
         });
     }
     fn battre(&mut self, ms: u32) {
@@ -503,6 +559,22 @@ impl Programme {
         self.battre(if depuis > 20.0 { 1000 } else if depuis > 2.0 { 250 } else { 60 });
         self.actualiser();
     }
+}
+/// Une barre, sa place, depuis quand Windows donne cet écran, jusqu'à quand le croire, et son nom.
+type Connu = (Fen, RECT, Instant, Instant, String);
+/// Demander l'écran d'une barre dérange l'Explorateur : la réponse sert une demi-minute, tant que la barre n'a pas bougé.
+/// Elle doit d'abord être restée la même deux secondes : pendant qu'un écran s'allume, les premières peuvent être fausses.
+fn ecran_connu(connus: &mut Vec<Connu>, barre: Fen, ou: RECT, maintenant: Instant, demander: impl Fn(Fen) -> String) -> String {
+    let i = connus.iter().position(|x| x.0 == barre && x.1 == ou);
+    if let Some(x) = i.map(|i| &connus[i]).filter(|x| maintenant < x.3) {
+        return x.4.clone();
+    }
+    let e = demander(barre);
+    let depuis = i.map(|i| &connus[i]).filter(|x| x.4 == e).map_or(maintenant, |x| x.2);
+    let sure = !e.is_empty() && maintenant - depuis >= Duration::from_secs(2);
+    connus.retain(|x| x.0 != barre);
+    connus.push((barre, ou, depuis, if sure { maintenant + Duration::from_secs(30) } else { maintenant }, e.clone()));
+    e
 }
 /// Une seule notification par décharge. Deux manettes identiques ont le même nom : l'une ne doit pas relancer le message de l'autre.
 fn a_prevenir(prevenus: &mut HashSet<String>, liste: &[Batterie], prevenir: bool) -> Vec<(String, i32)> {
@@ -625,6 +697,7 @@ unsafe extern "system" fn repondre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRE
         REPLACER => avec(|p| p.actualiser()),
         LETTRE => courrier(),
         ICONE => sur_icone(l.0 as u32),
+        WM_DISPLAYCHANGE => avec(|p| p.ecrans.clear()),
         _ => {
             let (coquille, barre_neuve) = avec(|p| (p.coquille, p.barre_neuve));
             if m != 0 && m == coquille {
@@ -693,6 +766,8 @@ pub fn tenir(reglages: Option<(PathBuf, bool)>, au_demarrage: bool) {
         langue: Default::default(),
         logos: vec![],
         vues: (0, Allure::calculer(None, 0)),
+        ecrans: vec![],
+        jeu: (None, false),
         prevenus: HashSet::new(),
         icone: Icone::neuve(fen, ICONE),
         fin_annonce: Instant::now(),
@@ -715,20 +790,21 @@ pub fn tenir(reglages: Option<(PathBuf, bool)>, au_demarrage: bool) {
     p.battre(60);
     ICI.set(Some(p));
     // Tout ce qui peut attendre (G HUB, horloge) reste hors du fil des fenêtres : la barre des tâches ne doit jamais attendre.
-    std::thread::spawn(guetter);
-    std::thread::spawn(mesurer);
+    tenir_bon(guetter, 0);
+    tenir_bon(mesurer, 0);
     if !essai {
-        std::thread::spawn(garder_icones);
-        std::thread::spawn(|| logitech::tenir(&lieux().donnees));
-        std::thread::spawn(|| chercheur::tenir(&lieux().donnees));
-        std::thread::spawn(|| {
+        tenir_bon(garder_icones, 0);
+        tenir_bon(|| logitech::tenir(&lieux().donnees), 0);
+        tenir_bon(|| chercheur::tenir(&lieux().donnees), 0);
+        let revenues = || {
             manettes::surveiller(&lieux().donnees, |nom| {
                 let nom = langue::lire(&nom);
                 envoyer(Lettre::Annonce(t("Ta manette est revenue").into(), tf("Un programme s'en sert : %1 n'a pas pu rester déconnectée.", &[&nom])));
             })
-        });
+        };
+        tenir_bon(revenues, 0);
     }
-    std::thread::spawn(|| jeux::surveiller(lieux().donnees.clone(), if lieux().essai { PathBuf::new() } else { exe_application() }, || JEUX.load(Relaxed)));
+    tenir_bon(|| jeux::surveiller(lieux().donnees.clone(), if lieux().essai { PathBuf::new() } else { exe_application() }, || JEUX.load(Relaxed)), 0);
     let mut m = MSG::default();
     unsafe {
         while GetMessageW(&mut m, None, 0, 0).0 > 0 {
@@ -757,6 +833,56 @@ mod essais {
         assert!(c.masque("\\\\?\\display#a") && !c.masque("B") && c.toutes_cachees && c.sans_barre == ["B"]);
         assert_eq!([c.place_sur("\\\\?\\DISPLAY#B"), c.place_sur("C")], ["demarrer", "debut"]);
         assert_eq!((c.decalage_sur("c"), c.decalage_sur("d"), c.decalage_sur("e"), c.taille), (0, 40, 0, 24));
+    }
+    #[test]
+    fn rythme_des_mesures() {
+        assert_eq!([repos(true, false, 0), repos(true, false, 19), repos(true, false, 20), repos(true, false, u32::MAX)], [3000, 3000, 10_000, 10_000]);
+        assert_eq!([repos(true, true, 0), repos(false, false, 0), repos(false, true, 500)], [30_000; 3], "pendant un jeu, ou si Windows prévient toujours");
+    }
+    #[test]
+    fn ecran_dune_barre() {
+        let (t0, demandes) = (Instant::now(), std::cell::Cell::new(0));
+        let (mut c, ici, ailleurs) = (vec![], RECT { right: 1920, ..Default::default() }, RECT { left: 1920, right: 3840, ..Default::default() });
+        let mut a = |s: u64, ou: RECT, reponse: &str| {
+            let avant = demandes.get();
+            let e = ecran_connu(&mut c, 7, ou, t0 + Duration::from_secs(s), |_| {
+                demandes.set(avant + 1);
+                reponse.into()
+            });
+            (e, demandes.get() > avant)
+        };
+        let dit = |e: &str, demande| (e.to_string(), demande);
+        // Fausse pendant que l'écran s'allume, puis juste pendant deux secondes : alors seulement elle est gardée.
+        assert_eq!([a(0, ici, "B"), a(1, ici, "B"), a(2, ici, "A"), a(3, ici, "A"), a(4, ici, "A")].map(|x| x.1), [true; 5], "pas encore sûre");
+        assert_eq!([a(5, ici, "?"), a(33, ici, "?"), a(34, ici, "A"), a(35, ici, "?")], [dit("A", false), dit("A", false), dit("A", true), dit("A", false)], "vérifiée toutes les trente secondes");
+        assert_eq!([a(36, ailleurs, "C"), a(37, ailleurs, "C")], [dit("C", true), dit("C", true)], "elle a bougé");
+        assert_eq!([a(38, ailleurs, ""), a(39, ailleurs, ""), a(45, ailleurs, "")], [dit("", true), dit("", true), dit("", true)], "sans nom, on redemande");
+    }
+    #[test]
+    fn travail_relance() {
+        static FOIS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        static FILS: Mutex<Vec<std::thread::ThreadId>> = Mutex::new(vec![]);
+        tenir_bon(|| {
+            pris(&FILS).push(std::thread::current().id());
+            if FOIS.fetch_add(1, Relaxed) == 0 {
+                panic!("panne voulue par cet essai");
+            }
+        }, 0);
+        assert!(systeme::attendre(8000, || pris(&FILS).len() == 2), "il repart");
+        std::thread::sleep(Duration::from_millis(300));
+        let f = pris(&FILS);
+        assert!(f.len() == 2 && f[0] != f[1], "sur un fil neuf, et une fois fini il ne repart pas");
+    }
+    #[test]
+    fn une_demande_a_la_fois() {
+        static B: AtomicBool = AtomicBool::new(false);
+        let un = Occupe::prendre(&B);
+        assert!(un.is_some() && Occupe::prendre(&B).is_none());
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _un = un;
+            panic!("panne voulue par cet essai");
+        }));
+        assert!(Occupe::prendre(&B).is_some(), "rendue malgré la panne");
     }
     #[test]
     fn faibles() {

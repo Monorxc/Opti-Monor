@@ -992,6 +992,22 @@ impl Onglet for Ici {
         }
     }
     fn recevoir(&mut self, quoi: &str, r: Resultat, c: &mut Ctx) {
+        if r.is::<crate::app::Arret>() {
+            // Plus rien n'arrivera : ce qui attendait ce travail repart, et la personne le sait.
+            let (x, phrase) = (commun(c), t("Ce travail s'est arrêté avant la fin."));
+            match quoi {
+                "inventaire" => x.lu.lecture = false,
+                "recherche" if x.recherche.take().is_some_and(|d| !d.auto) => c.dire(phrase),
+                "winget" => {
+                    if let Some((cle, _)) = x.installation.take() {
+                        self.dire_fait(&cle, false, phrase, c);
+                    }
+                }
+                "revo" if x.reception.take().is_some() => self.dire_fait("Revo", false, phrase, c),
+                _ => {}
+            }
+            return montrer(c);
+        }
         match quoi {
             "premier" => {
                 let Some((lu, s)) = prendre::<(Frais, Option<spotify::Suivi>)>(r) else { return };
@@ -1145,6 +1161,21 @@ pub mod essais {
         assert!(ligne(&x, "HWiNFO").ends_with("Compare le numéro sur le site. [Télécharger sur le site]"));
     }
 
+    #[test]
+    fn travail_arrete_brusquement() {
+        crate::langue::forcer(None);
+        let mut e = Etat::nouveau(None, std::env::temp_dir().join("opti-rien.json"));
+        let m = crate::app::Messager::muet();
+        let mut c = Ctx::nouveau(&mut e, Page::Maj, &m);
+        let mut ici = Ici::default();
+        let x = commun(&mut c);
+        (x.recherche, x.installation, x.reception, x.lu.lecture) = (Some(Demande::default()), Some(("HWiNFO".into(), "HWiNFO".into())), Some(("Revo".into(), 0, 0)), true);
+        for quoi in ["inventaire", "recherche", "winget", "revo"] {
+            ici.recevoir(quoi, Box::new(crate::app::Arret), &mut c);
+        }
+        let x = commun(&mut c);
+        assert!(x.recherche.is_none() && x.installation.is_none() && x.reception.is_none() && !x.lu.lecture, "plus aucun bouton n'attend");
+    }
     #[test]
     fn bilans() {
         let Some(mut x) = commun_faux(maj(), outils()) else { return };

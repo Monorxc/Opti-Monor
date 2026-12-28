@@ -98,6 +98,14 @@ pub fn etape(f: HWND) {
             let (x, y) = reste.split_once(',').and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?))).unwrap_or((0, 0));
             unsafe { SetWindowPos(f, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) }
         }
+        // Pour de vrai, comme depuis la barre des tâches. Le temps noté : jusqu'à ce que la fenêtre soit prête.
+        "reduire" | "remontrer" => {
+            delai = 300;
+            let d = std::time::Instant::now();
+            let _ = unsafe { ShowWindow(f, if mot == "reduire" { SW_MINIMIZE } else { SW_RESTORE }) };
+            noter(&format!("   {mot} : {:.1} ms", d.elapsed().as_secs_f32() * 1000.0));
+            Ok(())
+        }
         _ => {
             delai = 320;
             avec(|a| jouer(a, mot, reste)).unwrap_or(Ok(()))
@@ -268,6 +276,15 @@ fn jouer(a: &mut App, mot: &str, reste: &str) -> Result<()> {
             Ok(())
         }
         "relire" => a.minuterie(T_FICHIERS),
+        "endormir" => a.veiller(),
+        // Comme un choix dans le menu de l'icône, près de l'horloge.
+        "icone" => {
+            if let Some(d) = &a.e.dossier {
+                let _ = d.ecrire("raccourci.json", &serde_json::json!({ "Action": reste }));
+            }
+            a.minuterie(crate::app::T_AUTO)
+        }
+        "reveiller" => a.reveiller(),
         "rig" => {
             a.e.rig_connu = true;
             a.refaire()
