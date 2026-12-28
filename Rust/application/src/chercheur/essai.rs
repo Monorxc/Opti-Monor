@@ -47,10 +47,29 @@ pub fn etape(f: HWND) {
         }
         "clic" => avec(|c| {
             let Some(z) = reste.parse::<usize>().ok().and_then(|n| c.zones.get(n).copied()) else { return Ok(()) };
-            let (x, y) = ((z.cx() + MARGE) * c.k, (z.cy() + MARGE) * c.k);
-            c.souris(x, y)?;
-            c.appuyer(x, y)?;
+            let v = c.verre.target().rect;
+            let (x, y) = (v.x + z.cx() * c.k, v.y + z.cy() * c.k);
+            c.souris(x, y, (0, 0))?;
+            c.appuyer(x, y, (0, 0))?;
             c.relacher(x, y, false)
+        }),
+        // Prise par la ligne où l'on écrit, tirée en dix pas, puis lâchée.
+        "tirer" => avec(|c| {
+            let mut n = reste.split(' ').map(|n| n.parse::<i32>().unwrap_or(0));
+            let (dx, dy) = (n.next().unwrap_or(0), n.next().unwrap_or(0));
+            let v = c.verre.target().rect;
+            let (x, y) = (v.x + 200.0 * c.k, v.y + 30.0 * c.k);
+            c.appuyer(x, y, (0, 0))?;
+            for i in 1..=10 {
+                c.souris(x, y, (dx * i / 10, dy * i / 10))?;
+            }
+            c.relacher(x, y, false)
+        }),
+        "place" => avec(|c| {
+            let (v, mut r) = (c.verre.target().rect, RECT::default());
+            unsafe { GetWindowRect(c.f, &mut r)? };
+            let _ = writeln!(dit, "verre {},{} {}x{}, décalé de {}, fenêtre {},{} {}x{}", r.left as f32 + v.x, r.top as f32 + v.y, v.w, v.h, c.decale, r.left, r.top, r.right - r.left, r.bottom - r.top);
+            Ok(())
         }),
         "lignes" => avec(|c| {
             let _ = writeln!(dit, "« {} », choisi {}, {} choses", c.question(), c.choisi, c.choses.len());

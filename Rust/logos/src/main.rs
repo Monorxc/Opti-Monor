@@ -10,6 +10,7 @@ mod base;
 mod bureau;
 mod cachees;
 mod chercheur;
+mod demarrer;
 mod dessin;
 mod ghub;
 mod hid;

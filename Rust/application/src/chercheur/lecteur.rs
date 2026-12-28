@@ -76,8 +76,9 @@ pub fn obeir(c: &mut Chercheur) -> Result<()> {
 fn arbre(c: &Chercheur) -> TreeUpdate {
     let mut p = POINT::default();
     let _ = unsafe { ClientToScreen(c.f, &mut p) };
+    let v = c.verre.target().rect;
     let cadre = |r: Rect| {
-        let (x, y) = (p.x as f64 + ((r.x + MARGE) * c.k) as f64, p.y as f64 + ((r.y + MARGE) * c.k) as f64);
+        let (x, y) = (p.x as f64 + (v.x + r.x * c.k) as f64, p.y as f64 + (v.y + r.y * c.k) as f64);
         accesskit::Rect { x0: x, y0: y, x1: x + (r.w * c.k) as f64, y1: y + (r.h * c.k) as f64 }
     };
     let mut champ = Node::new(Genre::SearchInput);

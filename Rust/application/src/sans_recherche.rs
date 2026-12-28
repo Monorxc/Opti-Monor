@@ -2,6 +2,7 @@
 //! La sienne se coupe par la règle officielle de Microsoft, « DisableSearch » : l'Explorateur la lit en s'ouvrant, et ne la lance ni ne la relance plus. Rien n'est supprimé ni bloqué de force.
 //! La valeur d'avant est notée dans `recherche-windows.json` : la même ligne la remet.
 use crate::batteries::{self, Choix, Logos};
+use crate::chercheur::place;
 use crate::choix::Fiche;
 use crate::donnees::{Dossier, Value};
 use crate::langue::{t, tf};
@@ -31,6 +32,11 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Ce Windows ne permet pas de couper sa recherche.", "This version of Windows does not allow its search to be turned off."),
     ("La recherche d'Opti Monor", "Opti Monor's search"),
     ("Pour voir à quoi elle ressemble. Échap la ferme.", "To see what it looks like. Esc closes it."),
+    ("Place de la fenêtre", "Window position"),
+    ("À la place du menu Démarrer. Pour la mettre ailleurs, fais-la glisser avec la souris : elle s'y rouvrira.", "In place of the Start menu. To put it somewhere else, drag it with the mouse: it will open there again."),
+    ("Là où tu l'as laissée. Tu peux encore la faire glisser ailleurs avec la souris.", "Where you left it. You can still drag it somewhere else with the mouse."),
+    ("Remettre à sa place", "Put it back"),
+    ("Elle s'ouvrira de nouveau à la place du menu Démarrer.", "It will open in place of the Start menu again."),
     ("Chercher sur le Web avec", "Search the web with"),
     ("Rien ne part sur Internet tant que tu ne choisis pas la ligne « sur le Web ».", "Nothing goes online until you pick the \"Search the web\" line."),
     ("Cachée : celle d'Opti Monor la remplace.", "Hidden: Opti Monor's search replaces it."),
@@ -70,6 +76,8 @@ pub struct Vue {
     /// En octets.
     pub memoire: u64,
     pub moteur: usize,
+    /// La fenêtre a été mise ailleurs, à la souris.
+    pub deplacee: bool,
 }
 pub fn coupee() -> bool {
     pc::lire_nombre(REGLE, VALEUR) == Some(1)
@@ -82,13 +90,15 @@ pub fn lire(d: &Dossier) -> Vue {
     // Pendant un essai, Windows n'a pas changé : on fait comme si.
     let coupee = coupee() || (pc::a_blanc() && en_place(d));
     let quand = d.lire(FICHIER)["Quand"].as_u64().unwrap_or(0);
+    let choix = d.lire(crate::chercheur::CHOIX);
     Vue {
         possible: pc::existe(CONNUE),
         coupee,
         redemarrer: coupee && explorateur() < quand,
         touche: std::fs::read_to_string(d.donnee("recherche-touche.txt")).unwrap_or_default().trim().into(),
         memoire: memoire(),
-        moteur: d.lire(crate::chercheur::CHOIX)["Moteur"].as_u64().unwrap_or(0) as usize,
+        moteur: choix["Moteur"].as_u64().unwrap_or(0) as usize,
+        deplacee: place::Gardee::lire(&choix[place::CLE]).is_some(),
     }
 }
 /// Quand la barre des tâches de cette session a été ouverte, dans l'heure de Windows.
@@ -188,10 +198,10 @@ pub fn regler(d: &Dossier, actif: bool) -> Rendu<()> {
 }
 pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("recherche", |v, d, _| regler(d, v["Actif"] == true).map(|_| Value::Null))];
 
-/// La fenêtre, comme si on avait fait le raccourci.
-pub fn essayer() -> Rendu<()> {
+/// La fenêtre, comme si on avait fait le raccourci. Elle peut y être déplacée : on lit la suite une fois refermée.
+pub fn essayer() -> Rendu<Option<std::process::Child>> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    crate::donnees::effet("recherche ouverte", || std::process::Command::new(exe).args(["--recherche", "0"]).spawn().map(|_| ()))
+    crate::donnees::effet("recherche ouverte", || std::process::Command::new(exe).args(["--recherche", "0"]).spawn().map(Some))
 }
 
 /// Ce qui va changer, avant de le faire.
@@ -222,7 +232,7 @@ pub fn rate(e: &str) -> String {
 /// Le site qui répond à « Chercher sur le Web ».
 pub fn choisir_moteur(d: &Dossier, n: usize) -> Rendu<String> {
     let m = crate::chercheur::index::MOTEURS.get(n).ok_or("moteur inconnu")?;
-    d.ecrire(crate::chercheur::CHOIX, &json!({ "Moteur": n })).map_err(|e| e.to_string())?;
+    place::choix(d, "Moteur", Some(json!(n))).map_err(|e| e.to_string())?;
     Ok(tf("Sur le Web : %1.", &[&m.0]))
 }
 

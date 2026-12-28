@@ -407,10 +407,16 @@ impl Ici {
         if oui && (c.redemarrer || !c.coupee) {
             detail = t(if c.coupee { "Redémarre le PC pour finir : d'ici là, Windows peut encore ouvrir la sienne." } else { "Windows a remis sa recherche. Coupe cette ligne, puis remets-la." });
         }
+        let place = if c.deplacee {
+            Ligne::nouvelle(t("Place de la fenêtre"), t("Là où tu l'as laissée. Tu peux encore la faire glisser ailleurs avec la souris.")).bouton(B::simple(t("Remettre à sa place"), a_faire("recherche replacer", Value::Null)))
+        } else {
+            Ligne::nouvelle(t("Place de la fenêtre"), t("À la place du menu Démarrer. Pour la mettre ailleurs, fais-la glisser avec la souris : elle s'y rouvrira."))
+        };
         let sites = crate::chercheur::index::MOTEURS.iter().enumerate().map(|(n, m)| Choix::nouveau(m.0.into(), n == c.moteur, a_faire("recherche moteur", json!(n)))).collect();
         vec![
             Ligne::nouvelle(t("Remplacer la recherche de Windows"), detail).bascule(oui, a_faire(if oui { "recherche reprendre" } else { "recherche demander" }, Value::Null)),
             Ligne::nouvelle(t("La recherche d'Opti Monor"), t("Pour voir à quoi elle ressemble. Échap la ferme.")).bouton(B::simple(t("Essayer"), a_faire("recherche essayer", Value::Null))),
+            place,
             Ligne::nouvelle(t("Chercher sur le Web avec"), t("Rien ne part sur Internet tant que tu ne choisis pas la ligne « sur le Web ».")).droite(Droite::Menu(t("Chercher sur le Web avec"), sites, 210.0, true)),
         ]
     }
@@ -639,9 +645,22 @@ impl Onglet for Ici {
                 c.faire("recherche faite", move || if remplacer { sans_recherche::remplacer(&d) } else { sans_recherche::reprendre(&d) });
             }
             "recherche essayer" => {
-                if let Err(e) = sans_recherche::essayer() {
-                    c.dire(e);
+                match (sans_recherche::essayer(), c.dossier()) {
+                    (Ok(Some(mut p)), Some(d)) => c.faire("recherche lue", move || {
+                        let _ = p.wait();
+                        sans_recherche::lire(&d)
+                    }),
+                    (Err(e), _) => c.dire(e),
+                    _ => {}
                 }
+            }
+            "recherche replacer" => {
+                let Some(d) = c.dossier() else { return };
+                match crate::chercheur::place::garder(&d, None) {
+                    Ok(()) => c.dire(t("Elle s'ouvrira de nouveau à la place du menu Démarrer.")),
+                    Err(e) => c.dire(tf("Ce choix n'a pas pu être gardé : %1", &[&e])),
+                }
+                Self::relire_recherche(c);
             }
             "recherche moteur" => {
                 let (Some(d), Some(n)) = (c.dossier(), v.as_u64()) else { return };

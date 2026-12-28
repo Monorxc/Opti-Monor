@@ -5,10 +5,12 @@
 mod essai;
 pub mod index;
 mod lecteur;
+pub mod place;
 use crate::donnees::{effet, Dossier};
 use crate::langue::t;
 use crate::{fenetre, pc, systeme};
 use index::*;
+use place::{Ecran, Gardee};
 use smooth_compose::parts::Caret;
 use smooth_compose::*;
 use smooth_motion::Motion;
@@ -70,7 +72,15 @@ const PETIT: f32 = 34.0;
 const COLONNES: usize = 6;
 const CASE: f32 = 104.0;
 const PIED: f32 = 34.0;
+/// Le verre avec la seule ligne où l'on écrit.
+const SEUL: f32 = CHAMP.y + CHAMP.h + 16.0;
 
+/// La fenêtre tenue par la souris : où étaient la souris et la fenêtre, et si elle a vraiment bougé.
+struct Prise {
+    souris: (i32, i32),
+    coin: (i32, i32),
+    bouge: bool,
+}
 /// Ce que les autres fils ont lu.
 type Arrivee = Arc<Mutex<Option<Vec<Chose>>>>;
 
@@ -96,6 +106,10 @@ struct Chercheur {
     choisi: usize,
     zones: Vec<Rect>,
     appui: Option<usize>,
+    prise: Option<Prise>,
+    /// L'écran où elle s'est ouverte, et de combien le verre commence plus bas que la fenêtre.
+    ecran: String,
+    decale: f32,
     choses: Vec<Chose>,
     lue: bool,
     arrivee: Arrivee,
@@ -160,14 +174,13 @@ fn lancer(ecoute: isize, args: &[String]) -> Result<()> {
         let i: HINSTANCE = GetModuleHandleW(None)?.into();
         RegisterClassExW(&WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(messages), hInstance: i, lpszClassName: CLASSE, hCursor: LoadCursorW(None, IDC_ARROW)?, ..Default::default() });
         // Sur l'écran où l'on travaille : celui du menu Démarrer qui vient de s'ouvrir, ou de la fenêtre de devant.
-        let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        let ecran = MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY);
-        let _ = GetMonitorInfoW(ecran, &mut mi);
-        let (mut dx, mut dy) = (96, 96);
-        let _ = GetDpiForMonitor(ecran, MDT_EFFECTIVE_DPI, &mut dx, &mut dy);
-        let (x, y, l, h, k) = placer(mi.rcWork, dx as f32 / 96.0);
+        let ecran = Ecran::de(MonitorFromWindow(GetForegroundWindow(), MONITOR_DEFAULTTOPRIMARY));
+        let gardee = d.as_ref().and_then(|d| Gardee::lire(&d.lire(CHOIX)[place::CLE]));
+        let a_gauche = pc::lire_nombre("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "TaskbarAl") == Some(0);
+        let p = place::choisir(&ecran, Ecran::tous, gardee, apres("--menu").and_then(|m| place::menu(m)), a_gauche);
+        let place::Pose { x, y, l, h, .. } = p;
         let f = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | if derriere { WS_EX_NOACTIVATE } else { WS_EX_TOPMOST }, CLASSE, &HSTRING::from("Opti Monor"), WS_POPUP, x, y, l, h, None, None, Some(i), None)?;
-        let c = Chercheur::nouveau(f, k, (l as f32, h as f32), d, args.iter().any(|a| a == "tape"))?;
+        let c = Chercheur::nouveau(f, p, ecran.id, d, args.iter().any(|a| a == "tape"))?;
         ICI.set(Some(c));
         avec(|c| c.montrer());
         let _ = if derriere { SetWindowPos(f, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW) } else { ShowWindow(f, SW_SHOWNOACTIVATE).ok().or(Ok(())) };
@@ -188,14 +201,6 @@ fn lancer(ecoute: isize, args: &[String]) -> Result<()> {
         Ok(())
     }
 }
-/// Au milieu, dans le haut de l'écran : place et taille en pixels, et l'échelle. Sur un petit écran, tout rapetisse plutôt que de dépasser.
-fn placer(r: RECT, k: f32) -> (i32, i32, i32, i32, f32) {
-    let (el, eh) = ((r.right - r.left) as f32, (r.bottom - r.top) as f32);
-    let k = k.min(el / (LARGE + 24.0)).min(eh / (HAUT + 24.0));
-    let (l, h) = ((LARGE + 2.0 * MARGE) * k, (HAUT + 2.0 * MARGE) * k);
-    let haut = ((eh - HAUT * k) * 0.38 - MARGE * k).max(-MARGE * k);
-    (r.left + ((el - l) / 2.0).round() as i32, r.top + haut.round() as i32, l.round() as i32, h.round() as i32, k)
-}
 /// Les couleurs du verre, avec celle du thème choisi dans l'application. Toujours plus clair qu'un fond noir, et assez teinté pour que le texte se lise même devant une page blanche.
 fn couleurs(sombre: bool, accent: Color) -> Palette {
     let p = Palette::new(sombre, accent, 0.8);
@@ -210,14 +215,15 @@ fn moi(cle: &str, nom: &str, defaut: i64) -> i64 {
 }
 
 impl Chercheur {
-    fn nouveau(f: HWND, k: f32, dim: (f32, f32), d: Option<Dossier>, tape: bool) -> Result<Chercheur> {
+    fn nouveau(f: HWND, p: place::Pose, ecran: String, d: Option<Dossier>, tape: bool) -> Result<Chercheur> {
+        let k = p.k;
         let gfx = Gfx::new()?;
         let oui = BOOL(1);
         let _ = unsafe { DwmSetWindowAttribute(f, DWMWA_USE_HOSTBACKDROPBRUSH, &oui as *const _ as _, 4) };
         let cible = unsafe { gfx.compositor.cast::<ICompositorDesktopInterop>()?.CreateDesktopWindowTarget(f, false)? };
         let theme = crate::etat::Prefs::lire(&std::env::current_exe().unwrap_or_default().with_file_name("reglages-rust.json"), d.as_ref()).couleurs();
         let pal = couleurs(theme.sombre, theme.accent);
-        let verre = Glass::new(&gfx, dim)?;
+        let verre = Glass::new(&gfx, (p.l as f32, p.h as f32))?;
         // Ce qu'il y a derrière la fenêtre, flouté par Windows. Ses effets de transparence coupés : une couleur unie.
         let fond = if moi("Personalize", "EnableTransparency", 1) != 0 { Backdrop::Live } else { Backdrop::Solid };
         verre.style(&GlassStyle::new(&gfx, fond, k, 0.42)?, &pal)?;
@@ -254,6 +260,9 @@ impl Chercheur {
             choisi: 0,
             zones: vec![],
             appui: None,
+            prise: None,
+            ecran,
+            decale: p.decale,
             lue: choses.iter().any(|c| c.ouvrir.starts_with(APPLICATIONS)),
             choses,
             arrivee,
@@ -276,7 +285,7 @@ impl Chercheur {
     /// Le verre s'arrête sous la dernière ligne. En unités de la fenêtre.
     fn forme(&self, haut: f32) -> Shape {
         let k = self.k;
-        Shape { rect: rect((MARGE * k).round(), (MARGE * k).round(), (LARGE * k).round(), (haut * k).round()), radius: 24.0 * k }
+        Shape { rect: rect((MARGE * k).round(), (MARGE * k).round() + self.decale, (LARGE * k).round(), (haut * k).round()), radius: 24.0 * k }
     }
     fn montrer(&mut self) -> Result<()> {
         self.verre.set_anchor(0.5, 0.0)?;
@@ -443,24 +452,68 @@ impl Chercheur {
 
     /// Le point, en unités du verre, et la ligne qui est dessous.
     fn sous(&self, x: f32, y: f32) -> (bool, Option<usize>) {
-        let (x, y) = (x / self.k - MARGE, y / self.k - MARGE);
         let r = self.verre.target().rect;
+        let (x, y) = ((x - r.x) / self.k, (y - r.y) / self.k);
         (rect(0.0, 0.0, r.w / self.k, r.h / self.k).contains(x, y), self.zones.iter().position(|z| z.contains(x, y)))
     }
-    fn souris(&mut self, x: f32, y: f32) -> Result<()> {
+    /// `ici` : la souris sur l'écran. La fenêtre, elle, bouge.
+    fn souris(&mut self, x: f32, y: f32, ici: (i32, i32)) -> Result<()> {
+        if let Some(p) = &mut self.prise {
+            let (dx, dy) = (ici.0 - p.souris.0, ici.1 - p.souris.1);
+            // Un clic qui tremble un peu reste un clic.
+            if !p.bouge && dx.abs().max(dy.abs()) as f32 <= 5.0 * self.k {
+                return Ok(());
+            }
+            (p.bouge, self.appui) = (true, None);
+            return unsafe { SetWindowPos(self.f, None, p.coin.0 + dx, p.coin.1 + dy, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
+        }
         if let Some(n) = self.sous(x, y).1.filter(|n| *n != self.choisi) {
             self.choisi = n;
             return self.peindre(true);
         }
         Ok(())
     }
-    fn appuyer(&mut self, x: f32, y: f32) -> Result<()> {
+    fn appuyer(&mut self, x: f32, y: f32, ici: (i32, i32)) -> Result<()> {
         let (dedans, n) = self.sous(x, y);
         self.appui = n;
         // À côté du verre : comme un clic ailleurs.
-        if dedans { Ok(()) } else { self.fermer() }
+        if !dedans {
+            return self.fermer();
+        }
+        // N'importe où sur le verre : la fenêtre se laisse prendre.
+        let mut r = RECT::default();
+        unsafe { GetWindowRect(self.f, &mut r)? };
+        self.prise = Some(Prise { souris: ici, coin: (r.left, r.top), bouge: false });
+        Ok(())
+    }
+    /// La souris la lâche : elle reste là, entière sur l'écran, et s'y rouvrira.
+    fn lacher(&mut self) -> Result<()> {
+        if !self.prise.take().is_some_and(|p| p.bouge) {
+            return Ok(());
+        }
+        let v = self.verre.target().rect;
+        let mut r = RECT::default();
+        let e = unsafe {
+            GetWindowRect(self.f, &mut r)?;
+            Ecran::de(MonitorFromPoint(POINT { x: r.left + v.cx() as i32, y: r.top + v.y as i32 + 20 }, MONITOR_DEFAULTTONEAREST))
+        };
+        // Les tailles ne changent pas en route, même sur un écran agrandi autrement : ce sera pour la prochaine ouverture.
+        let p = place::poser(e.travail, self.k, (r.left as f32 + v.cx(), r.top as f32 + v.y));
+        let haut = (p.x as f32 + p.l as f32 / 2.0, p.y as f32 + (MARGE * p.k).round() + p.decale);
+        unsafe { SetWindowPos(self.f, None, p.x, p.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE)? };
+        self.decale = p.decale;
+        // Le verre ne bouge pas à l'écran, puis il remonte si les résultats débordent.
+        self.verre.move_to(self.forme(v.h / self.k), None)?;
+        if let Some(d) = &self.d {
+            let g = Gardee::nouvelle(haut, &e, &self.ecran);
+            if let Err(e) = effet("place de la recherche", || place::garder(d, Some(&g))) {
+                fenetre::noter(&format!("recherche, place : {e}"));
+            }
+        }
+        self.peindre(true)
     }
     fn relacher(&mut self, x: f32, y: f32, ctrl: bool) -> Result<()> {
+        self.lacher()?;
         match self.appui.take().filter(|n| self.sous(x, y).1 == Some(*n)) {
             Some(n) => self.ouvrir_ligne(n, ctrl),
             None => Ok(()),
@@ -482,6 +535,8 @@ impl Chercheur {
         let mut zones = vec![];
         let mut bas = CHAMP.bottom() + 12.0;
         self.calque.paint(LARGE, HAUT, self.k, |p| {
+            // De quoi la prendre, au milieu du bord.
+            p.fill(rect(LARGE / 2.0 - 17.0, 6.5, 34.0, 3.5), 1.75, pal.dim.alpha(pal.dim.a * 0.5));
             p.fill(CHAMP, 23.0, pal.track);
             p.icon('\u{E721}', rect(CHAMP.x + 15.0, CHAMP.y, 20.0, CHAMP.h), 16.0, pal.dim);
             if vide {
@@ -556,7 +611,10 @@ impl Chercheur {
         })?;
         (self.zones, self.change) = (zones, true);
         self.barre.place(rect(champ.x - decale + x_curseur, champ.y + 12.0, 1.4, 22.0).scale(self.k))?;
-        let but = self.forme(if self.tape { CHAMP.bottom() + 16.0 } else { (bas + 4.0).min(HAUT) });
+        let haut = if self.tape { SEUL } else { (bas + 4.0).min(HAUT) };
+        // Une fois remonté, le verre ne redescend plus à chaque lettre.
+        self.decale = self.decale.min(((HAUT - haut) * self.k).floor());
+        let but = self.forme(haut);
         self.verre.move_to(but, if doux { self.m.follow() } else { None })
     }
 }
@@ -636,6 +694,11 @@ fn raccourcir(p: &Painter, t: &str, l: f32) -> String {
 fn point(l: LPARAM) -> (f32, f32) {
     (l.0 as i16 as f32, (l.0 >> 16) as i16 as f32)
 }
+fn sur_l_ecran() -> (i32, i32) {
+    let mut p = POINT::default();
+    let _ = unsafe { GetCursorPos(&mut p) };
+    (p.x, p.y)
+}
 fn appuyee(v: VIRTUAL_KEY) -> bool {
     unsafe { GetKeyState(v.0 as i32) < 0 }
 }
@@ -673,17 +736,22 @@ extern "system" fn messages(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         WM_MOUSEMOVE => {
             let (x, y) = point(l);
-            avec(|c| c.souris(x, y));
+            avec(|c| c.souris(x, y, sur_l_ecran()));
         }
         WM_MOUSELEAVE => {}
         WM_LBUTTONDOWN => {
             let (x, y) = point(l);
-            avec(|c| c.appuyer(x, y));
+            avec(|c| c.appuyer(x, y, sur_l_ecran()));
+            // Même quand la souris va plus vite que la fenêtre.
+            unsafe { SetCapture(f) };
         }
         WM_LBUTTONUP => {
             let (x, y) = point(l);
             avec(|c| c.relacher(x, y, appuyee(VK_CONTROL)));
+            let _ = unsafe { ReleaseCapture() };
         }
+        // Prise par une autre fenêtre.
+        WM_CAPTURECHANGED => avec(|c| c.lacher()),
         WM_CLOSE => avec(|c| c.fermer()),
         WM_TIMER if w.0 == T_FIN => {
             let _ = unsafe { DestroyWindow(f) };
@@ -709,17 +777,6 @@ extern "system" fn messages(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
 #[cfg(test)]
 mod essais {
     use super::*;
-    #[test]
-    fn place_sur_l_ecran() {
-        let r = RECT { left: 1920, top: 0, right: 1920 + 3840, bottom: 2100 };
-        let (x, y, l, h, k) = placer(r, 1.5);
-        assert_eq!((k, l, h), (1.5, 1050, 840));
-        assert_eq!(x + l / 2, 1920 + 1920);
-        assert!(y >= 0 && y + h < 2100);
-        // Un petit écran : le verre tient dedans, seule l'ombre peut dépasser.
-        let (_, y, _, h, k) = placer(RECT { left: 0, top: 0, right: 800, bottom: 480 }, 1.0);
-        assert!(k < 1.0 && y as f32 + MARGE * k >= -1.0 && (y + h) as f32 - MARGE * k <= 481.0);
-    }
     /// Le texte pâle se lit même devant une page blanche, et sur du noir en thème clair.
     #[test]
     fn texte_lisible() {

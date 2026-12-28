@@ -1,6 +1,7 @@
 //! La recherche d'Opti Monor à la place de celle de Windows. Rien ne reste ouvert pour elle : un raccourci, et de quoi savoir que le menu Démarrer est devant.
 //! Taper dans le menu Démarrer ouvre alors la fenêtre de recherche, avec ce qui est déjà écrit.
 //! Le clavier n'est jamais surveillé : les lettres sont de simples raccourcis de Windows, posés seulement pendant que ce menu est devant, et rendus juste après.
+use crate::demarrer;
 use crate::registre::Cle;
 use crate::systeme::{self, Reveil};
 use crate::win::{self, h, n, Fen};
@@ -24,6 +25,7 @@ const VOILA: u32 = 0x8004;
 const REGARDER: usize = 1;
 const FERMER: usize = 2;
 const INSISTER: usize = 3;
+const DEMARRER: &str = "startmenuexperiencehost.exe";
 /// Le raccourci qui marche sur ce PC, lu par l'application.
 const NOTE: &str = "recherche-touche.txt";
 /// Le premier que Windows accepte. Tant que sa recherche est là, il garde Windows + S pour lui.
@@ -178,7 +180,7 @@ fn nom_de(f: Fen) -> String {
 }
 /// Le menu Démarrer est devant. Selon les versions, Windows y laisse le clavier à sa recherche : coupée, elle ne sert plus à rien d'autre.
 fn est_demarrer(nom: &str, coupee: impl Fn() -> bool) -> bool {
-    nom == "startmenuexperiencehost.exe" || nom == "searchhost.exe" && coupee()
+    nom == DEMARRER || nom == "searchhost.exe" && coupee()
 }
 fn demarrer_devant() -> bool {
     est_demarrer(&nom_de(n(unsafe { GetForegroundWindow() })), coupee)
@@ -260,8 +262,10 @@ fn insister() {
     se_retirer();
 }
 fn ouvrir() {
+    // Avant qu'il se referme : la fenêtre s'ouvrira là où il était.
+    let menu = demarrer::place(unsafe { GetForegroundWindow() }, &avec(|e| e.donnees.clone())).map(|[g, h, d]| format!("{g},{h},{d}")).unwrap_or_default();
     s_avancer();
-    let lance = avec(|e| programme(&e.donnees).map(|p| (p, e.fen, !e.saisi.is_empty()))).is_some_and(|(exe, fen, tape)| systeme::demarrer(&exe, &["--recherche", &fen.to_string(), if tape { "tape" } else { "vide" }]));
+    let lance = avec(|e| programme(&e.donnees).map(|p| (p, e.fen, !e.saisi.is_empty()))).is_some_and(|(exe, fen, tape)| systeme::demarrer(&exe, &["--recherche", &fen.to_string(), if tape { "tape" } else { "vide" }, "--menu", &menu]));
     if !lance {
         // Le clavier est rendu tout de suite.
         avec(|e| {
@@ -354,8 +358,12 @@ unsafe extern "system" fn repondre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRE
     LRESULT(0)
 }
 unsafe extern "system" fn change_devant(_: HWINEVENTHOOK, _: u32, f: HWND, _: i32, _: i32, _: u32, _: u32) {
-    let d = est_demarrer(&nom_de(n(f)), coupee);
+    let nom = nom_de(n(f));
+    let d = est_demarrer(&nom, coupee);
     avec(|e| e.devant(d));
+    if nom == DEMARRER {
+        demarrer::regarder(&avec(|e| e.donnees.clone()));
+    }
 }
 
 /// Tant que c'est voulu. Sur son propre fil : même si l'Explorateur se bloque, les lettres sont rendues à temps.
