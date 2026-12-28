@@ -5,7 +5,7 @@ use crate::dessin::Allure;
 use crate::langue::{self, t, tf};
 use crate::menu::{self, Geste, Ligne};
 use crate::registre::Cle;
-use crate::reperes::{self, Lecteur, Reperes};
+use crate::reperes::{self, Lecteur, Reperes, Temoins};
 use crate::sources::{self, Batterie};
 use crate::souris::{self, EtatSouris};
 use crate::systeme::{self, Reveil};
@@ -186,13 +186,30 @@ fn montre() -> Vec<Option<String>> {
     v
 }
 /// Combien attendre avant la mesure suivante, en millisecondes, si rien ne prévient d'ici là : chacune fait travailler l'Explorateur.
-/// `surveille` : un bouton peut bouger sans prévenir. `calme` : combien de mesures de suite n'ont rien vu bouger.
-fn repos(surveille: bool, plein_ecran: bool, calme: u32) -> u64 {
+/// `surveille` : un bouton peut bouger sans prévenir. `aveugle` : une barre n'a montré aucun bouton. `au_bord` : un programme de plus peut échapper au coup d'œil. `calme` : combien de mesures de suite n'ont rien vu bouger.
+fn repos(surveille: bool, aveugle: bool, au_bord: bool, calme: u32) -> u64 {
     match calme {
-        _ if !surveille || plein_ecran => 30_000,
-        0..20 => 3000,
+        _ if !surveille || !aveugle && !au_bord => 30_000,
+        0..20 if aveugle => COUP_D_OEIL,
         _ => 10_000,
     }
+}
+/// Entre deux mesures : quelques boutons seulement, bien plus légers à regarder que toute la barre.
+const COUP_D_OEIL: u64 = 3000;
+fn barres_vues() -> Vec<Fen> {
+    win::barres().into_iter().filter(|b| win::visible(*b) && !win::vide(*b)).collect()
+}
+/// Une barre, telle qu'elle était à la dernière mesure.
+struct Vue {
+    ou: RECT,
+    /// Une icône de plus arrive à gauche des autres sans les déplacer : seul ce bord le dit.
+    zone: i32,
+    temoins: Temoins,
+}
+/// Mêmes barres, au même endroit, et leurs témoins n'ont pas bougé.
+fn immobile(lecteur: &Lecteur, vues: &HashMap<Fen, Vue>) -> bool {
+    let barres = barres_vues();
+    barres.len() == vues.len() && barres.iter().all(|b| vues.get(b).is_some_and(|v| win::place(*b) == Some(v.ou) && zone_horloge(*b) == v.zone && lecteur.immobiles(&v.temoins)))
 }
 /// Mesure les boutons de chaque barre. À part : l'Explorateur peut faire attendre sa réponse.
 fn guetter() {
@@ -200,6 +217,7 @@ fn guetter() {
     let mut lecteur = None;
     let mut encore = 0; // les mesures qui restent à faire après un changement
     let mut calme = 0u32;
+    let mut vues = HashMap::new();
     let mut vu = montre();
     loop {
         // L'Explorateur refait sa barre : le laisser finir. L'interroger à ce moment-là pourrait le faire planter.
@@ -213,19 +231,24 @@ fn guetter() {
         }
         let avant = pris(&PLACES).clone().unwrap_or_default();
         let mut lues = HashMap::new();
+        vues.clear();
         if AFFICHES.load(Relaxed) {
             if lecteur.is_none() {
                 lecteur = Lecteur::neuf().ok();
             }
-            for b in win::barres().into_iter().filter(|b| win::visible(*b) && !win::vide(*b)) {
+            for b in barres_vues() {
                 let ancien = avant.get(&b);
                 // Explorateur occupé : ses boutons n'ont pas bougé pour autant.
-                if let Some(r) = lecteur.as_ref().and_then(|l| l.lire(b).ok()).map(|r| r.garder(ancien)).or_else(|| ancien.cloned()) {
+                let zone = zone_horloge(b);
+                let (lu, temoins) = lecteur.as_ref().and_then(|l| l.lire(b).ok()).unzip();
+                vues.insert(b, Vue { ou: lu.as_ref().map_or_else(|| win::place(b).unwrap_or_default(), |r| r.barre), zone, temoins: temoins.unwrap_or_default() });
+                if let Some(r) = lu.map(|r| r.garder(ancien)).or_else(|| ancien.cloned()) {
                     lues.insert(b, r);
                 }
             }
         }
         let vite = SUIVI.load(Relaxed);
+        let (aveugle, au_bord) = (vues.values().any(|v| v.temoins.aucun()), lues.values().any(Reperes::au_bord));
         let (change, aucune, partie) = (lues.iter().any(|(b, r)| avant.get(b).is_none_or(|a| !r.pareil(a))), lues.is_empty(), avant.keys().any(|b| !lues.contains_key(b)));
         *pris(&PLACES) = Some(lues);
         calme = if change || partie { 0 } else { calme.saturating_add(1) };
@@ -241,9 +264,24 @@ fn guetter() {
         } else if aucune {
             if calme < 120 { 500 } else { 3000 }
         } else {
-            repos(DEPASSE.load(Relaxed) || vite, win::plein_ecran(), calme)
+            repos(DEPASSE.load(Relaxed) || vite, aveugle, au_bord || DEPASSE.load(Relaxed), calme)
         };
-        if BOUGE.attendre(Duration::from_millis(attente)) {
+        let fin = Instant::now() + Duration::from_millis(attente);
+        let sonne = loop {
+            let reste = fin.saturating_duration_since(Instant::now());
+            if BOUGE.attendre(reste.min(Duration::from_millis(COUP_D_OEIL))) {
+                break true;
+            }
+            if Instant::now() >= fin {
+                break false;
+            }
+            // Pas pendant un jeu, ni quand Windows prévient toujours. Et si l'Explorateur refait sa barre, ne rien lui demander : la mesure attendra qu'il ait fini.
+            let regarder = AFFICHES.load(Relaxed) && (DEPASSE.load(Relaxed) || SUIVI.load(Relaxed)) && !win::plein_ecran();
+            if regarder && (montre() != vu || !lecteur.as_ref().is_some_and(|l| immobile(l, &vues))) {
+                break false;
+            }
+        };
+        if sonne {
             std::thread::sleep(Duration::from_millis(if vite { 120 } else { 400 }));
             encore = if vite { 3 } else { 1 };
         } else {
@@ -836,8 +874,8 @@ mod essais {
     }
     #[test]
     fn rythme_des_mesures() {
-        assert_eq!([repos(true, false, 0), repos(true, false, 19), repos(true, false, 20), repos(true, false, u32::MAX)], [3000, 3000, 10_000, 10_000]);
-        assert_eq!([repos(true, true, 0), repos(false, false, 0), repos(false, true, 500)], [30_000; 3], "pendant un jeu, ou si Windows prévient toujours");
+        assert_eq!([repos(true, false, false, 0), repos(true, false, false, 500), repos(false, true, true, 0)], [30_000; 3], "le coup d'œil suffit, ou Windows prévient toujours");
+        assert_eq!([repos(true, true, false, 0), repos(true, true, true, 19), repos(true, true, false, 20), repos(true, false, true, 0)], [3000, 3000, 10_000, 10_000]);
     }
     #[test]
     fn ecran_dune_barre() {

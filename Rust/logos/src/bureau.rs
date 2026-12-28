@@ -147,6 +147,23 @@ fn devant_une_fausse_barre() {
             dire(ecoute, 0x8001, 0, 0);
             assert!(attendre(3000, || ou(l).0 == 800 - marge - trois), "contre Démarrer : {:?}", ou(l));
 
+            // Les boutons glissent sans que rien ne prévienne, comme pour une application épinglée : le coup d'œil le voit.
+            let boutons: Vec<Fen> = ["ToggleButton", "Taskbar.Bouton"].iter().flat_map(|c| std::iter::successors(dedans(Some(h(barre)), 0, c), |f| dedans(Some(h(barre)), *f, c))).collect();
+            assert_eq!(boutons.len(), 4);
+            std::thread::sleep(std::time::Duration::from_millis(2500)); // les mesures qui suivent un choix sont finies, la prochaine est dans une demi-minute
+            for f in boutons {
+                SetWindowPos(h(f), None, ou(f).0 - 40, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE).unwrap();
+            }
+            let bouge = std::time::Instant::now();
+            assert!(attendre(5000, || ou(l).0 == 760 - marge - trois), "ils suivent Démarrer : {:?}", ou(l));
+            println!("suivi en {} ms", bouge.elapsed().as_millis());
+            // Une icône de plus à gauche de l'horloge : le bord de sa zone recule, aucun bouton ne bouge.
+            ecrire(r#"{"Actif":true,"Taille":20,"Raccourcis":true}"#);
+            dire(ecoute, 0x8001, 0, 0);
+            let zone = dedans(Some(h(barre)), 0, "TrayNotifyWnd").unwrap();
+            SetWindowPos(h(zone), None, large_ - 324, 0, 324, 48, SWP_NOZORDER | SWP_NOACTIVATE).unwrap();
+            assert!(attendre(5000, || ou(l).0 == large_ - 324 - trois - marge), "ils s'écartent de l'icône : {:?}", ou(l));
+
             // Au survol : son nom, juste au-dessus.
             // La vraie souris n'est pas ici : Windows dit tout de suite qu'elle est partie, et l'étiquette se referme. Elle est donc remontrée pour la photo.
             let etiquette = || dedans(None, 0, "OptiMonor.Etiquette");

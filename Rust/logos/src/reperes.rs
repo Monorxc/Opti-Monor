@@ -53,6 +53,10 @@ impl Reperes {
     pub fn pareil(&self, r: &Reperes) -> bool {
         self.horloge == r.horloge && self.widgets == r.widgets && self.meteo == r.meteo && self.demarrer.map(|d| d.0) == r.demarrer.map(|d| d.0) && self.prises == r.prises
     }
+    /// Démarrer est au bout de la barre : un programme de plus ne le déplace pas.
+    pub fn au_bord(&self) -> bool {
+        self.demarrer.is_none_or(|(g, d)| g - self.barre.left < d - g || self.barre.right - d < d - g)
+    }
     /// Menu Démarrer ouvert, Windows répond que la barre n'a plus aucun bouton. Tant qu'elle n'a pas bougé, ils sont là où on les a vus :
     /// sinon les logos partiraient près de l'horloge, puis reviendraient à la fermeture du menu.
     pub fn garder(self, avant: Option<&Reperes>) -> Reperes {
@@ -62,10 +66,29 @@ impl Reperes {
         }
     }
 }
+/// Quelques boutons d'une barre et leur place : Démarrer, le dernier programme, les widgets et la première icône près de l'horloge.
+/// Ajouter, retirer ou élargir un programme déplace au moins l'un d'eux, sauf si Démarrer est au bout de la barre. Les regarder coûte trente fois moins que de redemander toute la barre.
+#[derive(Default)]
+pub struct Temoins(Vec<(IUIAutomationElement, i32, i32)>);
+impl Temoins {
+    /// Aucun bouton n'a été vu, par exemple parce que le menu Démarrer est ouvert.
+    pub fn aucun(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+/// Les places à surveiller parmi tous les boutons vus.
+fn temoins(r: &Reperes) -> Vec<usize> {
+    let un = |f: &dyn Fn(&(i32, i32)) -> bool| r.prises.iter().position(f);
+    let mut v: Vec<usize> = [un(&|p| Some(*p) == r.demarrer), un(&|p| p.0 == r.debut), un(&|p| p.1 == r.fin), un(&|p| p.0 == r.horloge), un(&|p| p.0 == r.meteo), un(&|p| p.1 == r.widgets)].into_iter().flatten().collect();
+    v.sort_unstable();
+    v.dedup();
+    v
+}
 /// Demande les boutons d'une barre à Windows. Un seul par fil : il le garde.
 pub struct Lecteur {
     a: IUIAutomation,
     demande: IUIAutomationCacheRequest,
+    place: IUIAutomationCacheRequest,
     tout: IUIAutomationCondition,
 }
 impl Lecteur {
@@ -77,18 +100,19 @@ impl Lecteur {
                 let _ = b.SetConnectionTimeout(3000);
                 let _ = b.SetTransactionTimeout(5000);
             }
-            let demande = a.CreateCacheRequest()?;
-            demande.SetAutomationElementMode(AutomationElementMode_None)?;
+            let (demande, place) = (a.CreateCacheRequest()?, a.CreateCacheRequest()?);
+            place.AddProperty(UIA_BoundingRectanglePropertyId)?;
             for p in [UIA_ClassNamePropertyId, UIA_AutomationIdPropertyId, UIA_BoundingRectanglePropertyId] {
                 demande.AddProperty(p)?;
             }
             let tout = a.CreateTrueCondition()?;
-            Ok(Lecteur { a, demande, tout })
+            Ok(Lecteur { a, demande, place, tout })
         }
     }
-    pub fn lire(&self, barre: Fen) -> windows::core::Result<Reperes> {
+    pub fn lire(&self, barre: Fen) -> windows::core::Result<(Reperes, Temoins)> {
         let b = place(barre).unwrap_or_default();
         let mut r = Reperes { barre: b, ..Default::default() };
+        let mut boutons = vec![]; // un par place prise
         unsafe {
             let tous = self.a.ElementFromHandle(h(barre))?.FindAllBuildCache(TreeScope_Descendants, &self.tout, &self.demande)?;
             for i in 0..tous.Length()? {
@@ -96,10 +120,18 @@ impl Lecteur {
                 let p = e.CachedBoundingRectangle()?;
                 if p.right > p.left && p.bottom > p.top {
                     r.ajouter(&e.CachedClassName().unwrap_or_default().to_string(), &e.CachedAutomationId().unwrap_or_default().to_string(), p.left, p.right, (b.left + b.right) / 2);
+                    if r.prises.len() > boutons.len() {
+                        boutons.push(e);
+                    }
                 }
             }
         }
-        Ok(r)
+        let t = temoins(&r).into_iter().map(|i| (boutons[i].clone(), r.prises[i].0, r.prises[i].1)).collect();
+        Ok((r, Temoins(t)))
+    }
+    /// Ces boutons sont-ils encore là où on les a vus ? Non si Windows ne sait plus le dire.
+    pub fn immobiles(&self, t: &Temoins) -> bool {
+        t.0.iter().all(|(e, gauche, droite)| unsafe { e.BuildUpdatedCache(&self.place).and_then(|e| e.CachedBoundingRectangle()) }.is_ok_and(|p| p.bottom > p.top && (p.left, p.right) == (*gauche, *droite)))
     }
 }
 
@@ -211,6 +243,22 @@ mod essais {
         assert!(centree(3).pareil(&centree(3)) && !centree(3).pareil(&centree(4)));
         let m = plus(("ToggleButton", "WidgetsButton", 1392, 1440));
         assert_eq!((m.meteo, m.widgets, m.fin), (1392, JAMAIS, 1384), "la météo près de l'horloge");
+    }
+    #[test]
+    fn coup_d_oeil() {
+        let vus = |r: &Reperes| temoins(r).into_iter().map(|i| r.prises[i]).collect::<Vec<_>>();
+        assert_eq!(vus(&r(&CADRE)), [(1442, 1500), (458, 503), (547, 1384)], "l'horloge, Démarrer et le dernier programme");
+        assert_eq!(vus(&plus(("ToggleButton", "WidgetsButton", 1392, 1440))).last(), Some(&(1392, 1440)), "et la météo");
+        assert!(vus(&r(&[])).is_empty() && Temoins::default().aucun());
+        // Barre centrée : un programme de plus ou de moins déplace Démarrer. Au bout de la barre, il ne bouge pas : il faut tout remesurer plus souvent.
+        for n in 0..=20 {
+            assert!(vus(&centree(n)).contains(&centree(n).demarrer.unwrap()) && centree(n).demarrer != centree(n + 1).demarrer, "{n}");
+        }
+        let en = |mut r: Reperes| {
+            r.barre = ECRAN;
+            r.au_bord()
+        };
+        assert_eq!([en(centree(5)), en(demarrer(6, 50, &[(50, 700)])), en(demarrer(1870, 1915, &[])), en(r(&[]))], [false, true, true, true]);
     }
     #[test]
     fn places() {
