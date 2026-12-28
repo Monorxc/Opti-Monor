@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/b0128b37-e343-46d3-9068-afbbb1e3b940
 
 ## Installer
 
-1. Télécharge **Opti-Monor-1.11.3.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Télécharge **Opti-Monor-1.11.4.zip** depuis la [dernière version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 3. Fais un clic droit dessus, puis **Extraire tout**. Choisis un dossier à toi, comme Documents.
 4. Dans le dossier extrait, ouvre **Opti Monor.exe**.
@@ -29,7 +29,7 @@ Toute l'application est en train d'être réécrite en Rust : une nouvelle allur
 
 ![L'accueil de la version en Rust](.github/images/rust/accueil.png)
 
-**[Télécharger l'aperçu en Rust](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.1)** | [Ce qui change, et son code](https://github.com/Monorxc/Opti-Monor/blob/rust/README.fr.md)
+**[Télécharger l'aperçu en Rust](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.2)** | [Ce qui change, et son code](https://github.com/Monorxc/Opti-Monor/blob/rust/README.fr.md)
 
 C'est un aperçu : elle n'a servi que sur un seul PC, et plusieurs actions n'ont encore été essayées qu'en simulation. Elle se met dans son propre dossier, et Opti Monor ne la propose jamais comme mise à jour. La version ci-dessus reste la version normale.
 

@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/867e9733-2a55-4450-b2e4-a2f2402c3db0
 
 ## Install
 
-1. Download **Opti-Monor-1.11.3.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
+1. Download **Opti-Monor-1.11.4.zip** from the [latest version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 2. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 3. Right-click it again, then **Extract All**. Choose a folder of your own, such as Documents.
 4. In the extracted folder, open **Opti Monor.exe**.
@@ -29,7 +29,7 @@ The whole app is being rewritten in Rust: a new look in clear glass, a window th
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
-**[Download the Rust preview](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.1)** | [What it changes, and its code](https://github.com/Monorxc/Opti-Monor/tree/rust)
+**[Download the Rust preview](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.2)** | [What it changes, and its code](https://github.com/Monorxc/Opti-Monor/tree/rust)
 
 It is a preview: it has been used on one PC only, and several actions have only been tested in simulation so far. It goes in its own folder, and Opti Monor never offers it as an update. The version above remains the normal version.
 
