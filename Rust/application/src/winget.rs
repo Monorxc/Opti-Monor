@@ -85,12 +85,44 @@ fn date_de(paquet: &str) -> Option<String> {
     let (mois, jour) = jour.split_at(jour.len() - 2);
     Some(format!("{an}-{:02}-{jour}", mois.parse::<u32>().ok()?))
 }
+/// Celle que Microsoft donne aujourd'hui : « 2026.1228.1425.53 ». Le fichier fait 4 Mo : seul son en-tête est demandé.
+fn version_en_ligne() -> Option<String> {
+    let r = pc::web("https://cdn.winget.microsoft.com/cache/source2.msix", "Range: bytes=0-0", 6).ok()?;
+    entete(&r.entetes, "x-ms-meta-SourceVersion")
+}
+fn entete(tous: &str, nom: &str) -> Option<String> {
+    tous.lines().filter_map(|l| l.split_once(':')).find(|(n, _)| n.trim().eq_ignore_ascii_case(nom)).map(|(_, v)| v.trim().to_string())
+}
+/// La liste déjà sur ce PC, sans lancer winget. D'un jour passé : winget la rafraîchit d'abord. Windows peut refuser la nouvelle : celle d'avant sert quand même, et `refus` garde son jour, pour ne pas attendre le même refus toute la journée. `None` : elle manque, ou elle a changé de forme.
+fn directe(ids: &[String], refus: &str) -> Option<Value> {
+    use crate::liste_winget as l;
+    let ici = || crate::spotify::paquets(l::FAMILLE).iter().filter_map(|p| date_de(p)).max();
+    let (avant, mut refuse) = (ici()?, None);
+    if let Some(v) = version_en_ligne().and_then(|v| date_de(&format!("_{v}"))).filter(|v| *v > avant) {
+        if v != refus {
+            let _ = pc::commande("winget.exe", &["source", "update", "--name", "winget", "--disable-interactivity"], 60);
+        }
+        refuse = (ici()? < v).then_some(v);
+    }
+    let base = l::Liste::ouvrir(&l::fichier()?)?;
+    let v: Vec<Value> = base.en_retard(&l::presents()).into_iter().map(|x| json!({ "Id": x.id, "Nom": x.nom, "Version": x.version, "Derniere": x.derniere })).collect();
+    let connues: Map<String, Value> = ids.iter().filter_map(|id| Some((id.clone(), json!(base.derniere(id)?)))).collect();
+    let mut r = json!({ "Liste": v, "Connues": connues, "Index": ici()? });
+    if let Some(x) = refuse {
+        r["Refus"] = json!(x);
+    }
+    Some(r)
+}
 /// Pour `mises-a-jour.json`. Une erreur est rendue en français : c'est ainsi qu'elle s'enregistre.
 pub fn chercher(d: &Dossier) -> Rendu<Value> {
     if !crate::maj::winget_present() {
         return Err("winget n'est pas sur ce PC".into());
     }
     let ids = portables(&crate::inventaire::catalogue(d), &d.lire("outils.json"));
+    // Pendant un essai, les réponses sont celles du dossier `faux-web`.
+    if let Some(v) = if pc::a_blanc() { None } else { directe(&ids, &mot(&d.lire("mises-a-jour.json")["Winget"]["Refus"])) } {
+        return Ok(v);
+    }
     let pause = Duration::from_secs(if pc::a_blanc() { 0 } else { 2 });
     let (tout, connues) = std::thread::scope(|s| {
         let tout = s.spawn(|| demander(&["upgrade"]));
@@ -108,7 +140,7 @@ pub fn chercher(d: &Dossier) -> Rendu<Value> {
     if liste.is_empty() && !a_repondu(&tout) {
         return Err(format!("winget n'a pas répondu, code {code}"));
     }
-    let index = crate::spotify::paquets("Microsoft.Winget.Source_8wekyb3d8bbwe").iter().filter_map(|p| date_de(p)).max();
+    let index = crate::spotify::paquets(crate::liste_winget::FAMILLE).iter().filter_map(|p| date_de(p)).max();
     Ok(json!({ "Liste": liste, "Connues": connues, "Index": index }))
 }
 
@@ -170,6 +202,7 @@ mod essais {
         let tous = portables(&cat, &Value::Null);
         assert!(tous.len() > 10 && !tous.iter().any(|x| x.starts_with("Spicetify")));
         assert_eq!(version_de("GeekUninstaller.GeekUninstaller", "Nom ID Version\n-----\nGeek Uninstaller GeekUninstaller.GeekUninstaller 1.6.1.201"), Some("1.6.1.201".into()));
+        assert_eq!((entete("HTTP/1.1 206 OK\r\nX-Ms-Meta-SourceVersion: 2026.1228.1425.53\r\n", "x-ms-meta-SourceVersion"), entete("HTTP/1.1 200 OK", "x")), (Some("2026.1228.1425.53".into()), None));
         assert_eq!(version_de("Rien.Rien", "Aucun package ne correspond aux critères."), None);
         assert_eq!((date_de("Microsoft.Winget.Source_2026.1227.1530.12_neutral__8wekyb3d8bbwe"), date_de("Microsoft.Winget.Source_2026.903.1.2_neutral__x"), date_de("x")), (Some("2026-12-27".into()), Some("2026-09-03".into()), None));
     }
@@ -195,7 +228,9 @@ mod essais {
         let d = Dossier(std::env::var_os("OPTI_ESSAI_DOSSIER").unwrap().into());
         let t = std::time::Instant::now();
         let v = chercher(&d);
-        println!("{:.1} s : {:?}", t.elapsed().as_secs_f32(), v.as_ref().map(|v| (liste(&v["Liste"]).len(), v["Connues"].clone(), v["Index"].clone())));
+        println!("{:.1} s : {:?}", t.elapsed().as_secs_f32(), v.as_ref().map(|v| (liste(&v["Liste"]).len(), v["Connues"].clone(), v["Index"].clone(), v["Refus"].clone())));
+        let (t, refus) = (std::time::Instant::now(), v.as_ref().map(|v| mot(&v["Refus"])).unwrap_or_default());
+        println!("ensuite {:.1} s : {:?}", t.elapsed().as_secs_f32(), directe(&[], &refus).map(|v| liste(&v["Liste"]).len()));
         assert!(v.is_ok());
     }
     #[test]

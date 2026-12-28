@@ -34,6 +34,7 @@ mod jeux;
 mod journal;
 mod langue;
 mod liens;
+mod liste_winget;
 mod maj;
 mod manettes;
 mod materiel_pc;
