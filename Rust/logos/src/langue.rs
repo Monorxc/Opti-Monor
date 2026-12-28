@@ -10,6 +10,7 @@ pub fn traduite() -> bool {
 }
 
 const TEXTES: &[(&str, &str)] = &[
+    ("La souris n'a pas répondu.", "The mouse did not answer."),
     // Les logos.
     ("chargé", "charged"),
     ("en charge", "charging"),

@@ -231,8 +231,22 @@ fn changer(d: &Dossier, v: &[Demande], s: &Suivi) -> Rendu<HashMap<String, Strin
     })?;
     Ok(crate::donnees::liste(&r).into_iter().map(|x| (crate::donnees::mot(&x[0]), crate::donnees::mot(&x[1]))).filter(|x| !x.1.is_empty()).collect())
 }
+/// Note le démarrage d'un service avant qu'une autre partie d'Opti Monor le change. L'onglet Applis et « Remettre comme avant » le retrouvent.
+pub fn retenir(d: &Dossier, n: &str) -> Rendu<()> {
+    let mut v = origines(d);
+    let Some(x) = depart(n).filter(|_| origine(&v, n).is_none()) else { return Ok(()) };
+    v.insert(n.into(), json!(cle(x)));
+    d.ecrire(FICHIER, &Value::Object(v)).map_err(|e| e.to_string())?;
+    entrees::noter_coupe(d, n)
+}
+pub fn avant(d: &Dossier, n: &str) -> Option<Demarrage> {
+    origine(&origines(d), n)
+}
+pub fn retenu(d: &Dossier, n: &str) -> bool {
+    avant(d, n).is_some()
+}
 /// Revenu à son démarrage d'avant : plus rien à retenir pour lui.
-fn oublier(d: &Dossier) {
+pub fn oublier(d: &Dossier) {
     let mut v = origines(d);
     let n = v.len();
     v.retain(|n, x| depart(n).map(cle) != x.as_str());

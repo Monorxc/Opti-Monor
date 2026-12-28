@@ -37,6 +37,7 @@ pub fn dessiner(e: &Etat, p: &mut Toile, large: f32) {
             p.force = 1.0;
             y += 36.0;
         }
+        y = sans_ghub(e, p, x, y, l);
         p.d.taille = (large, y + MARGE);
         return;
     };
@@ -50,7 +51,25 @@ pub fn dessiner(e: &Etat, p: &mut Toile, large: f32) {
     p.d.panneaux.insert(place, Panneau { r: rect(x, y, l, h), rayon: ARRONDI, genre: Genre::Carte });
     let mx = if cote { x + 48.0 } else { x + (l - LARGE) / 2.0 };
     dessin(e, p, s, rect(mx, if cote { y + (h - HAUT) / 2.0 } else { y + dedans }, LARGE, HAUT));
-    p.d.taille = (large, y + h + MARGE);
+    y = sans_ghub(e, p, x, y + h, l);
+    p.d.taille = (large, y + MARGE);
+}
+/// La ligne « Se passer de G HUB », sous la souris. Sans lui, la même ligne redonne seulement ses réglages à la souris.
+fn sans_ghub(e: &Etat, p: &mut Toile, x: f32, y: f32, l: f32) -> f32 {
+    use super::batteries::{bloc, Droite, Ligne};
+    use crate::sans_ghub::Geste;
+    let oui = e.logos.oui("Souris");
+    if !e.sait_souris || !oui && matches!(e.souris, Souris::Inconnue | Souris::Aucune | Souris::SansGHub) {
+        return y;
+    }
+    let (titre, detail) = match (e.ghub, oui) {
+        (true, false) => ("Se passer de G HUB", "Opti Monor règle la souris lui-même. G HUB se ferme, ne part plus avec Windows et libère sa mémoire, environ 250 Mo."),
+        (true, true) => ("Se passer de G HUB", "G HUB reste fermé. Ta souris retrouve ses réglages chaque fois qu'elle se rallume. Coupe cette ligne pour retrouver G HUB comme avant."),
+        _ => ("Redonner ses réglages à la souris", "Elle oublie sa fréquence et ses DPI en s'éteignant. Opti Monor les lui redonne quand elle se rallume."),
+    };
+    let geste = if oui { Geste::Reprendre } else if e.ghub { Geste::Demander } else { Geste::Quitter };
+    let ligne = Ligne { titre: t(titre), detail: t(detail), droite: Droite::Bascule(oui, t(titre), Action::GHub(geste)), actif: true };
+    bloc(e, p, x, y + 18.0, l, &[ligne])
 }
 
 fn dessin(e: &Etat, p: &mut Toile, s: &Modele, r: Rect) {
@@ -92,6 +111,7 @@ fn choix(e: &Etat, p: &mut Toile, s: &Modele, x: f32, mut y: f32, l: f32) -> f32
     let detail = match &hz {
         _ if !actif => if hz.is_some() { tf("Dans le profil « %1 »", &[&nom]) } else { touche_pas() },
         Some(v) if v.nombre() != s.frequence => tf("Encore à %1 Hz pour l'instant.", &[&s.frequence]),
+        _ if s.directe => t("Réglée directement par Opti Monor, sans G HUB."),
         _ if s.integree => t("Mode mémoire intégrée : désactive-le dans G HUB pour changer la fréquence."),
         _ if s.branchee => t("Câble branché : la fréquence s'appliquera une fois la souris débranchée."),
         _ => t(if s.sans_fil { "Sans fil" } else { "Filaire" }),

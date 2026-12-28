@@ -60,6 +60,7 @@ pub enum Action {
     EmployerProfil(String),
     ModifierListe,
     DemarrerGHub,
+    GHub(crate::sans_ghub::Geste),
     ReglageWindows(&'static str),
     VueBatteries(bool),
     Actualiser,
@@ -555,6 +556,31 @@ impl App {
                 (Some(Ok((mot, _))), _) => a.dire(&manettes::phrase(&g, &mot, revient)),
                 (Some(Err(e)), _) => a.dire(&tf("La manette n'a pas pu être changée : %1", &[&e])),
                 (None, _) => a.dire(&manettes::phrase(&g, "rate", revient)),
+            }
+        });
+        self.refaire()
+    }
+    fn sans_ghub(&mut self, g: crate::sans_ghub::Geste) -> Result<()> {
+        use crate::sans_ghub::{self, Geste};
+        let Some(d) = self.e.dossier.clone() else { return self.sans_dossier() };
+        if g == Geste::Demander {
+            return self.montrer_fiche(sans_ghub::question());
+        }
+        if self.ouvert == Some(Volet::Fiche) {
+            self.fermer_volet()?;
+        }
+        (self.e.occupe, self.e.phrase_occupe) = (true, g.attente());
+        let travail = move || if g == Geste::Quitter { sans_ghub::quitter(&d).map(|dit| (dit, false)) } else { sans_ghub::reprendre(&d).map(|rouvrir| (t("Opti Monor ne redonne plus ses réglages à la souris."), rouvrir)) };
+        self.messager.puis(travail, move |a, r| {
+            (a.e.occupe, a.e.phrase_occupe) = (false, String::new());
+            a.e.relire();
+            a.messager.faire(|| Nouvelle::Souris(souris::lire()));
+            a.refaire()?;
+            match r {
+                Some(Ok((_, true))) => a.demarrer_ghub(),
+                Some(Ok((dit, _))) => a.dire(&dit),
+                Some(Err(e)) => a.dire(&sans_ghub::rate(&e)),
+                None => a.dire(&t("Ce travail s'est arrêté avant la fin.")),
             }
         });
         self.refaire()
@@ -1680,6 +1706,7 @@ impl App {
             Choix::Jeux(a) => l.0["Jeux"] = json!(a),
             Choix::Icones(a) => l.0["Icones"] = json!(a),
             Choix::Raccourcis(a) => l.0["Raccourcis"] = json!(a),
+            Choix::Souris(a) => l.0["Souris"] = json!(a),
             Choix::Taille(n) => self.e.taille_logos = *n,
             Choix::Ecran(id, _, a) => l.lister("Masques", id, !a),
             Choix::Barre(id, _, a) => l.lister("BarresCachees", id, !a),
@@ -1706,7 +1733,7 @@ impl App {
         // Pendant un essai ou un changement, rien d'autre ne touche au PC ni aux profils.
         let bloque = matches!(a, Action::Passer(_) | Action::Mode(..) | Action::EmployerProfil(_) | Action::ChoisirProfil(..) | Action::ListeProfils(_) | Action::ListeResolutions(_) | Action::Choisir(..) | Action::RetirerEcran(_) | Action::AutreDpi | Action::Habituelle(_) | Action::RemettreHabituelles | Action::VoirProfil(_) | Action::RetourVue | Action::UtiliserVu | Action::Appliquer(_) | Action::AppliquerVu(_) | Action::AppliquerProfil(_) | Action::ReglerWindows(_) | Action::SauverDans(_));
         // Un onglet peut toujours changer ce qu'il montre.
-        let bloque = bloque || matches!(&a, Action::Faire(_, quoi, _) if !quoi.starts_with("voir")) || matches!(a, Action::Manette(_));
+        let bloque = bloque || matches!(&a, Action::Faire(_, quoi, _) if !quoi.starts_with("voir")) || matches!(a, Action::Manette(_) | Action::GHub(_));
         if self.menu_de.is_some() && !matches!(a, Action::Menu(_)) {
             self.fermer_liste()?;
         }
@@ -1809,6 +1836,7 @@ impl App {
             }
             Action::Logos(c) => self.logos(c),
             Action::Manette(g) => self.manette(g),
+            Action::GHub(g) => self.sans_ghub(g),
             Action::EssayerRig => {
                 let Some(d) = dossier else { return self.sans_dossier() };
                 self.e.rig = EssaiRig { etat: "attente".into(), ..Default::default() };

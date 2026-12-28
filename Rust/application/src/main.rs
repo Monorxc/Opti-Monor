@@ -38,6 +38,7 @@ mod liens;
 mod liste_winget;
 mod maj;
 mod manettes;
+mod sans_ghub;
 mod materiel_pc;
 mod mesure;
 mod modes;

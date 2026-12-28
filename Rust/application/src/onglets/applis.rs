@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 mod demarrage;
 mod direct;
-mod entrees;
+pub mod entrees;
 mod graphique;
-mod services;
+pub mod services;
 
 pub const TEXTES: &[(&str, &str)] = &[];
 pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("applis-demarrage", |v, d, _| entrees::regler_admin(v, d)), ("applis-services", |v, d, _| services::regler_admin(v, d))];

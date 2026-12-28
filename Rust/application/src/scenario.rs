@@ -212,11 +212,12 @@ fn jouer(a: &mut App, mot: &str, reste: &str) -> Result<()> {
         "souris" => {
             use crate::souris::{Modele, Souris, ZoneDpi};
             let z = |min, max, pas| ZoneDpi { min, max, pas };
-            let s = Modele { id: "x".into(), prefixe: String::new(), nom: "PRO X2 SUPERSTRIKE".into(), sans_fil: reste != "Filaire", branchee: reste == "Branchee", integree: reste == "Integree", frequence: 1000, frequences: vec![125, 250, 500, 1000, 2000, 4000, 8000], dpi: if reste == "SansDpi" { 0 } else { 1200 }, zones: vec![z(100, 200, 1), z(202, 500, 2), z(505, 1000, 5), z(1010, 10000, 10), z(10050, 44000, 50)] };
+            let s = Modele { id: "x".into(), prefixe: String::new(), nom: "PRO X2 SUPERSTRIKE".into(), sans_fil: reste != "Filaire", branchee: reste == "Branchee", integree: reste == "Integree", directe: reste == "Directe", frequence: 1000, frequences: vec![125, 250, 500, 1000, 2000, 4000, 8000], dpi: if reste == "SansDpi" { 0 } else { 1200 }, zones: vec![z(100, 200, 1), z(202, 500, 2), z(505, 1000, 5), z(1010, 10000, 10), z(10050, 44000, 50)] };
             a.e.souris = match reste {
                 "Ferme" => Souris::Ferme,
                 "SansGHub" => Souris::SansGHub,
                 "Absente" => Souris::Absente,
+                "Aucune" => Souris::Aucune,
                 "Muette" => Souris::Muette("G HUB ne répond pas.".into()),
                 _ => Souris::Prete(s),
             };

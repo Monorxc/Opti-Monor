@@ -31,7 +31,7 @@ pub fn cachees(par_ecran: bool) -> &'static [usize] {
 }
 
 /// Ce qu'il y a à droite d'une ligne.
-enum Droite {
+pub(super) enum Droite {
     Bascule(bool, String, Action),
     Boutons(Vec<(String, Bouton, Action, bool)>),
     Taille(i64),
@@ -39,11 +39,11 @@ enum Droite {
     /// Son nom, et ce qu'il règle en pixels.
     Curseur(String, Glissiere),
 }
-struct Ligne {
-    titre: String,
-    detail: String,
-    droite: Droite,
-    actif: bool,
+pub(super) struct Ligne {
+    pub titre: String,
+    pub detail: String,
+    pub droite: Droite,
+    pub actif: bool,
 }
 
 pub fn dessiner(e: &Etat, p: &mut Toile, large: f32) {
@@ -327,7 +327,7 @@ fn autres(e: &Etat) -> Vec<Ligne> {
     v
 }
 
-fn bloc(e: &Etat, p: &mut Toile, x: f32, y: f32, l: f32, lignes: &[Ligne]) -> f32 {
+pub(super) fn bloc(e: &Etat, p: &mut Toile, x: f32, y: f32, l: f32, lignes: &[Ligne]) -> f32 {
     let mut ici = y;
     let n = p.d.panneaux.len();
     let accent = p.t.vif;

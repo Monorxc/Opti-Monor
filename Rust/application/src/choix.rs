@@ -412,7 +412,7 @@ pub fn regler_souris(hz: Option<i64>, dpi: Option<i64>) -> SourisFaite {
     let demandees: Vec<Partie> = [(Partie::Souris, hz), (Partie::Dpi, dpi)].into_iter().filter(|x| x.1.is_some()).map(|x| x.0).collect();
     let Souris::Prete(s) = &lue else {
         // Sans G HUB, elle ne pourra jamais l'être.
-        let refaire = if matches!(lue, Souris::SansGHub) { vec![] } else { demandees };
+        let refaire = if matches!(lue, Souris::SansGHub | Souris::Aucune) { vec![] } else { demandees };
         return SourisFaite { lignes: vec![Ligne::souci(nom, texte_sans_souris(&lue))], lue, refaire };
     };
     let s = s.clone();
@@ -454,6 +454,7 @@ pub fn texte_sans_souris(s: &Souris) -> String {
     match s {
         Souris::Ferme => t("G HUB est fermé. C'est lui qui parle à la souris : démarre-le pour la régler ici."),
         Souris::SansGHub => t("Logitech G HUB n'est pas installé. Ce réglage ne marche qu'avec une souris Logitech et G HUB."),
+        Souris::Aucune => t("Aucune souris Logitech n'est branchée. Ce réglage ne marche qu'avec elles."),
         Souris::Absente => t("Aucune souris Logitech détectée. Bouge-la pour la réveiller : elle apparaîtra ici toute seule."),
         Souris::Muette(e) => tf("Souris illisible : %1", &[e]),
         Souris::Inconnue => t("Souris : lecture..."),

@@ -137,7 +137,7 @@ fn lire_table(t: &str) -> Table {
             }),
         }
     }
-    for (fr, en) in NOUVEAUX.iter().chain(crate::manettes::TEXTES).chain(crate::disque::TEXTES).chain(crate::diagnostic::TEXTES).chain(crate::onglets::TEXTES.iter().copied().flatten()) {
+    for (fr, en) in NOUVEAUX.iter().chain(crate::manettes::TEXTES).chain(crate::sans_ghub::TEXTES).chain(crate::disque::TEXTES).chain(crate::diagnostic::TEXTES).chain(crate::onglets::TEXTES.iter().copied().flatten()) {
         r.textes.insert(fr.to_string(), en.to_string());
     }
     r

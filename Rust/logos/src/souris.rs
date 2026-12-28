@@ -2,7 +2,9 @@
 use crate::base::{ecoute, mot, nombre, vrai};
 use crate::ghub::Prise;
 use crate::langue::{t, tf};
+use crate::logitech;
 use serde_json::{json, Value};
+use std::path::Path;
 use std::time::Duration;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -11,6 +13,8 @@ pub struct EtatSouris {
     pub prefixe: String,
     /// Pourquoi elle n'est pas réglable, vide si elle l'est.
     pub souci: &'static str,
+    /// Sans G HUB : la souris elle-même répond.
+    pub directe: bool,
     pub sans_fil: bool,
     pub hz: i32,
     pub dpi: i32,
@@ -57,7 +61,11 @@ fn prise() -> Result<Prise, &'static str> {
 
 /// Jamais d'erreur : ce qui empêche de la régler est dans `souci`.
 pub fn lire() -> EtatSouris {
-    prise().map_or_else(EtatSouris::souci, |mut p| lire_par(&mut p))
+    match prise() {
+        Ok(mut p) => lire_par(&mut p),
+        Err(FERMEE) => logitech::pour_le_menu(),
+        Err(e) => EtatSouris::souci(e),
+    }
 }
 fn lire_par(p: &mut Prise) -> EtatSouris {
     let mut demander = |chemin: String| p.lire(&chemin).unwrap_or_default();
@@ -84,6 +92,7 @@ fn lire_par(p: &mut Prise) -> EtatSouris {
     EtatSouris {
         prefixe: mot(&a["slotPrefix"]),
         souci: "",
+        directe: false,
         sans_fil,
         hz: entier(&actuelle[if sans_fil { "wirelessRate" } else { "value" }]),
         dpi,
@@ -154,7 +163,15 @@ fn suivie(p: &mut Prise, chemin: &str, champ: &str, voulu: i32) -> bool {
     })
 }
 /// L'erreur peut être montrée telle quelle.
-pub fn regler(e: &EtatSouris, dpi: bool, valeur: i32) -> Result<(), String> {
+pub fn regler(donnees: &Path, e: &EtatSouris, dpi: bool, valeur: i32) -> Result<(), String> {
+    if e.directe {
+        let Some((hz, points)) = logitech::regler(donnees, (!dpi).then_some(valeur), dpi.then_some(valeur)) else { return Err(t("La souris n'a pas répondu.").into()) };
+        return match dpi {
+            false if hz != valeur => Err(tf("La souris est restée à %1 Hz.", &[&hz])),
+            true if points != valeur => Err(tf("La souris est restée à %1 DPI.", &[&points])),
+            _ => Ok(()),
+        };
+    }
     let p = &mut prise().map_err(t)?;
     let (chemin, champ) = if dpi { (format!("/mouse/{}/dpi", e.id), "dpi") } else { (format!("/report_rate/{}/report_rate", e.id), if e.sans_fil { "wirelessRate" } else { "value" }) };
     let mut actuel = p.lire(&chemin).unwrap_or_default();

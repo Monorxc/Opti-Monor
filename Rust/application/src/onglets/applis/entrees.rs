@@ -44,7 +44,7 @@ impl Source {
     pub fn cle(self) -> &'static str {
         ["CU", "LM", "LM32", "DossierCU", "DossierLM", "Store", "Tache", "Service"][self as usize]
     }
-    fn de(s: &str) -> Option<Source> {
+    pub fn de(s: &str) -> Option<Source> {
         Source::TOUTES.into_iter().find(|x| x.cle() == s)
     }
     /// Vaut pour tous les comptes : il faut l'autorisation de Windows.
@@ -235,7 +235,7 @@ fn octets(etats: &str, nom: &str) -> Option<Vec<u8>> {
 fn approuvee(etats: &str, nom: &str) -> bool {
     octets(etats, nom).is_none_or(|o| o[0] & 1 == 0)
 }
-fn du_registre() -> Vec<Entree> {
+pub fn du_registre() -> Vec<Entree> {
     let une = |s: Source| pc::noms(s.registre()).into_iter().filter(|n| !n.is_empty()).map(move |n| Entree::nouvelle(s, &n, pc::etendre(&pc::lire_texte(s.registre(), &n)), approuvee(&s.etats(), &n)));
     [Source::CU, Source::LM, Source::LM32].into_iter().flat_map(une).collect()
 }

@@ -138,6 +138,10 @@ pub fn par_ecran(d: &Dossier) -> bool {
 pub fn sait_couper(d: &Dossier) -> bool {
     version(d) >= [1, 3]
 }
+/// Il sait régler la souris sans G HUB.
+pub fn sait_souris(d: &Dossier) -> bool {
+    version(d) >= [1, 5]
+}
 /// Les deux premiers nombres de sa version. Relue seulement quand le fichier change.
 fn version(d: &Dossier) -> [u32; 2] {
     type Vu = (PathBuf, Option<std::time::SystemTime>, [u32; 2]);
@@ -166,7 +170,7 @@ impl Logos {
         if !v.is_object() {
             v = json!({});
         }
-        for (k, x) in [("Masques", json!([])), ("BarresCachees", json!([])), ("Actif", json!(false)), ("Rig", json!(false)), ("Icones", json!(false)), ("Jeux", json!(false)), ("Gauche", json!(false)), ("Taille", Value::Null), ("Demarrage", json!(true)), ("Prevenir", json!(true)), ("Raccourcis", Value::Null)] {
+        for (k, x) in [("Masques", json!([])), ("BarresCachees", json!([])), ("Actif", json!(false)), ("Rig", json!(false)), ("Icones", json!(false)), ("Jeux", json!(false)), ("Souris", json!(false)), ("Gauche", json!(false)), ("Taille", Value::Null), ("Demarrage", json!(true)), ("Prevenir", json!(true)), ("Raccourcis", Value::Null)] {
             if v.get(k).is_none() {
                 v[k] = x;
             }
@@ -229,11 +233,11 @@ impl Logos {
     }
     /// L'icône d'Opti Monor vient avec le reste, tant que personne ne l'a coupée.
     pub fn raccourcis(&self) -> bool {
-        if self.0["Raccourcis"].is_null() { self.oui("Actif") || self.oui("Jeux") || self.oui("Icones") } else { self.oui("Raccourcis") }
+        if self.0["Raccourcis"].is_null() { self.oui("Actif") || self.oui("Jeux") || self.oui("Icones") || self.oui("Souris") } else { self.oui("Raccourcis") }
     }
-    /// Le même programme affiche les logos, voit les jeux s'ouvrir, garde les icônes visibles, montre celle d'Opti Monor, cache des barres et surveille les manettes coupées.
+    /// Le même programme affiche les logos, voit les jeux s'ouvrir, garde les icônes visibles, montre celle d'Opti Monor, cache des barres, surveille les manettes coupées et redonne ses réglages à la souris.
     pub fn avec_windows(&self, d: &Dossier) -> bool {
-        (self.oui("Actif") && self.oui("Demarrage")) || self.oui("Jeux") || self.oui("Icones") || self.oui("Raccourcis") || self.barres_cachees() || crate::manettes::gardees(d)
+        (self.oui("Actif") && self.oui("Demarrage")) || self.oui("Jeux") || self.oui("Icones") || self.oui("Raccourcis") || self.oui("Souris") || self.barres_cachees() || crate::manettes::gardees(d)
     }
     pub fn barres_cachees(&self) -> bool {
         !liste(&self.0["BarresCachees"]).is_empty()
@@ -297,7 +301,7 @@ fn arreter_anciens(d: &Dossier) -> windows::core::Result<()> {
 /// Si le dossier de l'application a été déplacé, Windows les cherche encore à l'ancien endroit : c'est corrigé aussi.
 pub fn revenir(d: &Dossier) {
     let l = Logos::lire(d);
-    if !["Actif", "Jeux", "Icones"].iter().any(|c| l.oui(c)) && !l.raccourcis() && !l.barres_cachees() && !crate::manettes::gardees(d) || !d.batteries_exe().is_file() {
+    if !["Actif", "Jeux", "Icones", "Souris"].iter().any(|c| l.oui(c)) && !l.raccourcis() && !l.barres_cachees() && !crate::manettes::gardees(d) || !d.batteries_exe().is_file() {
         return;
     }
     let exe = d.batteries_exe().display().to_string();
@@ -331,6 +335,8 @@ pub enum Choix {
     Icones(bool),
     /// L'icône d'Opti Monor à côté de l'horloge.
     Raccourcis(bool),
+    /// Redonner ses réglages à la souris quand elle se rallume.
+    Souris(bool),
 }
 
 /// Batteries.exe part avec Windows s'il a quelque chose à faire, et tout de suite si on vient de le lui demander.
@@ -404,6 +410,7 @@ pub fn appliquer(d: &Dossier, c: &Choix) -> String {
         Choix::Jeux(a) => l.0["Jeux"] = json!(a),
         Choix::Icones(a) => l.0["Icones"] = json!(a),
         Choix::Raccourcis(a) => l.0["Raccourcis"] = json!(a),
+        Choix::Souris(a) => l.0["Souris"] = json!(a),
     }
     if let Err(e) = d.ecrire("batteries.json", &l.0) {
         return tf("Ce choix n'a pas pu être gardé : %1", &[&e]);
@@ -439,6 +446,10 @@ pub fn appliquer(d: &Dossier, c: &Choix) -> String {
         Choix::Raccourcis(a) => match suivre_windows(d, &l, *a) {
             Err(e) => tf("L'icône n'a pas pu être changée : %1", &[&e]),
             _ => t(if *a { "L'icône d'Opti Monor arrive à côté de l'horloge. Fais un clic droit dessus." } else { "L'icône d'Opti Monor est retirée." }),
+        },
+        Choix::Souris(a) => match suivre_windows(d, &l, *a) {
+            Err(e) => tf("Ce choix n'a pas pu être enregistré : %1", &[&e]),
+            _ => t(if *a { "Ta souris retrouvera ses réglages chaque fois qu'elle se rallume." } else { "Opti Monor ne redonne plus ses réglages à la souris." }),
         },
         Choix::Demarrage(a) => match regler_demarrage(d, l.avec_windows(d)) {
             Err(e) => tf("Le démarrage des logos n'a pas pu être changé : %1", &[&e]),

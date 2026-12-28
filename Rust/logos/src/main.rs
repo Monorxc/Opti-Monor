@@ -14,6 +14,7 @@ mod hid;
 mod icones;
 mod jeux;
 mod langue;
+mod logitech;
 mod manettes;
 mod menu;
 mod moteur;
@@ -79,6 +80,18 @@ fn main() {
             dire(&s);
             0
         }),
+        ["souris"] => {
+            dire(&format!("{}\r\n", logitech::dire(logitech::lire())));
+            0
+        }
+        ["souris", "retenir"] => !logitech::retenir(&donnees) as i32,
+        // Rend les Hz et les DPI que la souris a pris.
+        ["souris", quoi @ ("hz" | "dpi"), n, ..] => {
+            let n = n.parse().ok();
+            let r = n.and_then(|_| logitech::regler(&donnees, n.filter(|_| quoi == "hz"), n.filter(|_| quoi == "dpi")));
+            dire(&r.map_or("absente\r\n".into(), |(hz, dpi)| format!("{hz}\t{dpi}\r\n")));
+            r.is_none() as i32
+        }
         ["manette", quoi, id, ..] => {
             let (mot, detail) = manettes::demander(&donnees, quoi, id);
             dire(&format!("{mot}\t{detail}\r\n"));

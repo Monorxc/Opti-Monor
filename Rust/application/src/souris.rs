@@ -1,12 +1,14 @@
 //! La souris Logitech : sa fréquence et ses DPI, lus et changés à travers G HUB sur ce PC (ws://127.0.0.1:9010).
+//! G HUB fermé : `Batteries.exe` parle directement à la souris.
 //! Même méthode que la 1.11.3 : le préréglage de sensibilité du profil G HUB actif est mis à jour, comme par sa propre fenêtre.
-use crate::donnees::{liste, mot, vrai, A_BLANC, NOTES};
+use crate::donnees::{liste, mot, vrai, Dossier, A_BLANC, NOTES};
 use crate::langue::{t, tf};
-use crate::systeme;
+use crate::{batteries, pc, systeme};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicU16, Ordering::Relaxed};
+use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
 const VRAI_PORT: u16 = 9010;
@@ -30,6 +32,8 @@ pub struct Modele {
     pub branchee: bool,
     /// Ses réglages sont ceux gardés dans la souris : G HUB ne la change plus.
     pub integree: bool,
+    /// Lue et réglée sans G HUB.
+    pub directe: bool,
     pub frequence: i64,
     pub frequences: Vec<i64>,
     /// 0 : elle ne les donne pas.
@@ -43,6 +47,8 @@ pub enum Souris {
     /// G HUB est installé, mais pas lancé.
     Ferme,
     SansGHub,
+    /// Rien de Logitech n'est branché.
+    Aucune,
     Absente,
     /// Ce que G HUB a répondu.
     Muette(String),
@@ -85,7 +91,7 @@ pub fn lire() -> Souris {
     let absent = || if ghub().is_file() { Souris::Ferme } else { Souris::SansGHub };
     // Sans lui, frapper à une porte fermée prendrait deux secondes.
     if PORT.load(Relaxed) == VRAI_PORT && systeme::processus(&["lghub_agent"]).is_empty() {
-        return absent();
+        return directement().unwrap_or_else(absent);
     }
     let Ok(prise) = Prise::ouvrir() else { return absent() };
     match demander(prise) {
@@ -93,6 +99,55 @@ pub fn lire() -> Souris {
         Ok(None) => Souris::Absente,
         Err(e) => Souris::Muette(e),
     }
+}
+
+// ------------------------------------------------------ Sans G HUB ------
+
+static DOSSIER: RwLock<Option<Dossier>> = RwLock::new(None);
+/// Où trouver le petit programme qui parle à la souris.
+pub fn preparer(d: &Dossier) {
+    if DOSSIER.read().is_ok_and(|x| x.as_ref().is_none_or(|x| x.0 != d.0)) {
+        *DOSSIER.write().unwrap_or_else(|e| e.into_inner()) = Some(d.clone());
+    }
+}
+fn appeler(mots: &[&str]) -> Option<String> {
+    let d = DOSSIER.read().ok()?.clone().filter(batteries::sait_souris)?;
+    let mots: Vec<&str> = ["souris"].iter().chain(mots).copied().collect();
+    pc::commande(&d.batteries_exe().display().to_string(), &mots, 10).ok().map(|r| r.texte.trim().to_string())
+}
+/// `None` : ce Batteries.exe est trop ancien, ou n'a pas répondu.
+fn directement() -> Option<Souris> {
+    comprendre(&appeler(&[])?)
+}
+/// « prete », puis son nom, sans fil, réglée par sa mémoire, les Hz, ceux possibles, les DPI et leurs zones.
+fn comprendre(texte: &str) -> Option<Souris> {
+    let c: Vec<&str> = texte.split('\t').collect();
+    let nombres = |s: &str| -> Vec<i64> { s.split(',').filter_map(|n| n.parse().ok()).collect() };
+    Some(match c[..] {
+        ["aucune"] => Souris::Aucune,
+        ["absente"] => Souris::Absente,
+        ["prete", nom, sans_fil, _, hz, frequences, dpi, zones] => Souris::Prete(Modele {
+            nom: nom.into(),
+            sans_fil: sans_fil == "1",
+            directe: true,
+            frequence: hz.parse().ok()?,
+            frequences: nombres(frequences),
+            dpi: dpi.parse().ok()?,
+            zones: zones.split(',').filter_map(|z| if let [min, max, pas] = nombres(&z.replace('-', ","))[..] { Some(ZoneDpi { min, max, pas: pas.max(1) }) } else { None }).collect(),
+            ..Default::default()
+        }),
+        _ => return None,
+    })
+}
+/// Rend ce que la souris a vraiment pris.
+fn regler_directement(quoi: &str, n: i64) -> Reponse<i64> {
+    let r = appeler(&[quoi, &n.to_string()]).unwrap_or_default();
+    let lu = r.split_once('\t').and_then(|(hz, dpi)| if quoi == "hz" { hz } else { dpi }.parse().ok());
+    lu.ok_or_else(|| t("La souris n'a pas répondu."))
+}
+/// Note ce que la souris a en ce moment, pour le lui redonner plus tard.
+pub fn retenir(d: &Dossier) -> bool {
+    batteries::sait_souris(d) && pc::faire_commande(&d.batteries_exe().display().to_string(), &["souris", "retenir"], 10).is_ok_and(|r| r.code == 0)
 }
 
 fn entier(v: &Value) -> i64 {
@@ -116,6 +171,7 @@ fn demander(mut g: Prise) -> Reponse<Option<Modele>> {
         sans_fil,
         branchee: sans_fil && s["connectionType"] != "WIRELESS",
         integree: vrai(&s["onboardMode"]),
+        directe: false,
         frequence: entier(&actuel[if sans_fil { "wirelessRate" } else { "value" }]),
         frequences,
         dpi,
@@ -155,6 +211,10 @@ pub fn regler_frequence(s: &Modele, hz: i64) -> Reponse<String> {
     if seulement_noter(format!("souris à {hz} Hz")) {
         return Ok(String::new());
     }
+    if s.directe {
+        let obtenue = regler_directement("hz", hz)?;
+        return if obtenue == hz { Ok(String::new()) } else { Err(tf("La souris est restée à %1 Hz.", &[&obtenue])) };
+    }
     let mut g = Prise::ouvrir()?;
     let champ = if s.sans_fil { "wirelessRate" } else { "value" };
     let chemin = format!("/report_rate/{}/report_rate", s.id);
@@ -183,6 +243,10 @@ pub fn regler_frequence(s: &Modele, hz: i64) -> Reponse<String> {
 pub fn regler_dpi(s: &Modele, dpi: i64) -> Reponse<()> {
     if seulement_noter(format!("souris à {dpi} DPI")) {
         return Ok(());
+    }
+    if s.directe {
+        let obtenus = regler_directement("dpi", dpi)?;
+        return if obtenus == dpi { Ok(()) } else { Err(tf("La souris est restée à %1 DPI.", &[&obtenus])) };
     }
     let mut g = Prise::ouvrir()?;
     let chemin = format!("/mouse/{}/dpi", s.id);
@@ -393,6 +457,14 @@ mod essais {
         assert_eq!(t[..2], [0x81, 0x83]);
         assert_eq!(t[6] ^ t[2], b'a');
         assert_eq!(trame(1, &[0; 300])[1..4], [0xfe, 1, 44]);
+    }
+    #[test]
+    fn souris_directe() {
+        let Some(Souris::Prete(m)) = comprendre("prete\tPRO X2\t1\t0\t1000\t125,1000,8000\t1200\t100-200-1,202-500-2") else { panic!() };
+        assert_eq!((m.nom.as_str(), m.sans_fil, m.directe, m.integree, m.frequence, m.dpi), ("PRO X2", true, true, false, 1000, 1200));
+        assert_eq!((m.frequences, m.zones), (vec![125, 1000, 8000], vec![ZoneDpi { min: 100, max: 200, pas: 1 }, ZoneDpi { min: 202, max: 500, pas: 2 }]));
+        assert!(matches!(comprendre("prete\tG\t0\t1\t500\t500\t0\t"), Some(Souris::Prete(m)) if m.dpi == 0 && m.zones.is_empty()));
+        assert_eq!([comprendre("absente"), comprendre("aucune"), comprendre(""), comprendre("prete\tx")], [Some(Souris::Absente), Some(Souris::Aucune), None, None]);
     }
     #[test]
     fn dpi_acceptes() {

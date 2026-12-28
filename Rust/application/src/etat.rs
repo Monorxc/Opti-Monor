@@ -166,6 +166,9 @@ pub struct Etat {
     pub par_ecran: bool,
     /// Le programme des logos sait déconnecter une manette et cacher la barre des tâches d'un écran.
     pub sait_couper: bool,
+    /// Batteries.exe sait régler la souris sans G HUB, et G HUB est installé.
+    pub sait_souris: bool,
+    pub ghub: bool,
     pub manettes: Option<crate::manettes::Manettes>,
     /// Le curseur qui déplace les logos d'un écran, pendant qu'il bouge.
     pub glisse: Option<(String, i64)>,
@@ -260,6 +263,8 @@ impl Etat {
             taille_logos: 0,
             par_ecran: false,
             sait_couper: false,
+            sait_souris: false,
+            ghub: false,
             manettes: None,
             glisse: None,
             centree: false,
@@ -316,6 +321,9 @@ impl Etat {
         self.taille_logos = self.logos.taille();
         self.par_ecran = crate::batteries::par_ecran(d);
         self.sait_couper = crate::batteries::sait_couper(d);
+        self.sait_souris = crate::batteries::sait_souris(d);
+        self.ghub = crate::sans_ghub::installe();
+        crate::souris::preparer(d);
         self.en_liste = d.options()["VueBatteries"] == "Liste";
         self.dernier = d.donnee("dernier-passage.json").is_file();
         for (id, hz) in d.lire("ecrans.json").as_object().into_iter().flatten() {
@@ -401,6 +409,7 @@ impl Etat {
             Souris::Inconnue => (t("..."), String::new()),
             Souris::Ferme => (t("G HUB fermé"), t("Clique pour le démarrer.")),
             Souris::SansGHub => (t("Pas de G HUB"), t("Marche avec les souris Logitech.")),
+            Souris::Aucune => (t("Pas de souris Logitech"), String::new()),
             Souris::Absente => (t("En veille"), t("Bouge la souris pour la réveiller.")),
             Souris::Muette(_) => (t("Illisible"), t("G HUB ne répond pas.")),
             Souris::Prete(s) => (format!("{} Hz", s.frequence), if s.dpi > 0 { format!("{}, {} DPI", s.nom, s.dpi) } else { s.nom.clone() }),

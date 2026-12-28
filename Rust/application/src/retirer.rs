@@ -86,7 +86,7 @@ pub fn lire(d: &Dossier, lus: Reglages) -> Restes {
 }
 /// Le programme des logos, des jeux et des icônes : ce qu'il fait encore.
 fn roles(l: &Logos) -> Vec<String> {
-    [(l.oui("Actif"), "logos des batteries"), (l.oui("Jeux"), "profil qui change tout seul"), (l.oui("Icones"), "icônes toujours visibles"), (l.raccourcis(), "icône d'Opti Monor"), (l.oui("Rig"), "batterie du casque RIG"), (l.barres_cachees(), "barre des tâches cachée")].into_iter().filter(|x| x.0).map(|x| t(x.1)).collect()
+    [(l.oui("Actif"), "logos des batteries"), (l.oui("Jeux"), "profil qui change tout seul"), (l.oui("Icones"), "icônes toujours visibles"), (l.raccourcis(), "icône d'Opti Monor"), (l.oui("Rig"), "batterie du casque RIG"), (l.barres_cachees(), "barre des tâches cachée"), (l.oui("Souris"), "réglages de la souris")].into_iter().filter(|x| x.0).map(|x| t(x.1)).collect()
 }
 /// Spicetify remplace les fichiers .spa de Spotify par des dossiers.
 fn spotify_modifie() -> bool {
@@ -247,9 +247,13 @@ fn arreter_programme(d: &Dossier) -> Rendu<()> {
     if manettes::gardees(d) {
         manettes::appeler(d, "revient", "1")?;
     }
+    if Logos::lire(d).oui("Souris") && crate::sans_ghub::rendre(d)? {
+        let exe = crate::souris::ghub().display().to_string();
+        let _ = crate::donnees::effet("G HUB rouvert", || crate::systeme::ouvrir(&exe, "--minimized"));
+    }
     let mut l = Logos::lire(d);
     l.0["BarresCachees"] = json!([]);
-    for k in ["ToutesCachees", "Actif", "Jeux", "Icones", "Raccourcis", "Rig"] {
+    for k in ["ToutesCachees", "Actif", "Jeux", "Icones", "Raccourcis", "Rig", "Souris"] {
         l.0[k] = json!(false);
     }
     d.ecrire("batteries.json", &l.0).map_err(|e| e.to_string())?;
