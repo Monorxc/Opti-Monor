@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor en Rust : aperçu</h1>
 <p align="center"><a href="README.md">English</a> | <b>Français</b></p>
 <p align="center">Toute l'application Opti Monor, réécrite en Rust, avec une nouvelle allure et quelques nouveautés.<br>C'est un aperçu : la version normale est <a href="https://github.com/Monorxc/Opti-Monor/blob/main/README.fr.md">sur la page principale</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.11"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.12"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
 
 ![L'accueil de la version en Rust](.github/images/rust/accueil.png)
 
@@ -24,7 +24,7 @@ Crée d'abord un point de restauration, dans **Réglages**. Si tu veux du solide
 ## L'essayer
 
 1. Si tu as déjà Opti Monor : coupe les logos dans **Batteries**, puis ferme-le. Les deux versions ne doivent pas tourner en même temps.
-2. Télécharge **Opti-Monor-Rust-0.8.11.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.11).
+2. Télécharge **Opti-Monor-Rust-0.8.12.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.12).
 3. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 4. Fais un clic droit dessus, puis **Extraire tout**, dans un dossier à part. Ne l'extrais pas par-dessus la version normale.
 5. Ouvre **OptiMonorRust.exe**.
@@ -44,7 +44,7 @@ L'application n'est pas signée : si Windows affiche « Windows a protégé votr
 - **Logos des batteries, écran par écran :** au début de la barre, à côté du logo Windows ou à côté de l'horloge, avec un curseur pour les déplacer.
 - **Des logos légers :** le petit programme qui reste ouvert pour eux toute la journée prend environ 4 Mo de mémoire au lieu de 50, et lit tes appareils plus vite. Même allure, mêmes menus.
 - **Ta souris Logitech sans G HUB :** un interrupteur de l'onglet Souris ferme G HUB et libère environ 250 Mo de mémoire. Opti Monor règle lui-même la fréquence et les DPI, et les redonne à la souris chaque fois qu'elle se rallume. Un clic remet G HUB.
-- **Une recherche à elle :** un interrupteur de l'onglet Barre des tâches remplace la recherche de Windows, qui garde environ 280 Mo de mémoire. Tape dans le menu Démarrer : tes applications, les réglages, tes fichiers et tes calculs arrivent. Fermée, elle ne prend rien. Un clic et un redémarrage remettent celle de Windows.
+- **Une recherche à elle :** un interrupteur de l'onglet Barre des tâches remplace la recherche de Windows, qui garde environ 280 Mo de mémoire. Tape dans le menu Démarrer : tes applications, les réglages, tes fichiers et tes calculs arrivent. La fenêtre s'ouvre à la place de ce menu, et tu peux la faire glisser où tu veux : elle s'en souvient. Fermée, elle ne prend rien. Un clic et un redémarrage remettent celle de Windows.
 - **Temps restant :** sous le nom de chaque appareil sans fil, combien de temps sa batterie va tenir. Il part de ce qu'annonce le fabricant, puis se corrige avec ton usage.
 - **Déconnecter une manette :** clic droit sur son logo, ou onglet **Batteries**. Jamais la souris ni le clavier. Sans fil, elle revient en appuyant sur son bouton ; avec un câble, en le rebranchant ou depuis l'application. Une manette à câble comme la DualSense continue de se recharger pendant ce temps. Tu peux aussi choisir qu'elle reste déconnectée jusqu'à ce que tu la remettes toi-même.
 - **Barre des tâches, écran par écran :** cache-la sur certains écrans et garde-la sur d'autres, dans l'onglet **Barre des tâches**.
