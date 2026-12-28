@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor en Rust : aperçu</h1>
 <p align="center"><a href="README.md">English</a> | <b>Français</b></p>
 <p align="center">Toute l'application Opti Monor, réécrite en Rust, avec une nouvelle allure et quelques nouveautés.<br>C'est un aperçu : la version normale est <a href="https://github.com/Monorxc/Opti-Monor/blob/main/README.fr.md">sur la page principale</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.6"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.7"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
 
 ![L'accueil de la version en Rust](.github/images/rust/accueil.png)
 
@@ -24,7 +24,7 @@ Crée d'abord un point de restauration, dans **Réglages**. Si tu veux du solide
 ## L'essayer
 
 1. Si tu as déjà Opti Monor : coupe les logos dans **Batteries**, puis ferme-le. Les deux versions ne doivent pas tourner en même temps.
-2. Télécharge **Opti-Monor-Rust-0.8.6.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.6).
+2. Télécharge **Opti-Monor-Rust-0.8.7.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.7).
 3. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 4. Fais un clic droit dessus, puis **Extraire tout**, dans un dossier à part. Ne l'extrais pas par-dessus la version normale.
 5. Ouvre **OptiMonorRust.exe**.
@@ -45,7 +45,7 @@ L'application n'est pas signée : si Windows affiche « Windows a protégé votr
 - **Déconnecter une manette :** clic droit sur son logo, ou onglet **Batteries**. Jamais la souris ni le clavier. Sans fil, elle revient en appuyant sur son bouton ; avec un câble, en le rebranchant ou depuis l'application. Tu peux aussi choisir qu'elle reste déconnectée jusqu'à ce que tu la remettes toi-même.
 - **Barre des tâches, écran par écran :** cache-la sur certains écrans et garde-la sur d'autres, dans l'onglet **Barre des tâches**.
 - **Nettoyage sans attente :** le nettoyage de disque ne passe plus par l'outil de Windows. Les mêmes choses partent, plusieurs à la fois : tu coches ce qui part, sur quels disques, et tu vois ce que chacune libère. Les petits rapports d'écran bleu et le dossier Téléchargements ne sont jamais vidés.
-- **Ce qui remplit tes disques :** l'onglet **Fichiers** montre quels dossiers et quels fichiers prennent de la place, sur chaque disque. Un million de fichiers sont lus en quelques secondes, et rien n'est effacé de là.
+- **Ce qui remplit tes disques :** l'onglet **Fichiers** montre quels dossiers et quels fichiers prennent de la place, sur chaque disque. Un million de fichiers sont lus en quelques secondes, et rien n'est effacé de là. Tu peux aussi retrouver n'importe quel fichier par son nom, sur tous tes disques, pendant que tu écris.
 - **Diagnostic du PC :** pour un souci qui n'arrive que chez toi, l'application vérifie tes écrans, ta barre des tâches, tes batteries et ta carte graphique, et en fait un rapport.
 
 ![Les batteries et les manettes](.github/images/rust/batteries-fr.png)
