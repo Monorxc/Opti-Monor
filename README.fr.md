@@ -29,7 +29,7 @@ Toute l'application est en train d'être réécrite en Rust : une nouvelle allur
 
 ![L'accueil de la version en Rust](.github/images/rust/accueil.png)
 
-**[Télécharger l'aperçu en Rust](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.12)** | [Ce qui change, et son code](https://github.com/Monorxc/Opti-Monor/blob/rust/README.fr.md)
+**[Télécharger l'aperçu en Rust](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.13)** | [Ce qui change, et son code](https://github.com/Monorxc/Opti-Monor/blob/rust/README.fr.md)
 
 C'est un aperçu : elle n'a servi que sur un seul PC, et plusieurs actions n'ont encore été essayées qu'en simulation. Elle se met dans son propre dossier, et Opti Monor ne la propose jamais comme mise à jour. La version ci-dessus reste la version normale.
 
