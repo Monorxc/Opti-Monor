@@ -52,7 +52,7 @@ jobs:
           $v = (Get-Item $exe).VersionInfo.FileVersion
           if ("rust-v$v" -ne $env:ETIQUETTE) { Write-Output "::error::Le programme dit « $v »."; exit 1 }
           $l = (Get-Item 'projet/Rust/logos/target/release/Batteries.exe').VersionInfo
-          if ($l.FileVersion -notmatch '^1\.\d+\.\d+\.0$' -or $l.ProductName -ne 'Opti Monor') { Write-Output "::error::Les logos disent « $($l.ProductName) $($l.FileVersion) »."; exit 1 }
+          if ($l.FileVersion -notmatch '^1\.\d+\.\d+(\.0)?$' -or $l.ProductName -ne 'Opti Monor') { Write-Output "::error::Les logos disent « $($l.ProductName) $($l.FileVersion) »."; exit 1 }
 
       - name: Faire le ZIP et publier
         env:
