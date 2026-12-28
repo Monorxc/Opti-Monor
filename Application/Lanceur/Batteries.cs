@@ -38,7 +38,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Opti Monor")]
 [assembly: AssemblyDescription("Batteries dans la barre des tâches (Opti Monor)")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.3.2.0")]   // 1.1 : une place par écran ; 1.2 : un clic ouvre la version en Rust si c'est elle qui sert ; 1.3 : déconnecter une manette, cacher la barre d'un écran
+[assembly: AssemblyFileVersion("1.3.3.0")]   // 1.1 : une place par écran ; 1.2 : un clic ouvre la version en Rust si c'est elle qui sert ; 1.3 : déconnecter une manette, cacher la barre d'un écran
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 class Batterie
@@ -760,6 +760,8 @@ class Reperes
 {
     public int Horloge = int.MaxValue, Debut = int.MaxValue, Fin = int.MinValue, Widgets = int.MinValue;   // Debut et Fin : du bouton Démarrer au dernier programme
     public int DemarrerG = int.MaxValue, DemarrerD = int.MinValue, Meteo = int.MaxValue;                   // Meteo : les widgets, quand Windows les met à côté de l'horloge
+    public Win.Rect Barre;                                                                                 // où était la barre
+    public bool Vide { get { return Prises.Count == 0; } }
     public readonly List<int[]> Prises = new List<int[]>();                                                // où il y a un bouton : gauche, droite
 
     public void Ajouter(string classe, string nom, int gauche, int droite, int milieu)
@@ -776,10 +778,19 @@ class Reperes
     // Les mêmes boutons au même endroit.
     public bool Pareil(Reperes r) { return r != null && Horloge == r.Horloge && Widgets == r.Widgets && Meteo == r.Meteo && DemarrerG == r.DemarrerG && Prises.Count == r.Prises.Count && !Prises.Where((p, i) => p[0] != r.Prises[i][0] || p[1] != r.Prises[i][1]).Any(); }
 
+    // Menu Démarrer ouvert, Windows répond que la barre n'a plus aucun bouton. Tant qu'elle n'a pas bougé, ils sont là où on les a vus :
+    // sinon les logos partiraient près de l'horloge, puis reviendraient à la fermeture du menu.
+    public static Reperes Garder(Reperes lu, Reperes avant)
+    {
+        bool memeBarre = avant != null && avant.Barre.G == lu.Barre.G && avant.Barre.H == lu.Barre.H && avant.Barre.D == lu.Barre.D && avant.Barre.B == lu.Barre.B;
+        return memeBarre && lu.Vide ? avant : lu;
+    }
+
     public static Reperes Lire(IntPtr barre)
     {
         var r = new Reperes();
         Win.Rect b; Win.GetWindowRect(barre, out b);
+        r.Barre = b;
         var demande = new CacheRequest { AutomationElementMode = AutomationElementMode.None };
         foreach (var p in new[] { AutomationElement.ClassNameProperty, AutomationElement.AutomationIdProperty, AutomationElement.BoundingRectangleProperty }) demande.Add(p);
         var racine = AutomationElement.FromHandle(barre);
@@ -1055,8 +1066,10 @@ static class Programme
             var lues = new Dictionary<IntPtr, Reperes>();
             if (affiches) foreach (var barre in Barres().Where(b => Win.IsWindowVisible(b) && !Cachees.Vide(b)))
             {
-                try { lues[barre] = Reperes.Lire(barre); }
-                catch (Exception) { Reperes avant; if (places.TryGetValue(barre, out avant)) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
+                Reperes avant;
+                places.TryGetValue(barre, out avant);
+                try { lues[barre] = Reperes.Garder(Reperes.Lire(barre), avant); }
+                catch (Exception) { if (avant != null) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
             }
             var avantLui = places;
             places = lues;

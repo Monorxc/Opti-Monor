@@ -1,10 +1,12 @@
-//! Le nettoyage, comme Nettoyage.ps1 : dossiers temporaires, appareils débranchés, nettoyage de disque de Windows. Il travaille avec les droits, dans un Opti Monor à part : la fenêtre peut se fermer, le compte rendu (`nettoyage.txt`, écrit en français au fur et à mesure) est leur seul lien.
+//! Le nettoyage : dossiers temporaires, appareils débranchés, nettoyage de disque (`disque.rs`). Tout est fait ici, sans lancer aucun outil de Windows. Il travaille avec les droits, dans un Opti Monor à part : la fenêtre peut se fermer, le compte rendu (`nettoyage.txt`, écrit en français au fur et à mesure) est leur seul lien.
+use crate::disque;
 use crate::donnees::*;
-use crate::langue::t;
+use crate::langue::{t, tf};
 use crate::pc::{self, Rendu};
 use serde_json::json;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 use windows::core::*;
 use windows::Win32::Devices::DeviceAndDriverInstallation::*;
@@ -13,12 +15,9 @@ use windows::Win32::Storage::FileSystem::*;
 pub const COMPTE: &str = "nettoyage.txt";
 /// Ce que rend le travail à part, une fois fini : personne n'attend cette réponse, elle est effacée.
 const REPONSE: &str = "nettoyage-reponse.txt";
-/// Les cases enregistrées dans l'outil de Windows : son réglage nº 50.
-const CASES: u32 = 50;
 /// Dans les dossiers temporaires : un programme ouvert peut encore se servir de ce qu'il vient d'y mettre.
 pub const HEURES: u64 = 12;
 pub const ETAPES: [&str; 3] = ["Temp", "Peripheriques", "Disque"];
-const VOLUMES: &str = "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VolumeCaches";
 const LIEN: u32 = FILE_ATTRIBUTE_REPARSE_POINT.0;
 const DOSSIER: u32 = FILE_ATTRIBUTE_DIRECTORY.0;
 
@@ -44,15 +43,57 @@ fn ecrivable(f: &Path, attributs: u32) {
         let _ = unsafe { SetFileAttributesW(&HSTRING::from(f.as_os_str()), FILE_ATTRIBUTE_NORMAL) };
     }
 }
+impl std::ops::AddAssign for Bilan {
+    fn add_assign(&mut self, x: Bilan) {
+        self.octets += x.octets;
+        self.gardes += x.gardes;
+        self.recents += x.recents;
+    }
+}
 /// Vide un dossier sans supprimer le dossier lui-même (il garde ses droits). Les fichiers utilisés, et ce qui est plus récent que `limite`, restent en place. Un lien vers un autre dossier est retiré, jamais suivi.
+/// À plusieurs : effacer un fichier, c'est surtout attendre Windows et l'antivirus.
 pub fn vider(dossier: &Path, limite: Option<SystemTime>) -> Bilan {
+    let coeurs = std::thread::available_parallelism().map_or(4, |n| n.get());
+    vider_a(dossier, limite, &AtomicIsize::new(coeurs.clamp(2, 8) as isize - 1))
+}
+fn prendre(places: &AtomicIsize) -> bool {
+    let oui = places.fetch_sub(1, Ordering::Relaxed) > 0;
+    if !oui {
+        places.fetch_add(1, Ordering::Relaxed);
+    }
+    oui
+}
+/// `places` : combien de fils peuvent encore venir aider.
+fn vider_a(dossier: &Path, limite: Option<SystemTime>, places: &AtomicIsize) -> Bilan {
     let mut b = Bilan::default();
     let contenu = tenir(dossier).and_then(|tenu| Some((tenu, std::fs::read_dir(dossier).ok()?)));
     let Some((_tenu, contenu)) = contenu else {
         b.gardes += 1;
         return b;
     };
-    for e in contenu.flatten() {
+    let contenu: Vec<std::fs::DirEntry> = contenu.flatten().collect();
+    // Un sous-dossier peut être énorme : chacun est une tâche. Les fichiers vont par paquets.
+    let (dossiers, fichiers): (Vec<_>, Vec<_>) = contenu.iter().partition(|e| e.file_type().is_ok_and(|t| t.is_dir()));
+    std::thread::scope(|s| {
+        let mut aides = vec![];
+        for paquet in dossiers.chunks(1).chain(fichiers.chunks(64)) {
+            if prendre(places) {
+                aides.push(s.spawn(move || {
+                    let b = vider_paquet(paquet, limite, places);
+                    places.fetch_add(1, Ordering::Relaxed);
+                    b
+                }));
+            } else {
+                b += vider_paquet(paquet, limite, places);
+            }
+        }
+        aides.into_iter().for_each(|a| b += a.join().unwrap_or(Bilan { gardes: 1, ..Default::default() }));
+    });
+    b
+}
+fn vider_paquet(contenu: &[&std::fs::DirEntry], limite: Option<SystemTime>, places: &AtomicIsize) -> Bilan {
+    let mut b = Bilan::default();
+    for e in contenu {
         let f = e.path();
         // Lu avant de vider : enlever un fichier change la date de son dossier.
         let Ok(m) = f.symlink_metadata() else {
@@ -63,11 +104,10 @@ pub fn vider(dossier: &Path, limite: Option<SystemTime>) -> Bilan {
         let recent = limite.is_some_and(|l| [m.modified(), m.created()].into_iter().flatten().any(|d| d > l));
         let a = m.file_attributes();
         if a & DOSSIER != 0 && a & LIEN == 0 {
-            let x = vider(&f, limite);
-            b.octets += x.octets;
-            b.gardes += x.gardes;
-            b.recents += x.recents;
-            if x.gardes + x.recents > 0 {
+            let x = vider_a(&f, limite, places);
+            let reste = x.gardes + x.recents > 0;
+            b += x;
+            if reste {
                 continue;
             }
         }
@@ -175,6 +215,33 @@ pub fn debranches() -> Vec<String> {
     }
     appareils(false).into_iter().filter(|id| a_retirer(id) && !presents.contains(&id.to_uppercase())).collect()
 }
+/// Retire la trace d'un appareil débranché, comme `pnputil /remove-device`, sans lancer un programme à chaque fois.
+/// Lui seul : `DiUninstallDevice` emporterait aussi ce qui en dépend, donc les appairages derrière une clé Bluetooth, et peut ouvrir une fenêtre de redémarrage.
+fn oublier(id: &str) -> Rendu<()> {
+    // Rebranché entre-temps : on n'y touche pas.
+    if branche(id) {
+        return Ok(());
+    }
+    effet(&format!("appareil {id} oublié"), || retirer(id, true))
+}
+fn branche(id: &str) -> bool {
+    let mut noeud = 0;
+    unsafe { CM_Locate_DevNodeW(&mut noeud, &HSTRING::from(id), CM_LOCATE_DEVNODE_NORMAL) == CR_SUCCESS }
+}
+/// `vraiment` : faux pour tout préparer sans rien retirer.
+fn retirer(id: &str, vraiment: bool) -> Result<()> {
+    unsafe {
+        let nom = HSTRING::from(id);
+        let liste = SetupDiCreateDeviceInfoList(None, None)?;
+        let mut a = SP_DEVINFO_DATA { cbSize: size_of::<SP_DEVINFO_DATA>() as u32, ..Default::default() };
+        let quoi = SP_REMOVEDEVICE_PARAMS { ClassInstallHeader: SP_CLASSINSTALL_HEADER { cbSize: size_of::<SP_CLASSINSTALL_HEADER>() as u32, InstallFunction: DIF_REMOVE }, Scope: DI_REMOVEDEVICE_GLOBAL, HwProfile: 0 };
+        let r = SetupDiOpenDeviceInfoW(liste, &nom, None, 0, Some(&mut a))
+            .and_then(|_| SetupDiSetClassInstallParamsW(liste, Some(&a), Some(&quoi.ClassInstallHeader), size_of_val(&quoi) as u32))
+            .and_then(|_| if vraiment { SetupDiCallClassInstaller(DIF_REMOVE, liste, Some(&a)) } else { Ok(()) });
+        let _ = SetupDiDestroyDeviceInfoList(liste);
+        r
+    }
+}
 fn nom_appareil(id: &str) -> String {
     unsafe {
         let mut noeud = 0;
@@ -192,28 +259,6 @@ fn nom_appareil(id: &str) -> String {
         }
     }
     id.into()
-}
-
-// ------------------------------------------------ Le nettoyage de disque ------
-
-fn case() -> String {
-    format!("StateFlags{CASES:04}")
-}
-fn cases_choisies() -> bool {
-    pc::cles(VOLUMES).iter().any(|k| pc::lire_nombre(&format!("{VOLUMES}\\{k}"), &case()) == Some(2))
-}
-/// Les petits rapports d'écran bleu restent : l'onglet Événements y trouve le pilote en cause. Le gros MEMORY.DMP, lui, peut partir.
-fn proteger_rapports() -> Rendu<bool> {
-    let cle = format!("{VOLUMES}\\System error minidump files");
-    if pc::lire_nombre(&cle, &case()) != Some(2) {
-        return Ok(false);
-    }
-    pc::ecrire(&cle, &case(), &pc::Reg::Mot(0)).map(|_| true)
-}
-/// Attend la fin, aussi longtemps qu'il faut : la personne y choisit ses cases.
-fn cleanmgr(option: &str) -> Rendu<()> {
-    let exe = pc::systeme32("cleanmgr.exe");
-    effet(&format!("cleanmgr /{option}:{CASES}"), || std::process::Command::new(exe).arg(format!("/{option}:{CASES}")).status().map(|_| ()))
 }
 
 /// En Go, une décimale au plus, avec un point.
@@ -241,7 +286,31 @@ fn ligne_dossier(d: &Path, b: &Bilan) -> String {
     let gardes = if gardes.is_empty() { String::new() } else { format!(". Gardés : {}", gardes.join(", ")) };
     format!("[OK] {} : {} libérés{gardes}", d.display(), taille(b.octets))
 }
-fn tout_faire(etapes: &[&str], utilisateur: &Path, dire: &mut dyn FnMut(String)) -> Rendu<()> {
+/// Ce qui est parti, puis ce qui n'a pas marché : les deux arrivent, sur deux disques.
+fn lignes_case(f: &disque::Fait) -> Vec<String> {
+    let nom = disque::nom(&f.cle);
+    let mut v = vec![];
+    if f.octets > 0 {
+        v.push(format!("[OK] {nom} : {} libérés", taille(f.octets)));
+    } else if f.inconnu {
+        v.push(format!("[OK] {nom} : vidé"));
+    }
+    v.extend(f.souci.as_ref().map(|s| match s {
+        disque::Souci::Refus(e) => format!("[--] {nom} : Windows a refusé ({e})"),
+        disque::Souci::Muet => format!("[!] {nom} : pas de réponse"),
+    }));
+    v
+}
+const AUTRE_COMPTE: &str = "pas touché, l'autorisation vient d'un autre compte";
+/// L'autorisation a été donnée avec un autre compte que celui de la personne.
+fn autre_compte() -> bool {
+    let c = pc::COMPTE.read().unwrap_or_else(|e| e.into_inner());
+    !c.is_empty() && *c != pc::sid()
+}
+fn duree(d: Duration) -> String {
+    if d.as_secs() >= 60 { format!("{} min {} s", d.as_secs() / 60, d.as_secs() % 60) } else { format!("{} s", (d.as_secs_f32().ceil() as u32).max(1)) }
+}
+fn tout_faire(etapes: &[&str], cases: &[String], utilisateur: &Path, dire: &mut dyn FnMut(String)) -> Rendu<()> {
     let avant = espace_libre();
     if etapes.contains(&"Temp") {
         dire("== Fichiers temporaires".into());
@@ -256,34 +325,35 @@ fn tout_faire(etapes: &[&str], utilisateur: &Path, dire: &mut dyn FnMut(String))
     if etapes.contains(&"Peripheriques") {
         dire("== Périphériques débranchés".into());
         let trouves = debranches();
-        for id in &trouves {
-            let _ = pc::faire_commande(&pc::systeme32("pnputil.exe"), &["/remove-device", id], 120);
+        trouves.iter().for_each(|id| _ = oublier(id));
+        let mut restants = if trouves.is_empty() { vec![] } else { debranches() };
+        // Ceux qui résistent : l'outil de Windows, une fois.
+        if !restants.is_empty() {
+            restants.iter().take(20).for_each(|id| _ = pc::faire_commande(&pc::systeme32("pnputil.exe"), &["/remove-device", id], 30));
+            restants = debranches();
         }
-        let restants = if trouves.is_empty() { vec![] } else { debranches() };
         dire(format!("[OK] {} retirés sur {}", trouves.len().saturating_sub(restants.len()), trouves.len()));
         restants.iter().for_each(|id| dire(format!("[--] Non retiré : {}", nom_appareil(id))));
     }
     if etapes.contains(&"Disque") {
-        dire("== Nettoyage de disque Windows".into());
-        if !cases_choisies() {
-            // Premier usage : choix des cases.
-            cleanmgr("sageset")?;
-        }
-        if proteger_rapports()? {
-            dire("[OK] Rapports d'écran bleu gardés, pour l'onglet Événements".into());
-        }
-        if cases_choisies() {
-            cleanmgr("sagerun")?;
-            dire("[OK] Terminé".into());
-        } else {
+        dire("== Nettoyage de disque".into());
+        if cases.is_empty() {
             dire("[!] Aucune case cochée : rien n'a été nettoyé".into());
+        } else {
+            let autre = autre_compte();
+            let (laissees, cases): (Vec<String>, Vec<String>) = cases.iter().cloned().partition(|c| autre && disque::personnelle(c));
+            laissees.iter().for_each(|c| dire(format!("[--] {} : {AUTRE_COMPTE}", disque::nom(c))));
+            let suite = std::cell::RefCell::new(&mut *dire);
+            let (octets, temps) = disque::vider(&cases, &mut |f| lignes_case(&f).into_iter().for_each(|l| (suite.borrow_mut())(l)), &mut || (suite.borrow_mut())("== Anciennes mises à jour de Windows : Windows fait ce tri, ça peut être long".into()))?;
+            dire("== En tout".into());
+            dire(format!("[OK] {} libérés en tout, en {}", taille(octets), duree(temps)));
         }
     }
     dire(format!("ESPACE {avant} {}", espace_libre()));
     Ok(())
 }
 /// Pendant un essai : les mêmes lignes, sans rien toucher.
-fn faire_semblant(etapes: &[&str], utilisateur: &Path, dire: &mut dyn FnMut(String)) -> Rendu<()> {
+fn faire_semblant(etapes: &[&str], cases: &[String], utilisateur: &Path, dire: &mut dyn FnMut(String)) -> Rendu<()> {
     let pause = || std::thread::sleep(Duration::from_millis(1200));
     if etapes.contains(&"Temp") {
         dire("== Fichiers temporaires".into());
@@ -298,9 +368,14 @@ fn faire_semblant(etapes: &[&str], utilisateur: &Path, dire: &mut dyn FnMut(Stri
         dire("[--] Non retiré : Clé USB".into());
     }
     if etapes.contains(&"Disque") {
-        dire("== Nettoyage de disque Windows".into());
+        dire("== Nettoyage de disque".into());
         pause();
-        dire("[!] Aucune case cochée : rien n'a été nettoyé".into());
+        if cases.is_empty() {
+            dire("[!] Aucune case cochée : rien n'a été nettoyé".into());
+        }
+        cases.iter().enumerate().flat_map(|(n, c)| lignes_case(&disque::Fait { cle: c.clone(), octets: if n % 2 == 0 { (n as u64 + 1) * 40 << 20 } else { 0 }, inconnu: n == 5, souci: [(3, disque::Souci::Refus("0x80070005".into())), (7, disque::Souci::Muet)].into_iter().find(|x| x.0 == n).map(|x| x.1) })).for_each(&mut *dire);
+        dire("== En tout".into());
+        dire("[OK] 1,2 Go libérés en tout, en 3 s".into());
     }
     dire("ESPACE 1428.7 1440".into());
     Ok(())
@@ -309,13 +384,13 @@ fn faire_semblant(etapes: &[&str], utilisateur: &Path, dire: &mut dyn FnMut(Stri
 // ------------------------------------------------------ Avec les droits ------
 
 /// Vérifiés ici aussi : ces droits ne servent qu'à ces trois étapes, dans ces dossiers.
-fn verifier(arg: &Value) -> Rendu<(Vec<&'static str>, PathBuf)> {
+fn verifier(arg: &Value) -> Rendu<(Vec<&'static str>, Vec<String>, PathBuf)> {
     let voulues: Vec<String> = liste(&arg["etapes"]).into_iter().map(mot).collect();
     let etapes: Vec<&str> = ETAPES.into_iter().filter(|e| voulues.iter().any(|v| v == e)).collect();
     if etapes.is_empty() || etapes.len() != voulues.len() {
         return Err("étapes inconnues".into());
     }
-    Ok((etapes, PathBuf::from(mot(&arg["temp"]))))
+    Ok((etapes, liste(&arg["cases"]).into_iter().map(mot).collect(), PathBuf::from(mot(&arg["temp"]))))
 }
 /// L'autorisation est donnée : relance Opti Monor à part, avec ces droits, et rend tout de suite la main. Rend son numéro.
 pub fn lancer(arg: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value> {
@@ -323,6 +398,10 @@ pub fn lancer(arg: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value
     let _ = std::fs::create_dir_all(d.donnee(""));
     for f in [COMPTE, REPONSE] {
         let _ = std::fs::remove_file(d.donnee(f));
+    }
+    // Resté là, il passerait pour celui de ce nettoyage-ci.
+    if d.donnee(COMPTE).exists() {
+        return Err(t("Le dernier compte rendu est ouvert ailleurs : ferme-le, puis réessaie."));
     }
     if pc::a_blanc() {
         let _ = effet(&format!("nettoyer {}", arg["etapes"]), || Ok::<(), String>(()));
@@ -332,9 +411,11 @@ pub fn lancer(arg: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value
     }
     use std::os::windows::process::CommandExt;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    // Celui de la personne, pas celui qui a donné l'autorisation.
+    let compte = Some(pc::COMPTE.read().unwrap_or_else(|e| e.into_inner()).clone()).filter(|c| !c.is_empty()).unwrap_or_else(pc::sid);
     let p = effet("lancer le nettoyage", || {
         std::process::Command::new(&exe)
-            .args(["--admin", "nettoyer-suite", "--arg", &arg.to_string(), "--dossier", &d.0.to_string_lossy(), "--sid", &pc::sid(), "--reponse", &d.donnee(REPONSE).to_string_lossy()])
+            .args(["--admin", "nettoyer-suite", "--arg", &arg.to_string(), "--dossier", &d.0.to_string_lossy(), "--sid", &compte, "--reponse", &d.donnee(REPONSE).to_string_lossy()])
             .creation_flags(0x0800_0000)
             .spawn()
             .map(|p| p.id())
@@ -344,13 +425,13 @@ pub fn lancer(arg: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value
 /// Le nettoyage lui-même. Écrit ligne par ligne : si une étape échoue, le compte rendu garde les précédentes. PID et FIN : la fenêtre sait qu'il travaille encore, même rouverte entre-temps.
 pub fn travailler(arg: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value> {
     use std::io::Write;
-    let (etapes, temp) = verifier(arg)?;
+    let (etapes, cases, temp) = verifier(arg)?;
     let mut f = std::fs::OpenOptions::new().create_new(true).append(true).open(d.donnee(COMPTE)).map_err(|e| e.to_string())?;
     let mut dire = |s: String| {
         let _ = f.write_all(format!("{s}\r\n").as_bytes());
     };
     dire(format!("\u{feff}PID {}", std::process::id()));
-    let r = if pc::a_blanc() { faire_semblant(&etapes, &temp, &mut dire) } else { tout_faire(&etapes, &temp, &mut dire) };
+    let r = if pc::a_blanc() { faire_semblant(&etapes, &cases, &temp, &mut dire) } else { tout_faire(&etapes, &cases, &temp, &mut dire) };
     if let Err(e) = r {
         dire(format!("[!] {e}"));
     }
@@ -360,6 +441,35 @@ pub fn travailler(arg: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<V
 
 // --------------------------------------------------------- Ce que lit la fenêtre ------
 
+/// Une ligne du compte rendu, dans la langue de l'application. Le nom d'une case et une taille se traduisent aussi.
+fn traduire(l: &str) -> String {
+    let case = || {
+        let (debut, reste) = l.split_once(" : ")?;
+        let (signe, nom) = debut.split_once("] ")?;
+        let quoi = match reste.split_once(" libérés") {
+            Some((n, "")) => tf("%1 libérés", &[&taille_traduite(n)]),
+            Some((n, suite)) => {
+                let gardes: Vec<String> = suite.strip_prefix(". Gardés : ")?.split(", ").map(|x| match x.split_once(" de moins de ") {
+                    Some((n, h)) => tf("%1 de moins de %2", &[&n, &crate::langue::lire(h)]),
+                    None => crate::langue::lire(x),
+                }).collect();
+                tf("%1 libérés. Gardés : %2", &[&taille_traduite(n), &gardes.join(", ")])
+            }
+            None if ["vidé", "pas de réponse", AUTRE_COMPTE].contains(&reste) => t(reste),
+            None => tf("Windows a refusé (%1)", &[&reste.strip_prefix("Windows a refusé (")?.strip_suffix(')')?]),
+        };
+        let traduit = disque::traduire(nom).unwrap_or_else(|| nom.into());
+        Some(format!("{signe}] {traduit}{}{quoi}", if crate::langue::anglais() { ": " } else { " : " }))
+    };
+    let total = || {
+        let (n, temps) = l.strip_prefix("[OK] ")?.split_once(" libérés en tout, en ")?;
+        Some(tf("[OK] %1 libérés en tout, en %2", &[&taille_traduite(n), &temps]))
+    };
+    case().or_else(total).unwrap_or_else(|| crate::langue::lire(l))
+}
+fn taille_traduite(s: &str) -> String {
+    if crate::langue::anglais() { s.replace(" Go", " GB").replace(" Mo", " MB").replace(',', ".") } else { s.into() }
+}
 /// Où en est le compte rendu, dans la langue de l'application.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Rapport {
@@ -375,14 +485,15 @@ pub struct Rapport {
     pub date: i64,
 }
 impl Rapport {
-    /// « Espace libre sur C: : 1428.7 Go → 1440 Go. »
+    /// « Espace libre sur C : 1428,7 Go → 1440 Go. »
     pub fn bilan(&self) -> String {
         let nombres = self.lignes.iter().find_map(|l| {
             let mut m = l.strip_prefix("ESPACE ")?.split_whitespace();
             Some((m.next()?, m.next()?))
         });
+        let virgule = |n: &str| if crate::langue::anglais() { n.to_string() } else { n.replace('.', ",") };
         match nombres {
-            Some((a, b)) => crate::langue::tf("Espace libre sur %1 : %2 Go → %3 Go.", &[&std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into()), &a, &b]),
+            Some((a, b)) => crate::langue::tf("Espace libre sur %1 : %2 Go → %3 Go.", &[&std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into()).trim_end_matches(':'), &virgule(a), &virgule(b)]),
             None => t("Il s'est arrêté avant la fin."),
         }
     }
@@ -410,7 +521,7 @@ pub fn lire(d: &Dossier) -> Option<Rapport> {
         vivant: en_marche(pid),
         debut: secondes(m.created()),
         date: secondes(m.modified()),
-        lignes: brutes.into_iter().map(crate::langue::lire).collect(),
+        lignes: brutes.into_iter().map(traduire).collect(),
     })
 }
 /// La réponse du travail fini ne sert à personne.
@@ -504,6 +615,43 @@ mod essais {
         assert_eq!(vider(&faux.0.join("absent"), None).gardes, 1);
     }
 
+    /// Beaucoup de fichiers, à plusieurs : le compte reste juste, et c'est plus rapide que seul. `cargo test vite -- --ignored --nocapture` pour le temps.
+    #[test]
+    fn beaucoup_de_fichiers() {
+        let faux = Faux::nouveau("beaucoup");
+        for n in 0..400 {
+            faux.fichier(&format!("d{}\\s{}\\{n}.tmp", n % 7, n % 3), 10, if n % 10 == 0 { 1 } else { 20 });
+        }
+        fs::create_dir_all(faux.0.join("vide\\vide")).unwrap();
+        for d in ["vide\\vide", "vide"] {
+            vieillir(&faux.0.join(d), 20);
+        }
+        assert_eq!(vider(&faux.0, Some(il_y_a(HEURES))), Bilan { octets: 3600, gardes: 0, recents: 40 });
+        assert!(!faux.0.join("vide").exists());
+        assert_eq!(vider(&faux.0, None), Bilan { octets: 400, ..Default::default() });
+        assert_eq!(fs::read_dir(&faux.0).unwrap().count(), 0);
+    }
+    #[test]
+    #[ignore = "mesure un temps"]
+    fn vite() {
+        for (qui, aides) in [("seul", 0), ("à plusieurs", 7), ("seul", 0), ("à plusieurs", 7)] {
+            let faux = Faux::nouveau("vite");
+            std::thread::scope(|s| {
+                for t in 0..8 {
+                    let faux = &faux;
+                    s.spawn(move || (0..60).for_each(|d| {
+                        let d = faux.0.join(format!("{t}-{d}"));
+                        fs::create_dir_all(&d).unwrap();
+                        (0..40).for_each(|n| fs::write(d.join(n.to_string()), [0; 6000]).unwrap());
+                    }));
+                }
+            });
+            let t = Instant::now();
+            let b = vider_a(&faux.0, Some(SystemTime::now() + Duration::from_secs(60)), &AtomicIsize::new(aides));
+            println!("{qui} : {:?} pour 19200 fichiers, {:?}", t.elapsed(), b);
+        }
+    }
+
     #[test]
     fn seulement_les_dossiers_prevus() {
         let faux = Faux::nouveau("windows");
@@ -537,6 +685,43 @@ mod essais {
     }
 
     #[test]
+    fn lignes_des_cases() {
+        let fait = |cle: &str, octets, erreur: Option<&str>| lignes_case(&disque::Fait { cle: cle.into(), octets, inconnu: false, souci: erreur.map(|e| disque::Souci::Refus(e.into())) });
+        assert!(fait("Recycle Bin", 0, None).is_empty(), "rien à dire");
+        assert_eq!(fait("Recycle Bin", 5 << 20, Some("0x1")), ["[OK] Corbeille : 5 Mo libérés", "[--] Corbeille : Windows a refusé (0x1)"], "un disque vidé, un autre non");
+        assert_eq!(lignes_case(&disque::Fait { cle: "Recycle Bin".into(), inconnu: true, souci: Some(disque::Souci::Muet), ..Default::default() }), ["[OK] Corbeille : vidé", "[!] Corbeille : pas de réponse"]);
+        let l = [fait("Recycle Bin", 1_300_000_000, None).remove(0), fait("Update Cleanup", 0, Some("0x80070005")).remove(0), "[OK] 1,2 Go libérés en tout, en 3 s".into(), "== Nettoyage de disque".into()];
+        crate::langue::forcer(None);
+        assert_eq!(l.iter().map(|x| traduire(x)).collect::<Vec<_>>(), ["[OK] Corbeille : 1,2 Go libérés", "[--] Anciennes mises à jour de Windows : Windows a refusé (0x80070005)", "[OK] 1,2 Go libérés en tout, en 3 s", "== Nettoyage de disque"]);
+        // La langue est la même pour tous les tests : celui en anglais se passe dans un programme à part.
+        let ok = std::process::Command::new(std::env::current_exe().unwrap()).args(["--ignored", "--exact", "nettoyer::essais::lignes_en_anglais"]).output().unwrap();
+        assert!(ok.status.success() && String::from_utf8_lossy(&ok.stdout).contains("1 passed"), "{}", String::from_utf8_lossy(&ok.stdout));
+        assert_eq!([0, 300, 2100, 125_000].map(|ms| duree(Duration::from_millis(ms))), ["1 s", "1 s", "3 s", "2 min 5 s"]);
+    }
+    /// Prépare le retrait de chaque appareil débranché de ce PC, sans en retirer aucun.
+    #[test]
+    #[ignore = "lit ce PC"]
+    fn retraits_prepares() {
+        let v = debranches();
+        println!("{} débranchés", v.len());
+        for id in &v {
+            assert!(!branche(id) && retirer(id, false).is_ok(), "{id}");
+        }
+        assert_eq!(debranches().len(), v.len());
+        assert!(retirer("USB\\RIEN\\0", false).is_err() && branche("HTREE\\ROOT\\0"));
+    }
+    #[test]
+    #[ignore = "lancé par lignes_des_cases"]
+    fn lignes_en_anglais() {
+        crate::langue::forcer(Some(""));
+        let l = ["[OK] Corbeille : 1,2 Go libérés", "[--] Anciennes mises à jour de Windows : Windows a refusé (0x80070005)", "[OK] 1,2 Go libérés en tout, en 3 s", "== Nettoyage de disque", "[OK] Autre Logiciel : 3 Mo libérés"];
+        assert_eq!(traduire("== Anciennes mises à jour de Windows : Windows fait ce tri, ça peut être long"), "== Old Windows updates: Windows does this sorting, it can take a while");
+        assert_eq!(traduire(&ligne_dossier(Path::new("C:\\T"), &Bilan { octets: 3 << 30, recents: 41, gardes: 27 })), "[OK] C:\\T: 3.0 GB freed. Kept: 41 less than 12 hours old, 27 in use");
+        assert_eq!(traduire(&ligne_dossier(Path::new("C:\\T"), &Bilan { octets: 3 << 20, recents: 0, gardes: 1 })), "[OK] C:\\T: 3 MB freed. Kept: 1 in use");
+        assert_eq!([format!("[--] Corbeille : {AUTRE_COMPTE}"), "[!] Miniatures : pas de réponse".into(), "[OK] Corbeille : vidé".into(), "== En tout".into()].map(|x| traduire(&x)), ["[--] Recycle Bin: not touched, the permission comes from another account", "[!] Thumbnails: no answer", "[OK] Recycle Bin: cleared", "== Total"]);
+        assert_eq!(l.map(traduire), ["[OK] Recycle Bin: 1.2 GB freed", "[--] Old Windows updates: Windows refused (0x80070005)", "[OK] 1.2 GB freed in total, in 3 s", "== Disk cleanup", "[OK] Autre Logiciel: 3 MB freed"]);
+    }
+    #[test]
     fn compte_rendu() {
         crate::langue::forcer(None);
         assert_eq!(ligne_dossier(Path::new("C:\\T"), &Bilan { octets: 12_134_567_890, recents: 2, gardes: 1 }), "[OK] C:\\T : 11,3 Go libérés. Gardés : 2 de moins de 12 heures, 1 en cours d'utilisation");
@@ -555,7 +740,7 @@ mod essais {
         ecrire("PID 4\r\n== Fichiers temporaires\r\n[OK] x\r\n== Nettoyage de disque Windows\r\n[OK] Terminé\r\nESPACE 1428.7 1440\r\nFIN\r\n");
         let r = lire(&d).unwrap();
         assert!(r.fini && !r.temp && r.lignes.len() == 7);
-        assert!(r.bilan().ends_with(" : 1428.7 Go → 1440 Go."));
+        assert!(r.bilan().ends_with(" : 1428,7 Go → 1440 Go."));
         assert!((0..60).contains(&(crate::dates::ici() - r.date)), "{}", r.date);
         assert!(espace_libre() > 0.0);
     }

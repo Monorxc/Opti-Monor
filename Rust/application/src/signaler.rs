@@ -1,4 +1,4 @@
-//! « Signaler un problème » : le message est préparé ici, montré en entier, puis copié. Rien ne part tout seul. Même contenu que Signaler.ps1.
+//! « Signaler un problème » : le message est préparé ici, montré en entier, puis copié ou enregistré dans un fichier. Rien ne part tout seul. Même contenu que Signaler.ps1, plus le diagnostic du PC (`diagnostic.rs`).
 //! Le nom d'utilisateur, celui du PC, les dossiers personnels, les adresses et les numéros de série en sont retirés.
 use crate::donnees::Dossier;
 use crate::journal::{Filtre, Source};
@@ -247,6 +247,7 @@ fn lignes_etat(d: &Dossier, c: &Contexte) -> Vec<String> {
     let marche = |n: &str| !systeme::processus(&[n]).is_empty();
     let barre = t(if marche("TrayCompact") { "en marche" } else if crate::onglets::barre::en_place() { "arrêté" } else { "pas installé" });
     let mut v = vec![
+        tf("Version en Rust %1", &[&env!("CARGO_PKG_VERSION")]),
         tf("Mode %1, lancé en administrateur : %2", &[&c.mode, &dire_oui(pc::administrateur())]),
         tf("Fenêtre de %1 × %2, affichage Windows à %3 %", &[&c.fenetre.0, &c.fenetre.1, &c.fenetre.2]),
         tf("Logos des batteries : %1, profil tout seul : %2, icônes toujours visibles : %3, icône d'Opti Monor : %4, programme en marche : %5", &[&dire_oui(l.oui("Actif")), &dire_oui(l.oui("Jeux")), &dire_oui(l.oui("Icones")), &dire_oui(l.raccourcis()), &dire_oui(marche("Batteries"))]),
@@ -264,6 +265,10 @@ fn composer(titre: String, parties: Vec<(&str, Vec<String>)>, q: &Qui) -> Rappor
 }
 /// À lancer à part.
 pub fn preparer(d: &Dossier, c: Contexte) -> Rapport {
+    let diagnostic = {
+        let d = d.clone();
+        std::thread::spawn(move || crate::diagnostic::parties(&d))
+    };
     let notes = plantages(&crate::journal::Windows);
     let lire = |f: std::path::PathBuf| std::fs::read(f).map(|o| pc::decoder(&o)).unwrap_or_default();
     let journal = std::env::current_exe().unwrap_or_default().with_file_name("opti-monor-rust.log");
@@ -271,15 +276,17 @@ pub fn preparer(d: &Dossier, c: Contexte) -> Rapport {
     let date = |s: i64| dates::format(s, "dd/MM/yyyy HH:mm:ss");
     let lignes = if c.pc.is_empty() { vec![version_windows()] } else { c.pc.clone() };
     let erreurs = erreurs(&[lire(d.donnee("erreurs.txt")), lire(journal)]).into_iter().map(|e| format!("{}{}\n{}", date(e.date), if e.fois > 1 { tf(" (%1 fois)", &[&e.fois]) } else { String::new() }, e.texte)).collect();
+    let mut vu = diagnostic.join().unwrap_or_default();
+    let mut parties = vec![("PC", lignes), ("Opti Monor", lignes_etat(d, &c))];
+    parties.append(&mut vu);
+    parties.extend([
+        ("Erreurs de l'application", erreurs),
+        ("Notés par Windows", notes.into_iter().map(|(s, x)| format!("{} - {x}", date(s))).collect()),
+        ("Essai du casque RIG", vec![rig]),
+    ]);
     composer(
         tf("Opti Monor %1, le %2", &[&c.version, &dates::format(dates::ici(), &t("dd/MM/yyyy à HH:mm"))]),
-        vec![
-            ("PC", lignes),
-            ("Opti Monor", lignes_etat(d, &c)),
-            ("Erreurs de l'application", erreurs),
-            ("Notés par Windows", notes.into_iter().map(|(s, x)| format!("{} - {x}", date(s))).collect()),
-            ("Essai du casque RIG", vec![rig]),
-        ],
+        parties,
         &Qui::ici(d),
     )
 }
@@ -296,6 +303,12 @@ pub fn message(histoire: &str, r: &Rapport, garde: impl Fn(usize) -> bool) -> St
         texte = remplacer(texte, |c, i| Some((tant_que(c, i, |x| x == '`'), "'''".into())).filter(|x| x.0 >= i + 3));
     }
     format!("{histoire}\n\n```text\n{}\n```", texte.trim()).replace('\r', "").replace('\n', "\r\n")
+}
+
+/// Le même message dans un fichier, pour l'envoyer à quelqu'un : les accents graves n'y servent à rien.
+pub fn fichier(message: &str) -> String {
+    let texte: Vec<&str> = message.lines().filter(|l| !l.starts_with("```")).collect();
+    format!("\u{feff}{}\r\n", texte.join("\r\n"))
 }
 
 #[cfg(test)]
@@ -379,5 +392,7 @@ mod essais {
         assert_eq!(message(" Je clique sur Souris. ", &r, |n| n == 1).replace("\r\n", " | "), "Je clique sur Souris. |  | ```text | Opti Monor 1.0, le 27/12/2026 à 14:00 |  | [Essai du casque RIG] | ligne'''piège | ```");
         assert!(message("", &r, |_| true).contains("Ryzen - à (nom)") && !message("", &r, |_| true).contains("Marie"));
         assert_eq!(message(" ", &r, |_| false), "(ce que je faisais, et ce qui ne va pas)");
+        let f = fichier(&message("Ici", &r, |n| n == 1));
+        assert_eq!(f, "\u{feff}Ici\r\n\r\nOpti Monor 1.0, le 27/12/2026 à 14:00\r\n\r\n[Essai du casque RIG]\r\nligne'''piège\r\n");
     }
 }

@@ -23,7 +23,15 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Version %1", "Version %1"),
     ("(numéro)", "(number)"),
     ("la réponse du site est illisible", "the website's answer is unreadable"),
-    ("Raconte ce qui s'est passé. Dessous, ce qui aidera à comprendre : ton nom, celui du PC et tes dossiers en sont retirés, et tu peux décocher ce que tu veux. Rien ne part tout seul : le message est copié, tu le colles où tu veux.", "Describe what happened. Below is what will help make sense of it: your name, the PC's name and your folders are removed from it, and you can uncheck whatever you want. Nothing is sent by itself: the message is copied, you paste it where you want."),
+    ("Raconte ce qui s'est passé. Dessous, ce qui aidera à comprendre : ton nom, celui du PC et tes dossiers en sont retirés, et tu peux décocher ce que tu veux. Rien ne part tout seul : tu copies le message ou tu l'enregistres dans un fichier, puis tu l'envoies où tu veux.", "Describe what happened. Below is what will help make sense of it: your name, the PC's name and your folders are removed from it, and you can uncheck whatever you want. Nothing is sent by itself: you copy the message or save it to a file, then send it where you want."),
+    ("Vérifie ton PC (écrans, barre des tâches, batteries, carte graphique) et prépare un message avec les dernières erreurs, sans ton nom ni tes dossiers. Tu le relis avant de l'envoyer.", "Checks your PC (displays, taskbar, batteries, graphics card) and prepares a message with the latest errors, without your name or your folders. You read it before sending it."),
+    ("Je vérifie ton PC : une dizaine de secondes au plus.", "Checking your PC: ten seconds or so at most."),
+    ("Enregistrer un fichier", "Save a file"),
+    ("Où enregistrer le diagnostic ?", "Where should the diagnostic be saved?"),
+    ("Diagnostic Opti Monor %1.txt", "Opti Monor diagnostic %1.txt"),
+    ("Fichier texte", "Text file"),
+    ("Diagnostic enregistré dans « %1 » : tu peux l'envoyer sur Discord ou ailleurs.", "Diagnostic saved to \"%1\": you can send it on Discord or elsewhere."),
+    ("Le diagnostic n'a pas pu être enregistré : %1", "The diagnostic could not be saved: %1"),
     ("Prends le fichier ZIP « Opti-Monor ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.%1", "Get the \"Opti-Monor\" ZIP file. Close Opti Monor, then extract it over the old folder.%1"),
 ];
 pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("retirer", retirer::avec_droits)];
@@ -403,7 +411,7 @@ impl Ici {
     fn signaler(&mut self, c: &mut Ctx) {
         let Some(d) = c.dossier().filter(|_| self.prepare.is_none()) else { return };
         self.prepare = Some("rapport");
-        c.dire(t("Je rassemble ce qu'il faut..."));
+        c.dire(t("Je vérifie ton PC : une dizaine de secondes au plus."));
         let contexte = signaler::Contexte {
             mode: t(if c.e.mode() == Mode::Jeu { "Jeu" } else { "Bureautique" }),
             version: c.e.version.clone(),
@@ -421,7 +429,7 @@ impl Ici {
         }).collect();
         Some(Fiche {
             titre: t("Signaler un problème"),
-            texte: t("Raconte ce qui s'est passé. Dessous, ce qui aidera à comprendre : ton nom, celui du PC et tes dossiers en sont retirés, et tu peux décocher ce que tu veux. Rien ne part tout seul : le message est copié, tu le colles où tu veux."),
+            texte: t("Raconte ce qui s'est passé. Dessous, ce qui aidera à comprendre : ton nom, celui du PC et tes dossiers en sont retirés, et tu peux décocher ce que tu veux. Rien ne part tout seul : tu copies le message ou tu l'enregistres dans un fichier, puis tu l'envoies où tu veux."),
             blocs: vec![
                 Bloc::Groupe(t("Ce que tu faisais, et ce qui ne va pas")),
                 Bloc::Champ(HISTOIRE, t("Ce qui s'est passé"), 2000.0, vec![]),
@@ -429,9 +437,20 @@ impl Ici {
                 Bloc::Texte(r.titre.clone(), Ton::Discret),
                 Bloc::Lignes(parties),
             ],
-            boutons: vec![(t("Fermer"), false, Action::FermerVolet), (t("Copier"), false, faire("voir copier", false)), (t("Copier et ouvrir GitHub"), true, faire("voir copier", true))],
+            boutons: vec![(t("Fermer"), false, Action::FermerVolet), (t("Enregistrer un fichier"), false, faire("voir enregistrer", Value::Null)), (t("Copier"), false, faire("voir copier", false)), (t("Copier et ouvrir GitHub"), true, faire("voir copier", true))],
             ..Default::default()
         })
+    }
+    fn enregistrer(&mut self, c: &mut Ctx) {
+        let Some(r) = &self.rapport else { return };
+        let histoire = c.e.champs.get(HISTOIRE).cloned().unwrap_or_default();
+        let texte = signaler::fichier(&signaler::message(&histoire, r, |n| !self.sans.contains(&n)));
+        let (f, titre, genre) = (c.messager.fenetre().0 as isize, t("Où enregistrer le diagnostic ?"), t("Fichier texte"));
+        let nom = t("Diagnostic Opti Monor %1.txt").replace("%1", &dates::format(dates::ici(), "yyyy-MM-dd"));
+        c.faire("diagnostic", move || -> Option<Rendu<String>> {
+            let ou = copie::enregistrer_sous(f, &titre, &genre, "txt", &nom)?;
+            Some(std::fs::write(&ou, texte).map(|_| Path::new(&ou).file_name().unwrap_or_default().to_string_lossy().into_owned()).map_err(|e| e.to_string()))
+        });
     }
     fn copier(&mut self, ouvrir: bool, c: &mut Ctx) {
         let Some(r) = &self.rapport else { return };
@@ -523,7 +542,7 @@ impl Onglet for Ici {
                     Ligne::nouvelle(t("Retrouver une copie"), t("Tu vois ce qu'elle contient et tu choisis ce que tu reprends. Les logos des batteries et la taille de la barre se remettent dans leur onglet.")).bouton(B::simple(t("Choisir le fichier"), faire("reprendre", rien.clone()))),
                 ]),
                 Partie::lignes(t("Un souci ?"), vec![
-                    Ligne::nouvelle(t("Signaler un problème"), t("Prépare un message avec ta version, ton matériel et les dernières erreurs, sans ton nom ni tes dossiers. Tu le relis avant de l'envoyer.")).bouton(B::plein(t("Préparer"), faire("voir signaler", rien.clone())).si(self.prepare != Some("rapport"))),
+                    Ligne::nouvelle(t("Signaler un problème"), t("Vérifie ton PC (écrans, barre des tâches, batteries, carte graphique) et prépare un message avec les dernières erreurs, sans ton nom ni tes dossiers. Tu le relis avant de l'envoyer.")).bouton(B::plein(t("Préparer"), faire("voir signaler", rien.clone())).si(self.prepare != Some("rapport"))),
                     Ligne::nouvelle(t("Problèmes déjà signalés"), t("Quelqu'un a peut-être déjà le même, avec la solution.")).bouton(B::simple(t("Voir"), faire("voir projet", "/issues?q=is%3Aissue"))),
                 ]),
                 Partie::lignes(t("Tu n'en veux plus ?"), vec![Ligne::nouvelle(t("Retirer Opti Monor"), t("Remet le PC comme avant : réglages de Windows, services, appareils, programme en arrière-plan et barre des tâches. Tu choisis quoi, puis tu supprimes le dossier.")).bouton(B::simple(t("Commencer"), faire("retirer", rien)).si(self.prepare != Some("restes")))]),
@@ -576,6 +595,7 @@ impl Onglet for Ici {
             }
             "retrouver" => self.retrouver(c),
             "signaler" => self.signaler(c),
+            "enregistrer" => self.enregistrer(c),
             "partie" => {
                 let n = v.as_u64().unwrap_or(0) as usize;
                 match self.sans.iter().position(|x| *x == n) {
@@ -685,6 +705,12 @@ impl Onglet for Ici {
                 c.e.champs.remove(HISTOIRE);
                 self.fiche_message().into_iter().for_each(|f| repondre(c, f));
             }
+            // La petite fenêtre reste ouverte : la personne peut encore copier le message.
+            "diagnostic" => match prendre::<Option<Rendu<String>>>(r).flatten() {
+                Some(Ok(nom)) => c.dire(tf("Diagnostic enregistré dans « %1 » : tu peux l'envoyer sur Discord ou ailleurs.", &[&nom])),
+                Some(Err(e)) => c.dire(tf("Le diagnostic n'a pas pu être enregistré : %1", &[&e])),
+                None => {}
+            },
             "restes" => {
                 self.prepare = None;
                 let Some(restes) = prendre::<Option<Restes>>(r).flatten() else { return c.dire(t("Windows n'a pas répondu.")) };
@@ -847,7 +873,7 @@ mod essais {
         assert!(fiches(&mut c).is_empty() && o.prepare.is_none(), "parti ailleurs entre-temps");
         c.e.page = ICI;
         o.recevoir("rapport", r(), &mut c);
-        assert_eq!(boutons(&fiches(&mut c)[0]), ["Fermer", "Copier", "Copier et ouvrir GitHub"]);
+        assert_eq!(boutons(&fiches(&mut c)[0]), ["Fermer", "Enregistrer un fichier", "Copier", "Copier et ouvrir GitHub"]);
         o.agir("voir partie", &json!(0), &mut c);
         assert_eq!(lignes(&fiches(&mut c)[0]), ["PC : ", "Erreurs : c"]);
         assert!(!signaler::message("", o.rapport.as_ref().unwrap(), |n| !o.sans.contains(&n)).contains("[PC]"));

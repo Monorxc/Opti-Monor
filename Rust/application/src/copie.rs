@@ -32,6 +32,11 @@ pub fn genre() -> String {
 }
 /// La fenêtre de Windows où garder la copie. À lancer à part ; rien si la personne annule.
 pub fn choisir(fenetre: isize) -> Option<String> {
+    let nom = t("Mes réglages Opti Monor %1.json").replace("%1", &dates::format(dates::ici(), "yyyy-MM-dd"));
+    enregistrer_sous(fenetre, &t("Où garder ta copie ?"), &genre(), "json", &nom)
+}
+/// La fenêtre de Windows où enregistrer un fichier, ouverte sur Documents. À lancer à part ; rien si la personne annule.
+pub fn enregistrer_sous(fenetre: isize, titre: &str, genre: &str, fin: &str, nom: &str) -> Option<String> {
     use windows::core::*;
     use windows::Win32::Foundation::HWND;
     use windows::Win32::System::Com::*;
@@ -43,11 +48,11 @@ pub fn choisir(fenetre: isize) -> Option<String> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let f: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-        let genre = HSTRING::from(genre());
-        f.SetTitle(&HSTRING::from(t("Où garder ta copie ?"))).ok()?;
-        f.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(genre.as_ptr()), pszSpec: w!("*.json") }]).ok()?;
-        f.SetDefaultExtension(w!("json")).ok()?;
-        f.SetFileName(&HSTRING::from(t("Mes réglages Opti Monor %1.json").replace("%1", &dates::format(dates::ici(), "yyyy-MM-dd")))).ok()?;
+        let (genre, motif) = (HSTRING::from(genre), HSTRING::from(format!("*.{fin}")));
+        f.SetTitle(&HSTRING::from(titre)).ok()?;
+        f.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(genre.as_ptr()), pszSpec: PCWSTR(motif.as_ptr()) }]).ok()?;
+        f.SetDefaultExtension(&HSTRING::from(fin)).ok()?;
+        f.SetFileName(&HSTRING::from(nom)).ok()?;
         if let Ok(ou) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(documents().as_path()), None) {
             let _ = f.SetDefaultFolder(&ou);
         }

@@ -1,13 +1,43 @@
-//! Onglet Nettoyage : trois étapes au choix, puis Revo Uninstaller pour désinstaller un logiciel. Même contenu que Nettoyage.ps1 ; le travail lui-même est dans `nettoyer.rs`.
+//! Onglet Nettoyage : trois étapes au choix, ce que vide le nettoyage de disque, puis Revo Uninstaller pour désinstaller un logiciel. Le travail lui-même est dans `nettoyer.rs` et `disque.rs`.
 use super::maj::Commun;
 use super::*;
 use crate::donnees::vrai;
+use crate::disque::{self, Case};
 use crate::nettoyer::{self, Mesure, Rapport, ETAPES, HEURES};
 use crate::{dates, pc};
 use serde_json::json;
+use std::collections::BTreeMap;
 use std::time::Duration;
 
-pub const TEXTES: &[(&str, &str)] = &[];
+pub const TEXTES: &[(&str, &str)] = &[
+    ("Nettoyage de disque", "Disk cleanup"),
+    ("== Nettoyage de disque", "== Disk cleanup"),
+    ("Vide les mêmes choses que l'outil de Windows, sans passer par lui : c'est bien moins long. Les petits rapports d'écran bleu sont gardés, pour l'onglet Événements.", "Clears the same things as the Windows tool, without going through it: it takes much less time. The small blue screen reports are kept, for the Events tab."),
+    ("Choisir ce qui est vidé (%1 sur %2)", "Choose what gets cleared (%1 of %2)"),
+    ("Cacher la liste", "Hide the list"),
+    ("Ce que vide le nettoyage de disque", "What disk cleanup clears"),
+    ("Tes cases de l'outil de Windows sont reprises. Changer un choix ici ne change pas les siennes.", "Your choices from the Windows tool are used as a starting point. Changing one here does not change them there."),
+    ("Au moins %1 à libérer.", "At least %1 to free."),
+    ("Au moins %1 à libérer, sans compter les anciennes mises à jour de Windows : elles se mesurent pendant le nettoyage.", "At least %1 to free, not counting old Windows updates: they are measured during the cleanup."),
+    ("Choisis ce qui est vidé, ou décoche le nettoyage de disque.", "Choose what gets cleared, or turn off disk cleanup."),
+    ("%1 libérés", "%1 freed"),
+    ("%1 libérés. Gardés : %2", "%1 freed. Kept: %2"),
+    ("%1 de moins de %2", "%1 less than %2 old"),
+    ("12 heures", "12 hours"),
+    ("%1 en cours d'utilisation", "%1 in use"),
+    ("[OK] %1 libérés en tout, en %2", "[OK] %1 freed in total, in %2"),
+    ("Windows a refusé (%1)", "Windows refused (%1)"),
+    ("== En tout", "== Total"),
+    ("vidé", "cleared"),
+    ("pas de réponse", "no answer"),
+    ("pas touché, l'autorisation vient d'un autre compte", "not touched, the permission comes from another account"),
+    ("Le dernier compte rendu est ouvert ailleurs : ferme-le, puis réessaie.", "The last report is open somewhere else: close it, then try again."),
+    ("La liste de ce qui se vide se charge encore. Réessaie dans un instant.", "The list of what gets cleared is still loading. Try again in a moment."),
+    ("Vider aussi ceci ?", "Clear these too?"),
+    ("C'est coché dans l'outil de Windows, et rien ne le ramène une fois vidé. Ta réponse est gardée, et se change dans la liste.", "This is ticked in the Windows tool, and nothing brings it back once cleared. Your answer is kept, and can be changed in the list."),
+    ("Les laisser, et nettoyer", "Leave them, and clean"),
+    ("Les vider aussi", "Clear them too"),
+];
 pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("nettoyer", nettoyer::lancer), ("nettoyer-suite", nettoyer::travailler)];
 const ICI: Page = Page::Nettoyage;
 
@@ -27,6 +57,15 @@ pub struct Ici {
     /// Les étapes décochées, le temps de cette ouverture.
     sans: [bool; 3],
     mesure: Option<Mesure>,
+    /// Ce que peut vider le nettoyage de disque, et ce que ça libérerait.
+    cases: Vec<Case>,
+    tailles: Option<BTreeMap<String, u64>>,
+    /// Chaque choix a son numéro : une lecture partie avant lui ne remet pas l'ancien.
+    choix: u32,
+    /// Une mesure des cases est en route, et une autre est voulue après elle.
+    pese: (bool, bool),
+    /// La liste des cases est montrée.
+    liste: bool,
     lu: Option<Rapport>,
     /// Un nettoyage travaille à part, depuis cette heure.
     debut: Option<i64>,
@@ -36,13 +75,81 @@ impl Ici {
         ETAPES.into_iter().zip(self.sans).filter(|x| !x.1).map(|x| x.0).collect()
     }
     /// Dit d'avance ce que ça donnerait : juste après une grosse installation, presque tout est trop récent. Windows\Temp et Prefetch ne se lisent qu'avec les droits : pas comptés.
-    fn mesurer(&self, c: &mut Ctx) {
+    fn mesurer(&mut self, c: &mut Ctx) {
         if self.debut.is_none() {
+            self.peser(c);
             c.faire("mesure", || {
                 let temp = nettoyer::temp_ici();
                 nettoyer::permis(&temp).then(|| nettoyer::mesurer(&temp, Duration::from_secs(10)))
             });
         }
+    }
+    fn lire_cases(&self, c: &mut Ctx) {
+        if let Some(d) = c.dossier() {
+            let n = self.choix;
+            c.faire("cases", move || (n, disque::cases(&d)));
+        }
+    }
+    /// Une seule mesure à la fois.
+    fn peser(&mut self, c: &mut Ctx) {
+        if self.pese.0 {
+            self.pese.1 = true;
+        } else {
+            self.pese = (true, false);
+            c.faire("tailles", disque::tailles);
+        }
+    }
+    /// Garde un choix. Faux s'il n'a pas pu être écrit.
+    fn choisir(&mut self, cle: &str, oui: bool, c: &mut Ctx) -> bool {
+        let Some(d) = c.dossier() else { return false };
+        match disque::choisir(&d, cle, oui) {
+            Ok(()) => {
+                self.choix += 1;
+                self.cases.iter_mut().filter(|x| x.cle == cle).for_each(|x| (x.choisie, x.a_demander) = (oui, false));
+                true
+            }
+            Err(e) => {
+                c.dire(tf("Ce choix n'a pas pu être gardé : %1", &[&e]));
+                false
+            }
+        }
+    }
+    /// Ces cases viennent de l'outil de Windows, la liste est cachée, et rien ne ramène ce qu'elles vident : la question est posée une fois.
+    fn demander(&self) -> Option<Fiche> {
+        let v: Vec<&Case> = self.cases.iter().filter(|x| x.choisie && x.a_demander).collect();
+        (!v.is_empty()).then(|| Fiche {
+            titre: t("Vider aussi ceci ?"),
+            texte: t("C'est coché dans l'outil de Windows, et rien ne le ramène une fois vidé. Ta réponse est gardée, et se change dans la liste."),
+            blocs: vec![Bloc::Lignes(v.iter().map(|x| Ligne::nouvelle(t(&x.nom), disque::dire_quoi(x))).collect())],
+            boutons: vec![(t("Annuler"), false, Action::FermerVolet), (t("Les vider aussi"), false, Action::faire(ICI, "nettoyer", true)), (t("Les laisser, et nettoyer"), true, Action::faire(ICI, "nettoyer", false))],
+            ..Default::default()
+        })
+    }
+    fn voulues(&self) -> Vec<&Case> {
+        self.cases.iter().filter(|c| c.choisie).collect()
+    }
+    fn taille_case(&self, c: &Case) -> u64 {
+        self.tailles.as_ref().and_then(|t| t.get(&c.cle)).copied().unwrap_or(0)
+    }
+    /// Ce que les cases choisies libéreraient. Rien à dire tant que ce n'est pas mesuré.
+    fn dire_disque(&self) -> String {
+        if self.tailles.is_none() || self.cases.is_empty() {
+            return String::new();
+        }
+        let v = self.voulues();
+        let total = pc::taille(v.iter().map(|c| self.taille_case(c)).sum());
+        // Sans les droits, Windows ne voit pas tout, et ne mesure pas ses mises à jour.
+        if v.iter().any(|c| disque::est_long(&c.cle)) { tf("Au moins %1 à libérer, sans compter les anciennes mises à jour de Windows : elles se mesurent pendant le nettoyage.", &[&total]) } else { tf("Au moins %1 à libérer.", &[&total]) }
+    }
+    fn ligne_case(&self, c: &Case) -> Ligne {
+        let mots = c.cle.clone();
+        let n = self.taille_case(c);
+        let l = Ligne::nouvelle(t(&c.nom), disque::dire_quoi(c)).mots(mots);
+        let l = if n >= 1 << 20 { l.droite(Droite::Etat(pc::taille(n), Ton::Discret)) } else { l };
+        l.bascule(c.choisie, Action::faire(ICI, "voir case", json!([c.cle, !c.choisie])))
+    }
+    fn partie_cases(&self) -> Partie {
+        Partie::lignes(t("Ce que vide le nettoyage de disque"), self.cases.iter().map(|c| self.ligne_case(c)).collect()).texte(t("Tes cases de l'outil de Windows sont reprises. Changer un choix ici ne change pas les siennes."))
     }
     fn dire_mesure(&self) -> String {
         let Some(m) = &self.mesure else { return String::new() };
@@ -52,7 +159,7 @@ impl Ici {
     }
     fn dire_suivi(&self) -> String {
         let Some(debut) = self.debut else {
-            return self.lu.as_ref().map_or(String::new(), |r| tf("Dernier nettoyage le %1. %2", &[&dates::dans("{0:dd/MM/yyyy à HH:mm}", r.date), &r.bilan()]));
+            return self.lu.as_ref().map_or(String::new(), |r| tf("Dernier nettoyage le %1. %2", &[&dates::format(r.date, &t("dd/MM/yyyy à HH:mm")), &r.bilan()]));
         };
         let minutes = (dates::ici() - debut).max(0) / 60;
         let depuis = if minutes > 0 { tf(" depuis %1 min", &[&minutes]) } else { String::new() };
@@ -104,8 +211,10 @@ impl Onglet for Ici {
     fn demarrer(&mut self, c: &mut Ctx) {
         let Some(d) = c.dossier() else { return };
         c.faire("premier", move || nettoyer::lire(&d));
+        self.lire_cases(c);
     }
     fn ouvrir(&mut self, c: &mut Ctx) {
+        self.lire_cases(c);
         self.mesurer(c);
         c.agir(Action::faire(Page::Maj, "voir-ouvrir", Value::Null));
     }
@@ -114,7 +223,11 @@ impl Onglet for Ici {
         let lignes = vec![
             ligne(0, "Fichiers temporaires", "Vide Windows\\Temp, Prefetch et ton dossier temporaire. Les fichiers temporaires de moins de 12 heures sont gardés : un programme ouvert peut encore s'en servir.").note(self.dire_mesure(), Ton::Texte),
             ligne(1, "Périphériques débranchés", "Retire les traces des appareils qui ne sont plus branchés. Le Bluetooth est laissé, pour garder tes appairages."),
-            ligne(2, "Nettoyage de disque Windows", "Lance l'outil de Windows avec les cases que tu as choisies (il les demande la première fois). Les rapports d'écran bleu sont gardés, pour l'onglet Événements. Peut prendre plusieurs minutes."),
+            {
+                let l = ligne(2, "Nettoyage de disque", "Vide les mêmes choses que l'outil de Windows, sans passer par lui : c'est bien moins long. Les petits rapports d'écran bleu sont gardés, pour l'onglet Événements.").note(self.dire_disque(), Ton::Texte);
+                let texte = if self.liste { t("Cacher la liste") } else { tf("Choisir ce qui est vidé (%1 sur %2)", &[&self.voulues().len(), &self.cases.len()]) };
+                if self.cases.is_empty() { l } else { l.lien(texte, Action::faire(ICI, "voir liste", !self.liste)) }
+            },
         ];
         let libre = self.debut.is_none() && !e.occupe && e.essai.is_none() && !self.etapes().is_empty();
         let mut boutons = vec![B::plein(t(if self.debut.is_some() { "Nettoyage en cours..." } else { "Nettoyer maintenant" }), Action::faire(ICI, "nettoyer", Value::Null)).si(libre)];
@@ -127,11 +240,25 @@ impl Onglet for Ici {
             blocs.push(Bloc::Texte(suivi, Ton::Discret));
         }
         let mut parties = vec![Partie::nouvelle("", blocs)];
+        if self.liste && !self.cases.is_empty() {
+            parties.push(self.partie_cases());
+        }
         if let Some(l) = ligne_revo(e) {
             parties.push(Partie::lignes(t("Désinstaller un logiciel"), vec![l]).texte(t("Revo Uninstaller désinstalle un logiciel puis retire les fichiers et les clés de registre qu'il laisse derrière lui.")));
         }
         let intro = t("Reprend Clean Up Tout-en-un. Les fichiers en cours d'utilisation sont gardés. Windows demandera l'autorisation administrateur, puis le nettoyage se fait de son côté : tu peux continuer à te servir d'Opti Monor.");
         Contenu { intro, parties, ..Default::default() }
+    }
+    /// Les cases se trouvent aussi quand la liste est cachée.
+    fn index(&self, e: &Etat) -> Vec<Partie> {
+        let mut v = self.page(e).parties;
+        if !self.liste && !self.cases.is_empty() {
+            v.push(self.partie_cases());
+        }
+        v
+    }
+    fn montrer(&mut self, titre: &str, _: &mut Ctx) {
+        self.liste |= self.cases.iter().any(|c| t(&c.nom) == titre);
     }
     fn agir(&mut self, quoi: &str, v: &Value, c: &mut Ctx) {
         match quoi {
@@ -139,6 +266,10 @@ impl Onglet for Ici {
                 if let Some(x) = v[0].as_u64().and_then(|n| self.sans.get_mut(n as usize)) {
                     *x = !vrai(&v[1]);
                 }
+            }
+            "voir liste" => self.liste = vrai(v),
+            "voir case" => {
+                self.choisir(&crate::donnees::mot(&v[0]), vrai(&v[1]), c);
             }
             "nettoyer" => {
                 let etapes = self.etapes();
@@ -148,7 +279,28 @@ impl Onglet for Ici {
                 if installation(c.e) {
                     return c.dire(t("Une installation est en cours : attends sa fin, elle se sert du dossier temporaire."));
                 }
-                c.admin("lance", &t("Nettoyage en cours..."), "nettoyer", json!({ "etapes": etapes, "temp": nettoyer::temp_ici().to_string_lossy() }));
+                if etapes.contains(&"Disque") {
+                    if self.cases.is_empty() {
+                        self.lire_cases(c);
+                        return c.dire(t("La liste de ce qui se vide se charge encore. Réessaie dans un instant."));
+                    }
+                    if let Some(oui) = v.as_bool() {
+                        c.fermer_fiche();
+                        let cles: Vec<String> = self.cases.iter().filter(|x| x.choisie && x.a_demander).map(|x| x.cle.clone()).collect();
+                        if !cles.iter().all(|x| self.choisir(x, oui, c)) {
+                            return;
+                        }
+                    }
+                    if let Some(f) = self.demander() {
+                        return c.fiche(f);
+                    }
+                    if self.voulues().is_empty() {
+                        self.liste = true;
+                        return c.dire(t("Choisis ce qui est vidé, ou décoche le nettoyage de disque."));
+                    }
+                }
+                let cases: Vec<&str> = self.voulues().iter().map(|c| c.cle.as_str()).collect();
+                c.admin("lance", &t("Nettoyage en cours..."), "nettoyer", json!({ "etapes": etapes, "cases": cases, "temp": nettoyer::temp_ici().to_string_lossy() }));
             }
             "voir detail" => {
                 if let Some(r) = &self.lu {
@@ -167,7 +319,7 @@ impl Onglet for Ici {
             "lance" => match prendre::<Rendu<Value>>(r) {
                 Some(Ok(_)) => {
                     c.dire(t("Nettoyage lancé. Tu peux continuer à te servir d'Opti Monor."));
-                    (self.debut, self.lu, self.mesure) = (Some(dates::ici()), None, None);
+                    (self.debut, self.lu, self.mesure, self.tailles) = (Some(dates::ici()), None, None, None);
                     self.suivre(c);
                 }
                 Some(Err(e)) if crate::admin::refuse(&e) => c.dire(t("Autorisation administrateur refusée : rien n'a été nettoyé.")),
@@ -184,6 +336,18 @@ impl Onglet for Ici {
                 }
             }
             "mesure" => self.mesure = prendre::<Option<Mesure>>(r).flatten(),
+            "cases" => match prendre::<(u32, Vec<Case>)>(r) {
+                Some((n, v)) if n == self.choix => self.cases = v,
+                _ => {}
+            },
+            "tailles" => {
+                let lues = prendre::<Option<BTreeMap<String, u64>>>(r).flatten();
+                if std::mem::take(&mut self.pese).1 {
+                    self.peser(c);
+                } else if self.debut.is_none() {
+                    self.tailles = lues;
+                }
+            }
             _ => {}
         }
     }
@@ -200,6 +364,32 @@ mod essais {
     use super::*;
     fn textes(c: &Contenu) -> String {
         format!("{c:?}")
+    }
+    /// Une lecture de la liste partie avant un choix ne remet pas l'ancien. Et ce qui ne revient pas est demandé, une seule fois.
+    #[test]
+    fn les_choix() {
+        let d = std::env::temp_dir().join(format!("OptiMonorChoix-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("Application").join("Donnees")).unwrap();
+        let mut e = Etat::nouveau(Some(crate::donnees::Dossier(d.clone())), d.join("rien.json"));
+        let m = Messager::muet();
+        let mut o = Ici::default();
+        let case = |cle: &str, choisie, a_demander| Case { cle: cle.into(), nom: disque::nom(cle), quoi: String::new(), choisie, a_demander };
+        let lues = || vec![case("Recycle Bin", true, true), case("Thumbnail Cache", true, false)];
+        let etat = |o: &Ici| o.cases.iter().map(|c| c.choisie).collect::<Vec<_>>();
+        let mut c = Ctx::nouveau(&mut e, ICI, &m);
+        o.recevoir("cases", Box::new((0u32, lues())), &mut c);
+        assert_eq!(etat(&o), [true, true]);
+        assert!(format!("{:?}", o.demander().unwrap()).contains("Recycle Bin") || format!("{:?}", o.demander().unwrap()).contains("Corbeille"));
+        o.agir("voir case", &json!(["Recycle Bin", false]), &mut c);
+        assert!(o.demander().is_none() && etat(&o) == [false, true]);
+        o.recevoir("cases", Box::new((0u32, lues())), &mut c);
+        assert_eq!(etat(&o), [false, true], "partie avant le choix : ignorée");
+        // « Les laisser » : gardé, et plus jamais demandé.
+        o.choix = 9;
+        o.recevoir("cases", Box::new((9u32, lues())), &mut c);
+        assert!(o.demander().is_some() && o.choisir("Recycle Bin", false, &mut c) && o.demander().is_none());
+        assert_eq!(etat(&o), [false, true]);
+        let _ = std::fs::remove_dir_all(d);
     }
     #[test]
     fn la_page() {
@@ -228,6 +418,32 @@ mod essais {
         assert_eq!(dire(100, 0, true), "Ton dossier temporaire : rien à libérer.");
         assert_eq!(dire(5 << 20, 3 << 30, true), "Ton dossier temporaire : environ 5 Mo à libérer, 3,0 Go de moins de 12 heures à garder.");
         assert_eq!(dire(11 << 30, 0, false), "Ton dossier temporaire : au moins 11,0 Go à libérer.");
+        // Les cases.
+        assert!(!textes(&o.page(&e)).contains("Choisir ce qui est vidé"), "pas encore lues");
+        let case = |cle: &str, choisie| Case { cle: cle.into(), nom: disque::nom(cle), quoi: String::new(), choisie, a_demander: false };
+        o.cases = vec![case("Update Cleanup", false), case("Thumbnail Cache", true), case("Recycle Bin", false)];
+        assert_eq!(o.dire_disque(), "", "pas encore mesuré");
+        o.tailles = Some([("Thumbnail Cache".to_string(), 10 << 20), ("Recycle Bin".to_string(), 3 << 30)].into());
+        assert_eq!(o.dire_disque(), "Au moins 10 Mo à libérer.");
+        o.cases[0].choisie = true;
+        assert!(o.dire_disque().starts_with("Au moins 10 Mo à libérer, sans compter"));
+        assert!(textes(&o.page(&e)).contains("Choisir ce qui est vidé (2 sur 3)") && o.page(&e).parties.len() == 1 && o.index(&e).len() == 2);
+        {
+            let m = Messager::muet();
+            let mut c = Ctx::nouveau(&mut e, ICI, &m);
+            o.montrer("Corbeille", &mut c);
+        }
+        assert!(o.liste && textes(&o.page(&e)).contains("3,0 Go"));
+        // Plus aucune case : la liste s'ouvre, rien n'est lancé.
+        o.cases.iter_mut().for_each(|c| c.choisie = false);
+        o.liste = false;
+        {
+            let m = Messager::muet();
+            let mut c = Ctx::nouveau(&mut e, ICI, &m);
+            o.agir("nettoyer", &Value::Null, &mut c);
+            assert!(matches!(&c.suites[..], [Suite::Dire(_)]));
+        }
+        assert!(o.liste && o.debut.is_none() && !e.occupe);
         // Le suivi, puis la fin.
         let r = Rapport { lignes: ["PID 4", "== Fichiers temporaires", "[OK] C:\\T : 1 Mo libérés", "== Périphériques débranchés", "[--] Non retiré : Clé", "[!] Raté", "ESPACE 10.5 12", "FIN"].map(String::from).into(), etape: "Périphériques débranchés".into(), fini: true, ..Default::default() };
         o.lu = Some(r.clone());
