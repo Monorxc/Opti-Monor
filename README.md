@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor in Rust: preview</h1>
 <p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
 <p align="center">The whole Opti Monor app, rewritten in Rust, with a new look and a few new features.<br>It is a preview: the normal version is <a href="https://github.com/Monorxc/Opti-Monor">on the main page</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.1"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.9.0"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
@@ -24,7 +24,7 @@ Create a restore point first, in **Settings**. If you want something proven, tak
 ## Try it
 
 1. If you already use Opti Monor: turn off the icons in **Batteries**, then close it. The two versions must not run at the same time.
-2. Download **Opti-Monor-Rust-0.8.1.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.1).
+2. Download **Opti-Monor-Rust-0.9.0.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.9.0).
 3. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 4. Right-click it again, then **Extract All**, in a folder of its own. Do not extract it over the normal version.
 5. Open **OptiMonorRust.exe**.
@@ -42,12 +42,14 @@ The app is not signed: if Windows shows "Windows protected your PC", click **Mor
 - **Battery icons, display by display:** at the start of the taskbar, next to the Windows logo or next to the clock, with a slider to move them.
 - **Disconnect a controller:** right-click its icon, or use the **Batteries** tab. Never the mouse or the keyboard. A wireless controller comes back when you press its button; with a cable, plug it back in or bring it back from the app. You can also choose that it stays disconnected until you bring it back yourself.
 - **Taskbar, display by display:** hide it on some displays and keep it on others, in the **Taskbar** tab.
+- **Cleanup without the wait:** disk cleanup no longer goes through the Windows tool. The same things are cleared, several at a time, and you see what each one frees before you choose. The small blue screen reports and the Downloads folder are never cleared.
+- **PC diagnostic:** for a problem that only happens on your PC, the app checks your displays, taskbar, batteries and graphics card, and turns it into a report.
 
 ![Batteries and controllers](.github/images/rust/batteries.png)
 
 ![Home in a light theme](.github/images/rust/light.png)
 
-A problem? In the **Opti Monor** tab, "Report a problem" prepares a message without your name or your folders. Paste it in an [issue](https://github.com/Monorxc/Opti-Monor/issues) and say that it is the Rust version.
+A problem? In the **Opti Monor** tab, "Report a problem" checks your PC and prepares a message without your name or your folders. Nothing is sent by itself: you read it, remove what you want, then paste it or save it to a file. Send it in an [issue](https://github.com/Monorxc/Opti-Monor/issues) and say that it is the Rust version.
 
 ## For developers
 
