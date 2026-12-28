@@ -53,6 +53,8 @@ static class Manettes
     static uint Noeud(string id, bool debranchee = false) { uint n; return CM_Locate_DevNode(out n, id, debranchee ? 1u : 0) == 0 ? n : 0; }
     static string IdDe(uint noeud) { var b = new StringBuilder(260); return CM_Get_Device_ID(noeud, b, b.Capacity, 0) == 0 ? b.ToString() : ""; }
     static uint Propriete(uint noeud, uint quoi) { uint v; int t = 4; return LirePropriete(noeud, quoi, IntPtr.Zero, out v, ref t, 0) == 0 ? v : 0; }
+    // Windows écrit le même identifiant tantôt en majuscules, tantôt en minuscules.
+    static bool Meme(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
     static bool Commence(string s, string debut) { return s.StartsWith(debut, StringComparison.OrdinalIgnoreCase); }
 
     // Les appareils au-dessus d'un autre, du plus proche au plus lointain : identifiant, puis s'il se débranche.
@@ -101,7 +103,7 @@ static class Manettes
         foreach (var v in vues.Where(v => v.Usage == 5 && v.Racine != null))
         {
             var r = v.Racine.Value;
-            if (autres.Contains(r.Value) || liste.Any(m => m.Id == r.Value) || v.Vendeur == 0x045E && r.Key == "usb" && xbox.Count > 0) continue;
+            if (autres.Contains(r.Value) || liste.Any(m => Meme(m.Id, r.Value)) || v.Vendeur == 0x045E && r.Key == "usb" && xbox.Count > 0) continue;
             liste.Add(new Manette { Id = r.Value, Lien = r.Key, Vendeur = v.Vendeur, Nom = string.IsNullOrEmpty(v.Nom) ? "Manette" : v.Nom });
         }
         if (!liste.Any(m => m.Lien == "bluetooth" && m.Vendeur == 0x045E)) liste.AddRange(xbox.Select(i => new Manette { Id = "xinput:" + i, Lien = "xbox", Vendeur = 0x045E, Nom = "Manette Xbox" }));
@@ -153,7 +155,7 @@ static class Manettes
     {
         for (var debut = Stopwatch.StartNew(); ; Thread.Sleep(100)) { if (condition()) return true; if (debut.ElapsedMilliseconds > ms) return false; }
     }
-    static bool Partie(Manette m) { return m.Lien == "usb" ? Souci(m.Id) != 0 : m.Lien == "xbox" ? !BrancheeX(m.Id) : !Lister().Any(x => x.Id == m.Id); }
+    static bool Partie(Manette m) { return m.Lien == "usb" ? Souci(m.Id) != 0 : m.Lien == "xbox" ? !BrancheeX(m.Id) : !Lister().Any(x => Meme(x.Id, m.Id)); }
     static bool BrancheeX(string id) { EtatX e; return XInputGetState(id[id.Length - 1] - '0', out e) == 0; }
 
     static string CouperUsb(string id)
@@ -290,7 +292,7 @@ static class Manettes
         try { Insister(() => texte = File.ReadAllText(Fichier(donnees)), fois); } catch (FileNotFoundException) { return n; } catch (DirectoryNotFoundException) { return n; }
         foreach (var c in texte.Split('\n').Select(l => l.TrimEnd('\r').Split('\t')))
             if (c[0] == "revient" && c.Length > 1) n.Revient = c[1] != "0";
-            else if (c.Length >= 4 && Array.IndexOf(new[] { "usb", "bluetooth", "xbox" }, c[2]) >= 0 && !n.Coupees.Any(m => m.Id == c[0])) n.Coupees.Add(new Manette { Id = c[0], Nom = c[1], Lien = c[2], Garder = c[3] == "1", Etat = "coupee" });
+            else if (c.Length >= 4 && Array.IndexOf(new[] { "usb", "bluetooth", "xbox" }, c[2]) >= 0 && !n.Coupees.Any(m => Meme(m.Id, c[0]))) n.Coupees.Add(new Manette { Id = c[0], Nom = c[1], Lien = c[2], Garder = c[3] == "1", Etat = "coupee" });
         return n;
     }
     static void Changer(string donnees, Action<Notes> quoi)
@@ -314,7 +316,7 @@ static class Manettes
             finally { if (pris) tour.ReleaseMutex(); }
         }
     }
-    static void Oublier(string donnees, string id) { Changer(donnees, n => n.Coupees.RemoveAll(m => m.Id == id)); }
+    static void Oublier(string donnees, string id) { Changer(donnees, n => n.Coupees.RemoveAll(m => Meme(m.Id, id))); }
 
     public static bool Revient(string donnees) { return LireNotes(donnees).Revient; }
     // Demandé par le fil des fenêtres : il n'attend pas. Illisible à cet instant : comme s'il y en avait une, le programme reste ouvert.
@@ -327,7 +329,7 @@ static class Manettes
         var liste = presentes.ToList();
         foreach (var c in LireNotes(donnees).Coupees.Concat(Perdues()))
         {
-            if (liste.Any(m => m.Id == c.Id)) continue;
+            if (liste.Any(m => Meme(m.Id, c.Id))) continue;
             int souci = c.Lien == "usb" ? SouciDe(c.Id) : 1;
             if (souci == 0 || souci < 0 && !c.Garder && !Retenue(c.Id)) continue;   // elle revient, ou elle est débranchée et rien ne la retient
             c.Etat = souci < 0 ? "debranchee" : "coupee";
@@ -346,7 +348,7 @@ static class Manettes
         if (quoi == "revient") { bool oui = id != "0"; Changer(donnees, n => { n.Revient = oui; foreach (var m in n.Coupees) m.Garder = !oui && Gardable(m); }); return "fait"; }
         if (quoi == "remettre")
         {
-            var c = Toutes(donnees).FirstOrDefault(m => m.Id == id);
+            var c = Toutes(donnees).FirstOrDefault(m => Meme(m.Id, id));
             if (c == null || c.Lien != "usb" || c.Etat != "coupee" && !Retenue(id)) { Oublier(donnees, id); return "fait"; }   // sans fil : c'est son bouton qui la ramène
             if (!Administrateur()) return "droits";
             var r = Remettre1(id);
@@ -354,14 +356,14 @@ static class Manettes
             return r;
         }
         if (quoi != "couper" && quoi != "forcer") return "impossible";
-        var la = Presentes().FirstOrDefault(m => m.Id == id);
+        var la = Presentes().FirstOrDefault(m => Meme(m.Id, id));
         if (la == null) return "introuvable";
         la.Garder = !Revient(donnees) && Gardable(la);
         bool fort = quoi == "forcer" && la.Lien == "usb";
         if (fort && !Administrateur()) return "droits";
         Changer(donnees, n => { });   // si elle ne peut pas être notée, elle n'est pas coupée
         string mot = fort ? Couper2(id) : Couper1(la);
-        if (mot == "fait") Changer(donnees, n => { n.Coupees.RemoveAll(m => m.Id == id); n.Coupees.Add(la); });
+        if (mot == "fait") Changer(donnees, n => { n.Coupees.RemoveAll(m => Meme(m.Id, id)); n.Coupees.Add(la); });
         return mot;
     }
 
@@ -385,7 +387,7 @@ static class Manettes
     // ------------------------------------------------------- Pendant ce temps ------
 
     static volatile string[] noms = new string[0];   // les manettes coupées, sauf si une autre du même nom marche encore
-    static readonly Dictionary<string, int> essais = new Dictionary<string, int>();
+    static readonly Dictionary<string, int> essais = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     static int tour;
     static string suivies = "";
 
@@ -409,11 +411,11 @@ static class Manettes
         var presentes = Presentes();
         foreach (var c in coupees)
         {
-            var la = presentes.FirstOrDefault(m => m.Id == c.Id);
+            var la = presentes.FirstOrDefault(m => Meme(m.Id, c.Id));
             if (la == null) continue;
             int n;
             if (!c.Garder) Oublier(donnees, c.Id);
-            else if (!LireNotes(donnees).Coupees.Any(x => x.Id == c.Id && x.Garder)) continue;   // remise pendant ce temps
+            else if (!LireNotes(donnees).Coupees.Any(x => Meme(x.Id, c.Id) && x.Garder)) continue;   // remise pendant ce temps
             else if (Couper1(la) == "fait") { essais.Remove(c.Id); presentes.Remove(la); }
             else if ((essais[c.Id] = (essais.TryGetValue(c.Id, out n) ? n : 0) + 1) >= 5) { essais.Remove(c.Id); Oublier(donnees, c.Id); dire = c.Nom; }
         }

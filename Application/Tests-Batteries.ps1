@@ -255,6 +255,10 @@ try {
     $edge = @('USB\EDGE', 'Manette DualSense Edge', 'usb'); $ds = @('BTHENUM\DS', 'Manette DualSense', 'bluetooth')
     $script:La = @($edge, $ds)
     Test-Egal 'au départ' "$(& $etat) / $(Invoke-Methode Manettes Revient @(, $dm)) $(Invoke-Methode Manettes AGarder @(, $dm))" 'Manette DualSense Edge la, Manette DualSense la / True False'
+    # Vu pour de vrai : notée en majuscules, retrouvée par Windows en minuscules, elle était deux fois dans le menu.
+    [void](& $demander couper $edge[0]); & $poser Perdues { $a = [Array]::CreateInstance($T.Manette, 1); $a[0] = New-Manette 'USB\edge' 'Manette DualSense Edge' 'usb'; , $a }
+    Test-Egal 'le même appareil, écrit autrement par Windows : une seule fois' "$(& $etat) / $($script:Admin = $true; & $demander remettre 'USB\edge') / $([IO.File]::ReadAllText("$dm\manettes.tsv").Trim())" "Manette DualSense la, Manette DualSense Edge coupee / fait (rallume) / revient`t1"
+    & $poser Perdues { , [Array]::CreateInstance($T.Manette, 0) }; $script:Admin = $false; $script:Soucis = @{}; $script:La = @($edge, $ds)
     Test-Egal 'une inconnue, une demande inconnue : rien n''est fait' "$(& $demander couper 'USB\SOURIS') $(& $demander effacer 'USB\EDGE')" 'introuvable impossible'
     $script:Mot = 'occupee'
     Test-Egal 'un programme s''en sert : rien n''est noté' "$(& $demander couper $edge[0]) / $(& $etat)" 'occupee (coupe usb) / Manette DualSense Edge la, Manette DualSense la'
