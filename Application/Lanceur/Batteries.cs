@@ -706,6 +706,9 @@ class Reperes
 {
     public int Horloge = int.MaxValue, Debut = int.MaxValue, Fin = int.MinValue, Widgets = int.MinValue;   // Debut et Fin : du bouton Démarrer au dernier programme
 
+    public Win.Rect Barre;   // où était la barre
+    public bool Vide { get { return Horloge == int.MaxValue && Debut == int.MaxValue && Widgets == int.MinValue; } }
+
     public void Ajouter(string classe, string nom, int gauche, int droite, int milieu)
     {
         if (droite <= gauche) return;
@@ -714,10 +717,19 @@ class Reperes
         else if (classe == "ToggleButton" || classe.StartsWith("Taskbar.") && nom != "TaskbarFrame") { Debut = Math.Min(Debut, gauche); Fin = Math.Max(Fin, droite); }
     }
 
+    // Menu Démarrer ouvert, Windows répond que la barre n'a plus aucun bouton. Tant qu'elle n'a pas bougé, ils sont là où on les a vus :
+    // sinon les logos partiraient près de l'horloge, puis reviendraient à la fermeture du menu.
+    public static Reperes Garder(Reperes lu, Reperes avant)
+    {
+        bool memeBarre = avant != null && avant.Barre.G == lu.Barre.G && avant.Barre.H == lu.Barre.H && avant.Barre.D == lu.Barre.D && avant.Barre.B == lu.Barre.B;
+        return memeBarre && lu.Vide ? avant : lu;
+    }
+
     public static Reperes Lire(IntPtr barre)
     {
         var r = new Reperes();
         Win.Rect b; Win.GetWindowRect(barre, out b);
+        r.Barre = b;
         var demande = new CacheRequest { AutomationElementMode = AutomationElementMode.None };
         foreach (var p in new[] { AutomationElement.ClassNameProperty, AutomationElement.AutomationIdProperty, AutomationElement.BoundingRectangleProperty }) demande.Add(p);
         var racine = AutomationElement.FromHandle(barre);
@@ -930,8 +942,10 @@ static class Programme
             var lues = new Dictionary<IntPtr, Reperes>();
             if (affiches) foreach (var barre in Barres())
             {
-                try { lues[barre] = Reperes.Lire(barre); }
-                catch (Exception) { Reperes avant; if (places.TryGetValue(barre, out avant)) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
+                Reperes avant;
+                places.TryGetValue(barre, out avant);
+                try { lues[barre] = Reperes.Garder(Reperes.Lire(barre), avant); }
+                catch (Exception) { if (avant != null) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
             }
             places = lues;
             // Une fenêtre s'est ouverte ou la barre a changé : le temps que tout se place. Puis une deuxième mesure, car la barre glisse parfois plus longtemps.

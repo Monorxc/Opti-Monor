@@ -164,6 +164,11 @@ try {
     $place = { param($reperes, $gauche, $largeur = 132) Invoke-Methode Logos Position @($ecran, $reperes, 1442, $largeur, 4, $gauche) }
     $bord = { param($zone, $premiere) Invoke-Methode Logos Bord @($ecran, $zone, $premiere, 100) }
     Test-Egal 'zone de l''horloge : des icônes qui dépassent, Windows et l''écran d''accord, une seule des deux, rien' "$(& $bord 1442 1380) $(& $bord 1442 1442) $(& $bord 1442 1500) $(& $bord 1442 ([int]::MaxValue)) $(& $bord 0 1380) $(& $bord 0 ([int]::MaxValue))" '1380 1442 1442 1442 1380 1820'
+    # Menu Démarrer ouvert : Windows ne montre plus aucun bouton.
+    $en = { param($r, $g = 0) $b = [Activator]::CreateInstance($programme.GetType('Win+Rect')); $b.GetType().GetField('G').SetValue($b, $g); $b.GetType().GetField('D').SetValue($b, 1920); $r.GetType().GetField('Barre').SetValue($r, $b); $r }
+    $garder = { param($lu, $avant) $rendu = $programme.GetType('Reperes').GetMethod('Garder').Invoke($null, @($lu, $avant)); if ([object]::ReferenceEquals($rendu, $avant)) { 'avant' } elseif ([object]::ReferenceEquals($rendu, $lu)) { 'lu' } else { '?' } }
+    $vus = & $en (New-Reperes $cadre)
+    Test-Egal 'menu Démarrer ouvert : les boutons restent où on les a vus' "$(& $garder (& $en (New-Reperes @())) $vus) $(& $garder (& $en (New-Reperes $cadre)) $vus) $(& $garder (& $en (New-Reperes @()) 5) $vus) $(& $garder (& $en (New-Reperes @())) $null)" 'avant lu lu lu'
     Test-Egal 'le cadre de toute la zone n''est pas une icône' (New-Reperes ($cadre + , @('SystemTray.SystemTrayFrame', '', 10, 1908))).Horloge 1442
     $meteo = New-Reperes ($cadre + , @('ToggleButton', 'WidgetsButton', 0, 150)); $calee = New-Reperes @(@('ToggleButton', 'StartButton', 6, 50), @($bouton, 'a', 50, 700))
     Test-Egal 'près de l''horloge, à gauche, après la météo' "$(& $place $libre $false) $(& $place $libre $true) $(& $place $meteo $true)" '1306 8 158'
