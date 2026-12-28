@@ -427,6 +427,13 @@ impl App {
                 Suite::Copier(s) => {
                     crate::fenetre::copier(self.f, &s);
                 }
+                Suite::Amener(nom) if self.e.page == p => {
+                    self.refaire()?;
+                    if let Some(y) = self.page.dessin.zones.iter().find(|z| z.nom == nom).map(|z| z.r.y) {
+                        self.defiler((y - 20.0) * self.k, true)?;
+                    }
+                }
+                Suite::Amener(_) => {}
             }
         }
         Ok(())

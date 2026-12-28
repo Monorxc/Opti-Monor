@@ -4,7 +4,6 @@ use super::*;
 use crate::donnees::*;
 use crate::langue::lire;
 use crate::maj::{dater, Copie, EtatOutil};
-use crate::pc;
 use serde_json::json;
 use std::path::Path;
 
@@ -150,22 +149,6 @@ fn ouvrir(f: &str) -> Rendu<()> {
         if r.0 as usize > 32 { Ok(()) } else { Err(windows::core::Error::from_thread().message()) }
     })
 }
-/// Ouvre le dossier de ce fichier, et le montre.
-fn montrer_fichier(f: &str) -> Rendu<()> {
-    use windows::core::HSTRING;
-    use windows::Win32::UI::Shell::{ILCreateFromPathW, ILFree, SHOpenFolderAndSelectItems};
-    effet(&format!("montrer {f}"), || unsafe {
-        pc::com();
-        let id = ILCreateFromPathW(&HSTRING::from(f));
-        if id.is_null() {
-            return Err(windows::core::Error::from_thread().message());
-        }
-        let r = SHOpenFolderAndSelectItems(id, None, 0);
-        ILFree(Some(id));
-        r.map_err(|e| e.message())
-    })
-}
-
 impl Onglet for Ici {
     fn ouvrir(&mut self, c: &mut Ctx) {
         if let Some(d) = c.dossier().filter(|_| self.windows.is_empty()) {
@@ -239,7 +222,7 @@ impl Onglet for Ici {
             }
             "voir-montrer" => {
                 let Some(f) = v["n"].as_u64().and_then(|n| copies(c.e, &mot(&v["cle"])).get(n as usize).map(|x| x.fichier.clone())) else { return };
-                c.faire("ouvert", move || montrer_fichier(&f).map_err(|e| tf("Impossible d'ouvrir le dossier : %1", &[&e])));
+                c.faire("ouvert", move || super::fichiers::montrer_dans_windows(&f).map_err(|e| tf("Impossible d'ouvrir le dossier : %1", &[&e])));
             }
             _ => {}
         }

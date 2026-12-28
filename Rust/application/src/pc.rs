@@ -1129,9 +1129,11 @@ fn signataire(f: &Path, genre: u32, precision: Option<*const core::ffi::c_void>)
 /// « 1,4 Go », à la façon de la langue choisie.
 pub fn taille(octets: u64) -> String {
     let virgule = |s: String| if crate::langue::anglais() { s } else { s.replace('.', ",") };
-    let (go, mo, ko) = if crate::langue::anglais() { ("GB", "MB", "KB") } else { ("Go", "Mo", "Ko") };
+    let (to, go, mo, ko) = if crate::langue::anglais() { ("TB", "GB", "MB", "KB") } else { ("To", "Go", "Mo", "Ko") };
     let o = octets as f64;
-    if octets >= 1 << 30 {
+    if octets >= 1 << 40 {
+        virgule(format!("{:.2} {to}", o / (1u64 << 40) as f64))
+    } else if octets >= 1 << 30 {
         virgule(format!("{:.1} {go}", o / (1u64 << 30) as f64))
     } else if octets >= 1 << 20 {
         format!("{:.0} {mo}", o / (1u64 << 20) as f64)
@@ -1230,7 +1232,7 @@ mod essais {
         crate::langue::forcer(None);
         assert_eq!(plus_recent("1.11.10", "1.11.3"), Some(true));
         assert_eq!((plus_recent("v2.0", "2.0.0.0"), plus_recent("x", "1")), (Some(false), None));
-        assert_eq!((taille(1_500_000_000), taille(5 << 20), taille(2048)), ("1,4 Go".into(), "5 Mo".into(), "2 Ko".into()));
+        assert_eq!([taille(5 << 38), taille(1_500_000_000), taille(5 << 20), taille(2048)], ["1,25 To", "1,4 Go", "5 Mo", "2 Ko"]);
         assert_eq!((chemin_seul("\"C:\\A b\\x.exe\" /s"), chemin_seul("C:\\A b\\x.exe -k")), ("C:\\A b\\x.exe".into(), "C:\\A b\\x.exe".into()));
         assert!(!installes().is_empty() && sid().starts_with("S-1-5-") && telechargements().is_dir());
         assert!(signature(Path::new("C:\\Windows\\explorer.exe")).is_some_and(|s| s.contains("Microsoft")) && signature(Path::new("C:\\Windows\\win.ini")).is_none());

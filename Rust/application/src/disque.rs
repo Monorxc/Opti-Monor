@@ -320,12 +320,15 @@ fn vrai_disque(racine: &str) -> bool {
 }
 /// Celui de Windows, puis les autres disques du PC. Ni les clés USB, ni les disques en ligne.
 fn disques() -> Vec<String> {
+    choisis(&[3])
+}
+/// Par genre : 3, un disque fixe ; 2, une clé USB ou une carte.
+fn choisis(genres: &[u32]) -> Vec<String> {
     let mut v = vec![systeme()];
     let presents = unsafe { GetLogicalDrives() };
     for n in 0..26u8 {
         let d = format!("{}:\\", (b'A' + n) as char);
-        // 3 : un disque fixe.
-        if presents & (1 << n) != 0 && d != v[0] && unsafe { GetDriveTypeW(&HSTRING::from(d.as_str())) } == 3 && vrai_disque(&d) {
+        if presents & (1 << n) != 0 && d != v[0] && genres.contains(&unsafe { GetDriveTypeW(&HSTRING::from(d.as_str())) }) && vrai_disque(&d) {
             v.push(d);
         }
     }
@@ -344,8 +347,15 @@ pub struct Lecteur {
     pub choisi: bool,
 }
 pub fn lecteurs(d: &Dossier) -> Vec<Lecteur> {
-    let (choix, systeme) = (d.lire(CHOIX), systeme());
-    disques().into_iter().map(|racine| {
+    decrire(disques(), &d.lire(CHOIX))
+}
+/// Aussi les clés USB et les cartes, si quelque chose est dedans.
+pub fn tous_les_lecteurs() -> Vec<Lecteur> {
+    decrire(choisis(&[3, 2]), &Value::Null).into_iter().filter(|l| l.total > 0).collect()
+}
+fn decrire(v: Vec<String>, choix: &Value) -> Vec<Lecteur> {
+    let systeme = systeme();
+    v.into_iter().map(|racine| {
         let (r, mut nom, mut libre, mut total) = (HSTRING::from(racine.as_str()), [0u16; 261], 0, 0);
         unsafe {
             let _ = GetVolumeInformationW(&r, Some(&mut nom), None, None, None, None);

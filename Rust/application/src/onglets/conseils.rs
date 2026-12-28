@@ -695,7 +695,7 @@ mod essais {
                     Suite::FermerVolet => self.fiche = None,
                     Suite::Agir(a) => self.actions.push(a),
                     Suite::Ouvrir(_, cible, _, _) => self.dit = cible,
-                    Suite::Copier(_) => {}
+                    Suite::Copier(_) | Suite::Amener(_) => {}
                 }
             }
         }

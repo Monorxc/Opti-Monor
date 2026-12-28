@@ -31,13 +31,14 @@ pub enum Page {
     CarteGraphique,
     Fps,
     Nettoyage,
+    Fichiers,
     Evenements,
     Conseils,
     OptiMonor,
     Recherche,
 }
 /// Dans l'ordre du menu : la page, son icône, son nom, et le nom de son onglet dans la 1.11.3. `None` : un trait.
-pub const MENU: [Option<(Page, char, &str, &str)>; 22] = [
+pub const MENU: [Option<(Page, char, &str, &str)>; 23] = [
     Some((Page::Accueil, '\u{E80F}', "Accueil", "OngletAccueil")),
     Some((Page::Profils, '\u{E81E}', "Profils", "OngletProfils")),
     None,
@@ -57,6 +58,7 @@ pub const MENU: [Option<(Page, char, &str, &str)>; 22] = [
     Some((Page::Fps, '\u{EC4A}', "FPS", "OngletFps")),
     None,
     Some((Page::Nettoyage, '\u{EA99}', "Nettoyage", "OngletNettoyage")),
+    Some((Page::Fichiers, '\u{E8B7}', "Fichiers", "OngletFichiers")),
     Some((Page::Evenements, '\u{E9D9}', "Événements", "OngletEvenements")),
     Some((Page::Conseils, '\u{E82F}', "Conseils", "OngletConseils")),
     Some((Page::OptiMonor, '\u{E946}', "Opti Monor", "OngletApplication")),

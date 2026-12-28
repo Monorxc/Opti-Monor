@@ -23,6 +23,7 @@ mod elements;
 mod energie;
 mod etat;
 mod fenetre;
+mod fichiers;
 mod fond;
 mod themes;
 mod glace;

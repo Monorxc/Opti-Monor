@@ -46,6 +46,7 @@ onglets! {
     CarteGraphique carte,
     Fps fps,
     Nettoyage nettoyage,
+    Fichiers fichiers,
     Evenements evenements,
     Conseils conseils,
     OptiMonor optimonor,
@@ -103,6 +104,8 @@ pub enum Suite {
     Agir(Action),
     Ouvrir(String, String, String, String),
     Copier(String),
+    /// Fait défiler la page jusqu'à ce bouton, par son nom.
+    Amener(String),
 }
 pub struct Ctx<'a> {
     pub e: &'a mut Etat,
@@ -193,6 +196,10 @@ impl<'a> Ctx<'a> {
         if adresse.starts_with("https://") {
             self.ouvrir(&t("la page"), adresse, "", "");
         }
+    }
+    /// La page vient de changer : la fait défiler jusqu'à ce bouton, qui arrive en haut.
+    pub fn amener(&mut self, nom: String) {
+        self.suites.push(Suite::Amener(nom));
     }
     pub fn copier(&mut self, texte: &str) {
         self.suites.push(Suite::Copier(texte.into()));
@@ -351,6 +358,8 @@ pub enum Droite {
     Change(String, String),
     /// Une jauge, de 0 à 1.
     Jauge(f32, Ton),
+    /// Pareil, avec une valeur écrite après : d'une ligne à l'autre, tout reste aligné.
+    Part(f32, Ton, String),
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -672,7 +681,13 @@ fn large_droite(p: &Toile, d: &Droite) -> f32 {
         Droite::Curseur(..) => 236.0,
         Droite::Change(a, b) => p.large(&format!("{a} → "), 14.0, NORMAL).ceil() + p.large(b, 14.0, GRAS).ceil() + 2.0,
         Droite::Jauge(..) => 160.0,
+        Droite::Part(..) => 236.0,
     }
+}
+fn jauge(p: &mut Toile, x: f32, milieu: f32, l: f32, part: f32, c: Color) {
+    let creux = p.t.creux;
+    p.boite(rect(x, milieu - 3.0, l, 6.0), 3.0, creux);
+    p.boite(rect(x, milieu - 3.0, (l * part.clamp(0.0, 1.0)).max(6.0), 6.0), 3.0, c);
 }
 fn lignes(p: &mut Toile, v: &[Ligne], x: f32, y: f32, l: f32) -> f32 {
     let c = *p.t;
@@ -754,9 +769,10 @@ fn lignes(p: &mut Toile, v: &[Ligne], x: f32, y: f32, l: f32) -> f32 {
                     p.texte(&a, rect(dx, milieu - 12.0, la, 24.0), style(14.0, NORMAL, c.discret));
                     p.texte(b, rect(dx + la, milieu - 12.0, ld - la, 24.0), style(14.0, GRAS, c.accent));
                 }
-                Droite::Jauge(part, ton) => {
-                    p.boite(rect(dx, milieu - 3.0, ld, 6.0), 3.0, c.creux);
-                    p.boite(rect(dx, milieu - 3.0, (ld * part.clamp(0.0, 1.0)).max(6.0), 6.0), 3.0, ton.couleur(&c));
+                Droite::Jauge(part, ton) => jauge(p, dx, milieu, ld, *part, ton.couleur(&c)),
+                Droite::Part(part, ton, valeur) => {
+                    jauge(p, dx, milieu, ld - 86.0, *part, ton.couleur(&c));
+                    p.droite(valeur, rect(dx + ld - 80.0, milieu - 12.0, 80.0, 24.0), 14.0, NORMAL, c.texte);
                 }
             }
             dx += ld + 10.0;
