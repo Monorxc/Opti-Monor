@@ -55,6 +55,7 @@ const VOILA: u32 = 0x8004;
 const M_LISTE: u32 = WM_APP + 21;
 const M_IMAGES: u32 = WM_APP + 22;
 const T_FIN: usize = 1;
+const T_FRAPPES: usize = 2;
 
 const LARGE: f32 = 620.0;
 /// Assez pour ce qu'il peut y avoir de plus haut.
@@ -118,6 +119,15 @@ fn avec(f: impl FnOnce(&mut Chercheur) -> Result<()>) {
     }
 }
 
+// Ce qui est tapé pendant que la fenêtre se dessine : rien ne se perd, et l'ordre est gardé.
+thread_local! { static FRAPPES: RefCell<std::collections::VecDeque<(char, VIRTUAL_KEY, bool, bool)>> = const { RefCell::new(std::collections::VecDeque::new()) }; }
+fn frapper(f: HWND) {
+    while ICI.with(|c| c.try_borrow_mut().is_ok()) {
+        let Some((lettre, touche, ctrl, maj)) = FRAPPES.with(|v| v.borrow_mut().pop_front()) else { return };
+        avec(|c| if lettre == '\0' { c.touche(touche, ctrl, maj) } else { c.inserer(&lettre.to_string()) });
+    }
+    unsafe { SetTimer(Some(f), T_FRAPPES, 10, None) };
+}
 /// Le programme a été lancé pour ça : rend vrai une fois la fenêtre refermée.
 pub fn executer(args: &[String]) -> bool {
     let Some(n) = args.iter().position(|a| a == "--recherche") else { return false };
@@ -651,12 +661,16 @@ extern "system" fn messages(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             })
         }
-        WM_CHAR => {
-            if let Some(x) = char::from_u32(w.0 as u32).filter(|x| !x.is_control() && !(appuyee(VK_CONTROL) && !appuyee(VK_MENU))) {
-                avec(|c| c.inserer(&x.to_string()));
+        WM_CHAR | WM_KEYDOWN => {
+            // Donnée par Batteries.exe : ce qui a été tapé dans le menu Démarrer, sans regarder l'état du clavier à cet instant.
+            const DONNEE: isize = 1;
+            let (ctrl, maj, alt) = if l.0 == DONNEE { (false, false, false) } else { (appuyee(VK_CONTROL), appuyee(VK_SHIFT), appuyee(VK_MENU)) };
+            let x = if m == WM_KEYDOWN { Some(('\0', VIRTUAL_KEY(w.0 as u16))) } else { char::from_u32(w.0 as u32).filter(|x| !x.is_control() && !(ctrl && !alt)).map(|x| (x, VIRTUAL_KEY(0))) };
+            if let Some((x, t)) = x {
+                FRAPPES.with(|v| v.borrow_mut().push_back((x, t, ctrl, maj)));
+                frapper(f);
             }
         }
-        WM_KEYDOWN => avec(|c| c.touche(VIRTUAL_KEY(w.0 as u16), appuyee(VK_CONTROL), appuyee(VK_SHIFT))),
         WM_MOUSEMOVE => {
             let (x, y) = point(l);
             avec(|c| c.souris(x, y));
@@ -673,6 +687,10 @@ extern "system" fn messages(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_CLOSE => avec(|c| c.fermer()),
         WM_TIMER if w.0 == T_FIN => {
             let _ = unsafe { DestroyWindow(f) };
+        }
+        WM_TIMER if w.0 == T_FRAPPES => {
+            let _ = unsafe { KillTimer(Some(f), T_FRAPPES) };
+            frapper(f);
         }
         #[cfg(feature = "scenario")]
         WM_TIMER if w.0 == essai::MINUTERIE => essai::etape(f),

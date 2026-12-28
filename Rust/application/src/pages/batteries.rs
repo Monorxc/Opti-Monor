@@ -78,7 +78,7 @@ pub fn dessiner(e: &Etat, p: &mut Toile, large: f32) {
     ) + 22.0;
 
     let mots = mots_cherches(&e.filtre);
-    let vues: Vec<&Batterie> = e.batteries.iter().flatten().filter(|b| garde(&[&lire(&b.nom), &b.mesure()], &mots)).collect();
+    let vues: Vec<&Batterie> = e.batteries.iter().flatten().filter(|b| garde(&[&lire(&b.nom), &b.detail()], &mots)).collect();
     let mut rien = vues.is_empty();
     if !vues.is_empty() {
         y = if e.en_liste { lister(p, &vues, x, y, l) } else { cartes(p, &vues, x, y, l) };
@@ -134,8 +134,10 @@ fn cartes(p: &mut Toile, v: &[&Batterie], x: f32, y: f32, l: f32) -> f32 {
             y += PAS;
         }
         let haut = |b: &Batterie| {
-            let ch = b.charge && !b.veille;
-            DEDANS + 124.0 + 10.0 + 38.0 + 4.0 + p.haut(&lire(&b.nom), 14.0, GRAS, lc - 32.0).ceil() + if ch { 30.0 } else { 0.0 } + 4.0 + p.haut(&if ch { b.source() } else { b.mesure() }, 13.0, NORMAL, lc - 32.0).ceil() + 22.0
+            let ch = b.en_charge();
+            let reste = b.reste();
+            let reste = if reste.is_empty() { 0.0 } else { 3.0 + p.haut(&reste, 13.5, NORMAL, lc - 32.0).ceil() };
+            DEDANS + 124.0 + 10.0 + 38.0 + 4.0 + p.haut(&lire(&b.nom), 14.0, GRAS, lc - 32.0).ceil() + reste + if ch { 30.0 } else { 0.0 } + 4.0 + p.haut(&if ch { b.source() } else { b.mesure() }, 13.0, NORMAL, lc - 32.0).ceil() + 22.0
         };
         let h = rang.iter().map(|b| haut(b)).fold(0.0, f32::max);
         for (i, b) in rang.iter().enumerate() {
@@ -147,7 +149,7 @@ fn cartes(p: &mut Toile, v: &[&Batterie], x: f32, y: f32, l: f32) -> f32 {
 }
 fn carte(p: &mut Toile, b: &Batterie, r: Rect) {
     let c = *p.t;
-    let ch = b.charge && !b.veille;
+    let ch = b.en_charge();
     p.plaque(r, ARRONDI, Genre::Carte);
     if ch {
         p.degrade(r, ARRONDI, c.charge.alpha(0.20), c.charge.alpha(0.0), false);
@@ -167,6 +169,10 @@ fn carte(p: &mut Toile, b: &Batterie, r: Rect) {
     p.centre(&pourcent(b.pourcent), rect(x, y, l, 38.0), 30.0, TITRE, c.teinte(b.teinte()));
     y += 42.0;
     y += p.para(&lire(&b.nom), x, y, l, 14.0, GRAS, c.texte, Align::Center);
+    let reste = b.reste();
+    if !reste.is_empty() {
+        y += 3.0 + p.para(&reste, x, y + 3.0, l, 13.5, NORMAL, if b.reste > 0 { c.texte } else { c.discret }, Align::Center);
+    }
     let detail = if ch {
         let mot = t(if b.pourcent >= 100 { "Chargé" } else { "En charge" });
         let lb = p.large(&mot, 12.5, NORMAL).ceil() + 20.0;
@@ -188,7 +194,7 @@ fn lister(p: &mut Toile, v: &[&Batterie], x: f32, y: f32, l: f32) -> f32 {
     for (i, b) in v.iter().enumerate() {
         p.force = if b.veille { 0.55 } else { 1.0 };
         let (x, l) = (x + DEDANS, l - 2.0 * DEDANS);
-        let h = p.ligne(x + 58.0, ici, l - 58.0, &lire(&b.nom), &b.mesure(), 196.0, true);
+        let h = p.ligne(x + 58.0, ici, l - 58.0, &lire(&b.nom), &b.detail(), 196.0, true);
         if i > 0 {
             p.boite(rect(x, ici, l, 1.0), 0.0, c.trait_);
         }

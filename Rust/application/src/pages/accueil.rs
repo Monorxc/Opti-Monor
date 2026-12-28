@@ -146,12 +146,14 @@ fn tuiles(e: &Etat) -> Vec<Tuile> {
     vec![souris, f(Page::Ecrans, e.tuile_ecrans()), b, f(Page::Maj, e.tuile_maj())]
 }
 const RANGEE: f32 = 24.0;
+/// Le temps qui reste, juste sous le nom.
+const RESTE: f32 = 17.0;
 impl Tuile {
     fn haut(&self, p: &Toile, e: &Etat, l: f32) -> f32 {
         let l = l - 2.0 * DEDANS;
         let corps = if self.batteries {
-            let n = e.batteries.as_ref().map_or(0, |b| b.len());
-            10.0 + n.min(4) as f32 * RANGEE + if n > 4 { 20.0 } else { 0.0 }
+            let tout = e.batteries.as_deref().unwrap_or_default();
+            10.0 + tout.iter().take(4).map(|b| RANGEE + if b.reste > 0 { RESTE } else { 0.0 }).sum::<f32>() + if tout.len() > 4 { 20.0 } else { 0.0 }
         } else if self.valeur.is_empty() {
             14.0 + p.haut(&self.detail, 13.0, NORMAL, l).ceil()
         } else {
@@ -176,6 +178,10 @@ impl Tuile {
                 p.texte(&lire(&b.nom), rect(x + 25.0, y, l - 25.0 - ln - 6.0, RANGEE), style(13.0, NORMAL, t_.texte));
                 p.droite(&n, rect(x + l - ln, y, ln, RANGEE), 14.0, GRAS, t_.teinte(b.teinte()));
                 y += RANGEE;
+                if b.reste > 0 {
+                    p.texte(&b.reste(), rect(x + 25.0, y - 4.0, l - 25.0, RESTE), style(12.0, NORMAL, t_.discret));
+                    y += RESTE;
+                }
             }
             p.force = 1.0;
             if tout.len() > 4 {
@@ -192,7 +198,7 @@ impl Tuile {
             }
             p.para(&self.detail, x, y, l, 13.0, NORMAL, t_.discret, Align::Left);
         }
-        let aide = if self.batteries { e.batteries.iter().flatten().map(|b| format!("{} : {}", lire(&b.nom), b.mesure())).collect::<Vec<_>>().join("\n") } else { String::new() };
+        let aide = if self.batteries { e.batteries.iter().flatten().map(|b| format!("{} : {}", lire(&b.nom), b.detail())).collect::<Vec<_>>().join("\n") } else { String::new() };
         let dit = if self.batteries { aide.replace('\n', " ") } else { format!("{} {}", self.valeur, self.detail) };
         p.zone(r.inset(6.0, 6.0), ARRONDI - 6.0, Role::Bouton, &tf("%1 : %2", &[&self.nom, &dit.trim()]), self.action.clone()).aide = aide;
     }

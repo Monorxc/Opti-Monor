@@ -14,7 +14,8 @@ pub struct Batterie {
     pub charge: bool,
     pub minutes: i32,
     pub source: String,
-    pub heures: i32,
+    /// En minutes, 0 si on ne sait pas : jusqu'à la batterie vide, ou pleine si elle se charge.
+    pub reste: i32,
     pub veille: bool,
     pub environ: bool,
 }
@@ -53,17 +54,45 @@ impl Batterie {
         let environ = if self.environ { t(", niveau approximatif") } else { String::new() };
         tf("Lu par %1 %2%3.", &[&self.source, &age(self.minutes), &environ])
     }
+    pub fn en_charge(&self) -> bool {
+        self.charge && !self.veille
+    }
+    /// Le temps qui reste, à lire juste sous le nom. Vide : rien à dire.
+    pub fn reste(&self) -> String {
+        match (self.en_charge(), self.reste > 0) {
+            (true, true) if self.pourcent < 100 => tf("Pleine dans %1 environ", &[&duree(self.reste)]),
+            (true, _) => String::new(),
+            (false, true) => tf("Encore %1 environ", &[&duree(self.reste)]),
+            // Un modèle que personne n'annonce : il faut d'abord l'avoir vu baisser un peu.
+            (false, false) if !self.veille && self.pourcent > 0 => t("Temps restant : mesure en cours"),
+            _ => String::new(),
+        }
+    }
+    /// Tout, sur une ligne : le temps qui reste d'abord.
+    pub fn detail(&self) -> String {
+        let reste = self.reste();
+        if reste.is_empty() { self.mesure() } else { format!("{reste}. {}", self.mesure()) }
+    }
+    /// Ce qu'il fait, et d'où vient la mesure.
     pub fn mesure(&self) -> String {
         let etat = if self.veille {
             t("Éteint ou en veille.")
         } else if self.charge {
             t(if self.pourcent >= 100 { "Chargé, sur son câble." } else { "En charge." })
-        } else if self.heures > 0 {
-            tf("Encore %1 h environ.", &[&self.heures])
         } else {
             String::new()
         };
         format!("{etat} {}", self.source()).trim().to_string()
+    }
+}
+/// « 40 min », « 1 h 30 », « 12 h » : une estimation, donc sans fausse précision. Comme au survol des logos.
+pub fn duree(minutes: i32) -> String {
+    let arrondi = |n: i32| ((minutes as f32 / n as f32).round() as i32 * n).max(n);
+    match minutes {
+        ..58 => tf("%1 min", &[&arrondi(5)]),
+        58..173 if arrondi(15) % 60 != 0 => tf("%1 h %2", &[&(arrondi(15) / 60), &format!("{:02}", arrondi(15) % 60)]),
+        58..173 => tf("%1 h", &[&(arrondi(15) / 60)]),
+        _ => tf("%1 h", &[&(arrondi(60) / 60)]),
     }
 }
 pub fn age(m: i32) -> String {
@@ -78,7 +107,7 @@ pub fn pourcent(n: i32) -> String {
     tf("%1 %", &[&n])
 }
 
-/// Une ligne par appareil : nom, genre, niveau, en charge, minutes, source, heures restantes, en veille, niveau approximatif.
+/// Une ligne par appareil : nom, genre, niveau, en charge, minutes, source, heures restantes, en veille, niveau approximatif, minutes restantes. Un ancien Batteries.exe ne donne que les heures.
 pub fn comprendre(texte: &str) -> Vec<Batterie> {
     texte
         .trim_start_matches('\u{feff}')
@@ -87,7 +116,7 @@ pub fn comprendre(texte: &str) -> Vec<Batterie> {
             let c: Vec<&str> = l.split('\t').collect();
             let n = |i: usize| c.get(i).and_then(|x| x.trim().parse::<i32>().ok()).unwrap_or(0);
             let oui = |i: usize| c.get(i).is_some_and(|x| x.trim() == "1");
-            (c.len() >= 3 && !c[0].is_empty()).then(|| Batterie { nom: c[0].into(), genre: c[1].into(), pourcent: n(2), charge: oui(3), minutes: n(4), source: c.get(5).copied().unwrap_or("").into(), heures: n(6), veille: oui(7), environ: oui(8) })
+            (c.len() >= 3 && !c[0].is_empty()).then(|| Batterie { nom: c[0].into(), genre: c[1].into(), pourcent: n(2), charge: oui(3), minutes: n(4), source: c.get(5).copied().unwrap_or("").into(), reste: if c.len() > 9 { n(9) } else { n(6) * 60 }, veille: oui(7), environ: oui(8) })
         })
         .collect()
 }
@@ -615,7 +644,7 @@ impl Autre {
 mod essais {
     use super::*;
     fn b(pourcent: i32, charge: bool, veille: bool) -> Batterie {
-        Batterie { nom: "x".into(), genre: "souris".into(), pourcent, charge, minutes: 0, source: "G HUB".into(), heures: 0, veille, environ: false }
+        Batterie { nom: "x".into(), genre: "souris".into(), pourcent, charge, minutes: 0, source: "G HUB".into(), reste: 0, veille, environ: false }
     }
     #[test]
     fn plus_aucune_barre() {
@@ -640,7 +669,11 @@ mod essais {
         crate::langue::forcer(None);
         let mut x = comprendre("PRO X2\tsouris\t74\t0\t0\tG HUB\t66\t0\t0\r\n\r\nVieux\tcasque\t12\t0\t200\tOpti Monor\t0\t1\t1\r\n");
         assert_eq!(x.len(), 2);
-        assert_eq!(x[0].mesure(), "Encore 66 h environ. Lu par G HUB à l'instant.");
+        assert_eq!((x[0].reste(), x[0].mesure()), ("Encore 66 h environ".into(), "Lu par G HUB à l'instant.".into()));
+        assert_eq!(x[1].reste(), "", "éteint, et jamais mesuré");
+        let y = comprendre("A\tsouris\t65\t0\t0\tOpti Monor\t58\t0\t0\t3510\r\nB\tmanette\t45\t1\t0\tOpti Monor\t0\t0\t0\t85\r\nC\tcasque\t41\t0\t9\tOpti Monor\t12\t1\t0\t738\r\nD\tautre\t41\t0\t0\tWindows\t0\t0\t0\t0\r\nE\tmanette\t100\t1\t0\tOpti Monor\t0\t0\t0\t0");
+        assert_eq!(y.iter().map(|b| b.reste()).collect::<Vec<_>>(), ["Encore 59 h environ", "Pleine dans 1 h 30 environ", "Encore 12 h environ", "Temps restant : mesure en cours", ""]);
+        assert_eq!([1, 38, 57, 58, 60, 85, 118, 170, 176, 738, 3510].map(duree), ["5 min", "40 min", "55 min", "1 h", "1 h", "1 h 30", "2 h", "2 h 45", "3 h", "12 h", "59 h"], "comme au survol des logos");
         assert_eq!(x[1].mesure(), "Éteint ou en veille. Lu par Opti Monor il y a 3 h, niveau approximatif.");
         x[0].charge = true;
         assert!(x[0].mesure().starts_with("En charge. "));

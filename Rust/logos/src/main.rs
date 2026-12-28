@@ -3,6 +3,7 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 #![allow(unsafe_op_in_unsafe_fn)]
 mod appareils;
+mod autonomie;
 mod barre;
 mod base;
 #[cfg(test)]
@@ -40,14 +41,17 @@ fn dire(texte: &str) {
     let _ = s.write_all(texte.as_bytes());
     let _ = s.flush();
 }
-/// Une ligne par appareil : nom, sorte, pourcentage, en charge, âge en minutes, source, heures restantes, en veille, à peu près.
+/// Une ligne par appareil : nom, sorte, pourcentage, en charge, âge en minutes, source, heures restantes, en veille, à peu près, minutes restantes. En charge, ces minutes mènent à la batterie pleine.
 fn lire(donnees: &Path) -> String {
     let lues = sources::lire(&donnees.join("batteries.tsv"), false);
     manettes::relever(donnees);
     lues.into_iter()
         .map(|mut b| {
             b.coupee = b.genre == "manette" && manettes::est_coupee(&b.nom);
-            format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\r\n", b.nom.replace('\t', " "), b.genre, b.pourcent, b.en_charge() as u8, b.age(), b.source, b.heures.round(), b.veille() as u8, b.environ as u8)
+            if b.coupee {
+                b.reste = 0; // sa batterie peut se recharger ou se vider sans nous
+            }
+            format!("{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\r\n", b.nom.replace('\t', " "), b.genre, b.pourcent, b.en_charge() as u8, b.age(), b.source, if b.en_charge() { 0 } else { (b.reste as f64 / 60.0).round() as i64 }, b.veille() as u8, b.environ as u8, b.reste)
         })
         .collect()
 }

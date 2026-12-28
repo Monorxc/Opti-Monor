@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::Relaxed};
 use std::time::{Duration, Instant};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -23,6 +23,7 @@ static FENETRE: AtomicIsize = AtomicIsize::new(0);
 const VOILA: u32 = 0x8004;
 const REGARDER: usize = 1;
 const FERMER: usize = 2;
+const INSISTER: usize = 3;
 /// Le raccourci qui marche sur ce PC, lu par l'application.
 const NOTE: &str = "recherche-touche.txt";
 /// Le premier que Windows accepte. Tant que sa recherche est là, il garde Windows + S pour lui.
@@ -89,6 +90,8 @@ struct Ecoute {
     /// La fenêtre de recherche a été demandée.
     attend: Option<Instant>,
     ouverte: Fen,
+    /// Combien de fois la fenêtre de recherche a été remise devant.
+    tours: u32,
     fermetures: u32,
 }
 impl Ecoute {
@@ -153,7 +156,7 @@ impl Ecoute {
     }
     /// La fenêtre est là : le clavier lui revient, avec ce qui a été écrit en l'attendant.
     fn accueillir(&mut self, f: Fen) -> Vec<Frappe> {
-        (self.ouverte, self.attend) = (f, None);
+        (self.ouverte, self.attend, self.tours) = (f, None, 0);
         self.rendre();
         std::mem::take(&mut self.saisi)
     }
@@ -185,7 +188,79 @@ fn programme(donnees: &Path) -> Option<PathBuf> {
     let p = PathBuf::from(crate::base::lire_texte(&donnees.join("fenetre.txt"), 0)?.trim());
     (p.file_name()?.eq_ignore_ascii_case("OptiMonorRust.exe") && p.is_file()).then_some(p)
 }
+/// Mettre une fenêtre devant, avec le clavier. Windows ne le permet qu'au programme qui a reçu la dernière touche ; relâcher la lettre suffit à perdre ce droit.
+fn mettre_devant(f: Fen) -> bool {
+    let devant = || n(unsafe { GetForegroundWindow() }) == f;
+    unsafe {
+        let _ = SetForegroundWindow(h(f));
+        if !devant() {
+            // Un geste de souris vide, qui ne bouge et ne touche rien : le droit revient.
+            SendInput(&[INPUT { r#type: INPUT_MOUSE, ..Default::default() }], size_of::<INPUT>() as i32);
+            let _ = SetForegroundWindow(h(f));
+        }
+    }
+    devant()
+}
+/// Dès la première lettre, ce programme passe devant avec une fenêtre d'un point, invisible : le menu Démarrer se ferme tout de suite, et la fenêtre de recherche n'a plus à lui prendre le clavier.
+/// Posée sur le même écran que lui : la recherche s'ouvre là où est la fenêtre de devant.
+fn s_avancer() {
+    let fen = avec(|e| e.fen);
+    unsafe {
+        if let Some((e, _)) = win::ecran(win::moniteur(n(GetForegroundWindow()))) {
+            let _ = SetWindowPos(h(fen), Some(HWND_TOPMOST), e.left, e.top, 1, 1, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        }
+    }
+    mettre_devant(fen);
+}
+fn se_retirer() {
+    let fen = avec(|e| e.fen);
+    if fen != 0 && win::visible(fen) {
+        unsafe { _ = ShowWindow(h(fen), SW_HIDE) };
+    }
+}
+/// Que faire de la fenêtre de recherche qui n'est toujours pas devant.
+#[derive(Debug, PartialEq)]
+enum Suite {
+    Attendre,
+    /// Le menu Démarrer est encore là : sa touche Échap le ferme.
+    Echap,
+    /// Une autre fenêtre a le clavier : sans lui, la recherche ne sert à rien et ne se fermerait jamais.
+    Fermer,
+    Finir,
+}
+fn suite(tour: u32, la: bool, demarrer: bool, personne: bool) -> Suite {
+    const TOURS: u32 = 12;
+    match tour {
+        _ if !la => Suite::Finir,
+        4 | 8 if demarrer => Suite::Echap,
+        ..TOURS => Suite::Attendre,
+        // Windows ne dit pas qui est devant : dans le doute, elle reste.
+        _ if personne => Suite::Finir,
+        _ => Suite::Fermer,
+    }
+}
+/// Jusqu'à une demi-seconde, la fenêtre de recherche est remise devant.
+fn insister() {
+    let (fen, f, tour) = avec(|e| {
+        e.tours += 1;
+        (e.fen, e.ouverte, e.tours)
+    });
+    let la = win::existe(f) && !mettre_devant(f);
+    match suite(tour, la, demarrer_devant(), unsafe { GetForegroundWindow() }.is_invalid()) {
+        Suite::Attendre => return,
+        Suite::Echap => {
+            let echap = |dwFlags| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_ESCAPE, dwFlags, ..Default::default() } } };
+            unsafe { SendInput(&[echap(KEYBD_EVENT_FLAGS(0)), echap(KEYEVENTF_KEYUP)], size_of::<INPUT>() as i32) };
+            return;
+        }
+        Suite::Fermer => win::envoyer(f, WM_CLOSE),
+        Suite::Finir => {}
+    }
+    unsafe { _ = KillTimer(Some(h(fen)), INSISTER) };
+    se_retirer();
+}
 fn ouvrir() {
+    s_avancer();
     let lance = avec(|e| programme(&e.donnees).map(|p| (p, e.fen, !e.saisi.is_empty()))).is_some_and(|(exe, fen, tape)| systeme::demarrer(&exe, &["--recherche", &fen.to_string(), if tape { "tape" } else { "vide" }]));
     if !lance {
         // Le clavier est rendu tout de suite.
@@ -193,6 +268,7 @@ fn ouvrir() {
             (e.attend, e.saisi) = (None, vec![]);
             e.rendre();
         });
+        se_retirer();
     }
 }
 fn raccourci() {
@@ -211,11 +287,11 @@ fn frappe(l: LPARAM) -> bool {
 fn accueillir(f: Fen) {
     let fen = avec(|e| e.fen);
     unsafe {
-        // Windows ne laisse passer devant que le programme qui a reçu la dernière touche : c'est nous, pas elle.
+        // Nous sommes devant : c'est à nous de lui laisser la place.
         let mut n = 0;
         GetWindowThreadProcessId(h(f), Some(&mut n));
         let _ = AllowSetForegroundWindow(n);
-        let _ = SetForegroundWindow(h(f));
+        mettre_devant(f);
         // Ce qui est arrivé juste avant.
         let mut m = MSG::default();
         while PeekMessageW(&mut m, Some(h(fen)), WM_HOTKEY, WM_HOTKEY, PM_REMOVE).as_bool() {
@@ -229,6 +305,7 @@ fn accueillir(f: Fen) {
                 Frappe::Touche(t) => PostMessageW(Some(h(f)), WM_KEYDOWN, WPARAM(t as usize), LPARAM(1)),
             };
         }
+        SetTimer(Some(h(fen)), INSISTER, 40, None);
     }
 }
 /// La recherche de Windows, restée ouverte ou rouverte alors qu'elle est coupée.
@@ -258,8 +335,15 @@ unsafe extern "system" fn repondre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRE
         VOILA => accueillir(w.0 as Fen),
         WM_TIMER if w.0 == REGARDER => {
             let d = demarrer_devant();
-            avec(|e| e.regarder(d));
+            // La fenêtre de recherche n'est pas venue à temps.
+            if avec(|e| {
+                e.regarder(d);
+                e.attend.is_none()
+            }) {
+                se_retirer();
+            }
         }
+        WM_TIMER if w.0 == INSISTER => insister(),
         WM_TIMER if w.0 == FERMER => {
             SetTimer(Some(f), FERMER, 300_000, None);
             fermer_l_autre();
@@ -297,9 +381,10 @@ pub fn changer(voulu: bool) {
     }
 }
 fn ecouter(donnees: &Path, clavier: Clavier) {
-    let Some(fen) = crate::barre::fenetre("OptiMonor.Recherche.Ecoute", "Opti Monor Recherche Ecoute", None, WS_EX_TOOLWINDOW, repondre) else { return };
+    let Some(fen) = crate::barre::fenetre("OptiMonor.Recherche.Ecoute", "Opti Monor Recherche Ecoute", None, WS_EX_TOOLWINDOW | WS_EX_LAYERED, repondre) else { return };
+    unsafe { _ = SetLayeredWindowAttributes(h(fen), COLORREF(0), 0, LWA_ALPHA) };
     FENETRE.store(fen, Relaxed);
-    ICI.set(Some(Ecoute { fen, clavier, donnees: donnees.into(), lettres: false, suite: false, saisi: vec![], attend: None, ouverte: 0, fermetures: 0 }));
+    ICI.set(Some(Ecoute { fen, clavier, donnees: donnees.into(), lettres: false, suite: false, saisi: vec![], attend: None, ouverte: 0, tours: 0, fermetures: 0 }));
     let pris = RACCOURCIS.iter().find(|r| (clavier.poser)(fen, RACCOURCI, HOT_KEY_MODIFIERS(r.0 .0 | MOD_NOREPEAT.0), r.1 as u16));
     let _ = crate::base::poser(&donnees.join(NOTE), pris.map_or("", |r| r.2).as_bytes());
     unsafe {
@@ -343,7 +428,7 @@ mod essais {
     };
     fn neuve() -> Ecoute {
         POSES.with(|p| p.borrow_mut().clear());
-        Ecoute { fen: 0, clavier: PAPIER, donnees: PathBuf::new(), lettres: false, suite: false, saisi: vec![], attend: None, ouverte: 0, fermetures: 0 }
+        Ecoute { fen: 0, clavier: PAPIER, donnees: PathBuf::new(), lettres: false, suite: false, saisi: vec![], attend: None, ouverte: 0, tours: 0, fermetures: 0 }
     }
     fn poses() -> usize {
         POSES.with(|p| p.borrow().len())
@@ -387,6 +472,15 @@ mod essais {
         e.attend = Instant::now().checked_sub(PATIENCE * 2);
         e.regarder(false);
         assert_eq!((poses(), e.saisi.len(), e.lettres, e.suite), (0, 0, false, false));
+    }
+    #[test]
+    fn toujours_devant() {
+        let tout = |la, demarrer, personne| (1..=12).map(|t| suite(t, la, demarrer, personne)).collect::<Vec<_>>();
+        use Suite::*;
+        assert!(tout(false, true, false).iter().all(|s| *s == Finir), "elle est devant, ou déjà refermée");
+        let v = tout(true, true, false);
+        assert_eq!((v.iter().filter(|s| **s == Echap).count(), &v[11]), (2, &Fermer), "le menu Démarrer résiste");
+        assert_eq!((tout(true, false, false).contains(&Echap), &tout(true, false, false)[11], &tout(true, false, true)[11]), (false, &Fermer, &Finir), "Échap ne va jamais ailleurs");
     }
     #[test]
     fn menu_reconnu() {
@@ -447,7 +541,19 @@ mod essais {
         assert!(attendre(3000, &|| FENETRE.load(Relaxed) != 0));
         let ecoute = FENETRE.load(Relaxed);
         let trouver = || unsafe { FindWindowW(w!("OptiMonor.Recherche"), None) }.map(n).unwrap_or(0);
-        for tour in 0..3 {
+        /// Un essai raté ne laisse rien ouvert derrière lui.
+        struct Refermer;
+        impl Drop for Refermer {
+            fn drop(&mut self) {
+                if let Ok(f) = unsafe { FindWindowW(w!("OptiMonor.Recherche"), None) } {
+                    win::envoyer(n(f), WM_CLOSE);
+                    std::thread::sleep(Duration::from_millis(800));
+                }
+            }
+        }
+        let _refermer = Refermer;
+        let tours = std::env::var("OPTI_ESSAI_TOURS").ok().and_then(|t| t.parse().ok()).unwrap_or(3);
+        for tour in 0..tours {
             let debut = Instant::now();
             for t in ['B', 'O'] {
                 unsafe { PostMessageW(Some(h(ecoute)), WM_HOTKEY, WPARAM(numero(t as u16, false) as usize), LPARAM((t as isize) << 16)) }.unwrap();

@@ -24,13 +24,14 @@ pub struct Batterie {
     pub environ: bool,
     /// Une manette déconnectée d'ici.
     pub coupee: bool,
-    pub heures: f64,
+    /// En minutes, 0 si on ne sait pas : jusqu'à la batterie vide, ou pleine si elle se charge. Voir autonomie.rs.
+    pub reste: i64,
     /// En millisecondes depuis 1970.
     pub mesure: i64,
 }
 impl Default for Batterie {
     fn default() -> Self {
-        Batterie { nom: String::new(), genre: "autre".into(), source: "", modele: String::new(), pourcent: 0, charge: false, logitech: false, environ: false, coupee: false, heures: 0.0, mesure: maintenant() }
+        Batterie { nom: String::new(), genre: "autre".into(), source: "", modele: String::new(), pourcent: 0, charge: false, logitech: false, environ: false, coupee: false, reste: 0, mesure: maintenant() }
     }
 }
 impl Batterie {
@@ -80,6 +81,7 @@ pub fn lire(memoire: &Path, seule: bool) -> Vec<Batterie> {
     if !seule {
         retenir(memoire, &tout);
     }
+    crate::autonomie::estimer(&memoire.with_file_name("batteries-temps.tsv"), &mut tout, seule);
     tout
 }
 fn rang(genre: &str) -> usize {
@@ -125,7 +127,7 @@ pub fn fusionner(tout: &mut Vec<Batterie>, lues: Vec<Batterie>) {
                 change[i] = true;
             }
         } else if b.mesure > t.mesure + 60_000 {
-            (t.pourcent, t.charge, t.mesure, t.heures, t.source) = (b.pourcent, b.charge, b.mesure, b.heures, b.source);
+            (t.pourcent, t.charge, t.mesure, t.reste, t.source) = (b.pourcent, b.charge, b.mesure, b.reste, b.source);
             if !change[i] {
                 tout[i] = t.clone();
             }
@@ -221,7 +223,7 @@ fn de_ghub() -> (Vec<Batterie>, Vec<(String, String)>) {
         if e.get("percentage").is_none() || vrai(&e["isBatteryRemoved"]) {
             continue; // appareil sans batterie
         }
-        v.push(Batterie { nom, genre, source: "G HUB", logitech: true, pourcent: nombre(&e["percentage"]) as i32, charge: vrai(&e["charging"]) || vrai(&e["fullyCharged"]), heures: nombre(&e["mileage"]), ..Default::default() });
+        v.push(Batterie { nom, genre, source: "G HUB", logitech: true, pourcent: nombre(&e["percentage"]) as i32, charge: vrai(&e["charging"]) || vrai(&e["fullyCharged"]), reste: (nombre(&e["mileage"]) * 60.0) as i64, ..Default::default() });
     }
     (v, endormis)
 }

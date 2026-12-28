@@ -14,7 +14,8 @@ const TEXTES: &[(&str, &str)] = &[
     // Les logos.
     ("chargé", "charged"),
     ("en charge", "charging"),
-    ("encore %1 h environ", "about %1 h left"),
+    ("encore %1 environ", "about %1 left"),
+    ("en charge, pleine dans %1 environ", "charging, full in about %1"),
     ("déconnectée", "disconnected"),
     ("mesuré il y a %1", "measured %1 ago"),
     ("environ ", "about "),

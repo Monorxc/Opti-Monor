@@ -176,14 +176,17 @@ fn afficher(fen: Fen, image: &Image) {
 }
 pub fn decrire(b: &Batterie) -> String {
     let age = b.age();
+    let reste = crate::autonomie::duree(b.reste);
     let suite = if b.coupee {
         t("déconnectée").into()
     } else if b.veille() {
         tf("mesuré il y a %1", &[&if age < 90 { format!("{age} min") } else { format!("{} h", (age as f64 / 60.0).round_ties_even()) }])
-    } else if b.en_charge() {
+    } else if b.en_charge() && (b.pourcent >= 100 || b.reste == 0) {
         t(if b.pourcent >= 100 { "chargé" } else { "en charge" }).into()
-    } else if b.heures >= 1.0 {
-        tf("encore %1 h environ", &[&b.heures.round()])
+    } else if b.en_charge() {
+        tf("en charge, pleine dans %1 environ", &[&reste])
+    } else if b.reste > 0 {
+        tf("encore %1 environ", &[&reste])
     } else {
         String::new()
     };
@@ -367,7 +370,8 @@ mod essais {
         };
         en(false, || {
             assert_eq!(b(&|_| {}), "Manette Xbox\n60 %");
-            assert_eq!(b(&|b| b.heures = 12.4), "Manette Xbox\n60 %, encore 12 h environ");
+            assert_eq!(b(&|b| b.reste = 744), "Manette Xbox\n60 %, encore 12 h environ");
+            assert_eq!(b(&|b| (b.reste, b.charge) = (85, true)), "Manette Xbox\n60 %, en charge, pleine dans 1 h 30 environ");
             assert_eq!(b(&|b| b.charge = true), "Manette Xbox\n60 %, en charge");
             assert_eq!(b(&|b| (b.charge, b.pourcent) = (true, 100)), "Manette Xbox\n100 %, chargé");
             assert_eq!(b(&|b| b.environ = true), "Manette Xbox\nenviron 60 %");
@@ -375,7 +379,7 @@ mod essais {
             assert_eq!(b(&|b| b.mesure = maintenant() - 62 * 60_000), "Manette Xbox\n60 %, mesuré il y a 62 min");
             assert_eq!(b(&|b| b.mesure = maintenant() - 150 * 60_000), "Manette Xbox\n60 %, mesuré il y a 2 h");
         });
-        en(true, || assert_eq!(b(&|b| b.heures = 5.0), "Xbox controller\n60%, about 5 h left"));
+        en(true, || assert_eq!(b(&|b| b.reste = 300), "Xbox controller\n60%, about 5 h left"));
     }
     #[test]
     fn coupes() {

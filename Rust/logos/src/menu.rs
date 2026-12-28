@@ -245,7 +245,7 @@ mod essais {
     }
     #[test]
     fn manettes() {
-        let m = |nom: &str, lien, etat, garder| Manette { id: "x".into(), nom: nom.into(), lien, etat, garder, vendeur: 0 };
+        let m = |nom: &str, lien, etat, garder| Manette { id: "x".into(), nom: nom.into(), lien, etat, garder, ..Default::default() };
         en(false, || {
             assert_eq!(ecrit(&manette(&[m("Manette DualSense", "usb", "la", false)], true)), "Manette DualSense (grisé) | Déconnecter la manette | - | *Revient quand on rebranche son câble | - | Ouvrir Opti Monor");
             assert_eq!(ecrit(&manette(&[m("Manette DualSense", "bluetooth", "coupee", false)], true)), "Manette DualSense (grisé) | Déconnectée : appuie sur son bouton pour la remettre (grisé) | - | *Revient quand on appuie sur son bouton | - | Ouvrir Opti Monor");

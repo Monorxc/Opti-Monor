@@ -17,6 +17,8 @@ pub struct Manette {
     pub etat: String,
     /// Coupée jusqu'à ce qu'on la remette ici.
     pub garder: bool,
+    /// Déconnectée, elle se recharge quand même : seule sa partie « jeu » est coupée.
+    pub recharge: bool,
 }
 impl Manette {
     pub fn la(&self) -> bool {
@@ -26,15 +28,18 @@ impl Manette {
         self.lien == "usb"
     }
     pub fn detail(&self) -> String {
+        let recharge = if self.etat != "coupee" || !self.cable() { "" } else if self.recharge { "Elle se recharge toujours." } else { "Elle ne se recharge pas pendant ce temps." };
+        let suite = if recharge.is_empty() { String::new() } else { format!(" {}", t(recharge)) };
         t(match (&*self.etat, self.cable(), self.garder) {
-            ("la", true, _) => "Branchée avec son câble. Son micro et sa prise casque partent avec elle.",
+            ("la", true, _) if self.recharge => "Branchée avec son câble. Déconnectée, elle se recharge toujours : Windows te demandera l'autorisation.",
+            ("la", true, _) => "Branchée avec son câble. Déconnectée, elle ne se recharge plus.",
             ("la", ..) => "Connectée sans fil. Déconnectée, elle s'éteint.",
             ("debranchee", ..) => "Son câble est débranché. Elle restera déconnectée quand tu le rebrancheras, sauf si tu la remets ici.",
             (_, true, true) => "Déconnectée, même si tu rebranches son câble. Pour la remettre ici, Windows te demandera l'autorisation.",
             (_, true, false) => "Déconnectée. Rebranche son câble, ou remets-la ici : Windows te demandera l'autorisation.",
             (_, false, true) => "Déconnectée, même si tu appuies sur son bouton.",
             (_, false, false) => "Déconnectée. Appuie sur son bouton pour la remettre.",
-        })
+        }) + &suite
     }
 }
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -48,7 +53,7 @@ pub fn comprendre(texte: &str) -> Manettes {
     for c in texte.trim_start_matches('\u{feff}').lines().map(|l| l.split('\t').collect::<Vec<_>>()) {
         match c[..] {
             ["revient", v, ..] => m.revient = v.trim() != "0",
-            [id, nom, lien, etat, garder, ..] => m.liste.push(Manette { id: id.into(), nom: nom.into(), lien: lien.into(), etat: etat.into(), garder: garder.trim() == "1" }),
+            [id, nom, lien, etat, garder, ref suite @ ..] => m.liste.push(Manette { id: id.into(), nom: nom.into(), lien: lien.into(), etat: etat.into(), garder: garder.trim() == "1", recharge: suite.first().is_some_and(|r| r.trim() == "1") }),
             _ => {}
         }
     }
@@ -77,6 +82,7 @@ impl Geste {
     pub fn attente(&self) -> String {
         t(match self {
             Geste::Forcer(_) => "Windows te demande l'autorisation...",
+            Geste::Couper(m) if m.recharge && !pc::administrateur() => "Windows te demande l'autorisation...",
             Geste::Remettre(m) if m.cable() && m.etat == "coupee" => "Windows te demande l'autorisation...",
             Geste::Couper(_) => "La manette se déconnecte...",
             _ => "",
@@ -119,7 +125,7 @@ fn avec_droits(d: &Dossier, quoi: &str, id: &str) -> Rendu<String> {
 pub fn faire(d: &Dossier, g: &Geste) -> Rendu<(String, bool)> {
     let avant = gardees(d);
     let r = match g {
-        Geste::Couper(m) => appeler(d, "couper", &m.id),
+        Geste::Couper(m) => appeler(d, "couper", &m.id).and_then(|r| if r == "droits" { avec_droits(d, "forcer", &m.id) } else { Ok(r) }),
         Geste::Forcer(m) => avec_droits(d, "forcer", &m.id),
         Geste::Remettre(m) => appeler(d, "remettre", &m.id).and_then(|r| if r == "droits" { avec_droits(d, "remettre", &m.id) } else { Ok(r) }),
         Geste::Revient(oui) => appeler(d, "revient", if *oui { "1" } else { "0" }),
@@ -167,7 +173,10 @@ pub fn question(m: &Manette, steam: bool) -> crate::choix::Fiche {
 pub const TEXTES: &[(&str, &str)] = &[
     ("Déconnecter une manette", "Disconnect a controller"),
     ("Un interrupteur par manette, branchée ou sans fil. Pareil avec un clic droit sur son logo, dans la barre des tâches.", "One switch per controller, wired or wireless. Same with a right-click on its icon in the taskbar."),
-    ("Branchée avec son câble. Son micro et sa prise casque partent avec elle.", "Connected with its cable. Its microphone and headset jack go with it."),
+    ("Branchée avec son câble. Déconnectée, elle se recharge toujours : Windows te demandera l'autorisation.", "Connected with its cable. Disconnected, it still charges: Windows will ask for your permission."),
+    ("Branchée avec son câble. Déconnectée, elle ne se recharge plus.", "Connected with its cable. Disconnected, it no longer charges."),
+    ("Elle se recharge toujours.", "It is still charging."),
+    ("Elle ne se recharge pas pendant ce temps.", "It does not charge in the meantime."),
     ("Connectée sans fil. Déconnectée, elle s'éteint.", "Connected wirelessly. Disconnected, it turns off."),
     ("Son câble est débranché. Elle restera déconnectée quand tu le rebrancheras, sauf si tu la remets ici.", "Its cable is unplugged. It will stay disconnected when you plug it back in, unless you bring it back here."),
     ("Déconnectée, même si tu rebranches son câble. Pour la remettre ici, Windows te demandera l'autorisation.", "Disconnected, even if you plug its cable back in. To bring it back here, Windows will ask for your permission."),
@@ -205,7 +214,7 @@ pub const TEXTES: &[(&str, &str)] = &[
 mod essais {
     use super::*;
     fn m(lien: &str, etat: &str, garder: bool) -> Manette {
-        Manette { id: "x".into(), nom: "Manette DualSense Edge".into(), lien: lien.into(), etat: etat.into(), garder }
+        Manette { id: "x".into(), nom: "Manette DualSense Edge".into(), lien: lien.into(), etat: etat.into(), garder, recharge: false }
     }
     #[test]
     fn lecture() {
@@ -213,12 +222,17 @@ mod essais {
         assert_eq!((x.revient, x.liste.len()), (false, 2));
         assert_eq!(x.liste[0], Manette { id: "USB\\A".into(), ..m("usb", "coupee", true) });
         assert!(x.liste[1].la() && !x.liste[1].cable());
+        assert_eq!([comprendre("A\tB\tusb\tla\t0\t1\r\n"), comprendre("A\tB\tusb\tla\t0\t0"), comprendre("A\tB\tusb\tla\t0")].map(|x| x.liste[0].recharge), [true, false, false], "le programme des logos d'avant ne le dit pas");
         assert_eq!(comprendre(""), Manettes { revient: true, liste: vec![] });
     }
     #[test]
     fn phrases() {
         crate::langue::forcer(None);
         let (fil, sans) = (m("usb", "la", false), m("bluetooth", "la", false));
+        let edge = |etat: &str, recharge| Manette { recharge, ..m("usb", etat, false) }.detail();
+        assert!(edge("la", true).contains("elle se recharge toujours") && edge("la", false).ends_with("elle ne se recharge plus."));
+        assert!(edge("coupee", true).ends_with("l'autorisation. Elle se recharge toujours.") && edge("coupee", false).ends_with(" Elle ne se recharge pas pendant ce temps."));
+        assert!(edge("debranchee", false).ends_with("la remets ici.") && !m("bluetooth", "coupee", false).detail().contains("recharge"));
         assert_eq!(phrase(&Geste::Couper(fil.clone()), "fait", true), "Manette DualSense Edge : déconnectée. Rebranche son câble pour la remettre, ou remets-la ici.");
         assert_eq!(phrase(&Geste::Couper(sans.clone()), "fait", true), "Manette DualSense Edge : déconnectée. Appuie sur son bouton pour la remettre.");
         assert_eq!(phrase(&Geste::Forcer(fil.clone()), "fait", false), "Manette DualSense Edge : déconnectée. Elle le reste jusqu'à ce que tu la remettes ici.");

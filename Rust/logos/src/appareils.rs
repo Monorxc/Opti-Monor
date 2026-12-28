@@ -193,6 +193,18 @@ pub fn bluetooth() -> Vec<Batterie> {
 #[cfg(test)]
 mod essais {
     use super::*;
+    /// Seulement écouter : rien n'est envoyé.
+    #[test]
+    #[ignore]
+    fn vraie_manette() {
+        for h in hid::chercher(|v, p| nom_manette(v, p).is_some()).iter().filter(|h| h.page == 1 && h.usage == 5) {
+            for _ in 0..3 {
+                let r = h.converser(false).and_then(|mut c| c.recevoir(Duration::from_millis(400))).unwrap_or_default();
+                println!("{:04X} {} octets, état {:02X?}", h.produit, r.len(), r.get(50..60));
+                std::thread::sleep(Duration::from_millis(300));
+            }
+        }
+    }
     #[test]
     fn casques_connus() {
         let c = &MODELES[0];
