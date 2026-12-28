@@ -206,6 +206,8 @@ mod essais {
         let debut = std::time::Instant::now();
         let e = lire();
         println!("{:?} en {:?}", e, debut.elapsed());
-        assert!(!e.processeur.is_empty() && !e.barrettes.is_empty() && !e.cartes.is_empty() && e.bios.date.is_some());
+        assert!(!e.processeur.is_empty() && !e.barrettes.is_empty() && e.bios.date.is_some());
+        // Une machine virtuelle, comme celles de GitHub, n'a pas de carte graphique.
+        assert!(!e.cartes.is_empty() || e.bios.modele.contains("Virtual"));
     }
 }

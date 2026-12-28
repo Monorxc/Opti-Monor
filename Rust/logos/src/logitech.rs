@@ -601,7 +601,8 @@ mod essais {
     fn endormie() {
         let mut f = Fausse { endormie: true, ..Fausse::moderne() };
         assert_eq!(Dialogue::neuf(&mut f, 1).saluer(), Err(Souci::Absente));
-        assert_eq!(dire(None), "absente");
+        // Selon que ce PC a un récepteur Logitech ou non.
+        assert_eq!(dire(None), if canaux().is_empty() { "aucune" } else { "absente" });
         assert!(spontane(&[LONG, 1, 4, 0, 1, 1]) && !spontane(&[LONG, 1, 4, 0x2D, 1]) && !spontane(&[LONG, 1, 0xFF, 4, 0x2D]) && !spontane(&[LONG, 1, 0x8F, 0, 0x10]));
     }
     #[test]

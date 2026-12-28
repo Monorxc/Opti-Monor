@@ -1206,10 +1206,16 @@ mod essais {
     fn sans_les_droits() {
         assert_eq!(systeme32("x.exe").to_lowercase(), etendre("%SystemRoot%\\System32\\x.exe").to_lowercase());
         assert_eq!((quoi_qu_il_arrive(|| Ok(1)), quoi_qu_il_arrive::<i32>(|| panic!("exprès")).is_err()), (Ok(1), true));
-        let j = jeton_du_bureau().unwrap();
-        unsafe { CloseHandle(j) }.unwrap();
-        // Seul un programme qui a les droits peut en lancer un autre ainsi.
-        assert_eq!(lancer_sans_droits(&systeme32("cmd.exe"), "/c exit").is_ok(), administrateur());
+        let lance = || lancer_sans_droits(&systeme32("cmd.exe"), "/c exit").is_ok();
+        match jeton_du_bureau() {
+            Ok(j) => {
+                unsafe { CloseHandle(j) }.unwrap();
+                // Seul un programme qui a les droits peut en lancer un autre ainsi.
+                assert_eq!(lance(), administrateur());
+            }
+            // Un bureau qui a déjà tous les droits, comme sur les machines de GitHub : refusé, plutôt que de les donner.
+            Err(_) => assert!(administrateur() && !lance()),
+        }
     }
     #[test]
     fn commandes_et_wmi() {
