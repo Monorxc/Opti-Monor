@@ -29,7 +29,7 @@ The whole app is being rewritten in Rust: a new look in clear glass, a window th
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
-**[Download the Rust preview](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.6)** | [What it changes, and its code](https://github.com/Monorxc/Opti-Monor/tree/rust)
+**[Download the Rust preview](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.7)** | [What it changes, and its code](https://github.com/Monorxc/Opti-Monor/tree/rust)
 
 It is a preview: it has been used on one PC only, and several actions have only been tested in simulation so far. It goes in its own folder, and Opti Monor never offers it as an update. The version above remains the normal version.
 
