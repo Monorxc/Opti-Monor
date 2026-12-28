@@ -70,7 +70,7 @@ fn version_du_fil(texte: &str) -> Option<String> {
     le_plus_grand(texte.split(&format!("/releases/tag/{ETIQUETTE}")).skip(1).filter_map(numero), |n| n.to_string()).map(str::to_string)
 }
 /// Empreinte : calculée par GitHub sur le fichier publié. Opti Monor s'en sert pour vérifier qu'il a reçu exactement le même.
-fn opti_monor() -> Rendu<Value> {
+pub fn opti_monor() -> Rendu<Value> {
     let lu = page(&format!("https://api.github.com/repos/{DEPOT}/releases?per_page=40")).and_then(|r| serde_json::from_str::<Value>(&r.texte()).ok().filter(Value::is_array).ok_or("la réponse du site est illisible".into()));
     match lu {
         Ok(r) => derniere_rust(&r).ok_or("GitHub n'a pas donné de version".into()),

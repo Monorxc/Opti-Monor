@@ -458,6 +458,20 @@ mod essais {
         assert_eq!(installer(&d, &m), Ok(std::env::var_os("OPTI_ESSAI_RATE").is_none()));
         println!("{}", d.lire(BILAN));
     }
+    /// Le chemin complet, avec la version publiée : chercher, recevoir, vérifier, remplacer. Seule l'ouverture de la nouvelle est laissée de côté. `OPTI_ESSAI_DOSSIER` : l'application ; `OPTI_ESSAI_EXE` : le programme à remplacer.
+    #[test]
+    #[ignore = "reçoit la version publiée"]
+    fn depuis_github() {
+        let d = Dossier(std::env::var_os("OPTI_ESSAI_DOSSIER").unwrap().into());
+        let exe = PathBuf::from(std::env::var_os("OPTI_ESSAI_EXE").unwrap());
+        d.ecrire("mises-a-jour.json", &json!({ crate::maj::OPTI: crate::sites::opti_monor().unwrap() })).unwrap();
+        let m = Derniere::lire(&d);
+        let mut n = 0;
+        recevoir(&d, &m, &mut |_| n += 1).unwrap();
+        assert!(recue(&d, &m), "l'empreinte donnée par GitHub");
+        let source = preparer(&d, &m, Duration::ZERO).unwrap();
+        println!("{} reçue, suivie {n} fois : {}", m.version, faire(&source, &d, &exe, "0.8.2", Duration::ZERO, &|| Ok(())));
+    }
     #[test]
     fn retour_en_arriere() {
         crate::langue::forcer(None);
