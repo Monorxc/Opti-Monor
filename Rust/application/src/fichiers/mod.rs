@@ -1,5 +1,7 @@
 //! Tous les fichiers d'un disque, lus dossier par dossier : ce qui prend de la place, et où. Rien n'est écrit ni effacé ici.
 //! La liste reste en mémoire le temps de s'en servir : environ 60 octets par fichier.
+pub mod chercher;
+
 use crate::pc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, PoisonError};
@@ -370,6 +372,11 @@ mod essais {
             let t = Instant::now();
             let _ = (a.dedans(0, 40), a.plus_gros(0, 40));
             println!("   les listes en {:.0} ms", t.elapsed().as_secs_f32() * 1000.0);
+            for m in ["a", "batteries", "facture 2026", "été", "introuvable-ici"] {
+                let t = Instant::now();
+                let n = a.chercher(&chercher::mots(m), chercher::Genre::Tout, 60).1;
+                println!("   « {m} » : {n} en {:.0} ms", t.elapsed().as_secs_f32() * 1000.0);
+            }
         }
     }
 }

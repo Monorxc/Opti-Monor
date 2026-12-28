@@ -1,7 +1,8 @@
-//! Onglet Fichiers : ce qui remplit un disque, dossier par dossier. Rien n'est effacé d'ici : « Montrer » ouvre le dossier dans Windows. La lecture elle-même est dans `fichiers.rs`.
+//! Onglet Fichiers : ce qui remplit un disque, dossier par dossier, et la recherche d'un fichier par son nom. Rien n'est effacé d'ici : « Montrer » ouvre le dossier dans Windows. La lecture elle-même est dans `fichiers.rs`.
 use super::*;
 use crate::disque::Lecteur;
 use crate::donnees::{effet, mot};
+use crate::fichiers::chercher::{self, Genre as Sorte};
 use crate::fichiers::{self, Arbre, Objet};
 use crate::{dates, pc};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,7 +10,24 @@ use std::sync::Arc;
 
 pub const TEXTES: &[(&str, &str)] = &[
     ("Fichiers", "Files"),
-    ("Ce qui prend de la place sur tes disques, dossier par dossier. Rien n'est effacé d'ici : « Montrer » ouvre le dossier dans Windows, et c'est toi qui décides.", "What takes up space on your drives, folder by folder. Nothing is deleted from here: \"Show\" opens the folder in Windows, and you decide."),
+    ("Retrouve un fichier par son nom, ou regarde ce qui prend de la place sur tes disques. Rien n'est effacé d'ici : « Montrer » ouvre le dossier dans Windows, et c'est toi qui décides.", "Find a file by its name, or see what takes up space on your drives. Nothing is deleted from here: \"Show\" opens the folder in Windows, and you decide."),
+    ("Chercher un fichier ou un dossier", "Search for a file or a folder"),
+    ("%1 trouvés parmi %2 fichiers.", "%1 found among %2 files."),
+    ("1 trouvé parmi %1 fichiers.", "1 found among %1 files."),
+    ("Rien trouvé parmi %1 fichiers.", "Nothing found among %1 files."),
+    ("Voici les %1 plus proches de ce que tu as écrit.", "Here are the %1 closest to what you typed."),
+    ("Genre", "Type"),
+    ("Dossiers", "Folders"),
+    ("Images", "Pictures"),
+    ("Vidéos", "Videos"),
+    ("Tout", "Everything"),
+    ("Documents", "Documents"),
+    ("Programmes", "Programs"),
+    ("Archives", "Archives"),
+    ("Rechercher un fichier", "Search for a file"),
+    ("Chercher « %1 » dans tes fichiers", "Search for \"%1\" in your files"),
+    ("Sur tous tes disques, par son nom.", "On all your drives, by name."),
+    ("Par son nom, sur tous tes disques. Les résultats arrivent pendant que tu écris.", "By name, on all your drives. Results appear while you type."),
     ("Tes disques", "Your drives"),
     ("%1 utilisés, %2 libres.", "%1 used, %2 free."),
     ("Regarder", "Look inside"),
@@ -47,7 +65,11 @@ pub const TEXTES: &[(&str, &str)] = &[
 ];
 pub const ADMIN: &[(&str, crate::admin::Travail)] = &[];
 const ICI: Page = Page::Fichiers;
+const CHAMP: &str = "fichier";
 const LIGNES: usize = 40;
+const TROUVES: usize = 60;
+/// Après ce temps, une nouvelle recherche relit les disques : entre-temps, des fichiers sont arrivés et d'autres sont partis.
+const VIEUX: i64 = 300;
 /// Loin de l'onglet depuis ce nombre de secondes, la mémoire est rendue.
 const OUBLI: u32 = 180;
 
@@ -65,13 +87,29 @@ impl Endroit {
         Endroit { numero, ici: a.dossier(numero), dedans, reste: (n, taille), gros: a.plus_gros(numero, 20) }
     }
 }
+/// Ce que la recherche a donné.
+struct Trouves {
+    objets: Vec<Objet>,
+    total: usize,
+    /// Parmi combien de fichiers.
+    parmi: u64,
+}
 #[derive(Default)]
 pub struct Ici {
     disques: Vec<Lecteur>,
     /// Le disque en cours de lecture, et combien de fichiers sont vus.
     lecture: Option<(String, u64, Arc<AtomicBool>)>,
-    arbre: Option<Arc<Arbre>>,
+    /// Ceux qui attendent leur tour : un seul à la fois, chacun prend déjà tout ce que le PC peut donner.
+    file: Vec<String>,
+    /// Les disques déjà lus.
+    arbres: Vec<Arc<Arbre>>,
+    /// Le disque montré, dès qu'il est lu, et l'endroit où retourner.
+    voulu: Option<(String, String)>,
     endroit: Option<Endroit>,
+    sorte: Sorte,
+    trouves: Option<Trouves>,
+    /// Chaque recherche a son numéro : une ancienne qui finit après une nouvelle ne compte pas.
+    numero: u32,
     rate: String,
     loin: u32,
 }
@@ -129,22 +167,61 @@ impl Ici {
         let lettre = d.racine.trim_end_matches('\\');
         if d.windows { tf("%1 (Windows)", &[&lettre]) } else if d.nom.is_empty() { lettre.into() } else { format!("{lettre} {}", d.nom) }
     }
-    fn lire(&mut self, racine: String, retour: String, c: &mut Ctx) {
-        self.arreter();
+    /// Met ces disques dans la file, et commence si rien n'est en route.
+    fn lire(&mut self, v: Vec<String>, c: &mut Ctx) {
+        for r in v {
+            if !self.file.contains(&r) && self.lecture.as_ref().is_none_or(|x| x.0 != r) {
+                self.file.push(r);
+            }
+        }
+        self.suivant(c);
+    }
+    fn suivant(&mut self, c: &mut Ctx) {
+        if self.lecture.is_some() || self.file.is_empty() {
+            return;
+        }
+        let racine = self.file.remove(0);
         let arret = Arc::new(AtomicBool::new(false));
-        (self.lecture, self.rate) = (Some((racine.clone(), 0, arret.clone())), String::new());
+        self.lecture = Some((racine.clone(), 0, arret.clone()));
         c.faire_suivi("lu", move |s| {
             let suivre = (s.clone(), racine.clone());
-            let a = fichiers::parcourir(&racine, &arret, &|n| suivre.0.dire((suivre.1.clone(), n)))?;
-            let ou = a.trouver(&retour);
-            let e = Endroit::lire(&a, ou);
-            Some((Arc::new(a), e))
+            fichiers::parcourir(&racine, &arret, &|n| suivre.0.dire((suivre.1.clone(), n))).map(Arc::new)
         });
     }
-    fn arreter(&mut self) {
+    /// Tout ce qui est en route s'arrête, et la mémoire est rendue.
+    fn oublier(&mut self) {
         if let Some(x) = self.lecture.take() {
             x.2.store(true, Ordering::Relaxed);
         }
+        *self = Ici { disques: std::mem::take(&mut self.disques), sorte: self.sorte, numero: self.numero + 1, ..Default::default() };
+    }
+    fn arbre(&self) -> Option<&Arc<Arbre>> {
+        let racine = &self.voulu.as_ref()?.0;
+        self.arbres.iter().find(|a| a.racine == *racine)
+    }
+    /// Cherche dans ce qui est déjà lu, et lit le reste.
+    fn chercher(&mut self, c: &mut Ctx) {
+        let mots = chercher::mots(c.e.champ(CHAMP));
+        self.numero += 1;
+        if mots.is_empty() {
+            self.trouves = None;
+            return;
+        }
+        let maintenant = dates::ici();
+        let a_lire: Vec<String> = self.disques.iter().map(|d| d.racine.clone()).filter(|r| self.arbres.iter().find(|a| a.racine == *r).is_none_or(|a| maintenant - a.date > VIEUX)).collect();
+        self.lire(a_lire, c);
+        let (n, sorte, arbres) = (self.numero, self.sorte, self.arbres.clone());
+        c.faire("trouves", move || {
+            let (mut v, mut total) = (vec![], 0);
+            for a in &arbres {
+                let (x, t) = a.chercher(&mots, sorte, TROUVES);
+                v.extend(x);
+                total += t;
+            }
+            v.sort_by_key(|x| (x.0, std::cmp::Reverse(x.1.date)));
+            v.truncate(TROUVES);
+            (n, Trouves { objets: v.into_iter().map(|x| x.1).collect(), total, parmi: arbres.iter().map(|a| a.compte().1 as u64).sum() })
+        });
     }
     /// La liste qui vient de changer commence en haut de la page.
     fn en_haut(&self, c: &mut Ctx) {
@@ -153,9 +230,41 @@ impl Ici {
         }
     }
     fn aller(&mut self, numero: u32, c: &mut Ctx) {
-        if let Some(a) = self.arbre.clone() {
+        if let Some(a) = self.arbre().cloned() {
             c.faire("endroit", move || Endroit::lire(&a, numero));
         }
+    }
+    fn dire_lecture(&self) -> Option<Bloc> {
+        self.lecture.as_ref().map(|(racine, n, _)| Bloc::Texte(tf("Lecture du disque %1 : %2 fichiers vus...", &[&racine.trim_end_matches(['\\', ':']), &nombre(*n)]), Ton::Texte))
+    }
+    fn partie_trouves(&self) -> Partie {
+        let mut blocs = vec![Bloc::Piste(t("Genre"), Sorte::TOUS.iter().enumerate().map(|(i, (s, nom))| Choix::nouveau(t(nom), *s == self.sorte, Action::faire(ICI, "voir genre", i))).collect())];
+        blocs.extend(self.dire_lecture());
+        if let Some(x) = &self.trouves {
+            let (total, parmi) = (nombre(x.total as u64), nombre(x.parmi));
+            let mut phrase = match x.total {
+                // Pas encore lu : rien à dire, la lecture en cours est écrite au-dessus.
+                0 if x.parmi == 0 => String::new(),
+                0 => tf("Rien trouvé parmi %1 fichiers.", &[&parmi]),
+                1 => tf("1 trouvé parmi %1 fichiers.", &[&parmi]),
+                _ => tf("%1 trouvés parmi %2 fichiers.", &[&total, &parmi]),
+            };
+            if x.total > x.objets.len() {
+                phrase += " ";
+                phrase += &tf("Voici les %1 plus proches de ce que tu as écrit.", &[&x.objets.len()]);
+            }
+            if !phrase.is_empty() {
+                blocs.push(Bloc::Texte(phrase, Ton::Discret));
+            }
+            let ligne = |o: &Objet| {
+                let ou = o.chemin.strip_suffix(o.nom.as_str()).unwrap_or(&o.chemin).trim_end_matches('\\');
+                let l = Ligne::nouvelle(o.nom.clone(), ou).signe(signe(o), if o.dossier.is_some() { Ton::Accent } else { Ton::Discret });
+                let l = l.note(format!("{}, {}", pc::taille(o.taille.max(1024)), dates::format(o.date, &t("dd/MM/yyyy"))), Ton::Discret);
+                l.bouton(B::simple(t("Ouvrir"), Action::faire(ICI, "voir ouvrir", o.chemin.as_str())).nom(tf("Ouvrir %1", &[&o.nom]))).bouton(montrer(&o.chemin, &o.nom))
+            };
+            blocs.push(Bloc::Lignes(x.objets.iter().map(ligne).collect()));
+        }
+        Partie::nouvelle("", blocs)
     }
     fn partie_disques(&self) -> Partie {
         let ligne = |d: &Lecteur| {
@@ -223,44 +332,57 @@ impl Onglet for Ici {
         self.loin = 0;
         c.faire("disques", fichiers::lecteurs);
     }
-    fn page(&self, _: &Etat) -> Contenu {
-        let intro = t("Ce qui prend de la place sur tes disques, dossier par dossier. Rien n'est effacé d'ici : « Montrer » ouvre le dossier dans Windows, et c'est toi qui décides.");
-        let mut parties = vec![];
+    fn page(&self, e: &Etat) -> Contenu {
+        let intro = t("Retrouve un fichier par son nom, ou regarde ce qui prend de la place sur tes disques. Rien n'est effacé d'ici : « Montrer » ouvre le dossier dans Windows, et c'est toi qui décides.");
+        let ecrit = !e.champ(CHAMP).trim().is_empty();
+        let effacer = if ecrit { vec![B::simple(t("Effacer"), Action::faire(ICI, "voir effacer", Value::Null))] } else { vec![] };
+        let mut parties = vec![Partie::nouvelle("", vec![Bloc::Champ(CHAMP, t("Chercher un fichier ou un dossier"), 460.0, effacer)])];
+        if ecrit {
+            parties.push(self.partie_trouves());
+            return Contenu { intro, parties, ..Default::default() };
+        }
         if !self.disques.is_empty() {
             parties.push(self.partie_disques());
         }
-        if let Some((racine, n, _)) = &self.lecture {
-            parties.push(Partie::nouvelle("", vec![Bloc::Texte(tf("Lecture du disque %1 : %2 fichiers vus...", &[&racine.trim_end_matches(['\\', ':']), &nombre(*n)]), Ton::Texte)]));
+        if let Some(b) = self.dire_lecture() {
+            parties.push(Partie::nouvelle("", vec![b]));
         }
-        if let (Some(a), Some(x)) = (&self.arbre, &self.endroit) {
+        if let (Some(a), Some(x)) = (self.arbre(), &self.endroit) {
             parties.extend(self.partie_endroit(a, x));
         }
         Contenu { intro, alerte: self.rate.clone(), parties, ..Default::default() }
     }
-    /// Les noms des fichiers ne vont pas dans la recherche de la page d'accueil : seulement les disques.
+    /// Les noms des fichiers ne vont pas dans la recherche des réglages : seulement les disques et la recherche elle-même.
     fn index(&self, _: &Etat) -> Vec<Partie> {
-        vec![self.partie_disques()]
+        vec![Partie::lignes("", vec![Ligne::nouvelle(t("Rechercher un fichier"), t("Par son nom, sur tous tes disques. Les résultats arrivent pendant que tu écris.")).mots("everything recherche windows")]), self.partie_disques()]
     }
     fn agir(&mut self, quoi: &str, v: &Value, c: &mut Ctx) {
         match quoi {
+            "tape" if v == CHAMP => self.chercher(c),
+            "voir effacer" => {
+                c.e.champs.remove(CHAMP);
+                self.chercher(c);
+            }
+            // Depuis la recherche des réglages.
+            "voir chercher" => {
+                c.e.champs.insert(CHAMP, mot(v));
+                c.aller(ICI);
+                self.chercher(c);
+            }
+            "voir genre" => {
+                self.sorte = v.as_u64().and_then(|n| Sorte::TOUS.get(n as usize)).map_or(Sorte::Tout, |x| x.0);
+                self.chercher(c);
+            }
             "voir disque" => {
                 let racine = mot(v);
-                if self.lecture.as_ref().is_some_and(|x| x.0 == racine) {
-                    return;
-                }
-                match &self.arbre {
-                    // Déjà lu : tout de suite, en haut du disque.
-                    Some(a) if a.racine == racine => self.aller(0, c),
-                    _ => {
-                        (self.arbre, self.endroit) = (None, None);
-                        self.lire(racine, String::new(), c);
-                    }
-                }
+                (self.voulu, self.endroit) = (Some((racine.clone(), String::new())), None);
+                // Déjà lu : tout de suite, en haut du disque.
+                if self.arbre().is_some() { self.aller(0, c) } else { self.lire(vec![racine], c) }
             }
             "voir relire" => {
-                if let (Some(a), Some(x)) = (&self.arbre, &self.endroit) {
-                    let (racine, ou) = (a.racine.clone(), x.ici.chemin.clone());
-                    self.lire(racine, ou, c);
+                if let (Some(a), Some(x)) = (self.arbre(), &self.endroit) {
+                    self.voulu = Some((a.racine.clone(), x.ici.chemin.clone()));
+                    self.lire(self.voulu.iter().map(|x| x.0.clone()).collect(), c);
                     c.faire("disques", fichiers::lecteurs);
                 }
             }
@@ -269,12 +391,23 @@ impl Onglet for Ici {
                 let f = mot(v);
                 c.faire("montre", move || montrer_dans_windows(&f));
             }
+            "voir ouvrir" => {
+                let f = mot(v);
+                c.faire("montre", move || super::outils::ouvrir(&f));
+            }
             _ => {}
         }
     }
     fn recevoir(&mut self, quoi: &str, r: Resultat, c: &mut Ctx) {
         match quoi {
-            "disques" => self.disques = prendre(r).unwrap_or_default(),
+            "disques" => {
+                let avant = self.disques.len();
+                self.disques = prendre(r).unwrap_or_default();
+                // Une recherche demandée avant de connaître les disques.
+                if avant == 0 && !c.e.champ(CHAMP).trim().is_empty() {
+                    self.chercher(c);
+                }
+            }
             "+lu" => {
                 if let (Some(x), Some((racine, n))) = (self.lecture.as_mut(), prendre::<(String, u64)>(r)) {
                     if x.0 == racine {
@@ -283,18 +416,30 @@ impl Onglet for Ici {
                 }
             }
             "lu" => {
-                // Interrompue : une autre lecture l'a remplacée.
-                let Some((a, e)) = prendre::<Option<(Arc<Arbre>, Endroit)>>(r).flatten() else { return };
-                if self.lecture.as_ref().is_some_and(|x| x.0 == a.racine) {
-                    self.lecture = None;
+                // Interrompue : la page a été oubliée entre-temps.
+                let Some(a) = prendre::<Option<Arc<Arbre>>>(r).flatten().filter(|a| self.lecture.as_ref().is_some_and(|x| x.0 == a.racine)) else { return };
+                self.lecture = None;
+                self.arbres.retain(|x| x.racine != a.racine);
+                self.arbres.push(a.clone());
+                if let Some((_, ou)) = self.voulu.clone().filter(|x| x.0 == a.racine) {
                     self.rate = if a.fermes() > 0 && a.compte().1 == 0 { t("Ce disque ne peut pas être lu.") } else { String::new() };
-                    (self.arbre, self.endroit) = (Some(a), Some(e));
+                    self.aller(a.trouver(&ou), c);
+                }
+                if !c.e.champ(CHAMP).trim().is_empty() {
+                    self.chercher(c);
+                }
+                self.suivant(c);
+            }
+            "endroit" => {
+                self.endroit = prendre(r).filter(|_| self.arbre().is_some());
+                if c.e.champ(CHAMP).trim().is_empty() {
                     self.en_haut(c);
                 }
             }
-            "endroit" => {
-                self.endroit = prendre(r).filter(|_| self.arbre.is_some());
-                self.en_haut(c);
+            "trouves" => {
+                if let Some((_, x)) = prendre::<(u32, Trouves)>(r).filter(|x| x.0 == self.numero) {
+                    self.trouves = Some(x);
+                }
             }
             "montre" => {
                 if let Some(Err(e)) = prendre::<Rendu<()>>(r) {
@@ -305,13 +450,14 @@ impl Onglet for Ici {
         }
     }
     fn vivant(&self) -> bool {
-        self.arbre.is_some()
+        !self.arbres.is_empty() || self.lecture.is_some()
     }
-    /// La liste d'un disque pèse jusqu'à cent mégaoctets : elle ne reste pas quand personne ne la regarde.
+    /// La liste des disques pèse jusqu'à cent mégaoctets : elle ne reste pas quand personne ne la regarde.
     fn seconde(&mut self, c: &mut Ctx) {
         self.loin = if c.e.page == ICI { 0 } else { self.loin + 1 };
         if self.loin > OUBLI {
-            (self.arbre, self.endroit, self.loin) = (None, None, 0);
+            c.e.champs.remove(CHAMP);
+            self.oublier();
         }
     }
 }
@@ -356,5 +502,18 @@ mod essais {
         let texte = format!("{v:?}");
         assert!(["Jeux", "1\u{202f}200 fichiers", "Le reste (12)", "Ce que Windows garde fermé", "40,0 Go", "Les plus gros fichiers ici"].iter().all(|m| texte.contains(m) || texte.contains(&m.replace('\u{202f}', "\\u{202f}"))), "{texte}");
         assert!(!texte.contains("Remonter"), "déjà tout en haut");
+    }
+    #[test]
+    fn les_trouves() {
+        crate::langue::forcer(None);
+        let o = |nom: &str, dossier| Objet { nom: nom.into(), chemin: format!("C:\\Films\\{nom}"), taille: 3 << 30, date: 1_798_000_000, dossier, ferme: false };
+        let mut ici = Ici { lecture: Some(("D:\\".into(), 1234, Arc::default())), trouves: Some(Trouves { objets: vec![o("film.mkv", None), o("film", Some((4, 2)))], total: 90, parmi: 1500 }), ..Default::default() };
+        let texte = format!("{:?}", ici.partie_trouves()).replace("\\u{202f}", " ");
+        assert!(["90 trouvés parmi 1 500 fichiers. Voici les 2 plus proches de ce que tu as écrit.", "Lecture du disque D : 1 234 fichiers vus...", "Ouvrir film.mkv", "3,0 Go, ", "Vidéos"].iter().all(|m| texte.contains(m)), "{texte}");
+        // Une lecture interrompue rend tout, mais garde le choix du genre et ne laisse pas passer une ancienne recherche.
+        (ici.sorte, ici.numero) = (Sorte::Videos, 4);
+        let arret = ici.lecture.as_ref().unwrap().2.clone();
+        ici.oublier();
+        assert!(arret.load(Ordering::Relaxed) && ici.trouves.is_none() && ici.lecture.is_none() && ici.sorte == Sorte::Videos && ici.numero == 5);
     }
 }

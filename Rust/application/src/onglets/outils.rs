@@ -139,7 +139,7 @@ fn fiche_copies(nom: &str, cle: &str, v: &[Copie]) -> Fiche {
     }
 }
 /// Un outil s'ouvre depuis son dossier, comme avec un double clic : certains y cherchent leurs fichiers.
-fn ouvrir(f: &str) -> Rendu<()> {
+pub fn ouvrir(f: &str) -> Rendu<()> {
     use windows::core::{w, HSTRING};
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
