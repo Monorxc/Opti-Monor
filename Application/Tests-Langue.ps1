@@ -73,8 +73,8 @@ try {
         $code = [IO.File]::ReadAllText($f.FullName); [void]$sources.AppendLine($code)
         foreach ($m in [regex]::Matches($code, 'Langue\.Dire\([^"()]*"((?:[^"\\]|\\.)*)"(?: : "((?:[^"\\]|\\.)*)")?')) { foreach ($g in 1, 2) { if ($m.Groups[$g].Success) { $dits += [regex]::Unescape($m.Groups[$g].Value) } } }
     }
-    # Lecture.exe est en Rust.
-    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $Racine 'Rust\lecture\src') -Filter '*.rs') { [void]$sources.AppendLine([IO.File]::ReadAllText($f.FullName)) }
+    # La suite est en Rust : l'application, Batteries.exe et Lecture.exe.
+    foreach ($f in 'application', 'logos', 'lecture' | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $Racine "Rust\$_\src") -Filter '*.rs' -Recurse }) { [void]$sources.AppendLine([IO.File]::ReadAllText($f.FullName)) }
     Test-Aucun 'ce que disent les programmes aussi' ($dits | Where-Object { $null -eq [Langue]::Texte($_, [Func[string]] { 'cs' }) })
     Test-Egal 'il y en a' ($dits.Count -gt 30) 'True'
     # Une ligne dont plus rien ne se sert : le texte a changé dans le code, sa traduction ne s'affichera jamais.
