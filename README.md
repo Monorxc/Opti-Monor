@@ -23,6 +23,16 @@ There is nothing else to install. The app is made for 64-bit Windows 10 and 11.
 
 **If Windows shows "Windows protected your PC":** this is because the app is not signed. Click **More info**, then **Run anyway**, only if you downloaded it from this page. If Smart App Control is turned on in Windows 11, it blocks unsigned apps and Opti Monor will not open.
 
+## Opti Monor in Rust (preview)
+
+The whole app is being rewritten in Rust: a new look in clear glass, a window that opens almost at once, and a few new features, such as disconnecting a controller from its icon or hiding the taskbar on some displays only.
+
+![Home in the Rust version](.github/images/rust/home.png)
+
+**[Download the Rust preview](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.0)** | [What it changes, and its code](https://github.com/Monorxc/Opti-Monor/tree/rust)
+
+It is a preview: it has been used on one PC only, and several actions have only been tested in simulation so far. It goes in its own folder, and Opti Monor never offers it as an update. The version above remains the normal version.
+
 ## What it does
 
 The search box at the top of the menu finds a setting and takes you to it. Just above it, you choose the profile to show, from any tab. The first time you open it, the app suggests the recommended settings for your PC: nothing changes without your click.

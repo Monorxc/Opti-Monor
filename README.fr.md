@@ -23,6 +23,16 @@ Il n'y a rien d'autre à installer. L'application est prévue pour Windows 10 et
 
 **Si Windows affiche « Windows a protégé votre ordinateur » :** c'est parce que l'application n'est pas signée. Clique sur **Informations complémentaires**, puis **Exécuter quand même**, seulement si tu l'as téléchargée sur cette page. Si le Contrôle intelligent des applications de Windows 11 est activé, il bloque les applications non signées et Opti Monor ne s'ouvrira pas.
 
+## Opti Monor en Rust (aperçu)
+
+Toute l'application est en train d'être réécrite en Rust : une nouvelle allure en verre clair, une fenêtre qui s'ouvre presque tout de suite, et quelques nouveautés, comme déconnecter une manette depuis son logo ou cacher la barre des tâches sur certains écrans seulement.
+
+![L'accueil de la version en Rust](.github/images/rust/accueil.png)
+
+**[Télécharger l'aperçu en Rust](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.0)** | [Ce qui change, et son code](https://github.com/Monorxc/Opti-Monor/blob/rust/README.fr.md)
+
+C'est un aperçu : elle n'a servi que sur un seul PC, et plusieurs actions n'ont encore été essayées qu'en simulation. Elle se met dans son propre dossier, et Opti Monor ne la propose jamais comme mise à jour. La version ci-dessus reste la version normale.
+
 ## Ce qu'elle fait
 
 La recherche en haut du menu trouve un réglage et t'y emmène. Juste au-dessus, tu choisis le profil affiché, depuis n'importe quel onglet. Au premier lancement, l'application te propose les réglages conseillés pour ton PC : rien ne change sans ton clic.
