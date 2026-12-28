@@ -16,6 +16,19 @@ fn demander(args: &[&str]) -> Rendu<Sortie> {
     }
     pc::commande("winget.exe", &[args, &suite].concat(), 120)
 }
+/// Il a fait son travail. Les deux derniers codes : rien trouvé, rien à mettre à jour.
+fn a_repondu(s: &Sortie) -> bool {
+    matches!(s.code as u32, 0 | 0x8A15_0014 | 0x8A15_002B)
+}
+/// Il trébuche parfois (8A150001) quand il refait sa liste pendant qu'une autre recherche la lit : une deuxième demande suffit. Resté muet jusqu'au bout de l'attente, il n'est pas relancé.
+fn insister(pause: Duration, demande: impl Fn() -> Rendu<Sortie>) -> Rendu<Sortie> {
+    let r = demande();
+    if !r.as_ref().is_ok_and(|s| !a_repondu(s)) {
+        return r;
+    }
+    std::thread::sleep(pause);
+    demande()
+}
 /// Son tableau, dans la langue de Windows. Chaque ligne se lit par la fin : le nom, l'identifiant (toujours avec un point), la version installée, la version disponible.
 pub fn tableau(texte: &str) -> Vec<Value> {
     let mut v = vec![];
@@ -78,17 +91,21 @@ pub fn chercher(d: &Dossier) -> Rendu<Value> {
         return Err("winget n'est pas sur ce PC".into());
     }
     let ids = portables(&crate::inventaire::catalogue(d), &d.lire("outils.json"));
+    let pause = Duration::from_secs(if pc::a_blanc() { 0 } else { 2 });
     let (tout, connues) = std::thread::scope(|s| {
         let tout = s.spawn(|| demander(&["upgrade"]));
         // Deux à la fois : il est lent à démarrer, et il lit la même liste.
-        let moities: Vec<_> = ids.chunks(ids.len().div_ceil(2).max(1)).map(|v| s.spawn(move || v.iter().filter_map(|id| Some((id.clone(), version_de(id, &demander(&["search", "--id", id, "--exact"]).ok()?.texte)?))).collect::<Vec<_>>())).collect();
+        let moities: Vec<_> = ids.chunks(ids.len().div_ceil(2).max(1)).map(|v| s.spawn(move || v.iter().filter_map(|id| Some((id.clone(), version_de(id, &insister(pause, || demander(&["search", "--id", id, "--exact"])).ok()?.texte)?))).collect::<Vec<_>>())).collect();
         let connues: Map<String, Value> = moities.into_iter().flat_map(|m| m.join().unwrap_or_default()).map(|(k, v)| (k, json!(v))).collect();
         (tout.join().unwrap_or_else(|_| Err("?".into())), connues)
     });
-    let tout = tout?;
+    // Cette fois, il est tout seul.
+    let mut tout = tout?;
+    if !a_repondu(&tout) {
+        tout = insister(pause, || demander(&["upgrade"]))?;
+    }
     let (liste, code) = (tableau(&tout.texte), format!("{:08X}", tout.code));
-    // Les deux derniers : rien à mettre à jour.
-    if liste.is_empty() && !["00000000", "8A150014", "8A15002B"].contains(&code.as_str()) {
+    if liste.is_empty() && !a_repondu(&tout) {
         return Err(format!("winget n'a pas répondu, code {code}"));
     }
     let index = crate::spotify::paquets("Microsoft.Winget.Source_8wekyb3d8bbwe").iter().filter_map(|p| date_de(p)).max();
@@ -155,6 +172,31 @@ mod essais {
         assert_eq!(version_de("GeekUninstaller.GeekUninstaller", "Nom ID Version\n-----\nGeek Uninstaller GeekUninstaller.GeekUninstaller 1.6.1.201"), Some("1.6.1.201".into()));
         assert_eq!(version_de("Rien.Rien", "Aucun package ne correspond aux critères."), None);
         assert_eq!((date_de("Microsoft.Winget.Source_2026.1227.1530.12_neutral__8wekyb3d8bbwe"), date_de("Microsoft.Winget.Source_2026.903.1.2_neutral__x"), date_de("x")), (Some("2026-12-27".into()), Some("2026-09-03".into()), None));
+    }
+    #[test]
+    fn une_deuxieme_fois() {
+        let essai = |codes: &[u32]| {
+            let n = std::cell::Cell::new(0);
+            let r = insister(Duration::ZERO, || {
+                n.set(n.get() + 1);
+                codes.get(n.get() - 1).map(|c| Sortie { code: *c as i32, texte: String::new(), erreur: String::new() }).ok_or("muet".into())
+            });
+            (n.get(), r.map(|s| s.code as u32))
+        };
+        assert_eq!(essai(&[0x8A15_0001, 0]), (2, Ok(0)));
+        assert_eq!(essai(&[0x8A15_0001, 0x8A15_0001, 0]), (2, Ok(0x8A15_0001)), "une seule fois de plus");
+        assert_eq!((essai(&[0]), essai(&[0x8A15_002B]), essai(&[0x8A15_0014])), ((1, Ok(0)), (1, Ok(0x8A15_002B)), (1, Ok(0x8A15_0014))));
+        assert_eq!(essai(&[]), (1, Err("muet".into())), "déjà attendu deux minutes");
+    }
+    /// La vraie recherche, telle quelle : elle lit seulement. `OPTI_ESSAI_DOSSIER` : l'application.
+    #[test]
+    #[ignore = "demande à winget"]
+    fn en_vrai() {
+        let d = Dossier(std::env::var_os("OPTI_ESSAI_DOSSIER").unwrap().into());
+        let t = std::time::Instant::now();
+        let v = chercher(&d);
+        println!("{:.1} s : {:?}", t.elapsed().as_secs_f32(), v.as_ref().map(|v| (liste(&v["Liste"]).len(), v["Connues"].clone(), v["Index"].clone())));
+        assert!(v.is_ok());
     }
     #[test]
     fn fins() {
