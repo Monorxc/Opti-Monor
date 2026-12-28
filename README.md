@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor in Rust: preview</h1>
 <p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
 <p align="center">The whole Opti Monor app, rewritten in Rust, with a new look and a few new features.<br>It is a preview: the normal version is <a href="https://github.com/Monorxc/Opti-Monor">on the main page</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.12"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.13"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
@@ -24,7 +24,7 @@ Create a restore point first, in **Settings**. If you want something proven, tak
 ## Try it
 
 1. If you already use Opti Monor: turn off the icons in **Batteries**, then close it. The two versions must not run at the same time.
-2. Download **Opti-Monor-Rust-0.8.12.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.12).
+2. Download **Opti-Monor-Rust-0.8.13.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.13).
 3. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 4. Right-click it again, then **Extract All**, in a folder of its own. Do not extract it over the normal version.
 5. Open **OptiMonorRust.exe**.
@@ -64,6 +64,7 @@ A problem? In the **Opti Monor** tab, "Report a problem" checks your PC and prep
 | --- | --- |
 | `Rust/application` | the app, in Rust |
 | `Rust/logos` | the battery icons in the taskbar and the automatic profiles, `Batteries.exe` |
+| `Rust/lecture` | what uses the graphics card, and the devices, for the normal version, `Lecture.exe` |
 | `Rust/briques` | the drawing, motion and glass building blocks |
 | `Application` | the lists, the translations, and the normal version, `Opti Monor.exe` |
 
@@ -71,7 +72,7 @@ A problem? In the **Opti Monor** tab, "Report a problem" checks your PC and prep
     cargo build --release
     cargo test
 
-The same in `Rust/logos` for the battery icons.
+The same in `Rust/logos` and `Rust/lecture`.
 
 The ZIP is built by GitHub from this code: `.github/workflows/publier-rust.yml`.
 
