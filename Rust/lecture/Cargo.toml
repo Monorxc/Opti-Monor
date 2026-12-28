@@ -1,0 +1,28 @@
+[package]
+name = "opti-lecture"
+description = "Ce qu'Opti Monor lit dans Windows : la carte graphique en direct, et les périphériques"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.90"
+authors = ["Monorxc"]
+
+[[bin]]
+# Le même nom que le programme qu'il remplace : l'application le lance sans rien changer.
+name = "Lecture"
+path = "src/main.rs"
+
+[dependencies.windows]
+version = "=0.62.2"
+features = [
+  "Wdk_System_Threading",
+  "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Media_Audio",
+  "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Performance", "Win32_System_Registry", "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+# Le plus petit possible, comme les logos.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
+strip = true
