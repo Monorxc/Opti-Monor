@@ -1,7 +1,7 @@
 ﻿# Dessine le logo (Logo.png, Logo.ico, d'après Logo.cs) et fabrique "Opti Monor.exe" à côté du dossier Application,
-# puis ses petits programmes : Carte.exe (réglages AMD et NVIDIA, résolutions sur mesure : Carte.cs + Resolutions.cs), Energie.exe (alimentation), Fps.exe (images par seconde), Lecture.exe (carte graphique en direct et
-# périphériques, en lecture seule), Systeme.exe (ce que l'onglet Conseils vérifie) et Batteries.exe (batteries et logos de la barre des
+# puis ses petits programmes : Carte.exe (réglages AMD et NVIDIA, résolutions sur mesure : Carte.cs + Resolutions.cs), Energie.exe (alimentation), Fps.exe (images par seconde), Systeme.exe (ce que l'onglet Conseils vérifie) et Batteries.exe (batteries et logos de la barre des
 # tâches, jeux qui s'ouvrent, icônes toujours visibles, icône d'Opti Monor : Batteries.cs + Langue.cs + Verrou.cs + Appareils.cs + Rig.cs + Pilotes.cs + Jeux.cs + Icones.cs + Raccourcis.cs). TrayCompact se fabrique à part.
+# Lecture.exe (carte graphique en direct et périphériques, en lecture seule) est en Rust : son code est dans Rust/lecture, sur la branche rust, et c'est GitHub qui le fabrique.
 # Rien à installer : tout est fourni avec Windows. À relancer après une modification du logo ou d'un fichier .cs.
 #   powershell -ExecutionPolicy Bypass -File Fabriquer.ps1
 $ErrorActionPreference = 'Stop'
@@ -52,7 +52,7 @@ $exe = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'Opti Monor.exe'
     "/reference:$([psobject].Assembly.Location)" @($wpf | ForEach-Object { "/reference:$_" }) "/reference:$(Join-Path $net 'System.Management.dll')" @('OptiMonor', 'Verrou', 'Logo', 'Ouverture', 'Cadre', 'Langue', 'Chargeur', 'Lecteur', 'Elements', 'Palette', 'Profils', 'Affichage', 'Programmes' | ForEach-Object { Join-Path $PSScriptRoot "$_.cs" })
 if ($LASTEXITCODE) { throw 'La fabrication du .exe a échoué.' }
 
-foreach ($nom in 'Carte', 'Lecture', 'Energie', 'Systeme', 'Fps') {
+foreach ($nom in 'Carte', 'Energie', 'Systeme', 'Fps') {
     & (Join-Path $net 'csc.exe') /nologo /target:exe /platform:x64 /optimize+ /codepage:65001 "/out:$(Join-Path $PSScriptRoot "$nom.exe")" @(@($nom) + @(if ($nom -eq 'Carte') { 'Resolutions' }) | ForEach-Object { Join-Path $PSScriptRoot "$_.cs" })
     if ($LASTEXITCODE) { throw "La fabrication de $nom.exe a échoué." }
 }
@@ -67,4 +67,4 @@ $ouvert | ForEach-Object { $_.Kill(); [void]$_.WaitForExit(3000) }
     "/reference:$(Join-Path $net 'WPF\UIAutomationTypes.dll')" "/reference:$(Join-Path $net 'WPF\WindowsBase.dll')" (Join-Path $PSScriptRoot 'Batteries.cs') (Join-Path $PSScriptRoot 'Langue.cs') (Join-Path $PSScriptRoot 'Verrou.cs') (Join-Path $PSScriptRoot 'Appareils.cs') (Join-Path $PSScriptRoot 'Rig.cs') (Join-Path $PSScriptRoot 'Pilotes.cs') (Join-Path $PSScriptRoot 'Jeux.cs') (Join-Path $PSScriptRoot 'Icones.cs') (Join-Path $PSScriptRoot 'Raccourcis.cs')
 if ($LASTEXITCODE) { throw 'La fabrication de Batteries.exe a échoué.' }
 if ($ouvert) { Start-Process -FilePath $batteries }
-Write-Host "Fait : $exe, Carte.exe, Lecture.exe, Energie.exe, Fps.exe, Systeme.exe et Batteries.exe" -ForegroundColor Green
+Write-Host "Fait : $exe, Carte.exe, Energie.exe, Fps.exe, Systeme.exe et Batteries.exe" -ForegroundColor Green
