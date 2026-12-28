@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor in Rust: preview</h1>
 <p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
 <p align="center">The whole Opti Monor app, rewritten in Rust, with a new look and a few new features.<br>It is a preview: the normal version is <a href="https://github.com/Monorxc/Opti-Monor">on the main page</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.0"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.1"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
@@ -17,14 +17,14 @@ Every tab is there, but this version has been used on one PC only. These actions
 - installing or updating software, customized Spotify;
 - the size of the taskbar;
 - updating or removing Opti Monor;
-- disconnecting a controller, hiding a taskbar.
+- disconnecting a controller.
 
 Create a restore point first, in **Settings**. If you want something proven, take the [normal version](https://github.com/Monorxc/Opti-Monor/releases/latest).
 
 ## Try it
 
 1. If you already use Opti Monor: turn off the icons in **Batteries**, then close it. The two versions must not run at the same time.
-2. Download **Opti-Monor-Rust-0.8.0.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.0).
+2. Download **Opti-Monor-Rust-0.8.1.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.1).
 3. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 4. Right-click it again, then **Extract All**, in a folder of its own. Do not extract it over the normal version.
 5. Open **OptiMonorRust.exe**.

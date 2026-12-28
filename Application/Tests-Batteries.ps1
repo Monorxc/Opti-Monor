@@ -311,13 +311,21 @@ try {
     & $poser Visible { param($f) $script:Vues[[int]$f] } Cachees
     & $poser Montrer { param($f, $oui) $script:Vues[[int]$f] = $oui; $script:Faits += "$(if ($oui) { 'montre' } else { 'cache' }) $f" } Cachees
     & $poser Mesurer { param($f) $n = [int]$f; $tab = [Array]::CreateInstance($programme.GetType('Win+Rect'), 3); $tab[0] = if ($n -eq 1) { & $rect 0 0 2560 1440 } else { & $rect -1920 0 0 1080 }; $tab[1] = $script:Travail[$n]; $tab[2] = if ($n -eq 1) { & $rect 0 1392 2560 1440 } else { & $rect -1920 1032 0 1080 }; , $tab } Cachees
-    & $poser Placer { param($r) $script:Travail[$(if ($r.G -eq 0) { 1 } else { 2 })] = $r; $script:Faits += "place $(& $dire $r)" } Cachees
+    & $poser Placer { param($f, $avant, $r) $script:Travail[$(if ($r.G -eq 0) { 1 } else { 2 })] = $r; $script:Faits += "place $(& $dire $r)" } Cachees
     & $poser Escamotable { $false } Cachees; $script:Garde = $true; & $poser Gardee { $script:Garde } Cachees; & $poser Garder { param($oui) $script:Faits += "gardien $oui" } Cachees
     $dico = { $d = [Collections.Generic.List[Collections.Generic.KeyValuePair[IntPtr, string]]]::new(); foreach ($n in $args) { $d.Add([Collections.Generic.KeyValuePair[IntPtr, string]]::new([IntPtr]([int]"$n".Split('=')[0]), "E$("$n".Split('=')[-1])")) }; , $d }
     $suivre = { param($barres, [string[]]$ecrans, $toutes = $false) $script:Faits = @(); $h = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase); foreach ($e in $ecrans) { [void]$h.Add($e) }; [void](Invoke-Methode Cachees Suivre @($barres, $h, $toutes, $dm)); $script:Faits -join ', ' }
     Test-Egal 'rien à cacher : rien n''est touché' (& $suivre (& $dico 1 2) @()) ''
+    $suite = { param($f, $avant, $apres) & $dire (Invoke-Methode Cachees Suivante @((& $rect @f), (& $rect @avant), (& $rect @apres))) }
+    Test-Egal 'une fenêtre agrandie prend la place rendue, puis la laisse' "$(& $suite @(-8, -8, 2568, 1400) @(0, 0, 2560, 1392) @(0, 0, 2560, 1440)) $(& $suite @(-8, -8, 2568, 1448) @(0, 0, 2560, 1440) @(0, 0, 2560, 1392))" '-8,-8,2568,1448 -8,-8,2568,1400'
+    Test-Egal 'une fenêtre qui ne suivait pas la place ne bouge pas' (& $suite @(-8, -8, 2568, 1300) @(0, 0, 2560, 1392) @(0, 0, 2560, 1440)) '-8,-8,2568,1300'
+    Test-Egal 'Windows reprend sa place : de moins en moins souvent' ((0..6 | ForEach-Object { Invoke-Methode Cachees Patience @($_) }) -join ' ') '0 10 60 360 600 600 600'
     Test-Egal 'cachée sur un seul écran, puis sa place rendue, puis plus rien' "$(& $suivre (& $dico 1 2) @('E2')) / $(& $suivre (& $dico 1 2) @('e2')) / $(& $suivre (& $dico 1 2) @('E2'))" 'cache 2 / place -1920,0,0,1080 / '
     Test-Egal 'notée pour le gardien' ([IO.File]::ReadAllText("$dm\barres.txt")) '2'
+    # $repris : Windows a repris la place de la barre depuis la dernière fois.
+    $encore = { param($repris) $etat = $T.Cachees.GetField('cachees', [Reflection.BindingFlags]'Static,NonPublic').GetValue($null)[[IntPtr]2]; $etat.GetType().GetField('Quand').SetValue($etat, [DateTime]::MinValue)
+        if ($repris) { $script:Travail[2] = & $rect -1920 0 0 1032 }; "$(& $suivre (& $dico 1 2) @('E2')) $($etat.GetType().GetField('Prises').GetValue($etat))" }
+    Test-Egal 'sa place reprise deux fois, puis elle tient' "$(& $encore $true) / $(& $encore $true) / $(& $encore $false)" 'place -1920,0,0,1080 2 / place -1920,0,0,1080 3 /  1'
     $script:Vues[2] = $true
     Test-Egal 'l''Explorateur la remontre : recachée' (& $suivre (& $dico 1 2) @('E2')) 'cache 2'
     Test-Egal 'remise sur cet écran, cachée sur l''autre' "$(& $suivre (& $dico 1 2) @('E1')) / $(Test-Path "$dm\barres.txt")" 'cache 1, montre 2, place -1920,0,0,1032 / True'

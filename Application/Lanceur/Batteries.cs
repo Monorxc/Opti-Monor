@@ -38,7 +38,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Opti Monor")]
 [assembly: AssemblyDescription("Batteries dans la barre des tâches (Opti Monor)")]
 [assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]   // 1.1 : une place par écran ; 1.2 : un clic ouvre la version en Rust si c'est elle qui sert ; 1.3 : déconnecter une manette, cacher la barre d'un écran
+[assembly: AssemblyFileVersion("1.3.2.0")]   // 1.1 : une place par écran ; 1.2 : un clic ouvre la version en Rust si c'est elle qui sert ; 1.3 : déconnecter une manette, cacher la barre d'un écran
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 class Batterie
@@ -1053,7 +1053,7 @@ static class Programme
             // L'Explorateur refait sa barre : le laisser finir. L'interroger à ce moment-là pourrait le faire planter.
             for (string neuf; (neuf = Montre()) != montre; Thread.Sleep(2000)) montre = neuf;
             var lues = new Dictionary<IntPtr, Reperes>();
-            if (affiches) foreach (var barre in Barres().Where(Win.IsWindowVisible))
+            if (affiches) foreach (var barre in Barres().Where(b => Win.IsWindowVisible(b) && !Cachees.Vide(b)))
             {
                 try { lues[barre] = Reperes.Lire(barre); }
                 catch (Exception) { Reperes avant; if (places.TryGetValue(barre, out avant)) lues[barre] = avant; }   // Explorateur occupé : ses boutons n'ont pas bougé pour autant
