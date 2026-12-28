@@ -1707,6 +1707,7 @@ impl App {
             Choix::Icones(a) => l.0["Icones"] = json!(a),
             Choix::Raccourcis(a) => l.0["Raccourcis"] = json!(a),
             Choix::Souris(a) => l.0["Souris"] = json!(a),
+            Choix::Recherche(a) => l.0["Recherche"] = json!(a),
             Choix::Taille(n) => self.e.taille_logos = *n,
             Choix::Ecran(id, _, a) => l.lister("Masques", id, !a),
             Choix::Barre(id, _, a) => l.lister("BarresCachees", id, !a),

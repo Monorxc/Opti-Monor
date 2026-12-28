@@ -46,7 +46,7 @@ fn memoire(programme: HANDLE) -> f64 {
     m.PrivateUsage as f64 / 1048576.0
 }
 /// Une photo de cette fenêtre, en BMP.
-fn photo(f: Fen, nom: &str) {
+pub fn photo(f: Fen, nom: &str) {
     let Ok(d) = std::env::var("OPTI_ESSAI_DOSSIER") else { return };
     let r = place(f).unwrap();
     let (l, t) = (r.right - r.left, r.bottom - r.top);

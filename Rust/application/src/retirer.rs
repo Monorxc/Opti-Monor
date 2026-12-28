@@ -20,6 +20,7 @@ const MANETTES: &str = "Manettes";
 pub const PROGRAMME: &str = "Programme";
 const BARRE: &str = "Barre";
 const LIENS: &str = "Liens";
+const RECHERCHE: &str = "Recherche";
 /// La clé de chaque partie, et son nom.
 pub const PARTIES: [(&str, &str); 6] = [(REGLAGES, "Réglages de Windows"), (SERVICES, "Services"), (APPAREILS, "Appareils"), (PROGRAMME, "Programme en arrière-plan"), (BARRE, "Taille de la barre des tâches"), (LIENS, "Raccourcis")];
 /// Leur démarrage, et leur état, avant le premier changement : le nom ou l'identifiant, puis l'état.
@@ -50,6 +51,8 @@ pub struct Restes {
     /// Ceux qui ne reviendront qu'au prochain redémarrage.
     redemarrer: Vec<String>,
     logos: Vec<String>,
+    /// La recherche de Windows est remise : elle revient avec le prochain redémarrage.
+    redemarrer_recherche: bool,
     barre: bool,
     liens: Vec<String>,
     pub spotify: bool,
@@ -86,7 +89,7 @@ pub fn lire(d: &Dossier, lus: Reglages) -> Restes {
 }
 /// Le programme des logos, des jeux et des icônes : ce qu'il fait encore.
 fn roles(l: &Logos) -> Vec<String> {
-    [(l.oui("Actif"), "logos des batteries"), (l.oui("Jeux"), "profil qui change tout seul"), (l.oui("Icones"), "icônes toujours visibles"), (l.raccourcis(), "icône d'Opti Monor"), (l.oui("Rig"), "batterie du casque RIG"), (l.barres_cachees(), "barre des tâches cachée"), (l.oui("Souris"), "réglages de la souris")].into_iter().filter(|x| x.0).map(|x| t(x.1)).collect()
+    [(l.oui("Actif"), "logos des batteries"), (l.oui("Jeux"), "profil qui change tout seul"), (l.oui("Icones"), "icônes toujours visibles"), (l.raccourcis(), "icône d'Opti Monor"), (l.oui("Rig"), "batterie du casque RIG"), (l.barres_cachees(), "barre des tâches cachée"), (l.oui("Souris"), "réglages de la souris"), (l.oui("Recherche"), "recherche du menu Démarrer")].into_iter().filter(|x| x.0).map(|x| t(x.1)).collect()
 }
 /// Spicetify remplace les fichiers .spa de Spotify par des dossiers.
 fn spotify_modifie() -> bool {
@@ -156,8 +159,10 @@ pub fn remettre(d: &Dossier, r: &Restes, parties: &[&'static str], suivre: &mut 
     let voulue = |cle: &str| parties.contains(&cle);
     let mut soucis: HashMap<&str, String> = HashMap::new();
     let mut noter = |cle, e: Rendu<()>| if let Err(e) = e { soucis.insert(cle, e); };
+    // Tant que la recherche de Windows est coupée, la nôtre reste : la sienne revient d'abord, avec l'autorisation.
+    let recherche = voulue(PROGRAMME) && crate::sans_recherche::en_place(d);
     if voulue(PROGRAMME) {
-        noter(PROGRAMME, arreter_programme(d));
+        noter(PROGRAMME, if recherche { arreter_manettes(d) } else { arreter_programme(d) });
     }
     if voulue(REGLAGES) {
         let directs: Vec<_> = r.a_remettre().filter(|x| !x.admin).map(|x| (x.id.clone(), Voulu::Origine)).collect();
@@ -187,6 +192,9 @@ pub fn remettre(d: &Dossier, r: &Restes, parties: &[&'static str], suivre: &mut 
     if voulue(REGLAGES) && !admin.is_empty() {
         arg[REGLAGES] = json!(admin);
     }
+    if recherche {
+        arg[RECHERCHE] = json!(true);
+    }
     let mut refus = false;
     if arg.as_object().is_some_and(|a| !a.is_empty()) {
         suivre(t("Windows te demande l'autorisation..."));
@@ -208,10 +216,19 @@ pub fn remettre(d: &Dossier, r: &Restes, parties: &[&'static str], suivre: &mut 
             }
         }
     }
+    if recherche {
+        let fait = if refus { Err(String::new()) } else if crate::sans_recherche::coupee() && !pc::a_blanc() { Err(t("La recherche de Windows n'est pas revenue.")) } else { arreter_programme(d) };
+        if let Err(e) = fait {
+            soucis.insert(PROGRAMME, e);
+        }
+    }
     // Sans rien demander, `changer` oublie ce qu'il avait en mémoire et relit Windows.
     let mut apres = lire(d, moteur::changer(d, &r.lus, &[], &mut |_| {}).lus);
     if pc::a_blanc() {
         apres.comme_si(parties);
+    }
+    if recherche && !crate::sans_recherche::en_place(d) {
+        apres.redemarrer_recherche = true;
     }
     if voulue(SERVICES) {
         oublier(d, DEPARTS, |id| apres.services.iter().any(|x| x.id == id));
@@ -235,6 +252,10 @@ fn oublier(d: &Dossier, fichier: &str, garder: impl Fn(&str) -> bool) {
         let _ = d.ecrire(fichier, &v);
     }
 }
+/// Une manette à garder déconnectée le tiendrait ouvert.
+fn arreter_manettes(d: &Dossier) -> Rendu<()> {
+    if manettes::gardees(d) { manettes::appeler(d, "revient", "1").map(|_| ()) } else { Ok(()) }
+}
 /// Il relit son fichier chaque seconde : plus rien à faire, il s'arrête de lui-même.
 fn arreter_programme(d: &Dossier) -> Rendu<()> {
     if Logos::lire(d).oui("Icones") {
@@ -243,17 +264,17 @@ fn arreter_programme(d: &Dossier) -> Rendu<()> {
             return Err(dit);
         }
     }
-    // Une manette à garder déconnectée le tiendrait ouvert.
-    if manettes::gardees(d) {
-        manettes::appeler(d, "revient", "1")?;
-    }
+    arreter_manettes(d)?;
     if Logos::lire(d).oui("Souris") && crate::sans_ghub::rendre(d)? {
         let exe = crate::souris::ghub().display().to_string();
         let _ = crate::donnees::effet("G HUB rouvert", || crate::systeme::ouvrir(&exe, "--minimized"));
     }
+    if Logos::lire(d).oui("Recherche") {
+        crate::sans_recherche::rendre(d)?;
+    }
     let mut l = Logos::lire(d);
     l.0["BarresCachees"] = json!([]);
-    for k in ["ToutesCachees", "Actif", "Jeux", "Icones", "Raccourcis", "Rig", "Souris"] {
+    for k in ["ToutesCachees", "Actif", "Jeux", "Icones", "Raccourcis", "Rig", "Souris", "Recherche"] {
         l.0[k] = json!(false);
     }
     d.ecrire("batteries.json", &l.0).map_err(|e| e.to_string())?;
@@ -291,6 +312,9 @@ pub fn avec_droits(v: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Va
         let avant = mot(&faits[APPAREILS]);
         faits[APPAREILS] = json!([avant, t("Une manette n'est pas revenue : débranche son câble, puis rebranche-le.")].iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join(" ; "));
     }
+    if vrai(&v[RECHERCHE]) {
+        crate::sans_recherche::regler(d, true)?;
+    }
     let reglages = demandes(REGLAGES);
     if !reglages.is_empty() {
         let arg = json!({ "Demandes": reglages.iter().map(|x| json!([x, Voulu::Origine.cle()])).collect::<Vec<_>>() });
@@ -307,6 +331,7 @@ fn bilan(restes: Restes, parties: &[&str], soucis: &HashMap<&str, String>, refus
     let attentes = |cle: &str| match cle {
         REGLAGES => restes.lus.catalogue.tous().filter(|x| restes.lus.redemarrer.contains(&x.id)).map(|x| x.nom_affiche()).collect(),
         APPAREILS => restes.redemarrer.clone(),
+        PROGRAMME if restes.redemarrer_recherche => vec![t("recherche de Windows")],
         _ => vec![],
     };
     let faits = PARTIES.iter().filter_map(|(cle, nom)| {
@@ -317,21 +342,21 @@ fn bilan(restes: Restes, parties: &[&str], soucis: &HashMap<&str, String>, refus
             (s.clone(), true)
         } else if reste.is_empty() {
             let s = match *cle {
-                PROGRAMME => t("Arrêté."),
+                PROGRAMME if attente.is_empty() => t("Arrêté."),
                 LIENS => t("Enlevés."),
                 _ if !attente.is_empty() => tf("Comme avant au prochain redémarrage : %1.", &[&enumerer(&attente)]),
                 APPAREILS if !restes.absents.is_empty() => tf("Comme avant, sauf peut-être ce qui n'est pas branché (%1). Si tu avais désactivé un appareil ici, rebranche-le et recommence avant d'effacer le dossier.", &[&restes.absents.len()]),
                 _ => t("Comme avant."),
             };
             (s, false)
-        } else if refus && [REGLAGES, SERVICES, APPAREILS].contains(cle) {
+        } else if refus && ([REGLAGES, SERVICES, APPAREILS].contains(cle) || souci.is_some_and(|s| s.is_empty())) {
             (tf("Autorisation refusée. Reste à remettre : %1.", &[&reste]), true)
         } else {
             (tf("Pas remis : %1.%2", &[&reste, &souci.map_or(String::new(), |s| format!(" {s}"))]), true)
         };
         Some(Fait { nom: t(nom), texte, souci: rate })
     }).collect();
-    Bilan { faits, redemarrer: [REGLAGES, APPAREILS].iter().any(|c| parties.contains(c) && !attentes(c).is_empty()), restes }
+    Bilan { faits, redemarrer: [REGLAGES, APPAREILS, PROGRAMME].iter().any(|c| parties.contains(c) && !attentes(c).is_empty()), restes }
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ mod base;
 #[cfg(test)]
 mod bureau;
 mod cachees;
+mod chercheur;
 mod dessin;
 mod ghub;
 mod hid;

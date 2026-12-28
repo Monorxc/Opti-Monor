@@ -19,7 +19,7 @@ pub type Travail = fn(&Value, &Dossier, &mut dyn FnMut(Value)) -> Rendu<Value>;
 const REFUS: &str = "Autorisation administrateur refusée : rien n'a été changé.";
 
 fn trouver(nom: &str) -> Option<Travail> {
-    crate::onglets::ADMIN.iter().copied().chain([crate::moteur::ADMIN, crate::jeu::ADMIN, crate::manettes::ADMIN, crate::sans_ghub::ADMIN]).flatten().find(|x| x.0 == nom).map(|x| x.1)
+    crate::onglets::ADMIN.iter().copied().chain([crate::moteur::ADMIN, crate::jeu::ADMIN, crate::manettes::ADMIN, crate::sans_ghub::ADMIN, crate::sans_recherche::ADMIN]).flatten().find(|x| x.0 == nom).map(|x| x.1)
 }
 /// La personne a répondu non à la question de Windows.
 pub fn refuse(e: &str) -> bool {

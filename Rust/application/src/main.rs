@@ -8,6 +8,7 @@ mod app;
 mod automatique;
 mod batteries;
 mod bios;
+mod chercheur;
 mod choix;
 mod conseilles;
 mod copie;
@@ -39,6 +40,7 @@ mod liste_winget;
 mod maj;
 mod manettes;
 mod sans_ghub;
+mod sans_recherche;
 mod materiel_pc;
 mod mesure;
 mod modes;
@@ -73,7 +75,7 @@ mod winget;
 fn main() {
     std::panic::set_hook(Box::new(|p| fenetre::noter(&format!("arrêt imprévu : {p}"))));
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if admin::executer(&args) || spotify::executer(&args) || gpu::executer(&args) || disque::executer(&args) {
+    if admin::executer(&args) || spotify::executer(&args) || gpu::executer(&args) || disque::executer(&args) || chercheur::executer(&args) {
         return;
     }
     remplacer::attendre(&args);

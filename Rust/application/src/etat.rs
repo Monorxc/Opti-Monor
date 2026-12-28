@@ -168,6 +168,8 @@ pub struct Etat {
     pub sait_couper: bool,
     /// Batteries.exe sait régler la souris sans G HUB, et G HUB est installé.
     pub sait_souris: bool,
+    /// Il sait aussi ouvrir la recherche quand on tape dans le menu Démarrer.
+    pub sait_recherche: bool,
     pub ghub: bool,
     pub manettes: Option<crate::manettes::Manettes>,
     /// Le curseur qui déplace les logos d'un écran, pendant qu'il bouge.
@@ -264,6 +266,7 @@ impl Etat {
             par_ecran: false,
             sait_couper: false,
             sait_souris: false,
+            sait_recherche: false,
             ghub: false,
             manettes: None,
             glisse: None,
@@ -322,6 +325,7 @@ impl Etat {
         self.par_ecran = crate::batteries::par_ecran(d);
         self.sait_couper = crate::batteries::sait_couper(d);
         self.sait_souris = crate::batteries::sait_souris(d);
+        self.sait_recherche = crate::batteries::sait_recherche(d);
         self.ghub = crate::sans_ghub::installe();
         crate::souris::preparer(d);
         self.en_liste = d.options()["VueBatteries"] == "Liste";

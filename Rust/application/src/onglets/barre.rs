@@ -5,6 +5,7 @@ use super::*;
 use crate::batteries::Choix as Logo;
 use crate::donnees::effet;
 use crate::pc::{self, a_blanc, Reg};
+use crate::sans_recherche::{self, Vue as Cherche};
 use crate::systeme;
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -328,6 +329,8 @@ pub struct Ici {
     sans_cloche: bool,
     /// Ce que chaque élément vaut dans Windows.
     elements: Vec<i64>,
+    /// La recherche de Windows et la nôtre, une fois lues.
+    cherche: Option<Cherche>,
     b: Barre,
     /// La version fournie avec Opti Monor, vide si elle manque.
     fournie: String,
@@ -373,6 +376,9 @@ impl Ici {
         let v = ELEMENTS.iter().zip(&self.elements).enumerate().filter(|(_, (e, _))| e.depuis <= self.windows && !(e.valeur == CLOCHE && self.sans_cloche));
         v.map(|(n, (e, lu))| {
             let titre = t(e.titre);
+            if e.cle == RECHERCHE && self.cherche.as_ref().is_some_and(|c| c.coupee) {
+                return Ligne::nouvelle(titre, t("Cachée : celle d'Opti Monor la remplace."));
+            }
             let mut detail = if e.detail.is_empty() { String::new() } else { t(e.detail) };
             if e.session {
                 detail += &t(" Se voit à la prochaine ouverture de session.");
@@ -387,6 +393,31 @@ impl Ici {
             let choix = e.options.iter().map(|(s, x)| Choix::nouveau(t(s), x == lu, a_faire("element", json!([n, x])))).collect();
             l.droite(Droite::Menu(titre, choix, 210.0, true))
         }).collect()
+    }
+    /// Vide tant que Windows n'a pas été lu, ou quand il ne sait pas couper sa recherche.
+    fn recherche(&self, e: &Etat) -> Vec<Ligne> {
+        let Some(c) = self.cherche.as_ref().filter(|c| e.sait_recherche && (c.possible || c.coupee || e.logos.oui("Recherche"))) else { return vec![] };
+        let oui = e.logos.oui("Recherche");
+        let mut detail = match (oui, c.memoire / 1_048_576) {
+            (false, 0) => t("Tape dans le menu Démarrer : c'est la recherche d'Opti Monor qui s'ouvre. Fermée, elle ne prend aucune mémoire."),
+            (false, _) => tf("Tape dans le menu Démarrer : c'est la recherche d'Opti Monor qui s'ouvre. Fermée, elle ne prend aucune mémoire. Celle de Windows en garde %1 en ce moment.", &[&pc::taille(c.memoire)]),
+            _ if c.touche.is_empty() => t("Tape dans le menu Démarrer. Coupe cette ligne pour retrouver celle de Windows."),
+            _ => tf("Tape dans le menu Démarrer, ou fais %1. Coupe cette ligne pour retrouver celle de Windows.", &[&c.touche]),
+        };
+        if oui && (c.redemarrer || !c.coupee) {
+            detail = t(if c.coupee { "Redémarre le PC pour finir : d'ici là, Windows peut encore ouvrir la sienne." } else { "Windows a remis sa recherche. Coupe cette ligne, puis remets-la." });
+        }
+        let sites = crate::chercheur::index::MOTEURS.iter().enumerate().map(|(n, m)| Choix::nouveau(m.0.into(), n == c.moteur, a_faire("recherche moteur", json!(n)))).collect();
+        vec![
+            Ligne::nouvelle(t("Remplacer la recherche de Windows"), detail).bascule(oui, a_faire(if oui { "recherche reprendre" } else { "recherche demander" }, Value::Null)),
+            Ligne::nouvelle(t("La recherche d'Opti Monor"), t("Pour voir à quoi elle ressemble. Échap la ferme.")).bouton(B::simple(t("Essayer"), a_faire("recherche essayer", Value::Null))),
+            Ligne::nouvelle(t("Chercher sur le Web avec"), t("Rien ne part sur Internet tant que tu ne choisis pas la ligne « sur le Web ».")).droite(Droite::Menu(t("Chercher sur le Web avec"), sites, 210.0, true)),
+        ]
+    }
+    fn relire_recherche(c: &mut Ctx) {
+        if let Some(d) = c.dossier() {
+            c.faire("recherche lue", move || sans_recherche::lire(&d));
+        }
     }
     fn tailles(&self) -> Vec<Ligne> {
         let titre = t("Taille de la barre et des icônes");
@@ -502,6 +533,7 @@ impl Ici {
 impl Onglet for Ici {
     fn ouvrir(&mut self, c: &mut Ctx) {
         self.relire(c);
+        Self::relire_recherche(c);
     }
     fn page(&self, e: &Etat) -> Contenu {
         let logos = &e.logos;
@@ -522,6 +554,10 @@ impl Onglet for Ici {
         }
         if self.windows > 0 {
             parties.push(Partie::lignes(t("Éléments de la barre"), self.elements()));
+            let recherche = self.recherche(e);
+            if !recherche.is_empty() {
+                parties.push(Partie::lignes(t("Recherche du menu Démarrer"), recherche));
+            }
             parties.push(Partie::lignes(t("Tailles"), self.tailles()));
         }
         Contenu { intro: t("Les icônes à côté de l'horloge, ce que la barre montre, et sa taille."), parties, ..Default::default() }
@@ -592,6 +628,31 @@ impl Onglet for Ici {
                     c.dire(t("TrayCompact n'a pas été ouvert."));
                 }
             }
+            "recherche demander" => c.fiche(sans_recherche::question()),
+            "recherche remplacer" | "recherche reprendre" => {
+                let Some(d) = c.dossier() else { return };
+                let remplacer = quoi == "recherche remplacer";
+                if remplacer {
+                    c.fermer_fiche();
+                }
+                c.occuper(&t(if remplacer { "La recherche d'Opti Monor se met en place..." } else { "La recherche de Windows revient..." }));
+                c.faire("recherche faite", move || if remplacer { sans_recherche::remplacer(&d) } else { sans_recherche::reprendre(&d) });
+            }
+            "recherche essayer" => {
+                if let Err(e) = sans_recherche::essayer() {
+                    c.dire(e);
+                }
+            }
+            "recherche moteur" => {
+                let (Some(d), Some(n)) = (c.dossier(), v.as_u64()) else { return };
+                match sans_recherche::choisir_moteur(&d, n as usize) {
+                    Ok(dit) => c.dire(dit),
+                    Err(e) => c.dire(tf("Ce choix n'a pas pu être gardé : %1", &[&e])),
+                }
+                if let Some(x) = &mut self.cherche {
+                    x.moteur = n as usize;
+                }
+            }
             "voir enlever" => c.fiche(Fiche {
                 titre: t("Enlever TrayCompact ?"),
                 texte: t("La barre des tâches reprend tout de suite sa taille d'origine. Tes profils de barre restent, si tu la règles à nouveau un jour."),
@@ -629,6 +690,23 @@ impl Onglet for Ici {
                 if prendre::<u32>(r) == Some(self.tour) {
                     self.donner(c);
                 }
+            }
+            "recherche lue" => {
+                if let Some(vue) = prendre::<Cherche>(r) {
+                    self.cherche = Some(vue);
+                }
+            }
+            "recherche faite" => {
+                c.liberer();
+                match prendre::<Rendu<String>>(r) {
+                    Some(Ok(dit)) => c.dire(dit),
+                    Some(Err(e)) => c.dire(sans_recherche::rate(&e)),
+                    None => c.dire(t("Ce travail s'est arrêté avant la fin.")),
+                }
+                if let Some(d) = c.dossier() {
+                    c.e.logos = crate::batteries::Logos::lire(&d);
+                }
+                Self::relire_recherche(c);
             }
             "travail" => {
                 let fait = prendre::<Rendu<()>>(r).unwrap_or_else(|| Err(t("Ce travail s'est arrêté avant la fin.")));

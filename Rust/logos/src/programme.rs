@@ -10,7 +10,7 @@ use crate::sources::{self, Batterie};
 use crate::souris::{self, EtatSouris};
 use crate::systeme::{self, Reveil};
 use crate::win::{self, h, Fen};
-use crate::{cachees, icones, jeux, logitech, manettes, verrou};
+use crate::{cachees, chercheur, icones, jeux, logitech, manettes, verrou};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -35,6 +35,8 @@ struct Choix {
     icones: bool,
     /// Se passer de G HUB : la souris retrouve ses réglages chaque fois qu'elle se rallume.
     souris: bool,
+    /// La recherche d'Opti Monor à la place de celle de Windows.
+    recherche: bool,
     /// L'icône d'Opti Monor.
     raccourcis: bool,
     prevenir: bool,
@@ -55,7 +57,7 @@ impl Choix {
         let ecrans = |nom: &str| v[nom].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect::<Vec<_>>();
         let table = |nom: &str| v[nom].as_object().into_iter().flatten().map(|(k, x)| (k.clone(), x.clone()));
         let sans_barre = ecrans("BarresCachees");
-        let autre = oui("Actif", false) || oui("Jeux", false) || oui("Icones", false) || oui("Souris", false) || !sans_barre.is_empty() || a_garder();
+        let autre = oui("Actif", false) || oui("Jeux", false) || oui("Icones", false) || oui("Souris", false) || oui("Recherche", false) || !sans_barre.is_empty() || a_garder();
         if !v.is_object() || !oui("Raccourcis", autre) && !autre {
             return None;
         }
@@ -65,6 +67,7 @@ impl Choix {
             jeux: oui("Jeux", false),
             icones: oui("Icones", false),
             souris: oui("Souris", false),
+            recherche: oui("Recherche", false),
             raccourcis: oui("Raccourcis", autre),
             prevenir: oui("Prevenir", true),
             gauche: oui("Gauche", false),
@@ -373,6 +376,7 @@ impl Programme {
         if logitech::VOULU.swap(c.souris, Relaxed) != c.souris {
             logitech::CHANGE.sonner();
         }
+        chercheur::changer(c.recherche);
         let affiches = c.actif && (!self.au_demarrage || c.demarrage);
         if affiches && !AFFICHES.swap(affiches, Relaxed) {
             RELIRE.sonner();
@@ -716,6 +720,7 @@ pub fn tenir(reglages: Option<(PathBuf, bool)>, au_demarrage: bool) {
     if !essai {
         std::thread::spawn(garder_icones);
         std::thread::spawn(|| logitech::tenir(&lieux().donnees));
+        std::thread::spawn(|| chercheur::tenir(&lieux().donnees));
         std::thread::spawn(|| {
             manettes::surveiller(&lieux().donnees, |nom| {
                 let nom = langue::lire(&nom);
@@ -746,6 +751,7 @@ mod essais {
         assert!(lu("{}", false).is_none() && lu("null", true).is_none() && lu(r#"{"Actif":false,"Jeux":false}"#, false).is_none(), "tout est coupé");
         assert!(lu("{}", true).is_some_and(|c| c.raccourcis && !c.actif), "une manette à garder déconnectée");
         assert!(lu(r#"{"Souris":true,"Raccourcis":false}"#, false).is_some_and(|c| c.souris && !c.raccourcis), "une souris à garder réglée");
+        assert!(lu(r#"{"Recherche":true,"Raccourcis":false}"#, false).is_some_and(|c| c.recherche && !c.raccourcis), "la recherche seule");
         assert!(lu(r#"{"Raccourcis":true}"#, false).is_some() && lu(r#"{"Actif":true,"Raccourcis":false}"#, false).is_some_and(|c| !c.raccourcis && c.prevenir && c.demarrage && c.taille == -1));
         let c = lu(r#"{"Actif":true,"Gauche":true,"Masques":["\\\\?\\DISPLAY#A"],"BarresCachees":["B"],"ToutesCachees":true,"Places":{"\\\\?\\display#b":"demarrer","C":3},"Decalages":{"C":-5,"D":40,"E":"x"},"Taille":24}"#, false).unwrap();
         assert!(c.masque("\\\\?\\display#a") && !c.masque("B") && c.toutes_cachees && c.sans_barre == ["B"]);

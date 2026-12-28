@@ -189,6 +189,12 @@ pub fn ouvrir(cible: &str, arguments: &str) -> std::result::Result<(), String> {
     }
 }
 
+/// Windows demande l'autorisation, puis l'ouvre avec les droits.
+pub fn ouvrir_en_administrateur(cible: &str) -> std::result::Result<(), String> {
+    let r = unsafe { ShellExecuteW(None, w!("runas"), &HSTRING::from(cible), None, None, SW_SHOWNORMAL) };
+    if r.0 as usize > 32 { Ok(()) } else { Err(Error::from_thread().message()) }
+}
+
 /// Un raccourci dans le menu Démarrer. À écrire hors du fil de la fenêtre.
 pub fn raccourci(lien: &Path, cible: &Path, dossier: &Path, description: &str) -> std::result::Result<(), String> {
     use windows::Win32::System::Com::*;

@@ -122,7 +122,7 @@ fn chercher(a: &mut App, nom: &str) -> Option<(f32, f32)> {
             continue;
         }
         // Un menu porte aussi son choix : « Nom : choix ».
-        let debut = format!("{nom} : ");
+        let debut = if crate::langue::anglais() { format!("{nom}: ") } else { format!("{nom} : ") };
         // Une feuille porte son nombre de lignes : « Nom 12 ».
         let feuille = |z: &crate::elements::Zone| z.nom.strip_prefix(nom).and_then(|r| r.strip_prefix(' ')).is_some_and(|r| r.parse::<u32>().is_ok());
         let est = |z: &crate::elements::Zone| z.nom == nom || feuille(z) || (z.role == Role::Choix && z.nom.starts_with(&debut));
@@ -465,6 +465,13 @@ fn contrastes(a: &App, nom: &str) {
 }
 
 fn photo(f: HWND, nom: &str) {
+    if !photographier(f, &fichier(&format!("{nom}.bmp"))) {
+        noter(&format!("photo {nom} refusée"));
+    }
+}
+/// L'intérieur de cette fenêtre, et rien d'autre.
+pub fn photographier(f: HWND, ou: &std::path::Path) -> bool {
+    let mut bien = false;
     unsafe {
         let mut r = RECT::default();
         let _ = GetClientRect(f, &mut r);
@@ -485,14 +492,12 @@ fn photo(f: HWND, nom: &str) {
             o.extend(54u32.to_le_bytes());
             o.extend(std::slice::from_raw_parts(&e as *const _ as *const u8, 40));
             o.extend(std::slice::from_raw_parts(px as *const u8, n));
-            let _ = std::fs::write(fichier(&format!("{nom}.bmp")), o);
-            if !ok.as_bool() {
-                noter(&format!("photo {nom} refusée"));
-            }
+            bien = std::fs::write(ou, o).is_ok() && ok.as_bool();
             SelectObject(m, avant);
             let _ = DeleteObject(i.into());
         }
         let _ = DeleteDC(m);
         ReleaseDC(None, ecran);
     }
+    bien
 }

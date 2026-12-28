@@ -10,7 +10,7 @@ use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersio
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::ProcessStatus::K32EnumProcesses;
-use windows::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject, PROCESS_ACCESS_RIGHTS, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE};
+use windows::Win32::System::Threading::{TerminateProcess, PROCESS_TERMINATE, GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject, PROCESS_ACCESS_RIGHTS, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE};
 use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
 use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, GW_OWNER, SW_HIDE, WM_CLOSE};
 
@@ -109,6 +109,10 @@ pub fn attendre_fin(numero: u32, ms: u32) -> bool {
         Some(h) => unsafe { WaitForSingleObject(h.0, ms) }.0 == 0,
         None => true,
     }
+}
+/// Oui : il est fermé.
+pub fn arreter(numero: u32) -> bool {
+    Poignee::ouvrir(numero, PROCESS_TERMINATE).is_some_and(|h| unsafe { TerminateProcess(h.0, 0) }.is_ok())
 }
 /// Lancé tout de suite, sans l'attendre ni ouvrir de fenêtre noire.
 pub fn demarrer(exe: &Path, mots: &[&str]) -> bool {

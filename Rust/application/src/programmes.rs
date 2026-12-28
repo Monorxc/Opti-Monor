@@ -498,7 +498,7 @@ impl Drop for Prise {
     }
 }
 /// Quand il a été ouvert.
-fn naissance(numero: u32) -> u64 {
+pub fn naissance(numero: u32) -> u64 {
     unsafe {
         let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, numero).map(Prise) else { return u64::MAX };
         let mut d = [FILETIME::default(); 4];
