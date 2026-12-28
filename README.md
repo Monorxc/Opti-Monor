@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor in Rust: preview</h1>
 <p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
 <p align="center">The whole Opti Monor app, rewritten in Rust, with a new look and a few new features.<br>It is a preview: the normal version is <a href="https://github.com/Monorxc/Opti-Monor">on the main page</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.7"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.8"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
@@ -24,7 +24,7 @@ Create a restore point first, in **Settings**. If you want something proven, tak
 ## Try it
 
 1. If you already use Opti Monor: turn off the icons in **Batteries**, then close it. The two versions must not run at the same time.
-2. Download **Opti-Monor-Rust-0.8.7.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.7).
+2. Download **Opti-Monor-Rust-0.8.8.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.8).
 3. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 4. Right-click it again, then **Extract All**, in a folder of its own. Do not extract it over the normal version.
 5. Open **OptiMonorRust.exe**.
@@ -42,6 +42,7 @@ The app is not signed: if Windows shows "Windows protected your PC", click **Mor
 - **New look:** clear glass, 26 backgrounds, each with its own colors. Light or dark.
 - **Faster:** on the PC where it was measured, the window opens in about 0.1 second instead of 2, and uses about 120 MB of memory instead of 300.
 - **Battery icons, display by display:** at the start of the taskbar, next to the Windows logo or next to the clock, with a slider to move them.
+- **Light battery icons:** the small program that stays open for them all day now uses about 4 MB of memory instead of about 50, and reads your devices faster. Same look, same menus.
 - **Disconnect a controller:** right-click its icon, or use the **Batteries** tab. Never the mouse or the keyboard. A wireless controller comes back when you press its button; with a cable, plug it back in or bring it back from the app. You can also choose that it stays disconnected until you bring it back yourself.
 - **Taskbar, display by display:** hide it on some displays and keep it on others, in the **Taskbar** tab.
 - **Cleanup without the wait:** disk cleanup no longer goes through the Windows tool. The same things are cleared, several at a time: you check what goes, on which drives, and see what each one frees. The small blue screen reports and the Downloads folder are never cleared.
@@ -59,12 +60,15 @@ A problem? In the **Opti Monor** tab, "Report a problem" checks your PC and prep
 | Folder | Contents |
 | --- | --- |
 | `Rust/application` | the app, in Rust |
+| `Rust/logos` | the battery icons in the taskbar and the automatic profiles, `Batteries.exe` |
 | `Rust/briques` | the drawing, motion and glass building blocks |
-| `Application` | the lists, the translations, and the small programs in C# that the Rust version still uses: battery icons, automatic profiles |
+| `Application` | the lists, the translations, and the normal version, `Opti Monor.exe` |
 
     cd Rust/application
     cargo build --release
     cargo test
+
+The same in `Rust/logos` for the battery icons.
 
 The ZIP is built by GitHub from this code: `.github/workflows/publier-rust.yml`.
 
