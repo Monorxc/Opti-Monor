@@ -83,10 +83,10 @@ packages/Microsoft.Windows.WDK.x64.10.0.28000.3231/c/bin/10.0.28000.0/x86/Inf2Ca
 + tail -25
 MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
 
-  Building 'IddSampleApp' with toolset 'WindowsApplicationForDrivers10.0' and the 'Desktop' target platform.
   Building 'IddSampleDriver' with toolset 'WindowsUserModeDriver10.0' and the 'Universal' target platform.
+  Building 'IddSampleApp' with toolset 'WindowsApplicationForDrivers10.0' and the 'Desktop' target platform.
   Stamping x64\Release\IddSampleDriver.inf
-  Stamping [Version] section with DriverVer=12/29/2026,22.6.55.70
+  Stamping [Version] section with DriverVer=12/29/2026,22.14.21.194
 cl : command line  warning D9025: overriding '/WX' with '/WX-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleApp\IddSampleApp.vcxproj]
   main.cpp
 cl : command line  warning D9025: overriding '/WX' with '/WX-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
@@ -144,7 +144,7 @@ D:\a\Opti-Monor\ws\paquet\iddsampledriver.cat
 
 Mode                 LastWriteTime         Length Name                                                                 
 ----                 -------------         ------ ----                                                                 
--a----        12/29/2026  10:07 PM            784 e.cer                                                                
+-a----        12/29/2026  10:14 PM            784 e.cer                                                                
 
 
 
@@ -165,18 +165,18 @@ StatusMessage : A certificate chain processed, but terminated in a root certific
 
 + ls -l /d/a/Opti-Monor/ws/paquet
 total 68
--rwxr-xr-x 1 runneradmin 197121 52112 Dec 29 22:07 IddSampleDriver.dll
--rw-r--r-- 1 runneradmin 197121  4128 Dec 29 22:07 IddSampleDriver.inf
--rw-r--r-- 1 runneradmin 197121   784 Dec 29 22:07 e.cer
--rw-r--r-- 1 runneradmin 197121  2568 Dec 29 22:07 iddsampledriver.cat
+-rwxr-xr-x 1 runneradmin 197121 52112 Dec 29 22:14 IddSampleDriver.dll
+-rw-r--r-- 1 runneradmin 197121  4132 Dec 29 22:14 IddSampleDriver.inf
+-rw-r--r-- 1 runneradmin 197121   784 Dec 29 22:14 e.cer
+-rw-r--r-- 1 runneradmin 197121  2568 Dec 29 22:14 iddsampledriver.cat
 + C=/d/a/Opti-Monor/ws/paquet/e.cer
 + I=/d/a/Opti-Monor/ws/paquet
 + tail -1
 ++ cygpath -w /d/a/Opti-Monor/ws/paquet/e.cer
 + certutil -addstore -f Root 'D:\a\Opti-Monor\ws\paquet\e.cer'
 CertUtil: -addstore command completed successfully.
-+ tail -1
 ++ cygpath -w /d/a/Opti-Monor/ws/paquet/e.cer
++ tail -1
 + certutil -addstore -f TrustedPublisher 'D:\a\Opti-Monor\ws\paquet\e.cer'
 CertUtil: -addstore command completed successfully.
 + tail -6
