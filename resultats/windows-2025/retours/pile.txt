@@ -1,0 +1,281 @@
+
+************* Preparing the environment for Debugger Extensions Gallery repositories **************
+   ExtensionRepository : Implicit
+   UseExperimentalFeatureForNugetShare : true
+   AllowNugetExeUpdate : true
+   NonInteractiveNuget : true
+   AllowNugetMSCredentialProviderInstall : true
+   AllowParallelInitializationOfLocalRepositories : true
+
+   EnableRedirectToV8JsProvider : false
+
+   -- Configuring repositories
+      ----> Repository : LocalInstalled, Enabled: true
+      ----> Repository : UserExtensions, Enabled: true
+
+>>>>>>>>>>>>> Preparing the environment for Debugger Extensions Gallery repositories completed, duration 0.015 seconds
+
+************* Waiting for Debugger Extensions Gallery to Initialize **************
+
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.188 seconds
+   ----> Repository : UserExtensions, Enabled: true, Packages count: 0
+   ----> Repository : LocalInstalled, Enabled: true, Packages count: 30
+
+Microsoft (R) Windows Debugger Version 10.0.26100.9457 AMD64
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+
+Loading Dump File [C:\images\explorer.exe.8476.dmp]
+User Mini Dump File: Only registers, stack and portions of memory are available
+
+
+************* Path validation summary **************
+Response                         Time (ms)     Location
+Deferred                                       srv*C:\symboles*https://msdl.microsoft.com/download/symbols
+Symbol search path is: srv*C:\symboles*https://msdl.microsoft.com/download/symbols
+Executable search path is: 
+Windows 10 Version 26100 MP (4 procs) Free x64
+Product: Server, suite: TerminalServer DataCenter SingleUserTS
+Edition build lab: 26100.1.amd64fre.ge_release.240331-1435
+Debug session time: Tue Dec 29 21:11:21.000 2026 (UTC + 0:00)
+System Uptime: 0 days 0:04:53.887
+Process Uptime: 0 days 0:00:03.000
+................................................................
+................................................................
+................................................................
+.................
+Loading unloaded module list
+....
+This dump file has an exception of interest stored in it.
+The stored exception information can be accessed via .ecxr.
+(211c.990): Security check failure or stack buffer overrun - code c0000409 (first/second chance not available)
+Subcode: 0x7 FAST_FAIL_FATAL_APP_EXIT 
+For analysis of this file, run !analyze -v
+ucrtbase!abort+0x4e:
+00007ff9`24c34aee cd29            int     29h
+0:012> cdb: Reading initial command '!analyze -v; .ecxr; kn 60; q'
+*******************************************************************************
+*                                                                             *
+*                        Exception Analysis                                   *
+*                                                                             *
+*******************************************************************************
+
+
+KEY_VALUES_STRING: 1
+
+    Key  : Analysis.CPU.mSec
+    Value: 1780
+
+    Key  : Analysis.Elapsed.mSec
+    Value: 8858
+
+    Key  : Analysis.IO.Other.Mb
+    Value: 6
+
+    Key  : Analysis.IO.Read.Mb
+    Value: 0
+
+    Key  : Analysis.IO.Write.Mb
+    Value: 104
+
+    Key  : Analysis.Init.CPU.mSec
+    Value: 452
+
+    Key  : Analysis.Init.Elapsed.mSec
+    Value: 4225
+
+    Key  : Analysis.Memory.CommitPeak.Mb
+    Value: 181
+
+    Key  : FailFast.Name
+    Value: FATAL_APP_EXIT
+
+    Key  : FailFast.Type
+    Value: 7
+
+    Key  : Failure.Bucket
+    Value: FAIL_FAST_FATAL_APP_EXIT_c0000409_ucrtbase.dll!abort
+
+    Key  : Failure.Hash
+    Value: {e31753ac-c98a-8055-3663-47e707543d20}
+
+    Key  : Timeline.OS.Boot.DeltaSec
+    Value: 293
+
+    Key  : Timeline.Process.Start.DeltaSec
+    Value: 3
+
+    Key  : WER.OS.Branch
+    Value: ge_release
+
+    Key  : WER.OS.Version
+    Value: 10.0.26100.1
+
+    Key  : WER.Process.Version
+    Value: 10.0.26100.33822
+
+
+FILE_IN_CAB:  explorer.exe.8476.dmp
+
+NTGLOBALFLAG:  0
+
+APPLICATION_VERIFIER_FLAGS:  0
+
+CONTEXT:  (.ecxr)
+rax=0000000000000001 rbx=000000000403dc01 rcx=0000000000000007
+rdx=0000000000d20380 rsi=00007ff6cc3e8010 rdi=000000000403d300
+rip=00007ff924c34aee rsp=000000000403d0f0 rbp=000000000403d3a0
+ r8=7ffffffffffffffc  r9=0000000000fc7000 r10=00000fff249fc425
+r11=0008002000000000 r12=ffffffffffffffff r13=00007ff9252c8320
+r14=000000000403d4d0 r15=000000000403d300
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00000202
+ucrtbase!abort+0x4e:
+00007ff9`24c34aee cd29            int     29h
+Resetting default scope
+
+EXCEPTION_RECORD:  (.exr -1)
+ExceptionAddress: 00007ff924c34aee (ucrtbase!abort+0x000000000000004e)
+   ExceptionCode: c0000409 (Security check failure or stack buffer overrun)
+  ExceptionFlags: 00000001
+NumberParameters: 1
+   Parameter[0]: 0000000000000007
+Subcode: 0x7 FAST_FAIL_FATAL_APP_EXIT 
+
+PROCESS_NAME:  explorer.exe
+
+ERROR_CODE: (NTSTATUS) 0xc0000409 - The system detected an overrun of a stack-based buffer in this application. This overrun could potentially allow a malicious user to gain control of this application.
+
+EXCEPTION_CODE_STR:  c0000409
+
+EXCEPTION_PARAMETER1:  0000000000000007
+
+FAULTING_THREAD:  00000990
+
+STACK_TEXT:  
+00000000`0403d0f0 00007ff9`24c519fe     : 00000000`00000003 00007ff6`00000003 00007ff6`cc3e8000 00007ff6`cc330000 : ucrtbase!abort+0x4e
+00000000`0403d120 00007ff9`24c486a2     : 00000020`00001000 00000000`01000000 00007ff6`cc330000 01000000`00000080 : ucrtbase!terminate+0x1e
+00000000`0403d150 00007ff6`cc3e806a     : 00000000`00000001 00000000`ffffffff 00000000`0403d4d0 00000000`00000000 : ucrtbase!__crt_state_management::wrapped_invoke<void (__cdecl*)(void) noexcept,void>+0x1a
+00000000`0403d180 00007ff9`25045513     : 00000000`00000000 00000000`00000000 00000000`0403d3a0 00000000`00000004 : explorer!_scrt_unhandled_exception_filter+0x5a
+00000000`0403d1b0 00007ff9`277a08f8     : 00007ff9`01084b8c 00000000`0403ea00 00000000`00000000 00000000`0403dc00 : KERNELBASE!UnhandledExceptionFilter+0x1f3
+00000000`0403d2a0 00007ff9`277a6210     : 00007ff9`00000000 00000000`0403da90 00000000`0403ea00 00007ff9`2764e6fd : ntdll!LdrpLogFatalUserCallbackException+0x68
+00000000`0403d400 00007ff9`277a69bf     : 00000000`0403dc00 00000000`0403d4d0 00007ff9`27821ab0 00007ff9`277a62a4 : ntdll!KiUserCallbackDispatcherHandler+0x20
+00000000`0403d440 00007ff9`27652a37     : 00000000`0403ea00 00007ff9`27640000 00007ff9`277a62a4 00007ff9`27821ab0 : ntdll!RtlpExecuteHandlerForException+0xf
+00000000`0403d470 00007ff9`2764b071     : 00000000`00000000 00000000`0403e8b0 00000000`00000000 00000000`0403ea00 : ntdll!RtlDispatchException+0x437
+00000000`0403dbc0 00007ff9`24ff7d9a     : 00000000`00000000 00000000`0403eb08 00000000`00000001 00000000`e06d7363 : ntdll!RtlRaiseException+0x221
+00000000`0403e9e0 00007ff9`24c3e0a6     : 00000000`0403ebd0 00000000`00000000 00000000`00000000 00000000`00000000 : KERNELBASE!RaiseException+0x8a
+00000000`0403eae0 00007ff9`00f0b63f     : 0000a9cc`000063ba 00000000`8001010d 00000000`8001010d 00000000`0000000d : ucrtbase!CxxThrowException+0x96
+00000000`0403eb40 00007ff9`00f0af7e     : 00000000`0403ed50 00000000`0000000d 00000000`0403ed68 00000000`0d9f15b0 : Taskbar!winrt::throw_hresult+0x223
+00000000`0403eba0 00007ff9`00ea4f9c     : 00000000`8001010d 00000000`00000000 00000000`00000000 00000000`0403ed68 : Taskbar!winrt::check_hresult+0x1e
+00000000`0403ebd0 00007ff9`00ea4ddf     : 00000000`0403ecd0 00007ff8`f9fb1e4f 00000000`0d8b7770 00000000`00000000 : Taskbar!winrt::impl::consume_WindowsUdk_System_ILauncherOptionsStatics<winrt::WindowsUdk::System::ILauncherOptionsStatics>::Create+0x5c
+00000000`0403ec30 00007ff9`00ebac41     : 00000000`0403ed50 00000000`0000000d 00000000`0d8cfaf0 00007ff9`1d3c653c : Taskbar!<lambda_03a02509df9e18a447667afbdd5db963>::operator()+0x17
+00000000`0403ec70 00007ff9`00edcf57     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`03d728a0 : Taskbar!winrt::impl::factory_cache_entry<winrt::WindowsUdk::UI::StartScreen::BadgeProvider,winrt::WindowsUdk::UI::StartScreen::IBadgeProviderStatics>::call<<lambda_36284e387f685dac7f1485911b494082> & __ptr64>+0xe5
+00000000`0403ecf0 00007ff9`00edc359     : 00000000`00000000 00000000`00000000 00007ff9`01009a80 00000000`03cfdee0 : Taskbar!CTaskBand::_DelayedInit+0x2d3
+00000000`0403f080 00007ff9`00ebf29b     : 00007ff8`fc54c288 00000000`00000000 00007ff9`01009a80 00000000`03cfdee0 : Taskbar!CTaskBand::Exec+0x119
+00000000`0403f160 00007ff9`00ed9c69     : 00000000`00000000 00000000`00000000 00000000`03cfdee0 00000000`03d192b0 : Taskbar!CTrayBandSite::_BroadcastExec+0x97
+00000000`0403f1d0 00007ff6`cc41facf     : 00007ff6`cc578110 00007ff6`cc578110 00000000`00000003 00000000`0000000d : Taskbar!TrayUI::StartTaskbar+0x119
+00000000`0403f230 00007ff6`cc357c2e     : 00007ff6`cc578110 00000000`00000048 0000caca`bcded159 00000000`00000000 : explorer!CTray::_StartTaskbarApiSurface+0x8f
+00000000`0403f310 00007ff6`cc357829     : 00000000`00000000 00000000`00000001 00007ff6`cc578110 00000000`0403f400 : explorer!CTray::_StartParallelTasks+0x1be
+00000000`0403f3a0 00007ff6`cc34d602     : 00007ff6`cc578110 00007ff6`cc578110 00000000`000f01d8 00000000`000f01d8 : explorer!CTray::_HandleStartupProgress+0x36d
+00000000`0403f430 00007ff6`cc34c206     : 00000000`00000000 00000000`000f01d8 00000000`00000574 00000000`00000000 : explorer!CTray::v_WndProc+0x12e2
+00000000`0403f800 00007ff9`25ad74f6     : 00000000`00000000 00000000`00000001 00000000`00000001 00000000`00000574 : explorer!CImpWndProc::s_WndProc+0x86
+00000000`0403f840 00007ff9`25ad6d7c     : 00000000`00000388 00007ff6`cc34c180 00000000`000f01d8 00000000`80000000 : user32!UserCallWinProcCheckWow+0x356
+00000000`0403f9a0 00007ff9`25b04e83     : 00000000`00000000 00000000`00000000 00000000`00000001 00000000`00000000 : user32!DispatchClientMessage+0x9c
+00000000`0403fa00 00007ff9`277a62a4     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : user32!_fnDWORD+0x33
+00000000`0403fa60 00007ff9`24a212c4     : 00007ff9`25acdd9f 00000000`00000000 00000000`00000000 00000000`00000000 : ntdll!KiUserCallbackDispatcherContinue
+00000000`0403fae8 00007ff9`25acdd9f     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : win32u!NtUserPeekMessage+0x14
+00000000`0403faf0 00007ff9`25acdd28     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`03d1d170 : user32!_PeekMessage+0x3f
+00000000`0403fb60 00007ff6`cc3b8268     : 00007ff6`cc578110 00000000`0403fcd0 00000000`80004005 00000000`80004005 : user32!PeekMessageW+0x168
+00000000`0403fbd0 00007ff6`cc3b748b     : 00007ff6`cc578110 00000000`80004005 00000000`03d1e930 00007ff6`cc578110 : explorer!CTray::_MessageLoop+0x108
+00000000`0403fd10 00007ff9`264e75da     : 00000000`00000000 00000000`00000000 00000000`80004005 00000000`00000000 : explorer!CTray::MainThreadProc+0x7b
+00000000`0403fd70 00007ff9`261fdd37     : 00000000`00000001 00000000`00000000 00000000`00000000 00000000`00000000 : SHCore!_WrapperThreadProc+0x15a
+00000000`0403fe70 00007ff9`2767f2dc     : 00000000`00000000 00000000`00000000 000004f0`fffffb30 000004d0`fffffb30 : kernel32!BaseThreadInitThunk+0x17
+00000000`0403fea0 00000000`00000000     : 00000000`00000000 00000000`00000000 00000000`00000000 00000000`00000000 : ntdll!RtlUserThreadStart+0x2c
+
+
+SYMBOL_NAME:  ucrtbase!abort+4e
+
+MODULE_NAME: ucrtbase
+
+IMAGE_NAME:  ucrtbase.dll
+
+STACK_COMMAND:  dt ntdll!LdrpLastDllInitializer BaseDllName ; dt ntdll!LdrpFailureData ; ~12s ; .cxr ; kb
+
+FAILURE_BUCKET_ID:  FAIL_FAST_FATAL_APP_EXIT_c0000409_ucrtbase.dll!abort
+
+OS_VERSION:  10.0.26100.1
+
+BUILDLAB_STR:  ge_release
+
+OSPLATFORM_TYPE:  x64
+
+OSNAME:  Windows 10
+
+IMAGE_VERSION:  10.0.26100.34029
+
+FAILURE_ID_HASH:  {e31753ac-c98a-8055-3663-47e707543d20}
+
+Followup:     MachineOwner
+---------
+
+rax=0000000000000001 rbx=000000000403dc01 rcx=0000000000000007
+rdx=0000000000d20380 rsi=00007ff6cc3e8010 rdi=000000000403d300
+rip=00007ff924c34aee rsp=000000000403d0f0 rbp=000000000403d3a0
+ r8=7ffffffffffffffc  r9=0000000000fc7000 r10=00000fff249fc425
+r11=0008002000000000 r12=ffffffffffffffff r13=00007ff9252c8320
+r14=000000000403d4d0 r15=000000000403d300
+iopl=0         nv up ei pl nz na pe nc
+cs=0033  ss=002b  ds=002b  es=002b  fs=0053  gs=002b             efl=00000202
+ucrtbase!abort+0x4e:
+00007ff9`24c34aee cd29            int     29h
+ # Child-SP          RetAddr               Call Site
+00 00000000`0403d0f0 00007ff9`24c519fe     ucrtbase!abort+0x4e
+01 00000000`0403d120 00007ff9`24c486a2     ucrtbase!terminate+0x1e
+02 00000000`0403d150 00007ff6`cc3e806a     ucrtbase!__crt_state_management::wrapped_invoke<void (__cdecl*)(void) noexcept,void>+0x1a
+03 00000000`0403d180 00007ff9`25045513     explorer!_scrt_unhandled_exception_filter+0x5a
+04 00000000`0403d1b0 00007ff9`277a08f8     KERNELBASE!UnhandledExceptionFilter+0x1f3
+05 00000000`0403d2a0 00007ff9`277a6210     ntdll!LdrpLogFatalUserCallbackException+0x68
+06 00000000`0403d400 00007ff9`277a69bf     ntdll!KiUserCallbackDispatcherHandler+0x20
+07 00000000`0403d440 00007ff9`27652a37     ntdll!RtlpExecuteHandlerForException+0xf
+08 00000000`0403d470 00007ff9`2764b071     ntdll!RtlDispatchException+0x437
+09 00000000`0403dbc0 00007ff9`24ff7d9a     ntdll!RtlRaiseException+0x221
+0a 00000000`0403e9e0 00007ff9`24c3e0a6     KERNELBASE!RaiseException+0x8a
+0b 00000000`0403eae0 00007ff9`00f0b63f     ucrtbase!CxxThrowException+0x96
+0c 00000000`0403eb40 00007ff9`00f0af7e     Taskbar!winrt::throw_hresult+0x223
+0d 00000000`0403eba0 00007ff9`00ea4f9c     Taskbar!winrt::check_hresult+0x1e
+0e 00000000`0403ebd0 00007ff9`00ea4ddf     Taskbar!winrt::impl::consume_WindowsUdk_System_ILauncherOptionsStatics<winrt::WindowsUdk::System::ILauncherOptionsStatics>::Create+0x5c
+0f 00000000`0403ec30 00007ff9`00ebac41     Taskbar!<lambda_03a02509df9e18a447667afbdd5db963>::operator()+0x17
+10 00000000`0403ec70 00007ff9`00edcf57     Taskbar!winrt::impl::factory_cache_entry<winrt::WindowsUdk::UI::StartScreen::BadgeProvider,winrt::WindowsUdk::UI::StartScreen::IBadgeProviderStatics>::call<<lambda_36284e387f685dac7f1485911b494082> & __ptr64>+0xe5
+11 00000000`0403ecf0 00007ff9`00edc359     Taskbar!CTaskBand::_DelayedInit+0x2d3
+12 00000000`0403f080 00007ff9`00ebf29b     Taskbar!CTaskBand::Exec+0x119
+13 00000000`0403f160 00007ff9`00ed9c69     Taskbar!CTrayBandSite::_BroadcastExec+0x97
+14 00000000`0403f1d0 00007ff6`cc41facf     Taskbar!TrayUI::StartTaskbar+0x119
+15 00000000`0403f230 00007ff6`cc357c2e     explorer!CTray::_StartTaskbarApiSurface+0x8f
+16 00000000`0403f310 00007ff6`cc357829     explorer!CTray::_StartParallelTasks+0x1be
+17 00000000`0403f3a0 00007ff6`cc34d602     explorer!CTray::_HandleStartupProgress+0x36d
+18 00000000`0403f430 00007ff6`cc34c206     explorer!CTray::v_WndProc+0x12e2
+19 00000000`0403f800 00007ff9`25ad74f6     explorer!CImpWndProc::s_WndProc+0x86
+1a 00000000`0403f840 00007ff9`25ad6d7c     user32!UserCallWinProcCheckWow+0x356
+1b 00000000`0403f9a0 00007ff9`25b04e83     user32!DispatchClientMessage+0x9c
+1c 00000000`0403fa00 00007ff9`277a62a4     user32!_fnDWORD+0x33
+1d 00000000`0403fa60 00007ff9`24a212c4     ntdll!KiUserCallbackDispatcherContinue
+1e 00000000`0403fae8 00007ff9`25acdd9f     win32u!NtUserPeekMessage+0x14
+1f 00000000`0403faf0 00007ff9`25acdd28     user32!_PeekMessage+0x3f
+20 00000000`0403fb60 00007ff6`cc3b8268     user32!PeekMessageW+0x168
+21 00000000`0403fbd0 00007ff6`cc3b748b     explorer!CTray::_MessageLoop+0x108
+22 00000000`0403fd10 00007ff9`264e75da     explorer!CTray::MainThreadProc+0x7b
+23 00000000`0403fd70 00007ff9`261fdd37     SHCore!_WrapperThreadProc+0x15a
+24 00000000`0403fe70 00007ff9`2767f2dc     kernel32!BaseThreadInitThunk+0x17
+25 00000000`0403fea0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+quit:
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\concurrency.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\cpp_rest.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\stl.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Data.Json.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Geolocation.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Devices.Sensors.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\Windows.Media.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\windows.natvis'
+NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\winrt.natvis'
