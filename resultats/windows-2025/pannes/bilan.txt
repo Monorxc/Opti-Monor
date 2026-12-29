@@ -1,0 +1,37 @@
+début pannes
+19:32:01 OK     machine propre 
+19:32:03 photo pannes-0-avant
+19:32:03     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7992, 37), (4624, 38)] | nos programmes [] | notes []
+19:32:03    explorateurs : [(7992, 'de', 'svchost.exe', 708), (4624, 'de', 'parti', 9160)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+19:32:05 OK     avant de figer : la place est prise 0.81 s
+
+===== Panne : barre figée
+19:32:45 ECHEC  barre figée : la barre et le bureau de Windows sont revenus None s
+19:32:45      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(7992, 37)] | nos programmes [(8040, 16, 3812), (6968, 1, 1668), (8560, 6, 8040)] | notes ['coupe', 'interface\t1', 'place\t131768']
+   journal de la barre :
+       29/12 19:32:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+19:33:11 OK     avant le secours tué : la place est prise 0.0 s
+19:33:15 ECHEC  le secours tué se rouvre 
+19:33:15 OK     ... sans déranger 
+19:33:15      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(7992, 37)] | nos programmes [(8040, 16, 3812), (8560, 6, 8040)] | notes []
+
+===== Panne : barre arrêtée après ce secours neuf
+19:33:27 ECHEC  barre arrêtée après ce secours neuf : la barre et le bureau de Windows sont revenus None s
+19:33:27      bureau None None | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(7992, 37)] | nos programmes [] | notes []
+   journal de la barre :
+       29/12 19:32:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+19:34:25 ECHEC  avant tout arrêter : la place est prise None s
+
+===== Panne : tous nos programmes arrêtés d'un coup
+19:34:25 ECHEC  tous nos programmes arrêtés d'un coup : pas essayé, la place n'était pas prise 
+19:34:25 ECHEC  plus aucun des nôtres 
+19:35:08 ECHEC  avant de retirer le programme : la place est prise None s
+
+===== Panne : programme retiré du disque, puis tout arrêté
+19:35:08 ECHEC  programme retiré du disque, puis tout arrêté : pas essayé, la place n'était pas prise 
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 177, in <module>
+    une_prise('avant de retirer le programme'); une_panne('programme retiré du disque, puis tout arrêté',lambda: (os.rename(BARRE,BARRE+'.parti'),silence('taskkill /im Barre.exe /f')),12); os.rename(BARRE+'.parti',BARRE); propre()
+                                                                                                                                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified: 'D:\\a\\Opti-Monor\\Opti-Monor\\prog\\Barre.exe.parti' -> 'D:\\a\\Opti-Monor\\Opti-Monor\\prog\\Barre.exe'
+code de fin : 1
