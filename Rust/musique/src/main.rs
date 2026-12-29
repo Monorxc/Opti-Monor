@@ -1,5 +1,5 @@
-//! Musique : le lecteur léger d'Opti Monor. Spotify avec un compte Premium, et les fichiers de musique de ce PC.
-//! Ce n'est pas une application officielle de Spotify.
+//! Musique : le lecteur léger d'Opti Monor, pour les fichiers de musique de ce PC.
+//! La partie Spotify n'est pas dans les versions livrées : voir `Cargo.toml`.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 // Sans Spotify, une partie des messages ne sert pas.
 #![cfg_attr(not(feature = "spotify"), allow(dead_code))]
@@ -50,6 +50,8 @@ fn places(exe: &Path) -> (PathBuf, PathBuf) {
         None => (d.join("musique"), d.join(r"musique\langue.txt")),
     }
 }
+/// Faux : rien à l'écran ne propose Spotify, et rien ne lui parle.
+pub const SPOTIFY: bool = cfg!(feature = "spotify");
 /// Tenu tant que le programme tourne : un seul à la fois.
 const NOM: PCWSTR = w!("Local\\OptiMonorMusique");
 /// Déjà ouvert : il revient devant, et joue le fichier demandé.

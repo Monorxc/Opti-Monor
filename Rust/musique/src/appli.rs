@@ -328,7 +328,7 @@ impl Appli {
         let jalons = soloist::jalons(&donnees);
         let mut a = Appli {
             f, toile: Some(Toile::nouvelle(k)?), k, taille: (1180.0, 760.0), cachee: false, grande: false, active: true, forme: Forme::Normale,
-            page: Page::Connexion, avant: vec![], panneau: None, defile: 0.0, defile_max: 0.0, defile_panneau: 0.0, defile_panneau_max: 0.0,
+            page: if crate::SPOTIFY { Page::Connexion } else { Page::Accueil }, avant: vec![], panneau: None, defile: 0.0, defile_max: 0.0, defile_panneau: 0.0, defile_panneau_max: 0.0,
             zones: vec![], souris: (-1.0, -1.0), survol: None, tenu: None, enfonce: None, focus: None, aide: None, menu: None, bulle: String::new(), avis: None, champ: String::new(), champ_tout: false, cherche: "".into(), apres: vec![],
             teintes: Teintes::nouvelles(&THEMES[reglages.theme], None), couleurs_de: "".into(), reglages, donnees, compte: Compte::Aucun, demo: false, playlists: vec![], listes: vec![], demandes: HashSet::new(),
             fichiers: Rc::new(Liste { genre: Genre::Fichiers, uri: "fichiers".into(), ..Default::default() }), tour: Arc::default(), cherche_ici: false, clic: None, images: Images::default(), paroles: None, paroles_demandees: "".into(),
@@ -1238,7 +1238,7 @@ impl Appli {
         self.reglages.compte = false;
         self.garder();
         self.avant.clear();
-        (self.page, self.defile, self.focus) = (if local { Page::Accueil } else { Page::Connexion }, 0.0, None);
+        (self.page, self.defile, self.focus) = (if local || !crate::SPOTIFY { Page::Accueil } else { Page::Connexion }, 0.0, None);
         self.couleurs();
         self.montrer_touches();
         match efface {

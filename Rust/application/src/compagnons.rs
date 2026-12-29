@@ -15,22 +15,10 @@ use std::time::{Duration, Instant};
 pub const TEXTES: &[(&str, &str)] = &[
     ("Musique d'Opti Monor", "Opti Monor Music"),
     ("Le lecteur", "The player"),
-    ("Écoute Spotify et les musiques de ton PC, sans ouvrir Spotify. Il faut un compte Spotify Premium ; tes propres fichiers marchent sans compte.", "Listen to Spotify and the music on your PC, without opening Spotify. A Spotify Premium account is needed; your own files work without an account."),
-    ("Son lecteur de musique, si tu l'ouvres, parle aussi à Spotify une fois que tu t'y connectes. Quand les paroles sont affichées, lrclib.net reçoit le titre, l'artiste, l'album et la durée.", "Its music player, if you open it, also talks to Spotify once you sign in. When lyrics are shown, lrclib.net receives the title, the artist, the album and the length."),
+    ("Écoute les musiques de ton PC, sans compte : thèmes, paroles, égaliseur, mode cinéma. Spotify n'y est pas pour le moment.", "Listen to the music on your PC, without an account: themes, lyrics, equalizer, cinema mode. Spotify is not in it for now."),
+    ("Dans son lecteur de musique, quand les paroles sont affichées, lrclib.net reçoit le titre, l'artiste, l'album et la durée.", "In its music player, when lyrics are shown, lrclib.net receives the title, the artist, the album and the length."),
     ("Ouvert.", "Open."),
     ("Ouvert : %1 de mémoire en ce moment.", "Open: %1 of memory right now."),
-    ("Ouvert : %1 de mémoire en ce moment. Spotify, ouvert aussi, en prend %2.", "Open: %1 of memory right now. Spotify, also open, uses %2."),
-    ("Avant de te connecter", "Before you sign in"),
-    ("Ce lecteur n'est pas fait par Spotify.", "This player is not made by Spotify."),
-    ("À lire", "Read this"),
-    ("La connexion se fait sur le site de Spotify", "You sign in on Spotify's website"),
-    ("Opti Monor ne voit jamais ton mot de passe. Ce que Spotify lui donne est gardé chiffré sur ce PC.", "Opti Monor never sees your password. What Spotify gives it is kept encrypted on this PC."),
-    ("Spotify n'a pas donné son accord", "Spotify has not approved it"),
-    ("Son moteur officiel, Soloist, est le choix à préférer. L'autre moteur n'est pas autorisé par ses conditions : Spotify peut refuser les titres, bloquer le lecteur ou ton compte.", "Its official engine, Soloist, is the one to prefer. The other engine is not allowed by its terms: Spotify may refuse tracks, block the player or your account."),
-    ("Soloist vient de chez Spotify", "Soloist comes from Spotify"),
-    ("Il n'est pas livré avec Opti Monor. C'est toi qui le prends, d'un clic, avec ta clé personnelle et un compte Premium. Il n'est lancé que si Spotify l'a signé.", "It does not come with Opti Monor. You get it yourself, with one click, your personal key and a Premium account. It only runs if Spotify signed it."),
-    ("Il ne retire pas de publicité et ne garde aucun titre", "It removes no ads and keeps no tracks"),
-    ("Avec Premium, il n'y en a déjà pas. Sans Premium, Spotify refuse la lecture.", "With Premium, there are already none. Without Premium, Spotify refuses to play."),
     ("Barre d'Opti Monor (essai)", "Opti Monor taskbar (trial)"),
     ("Essayer la barre", "Try the taskbar"),
     ("Une barre flottante en verre clair, posée à côté de celle de Windows : programmes, recherche, musique, batteries. Un clic droit dessus la règle.", "A floating clear glass bar, placed next to the Windows one: programs, search, music, batteries. Right-click it to set it up."),
@@ -92,8 +80,6 @@ pub struct Vue {
     present: bool,
     ouvert: bool,
     memoire: u64,
-    /// Ce que Spotify prend pendant ce temps, s'il est ouvert.
-    spotify: u64,
     demarrage: bool,
     remplace: bool,
 }
@@ -123,7 +109,6 @@ pub fn lire(x: Lequel, d: &Dossier) -> Vue {
         present: x.exe(d).is_file(),
         ouvert: !v.is_empty(),
         memoire: v.iter().map(|p| memoire(p.numero)).sum(),
-        spotify: if x == Musique { systeme::processus(&["Spotify"]).iter().map(|p| memoire(p.numero)).sum() } else { 0 },
         demarrage: !pc::lire_texte(DEMARRAGE, x.valeur()).is_empty() && !coupe,
         remplace: x == Barre && remplace(d),
     }
@@ -256,11 +241,10 @@ impl Ici {
     pub fn partie(&self) -> Option<Partie> {
         let v = self.vue.as_ref().filter(|v| v.present)?;
         let a = |quoi: &str, v: Value| Action::faire(self.lequel.page(), quoi, v);
-        let etat = match (v.ouvert, v.memoire, v.spotify) {
-            (false, ..) => String::new(),
-            (_, 0, _) => t("Ouvert."),
-            (_, m, 0) => tf("Ouvert : %1 de mémoire en ce moment.", &[&pc::taille(m)]),
-            (_, m, s) => tf("Ouvert : %1 de mémoire en ce moment. Spotify, ouvert aussi, en prend %2.", &[&pc::taille(m), &pc::taille(s)]),
+        let etat = match (v.ouvert, v.memoire) {
+            (false, _) => String::new(),
+            (_, 0) => t("Ouvert."),
+            (_, m) => tf("Ouvert : %1 de mémoire en ce moment.", &[&pc::taille(m)]),
         };
         let boutons = |l: Ligne| {
             let l = if etat.is_empty() { l } else { l.note(etat.clone(), Ton::Discret) };
@@ -270,8 +254,7 @@ impl Ici {
         let demarrage = Ligne::nouvelle(t("Ouvrir avec Windows"), t("À chaque démarrage du PC.")).bascule(v.demarrage, a("compagnon-demarrage", (!v.demarrage).into()));
         Some(match self.lequel {
             Musique => Partie::lignes(t("Musique d'Opti Monor"), vec![
-                boutons(Ligne::nouvelle(t("Le lecteur"), t("Écoute Spotify et les musiques de ton PC, sans ouvrir Spotify. Il faut un compte Spotify Premium ; tes propres fichiers marchent sans compte."))).mots("spotify musique lecteur"),
-                Ligne::nouvelle(t("Avant de te connecter"), t("Ce lecteur n'est pas fait par Spotify.")).bouton(B::simple(t("À lire"), a("voir-compagnon", Value::Null))),
+                boutons(Ligne::nouvelle(t("Le lecteur"), t("Écoute les musiques de ton PC, sans compte : thèmes, paroles, égaliseur, mode cinéma. Spotify n'y est pas pour le moment."))).mots("musique lecteur"),
             ]),
             Barre => Partie::lignes(t("Barre d'Opti Monor (essai)"), vec![
                 boutons(Ligne::nouvelle(t("Essayer la barre"), t("Une barre flottante en verre clair, posée à côté de celle de Windows : programmes, recherche, musique, batteries. Un clic droit dessus la règle."))).mots("taskbar barre remplacer"),
@@ -288,7 +271,7 @@ impl Ici {
         }
         let (Some(d), x, oui) = (c.dossier(), self.lequel, crate::donnees::vrai(v)) else { return true };
         match quoi {
-            "voir-compagnon" => c.fiche(self.fiche()),
+            "voir-compagnon" => c.fiche(Self::avant_de_remplacer()),
             "compagnon-ouvrir" => c.faire("compagnon-fait", move || {
                 let r = ouvrir(x, &d).map(|_| String::new());
                 std::thread::sleep(Duration::from_millis(if pc::a_blanc() { 0 } else { 900 }));
@@ -318,32 +301,18 @@ impl Ici {
         }
         true
     }
-    fn fiche(&self) -> Fiche {
+    fn avant_de_remplacer() -> Fiche {
         let l = |a: &str, b: &str| Ligne::nouvelle(t(a), t(b));
-        match self.lequel {
-            Musique => Fiche {
-                titre: t("Avant de te connecter"),
-                texte: t("Ce lecteur n'est pas fait par Spotify."),
-                blocs: vec![Bloc::Lignes(vec![
-                    l("La connexion se fait sur le site de Spotify", "Opti Monor ne voit jamais ton mot de passe. Ce que Spotify lui donne est gardé chiffré sur ce PC."),
-                    l("Spotify n'a pas donné son accord", "Son moteur officiel, Soloist, est le choix à préférer. L'autre moteur n'est pas autorisé par ses conditions : Spotify peut refuser les titres, bloquer le lecteur ou ton compte."),
-                    l("Soloist vient de chez Spotify", "Il n'est pas livré avec Opti Monor. C'est toi qui le prends, d'un clic, avec ta clé personnelle et un compte Premium. Il n'est lancé que si Spotify l'a signé."),
-                    l("Il ne retire pas de publicité et ne garde aucun titre", "Avec Premium, il n'y en a déjà pas. Sans Premium, Spotify refuse la lecture."),
-                ])],
-                boutons: vec![(t("Fermer"), false, Action::FermerVolet)],
-                ..Default::default()
-            },
-            Barre => Fiche {
-                titre: t("Remplacer la barre de Windows ?"),
-                texte: t("C'est un essai. Celle de Windows n'est pas supprimée, seulement cachée : elle revient quand tu veux."),
-                blocs: vec![Bloc::Lignes(vec![
-                    l("Pour revenir en arrière", "Coupe cette ligne, ou clic droit sur la barre, puis « Fermer la barre ». Si elle s'arrête toute seule, celle de Windows revient."),
-                    l("Ce que ça ne change pas", "Celle de Windows continue de tourner, cachée : la remplacer ne libère pas de mémoire."),
-                    l("Si plus rien ne répond", "Ctrl + Alt + Maj + B rend la barre de Windows tout de suite. Sinon : Ctrl + Maj + Échap, clic droit sur « Explorateur Windows », puis « Redémarrer »."),
-                ])],
-                boutons: vec![(t("Annuler"), false, Action::FermerVolet), (t("Remplacer"), true, Action::faire(Page::BarreTaches, "compagnon-remplacer", true))],
-                ..Default::default()
-            },
+        Fiche {
+            titre: t("Remplacer la barre de Windows ?"),
+            texte: t("C'est un essai. Celle de Windows n'est pas supprimée, seulement cachée : elle revient quand tu veux."),
+            blocs: vec![Bloc::Lignes(vec![
+                l("Pour revenir en arrière", "Coupe cette ligne, ou clic droit sur la barre, puis « Fermer la barre ». Si elle s'arrête toute seule, celle de Windows revient."),
+                l("Ce que ça ne change pas", "Celle de Windows continue de tourner, cachée : la remplacer ne libère pas de mémoire."),
+                l("Si plus rien ne répond", "Ctrl + Alt + Maj + B rend la barre de Windows tout de suite. Sinon : Ctrl + Maj + Échap, clic droit sur « Explorateur Windows », puis « Redémarrer »."),
+            ])],
+            boutons: vec![(t("Annuler"), false, Action::FermerVolet), (t("Remplacer"), true, Action::faire(Page::BarreTaches, "compagnon-remplacer", true))],
+            ..Default::default()
         }
     }
     /// Vrai : c'était pour lui.
@@ -377,9 +346,9 @@ mod essais {
         crate::langue::forcer(None);
         assert!(Ici::nouveau(Musique).partie().is_none(), "pas encore lu");
         assert!(Ici { lequel: Musique, vue: Some(Vue::default()) }.partie().is_none(), "pas livré avec cette version");
-        let v = Vue { present: true, ouvert: true, memoire: 9 << 20, spotify: 800 << 20, ..Default::default() };
+        let v = Vue { present: true, ouvert: true, memoire: 9 << 20, ..Default::default() };
         let dit = |lequel, vue: &Vue| format!("{:?}", Ici { lequel, vue: Some(vue.clone()) }.partie());
-        assert!(dit(Musique, &v).contains("Ouvert : 9") && dit(Musique, &v).contains("en prend 800"));
+        assert!(dit(Musique, &v).contains("Ouvert : 9") && !dit(Musique, &v).contains("voir-compagnon"));
         assert!(dit(Musique, &v).contains("compagnon-fermer") && !dit(Musique, &Vue { ouvert: false, ..v.clone() }).contains("compagnon-fermer"));
         assert!(dit(Barre, &v).contains("voir-compagnon"), "remplacer demande d'abord");
         assert!(!dit(Barre, &Vue { remplace: true, ..v }).contains("voir-compagnon"), "revenir en arrière ne demande rien");

@@ -74,11 +74,11 @@ pub fn ouvrir(d: Depart) -> Result<()> {
         a.sans_touches = d.sans_touches;
         if d.demo {
             a.faire(Geste::Demo);
-        } else if a.reglages.compte {
+        } else if a.reglages.compte && crate::SPOTIFY {
             // Déjà connecté la dernière fois : rien ne part sur Internet avant un clic.
             (a.compte, a.page) = (Compte::Garde, Page::Accueil);
         }
-        if crate::coffre::connexion_finie(&a.donnees) && !d.demo {
+        if crate::SPOTIFY && crate::coffre::connexion_finie(&a.donnees) && !d.demo {
             let _ = crate::coffre::effacer(&a.donnees);
             (a.page, a.reglages.compte) = (Page::Connexion, false);
             a.compte = Compte::Souci(pas_premium().into());

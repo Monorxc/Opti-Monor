@@ -260,6 +260,7 @@ fn deconnecter_pendant_un_fichier() {
 }
 /// Le jeton de la dernière fois peut s'effacer sans se reconnecter d'abord.
 #[test]
+#[cfg(feature = "spotify")]
 fn effacer_un_jeton_garde() {
     let mut a = neuve().0;
     (a.compte, a.reglages.compte) = (Compte::Garde, true);
@@ -270,6 +271,32 @@ fn effacer_un_jeton_garde() {
     let (x, y) = milieu(&a, &Geste::Deconnecter);
     clic(&mut a, x, y);
     assert_eq!((&a.compte, &a.page, a.reglages.compte), (&Compte::Aucun, &Page::Connexion, false));
+}
+/// La version livrée : rien à l'écran ne mène à Spotify, sauf de quoi effacer une ancienne connexion.
+#[test]
+#[cfg(not(feature = "spotify"))]
+fn rien_ne_mene_a_spotify() {
+    let (mut a, _nouvelles) = neuve();
+    a.donnees = std::env::temp_dir().join(format!("opti-musique-ancienne-{}", std::process::id()));
+    std::fs::create_dir_all(&a.donnees).unwrap();
+    // Les réglages d'une version d'avant, connectée.
+    (a.reglages.compte, a.reglages.officiel) = (true, true);
+    assert_eq!(a.page, Page::Accueil);
+    a.taille = (1180.0, 3000.0);
+    for p in [Page::Accueil, Page::Fichiers, Page::Recherche, Page::Modules, Page::Egaliseur] {
+        a.aller(p.clone());
+        tout_peindre(&mut a);
+        let interdits: Vec<_> = a.zones.iter().map(|z| z.geste.clone()).filter(|g| matches!(g, Geste::Aller(Page::Connexion | Page::Soloist) | Geste::Moteur(_) | Geste::Reprendre | Geste::Deconnecter | Geste::Soloist(_) | Geste::Qualite(_))).collect();
+        assert!(interdits.is_empty(), "{p:?} : {interdits:?}");
+    }
+    std::fs::write(a.donnees.join("musique-compte.bin"), b"ancien").unwrap();
+    assert!(crate::coffre::existe(&a.donnees));
+    a.aller(Page::Modules);
+    tout_peindre(&mut a);
+    let (x, y) = milieu(&a, &Geste::Deconnecter);
+    clic(&mut a, x, y);
+    assert!(!crate::coffre::existe(&a.donnees) && a.page == Page::Accueil && !a.reglages.compte);
+    std::fs::remove_dir_all(&a.donnees).unwrap();
 }
 
 /// Avec Soloist prêt, et deux titres de Spotify.
@@ -482,6 +509,7 @@ fn quatre_vingt_dix_jours() {
 }
 /// Égaliseur et fondu : expliqués, et toujours là pour les fichiers de ce PC.
 #[test]
+#[cfg(feature = "spotify")]
 fn les_modules_avec_soloist() {
     let (mut a, _e) = officielle();
     a.aller(Page::Modules);

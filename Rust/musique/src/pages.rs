@@ -531,7 +531,11 @@ impl Appli {
         let bonjour = if (5..18).contains(&heure().0) { t("Bonjour") } else { t("Bonsoir") };
         g.texte(bonjour, r(d.x, y, d.w, 40.0), police(27.0, 700), self.teintes.texte);
         y += 54.0;
-        if !self.a_une_source() {
+        if !crate::SPOTIFY && !self.demo {
+            y += self.phrase(g, t("Choisis un dossier de musique sur ce PC."), d.x, y, d.w, self.teintes.discret) + 18.0;
+            self.touche(g, d.x, y, t("Fichiers de ce PC"), Geste::Aller(Page::Fichiers), true);
+            y += 60.0;
+        } else if !self.a_une_source() {
             let s = t("Connecte-toi à Spotify, ou choisis un dossier de musique sur ce PC.");
             y += self.phrase(g, s, d.x, y, d.w, self.teintes.discret) + 18.0;
             let l = self.touche(g, d.x, y, t("Se connecter à Spotify"), Geste::Aller(Page::Connexion), true);
@@ -554,7 +558,7 @@ impl Appli {
             y += self.phrase(g, &s, d.x, y, d.w, c) + 28.0;
         }
         // Le moteur officiel : seulement quand il y a quelque chose à faire.
-        if self.reglages.officiel && self.reglages.compte && !self.demo {
+        if crate::SPOTIFY && self.reglages.officiel && self.reglages.compte && !self.demo {
             let page = Geste::Aller(Page::Soloist);
             let faire = match (self.bientot_finie(), &self.etape) {
                 (_, Etape::Souci(Panne::Expire, s)) => Some((s.clone(), t("Prendre la nouvelle version"), Geste::Soloist(Pas::Prendre))),
@@ -737,7 +741,8 @@ impl Appli {
             };
             let oui = self.reglages.allume(m);
             y = self.choix(g, d, y, nom, texte, oui, Geste::Module(m));
-            if m == Module::Fondu {
+            if !crate::SPOTIFY {
+            } else if m == Module::Fondu {
                 y += self.sans_spotify(g, d, y - 8.0, t("Spotify interdit de mélanger ses titres : le fondu ne sert qu'entre deux fichiers de ce PC, quel que soit le moteur.")) + 2.0;
             } else if m == Module::Egaliseur && self.reglages.officiel {
                 y += self.sans_spotify(g, d, y - 8.0, t("Soloist joue lui-même les titres de Spotify : ce module ne peut pas y toucher.")) + 2.0;
@@ -786,6 +791,17 @@ impl Appli {
             self.zone(k, geste, "");
         }
         y += (THEMES.len() as f32 / n).ceil() * 104.0 + 8.0;
+        if !crate::SPOTIFY {
+            // Une version d'avant a pu garder une connexion : elle doit pouvoir s'effacer.
+            if crate::coffre::existe(&self.donnees) || self.jalons[1] {
+                g.texte(t("Ancienne connexion à Spotify"), r(d.x, y, d.w, 30.0), T_TITRE, self.teintes.texte);
+                y += 38.0;
+                y += self.phrase(g, t("Cette version ne s'en sert plus. Une connexion d'avant est encore gardée, chiffrée, sur ce PC."), d.x, y, d.w, self.teintes.discret) + 14.0;
+                self.touche(g, d.x, y, t("Effacer"), Geste::Deconnecter, false);
+                y += 60.0;
+            }
+            return self.borner(Geste::Defiler, y - haut + 10.0, z.h);
+        }
         g.texte(t("Compte Spotify"), r(d.x, y, d.w, 30.0), T_TITRE, self.teintes.texte);
         y += 38.0;
         if !self.demo {
@@ -1053,7 +1069,7 @@ impl Appli {
         if !oui {
             y += self.phrase(g, t("L'égaliseur est éteint : le son n'est pas touché."), d.x, y, d.w, self.teintes.discret) + 10.0;
         }
-        if self.reglages.officiel {
+        if crate::SPOTIFY && self.reglages.officiel {
             y += self.sans_spotify(g, d, y, t("Soloist joue lui-même les titres de Spotify : ce module ne peut pas y toucher.")) + 6.0;
         }
         self.borner(Geste::Defiler, y - haut + 10.0, z.h);

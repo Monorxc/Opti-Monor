@@ -167,7 +167,7 @@ impl Onglet for Ici {
             _ => "Ces applis contiennent un module qui peut envoyer un rapport quand elles plantent. Opti Monor ne peut pas dire s'il est actif : regarde dans leurs paramètres. Ne supprime pas ces fichiers, l'appli pourrait ne plus s'ouvrir.",
         });
         parties.push(Partie::lignes(t("Rapports de plantage dans tes autres applis"), autres).texte(texte));
-        parties.push(Partie::nouvelle("", vec![Bloc::Texte(t("Et Opti Monor ? Il n'envoie aucune donnée sur toi. Il va sur Internet seulement pour chercher des mises à jour, installer ce que tu demandes ou ouvrir un site."), Ton::Discret), Bloc::Texte(t("Son lecteur de musique, si tu l'ouvres, parle aussi à Spotify une fois que tu t'y connectes. Quand les paroles sont affichées, lrclib.net reçoit le titre, l'artiste, l'album et la durée."), Ton::Discret)]));
+        parties.push(Partie::nouvelle("", vec![Bloc::Texte(t("Et Opti Monor ? Il n'envoie aucune donnée sur toi. Il va sur Internet seulement pour chercher des mises à jour, installer ce que tu demandes ou ouvrir un site."), Ton::Discret), Bloc::Texte(t("Dans son lecteur de musique, quand les paroles sont affichées, lrclib.net reçoit le titre, l'artiste, l'album et la durée."), Ton::Discret)]));
         Contenu { intro, filtre: true, parties, ..Default::default() }
     }
     fn agir(&mut self, quoi: &str, _: &Value, c: &mut Ctx) {
