@@ -1,104 +1,102 @@
 début commandes
-D:\a\Opti-Monor\Opti-Monor\outils\barre.py:249: SyntaxWarning: invalid escape sequence '\s'
-  titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
-21:02:23 OK     machine propre 
-21:02:25 photo commandes-0-avant
-21:02:25     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2252, 41), (5752, 38)] | nos programmes [] | notes []
-21:02:25    explorateurs : [(2252, 'de', 'svchost.exe', 712), (5752, 'de', 'parti', 992)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-21:02:27 OK     avant --rendre : la place est prise 0.76 s
-21:02:32 photo 11-bureau
-21:02:36 ECHEC  --rendre (0, 4.0)
-21:02:36 OK     le choix est retenu 
-21:02:36 OK     les mêmes icônes que chez l'Explorateur (8, 8, [])
-21:02:36 ECHEC  ... à la même place, à quatre points près [('::{645FF040-5081-101B-9F08-00AA002F954E}', ('15', '2'), ('13', '2')), ('C:\\USERS\\PUBLIC\\DESKTOP\\FIREFOX.LNK', ('15', '100'), ('13', '100')), ('C:\\USERS\\PUBLIC\\DESKTOP\\GOOGLE CHROME.LNK', ('15', '198'), ('13', '198')), ('C:\\USERS\\PUBLIC\\DESKTOP\\MICROSOFT EDGE.LNK', ('15', '296'), ('13', '296'))]
-21:02:39      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2252, 41), (1876, 38)] | nos programmes [(6560, 20, 6060)] | notes []
-21:02:39 photo 12-rendu
-21:02:47 OK     de nouveau pris (0, 0.08)
-21:02:48 OK     --quitter (0, 0.64)
-21:02:50      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2252, 40), (7360, 39)] | nos programmes [] | notes []
-21:02:59 OK     bureau tué : la place est prise 8.3 s
-21:03:00 OK     le bureau tué se rouvre 0.0 s
-21:03:03 photo 13-bureau-rouvert
+21:20:17 OK     machine propre 
+21:20:22 photo commandes-0-avant
+21:20:22     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6176, 45)] | nos programmes [] | notes []
+21:20:22    explorateurs : [(6176, 'de', 'parti', 6300)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:20:24 OK     avant --rendre : la place est prise 1.06 s
+21:20:29 photo 11-bureau
+21:20:31 OK     --rendre (0, 1.51)
+21:20:31 OK     le choix est retenu 
+21:20:31 OK     les mêmes icônes que chez l'Explorateur (8, 8, [])
+21:20:31 ECHEC  ... à la même place, à quatre points près [('::{645FF040-5081-101B-9F08-00AA002F954E}', ('15', '2'), ('13', '2')), ('C:\\USERS\\PUBLIC\\DESKTOP\\FIREFOX.LNK', ('15', '100'), ('13', '100')), (':\\USERS\\PUBLIC\\DESKTOP\\GOOGLE CHROME.LNK', ('15', '198'), ('13', '198')), ('\\USERS\\PUBLIC\\DESKTOP\\MICROSOFT EDGE.LNK', ('15', '296'), ('13', '296')), ('C:\\USERS\\PUBLIC\\DESKTOP\\R 4.6.2.LNK', ('15', '394'), ('13', '394')), ('\\USERS\\RUNNERADMIN\\DESKTOP\\DOSSIER ESSAI', ('15', '492'), ('13', '492')), (':\\USERS\\RUNNERADMIN\\DESKTOP\\ESSAI UN.TXT', ('15', '590'), ('13', '590')), ('USERS\\RUNNERADMIN\\DESKTOP\\ESSAI DEUX.TXT', ('93', '2'), ('88', '2'))]
+21:20:34      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8176, 36)] | nos programmes [(6660, 20, 10072)] | notes []
+21:20:34 photo 12-rendu
+21:20:42 OK     de nouveau pris (0, 0.13)
+21:20:43 OK     --quitter (0, 0.78)
+21:20:45      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5932, 38)] | nos programmes [] | notes []
+21:20:54 OK     bureau tué : la place est prise 8.36 s
+21:20:55 OK     le bureau tué se rouvre 0.0 s
+21:20:58 photo 13-bureau-rouvert
 
 ===== Panne : Ctrl + Alt + Maj + B
-21:03:03     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(2252, 40)] | nos programmes [(3172, 18, 6060), (7052, 1, 6320), (9848, 6, 3172)] | notes ['coupe', 'interface\t1', 'place\t721416']
-21:03:03 panne faite, demandée à 21:03:03
-21:03:03 OK     Ctrl + Alt + Maj + B : la barre et le bureau de Windows sont revenus 0.14 s
-21:03:04      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2252, 40), (9304, 13)] | nos programmes [(3172, 15, 6060), (7052, 1, 6320), (2512, 2, 3172)] | notes ['coupe', 'interface\t1', 'place\t721416', 'relance\t1798578183']
+21:20:58     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(1228, 17, 10072), (1836, 1, 8276), (7288, 6, 1228)] | notes ['coupe', 'interface\t1', 'place\t459214']
+21:20:58 panne faite, demandée à 21:20:58
+21:20:59 OK     Ctrl + Alt + Maj + B : la barre et le bureau de Windows sont revenus 0.13 s
+21:20:59      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4968, 13)] | nos programmes [(1228, 15, 10072), (1836, 1, 8276), (8664, 2, 1228)] | notes ['coupe', 'interface\t1', 'place\t459214', 'relance\t1798579258']
    journal de la barre :
-       29/12 21:02:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 21:02:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:58 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:59 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 21:02:59 fond d'écran inconnu : Class not registered (0x80040154)
-       29/12 21:02:59 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:03 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-21:03:05 OK     la barre reste ouverte à côté 
-21:03:16 OK     avant l'arrêt de force : la place est prise 8.3 s
+       29/12 21:20:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:20:41 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:54 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 21:20:54 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 21:20:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:58 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+21:20:59 OK     la barre reste ouverte à côté 
+21:21:10 OK     avant l'arrêt de force : la place est prise 7.45 s
 
 ===== Panne : barre arrêtée de force
-21:03:16     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(2252, 40)] | nos programmes [(8720, 18, 6060), (8636, 1, 2352), (9900, 9, 8720)] | notes ['coupe', 'interface\t1', 'place\t1180114']
-21:03:16 panne faite, demandée à 21:03:16
-21:03:17 OK     barre arrêtée de force : la barre et le bureau de Windows sont revenus 0.55 s
-21:03:17      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2252, 40), (5952, 13)] | nos programmes [(8636, 1, 2352)] | notes ['coupe', 'place\t1180114']
+21:21:10     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(8936, 17, 10072), (7252, 1, 8384), (4416, 9, 8936)] | notes ['coupe', 'interface\t1', 'place\t721084']
+21:21:10 panne faite, demandée à 21:21:10
+21:21:11 OK     barre arrêtée de force : la barre et le bureau de Windows sont revenus 0.62 s
+21:21:11      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9864, 13)] | nos programmes [(9868, 3, 7252)] | notes ['arret\t1798579271']
    journal de la barre :
-       29/12 21:02:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 21:02:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:58 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:59 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 21:02:59 fond d'écran inconnu : Class not registered (0x80040154)
-       29/12 21:02:59 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:03 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 21:03:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 21:03:15 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:03:29 OK     elle se rouvre et reprend la place 11.11 s
+       29/12 21:20:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:20:41 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:54 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 21:20:54 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 21:20:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:58 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:20:59 --rendre : la barre ne répond pas, elle est arrêtée
+       29/12 21:21:09 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:21:11 arrêt imprévu : barre de Windows remise, la barre se rouvre
+21:21:22 OK     elle se rouvre et reprend la place 10.28 s
 
 ===== Panne : second arrêt en cinq minutes
-21:03:29     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(2252, 40)] | nos programmes [(9208, 17, 8636), (10000, 1, 7892), (9960, 9, 9208)] | notes ['arret\t1798578197', 'coupe', 'interface\t1', 'place\t918052']
-21:03:29 panne faite, demandée à 21:03:29
-21:03:30 OK     second arrêt en cinq minutes : la barre et le bureau de Windows sont revenus 0.57 s
-21:03:30      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2252, 40), (7432, 13)] | nos programmes [(10000, 1, 7892)] | notes ['arret\t1798578197', 'coupe', 'place\t918052']
+21:21:22     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(9868, 16, 7252), (2124, 1, 5984), (2532, 9, 9868)] | notes ['arret\t1798579271', 'coupe', 'interface\t1', 'place\t393622']
+21:21:22 panne faite, demandée à 21:21:22
+21:21:23 OK     second arrêt en cinq minutes : la barre et le bureau de Windows sont revenus 0.59 s
+21:21:23      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9228, 13)] | nos programmes [] | notes []
    journal de la barre :
-       29/12 21:02:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 21:02:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:58 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:59 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 21:02:59 fond d'écran inconnu : Class not registered (0x80040154)
-       29/12 21:02:59 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:03 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 21:03:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 21:03:15 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:17 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       29/12 21:03:28 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:03:36 OK     elle renonce 
+       29/12 21:20:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:20:41 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:54 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 21:20:54 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 21:20:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:58 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:20:59 --rendre : la barre ne répond pas, elle est arrêtée
+       29/12 21:21:09 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:21:11 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 21:21:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:21:23 deux arrêts imprévus en cinq minutes : la barre ne remplace plus celle de Windows
+21:21:29 OK     elle renonce 
 
 ===== Fin
-21:03:41 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-21:03:41 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-21:03:41 photo commandes-99-fin
-21:03:41    explorateurs : [(2252, 'de', 'svchost.exe', 712), (7432, 'de', 'parti', 10000)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:21:34 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+21:21:34 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+21:21:34 photo commandes-99-fin
+21:21:34    explorateurs : [(9228, 'de', 'parti', 2124)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 21:02:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 21:02:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:58 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:02:59 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 21:02:59 fond d'écran inconnu : Class not registered (0x80040154)
-       29/12 21:02:59 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:03 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 21:03:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 21:03:15 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:17 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       29/12 21:03:28 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:30 deux arrêts imprévus en cinq minutes : la barre ne remplace plus celle de Windows
-21:03:41 PLANTAGES 21:03:04 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0x2458 Faulting application start time: 0x1DD97D7FEB9759A Faulting appli
-21:02:35 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0xFB0 Faulting application start time: 0x1DD97D7EC37A67F Faulting applic
+       29/12 21:20:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:20:41 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:54 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 21:20:54 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 21:20:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:20:58 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:20:59 --rendre : la barre ne répond pas, elle est arrêtée
+       29/12 21:21:09 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:21:11 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 21:21:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:21:23 deux arrêts imprévus en cinq minutes : la barre ne remplace plus celle de Windows
+21:21:34 PLANTAGES 
 
 ===== BILAN commandes
-17 réussis, 2 ratés
-   raté : --rendre
+18 réussis, 1 ratés
    raté : ... à la même place, à quatre points près
 code de fin : 0
