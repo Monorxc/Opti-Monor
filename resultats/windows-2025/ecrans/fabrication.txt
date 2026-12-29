@@ -3,6 +3,51 @@
 + cd ../ws
 + git clone -q --depth 1 --filter=blob:none --sparse https://github.com/microsoft/Windows-driver-samples .
 + git sparse-checkout set video/IndirectDisplay
++ ls
+Build-Samples.ps1
+BuildEnvironment.ps1
+Building-Locally.md
+Directory.Build.props
+Get-NtTargetVersions.ps1
+LICENSE
+ListAllSamples.ps1
+README.md
+SECURITY.md
+UpdateNuGet.ps1
+exclusions.csv
+packages.config
+video
+wil
++ cat packages.config
+﻿<?xml version="1.0" encoding="utf-8"?>
+<packages>
+  <package id="Microsoft.Windows.SDK.CPP" version="10.0.28000.3231" targetFramework="native" />
+  <package id="Microsoft.Windows.SDK.CPP.x64" version="10.0.28000.3231" targetFramework="native" />
+  <package id="Microsoft.Windows.SDK.CPP.arm64" version="10.0.28000.3231" targetFramework="native" />
+  <package id="Microsoft.Windows.WDK.x64" version="10.0.28000.3231" targetFramework="native" />
+  <package id="Microsoft.Windows.WDK.arm64" version="10.0.28000.3231" targetFramework="native" />
+</packages>
++ head -40 Directory.Build.props
+<Project>
+<Import Project="packages\Microsoft.Windows.WDK.x64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.x64.props" Condition="Exists('packages\Microsoft.Windows.WDK.x64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.x64.props') and '$(Platform)' == 'x64'"/>
+<Import Project="packages\Microsoft.Windows.WDK.arm64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.arm64.props" Condition="Exists('packages\Microsoft.Windows.WDK.arm64.10.0.28000.3231\build\native\Microsoft.Windows.WDK.arm64.props') and '$(Platform)' == 'ARM64'"/>
+<Import Project="packages\Microsoft.Windows.SDK.CPP.x64.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.x64.props" Condition="Exists('packages\Microsoft.Windows.SDK.CPP.x64.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.x64.props') and '$(Platform)' == 'x64'"/>
+<Import Project="packages\Microsoft.Windows.SDK.CPP.arm64.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.arm64.props" Condition="Exists('packages\Microsoft.Windows.SDK.CPP.arm64.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.arm64.props') and '$(Platform)' == 'ARM64'"/>
+<Import Project="packages\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.props" Condition="Exists('packages\Microsoft.Windows.SDK.CPP.10.0.28000.3231\build\native\Microsoft.Windows.SDK.cpp.props')"/>
+</Project>
++ nuget restore packages.config -PackagesDirectory packages
++ tail -5
+    https://api.nuget.org/v3/index.json
+    C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+Installed:
+    5 package(s) to packages.config projects
++ ls packages
+Microsoft.Windows.SDK.CPP.10.0.28000.3231
+Microsoft.Windows.SDK.CPP.arm64.10.0.28000.3231
+Microsoft.Windows.SDK.CPP.x64.10.0.28000.3231
+Microsoft.Windows.WDK.ARM64.10.0.28000.3231
+Microsoft.Windows.WDK.x64.10.0.28000.3231
 ++ '/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe' -latest -find 'MSBuild\**\Bin\MSBuild.exe'
 ++ head -1
 + MS='C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Current\Bin\MSBuild.exe'
@@ -12,11 +57,12 @@
 + tail -25
 MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
 
-  Driver.cpp
-  main.cpp
-D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\Driver.h(6,10): error C1083: Cannot open include file: 'wudfwdm.h': No such file or directory [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
-  (compiling source file 'Driver.cpp')
+  Building 'IddSampleApp' with toolset 'WindowsApplicationForDrivers10.0' and the 'Desktop' target platform.
+  Building 'IddSampleDriver' with toolset 'WindowsUserModeDriver10.0' and the 'Universal' target platform.
+TRACKER : error TRK0005: Failed to locate: "stampinf.exe". The system cannot find the file specified. [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
   
+  
+  main.cpp
   Generating code
   Previous IPDB not found, fall back to full compilation.
   All 5 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
@@ -24,6 +70,7 @@ D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\Driver.h(6,10): error C
   IddSampleApp.vcxproj -> D:\a\Opti-Monor\ws\video\IndirectDisplay\x64\Release\IddSampleApp.exe
 + find video/IndirectDisplay '(' -name '*.exe' -o -name '*.cat' -o -name '*.cer' -o -name '*.inf' -o -name '*.dll' ')'
 + grep -i release
+video/IndirectDisplay/IddSampleDriver/x64/Release/IddSampleDriver.inf
 video/IndirectDisplay/x64/Release/IddSampleApp.exe
 ++ find video/IndirectDisplay -name '*.cer'
 ++ head -1
