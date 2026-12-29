@@ -221,7 +221,16 @@ if ETAPE=='ecrans':
         silence('DisplaySwitch.exe /extend'); time.sleep(8); dire('écran principal revenu :',ecrans()); tout_va('5 principal revenu')
         silence('DisplaySwitch.exe /external'); time.sleep(8); debrancher(); tout_va('6 il ne reste que l autre'); brancher(); silence('DisplaySwitch.exe /extend'); time.sleep(6); tout_va('7 tous revenus')
         une_panne('barre arrêtée, plusieurs écrans',lambda: silence('taskkill /im Barre.exe /f'),15); time.sleep(6); verifier('chaque écran a retrouvé sa barre de Windows',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(windows_de(),ecrans(),depart)); photo('4-rendu')
-        propre(); choisir('avant de tout débrancher'); r=commande('--rendre'); time.sleep(4); verifier('--rendre : chaque écran a sa barre et sa place',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(r,windows_de(),ecrans())); commande('--quitter'); debrancher(); time.sleep(3)
+        propre(); choisir('avant de tout débrancher'); r=commande('--rendre'); time.sleep(4); verifier('--rendre : chaque écran a sa barre et sa place',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(r,windows_de(),ecrans())); commande('--quitter'); propre()
+        # Comme chez la personne : l'écran principal au milieu, un autre à sa gauche (positions négatives).
+        noms=[]
+        def nom(m,d,r,x): b=C.create_string_buffer(104); b[0]=104; u.GetMonitorInfoW(C.c_void_p(m),b); noms.append((r.contents.left,r.contents.right-r.contents.left,b.raw[40:104].decode('utf-16-le').split('\0')[0])); return 1
+        P=C.WINFUNCTYPE(C.c_int,C.c_void_p,C.c_void_p,C.POINTER(W.RECT),C.c_ssize_t); u.EnumDisplayMonitors(None,None,P(nom),0); x0=next(x for x,l,_ in noms if l==2560)
+        for x,l,n_ in noms:
+            m=C.create_string_buffer(220); m[68:70]=struct.pack('<H',220); u.EnumDisplaySettingsW(C.c_wchar_p(n_),-1,m); m[72:76]=struct.pack('<I',0x20); m[76:84]=struct.pack('<ii',x-x0,0); dire(n_,x-x0,u.ChangeDisplaySettingsExW(C.c_wchar_p(n_),m,None,0x10000001|(0x10 if x==x0 else 0),None))
+        u.ChangeDisplaySettingsExW(None,None,None,0,None); time.sleep(8); dire('écrans :',ecrans()); verifier('un écran est à gauche du principal',ecrans()[0][0][0]<0); depart=ecrans(); time.sleep(4); photo('8-windows')
+        choisir('écran à gauche'); tout_va('8 a gauche'); maximiser('à gauche'); time.sleep(1); photo('8-icones')
+        r=commande('--rendre'); time.sleep(5); verifier('écran à gauche, --rendre : chaque écran a sa barre et sa place',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(r,ecrans())); photo('8-rendu'); commande('--quitter'); debrancher(); time.sleep(3)
     else: verifier('écrans virtuels fabriqués',False)
 if ETAPE=='retours':
     IMAGES=r'C:\images'; os.makedirs(IMAGES,exist_ok=True)
