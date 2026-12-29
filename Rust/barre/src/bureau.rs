@@ -50,20 +50,24 @@ struct Releve {
     mode: i32,
     taille: i32,
     drapeaux: u32,
+    /// D'une icône à la suivante. Le même que chez l'Explorateur, sinon la dixième colonne est déjà loin de sa place.
+    pas: (i32, i32),
     icones: Vec<(String, i32, i32)>,
 }
 /// Alignées toutes seules, sur la grille, ou cachées : ce que la personne a choisi dans « Affichage ».
 const CHOIX: u32 = (FWF_AUTOARRANGE.0 | FWF_SNAPTOGRID.0 | FWF_NOICONS.0) as u32;
 impl Releve {
     fn texte(&self) -> String {
-        let mut t = format!("vue\t{}\t{}\t{}\n", self.mode, self.taille, self.drapeaux);
+        let mut t = format!("vue\t{}\t{}\t{}\t{}\t{}\n", self.mode, self.taille, self.drapeaux, self.pas.0, self.pas.1);
         self.icones.iter().for_each(|(n, x, y)| t += &format!("{x}\t{y}\t{n}\n"));
         t
     }
     fn lire(t: &str) -> Option<Releve> {
         let mut l = t.lines();
         let mut v = l.next()?.strip_prefix("vue\t")?.split('\t');
-        let mut r = Releve { mode: v.next()?.parse().ok()?, taille: v.next()?.parse().ok()?, drapeaux: v.next()?.parse().ok()?, icones: vec![] };
+        let mut r = Releve { mode: v.next()?.parse().ok()?, taille: v.next()?.parse().ok()?, drapeaux: v.next()?.parse().ok()?, ..Default::default() };
+        let mut n = || v.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+        r.pas = (n(), n());
         r.icones = l.filter_map(|l| { let mut c = l.splitn(3, '\t'); let (x, y) = (c.next()?.parse().ok()?, c.next()?.parse().ok()?); Some((c.next()?.to_string(), x, y)) }).collect();
         Some(r)
     }
@@ -86,6 +90,10 @@ unsafe fn relever(v: &IFolderView2) -> Result<Releve> {
     v.GetViewModeAndIconSize(&mut mode, &mut r.taille)?;
     r.mode = mode.0;
     r.drapeaux = v.GetCurrentFolderFlags()? & CHOIX;
+    let mut pas = POINT::default();
+    if v.GetSpacing(&mut pas).is_ok() {
+        r.pas = (pas.x, pas.y);
+    }
     let d: IShellFolder = v.GetFolder()?;
     for n in 0..v.ItemCount(SVGIO_ALLVIEW)? {
         let Ok(p) = v.Item(n) else { continue };
@@ -385,6 +393,14 @@ impl Bureau {
             v.SetCurrentFolderFlags(CHOIX, r.drapeaux)?;
             v.SetViewModeAndIconSize(FOLDERVIEWMODE(r.mode), r.taille)?;
         }
+        let mut pas = POINT::default();
+        if r.pas.0 > 0 && r.pas.1 > 0 && v.GetSpacing(&mut pas).is_ok() && (pas.x, pas.y) != r.pas {
+            const ECARTER: u32 = 0x1000 + 53; // LVM_SETICONSPACING
+            let vue = self.vue.as_ref().and_then(|v| v.GetWindow().ok()).unwrap_or_default();
+            if let Ok(l) = FindWindowExW(Some(vue), None, w!("SysListView32"), None) {
+                SendMessageW(l, ECARTER, None, Some(LPARAM((r.pas.0 | r.pas.1 << 16) as isize)));
+            }
+        }
         let voulues: HashMap<&str, POINT> = r.icones.iter().map(|(n, x, y)| (n.as_str(), POINT { x: *x, y: *y })).collect();
         let d: IShellFolder = v.GetFolder()?;
         let (mut ids, mut ou): (Vec<*const ITEMIDLIST>, Vec<POINT>) = (vec![], vec![]);
@@ -625,13 +641,13 @@ mod essais {
             OleInitialize(None).unwrap();
             let r = vue_de_l_explorateur().and_then(|v| relever(&v)).unwrap();
             let t = Tri::nouveau(&r);
-            println!("{} icônes, taille {}, réglages {}, toutes gardées : {}", r.icones.len(), r.taille, r.drapeaux, r.icones.iter().all(|i| t.montre(&i.0)));
+            println!("{} icônes, écart {:?}, taille {}, réglages {}, toutes gardées : {}", r.icones.len(), r.pas, r.taille, r.drapeaux, r.icones.iter().all(|i| t.montre(&i.0)));
             assert!(r.taille > 0);
         }
     }
     #[test]
     fn releve_garde() {
-        let r = Releve { mode: 1, taille: 48, drapeaux: 5, icones: vec![("C:\\é\\a b.lnk".into(), 21, -3), ("::{645FF040-5081-101B-9F08-00AA002F954E}".into(), 0, 98)] };
+        let r = Releve { mode: 1, taille: 48, drapeaux: 5, pas: (78, 98), icones: vec![("C:\\é\\a b.lnk".into(), 21, -3), ("::{645FF040-5081-101B-9F08-00AA002F954E}".into(), 0, 98)] };
         assert_eq!(Releve::lire(&r.texte()), Some(r));
         assert_eq!(Releve::lire(""), None);
         assert_eq!(Releve::lire("vue\t1\t48"), None);

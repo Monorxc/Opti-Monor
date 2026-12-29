@@ -152,7 +152,16 @@ impl Reglages {
         // D'abord à côté, puis à sa place : une coupure au mauvais moment ne vide pas les réglages.
         let a_cote = self.fichier.with_extension("ini.neuf");
         std::fs::write(&a_cote, self.texte())?;
-        std::fs::rename(&a_cote, &self.fichier)
+        // Un antivirus ou un autre programme le lit peut-être en ce moment : un instant suffit.
+        let mut r = std::fs::rename(&a_cote, &self.fichier);
+        for _ in 0..10 {
+            if r.is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            r = std::fs::rename(&a_cote, &self.fichier);
+        }
+        r
     }
     pub fn de(&self, c: Champ) -> i32 {
         self.v[c as usize]

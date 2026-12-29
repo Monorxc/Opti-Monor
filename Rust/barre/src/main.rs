@@ -322,7 +322,9 @@ fn accorder() -> Option<Result<()>> {
                         unsafe { SetTimer(Some(chef()), T_DIRE, 3000, None) };
                     }
                     b.iter_mut().for_each(|b| b.reglages.mettre(Champ::Remplacer, 0));
-                    let _ = b[0].reglages.garder();
+                    if let Err(e) = b[0].reglages.garder() {
+                        noter(&format!("réglages non gardés : {e}"));
+                    }
                     rendre_bientot(&mut b);
                     replacer = true;
                 }

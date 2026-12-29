@@ -180,6 +180,43 @@ if ETAPE=='commandes':
     # Les pannes. Entre deux, les notes sont effacées : deux arrêts en cinq minutes font renoncer la barre, c'est voulu.
     propre(); une_prise('avant l\'arrêt de force'); une_panne('barre arrêtée de force',lambda: tuer(principale()[1]),12); t=prise(60); verifier('elle se rouvre et reprend la place',t,f'{t} s')
     une_panne('second arrêt en cinq minutes',lambda: tuer(principale()[1]),12); time.sleep(6); verifier('elle renonce',ini('Remplacer')=='0' and explorateur_la()); propre()
+if ETAPE=='ecrans':
+    # De vrais écrans de plus, virtuels, qu'on branche et débranche.
+    class MI(C.Structure): _fields_=[('n',W.DWORD),('e',W.RECT),('t',W.RECT),('f',W.DWORD)]
+    def ecrans():
+        v=[]
+        P=C.WINFUNCTYPE(C.c_int,C.c_void_p,C.c_void_p,C.POINTER(W.RECT),C.c_ssize_t)
+        def un(m,d,r,x):
+            i=MI(); i.n=C.sizeof(MI); u.GetMonitorInfoW(C.c_void_p(m),C.byref(i)); q=lambda r:(r.left,r.top,r.right,r.bottom); v.append((q(i.e),q(i.t))); return 1
+        u.EnumDisplayMonitors(None,None,P(un),0); return sorted(v)
+    def barres_de(e): return [rect(f) for f in fen('OptiMonor.Barre') if texte(f)=='Barre Opti Monor' and e[0]<=(rect(f)[0]+rect(f)[2])//2<e[2] and e[1]<=(rect(f)[1]+rect(f)[3])//2<e[3]]
+    def windows_de(): return [rect(f) for c in('Shell_TrayWnd','Shell_SecondaryTrayWnd') for f in fen(c) if not u.GetPropW(f,'OptiMonor.Plateau') and u.GetWindowRgnBox(f,C.byref(W.RECT()))!=1]
+    APP=os.path.abspath('prog/ecrans.exe'); app=None
+    def brancher():
+        global app
+        app=S.Popen([APP],creationflags=0x08000000,**RIEN); t=attendre(lambda: len(ecrans())>1,25); time.sleep(2)
+        if len(ecrans())<2: silence('DisplaySwitch.exe /extend'); time.sleep(6)
+        dire('écrans :',ecrans())
+    def debrancher(): app.kill(); app.wait(); attendre(lambda: len(ecrans())==1,20); dire('écrans :',ecrans())
+    def tout_va(quoi):
+        time.sleep(6); v=ecrans(); b=[barres_de(e) for e,_ in v]; f=u.GetShellWindow()
+        verifier(f'{quoi} : une barre sur chaque écran',all(len(x)==1 for x in b) and len(b)==len(v),b)
+        verifier(f'{quoi} : la place est réservée sur chacun, une seule fois',all(e[3]-60-80<t[3]<e[3] and t[:3]==e[:3] for e,t in v),v)
+        verifier(f'{quoi} : notre bureau couvre tous les écrans',bureau_a_nous() and rect(f)==(min(e[0] for e,_ in v),min(e[1] for e,_ in v),max(e[2] for e,_ in v),max(e[3] for e,_ in v)),rect(f))
+        verifier(f'{quoi} : pas de barre de Windows, --etat = 2',not barre_windows() and commande('--etat')[0]==2); photo(quoi.replace(' ','-'))
+    def maximiser(quoi):
+        w=fen('Notepad') or fen('ConsoleWindowClass') or fen('CASCADIA_HOSTING_WINDOW_CLASS')
+        if not w: return dire('pas de fenêtre à agrandir')
+        for e,t in ecrans():
+            u.ShowWindow(w[0],9); time.sleep(.5); u.SetWindowPos(w[0],None,e[0]+60,e[1]+60,500,300,0x14); time.sleep(.5); u.ShowWindow(w[0],3); time.sleep(1); r=rect(w[0]); verifier(f'{quoi} : agrandie, une fenêtre s\'arrête à la barre',abs(r[3]-t[3])<=9 and abs(r[2]-t[2])<=9,(r,t))
+        u.ShowWindow(w[0],6)
+    if os.path.exists(APP):
+        brancher(); verifier('la machine a plusieurs écrans',len(ecrans())>1,len(ecrans())); time.sleep(5); depart=ecrans(); dire('barres de Windows',windows_de()); photo('0-windows')
+        S.Popen(['notepad.exe'],**RIEN); une_prise('plusieurs écrans'); tout_va('1 plusieurs'); maximiser('plusieurs'); dire(ini('Tous'),notes())
+        debrancher(); tout_va('2 debranches'); brancher(); tout_va('3 rebranches'); maximiser('rebranchés')
+        une_panne('barre arrêtée, plusieurs écrans',lambda: silence('taskkill /im Barre.exe /f'),15); time.sleep(6); verifier('chaque écran a retrouvé sa barre de Windows',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(windows_de(),ecrans(),depart)); photo('4-rendu')
+        propre(); une_prise('avant de tout débrancher'); r=commande('--rendre'); time.sleep(4); verifier('--rendre : chaque écran a sa barre et sa place',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(r,windows_de(),ecrans())); commande('--quitter'); debrancher(); time.sleep(3)
+    else: verifier('écrans virtuels fabriqués',False)
 if ETAPE=='retours':
     IMAGES=r'C:\images'; os.makedirs(IMAGES,exist_ok=True)
     silence(f'reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\explorer.exe" /v DumpFolder /t REG_EXPAND_SZ /d {IMAGES} /f'); silence('reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\explorer.exe" /v DumpType /t REG_DWORD /d 1 /f')
