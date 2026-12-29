@@ -1,105 +1,125 @@
 début pannes
-12:00:02 OK     machine propre 
-12:00:25 photo pannes-0-avant
-12:00:25     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7620, 42)] | nos programmes [] | notes []
-12:00:25    explorateurs : [(7620, 'de', 'parti', 7596)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-12:00:27 OK     avant de figer : la place est prise 1.57 s
+12:08:29 OK     machine propre 
+12:08:52 photo pannes-0-avant
+12:08:52     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7564, 43)] | nos programmes [] | notes []
+12:08:52    explorateurs : [(7564, 'de', 'parti', 7540)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+12:08:54 OK     avant de figer : la place est prise 1.49 s
 
 ===== Panne : barre figée
-12:00:27     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(4444, 17, 3360), (9896, 1, 9792), (8652, 11, 4444)] | notes ['coupe', 'interface\t1', 'place\t197082']
-12:00:27 panne faite, demandée à 12:00:27
-12:00:44 OK     barre figée : la barre et le bureau de Windows sont revenus 16.97 s
-12:00:44      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8064, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t197082']
+12:08:54     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(10672, 15, 1864), (5248, 1, 9632), (1072, 11, 10672)] | notes ['coupe', 'interface\t1', 'place\t197250']
+12:08:54 panne faite, demandée à 12:08:54
+12:09:07 OK     barre figée : la barre et le bureau de Windows sont revenus 13.19 s
+12:09:07      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8872, 19)] | nos programmes [(5248, 1, 9632)] | notes ['coupe', 'place\t197250']
    journal de la barre :
-       29/12 12:00:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:00:49 OK     avant le secours tué : la place est prise 1.94 s
-12:00:53 OK     le secours tué se rouvre 
-12:00:53 OK     ... sans déranger 
-12:00:53      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(7912, 16, 3360), (2820, 11, 7912), (1780, 1, 4008)] | notes ['coupe', 'place\t1048964', 'interface\t2']
+       29/12 12:08:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:06 la barre ne répond plus : arrêtée par le secours
+12:09:16 OK     avant le secours tué : la place est prise 1.07 s
+12:09:20 OK     le secours tué se rouvre 
+12:09:20 ECHEC  ... sans déranger 
+12:09:20      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(9616, 36)] | nos programmes [(7532, 12, 1864), (10244, 11, 7532), (8924, 1, 10088)] | notes ['coupe', 'place\t524626', 'interface\t2']
 
 ===== Panne : barre arrêtée après ce secours neuf
-12:00:53     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(7912, 16, 3360), (2820, 11, 7912), (1780, 1, 4008)] | notes ['coupe', 'place\t1048964', 'interface\t2']
-12:00:53 panne faite, demandée à 12:00:53
-12:00:59 OK     barre arrêtée après ce secours neuf : la barre et le bureau de Windows sont revenus 5.23 s
-12:00:59      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6968, 19)] | nos programmes [] | notes ['coupe', 'place\t1048964', 'interface\t2']
+12:09:20     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [(9616, 36)] | nos programmes [(7532, 12, 1864), (10244, 11, 7532), (8924, 1, 10088)] | notes ['coupe', 'place\t524626', 'interface\t2']
+12:09:20 panne faite, demandée à 12:09:20
+12:09:21 OK     barre arrêtée après ce secours neuf : la barre et le bureau de Windows sont revenus 1.5 s
+12:09:21      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9616, 64), (9876, 24)] | nos programmes [(8924, 1, 10088)] | notes ['coupe', 'place\t524626']
    journal de la barre :
-       29/12 12:00:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:00:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:01:04 OK     avant tout arrêter : la place est prise 1.94 s
+       29/12 12:08:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:06 la barre ne répond plus : arrêtée par le secours
+       29/12 12:09:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+12:09:25 REMISE par l'essai
+12:09:43 OK     avant tout arrêter : la place est prise 0.77 s
 
 ===== Panne : tous nos programmes arrêtés d'un coup
-12:01:04     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(1324, 16, 3360), (10932, 1, 7688), (7032, 11, 1324)] | notes ['coupe', 'interface\t1', 'place\t197124']
-12:01:04 panne faite, demandée à 12:01:04
-12:01:16 ECHEC  tous nos programmes arrêtés d'un coup : la barre et le bureau de Windows sont revenus None s
-12:01:16      bureau None None | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t197124']
+12:09:43     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(10168, 16, 1864), (10336, 7, 10168), (9776, 1, 6844), (5440, 11, 10168)] | notes ['coupe', 'interface\t1', 'place\t262436']
+12:09:43 panne faite, demandée à 12:09:43
+12:09:45 OK     tous nos programmes arrêtés d'un coup : la barre et le bureau de Windows sont revenus 1.77 s
+12:09:45      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7684, 15)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t262436']
    journal de la barre :
-       29/12 12:00:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:00:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:03 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:01:16 OK     plus aucun des nôtres 
-12:01:24 REMISE par l'essai
-12:01:44 OK     avant de retirer le programme : la place est prise 2.69 s
+       29/12 12:08:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:06 la barre ne répond plus : arrêtée par le secours
+       29/12 12:09:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:23 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+12:09:45 OK     plus aucun des nôtres 
+12:09:51 OK     avant de retirer le programme : la place est prise 1.6 s
 
 ===== Panne : programme retiré du disque, puis tout arrêté
-12:01:44     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(11232, 14, 3360), (6792, 1, 9268), (7376, 11, 11232)] | notes ['coupe', 'interface\t1', 'place\t197428']
-12:01:44 panne faite, demandée à 12:01:44
-12:01:56 ECHEC  programme retiré du disque, puis tout arrêté : la barre et le bureau de Windows sont revenus None s
-12:01:56      bureau None None | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t197428']
+12:09:51     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(5512, 15, 1864), (8420, 7, 5512), (10552, 1, 3764), (7304, 12, 5512)] | notes ['coupe', 'interface\t1', 'place\t327996']
+12:09:51 panne faite, demandée à 12:09:51
+12:09:53 OK     programme retiré du disque, puis tout arrêté : la barre et le bureau de Windows sont revenus 1.8 s
+12:09:53      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8584, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t327996']
    journal de la barre :
-       29/12 12:00:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:00:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:03 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:02:04 REMISE par l'essai
-12:02:22 OK     avant de retirer le programme, bis : la place est prise 1.01 s
+       29/12 12:08:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:06 la barre ne répond plus : arrêtée par le secours
+       29/12 12:09:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:23 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+12:10:00 OK     avant de retirer le programme, bis : la place est prise 2.05 s
 
 ===== Panne : programme retiré, barre seule arrêtée
-12:02:22     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(10200, 16, 3360), (10072, 7, 10200), (10968, 1, 10056), (1852, 11, 10200)] | notes ['coupe', 'interface\t1', 'place\t459038']
-12:02:22 panne faite, demandée à 12:02:22
-12:02:27 OK     programme retiré, barre seule arrêtée : la barre et le bureau de Windows sont revenus 5.21 s
-12:02:27      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9748, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t459038']
+12:10:00     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(10352, 17, 1864), (2580, 7, 10352), (7216, 1, 9568), (4968, 11, 10352)] | notes ['coupe', 'interface\t1', 'place\t786836']
+12:10:00 panne faite, demandée à 12:10:00
+12:10:01 OK     programme retiré, barre seule arrêtée : la barre et le bureau de Windows sont revenus 1.28 s
+12:10:01      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10108, 21)] | nos programmes [] | notes ['arret\t1798575001']
    journal de la barre :
-       29/12 12:00:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:00:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:03 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:02:21 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:02:35 OK     avant la main : la place est prise 1.15 s
+       29/12 12:08:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:06 la barre ne répond plus : arrêtée par le secours
+       29/12 12:09:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:23 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:59 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:10:01 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:10:01 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+12:10:08 OK     avant la main : la place est prise 0.96 s
 
 ===== Panne : à la main : arrêt des Barre.exe puis explorer.exe
-12:02:35     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(10892, 16, 3360), (6748, 7, 10892), (7844, 1, 6152), (5636, 11, 10892)] | notes ['coupe', 'interface\t1', 'place\t656154']
-12:02:35 panne faite, demandée à 12:02:35
-12:02:36 OK     à la main : arrêt des Barre.exe puis explorer.exe : la barre et le bureau de Windows sont revenus 0.75 s
-12:02:36      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3752, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t656154']
+12:10:08     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(9936, 17, 1864), (8100, 7, 9936), (3780, 1, 8736), (6868, 11, 9936)] | notes ['coupe', 'interface\t1', 'place\t1704670']
+12:10:09 panne faite, demandée à 12:10:08
+12:10:09 OK     à la main : arrêt des Barre.exe puis explorer.exe : la barre et le bureau de Windows sont revenus 0.84 s
+12:10:09      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3020, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t1704670']
    journal de la barre :
-       29/12 12:00:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:00:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:03 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:02:21 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:02:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:02:59 OK     un dossier ouvert le retient ['coupe', 'place\t66430']
-12:03:02 OK     fermé, il laisse la place 
+       29/12 12:08:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:06 la barre ne répond plus : arrêtée par le secours
+       29/12 12:09:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:23 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:59 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:10:01 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:10:01 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+       29/12 12:10:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+12:10:32 OK     un dossier ouvert le retient ['coupe', 'place\t983440']
+12:10:36 OK     fermé, il laisse la place 
 
 ===== Fin
-12:03:09 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-12:03:09 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-12:03:09 photo pannes-99-fin
-12:03:09    explorateurs : [(9040, 'de', 'svchost.exe', 1048), (9816, 'de', 'parti', 6936)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+12:10:43 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+12:10:43 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+12:10:43 photo pannes-99-fin
+12:10:43    explorateurs : [(10744, 'de', 'svchost.exe', 1044), (11092, 'de', 'parti', 11128)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 12:00:26 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:00:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:03 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:01:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:02:21 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:02:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:02:47 l'Explorateur garde sa place pour l'instant : Dossiers
-       29/12 12:03:01 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:03:02 ESSAI 6936 remettre début à 0 ms
-       29/12 12:03:02 ESSAI 6936 remettre bureau fermé à 0 ms
+       29/12 12:08:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:06 la barre ne répond plus : arrêtée par le secours
+       29/12 12:09:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:23 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:09:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:09:59 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:10:01 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       29/12 12:10:01 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+       29/12 12:10:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 12:10:21 l'Explorateur garde sa place pour l'instant : Dossiers
+       29/12 12:10:35 l'Explorateur a laissé sa place : sa mémoire est rendue
 
 ===== BILAN pannes
-18 réussis, 2 ratés
-   raté : tous nos programmes arrêtés d'un coup : la barre et le bureau de Windows sont revenus
-   raté : programme retiré du disque, puis tout arrêté : la barre et le bureau de Windows sont revenus
+19 réussis, 1 ratés
+   raté : ... sans déranger
 code de fin : 0
