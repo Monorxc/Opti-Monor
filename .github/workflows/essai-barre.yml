@@ -1,0 +1,40 @@
+# Essais jetables de la barre des tâches, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
+name: Essai de la barre
+on:
+  push:
+    branches: [essai-barre]
+permissions:
+  contents: write
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-11-arm, windows-2025]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Essayer
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          mkdir -p sortie
+          timeout 1800 python outils/essai.py sortie 2>&1 | tee sortie/bilan.txt || true
+      - name: Garder le résultat sur cette branche
+        if: always()
+        env:
+          M: ${{ matrix.machine }}
+        run: |
+          git config user.name "essai"
+          git config user.email "essai@users.noreply.github.com"
+          mkdir -p "resultats/$M"
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin essai-barre && git reset -q --hard origin/essai-barre
+            mkdir -p "resultats/$M"; rm -rf "resultats/$M"/*; cp -r sortie/* "resultats/$M/"
+            git add -A resultats; git commit -qm "résultat $M, essai $GITHUB_RUN_NUMBER"; git push -q origin HEAD:essai-barre && break
+            sleep 5
+          done
