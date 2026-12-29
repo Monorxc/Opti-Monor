@@ -173,7 +173,7 @@ if ETAPE=='commandes':
         if not os.path.exists(f): dire('pas de relevé'); journal(); return {}
         l=open(f,encoding='utf-8').read().splitlines()[1:]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l}
     une_prise('avant --rendre'); time.sleep(5); avant=icones(); photo('11-bureau')
-    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n,avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)][:4]); time.sleep(3); resume(); photo('12-rendu')
+    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n[-40:],avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)]); time.sleep(3); resume(); photo('12-rendu')
     r=commande('--remplacer','oui'); verifier('de nouveau pris',prise(),r); r=commande('--quitter'); verifier('--quitter',r[0]==0 and attendre(explorateur_la,5) is not None and not nos(),r); time.sleep(2); resume()
     une_prise('bureau tué'); b=notre_bureau(); b and tuer(b); time.sleep(.5); t=attendre(lambda: notre_bureau() not in (False,b),10) if b else None; verifier('le bureau tué se rouvre',t,f'{t} s'); time.sleep(3); photo('13-bureau-rouvert')
     une_panne('Ctrl + Alt + Maj + B',lambda: touche(0x11,0x12,0x10,0x42),12); verifier('la barre reste ouverte à côté',attendre(lambda: commande('--etat')[0]==1,5) is not None); commande('--quitter')
@@ -181,6 +181,8 @@ if ETAPE=='commandes':
     propre(); une_prise('avant l\'arrêt de force'); une_panne('barre arrêtée de force',lambda: tuer(principale()[1]),12); t=prise(60); verifier('elle se rouvre et reprend la place',t,f'{t} s')
     une_panne('second arrêt en cinq minutes',lambda: tuer(principale()[1]),12); time.sleep(6); verifier('elle renonce',ini('Remplacer')=='0' and explorateur_la()); propre()
 if ETAPE=='retours':
+    IMAGES=r'C:\images'; os.makedirs(IMAGES,exist_ok=True)
+    silence(f'reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\explorer.exe" /v DumpFolder /t REG_EXPAND_SZ /d {IMAGES} /f'); silence('reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\explorer.exe" /v DumpType /t REG_DWORD /d 1 /f')
     # L'Explorateur revenu reste-t-il le même pendant vingt secondes ?
     def lui(): b=barre_windows(); return pid_de(b) if b else 0
     def stable(quoi):
@@ -246,5 +248,14 @@ if ETAPE=='traycompact':
     time.sleep(3); verifier('deux visites des Paramètres : tailles gardées',tcini()['Barre']=='56' and tcini()['Echecs'] in('0',None),tcini())
     a=travail()[3]; silence([EXE,'--leave']); time.sleep(3); etat_tc('TrayCompact fermé'); verifier('TrayCompact fermé : même taille',travail()[3]==a and not des('TrayCompact.exe'),travail())
     commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Remplacer=1); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
-titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
+titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]
+
+if ETAPE=='retours':
+    import glob
+    v=sorted(glob.glob(r'C:\images\*.dmp'),key=os.path.getmtime); c=[x for x in glob.glob(r'C:\Program Files (x86)\Windows Kits\10\Debuggers\*\cdb.exe') if ('\\arm64\\' if 'arm' in os.environ.get('M','') else '\\x64\\') in x]
+    print('IMAGES',len(v),c,flush=True)
+    if v and c:
+        with open(os.path.join(sys.argv[1],'pile.txt'),'w') as f:
+            try: S.run([c[0],'-z',v[0],'-y',r'srv*C:\symboles*https://msdl.microsoft.com/download/symbols','-c','!analyze -v; .ecxr; kn 60; q'],stdin=S.DEVNULL,stdout=f,stderr=f,timeout=190)
+            except S.TimeoutExpired: print('pile : trop long')

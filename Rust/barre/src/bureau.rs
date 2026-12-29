@@ -100,7 +100,7 @@ unsafe fn relever(v: &IFolderView2) -> Result<Releve> {
 unsafe fn vue_de_l_explorateur() -> Result<IFolderView2> {
     let f: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_ALL)?;
     let (rien, mut h) = (VARIANT::default(), 0);
-    let d = f.FindWindowSW(&rien, &rien, SWC_DESKTOP, &mut h, SWFO_NEEDDISPATCH)?;
+    let d = f.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &rien, SWC_DESKTOP, &mut h, SWFO_NEEDDISPATCH)?;
     let n: IShellBrowser = d.cast::<IServiceProvider>()?.QueryService(&SID_STopLevelBrowser)?;
     n.QueryActiveShellView()?.cast()
 }
