@@ -1,0 +1,145 @@
+
+===== La machine
+17:20:58 bureau Default session 2 Windows 26100 AMD64 administrateur 1 écran 1024 768
+ProductName    : Windows Server 2025 Datacenter
+EditionID      : ServerDatacenter
+DisplayVersion : 24H2
+UBR            : 34034
+
+
+
+
+
+Shell            : explorer.exe
+AutoRestartShell : 1
+
+
+
+ SESSIONNAME               USERNAME                 ID  STATE   TYPE        DEVICE 
+ services                                            0  Disc                        
+>console                   runneradmin               2  Active                      
+ 31c5ce94259d4006a9e4                            65536  Listen                      
+ rdp-tcp                                         65537  Listen                      
+False
+17:21:00 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8020, 2, 36)]
+17:21:31 photo 1-avant {X=0,Y=0,Width=1024,Height=768}
+   fenêtres visibles avant
+      Shell_TrayWnd                            «» (0, 720, 1024, 768) explorer.exe
+      CASCADIA_HOSTING_WINDOW_CLASS            «C:\ProgramData\GitHub\HostedComputeAgent» (44, 52, 1088, 687) WindowsTerminal.exe
+      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
+      EdgeUiInputTopWndClass                   «» (15, 0, 1024, 4) explorer.exe
+      Progman                                  «Program Manager» (0, 0, 1024, 768) explorer.exe
+
+===== Ouvrir des choses, avec Explorateur
+17:21:34 Paramètres : rend 42 fenêtre en 0.0 s [('ApplicationFrameWindow', '', 'explorer.exe'), ('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')] | nouveaux ['ApplicationFrameHost.exe', 'SystemSettings.exe', 'dllhost.exe', 'svchost.exe']
+17:21:34 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8020, 2, 50)]
+17:21:34 photo avec-Explorateur-Paramètres {X=0,Y=0,Width=1024,Height=768}
+17:21:54 Calculatrice : rend 2 fenêtre en None s [] | nouveaux []
+17:21:54 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8020, 2, 52)]
+17:21:55 photo avec-Explorateur-Calculatrice {X=0,Y=0,Width=1024,Height=768}
+17:22:00 Bloc-notes : rend 42 fenêtre en 0.06 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
+17:22:00 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8020, 2, 52)]
+17:22:00 photo avec-Explorateur-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
+17:22:05 Dossier (ShellExecute) : rend 42 fenêtre en 0.4 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux []
+17:22:05 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8020, 2, 83)]
+17:22:06 photo avec-Explorateur-Dossier {X=0,Y=0,Width=1024,Height=768}
+17:22:26 Réglages rapides : rend 42 fenêtre en None s [] | nouveaux ['RuntimeBroker.exe', 'ShellExperienceHost.exe', 'dllhost.exe', 'svchost.exe']
+17:22:26 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8020, 2, 68)]
+17:22:27 photo avec-Explorateur-Réglages {X=0,Y=0,Width=1024,Height=768}
+17:23:14 MESURE avec Explorateur, au repos : validée 2511 Mo (2506–2513), physique 2682 Mo (2677–2687), 150 programmes
+      explorer.exe                     1 programme(s), privée    66.6 Mo, présente    51.0 Mo
+      dwm.exe                          1 programme(s), privée    46.8 Mo, présente    35.3 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    45.5 Mo, présente    32.9 Mo
+      SearchHost.exe                   1 programme(s), privée    34.1 Mo, présente    29.5 Mo
+      ShellHost.exe                    1 programme(s), privée    20.9 Mo, présente    16.6 Mo
+      taskhostw.exe                    3 programme(s), privée    15.2 Mo, présente     9.2 Mo
+      RuntimeBroker.exe                2 programme(s), privée     9.1 Mo, présente     6.7 Mo
+      ctfmon.exe                       1 programme(s), privée     7.8 Mo, présente     4.9 Mo
+      ShellExperienceHost.exe          1 programme(s), privée     7.4 Mo, présente     4.5 Mo
+      sihost.exe                       1 programme(s), privée     6.8 Mo, présente     5.2 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     5.9 Mo, présente     4.3 Mo
+      backgroundTaskHost.exe           1 programme(s), privée     2.5 Mo, présente     1.5 Mo
+
+===== Demander à l'Explorateur de partir
+17:23:34 parti en (None, 259)
+17:23:34 état 0 s : bureau None barre False explorateurs [(8020, 2, 45)]
+17:23:39 état 5 s : bureau None barre False explorateurs [(8020, 2, 45)]
+17:23:44 état 10 s : bureau None barre False explorateurs [(8020, 2, 45)]
+17:23:49 état 15 s : bureau None barre False explorateurs [(8020, 2, 43)]
+17:23:54 état 20 s : bureau None barre False explorateurs [(8020, 2, 43)]
+17:23:59 état 25 s : bureau None barre False explorateurs [(8020, 2, 43)]
+   fenêtres visibles sans Explorateur
+      CASCADIA_HOSTING_WINDOW_CLASS            «C:\ProgramData\GitHub\HostedComputeAgent» (44, 52, 1088, 687) WindowsTerminal.exe
+      ApplicationFrameWindow                   «» (0, 0, 1024, 720) explorer.exe
+      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
+17:24:04 photo 2-sans {X=0,Y=0,Width=1024,Height=768}
+17:24:48 MESURE sans Explorateur ni remplaçant : validée 2500 Mo (2492–2507), physique 2678 Mo (2665–2686), 151 programmes
+      explorer.exe                     1 programme(s), privée    60.4 Mo, présente    47.5 Mo
+      dwm.exe                          1 programme(s), privée    45.5 Mo, présente    35.1 Mo
+      SearchHost.exe                   1 programme(s), privée    34.2 Mo, présente    29.6 Mo
+      taskhostw.exe                    3 programme(s), privée    29.1 Mo, présente    20.9 Mo
+      ShellHost.exe                    1 programme(s), privée    19.3 Mo, présente    15.6 Mo
+      ctfmon.exe                       1 programme(s), privée     7.7 Mo, présente     4.8 Mo
+      RuntimeBroker.exe                1 programme(s), privée     7.2 Mo, présente     5.5 Mo
+      sihost.exe                       1 programme(s), privée     6.6 Mo, présente     5.1 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     5.6 Mo, présente     4.0 Mo
+      backgroundTaskHost.exe           1 programme(s), privée     2.5 Mo, présente     1.5 Mo
+
+===== Ouvrir des choses, sans rien
+17:24:50 Paramètres : rend 42 fenêtre en 0.0 s [('Windows.UI.Core.CoreWindow', 'Settings', 'SystemSettings.exe')] | nouveaux ['SystemSettings.exe']
+17:24:50 état  : bureau None barre False explorateurs [(8020, 2, 34)]
+17:24:51 photo sans-rien-Paramètres {X=0,Y=0,Width=1024,Height=768}
+17:25:11 Calculatrice : rend 2 fenêtre en None s [] | nouveaux ['MpCmdRun.exe', 'MpSigStub.exe', 'UpdatePlatform.amd64fre.exe', 'WmiPrvSE.exe', 'conhost.exe', 'svchost.exe', 'wuaucltcore.exe']
+17:25:11 état  : bureau None barre False explorateurs [(8020, 2, 34)]
+17:25:11 photo sans-rien-Calculatrice {X=0,Y=0,Width=1024,Height=768}
+17:25:16 Bloc-notes : rend 42 fenêtre en 0.05 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['MpCmdRun.exe', 'MsMpEng.exe', 'conhost.exe', 'notepad.exe']
+17:25:16 état  : bureau None barre False explorateurs [(8020, 2, 34)]
+17:25:17 photo sans-rien-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
+17:25:22 Dossier (ShellExecute) : rend 42 fenêtre en 0.25 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux ['provtool.exe', 'rundll32.exe']
+17:25:22 état  : bureau None barre False explorateurs [(8020, 2, 64)]
+17:25:22 photo sans-rien-Dossier {X=0,Y=0,Width=1024,Height=768}
+17:25:42 Réglages rapides : rend 5 fenêtre en None s [] | nouveaux []
+17:25:42 état  : bureau None barre False explorateurs [(8020, 2, 48)]
+17:25:43 photo sans-rien-Réglages {X=0,Y=0,Width=1024,Height=768}
+17:25:46 SetShellWindow 1 0 SetTaskmanWindow 1
+17:25:46 état notre fenêtre de bureau : bureau ('Static', 'python.exe') barre False explorateurs [(8020, 2, 48)]
+
+===== Ouvrir des choses, avec notre bureau
+17:26:03 Paramètres : rend 42 fenêtre en None s [] | nouveaux []
+17:26:03 état  : bureau ('Static', 'python.exe') barre False explorateurs [(8020, 2, 47)]
+17:26:03 photo avec-notre-bureau-Paramètres {X=0,Y=0,Width=1024,Height=768}
+17:26:23 Calculatrice : rend 2 fenêtre en None s [] | nouveaux []
+17:26:23 état  : bureau ('Static', 'python.exe') barre False explorateurs [(8020, 2, 46)]
+17:26:23 photo avec-notre-bureau-Calculatrice {X=0,Y=0,Width=1024,Height=768}
+17:26:28 Bloc-notes : rend 42 fenêtre en 0.05 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
+17:26:28 état  : bureau ('Static', 'python.exe') barre False explorateurs [(8020, 2, 46)]
+17:26:29 photo avec-notre-bureau-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
+17:26:34 Dossier (ShellExecute) : rend 42 fenêtre en 0.2 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux []
+17:26:34 état  : bureau ('Static', 'python.exe') barre False explorateurs [(8020, 2, 67)]
+17:26:34 photo avec-notre-bureau-Dossier {X=0,Y=0,Width=1024,Height=768}
+17:26:54 Réglages rapides : rend 5 fenêtre en None s [] | nouveaux []
+17:26:54 état  : bureau ('Static', 'python.exe') barre False explorateurs [(8020, 2, 50)]
+17:26:55 photo avec-notre-bureau-Réglages {X=0,Y=0,Width=1024,Height=768}
+17:26:58 état après : bureau ('Static', 'python.exe') barre False explorateurs [(8020, 2, 50)]
+   fenêtres visibles 
+      CASCADIA_HOSTING_WINDOW_CLASS            «C:\ProgramData\GitHub\HostedComputeAgent» (44, 52, 1088, 687) WindowsTerminal.exe
+      Windows.UI.Core.CoreWindow               «Settings» (0, 0, 1024, 768) SystemSettings.exe
+      ApplicationFrameWindow                   «» (0, 0, 1024, 720) explorer.exe
+      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
+      Static                                   «bureau» (0, 0, 1024, 768) python.exe
+
+===== Relancer l'Explorateur
+17:26:58 encore là {'nom': 'explorer.exe', 'pid': 8020, 'pere': 7996, 'ses': 2, 'privee': 71480, 'presente': 57076, 'fils': 50}
+17:26:58 barre revenue en 0.1
+17:27:03 état  : bureau ('Static', 'python.exe') barre True explorateurs [(8020, 2, 49), (9912, 2, 32)]
+17:27:03 photo 3-relance-notre-bureau-encore-la {X=0,Y=0,Width=1024,Height=768}
+17:28:18 MESURE Explorateur relancé : validée 2486 Mo (2485–2498), physique 2646 Mo (2645–2659), 146 programmes
+      explorer.exe                     2 programme(s), privée    83.0 Mo, présente    63.5 Mo
+      dwm.exe                          1 programme(s), privée    47.6 Mo, présente    37.5 Mo
+      SystemSettings.exe               1 programme(s), privée    30.3 Mo, présente    25.2 Mo
+      taskhostw.exe                    3 programme(s), privée    28.1 Mo, présente    20.0 Mo
+      ShellHost.exe                    1 programme(s), privée    19.4 Mo, présente    15.6 Mo
+      ctfmon.exe                       1 programme(s), privée     7.6 Mo, présente     4.7 Mo
+      sihost.exe                       1 programme(s), privée     6.9 Mo, présente     5.4 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     5.5 Mo, présente     4.0 Mo
+      backgroundTaskHost.exe           1 programme(s), privée     2.5 Mo, présente     1.5 Mo
