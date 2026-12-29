@@ -14,11 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['ecrans 900']
+        lot: ['servi 1080','refus 900','refusb 900']
         exclude:
           - {machine: windows-11-arm, lot: 'ecrans 900'}
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 35
+    timeout-minutes: 40
     env:
       M: ${{ matrix.machine }}
       PYTHONIOENCODING: utf-8
@@ -39,7 +39,7 @@ jobs:
         run: mkdir -p sortie/ecrans && bash outils/ecrans.sh > sortie/ecrans/fabrication.txt 2>&1 || true
       - name: Essayer
         if: always()
-        timeout-minutes: 22
+        timeout-minutes: 28
         run: |
           set -- ${{ matrix.lot }}
           while [ -n "$1" ]; do bash outils/etape.sh $1 $2; shift 2; done

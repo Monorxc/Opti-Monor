@@ -101,6 +101,24 @@ pub fn autres_exemplaires(sauf: &str) -> bool {
         un
     }
 }
+/// Les programmes ouverts qui portent ce nom.
+pub fn du_nom_de(fichier: &str) -> Vec<u32> {
+    let mut v = vec![];
+    unsafe {
+        let Ok(s) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return v };
+        let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut suite = Process32FirstW(s, &mut e).is_ok();
+        while suite {
+            let nom = String::from_utf16_lossy(&e.szExeFile[..e.szExeFile.iter().position(|c| *c == 0).unwrap_or(0)]);
+            if fichier.eq_ignore_ascii_case(&nom) {
+                v.push(e.th32ProcessID);
+            }
+            suite = Process32NextW(s, &mut e).is_ok();
+        }
+        let _ = CloseHandle(s);
+    }
+    v
+}
 /// Le programme de ce nom ouvert par celui-là.
 pub fn enfant_de(pere: u32, fichier: &std::ffi::OsStr) -> Option<u32> {
     unsafe {

@@ -70,6 +70,24 @@ pub fn noter_interface(oui: bool) -> bool {
 pub fn interface_notee() -> bool {
     lignes().iter().any(|l| l.starts_with("interface\t"))
 }
+/// L'Explorateur qui a laissé sa place : son numéro, sa naissance, et s'il était occupé au dernier regard. Le gardien de Windows lit aussi
+/// cette ligne : lui ne sait pas reconnaître une copie, il n'arrête donc que celui qui n'est pas noté « occupé ».
+pub fn noter_ancien(a: Option<(u32, u64, bool)>) {
+    let l = a.map(|(pid, ne, occupe)| format!("{}\t{pid}\t{ne}", if occupe { "occupe" } else { "ancien" }));
+    if l.as_ref().is_some_and(|l| lignes().contains(l)) {
+        return;
+    }
+    changer(|x| !est_l_ancien(x), l);
+}
+fn est_l_ancien(l: &str) -> bool {
+    l.starts_with("ancien\t") || l.starts_with("occupe\t")
+}
+pub fn ancien_note() -> Option<(u32, u64)> {
+    lignes().iter().filter(|l| est_l_ancien(l)).find_map(|l| {
+        let mut m = l.split('\t').skip(1);
+        Some((m.next()?.parse().ok()?, m.next()?.parse().ok()?))
+    })
+}
 /// L'Explorateur vient d'être relancé, par l'un ou l'autre de nos programmes.
 pub fn noter_relance() {
     changer(|l| !l.starts_with("relance\t"), Some(format!("relance\t{}", maintenant())));
@@ -203,7 +221,7 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
     let langue = if langue::anglais() { "en" } else { "fr" };
     // Les chemins passent par l'environnement : aucun de leurs caractères n'est alors compris comme une commande.
     let quoi = format!(
-        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || start \"\" \"!OM_EXPLORATEUR!\")\""
+        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || (for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==ancien %SystemRoot%\\System32\\taskkill.exe /f /fi \"pid eq %d\" /fi \"imagename eq explorer.exe\" >nul) & start \"\" \"!OM_EXPLORATEUR!\")\""
     );
     let mut garde = Command::new(dossier.join("System32").join("cmd.exe"))
         .raw_arg(quoi)
@@ -349,7 +367,7 @@ fn remettre_sans_limite() {
 /// À l'ouverture : une barre d'avant a pu être arrêtée avec son secours. Vrai s'il ne reste rien à remettre.
 /// Même sans rien de noté, une barre de Windows vide qui n'est pas aux logos de batterie est remise.
 pub fn finir_le_travail(ms: u64) -> bool {
-    let note = lignes().iter().any(|l| !l.starts_with("arret\t"));
+    let note = lignes().iter().any(|l| !l.starts_with("arret\t") && !est_l_ancien(l));
     remettre_ce_qui_reste(ms, &cachees_par_les_logos()) || !note && explorateur::barres().is_empty()
 }
 /// Remet tout ce que la barre avait changé, d'après ce qu'elle avait noté. Vrai si la barre de Windows est là.
@@ -373,7 +391,7 @@ fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
     // Les places réservées en dernier : elles demandent une réponse de l'Explorateur, et ne cachent rien à personne.
     let places: Vec<isize> = lignes().iter().filter_map(|l| l.strip_prefix("place\t")?.parse().ok()).collect();
     let toutes = places.iter().all(|f| explorateur::retirer(*f));
-    changer(|l| l.starts_with("arret\t") || !toutes && l.starts_with("place\t"), None);
+    changer(|l| l.starts_with("arret\t") || est_l_ancien(l) || !toutes && l.starts_with("place\t"), None);
     toutes
 }
 

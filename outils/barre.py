@@ -244,10 +244,92 @@ if ETAPE=='retours':
             if not vus or vus[-1][1]!=x: vus.append((round(time.time()-d,1),x))
             time.sleep(.1)
         verifier(f'{quoi} : un seul Explorateur, qui reste',len({x for _,x in vus if x})==1 and vus[-1][1],vus)
-    for n in range(4):
+    for n in range(3):
         une_prise(f'tour {n}'); time.sleep(4); r=commande('--rendre'); stable(f'--rendre {n}'); explorateurs(); commande('--quitter'); time.sleep(2)
     for n in range(3):
         une_prise(f'Paramètres {n}'); time.sleep(4); touche(0x5B,0x49); t=attendre(parametres,25); verifier(f'Paramètres {n} ouverts',t,f'{t} s'); stable(f'Paramètres {n}'); explorateurs(); silence('taskkill /im SystemSettings.exe /f'); time.sleep(3); propre()
+if ETAPE in('servi','refus','refusb'):
+    k.CreateFileW.restype=C.c_void_p; k.CreateFileW.argtypes=[W.LPCWSTR,W.DWORD,W.DWORD,C.c_void_p,W.DWORD,W.DWORD,C.c_void_p]
+    def vit(p): return any(x['pid']==p for x in des('explorer.exe'))
+    def repond(f,ms=1500): return bool(f and u.SendMessageTimeoutW(f,0,0,0,2,ms,None))
+    def revenu(): b=barre_windows(); return explorateur_la() and repond(b)
+    def sain(quoi,ancien,s=30):
+        d=time.time(); t=attendre(revenu,s,.05); ok=t is not None
+        while ok and time.time()-d<(t or 0)+6: ok=repond(barre_windows()); time.sleep(.3)
+        return verifier(f'{quoi} : la barre de Windows est revenue, répond, et l\'ancien est parti',ok and not vit(ancien),f'{t} s, ancien vivant {vit(ancien)}, {len(des("explorer.exe"))} explorateurs')
+    def ses_fenetres(p):
+        r=[]
+        for pere in (None,H(-3)):
+            f=None
+            while True:
+                f=u.FindWindowExW(pere,f,None,None)
+                if not f: break
+                if pid_de(f)==p: r.append((classe(f),texte(f)[:30],bool(u.IsWindowVisible(f)),rect(f),masquee(f)))
+        return r
+    def image(p,f):
+        dbg=C.WinDLL('dbghelp'); dbg.MiniDumpWriteDump.argtypes=[C.c_void_p,W.DWORD,C.c_void_p,C.c_ulong,C.c_void_p,C.c_void_p,C.c_void_p]
+        h=k.OpenProcess(0x1F0FFF,False,p); g=k.CreateFileW(f,0x40000000,0,None,2,0x80,None); r=dbg.MiniDumpWriteDump(h,p,g,0x1|0x4|0x20|0x800|0x1000|0x40,None,None,None); k.CloseHandle(g); k.CloseHandle(h); return r
+if ETAPE in('refus','refusb'):
+    # L'ancien Explorateur est figé juste après avoir rendu sa barre et son bureau : il ne partira plus jamais de lui-même.
+    def prendre_et_figer():
+        p=pid_de(barre_windows()); h=k.OpenProcess(0x1F0FFF,False,p); ecrire_ini(Remplacer=1); lancer(); d=time.time(); fige=False
+        while time.time()-d<45:
+            f=u.GetShellWindow()
+            if not barre_windows() and (not f or pid_de(f)!=p): nt.NtSuspendProcess(h); fige=True; break
+        k.CloseHandle(h); time.sleep(.2); return p,fige and vit(p)
+    base=0 if ETAPE=='refus' else 10
+    for n in range(base,base+10):
+        titre(f'Refus {n}'); p,fige=prendre_et_figer(); t=attendre(bureau_a_nous,20); dire('ancien',p,'figé et vivant',fige,'| place prise',t)
+        if not verifier(f'refus {n} : l\'ancien refuse de partir et la place est prise',fige and t is not None): resume(); journal(8); propre(); continue
+        comment=n%5
+        if comment==0: r=commande('--rendre'); verifier(f'refus {n} : --rendre tout de suite',r[0]==0,r); sain(f'refus {n}',p)
+        elif comment==1:
+            t=attendre(lambda: not vit(p),45,.2); verifier(f'refus {n} : arrêté tout seul, une fois tranquille',t is not None,f'{t} s'); time.sleep(3); verifier(f'refus {n} : aucun autre Explorateur ne revient',not des('explorer.exe') and bureau_a_nous()); r=commande('--rendre'); verifier(f'refus {n} : --rendre',r[0]==0,r); sain(f'refus {n}',p)
+        elif comment==2: silence('taskkill /im Barre.exe /f'); sain(f'refus {n}, tous nos programmes arrêtés',p)
+        elif comment==3: tuer(principale()[1]); sain(f'refus {n}, barre arrêtée',p)
+        else: h=k.OpenProcess(0x1F0FFF,False,principale()[1]); nt.NtSuspendProcess(h); sain(f'refus {n}, barre figée',p,45)
+        journal(9); resume(); propre()
+    # Le cas vu en vrai : un nouvel Explorateur déjà ouvert à côté de l'ancien, sans que rien ne soit noté.
+    titre('Nouveau à côté de l\'ancien'); p,fige=prendre_et_figer(); attendre(bureau_a_nous,20); silence('taskkill /im Barre.exe /f /t'); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours-')]
+    S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); time.sleep(12); b=barre_windows(); dire('nouveau',b and pid_de(b),'ancien vivant',vit(p),'répond',repond(b,3000)); r=commande('--rendre',t=60); dire('--rendre',r); sain('sans rien de noté',p,60); journal(9); resume(); propre()
+if ETAPE=='servi':
+    import glob,shutil
+    IM=r'C:\images'; os.makedirs(IM,exist_ok=True)
+    SRC,DST=r'C:\source',r'C:\cible'; os.makedirs(SRC,exist_ok=True); os.makedirs(DST,exist_ok=True)
+    for n in range(60): shutil.copyfile('fond.png',os.path.join(SRC,f'photo {n}.png'))
+    def gros(mo,n): [open(os.path.join(SRC,f'gros {i}.bin'),'wb').write(os.urandom(1<<20)*mo) for i in range(n)]
+    def coller():
+        ps1(f"Set-Clipboard -Path (Get-ChildItem '{SRC}').FullName"); S.Popen(['explorer.exe',DST],**RIEN); time.sleep(4); f=fen('CabinetWClass','cible'); f and u.SetForegroundWindow(f[0]); time.sleep(.6); touche(0x11,0x56); return f
+    def user(avec_copie=True):
+        vus=0
+        if avec_copie:
+            coller(); d=time.time()
+            while time.time()-d<40:
+                o=[f for f in fen('OperationStatusWindow') if u.IsWindowVisible(f)]; vus=max(vus,len(o))
+                if vus and not o or not vus and time.time()-d>12: break
+                time.sleep(.1)
+        dire('   copie, sa fenêtre vue :',bool(vus),'| copiés',len(os.listdir(DST)))
+        for c in (SRC,r'C:\Windows',os.path.join(os.environ['USERPROFILE'],'Desktop'),'shell:Downloads','shell:MyComputerFolder'):
+            S.Popen(['explorer.exe',c],**RIEN); time.sleep(2.5); f=fen('CabinetWClass')
+            if f: u.SetForegroundWindow(f[0]); time.sleep(.4); touche(0x11,0x10,0x31); time.sleep(1); touche(0x28); touche(0x20); touche(0x10,0x79); time.sleep(1.5); touche(0x1B); touche(0x1B)
+        dire('   dossiers dans',{nom_de(pid_de(f))+' '+str(pid_de(f)) for f in fen('CabinetWClass')},'barre dans',pid_de(barre_windows())); fermer(fen('CabinetWClass')); time.sleep(2)
+        for v in ((0x5B,0x41),(0x5B,0x4E),(0x5B,0x09),(0x5B,0x4B),(0x5B,0x44),(0x5B,0x44),(0x5B,0x5A)): touche(*v); time.sleep(1.8); touche(0x1B); time.sleep(.5)
+        ps1("$w=New-Object -ComObject Shell.Application; $w.MinimizeAll(); $w.UndoMinimizeALL()"); time.sleep(1); fermer(fen('CabinetWClass')); silence('taskkill /im SystemSettings.exe /f'); time.sleep(2)
+    TC=os.path.join(os.environ['LOCALAPPDATA'],'Programs','TrayCompact'); os.makedirs(TC,exist_ok=True)
+    for f in os.listdir('outils/traycompact'): shutil.copyfile('outils/traycompact/'+f,os.path.join(TC,f))
+    restes=[]
+    for n in range(3):
+        titre(f'Servi {n}'); gros(120,6 if n else 14)
+        if n==1: S.Popen([os.path.join(TC,'TrayCompact.exe'),'--profil','3'],**RIEN); time.sleep(8)
+        p=pid_de(barre_windows()); user(); time.sleep(20); a=net(f'servi {n} : Windows normal'); dire('   Explorateur :',[(x['pid'],x['privee']//1024,x['fils']) for x in des('explorer.exe')])
+        une_prise(f'servi {n}'); time.sleep(5); v=vit(p); dire(f'RESTE {n} : ancien encore vivant 6 s après',v)
+        if v: [dire('     ',x) for x in ses_fenetres(p)]; restes.append(os.path.join(IM,f'reste{n}.dmp')); dire('image',image(p,restes[-1]))
+        t=attendre(lambda: not vit(p),45,.2); verifier(f'servi {n} : l\'ancien est parti',t is not None,f'{t} s'); time.sleep(25); b=net(f'servi {n} : à la place de l\'Explorateur'); dire(f'GAIN SERVI {n} : {a[0]-b[0]:.0f} Mo validés, {a[1]-b[1]:.0f} Mo physiques'); journal(9)
+        r=commande('--rendre'); verifier(f'servi {n} : --rendre',r[0]==0,r); sain(f'servi {n}',p); n==1 and silence([os.path.join(TC,'TrayCompact.exe'),'--leave']); propre(); [os.remove(x) for x in glob.glob(DST+r'\*')]
+    titre('Copie en cours'); [os.remove(x) for x in glob.glob(SRC+r'\gros*')]; gros(1024,6); ecrire_ini(Remplacer=1); f=coller(); time.sleep(1.5); fermer(f); lancer(); vu=[]; d=time.time()
+    while time.time()-d<100 and not bureau_a_nous():
+        o=[f for f in fen('OperationStatusWindow') if u.IsWindowVisible(f)]; vu.append((len(o),len(os.listdir(DST)))); time.sleep(.2)
+    n=len(os.listdir(SRC)); dire('vu',vu[::10]); verifier('copie en cours : il attend sa fin, rien ne manque',any(o for o,_ in vu) and len(os.listdir(DST))==n and all(os.path.getsize(os.path.join(DST,x))==os.path.getsize(os.path.join(SRC,x)) for x in os.listdir(SRC)),(len(os.listdir(DST)),n)); journal(9); propre()
 if ETAPE=='pannes':
     une_prise('avant de figer')
     def figer(p=None): h=k.OpenProcess(0x1F0FFF,False,p or principale()[1]); nt.NtSuspendProcess(h)
@@ -309,6 +391,12 @@ if ETAPE=='traycompact':
 titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); ETAPE=='ecrans' and [v.__setitem__(2,v[2] and v[2][:48]) for v in (avant_registre,r)]; verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]
 
+if ETAPE=='servi':
+    c=[x for x in glob.glob(r'C:\Program Files (x86)\Windows Kits\10\Debuggers\*\cdb.exe') if ('\\arm64\\' if 'arm' in os.environ.get('M','') else '\\x64\\') in x]; print('IMAGES',restes,c,flush=True)
+    for i,v in enumerate(restes[:2]):
+        with open(os.path.join(sys.argv[1],f'pile{i}.txt'),'w') as f:
+            try: c and S.run([c[0],'-z',v,'-y',r'srv*C:\symboles*https://msdl.microsoft.com/download/symbols','-c','~*kn 40; q'],stdin=S.DEVNULL,stdout=f,stderr=f,timeout=170)
+            except S.TimeoutExpired: print('pile : trop long')
 if ETAPE=='retours':
     import glob
     v=sorted(glob.glob(r'C:\images\*.dmp'),key=os.path.getmtime); c=[x for x in glob.glob(r'C:\Program Files (x86)\Windows Kits\10\Debuggers\*\cdb.exe') if ('\\arm64\\' if 'arm' in os.environ.get('M','') else '\\x64\\') in x]

@@ -8,7 +8,7 @@
 //! Les applications du Store et les Paramètres ne s'ouvrent pas sans lui : il revient alors un moment, puis repart une fois qu'elles sont fermées.
 use crate::evenements::Attente;
 use crate::explorateur::{self, barres, patienter};
-use crate::{bords, bureau, fenetres, langue, lieux, noter, secours, M_BUREAU};
+use crate::{ancien, bords, bureau, fenetres, langue, lieux, noter, secours, M_BUREAU};
 use std::cell::RefCell;
 use std::os::windows::io::AsRawHandle;
 use std::process::{Child, Command};
@@ -27,6 +27,9 @@ const QUITTER: u32 = WM_USER + 436;
 /// Le temps laissé à l'Explorateur pour partir ; sans barre ni bureau après `FANTOME`, il ne tient plus rien même s'il tourne encore.
 const DEPART: Duration = Duration::from_secs(15);
 const FANTOME: Duration = Duration::from_secs(6);
+/// La nouvelle barre de Windows, muette depuis ce temps : quelqu'un la retient. Plus longtemps encore, elle ne s'en remettra pas.
+const MUETTE: Duration = Duration::from_secs(4);
+const PERDUE: Duration = Duration::from_secs(25);
 /// Après une ouverture de session, il lance d'abord les programmes de démarrage.
 const DEMARRAGE: u64 = 90;
 /// L'Explorateur absent depuis ce temps ne reviendra pas seul : Windows ne relance pas celui que nous avons ouvert.
@@ -113,6 +116,13 @@ pub fn etat() -> Etat {
 }
 /// Ce que la personne doit savoir, s'il y a quelque chose à dire.
 pub fn mot() -> Option<&'static str> {
+    use ancien::Occupe;
+    match (etat(), ancien::occupe()) {
+        (Etat::Tenue, Some(Occupe::Dossiers)) => return Some("Des dossiers sont ouverts dans l'ancien Explorateur. Sa mémoire sera rendue quand ils seront fermés."),
+        (Etat::Tenue, Some(_)) => return Some("L'ancien Explorateur finit une copie ou attend une réponse. Sa mémoire sera rendue ensuite."),
+        (Etat::Retour, Some(_)) => return Some("L'ancien Explorateur finit une copie ou attend une réponse. La barre de Windows reviendra ensuite."),
+        _ => {}
+    }
     Some(match etat() {
         Etat::Attend(Some(Pourquoi::Demarrage)) => "Windows finit de démarrer. L'Explorateur laissera sa place ensuite.",
         Etat::Attend(Some(Pourquoi::Dossiers)) => "Fermez vos dossiers ouverts : l'Explorateur laissera alors sa place, et sa mémoire.",
@@ -188,7 +198,9 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
     let mut r = None;
     for f in fenetres::toutes() {
         let h = HWND(f as _);
-        if !unsafe { IsWindowVisible(h) }.as_bool() || fenetres::masquee(h) {
+        // Une copie peut se faire sur un autre bureau virtuel.
+        let copie = fenetres::classe(h) == "OperationStatusWindow";
+        if !unsafe { IsWindowVisible(h) }.as_bool() || !copie && fenetres::masquee(h) {
             continue;
         }
         match fenetres::classe(h).as_str() {
@@ -274,17 +286,22 @@ impl Interface {
         noter(&format!("{pourquoi} : la barre de Windows reste seulement cachée"));
         self.fermer_le_bureau();
         self.lacher_l_explorateur();
+        ancien::oublier();
         secours::noter_interface(false);
         self.passer(Etat::Garde);
     }
     /// Le départ a commencé, ou il est fini : l'Explorateur doit revenir. Vrai quand il est là.
     fn revenir(&mut self, ms: u64) -> bool {
-        if self.etat != Etat::Retour {
+        self.passer(Etat::Retour);
+        if tenue() || self.bureau.is_some() {
+            // Tant que l'ancien vit, notre bureau garde la place : le nouveau se figerait.
+            if !ancien::ecarter() {
+                return false;
+            }
             TENUE.store(false, Ordering::Relaxed);
             crate::touches::rendre(self.chef);
             self.fermer_le_bureau();
             self.lacher_l_explorateur();
-            self.passer(Etat::Retour);
         }
         if !remettre_l_explorateur(ms) {
             return false;
@@ -338,6 +355,12 @@ pub fn vouloir(chef: HWND, oui: bool) {
 }
 /// Un pas de plus. Rend le temps jusqu'au prochain, et ce qu'il faut ouvrir maintenant que l'Explorateur est là.
 pub fn avancer() -> (Option<u32>, Option<String>) {
+    let (suite, a_ouvrir) = un_pas();
+    // L'ancien Explorateur est regardé jusqu'à sa fin, même si un autre est revenu entre-temps.
+    let lui = if matches!(etat(), Etat::Depart | Etat::Retour) { None } else { ancien::avancer() };
+    (suite.into_iter().chain(lui).min(), a_ouvrir)
+}
+fn un_pas() -> (Option<u32>, Option<String>) {
     ICI.with(|i| {
         let Ok(mut i) = i.try_borrow_mut() else { return (Some(200), None) };
         let i = &mut *i;
@@ -398,6 +421,7 @@ pub fn avancer() -> (Option<u32>, Option<String>) {
                     return (None, None);
                 };
                 i.explorateur = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, programme(HWND(barre as _))) }.unwrap_or_default();
+                ancien::noter_le_depart(programme(HWND(barre as _)));
                 // Noté avant de le demander : si tout s'arrête là, le secours sait qu'il faut le relancer.
                 if !secours::noter_interface(true) {
                     i.renoncer("le secours ne peut rien noter");
@@ -419,7 +443,7 @@ pub fn avancer() -> (Option<u32>, Option<String>) {
                 let vide = barres().is_empty() && !explorateur_la();
                 if vide && (sorti || i.depuis.elapsed() > FANTOME) {
                     if !sorti {
-                        noter("l'Explorateur a laissé sa place, mais son programme tourne encore : sa mémoire n'est pas toute rendue");
+                        noter("la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé");
                     }
                     i.lacher_l_explorateur();
                     TENUE.store(true, Ordering::Relaxed);
@@ -438,7 +462,7 @@ pub fn avancer() -> (Option<u32>, Option<String>) {
             }
             Etat::Retour => {
                 if !i.revenir(0) {
-                    return (Some(150), None);
+                    return (Some(if ancien::occupe().is_some() { 1500 } else { 150 }), None);
                 }
                 // Encore un instant : le menu et les applications du Store arrivent après la barre.
                 if let Some(a) = &mut i.a_ouvrir {
@@ -563,10 +587,14 @@ pub fn finir_avec_la_session() {
 
 /// Relance l'Explorateur s'il manque, et attend `ms` au plus qu'il tienne sa barre et son bureau. De n'importe lequel de nos programmes.
 pub fn remettre_l_explorateur(ms: u64) -> bool {
-    if explorateur_la() {
-        return true;
-    }
     let debut = Instant::now();
+    if explorateur_la() {
+        return reveiller(ms);
+    }
+    // L'ancien d'abord, et notre bureau reste ouvert jusque-là : à côté de lui, le nouveau se figerait.
+    if !ancien::ecarter() {
+        return false;
+    }
     // Tant que notre bureau est là, un Explorateur relancé n'ouvrirait qu'un dossier.
     let notre = unsafe { GetShellWindow() };
     if !notre.is_invalid() && a_nous(notre) {
@@ -583,7 +611,33 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
             lancer_l_explorateur();
         }
     }
-    patienter(ms.saturating_sub(debut.elapsed().as_millis() as u64), None, explorateur_la)
+    patienter(ms.saturating_sub(debut.elapsed().as_millis() as u64), None, explorateur_la) && reveiller(ms.saturating_sub(debut.elapsed().as_millis() as u64))
+}
+/// Depuis quand la barre de Windows, revenue, ne répond pas : son programme, l'heure, et si nous avons déjà cherché qui la retient.
+static MUET: Mutex<Option<(u32, Instant, bool)>> = Mutex::new(None);
+/// La barre de Windows est là, mais répond-elle ? Sinon, ce qui la retient est arrêté, et en dernier recours elle aussi.
+fn reveiller(ms: u64) -> bool {
+    let Some(f) = barres().first().map(|f| HWND(*f as _)) else { return false };
+    let lui = programme(f);
+    let repond = unsafe { SendMessageTimeoutW(f, WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, ms.clamp(300, 1000) as u32, None) }.0 != 0;
+    let mut m = MUET.lock().unwrap_or_else(|e| e.into_inner());
+    if repond || !le_vrai_bureau() {
+        *m = None;
+        return true;
+    }
+    let (_, depuis, cherche) = m.take().filter(|m| m.0 == lui).unwrap_or((lui, Instant::now(), false));
+    let muette = depuis.elapsed();
+    if muette > PERDUE {
+        noter("la nouvelle barre de Windows reste figée : son Explorateur est arrêté, un autre va s'ouvrir");
+        ancien::arreter_le_fige(lui);
+        return false;
+    }
+    let chercher = muette > MUETTE && !cherche;
+    if chercher && ancien::ecarter() {
+        ancien::ecarter_les_autres(lui);
+    }
+    *m = Some((lui, depuis, cherche || chercher));
+    false
 }
 /// Un programme figé, seulement si c'est le nôtre.
 pub fn arreter_le_notre(pid: u32) {
