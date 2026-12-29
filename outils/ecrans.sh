@@ -14,7 +14,7 @@ find video/IndirectDisplay \( -name '*.exe' -o -name '*.cat' -o -name '*.cer' -o
 P=$PWD/paquet; mkdir -p "$P"; cp "$(find video/IndirectDisplay -name 'IddSampleDriver.dll' | head -1)" "$P/"
 cp "$(find video/IndirectDisplay -ipath '*release*' -name 'IddSampleDriver.inf' | head -1)" "$P/"; cat "$P/IddSampleDriver.inf"
 "$(find packages -iname inf2cat.exe | head -1)" "/driver:$(cygpath -w "$P")" /os:10_X64,ServerRS5_X64 /verbose 2>&1 | tail -8
-powershell -NoProfile -Command "\$c=New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Essai ecran virtuel' -CertStoreLocation Cert:\LocalMachine\My; Export-Certificate -Cert \$c -FilePath '$(cygpath -w "$P")\e.cer'; foreach (\$f in 'IddSampleDriver.dll','iddsampledriver.cat') { Set-AuthenticodeSignature -FilePath '$(cygpath -w "$P")\'\$f -Certificate \$c -HashAlgorithm SHA256 | Format-List Status,StatusMessage }"
+powershell -NoProfile -Command "\$c=New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Essai ecran virtuel' -CertStoreLocation Cert:\LocalMachine\My; Export-Certificate -Cert \$c -FilePath '$(cygpath -w "$P")\e.cer'; foreach (\$f in 'IddSampleDriver.dll','iddsampledriver.cat') { Set-AuthenticodeSignature -FilePath (Join-Path '$(cygpath -w "$P")' \$f) -Certificate \$c -HashAlgorithm SHA256 | Format-List Status,StatusMessage }"
 ls -l "$P"
 C=$P/e.cer; I=$P
 certutil -addstore -f Root "$(cygpath -w "$C")" | tail -1; certutil -addstore -f TrustedPublisher "$(cygpath -w "$C")" | tail -1
