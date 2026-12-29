@@ -914,6 +914,8 @@ pub fn etape(b: &mut Barre) -> Result<()> {
         22 => allumer(b, 0),
         24 => {
             dire(!b.c.eteint.get() && b.suivi.rythme() == systeme::Rythme::Normal, "ils se rallument : tout reprend", format!("{:?}", b.suivi.rythme()));
+            b.faux.2 = Some(vec![b.ecran]);
+            b.fenetres()?;
         }
         19 | 26 => {} // six dixièmes de seconde, puis le temps de glisser
         20 => {
@@ -934,8 +936,6 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             dire(!b.retiree && b.s.visible(), "si rien ne la touche, elle reste", String::new());
             dire(b.c.eteint.get() && b.suivi.rythme() == systeme::Rythme::Rien && b.musique.en_pause(), "écrans éteints : plus aucune mesure", format!("{:?}", b.suivi.rythme()));
             allumer(b, 1);
-            b.faux.2 = Some(vec![b.ecran]);
-            b.fenetres()?;
         }
         25 => {
             dire(b.retiree && !b.s.visible(), "une fenêtre la touche : elle se cache", String::new());
@@ -1040,8 +1040,12 @@ fn essayer_le_plein_ecran(b: &mut Barre, ordinaire: isize) -> Result<()> {
 }
 /// Ce que Windows dit quand les écrans s'éteignent (0) ou se rallument (1).
 fn allumer(b: &Barre, oui: u8) {
-    let s = Box::leak(Box::new(POWERBROADCAST_SETTING { PowerSetting: ECRANS_ALLUMES, DataLength: 1, Data: [oui] }));
-    let _ = unsafe { PostMessageW(Some(b.s.f), WM_POWERBROADCAST, WPARAM(PBT_POWERSETTINGCHANGE as usize), LPARAM(s as *const _ as isize)) };
+    let f = b.s.f.0 as isize;
+    // Windows refuse de déposer ce message : il s'envoie, d'un autre fil pour arriver entre deux étapes.
+    std::thread::spawn(move || {
+        let s = POWERBROADCAST_SETTING { PowerSetting: ECRANS_ALLUMES, DataLength: 1, Data: [oui] };
+        unsafe { SendMessageW(HWND(f as _), WM_POWERBROADCAST, Some(WPARAM(PBT_POWERSETTINGCHANGE as usize)), Some(LPARAM(&s as *const _ as isize))) };
+    });
 }
 /// Windows + D lève le bureau par-dessus tout, ou cache la barre avec le reste.
 fn essayer_le_bureau(b: &mut Barre, ordinaire: isize) -> Result<()> {

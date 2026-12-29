@@ -141,6 +141,9 @@ pub const T_PARTIE: usize = 27;
 pub const T_INTERFACE: usize = 28;
 /// La barre a renoncé à remplacer celle de Windows : le panneau s'ouvre pour le dire.
 const T_DIRE: usize = 31;
+const T_ALLUMES: usize = 32;
+/// Ce que Windows a dit des écrans en dernier.
+static ETEINTS: AtomicBool = AtomicBool::new(false);
 const REVEILS: [u32; 2] = [900, 5000];
 /// En millisecondes après la prise de la place : à 3, 12 puis 40 secondes.
 const DEMANDES: [u32; 3] = [3000, 9000, 28000];
@@ -828,7 +831,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let _ = unsafe { DestroyWindow(f) };
             return LRESULT(0);
         }
-        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE) => {
+        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE | T_ALLUMES) => {
             let _ = unsafe { KillTimer(Some(f), w.0) };
             return match w.0 {
                 T_FENETRES | T_COUVERTES => fait("fenêtres", fenetres()),
@@ -842,6 +845,22 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 }
                 T_INTERFACE => fait("interface", suivre_l_interface()),
                 T_REVEIL => fait("réveil", regarder_au_reveil()),
+                T_ALLUMES => {
+                    let eteints = ETEINTS.load(Ordering::Relaxed);
+                    match avec(f, |b| {
+                        let avant = b.c.eteint.get();
+                        b.c.eteindre(eteints);
+                        avant
+                    }) {
+                        Some(avant) if avant && !eteints => se_reveiller(),
+                        Some(_) => {}
+                        // Occupée à cet instant : sans ce nouvel essai, plus rien ne serait mesuré après le retour des écrans.
+                        None => unsafe {
+                            SetTimer(Some(f), T_ALLUMES, 50, None);
+                        },
+                    }
+                    LRESULT(0)
+                }
                 T_PLACE => fait("place", toutes(|b| {
                     b.verifier_ecran()?;
                     b.tenir_la_place();
@@ -1139,15 +1158,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 PBT_POWERSETTINGCHANGE => {
                     let s = unsafe { &*(l.0 as *const POWERBROADCAST_SETTING) };
                     if l.0 != 0 && s.PowerSetting == ECRANS_ALLUMES {
-                        let eteint = s.Data[0] == 0;
-                        let avant = avec(f, |b| {
-                            let avant = b.c.eteint.get();
-                            b.c.eteindre(eteint);
-                            avant
-                        });
-                        if avant == Some(true) && !eteint {
-                            se_reveiller();
-                        }
+                        ETEINTS.store(s.Data[0] == 0, Ordering::Relaxed);
+                        unsafe { SetTimer(Some(f), T_ALLUMES, 10, None) };
                     }
                 }
                 _ => {
