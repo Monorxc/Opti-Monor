@@ -75,34 +75,47 @@ packages/Microsoft.Windows.WDK.x64.10.0.28000.3231/c/bin/10.0.28000.0/x86/Inf2Ca
 + '[' -n packages/Microsoft.Windows.WDK.ARM64.10.0.28000.3231/c/bin/10.0.28000.0/x64/stampinf.exe ']'
 + cp packages/Microsoft.Windows.WDK.ARM64.10.0.28000.3231/c/bin/10.0.28000.0/x64/stampinf.exe /c/Windows/System32/
 + cp packages/Microsoft.Windows.WDK.ARM64.10.0.28000.3231/c/bin/10.0.28000.0/x64/stampinf.exe /c/Windows/SysWOW64/
++ sed -i 's/<TreatWarningAsError>true/<TreatWarningAsError>false/' video/IndirectDisplay/IddSampleApp/IddSampleApp.vcxproj video/IndirectDisplay/IddSampleDriver/IddSampleDriver.vcxproj
++ export MSYS2_ENV_CONV_EXCL=_CL_ '_CL_=/WX- /analyze-'
++ MSYS2_ENV_CONV_EXCL=_CL_
++ _CL_='/WX- /analyze-'
 + 'C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Current\Bin\amd64\MSBuild.exe' video/IndirectDisplay/IddSampleDriver.sln -m -v:m -p:Configuration=Release -p:Platform=x64 -p:SignMode=Off -p:EnableInf2cat=false -p:RunCodeAnalysis=false -p:EnablePREfast=false -p:TreatWarningAsError=false -p:ApiValidator_Enable=false -p:PreferredToolArchitecture=x64
 + tail -25
 MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
 
-  Building 'IddSampleDriver' with toolset 'WindowsUserModeDriver10.0' and the 'Universal' target platform.
   Building 'IddSampleApp' with toolset 'WindowsApplicationForDrivers10.0' and the 'Desktop' target platform.
+  Building 'IddSampleDriver' with toolset 'WindowsUserModeDriver10.0' and the 'Universal' target platform.
   Stamping x64\Release\IddSampleDriver.inf
-  Stamping [Version] section with DriverVer=12/29/2026,21.59.1.903
-  Driver.cpp
+  Stamping [Version] section with DriverVer=12/29/2026,22.6.55.70
+cl : command line  warning D9025: overriding '/WX' with '/WX-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleApp\IddSampleApp.vcxproj]
   main.cpp
+cl : command line  warning D9025: overriding '/WX' with '/WX-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
+cl : command line  warning D9025: overriding '/analyze' with '/analyze-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
+cl : command line  warning D9025: overriding '/analyze:pluginD:\a\Opti-Monor\ws\packages\Microsoft.Windows.WDK.x64.10.0.28000.3231\c\bin\10.0.28000.0\x64\WindowsPrefast.dll' with '/analyze-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
+cl : command line  warning D9025: overriding '/analyze:pluginD:\a\Opti-Monor\ws\packages\Microsoft.Windows.WDK.x64.10.0.28000.3231\c\bin\10.0.28000.0\x64\drivers.dll' with '/analyze-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
+  Driver.cpp
   Generating code
   Previous IPDB not found, fall back to full compilation.
-D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\Driver.cpp(366,1): error C2220: the following warning is treated as an error [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
-D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\Driver.cpp(365): warning C28183: 'AvTaskHandle' could be '0', and is a copy of the value found in 'AvSetMmThreadCharacteristicsW()`356':  this does not adhere to the specification for the function 'AvRevertMmThreadCharacteristics'. : Lines: 355, 356, 358, 362, 363, 365 [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
   All 5 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
   Finished generating code
   IddSampleApp.vcxproj -> D:\a\Opti-Monor\ws\video\IndirectDisplay\x64\Release\IddSampleApp.exe
+     Creating library D:\a\Opti-Monor\ws\video\IndirectDisplay\x64\Release\IddSampleDriver.lib and object D:\a\Opti-Monor\ws\video\IndirectDisplay\x64\Release\IddSampleDriver.exp
+  IddSampleDriver.vcxproj -> D:\a\Opti-Monor\ws\video\IndirectDisplay\x64\Release\IddSampleDriver.dll
+  DrvCat task was skipped as there was no catalog file to process
+  
 + find video/IndirectDisplay '(' -name '*.exe' -o -name '*.cat' -o -name '*.cer' -o -name '*.inf' -o -name '*.dll' ')'
 + grep -i release
 video/IndirectDisplay/IddSampleDriver/x64/Release/IddSampleDriver.inf
 video/IndirectDisplay/x64/Release/IddSampleApp.exe
+video/IndirectDisplay/x64/Release/IddSampleDriver/IddSampleDriver.dll
+video/IndirectDisplay/x64/Release/IddSampleDriver/IddSampleDriver.inf
+video/IndirectDisplay/x64/Release/IddSampleDriver.dll
 video/IndirectDisplay/x64/Release/IddSampleDriver.inf
 + P=/d/a/Opti-Monor/ws/paquet
 + mkdir -p /d/a/Opti-Monor/ws/paquet
 ++ find video/IndirectDisplay -name IddSampleDriver.dll
 ++ head -1
-+ cp '' /d/a/Opti-Monor/ws/paquet/
-cp: cannot stat '': No such file or directory
++ cp video/IndirectDisplay/x64/Release/IddSampleDriver/IddSampleDriver.dll /d/a/Opti-Monor/ws/paquet/
 ++ find video/IndirectDisplay -ipath '*release*' -name IddSampleDriver.inf
 ++ head -1
 + cp video/IndirectDisplay/IddSampleDriver/x64/Release/IddSampleDriver.inf /d/a/Opti-Monor/ws/paquet/
@@ -113,14 +126,14 @@ cp: cannot stat '': No such file or directory
 + MSYS_NO_PATHCONV=1
 + MSYS2_ARG_CONV_EXCL='*'
 + packages/Microsoft.Windows.WDK.ARM64.10.0.28000.3231/c/bin/10.0.28000.0/x86/Inf2Cat.exe '/driver:D:\a\Opti-Monor\ws\paquet' /os:10_X64,ServerRS5_X64 /verbose
-
-Signability test failed.
-
 Errors:
-22.9.1: iddsampledriver.dll in [umdrivercopy] of paquet\iddsampledriver.inf is missing or cannot be decompressed from source media.  Please verify all path values specified in SourceDisksNames, SouceDisksFiles, and CopyFiles sections resolve to the actual location of the file, and are expressed in terms relative to the location of the inf.
+None
 
 Warnings:
 None
+
+Catalog generation complete.
+D:\a\Opti-Monor\ws\paquet\iddsampledriver.cat
 ++ cygpath -w /d/a/Opti-Monor/ws/paquet
 ++ cygpath -w /d/a/Opti-Monor/ws/paquet
 + powershell -NoProfile -Command '$c=New-SelfSignedCertificate -Type CodeSigningCert -Subject '\''CN=Essai ecran virtuel'\'' -CertStoreLocation Cert:\LocalMachine\My; Export-Certificate -Cert $c -FilePath '\''D:\a\Opti-Monor\ws\paquet\e.cer'\''; foreach ($f in '\''IddSampleDriver.dll'\'','\''iddsampledriver.cat'\'') { Set-AuthenticodeSignature -FilePath (Join-Path '\''D:\a\Opti-Monor\ws\paquet'\'' $f) -Certificate $c -HashAlgorithm SHA256 | Format-List Status,StatusMessage }'
@@ -131,29 +144,31 @@ None
 
 Mode                 LastWriteTime         Length Name                                                                 
 ----                 -------------         ------ ----                                                                 
--a----        12/29/2026   9:59 PM            784 e.cer                                                                
-Set-AuthenticodeSignature : File D:\a\Opti-Monor\ws\paquet\IddSampleDriver.dll was not found.
-At line:1 char:263
-+ ... ver.cat') { Set-AuthenticodeSignature -FilePath (Join-Path 'D:\a\Opti ...
-+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : ObjectNotFound: (:) [Set-AuthenticodeSignature], FileNotFoundException
-    + FullyQualifiedErrorId : SignatureCommandsBaseFileNotFound,Microsoft.PowerShell.Commands.SetAuthenticodeSignature 
-   Command
- 
-Set-AuthenticodeSignature : File D:\a\Opti-Monor\ws\paquet\iddsampledriver.cat was not found.
-At line:1 char:263
-+ ... ver.cat') { Set-AuthenticodeSignature -FilePath (Join-Path 'D:\a\Opti ...
-+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : ObjectNotFound: (:) [Set-AuthenticodeSignature], FileNotFoundException
-    + FullyQualifiedErrorId : SignatureCommandsBaseFileNotFound,Microsoft.PowerShell.Commands.SetAuthenticodeSignature 
-   Command
- 
+-a----        12/29/2026  10:07 PM            784 e.cer                                                                
+
+
+
+
+Status        : UnknownError
+StatusMessage : A certificate chain processed, but terminated in a root certificate which is not trusted by the trust 
+                provider
+
+
+
+
+
+Status        : UnknownError
+StatusMessage : A certificate chain processed, but terminated in a root certificate which is not trusted by the trust 
+                provider
+
 
 
 + ls -l /d/a/Opti-Monor/ws/paquet
-total 12
--rw-r--r-- 1 runneradmin 197121 4130 Dec 29 21:59 IddSampleDriver.inf
--rw-r--r-- 1 runneradmin 197121  784 Dec 29 21:59 e.cer
+total 68
+-rwxr-xr-x 1 runneradmin 197121 52112 Dec 29 22:07 IddSampleDriver.dll
+-rw-r--r-- 1 runneradmin 197121  4128 Dec 29 22:07 IddSampleDriver.inf
+-rw-r--r-- 1 runneradmin 197121   784 Dec 29 22:07 e.cer
+-rw-r--r-- 1 runneradmin 197121  2568 Dec 29 22:07 iddsampledriver.cat
 + C=/d/a/Opti-Monor/ws/paquet/e.cer
 + I=/d/a/Opti-Monor/ws/paquet
 + tail -1
@@ -167,12 +182,12 @@ CertUtil: -addstore command completed successfully.
 + tail -6
 ++ cygpath -w /d/a/Opti-Monor/ws/paquet
 + pnputil //add-driver 'D:\a\Opti-Monor\ws\paquet\IddSampleDriver.inf' //install
-
 Adding driver package:  IddSampleDriver.inf
-Failed to add driver package: The system cannot find the file specified.
+Driver package added successfully.
+Published Name:         oem12.inf
 
 Total driver packages:  1
-Added driver packages:  0
+Added driver packages:  1
 ++ find video/IndirectDisplay -name IddSampleApp.exe
 ++ grep -i release
 ++ head -1
