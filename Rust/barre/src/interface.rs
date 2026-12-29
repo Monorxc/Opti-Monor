@@ -13,10 +13,12 @@ use std::cell::RefCell;
 use std::os::windows::io::AsRawHandle;
 use std::process::{Child, Command};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Environment::{CreateEnvironmentBlock, DestroyEnvironmentBlock};
+use windows::Win32::System::RemoteDesktop::*;
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -27,6 +29,10 @@ const DEPART: Duration = Duration::from_secs(15);
 const FANTOME: Duration = Duration::from_secs(6);
 /// Après une ouverture de session, il lance d'abord les programmes de démarrage.
 const DEMARRAGE: u64 = 90;
+/// L'Explorateur absent depuis ce temps ne reviendra pas seul : Windows ne relance pas celui que nous avons ouvert.
+const ABSENT: Duration = Duration::from_secs(4);
+/// Le temps, une fois l'Explorateur revenu, avant qu'il sache ouvrir une application du Store.
+const PRET_A_OUVRIR: Duration = Duration::from_secs(3);
 /// Pas deux Explorateurs lancés coup sur coup : le second n'ouvrirait qu'un dossier.
 const ENTRE_DEUX: i64 = 10;
 
@@ -74,9 +80,11 @@ struct Interface {
     /// Bureaux rouverts depuis cette heure ; départs qui ont mal fini.
     rouverts: (Option<Instant>, u32),
     echecs: u32,
-    a_ouvrir: Option<String>,
+    a_ouvrir: Option<(String, Option<Instant>)>,
+    /// Le programme de l'Explorateur, et ce qui nous prévient de son arrêt.
+    guet: Option<(u32, HANDLE, Option<Attente>)>,
 }
-thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, explorateur: HANDLE::default(), rouverts: (None, 0), echecs: 0, a_ouvrir: None }); }
+thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, explorateur: HANDLE::default(), rouverts: (None, 0), echecs: 0, a_ouvrir: None, guet: None }); }
 
 pub fn etat() -> Etat {
     ICI.with(|i| i.try_borrow().map_or(Etat::Non, |i| i.etat))
@@ -109,11 +117,48 @@ fn programme(f: HWND) -> u32 {
     unsafe { GetWindowThreadProcessId(f, Some(&mut pid)) };
     pid
 }
-fn age(p: HANDLE) -> Option<u64> {
-    let (mut ne, mut x, mut y, mut z) = Default::default();
-    unsafe { GetProcessTimes(p, &mut ne, &mut x, &mut y, &mut z) }.ok()?;
-    let n = |t: FILETIME| (t.dwHighDateTime as u64) << 32 | t.dwLowDateTime as u64;
-    Some(n(unsafe { windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime() }).saturating_sub(n(ne)) / 10_000_000)
+/// Depuis combien de secondes la personne a ouvert sa session.
+fn age_de_la_session() -> Option<u64> {
+    let (mut t, mut n) = (PWSTR::null(), 0);
+    unsafe {
+        WTSQuerySessionInformationW(None, WTS_CURRENT_SESSION, WTSSessionInfo, &mut t, &mut n).ok()?;
+        let i = (n as usize >= size_of::<WTSINFOW>()).then(|| std::ptr::read_unaligned(t.0 as *const WTSINFOW));
+        WTSFreeMemory(t.0 as _);
+        let i = i.filter(|i| i.LogonTime > 0)?;
+        Some((i.CurrentTime.saturating_sub(i.LogonTime).max(0) / 10_000_000) as u64)
+    }
+}
+/// Lancer ou fermer le vrai Explorateur n'est permis que sur le bureau de la personne, et jamais à une version d'essai.
+pub fn le_vrai_bureau() -> bool {
+    cfg!(not(any(test, feature = "scenario"))) && explorateur::bureau().eq_ignore_ascii_case("Default")
+}
+/// Depuis quand l'Explorateur manque, vu de ce programme.
+static MANQUE: Mutex<Option<Instant>> = Mutex::new(None);
+/// L'Explorateur est là, ou il vient d'être relancé et il est revenu. Absent depuis peu, il est laissé tranquille : un autre programme le redémarre peut-être.
+pub fn relancer_si_absent(ms: u64) -> bool {
+    // Sur un bureau d'essai, celui de la personne n'a rien à voir avec nous.
+    if !le_vrai_bureau() {
+        return true;
+    }
+    let la = explorateur_la();
+    let depuis = {
+        let mut m = MANQUE.lock().unwrap_or_else(|e| e.into_inner());
+        if la {
+            *m = None;
+        }
+        m.get_or_insert_with(Instant::now).elapsed()
+    };
+    if la {
+        *MANQUE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        return true;
+    }
+    if depuis < ABSENT {
+        return false;
+    }
+    if !secours::relance_recente(ENTRE_DEUX) {
+        noter("l'Explorateur manque : il est relancé");
+    }
+    remettre_l_explorateur(ms)
 }
 /// Ce qui se perdrait si l'Explorateur partait maintenant.
 fn retenu(deja_parti: bool) -> Option<Pourquoi> {
@@ -134,12 +179,7 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
         }
     }
     if r.is_none() && !deja_parti {
-        let jeune = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, lui) }.ok().is_some_and(|p| {
-            let a = age(p);
-            let _ = unsafe { CloseHandle(p) };
-            a.is_some_and(|a| a < DEMARRAGE)
-        });
-        return jeune.then_some(Pourquoi::Demarrage);
+        return age_de_la_session().is_some_and(|a| a < DEMARRAGE).then_some(Pourquoi::Demarrage);
     }
     r
 }
@@ -150,6 +190,25 @@ impl Interface {
     fn passer(&mut self, e: Etat) {
         if self.etat != e {
             (self.etat, self.depuis) = (e, Instant::now());
+        }
+    }
+    /// Être prévenu si l'Explorateur s'arrête, tant que c'est lui qui tient l'interface.
+    fn guetter(&mut self) {
+        let lui = if matches!(self.etat, Etat::Depart | Etat::Tenue | Etat::Retour) { 0 } else { barres().first().map_or(0, |f| programme(HWND(*f as _))) };
+        if self.guet.as_ref().map_or(0, |g| g.0) == lui {
+            return;
+        }
+        self.ne_plus_guetter();
+        if lui != 0 {
+            if let Ok(p) = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, lui) } {
+                self.guet = Some((lui, p, Attente::nouvelle(p, self.chef, M_BUREAU, bureau::PLUS_D_EXPLORATEUR)));
+            }
+        }
+    }
+    fn ne_plus_guetter(&mut self) {
+        if let Some((_, p, a)) = self.guet.take() {
+            drop(a);
+            let _ = unsafe { CloseHandle(p) };
         }
     }
     fn ouvrir_le_bureau(&mut self) -> bool {
@@ -245,7 +304,9 @@ pub fn vouloir(chef: HWND, oui: bool) {
             }
             _ => {}
         }
-        if i.etat != Etat::Non && i.etat != Etat::Tenue && i.etat != Etat::Garde {
+        i.guetter();
+        let absent = !matches!(i.etat, Etat::Depart | Etat::Tenue | Etat::Retour) && !explorateur_la();
+        if absent || i.etat != Etat::Non && i.etat != Etat::Tenue && i.etat != Etat::Garde {
             unsafe { SetTimer(Some(chef), crate::T_INTERFACE, 50, None) };
         }
     });
@@ -255,25 +316,42 @@ pub fn avancer() -> (Option<u32>, Option<String>) {
     ICI.with(|i| {
         let Ok(mut i) = i.try_borrow_mut() else { return (Some(200), None) };
         let i = &mut *i;
+        // Quel que soit le mode, la personne ne reste jamais sans barre ni bureau de Windows quand nous ne tenons pas leur place.
+        if !matches!(i.etat, Etat::Depart | Etat::Tenue | Etat::Retour) && crate::remplacer::actif() {
+            if !relancer_si_absent(0) {
+                if i.etat == Etat::Prepare {
+                    i.fermer_le_bureau();
+                    i.passer(Etat::Attend(None));
+                }
+                return (Some(500), None);
+            }
+            i.guetter();
+        }
         let suite = match i.etat {
             Etat::Non | Etat::Tenue | Etat::Garde => None,
             Etat::Attend(_) => {
+                match &i.a_ouvrir {
+                    Some((_, Some(t))) if Instant::now() >= *t => {
+                        i.pas_avant = Some(Instant::now() + Duration::from_secs(25));
+                        return (Some(1000), i.a_ouvrir.take().map(|a| a.0));
+                    }
+                    Some(_) => return (Some(300), None),
+                    None => {}
+                }
                 if i.pas_avant.is_some_and(|t| Instant::now() < t) {
                     return (Some(1000), None);
                 }
                 let r = retenu(i.pas_avant.is_some());
-                i.passer(Etat::Attend(r));
+                if i.etat != Etat::Attend(r) {
+                    if let Some(p) = r {
+                        noter(&format!("l'Explorateur garde sa place pour l'instant : {p:?}"));
+                    }
+                    i.passer(Etat::Attend(r));
+                }
                 if r.is_some() {
                     return (Some(2000), None);
                 }
-                if !explorateur_la() {
-                    // Déjà absent, ou en train de renaître.
-                    if i.depuis.elapsed() < Duration::from_secs(20) {
-                        return (Some(1000), None);
-                    }
-                    i.renoncer("l'Explorateur n'est pas là");
-                    None
-                } else if i.ouvrir_le_bureau() {
+                if i.ouvrir_le_bureau() {
                     i.passer(Etat::Prepare);
                     Some(8000) // il prévient quand il est prêt
                 } else {
@@ -335,10 +413,13 @@ pub fn avancer() -> (Option<u32>, Option<String>) {
                     return (Some(150), None);
                 }
                 // Encore un instant : le menu et les applications du Store arrivent après la barre.
-                let quoi = i.a_ouvrir.take();
-                i.pas_avant = Some(Instant::now() + Duration::from_secs(if quoi.is_some() { 25 } else { 3 }));
+                if let Some(a) = &mut i.a_ouvrir {
+                    a.1 = Some(Instant::now() + PRET_A_OUVRIR);
+                }
+                i.pas_avant = Some(Instant::now() + Duration::from_secs(5));
                 i.passer(Etat::Attend(None));
-                return (Some(1000), quoi);
+                i.guetter();
+                return (Some(500), None);
             }
         };
         (suite, None)
@@ -350,6 +431,13 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
         let Ok(mut i) = i.try_borrow_mut() else { return false };
         let i = &mut *i;
         match quoi {
+            bureau::PLUS_D_EXPLORATEUR => {
+                i.ne_plus_guetter();
+                if !matches!(i.etat, Etat::Depart | Etat::Tenue | Etat::Retour) {
+                    noter("l'Explorateur s'est arrêté sans que nous l'ayons demandé");
+                    unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 500, None) };
+                }
+            }
             bureau::PRET => {
                 if let Some(b) = &mut i.bureau {
                     b.f = HWND(f as _);
@@ -394,7 +482,7 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
 pub fn faire_revenir_pour(quoi: &str) {
     ICI.with(|i| {
         if let Ok(mut i) = i.try_borrow_mut() {
-            i.a_ouvrir = Some(quoi.into());
+            i.a_ouvrir = Some((quoi.into(), None));
             i.revenir(0);
             unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 100, None) };
         }
@@ -409,8 +497,9 @@ pub fn rendre(ms: u64) -> bool {
             Etat::Depart | Etat::Tenue | Etat::Retour => i.revenir(ms),
             _ => {
                 i.fermer_le_bureau();
+                i.ne_plus_guetter();
                 i.passer(Etat::Non);
-                true
+                relancer_si_absent(ms)
             }
         }
     })
@@ -462,7 +551,8 @@ fn arreter_le_notre(pid: u32) {
 }
 /// Avec l'environnement d'une session neuve : tout ce que la personne ouvrira ensuite hérite du sien.
 fn lancer_l_explorateur() {
-    if !explorateur::permis() {
+    // Windows s'arrête ou la session se ferme : ce n'est plus le moment.
+    if !le_vrai_bureau() || unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
         return;
     }
     let dossier = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
@@ -470,6 +560,8 @@ fn lancer_l_explorateur() {
     if let Some(v) = environnement() {
         c.env_clear().envs(v);
     }
+    // Rien de nous ne doit rester accroché à lui : il vivra bien plus longtemps.
+    c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     if let Err(e) = c.spawn() {
         noter(&format!("l'Explorateur n'a pas pu être relancé : {e}"));
     }

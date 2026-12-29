@@ -2,9 +2,13 @@
 //! (`RegisterHotKey`), jamais en écoutant le clavier : les protections des jeux n'aiment pas ça. La touche Windows seule arrive à la barre
 //! comme à celle de Windows (`SC_TASKLIST`, voir `bureau`). Alt + Tab, Windows + L et Windows + flèches sont faits par Windows lui-même.
 use std::sync::Mutex;
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::core::BOOL;
+use windows::Win32::Foundation::{GetLastError, HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
-use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, ShowWindowAsync, IsIconic, SC_TASKLIST, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WM_HOTKEY, WM_SYSCOMMAND};
+use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, IsIconic, PostMessageW, ShowWindowAsync, GWL_STYLE, WS_MINIMIZEBOX, SC_TASKLIST, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WM_HOTKEY, WM_SYSCOMMAND};
+
+windows_core::link!("user32.dll" "system" fn SetTaskmanWindow(f: HWND) -> BOOL);
+windows_core::link!("user32.dll" "system" fn GetTaskmanWindow() -> HWND);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Touche {
@@ -41,6 +45,12 @@ pub fn prendre(f: HWND) {
         return;
     }
     let mut p = PRISES.lock().unwrap_or_else(|e| e.into_inner());
+    // La fenêtre qui reçoit la touche Windows seule. C'est à son propre programme de le demander.
+    unsafe {
+        if GetTaskmanWindow() != f && (!SetTaskmanWindow(f).as_bool() || GetTaskmanWindow() != f) {
+            crate::noter(&format!("la touche Windows n'ira pas à la barre : {:?}", GetLastError()));
+        }
+    }
     if !p.is_empty() {
         return;
     }
@@ -57,6 +67,12 @@ pub fn prendre(f: HWND) {
     }
 }
 pub fn rendre(f: HWND) {
+    // Sans ça, l'Explorateur qui revient ne pourrait pas la reprendre.
+    unsafe {
+        if GetTaskmanWindow() == f && !f.is_invalid() {
+            let _ = SetTaskmanWindow(HWND::default());
+        }
+    }
     for n in PRISES.lock().unwrap_or_else(|e| e.into_inner()).drain(..) {
         let _ = unsafe { UnregisterHotKey(Some(f), n) };
     }
@@ -75,21 +91,34 @@ pub fn faire_a_sa_place(k: Option<VIRTUAL_KEY>) -> bool {
 }
 /// Windows + D : tout réduire, puis tout remettre.
 pub fn montrer_le_bureau() {
-    static REDUITES: Mutex<Vec<isize>> = Mutex::new(vec![]);
-    let mut r = REDUITES.lock().unwrap_or_else(|e| e.into_inner());
+    /// Celles que nous avons réduites, puis celles qui n'ont pas voulu : une question sans bouton pour réduire, un programme administrateur.
+    static FENETRES: Mutex<(Vec<isize>, Vec<isize>)> = Mutex::new((vec![], vec![]));
+    let mut g = FENETRES.lock().unwrap_or_else(|e| e.into_inner());
+    let (reduites, restees) = &mut *g;
     let h = crate::fenetres::h;
-    let ouvertes: Vec<isize> = crate::fenetres::toutes().into_iter().filter(|f| crate::fenetres::compte(h(*f)) && !unsafe { IsIconic(h(*f)) }.as_bool()).collect();
-    if ouvertes.is_empty() {
+    let reduite = |f: isize| unsafe { IsIconic(h(f)) }.as_bool();
+    let ouvertes: Vec<isize> = crate::fenetres::toutes().into_iter().filter(|f| crate::fenetres::compte(h(*f)) && !reduite(*f)).collect();
+    reduites.retain(|f| reduite(*f));
+    if !reduites.is_empty() && ouvertes.iter().all(|f| restees.contains(f)) {
         // De la plus basse à la plus haute : elles se retrouvent dans le même ordre.
-        for f in r.drain(..).rev().filter(|f| unsafe { IsIconic(h(*f)) }.as_bool()) {
+        for f in reduites.drain(..).rev() {
             let _ = unsafe { ShowWindowAsync(h(f), SW_SHOWNOACTIVATE) };
         }
-    } else {
-        for f in &ouvertes {
-            let _ = unsafe { ShowWindowAsync(h(*f), SW_SHOWMINNOACTIVE) };
-        }
-        *r = ouvertes;
+        return;
     }
+    restees.clear();
+    let mut neuves = vec![];
+    for f in ouvertes {
+        let bouton = unsafe { GetWindowLongPtrW(h(f), GWL_STYLE) } as u32 & WS_MINIMIZEBOX.0 != 0;
+        if bouton && unsafe { ShowWindowAsync(h(f), SW_SHOWMINNOACTIVE) }.as_bool() {
+            neuves.push(f);
+        } else {
+            restees.push(f);
+        }
+    }
+    // Déjà réduites avant : plus basses que celles-ci.
+    neuves.append(reduites);
+    *reduites = neuves;
 }
 pub fn laquelle(n: i32) -> Option<Touche> {
     usize::try_from(n - PREMIER).ok().and_then(|n| liste().get(n).map(|t| t.2))

@@ -276,7 +276,7 @@ fn accorder() -> Option<Result<()>> {
         let premiere = b.first()?;
         let (voulu, haut, libre) = (premiere.reglages.oui(Champ::Remplacer), premiere.reglages.oui(Champ::Haut), premiere.se_cache());
         // Sur un bureau d'essai, l'Explorateur n'est jamais touché.
-        let seul = !premiere.reglages.oui(Champ::Explorateur) && cfg!(not(feature = "scenario")) && explorateur::bureau().eq_ignore_ascii_case("Default");
+        let seul = !premiere.reglages.oui(Champ::Explorateur) && interface::le_vrai_bureau();
         // Un écran a pu être branché ou débranché depuis.
         b.iter_mut().for_each(|b| b.moniteur = b.mon_ecran().0 as isize);
         let mut replacer = false;

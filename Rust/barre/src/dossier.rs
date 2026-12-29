@@ -9,6 +9,7 @@ use std::process::Command;
 pub const CE_PC: &str = "shell:MyComputerFolder";
 
 /// Est-ce un dossier, et pas un programme ou une page de réglages ?
+#[cfg_attr(feature = "scenario", allow(dead_code))]
 pub fn en_est_un(quoi: &str) -> bool {
     quoi == CE_PC || quoi.get(1..3) == Some(":\\") && Path::new(quoi).is_dir() || quoi.starts_with("\\\\") && Path::new(quoi).is_dir()
 }

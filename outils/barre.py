@@ -1,13 +1,34 @@
 """La barre d'Opti Monor à la place de l'Explorateur : prise, usage, pannes, mémoire. Machines de GitHub seulement."""
 from commun import *
-import shutil, struct, zlib, threading
+import atexit, faulthandler, struct, zlib
+# Argument 3 : l'étape, 4 : son délai. Passé ce délai, l'essai dit où il était et s'arrête ; le script du workflow remet alors l'Explorateur.
+ETAPE=sys.argv[3]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr)
+RIEN=dict(stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
+def silence(c,t=20,**k):
+    """Une commande, sans jamais lire sa sortie : un Explorateur lancé par elle garderait le tuyau ouvert."""
+    try: return S.run(c,timeout=t,**RIEN,**k).returncode
+    except S.TimeoutExpired: dire('TROP LONG',c); return None
+g=C.WinDLL('gdi32')
+for n in 'CreateCompatibleDC CreateCompatibleBitmap SelectObject'.split(): getattr(g,n).restype=C.c_void_p
+u.GetDC.restype=C.c_void_p; u.GetDC.argtypes=[H]
+def png(l,h,px):
+    b=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
+    return b'\x89PNG\r\n\x1a\n'+b(b'IHDR',struct.pack('>IIBBBBB',l,h,8,2,0,0,0))+b(b'IDAT',zlib.compress(px,6))+b(b'IEND',b'')
+def photo(n):
+    l,h=u.GetSystemMetrics(78),u.GetSystemMetrics(79); d=u.GetDC(None); V=C.c_void_p; m=V(g.CreateCompatibleDC(V(d))); b=V(g.CreateCompatibleBitmap(V(d),l,h)); g.SelectObject(m,b)
+    g.BitBlt(m,0,0,l,h,V(d),u.GetSystemMetrics(76),u.GetSystemMetrics(77),0x40CC0020)
+    i=struct.pack('<IiiHHIIiiII',40,l,-h,1,32,0,0,0,0,0,0); o=C.create_string_buffer(l*h*4); g.GetDIBits(m,b,0,h,o,i,0); a=bytearray(o.raw); r=bytearray(l*h*3); r[0::3]=a[2::4]; r[1::3]=a[1::4]; r[2::3]=a[0::4]
+    open(os.path.join(SORTIE,n+'.png'),'wb').write(png(l,h,b''.join(b'\0'+bytes(r[y*l*3:(y+1)*l*3]) for y in range(h)))); g.DeleteObject(b); g.DeleteDC(m); u.ReleaseDC(None,V(d)); dire('photo',n)
+def explorateurs():
+    """Qui les a lancés, avec quelle commande."""
+    dire('   explorateurs :',ps1("Get-CimInstance Win32_Process -Filter \"Name='explorer.exe'\" | % { \"$($_.ProcessId) de $($_.ParentProcessId) $($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)\" }",20).replace('\n',' | '),'| fenêtres',[(classe(f),texte(f)) for f in fenetres() if nom_de(pid_de(f)).lower()=='explorer.exe'])
 BARRE=os.path.abspath(sys.argv[2]); D=os.path.abspath('donnees-barre'); os.makedirs(D,exist_ok=True)
 u.GetPropW.restype=C.c_void_p; u.GetPropW.argtypes=[H,W.LPCWSTR]; u.GetWindowRgnBox.argtypes=[H,C.POINTER(W.RECT)]
 u.SendMessageTimeoutW.argtypes=[H,W.UINT,W.WPARAM,W.LPARAM,W.UINT,W.UINT,C.c_void_p]
 nt.NtSuspendProcess.argtypes=[C.c_void_p]; nt.NtResumeProcess.argtypes=[C.c_void_p]
 BILAN=[]
 def verifier(quoi,ok,detail=''):
-    BILAN.append((bool(ok),quoi)); dire('OK    ' if ok else 'ECHEC ',quoi,detail); return ok
+    ok=ok is not None and ok is not False and ok!=[] and ok!=0 or isinstance(ok,float); BILAN.append((ok,quoi)); dire('OK    ' if ok else 'ECHEC ',quoi,detail); return ok
 def ecrire_ini(**k):
     t=''.join(f'{a}={b}\n' for a,b in k.items()); open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write(t)
 def ini(k):
@@ -24,10 +45,11 @@ def notes():
     return [x for x in r if x]
 def commande(*a,t=40):
     d=time.time()
-    try: r=S.run([BARRE,*a,'--donnees',D],timeout=t).returncode
+    try: r=S.run([BARRE,*a,'--donnees',D],timeout=t,**RIEN).returncode
     except S.TimeoutExpired: r='trop long'
     return r,round(time.time()-d,2)
-def lancer(): S.Popen([BARRE,'--donnees',D],creationflags=0x8)
+def lancer(): S.Popen([BARRE,'--donnees',D],creationflags=0x8,**RIEN)
+def notre_bureau(): return bureau_a_nous() and pid_de(u.GetShellWindow())
 def bureau_a_nous(): f=u.GetShellWindow(); return bool(f and u.GetPropW(f,'OptiMonor.Bureau'))
 def barre_windows():
     f=None
@@ -74,62 +96,83 @@ def fond():
 def net(quoi): return releve(quoi,5,2)
 def une_prise(quoi):
     ecrire_ini(Remplacer=1); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s'); return t
+def propre():
+    commande('--quitter'); attendre(explorateur_la,15); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours-')]; time.sleep(2)
 def une_panne(quoi,faire,s,tient=True):
     """La panne, puis le temps jusqu'au retour de l'Explorateur."""
-    titre('Panne : '+quoi); d=time.time(); faire(); t=attendre(explorateur_la,s,.03)
+    titre('Panne : '+quoi)
+    # Sans la prise, la panne ne prouverait rien, et viserait le vrai Explorateur.
+    if not bureau_a_nous(): verifier(f'{quoi} : pas essayé, la place n\'était pas prise',False); return None
+    faire(); t=attendre(explorateur_la,s,.03)
     verifier(f'{quoi} : la barre et le bureau de Windows sont revenus',t is not None,f'{t} s'); resume(); journal(5); return t
 
-verifier('machine propre',explorateur_la()); fond(); time.sleep(4)
-ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force")
-avant_registre=ps1(WINLOGON); depart_travail=travail(); photo('0-avant'); resume('départ')
-titre('Prise de la place')
-ecrire_ini(Remplacer=0); lancer(); time.sleep(6); verifier('ouverte à côté',commande('--etat')[0]==1)
-d=time.time(); r=commande('--remplacer','oui'); verifier('--remplacer oui',r[0]==0,r)
-t=prise(); ok=verifier("l'Explorateur a laissé la place",t,f'{time.time()-d:.1f} s en tout'); time.sleep(5); resume('pris'); journal(); photo('1-pris'); montrer_fenetres('après la prise')
-if ok:
-    f,p=principale(); verifier('--etat dit 2',commande('--etat')[0]==2); verifier('la place de la barre est réservée',travail()[3]<768-40,travail())
-    titre('Touches')
-    touche(0x5B); r=attendre(lambda: fen('OptiMonor.Barre','recherche'),4); verifier('Windows seule ouvre notre menu',r); time.sleep(1); photo('2-menu'); verifier('... et il a le clavier','recherche' in texte(u.GetForegroundWindow()),texte(u.GetForegroundWindow())); touche(0x1B); touche(0x1B); time.sleep(1)
-    S.Popen(['notepad.exe']); S.Popen(['charmap.exe']); time.sleep(6)
-    touche(0x5B,0x44); time.sleep(1.5); note=[f for f in fenetres() if nom_de(pid_de(f)).lower()=='notepad.exe' and classe(f)=='Notepad']; verifier('Windows + D réduit tout',all(u.IsIconic(f) for f in note) and note); photo('3-bureau'); touche(0x5B,0x44); time.sleep(1); verifier('Windows + D remet tout',note and not any(u.IsIconic(f) for f in note))
-    dev=u.GetForegroundWindow(); u.keybd_event(0x12,0,0,0); u.keybd_event(9,0,0,0); u.keybd_event(9,0,2,0); time.sleep(.8); photo('4-alt-tab'); u.keybd_event(0x12,0,2,0); time.sleep(.6); verifier('Alt + Tab change de fenêtre',u.GetForegroundWindow()!=dev,(texte(dev),texte(u.GetForegroundWindow())))
-    if note:
-        u.SetForegroundWindow(note[0]); time.sleep(.5); a=rect(note[0]); touche(0x5B,0x25); time.sleep(1); b=rect(note[0]); verifier('Windows + flèche gauche range la fenêtre',a!=b,(a,b)); photo('5-fleche'); touche(0x5B,0x26); time.sleep(1); z=u.IsZoomed(note[0]); verifier('une fenêtre agrandie s\'arrête à la barre',True,(z,rect(note[0]),travail()))
-    touche(0x5B,0x52); time.sleep(2); r=[f for f in fen('#32770') if nom_de(pid_de(f)).lower()=='rundll32.exe']; verifier('Windows + R ouvre Exécuter',r); fermer(r)
-    touche(0x5B,0x10,0x53); time.sleep(4); photo('6-capture'); dire('capture :',[(classe(f),texte(f),nom_de(pid_de(f))) for f in fenetres()][:8]); touche(0x1B); time.sleep(1)
-    touche(0x5B,0x41); time.sleep(3); photo('7-reglages-rapides'); touche(0x1B); time.sleep(1)
-    titre('Icônes près de l\'heure, notifications')
-    ps1("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$n=New-Object Windows.Forms.NotifyIcon;$n.Icon=[Drawing.SystemIcons]::Warning;$n.Text='Essai icone';$n.Visible=$true;$n.ShowBalloonTip(8000,'Essai','Bulle',[Windows.Forms.ToolTipIcon]::Info);$f=[DateTime]::Now.AddSeconds(5);while([DateTime]::Now -lt $f){[Windows.Forms.Application]::DoEvents();Start-Sleep -m 50};Add-Type -AssemblyName System.Drawing;$b=[Windows.Forms.SystemInformation]::VirtualScreen;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;$g=[Drawing.Graphics]::FromImage($i);$g.CopyFromScreen(0,0,0,0,$i.Size);$i.Save('"+os.path.abspath(os.path.join(SORTIE,'8-icone.png'))+"');$n.Dispose()")
-    titre('Un dossier')
-    fermer(note+fen('#32770')); ps1("Get-Process charmap,notepad -ErrorAction SilentlyContinue | Stop-Process -Force"); time.sleep(2)
-    a=net('avant le dossier'); touche(0x5B,0x45); r=attendre(lambda: fen('CabinetWClass'),12); verifier('Windows + E ouvre un dossier',r); time.sleep(5); photo('9-dossier'); verifier("l'Explorateur n'a pas repris l'interface",bureau_a_nous() and not barre_windows()); b=net('dossier ouvert'); fermer(fen('CabinetWClass'))
-    t=attendre(lambda: not des('explorer.exe'),150,1); verifier("son programme s'arrête après la fermeture",t is not None,f'{t} s'); c=net('dossier refermé'); dire(f'DOSSIER : ouvert {b[0]-a[0]:+.0f} Mo validés {b[1]-a[1]:+.0f} physiques, refermé {c[0]-a[0]:+.0f} et {c[1]-a[1]:+.0f}'); resume()
-    titre('Les Paramètres : l\'Explorateur revient un moment')
-    touche(0x5B,0x49); t=attendre(parametres,25); verifier('Windows + I ouvre les Paramètres',t,f'{t} s'); time.sleep(3); photo('10-parametres'); resume(); b=barre_windows(); z=W.RECT(); verifier('sa barre est restée cachée',b and u.GetWindowRgnBox(b,C.byref(z))==1)
-    fermer(parametres()); time.sleep(2); ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force"); t=attendre(bureau_a_nous,80,.5); verifier('puis il repart',t,f'{t} s'); time.sleep(3); resume(); journal(8); photo('11-reparti')
-    titre('Commandes')
+verifier('machine propre',explorateur_la()); fond(); time.sleep(2)
+ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force",20)
+avant_registre=ps1(WINLOGON,30); depart_travail=travail(); photo(ETAPE+'-0-avant'); resume('départ'); explorateurs()
+if ETAPE=='relance':
+    def suivre(quoi,s):
+        d=time.time(); vus=set(); t=attendre(lambda: u.GetShellWindow() and barre_windows(),20); dire(quoi,': revenu en',t)
+        while time.time()-d<s:
+            e=(tuple(sorted(x['pid'] for x in des('explorer.exe'))),tuple(sorted(classe(f)+'/'+texte(f) for f in fenetres() if nom_de(pid_de(f)).lower()=='explorer.exe')),pid_de(u.GetShellWindow()) if u.GetShellWindow() else 0)
+            if e not in vus: vus.add(e); dire('   ',round(time.time()-d,1),e)
+            time.sleep(.5)
+        photo('relance-'+quoi); explorateurs()
+    X=os.path.join(os.environ['SystemRoot'],'explorer.exe')
+    neuf=lambda: dict(l.split('=',1) for l in ps1("foreach($p in 'Machine','User'){[Environment]::GetEnvironmentVariables($p).GetEnumerator()|%{\"$($_.Key)=$($_.Value)\"}}").splitlines() if '=' in l)
+    for quoi,f in [('simple',lambda: S.Popen([X],**RIEN)),('detache',lambda: S.Popen([X],creationflags=0x8|0x200,**RIEN)),('cmd',lambda: silence('start explorer.exe',shell=True)),('shellexecute',lambda: os.startfile(X)),('barre',None)]:
+        titre('Relance : '+quoi)
+        if f is None: ecrire_ini(Remplacer=1); lancer(); verifier('prise',prise(60)); commande('--quitter')
+        else: dire('départ',quitter_explorateur()); time.sleep(3); f()
+        suivre(quoi,35); [u.PostMessageW(w,0x10,0,0) for w in fen('CabinetWClass')]; time.sleep(2)
+if ETAPE=='usage':
+    ecrire_ini(Remplacer=0); lancer(); time.sleep(6); verifier('ouverte à côté',commande('--etat')[0]==1)
+    d=time.time(); r=commande('--remplacer','oui'); verifier('--remplacer oui',r[0]==0,r)
+    t=prise(); ok=verifier("l'Explorateur a laissé la place",t,f'{time.time()-d:.1f} s en tout'); time.sleep(5); resume('pris'); journal(); photo('1-pris'); montrer_fenetres('après la prise')
+    if ok:
+        f,p=principale(); verifier('--etat dit 2',commande('--etat')[0]==2); verifier('la place de la barre est réservée',travail()[3]<768-40,travail())
+        titre('Touches')
+        touche(0x5B); r=attendre(lambda: fen('OptiMonor.Barre','recherche'),4); verifier('Windows seule ouvre notre menu',r); time.sleep(1); photo('2-menu'); verifier('... et il a le clavier','recherche' in texte(u.GetForegroundWindow()),texte(u.GetForegroundWindow())); touche(0x1B); touche(0x1B); time.sleep(1)
+        S.Popen(['notepad.exe'],**RIEN); S.Popen(['charmap.exe'],**RIEN); time.sleep(6)
+        touche(0x5B,0x44); time.sleep(1.5); note=[f for f in fenetres() if nom_de(pid_de(f)).lower()=='notepad.exe' and classe(f)=='Notepad']; verifier('Windows + D réduit tout',all(u.IsIconic(f) for f in note) and note); photo('3-bureau'); touche(0x5B,0x44); time.sleep(1); verifier('Windows + D remet tout',note and not any(u.IsIconic(f) for f in note))
+        dev=u.GetForegroundWindow(); u.keybd_event(0x12,0,0,0); u.keybd_event(9,0,0,0); u.keybd_event(9,0,2,0); time.sleep(.8); photo('4-alt-tab'); u.keybd_event(0x12,0,2,0); time.sleep(.6); verifier('Alt + Tab change de fenêtre',u.GetForegroundWindow()!=dev,(texte(dev),texte(u.GetForegroundWindow())))
+        if note:
+            u.SetForegroundWindow(note[0]); time.sleep(.5); a=rect(note[0]); touche(0x5B,0x25); time.sleep(1); b=rect(note[0]); verifier('Windows + flèche gauche range la fenêtre',a!=b,(a,b)); photo('5-fleche'); touche(0x5B,0x26); time.sleep(1); z=u.IsZoomed(note[0]); verifier('une fenêtre agrandie s\'arrête à la barre',True,(z,rect(note[0]),travail()))
+        touche(0x5B,0x52); time.sleep(2); r=[f for f in fen('#32770') if nom_de(pid_de(f)).lower()=='rundll32.exe']; verifier('Windows + R ouvre Exécuter',r); fermer(r)
+        touche(0x5B,0x41); time.sleep(3); photo('7-reglages-rapides'); touche(0x1B); time.sleep(1)
+        titre('Icônes près de l\'heure, notifications')
+        ps1("Add-Type -AssemblyName System.Windows.Forms,System.Drawing;$n=New-Object Windows.Forms.NotifyIcon;$n.Icon=[Drawing.SystemIcons]::Warning;$n.Text='Essai icone';$n.Visible=$true;$n.ShowBalloonTip(8000,'Essai','Bulle',[Windows.Forms.ToolTipIcon]::Info);$f=[DateTime]::Now.AddSeconds(5);while([DateTime]::Now -lt $f){[Windows.Forms.Application]::DoEvents();Start-Sleep -m 50};Add-Type -AssemblyName System.Drawing;$b=[Windows.Forms.SystemInformation]::VirtualScreen;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;$g=[Drawing.Graphics]::FromImage($i);$g.CopyFromScreen(0,0,0,0,$i.Size);$i.Save('"+os.path.abspath(os.path.join(SORTIE,'8-icone.png'))+"');$n.Dispose()")
+        titre('Un dossier')
+        fermer(note+fen('#32770')); ps1("Get-Process charmap,notepad -ErrorAction SilentlyContinue | Stop-Process -Force"); time.sleep(2)
+        a=net('avant le dossier'); touche(0x5B,0x45); r=attendre(lambda: fen('CabinetWClass'),12); verifier('Windows + E ouvre un dossier',r); time.sleep(5); photo('9-dossier'); verifier("l'Explorateur n'a pas repris l'interface",bureau_a_nous() and not barre_windows()); b=net('dossier ouvert'); fermer(fen('CabinetWClass'))
+        t=attendre(lambda: not des('explorer.exe'),150,1); verifier("son programme s'arrête après la fermeture",t is not None,f'{t} s'); c=net('dossier refermé'); dire(f'DOSSIER : ouvert {b[0]-a[0]:+.0f} Mo validés {b[1]-a[1]:+.0f} physiques, refermé {c[0]-a[0]:+.0f} et {c[1]-a[1]:+.0f}'); resume()
+        titre('Les Paramètres : l\'Explorateur revient un moment')
+        touche(0x5B,0x49); t=attendre(parametres,25); verifier('Windows + I ouvre les Paramètres',t,f'{t} s'); time.sleep(3); photo('10-parametres'); resume(); b=barre_windows(); z=W.RECT(); verifier('sa barre est restée cachée',b and u.GetWindowRgnBox(b,C.byref(z))==1)
+        fermer(parametres()); time.sleep(2); ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force"); t=attendre(bureau_a_nous,80,.5); verifier('puis il repart',t,f'{t} s'); time.sleep(3); resume(); journal(8); photo('11-reparti')
+        titre('Capture, à la fin : son avertissement couvre tout')
+        prise(60); touche(0x5B,0x10,0x53); time.sleep(6); photo('6-capture'); dire('capture :',[(classe(f),texte(f),nom_de(pid_de(f))) for f in fenetres()][:8]); touche(0x1B); ps1('Get-Process SnippingTool,PickerHost,ScreenClippingHost -ErrorAction SilentlyContinue | Stop-Process -Force')
+if ETAPE=='commandes':
+    une_prise('avant --rendre')
     r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); time.sleep(3); resume(); photo('12-rendu')
     r=commande('--remplacer','oui'); verifier('de nouveau pris',prise(),r); r=commande('--quitter'); verifier('--quitter',r[0]==0 and attendre(explorateur_la,5) is not None and not nos(),r); time.sleep(2); resume()
-    une_prise('bureau tué'); b=pid_de(u.GetShellWindow()); tuer(b); time.sleep(.5); t=attendre(lambda: bureau_a_nous() and pid_de(u.GetShellWindow())!=b,10); verifier('le bureau tué se rouvre',t,f'{t} s'); time.sleep(3); photo('13-bureau-rouvert')
+    une_prise('bureau tué'); b=notre_bureau(); b and tuer(b); time.sleep(.5); t=attendre(lambda: notre_bureau() not in (False,b),10) if b else None; verifier('le bureau tué se rouvre',t,f'{t} s'); time.sleep(3); photo('13-bureau-rouvert')
     une_panne('Ctrl + Alt + Maj + B',lambda: touche(0x11,0x12,0x10,0x42),12); verifier('la barre reste ouverte à côté',attendre(lambda: commande('--etat')[0]==1,5) is not None); commande('--quitter')
     # Les pannes. Entre deux, les notes sont effacées : deux arrêts en cinq minutes font renoncer la barre, c'est voulu.
-    def propre():
-        commande('--quitter'); attendre(explorateur_la,15); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours-')]; time.sleep(2)
     propre(); une_prise('avant l\'arrêt de force'); une_panne('barre arrêtée de force',lambda: tuer(principale()[1]),12); t=prise(60); verifier('elle se rouvre et reprend la place',t,f'{t} s')
     une_panne('second arrêt en cinq minutes',lambda: tuer(principale()[1]),12); time.sleep(6); verifier('elle renonce',ini('Remplacer')=='0' and explorateur_la()); propre()
+if ETAPE=='pannes':
     une_prise('avant de figer')
     def figer(): h=k.OpenProcess(0x1F0FFF,False,principale()[1]); nt.NtSuspendProcess(h)
     une_panne('barre figée',figer,40); propre()
     une_prise('avant le secours tué'); s=secours_pid(); tuer(s); time.sleep(4); verifier('le secours tué se rouvre',secours_pid() not in (0,s)); verifier('... sans déranger',bureau_a_nous() and not fen('CabinetWClass')); resume(); une_panne('barre arrêtée après ce secours neuf',lambda: tuer(principale()[1]),12); propre()
-    une_prise('avant tout arrêter'); une_panne('tous nos programmes arrêtés d\'un coup',lambda: S.run('taskkill /im Barre.exe /f',capture_output=True),12); verifier('plus aucun des nôtres',not nos()); propre()
-    une_prise('avant de retirer le programme'); une_panne('programme retiré du disque, puis tout arrêté',lambda: (os.rename(BARRE,BARRE+'.parti'),S.run('taskkill /im Barre.exe /f',capture_output=True)),12); os.rename(BARRE+'.parti',BARRE); propre()
+    une_prise('avant tout arrêter'); une_panne('tous nos programmes arrêtés d\'un coup',lambda: silence('taskkill /im Barre.exe /f'),12); verifier('plus aucun des nôtres',not nos()); propre()
+    une_prise('avant de retirer le programme'); une_panne('programme retiré du disque, puis tout arrêté',lambda: (os.rename(BARRE,BARRE+'.parti'),silence('taskkill /im Barre.exe /f')),12); os.rename(BARRE+'.parti',BARRE); propre()
     une_prise('avant de retirer le programme, bis'); une_panne('programme retiré, barre seule arrêtée',lambda: (os.rename(BARRE,BARRE+'.parti'),tuer(principale()[1])),12); time.sleep(3); os.rename(BARRE+'.parti',BARRE); propre()
-    une_prise('avant la main'); une_panne('à la main : arrêt des Barre.exe puis explorer.exe',lambda: S.run('taskkill /im Barre.exe /f & start explorer.exe',shell=True,capture_output=True),12); propre(); fermer(fen('CabinetWClass')); time.sleep(3)
-    ecrire_ini(Remplacer=1); S.Popen(['explorer.exe','C:\\']); time.sleep(4); lancer(); time.sleep(12); verifier('un dossier ouvert le retient',explorateur_la() is False and not bureau_a_nous() and barre_windows(),notes()); fermer(fen('CabinetWClass')); verifier('fermé, il laisse la place',prise(20)); propre()
-    titre('Mémoire, trois fois')
+    une_prise('avant la main'); une_panne('à la main : arrêt des Barre.exe puis explorer.exe',lambda: silence('taskkill /im Barre.exe /f & start explorer.exe',shell=True),12); propre(); fermer(fen('CabinetWClass')); time.sleep(3)
+    ecrire_ini(Remplacer=1); S.Popen(['explorer.exe','C:\\'],**RIEN); time.sleep(4); lancer(); time.sleep(12); verifier('un dossier ouvert le retient',explorateur_la() is False and not bureau_a_nous() and barre_windows(),notes()); fermer(fen('CabinetWClass')); verifier('fermé, il laisse la place',prise(20)); propre()
+if ETAPE=='memoire':
     gains=[]
     for n in range(3):
         time.sleep(25); a=net(f'{n} : Windows normal'); une_prise(f'mesure {n}'); time.sleep(40); b=net(f'{n} : à la place de l\'Explorateur'); propre(); gains.append((a[0]-b[0],a[1]-b[1])); dire(f'GAIN NET {n} : {gains[-1][0]:.0f} Mo validés, {gains[-1][1]:.0f} Mo physiques')
     a=net('dernière : Windows normal'); ecrire_ini(Remplacer=1,Explorateur=1); lancer(); time.sleep(40); b=net('barre de Windows seulement cachée'); dire(f'ÉCART en cachant seulement : {b[0]-a[0]:+.0f} Mo validés, {b[1]-a[1]:+.0f} Mo physiques'); propre()
-titre('Fin'); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); verifier('réglages de Windows inchangés',ps1(WINLOGON)==avant_registre,(avant_registre,ps1(WINLOGON))); photo('99-fin'); journal(60)
-print('\n===== BILAN'); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]
+titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=ps1(WINLOGON,30); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80)
+print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]

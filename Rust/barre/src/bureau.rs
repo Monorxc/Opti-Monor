@@ -23,12 +23,13 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 windows_core::link!("user32.dll" "system" fn SetShellWindow(f: HWND) -> BOOL);
-windows_core::link!("user32.dll" "system" fn SetTaskmanWindow(f: HWND) -> HWND);
 
 /// Ce que le bureau dit à la barre par `M_BUREAU`. Zéro : il s'est arrêté.
 pub const PRET: usize = 1;
 pub const TENU: usize = 2;
 pub const REFUSE: usize = 3;
+/// Par le même message, mais de Windows : l'Explorateur s'est arrêté.
+pub const PLUS_D_EXPLORATEUR: usize = 4;
 /// La barre : l'Explorateur est parti, à toi.
 pub const PRENDRE: u32 = WM_APP + 1;
 /// Ce qui le distingue de celui de l'Explorateur, vu d'un autre programme. Le nom de sa fenêtre est le même : beaucoup de programmes
@@ -419,9 +420,6 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             m if m == PRENDRE => {
                 let chef = ICI.with(|i| i.borrow().as_ref().map(|b| b.chef)).unwrap_or_default();
                 let ok = SetShellWindow(f).as_bool();
-                if ok && SetTaskmanWindow(chef).is_invalid() && GetLastError().0 != 0 {
-                    noter(&format!("la touche Windows n'ira pas à la barre : {:?}", GetLastError()));
-                }
                 if !ok {
                     noter(&format!("le bureau n'a pas pu devenir celui de Windows : {:?}", GetLastError()));
                 }

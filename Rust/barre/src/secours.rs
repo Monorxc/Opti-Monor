@@ -346,12 +346,14 @@ pub fn remettre_tout(ms: u64) -> bool {
     remettre_ce_qui_reste(ms, &[])
 }
 fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
-    // L'Explorateur n'était plus là : il revient d'abord, avec sa barre et son bureau.
+    // L'Explorateur n'était plus là : il revient d'abord, avec sa barre et son bureau. Même sans l'avoir noté, s'il manque depuis un moment.
     if interface_notee() {
         if !crate::interface::remettre_l_explorateur(ms) {
             return false;
         }
         noter_interface(false);
+    } else if explorateur::barres().is_empty() && !crate::interface::relancer_si_absent(ms) {
+        return false;
     }
     let fait = remplacer::remettre(etat_note(), ms, sauf);
     if !fait {

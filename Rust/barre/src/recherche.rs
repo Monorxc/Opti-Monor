@@ -109,6 +109,14 @@ impl Barre {
         }
         unsafe {
             let _ = SetForegroundWindow(f);
+            // Sans l'Explorateur, la touche Windows arrive par un message : Windows ne nous laisse passer devant qu'après une entrée de
+            // notre part. Une souris qui ne bouge pas en est une.
+            if crate::interface::tenue() && GetForegroundWindow() != f {
+                use windows::Win32::UI::Input::KeyboardAndMouse::*;
+                let rien = INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi: MOUSEINPUT { dwFlags: MOUSEEVENTF_MOVE, ..Default::default() } } };
+                SendInput(&[rien], size_of::<INPUT>() as i32);
+                let _ = SetForegroundWindow(f);
+            }
             let _ = SetFocus(Some(f));
             self.recherche.active = GetForegroundWindow() == f;
         }
