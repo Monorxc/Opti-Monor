@@ -272,6 +272,229 @@ fn effacer_un_jeton_garde() {
     assert_eq!((&a.compte, &a.page, a.reglages.compte), (&Compte::Aucun, &Page::Connexion, false));
 }
 
+/// Avec Soloist prêt, et deux titres de Spotify.
+fn officielle() -> (Appli, impl FnMut() -> Vec<Ordre>) {
+    let mut a = neuve().0;
+    let (o, e) = Officiel::d_essai();
+    (a.officiel, a.etape, a.page) = (Some(o), Etape::Pret, Page::Accueil);
+    (a.compte, a.reglages.compte, a.reglages.officiel) = (Compte::Connecte("x".into()), true, true);
+    a.file.poser("spotify:playlist:x", "X", vec![titre("spotify:track:1", "A"), titre("spotify:track:2", "B")], Some(0));
+    (a, e)
+}
+fn son(a: &mut Appli, d: Dit) {
+    let n = a.numero;
+    a.recevoir(Nouvelle::Son(n, d));
+}
+fn ordres(v: Vec<Ordre>) -> Vec<Demande> {
+    v.into_iter().filter_map(|o| if let Ordre::Lecture(d) = o { Some(d) } else { None }).collect()
+}
+/// Les mêmes boutons et la même file avec Soloist.
+#[test]
+fn soloist_comme_l_autre() {
+    let (mut a, mut e) = officielle();
+    a.lancer(0, false, Duration::ZERO);
+    let n = a.numero;
+    assert!(matches!(&ordres(e())[..], [Demande::Jouer { numero, uri, debut: 0, en_pause: false, .. }] if *numero == n && &**uri == "spotify:track:1"));
+    son(&mut a, Dit::Joue(100_000));
+    assert_eq!(a.etat, Etat::Joue);
+    a.faire(Geste::Lire);
+    a.faire(Geste::Lire);
+    a.aller_a(150_000);
+    a.volume(0.25);
+    assert_eq!(e(), [Ordre::Lecture(Demande::Pause(true)), Ordre::Lecture(Demande::Pause(false)), Ordre::Lecture(Demande::Aller(150_000)), Ordre::Volume(25)]);
+    a.recevoir(Nouvelle::Bientot(n));
+    assert_eq!(ordres(e()), [Demande::Preparer("spotify:track:2".into())]);
+    // Fini bien avant l'heure, parce qu'on a passé le titre dans l'application Spotify : ce n'est pas une coupure.
+    son(&mut a, Dit::Fini);
+    assert!(matches!(&ordres(e())[..], [Demande::Jouer { uri, .. }] if &**uri == "spotify:track:2"));
+    son(&mut a, Dit::Joue(199_000));
+    son(&mut a, Dit::Fini);
+    assert_eq!((a.etat, ordres(e())), (Etat::Arret, vec![Demande::Arreter(Duration::ZERO)]), "la fin de la liste, sans attendre");
+    // Mis en pause et relancé depuis là-bas.
+    a.lancer(0, false, Duration::ZERO);
+    son(&mut a, Dit::Joue(10_000));
+    son(&mut a, Dit::Pause(12_000));
+    assert_eq!((a.etat, a.position()), (Etat::Pause, 12_000));
+    son(&mut a, Dit::Reprend(12_500));
+    assert!(a.etat == Etat::Joue && (12_500..13_000).contains(&a.position()));
+    a.recevoir(Nouvelle::Volume(0.8));
+    assert_eq!(a.reglages.volume, 0.8);
+    assert!(!e().iter().any(|o| matches!(o, Ordre::Volume(_))), "pas renvoyé d'où il vient");
+}
+/// Rien ne se mélange à un titre de Spotify, quel que soit le moteur ; entre deux fichiers, le fondu reste.
+#[test]
+fn le_fondu_seulement_entre_fichiers() {
+    let (mut a, _e) = officielle();
+    a.reglages.allumes[Module::Fondu as usize] = true;
+    let (s, f, h) = (titre("spotify:track:1", "A"), titre(r"fichier:C:\a.mp3", "A"), titre(r"fichier:C:\b.mp3", "B"));
+    for officiel in [true, false] {
+        a.reglages.officiel = officiel;
+        for (v, voulu) in [([&s, &s], 0), ([&s, &f], 0), ([&f, &s], 0), ([&f, &h], 6000)] {
+            a.file.poser("x", "x", v.map(|t| t.clone()).to_vec(), Some(0));
+            assert_eq!(a.fondu(), voulu, "{} puis {}", v[0].uri, v[1].uri);
+        }
+    }
+}
+const ID: &str = "4uLU6hMCjMI75M1A2tKUQC";
+/// D'où vient chaque titre, et le chemin vers Spotify : ouvert seulement au clic.
+#[test]
+fn ouvrir_dans_spotify() {
+    let (mut a, _e) = officielle();
+    let uri = |g: &str| Mot::from(format!("spotify:{g}:{ID}"));
+    let x = Titre { album_uri: uri("album"), ..titre(&uri("track"), "A") };
+    a.ranger(Liste { uri: uri("playlist"), nom: "P".into(), titres: vec![x.clone(), titre(r"fichier:C:\a.mp3", "B")], ..Default::default() });
+    a.playlists = vec![Carte { uri: uri("playlist"), nom: "P".into(), ..Default::default() }];
+    a.file.poser("x", "x", vec![x], Some(0));
+    a.aller(Page::Liste(uri("playlist")));
+    a.taille = (1180.0, 760.0);
+    tout_peindre(&mut a);
+    // Le titre en cours, puis la playlist ouverte.
+    for g in ["track", "playlist"] {
+        let (x, y) = milieu(&a, &Geste::DansSpotify(uri(g)));
+        assert!(a.apres.is_empty());
+        clic(&mut a, x, y);
+        assert_eq!(std::mem::take(&mut a.apres), [Apres::Ouvrir(format!("https://open.spotify.com/{g}/{ID}"))]);
+    }
+    // Fenêtre étroite, avec la suite ouverte : le lien de la playlist reste dans la page.
+    (a.taille, a.panneau) = ((760.0, 560.0), Some(Panneau::File));
+    tout_peindre(&mut a);
+    let (x, y) = milieu(&a, &Geste::DansSpotify(uri("playlist")));
+    assert_eq!(a.trouver(x, y).unwrap().geste, Geste::DansSpotify(uri("playlist")));
+    (a.taille, a.panneau) = ((1180.0, 760.0), None);
+    tout_peindre(&mut a);
+    // Les menus : un titre, un fichier de ce PC, une playlist et l'album du titre en cours.
+    let lien = |a: &Appli| a.menu.as_ref().unwrap().lignes.iter().find_map(|l| if let Geste::DansSpotify(u) = &l.1 { Some(u.clone()) } else { None });
+    for (sous, voulu) in [(Geste::Jouer(0), Some(uri("track"))), (Geste::Jouer(1), None), (Geste::Aller(Page::Liste(uri("playlist"))), Some(uri("playlist"))), (Geste::Aller(Page::Liste(uri("album"))), Some(uri("album")))] {
+        a.menu = None;
+        let z = a.zones.iter().find(|z| z.geste == sous).unwrap().r;
+        let g = a.menu_sous((z.x + 3.0, z.y + 3.0)).unwrap();
+        a.faire(g);
+        assert_eq!(lien(&a), voulu, "{sous:?}");
+    }
+    assert!(a.apres.is_empty());
+    // Partout où il se voit, sans rien pour un fichier de ce PC.
+    a.menu = None;
+    for f in [Forme::Mini, Forme::Cinema] {
+        a.forme = f;
+        tout_peindre(&mut a);
+        milieu(&a, &Geste::DansSpotify(uri("track")));
+    }
+    a.file.poser("x", "x", vec![titre(r"fichier:C:\a.mp3", "B")], Some(0));
+    tout_peindre(&mut a);
+    assert!(!a.zones.iter().any(|z| matches!(z.geste, Geste::DansSpotify(_))));
+}
+#[test]
+fn les_coins_des_pochettes() {
+    use crate::pages::coins;
+    let s = "image:300=ab";
+    assert_eq!([coins(s, 40.0, 9.0), coins(s, 88.0, 14.0), coins(s, 163.0, 14.0), coins(s, 500.0, 28.0)], [4.0, 4.0, 8.0, 8.0]);
+    assert_eq!((coins(s, 160.0, 80.0), coins(r"fichier:C:\a.mp3", 40.0, 9.0)), (80.0, 9.0), "un artiste reste rond, un fichier garde nos coins");
+}
+#[test]
+fn choisi_dans_l_application_spotify() {
+    let (mut a, mut e) = officielle();
+    let v = Voix::nouvelle(Duration::ZERO);
+    a.file.poser("x", "x", vec![titre(r"fichier:C:\a.mp3", "A")], Some(0));
+    (a.voix, a.etat) = (Some(v.clone()), Etat::Joue);
+    a.recevoir(Nouvelle::Ailleurs(titre("spotify:track:9", "Z")));
+    assert!(v.ordres().arret, "le fichier se tait");
+    let n = a.numero;
+    assert_eq!(e(), [Ordre::Suivre(n, "spotify:track:9".into())], "rien n'arrête celui qui commence");
+    son(&mut a, Dit::Joue(1000));
+    assert!(a.etat == Etat::Joue && &*a.file.actuel().unwrap().uri == "spotify:track:9");
+    a.suivant();
+    a.precedent();
+    assert_eq!(e(), [Ordre::Passer(true), Ordre::Passer(false)], "la suite est chez Spotify");
+    a.file.ajouter(titre("spotify:track:2", "B"));
+    a.recevoir(Nouvelle::Bientot(n));
+    a.suivant();
+    assert!(matches!(&ordres(e())[..], [Demande::Preparer(u), Demande::Jouer { uri, .. }] if u == uri), "sauf ce qui a été ajouté ici");
+}
+/// Pas encore mis en route : dit une fois, avec un bouton, sans sauter un seul titre.
+#[test]
+fn soloist_a_mettre_en_route() {
+    let mut a = neuve().0;
+    (a.compte, a.page) = (Compte::Connecte("x".into()), Page::Accueil);
+    assert!(a.reglages.officiel, "conseillé d'office");
+    a.file.poser("spotify:playlist:x", "X", vec![titre("spotify:track:1", "A"), titre("spotify:track:2", "B")], Some(0));
+    a.lancer(0, false, Duration::ZERO);
+    assert_eq!((a.etat, &*a.file.actuel().unwrap().uri), (Etat::Arret, "spotify:track:1"));
+    tout_peindre(&mut a);
+    let (x, y) = milieu(&a, &Geste::Aller(Page::Soloist));
+    clic(&mut a, x, y);
+    assert!(a.page == Page::Soloist && a.avis.is_none());
+    tout_peindre(&mut a);
+    tout_peindre(&mut a);
+    for g in [Pas::Prendre, Pas::PageOfficielle, Pas::Fichier, Pas::PageCle] {
+        milieu(&a, &Geste::Soloist(g));
+    }
+    let non = [Geste::Soloist(Pas::Coller), Geste::Soloist(Pas::Demarrer), Geste::Soloist(Pas::Oublier)];
+    assert!(!a.zones.iter().any(|z| non.contains(&z.geste)), "une étape après l'autre");
+    // Les pages de Spotify s'ouvrent dans le navigateur, seulement au clic, et seulement ces deux-là.
+    a.faire(Geste::Soloist(Pas::PageOfficielle));
+    a.faire(Geste::Soloist(Pas::PageCle));
+    assert_eq!(a.apres, ["https://developer.spotify.com/documentation/soloist/reference/downloads-and-updates", "https://developer.spotify.com/dashboard/soloist"].map(|p| Apres::Ouvrir(p.into())));
+}
+/// La clé : cachée, bornée, et partie de la mémoire dès qu'on la donne ou qu'on quitte la page.
+#[test]
+fn ecrire_sa_cle() {
+    let (mut a, mut e) = officielle();
+    a.jalons = [true, false, false];
+    a.page = Page::Soloist;
+    tout_peindre(&mut a);
+    let (x, y) = milieu(&a, &Geste::Cle);
+    clic(&mut a, x, y);
+    assert_eq!(a.focus, Some(Geste::Cle));
+    let place = a.cle.as_ptr();
+    a.ecrire_cle("abc é-DEF\n");
+    assert_eq!(a.cle, b"abc-DEF");
+    a.clavier(VK_M, false, HWND::default());
+    assert!(a.reglages.volume > 0.0, "une lettre n'est pas un raccourci");
+    a.clavier(VK_BACK, false, HWND::default());
+    tout_peindre(&mut a);
+    a.clavier(VK_RETURN, false, HWND::default());
+    assert_eq!(e(), [Ordre::Cle(Cle::nouvelle(b"abc-DE").unwrap())]);
+    assert!(a.cle.is_empty() && a.focus.is_none());
+    a.ecrire_cle(&"x".repeat(9000));
+    assert_eq!((a.cle.len(), a.cle.as_ptr()), (4096, place), "jamais recopiée ailleurs");
+    a.aller(Page::Accueil);
+    assert!(a.cle.is_empty() && unsafe { std::slice::from_raw_parts(place, 4096) }.iter().all(|c| *c == 0));
+}
+/// Sa version s'arrête bientôt, puis s'est arrêtée : dit avant, avec le bouton pour la suivante.
+#[test]
+fn quatre_vingt_dix_jours() {
+    let jour = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() / 86_400;
+    let v = |age: u64| Some(Version { nom: "2.1.0".into(), faite: (jour - age) * 86_400 });
+    let (mut a, _e) = officielle();
+    a.recevoir(Nouvelle::Soloist(Etape::Demarre, v(10)));
+    a.recevoir(Nouvelle::Soloist(Etape::Pret, v(10)));
+    assert!(a.avis.is_none() && a.bientot_finie().is_none());
+    a.recevoir(Nouvelle::Soloist(Etape::Demarre, v(80)));
+    a.recevoir(Nouvelle::Soloist(Etape::Pret, v(80)));
+    assert!(matches!(a.bientot_finie(), Some(8..=10)) && a.avis.take().unwrap().boutons[0].1 == Geste::Soloist(Pas::Prendre));
+    a.recevoir(Nouvelle::Soloist(Etape::Pret, v(80)));
+    assert!(a.avis.is_none(), "une seule fois");
+    a.lancer(0, false, Duration::ZERO);
+    a.recevoir(Nouvelle::Soloist(Etape::Souci(Panne::Expire, "x".into()), v(91)));
+    son(&mut a, Dit::Coupe("x".into()));
+    assert!(a.etat == Etat::Arret && a.avis.as_ref().unwrap().boutons[0].1 == Geste::Soloist(Pas::Prendre) && a.bulle.is_empty());
+    assert_eq!(&*a.file.actuel().unwrap().uri, "spotify:track:1");
+}
+/// Égaliseur et fondu : expliqués, et toujours là pour les fichiers de ce PC.
+#[test]
+fn les_modules_avec_soloist() {
+    let (mut a, _e) = officielle();
+    a.aller(Page::Modules);
+    a.taille = (1180.0, 3000.0);
+    tout_peindre(&mut a);
+    for g in [Geste::Module(Module::Egaliseur), Geste::Module(Module::Fondu), Geste::Moteur(true), Geste::Aller(Page::Soloist)] {
+        milieu(&a, &g);
+    }
+    assert!(!a.zones.iter().any(|z| matches!(z.geste, Geste::Qualite(_))), "c'est lui qui la choisit");
+    a.faire(Geste::Module(Module::Egaliseur));
+    assert!(a.reglages.allume(Module::Egaliseur));
+}
+
 #[cfg(feature = "spotify")]
 mod avec_spotify {
     use super::*;
@@ -283,8 +506,33 @@ mod avec_spotify {
         let (l, e) = Lien::d_essai();
         a.lien = Some(l);
         (a.compte, a.reglages.compte, a.page) = (Compte::Connecte("x".into()), true, Page::Accueil);
+        a.reglages.officiel = false;
         a.file.poser("spotify:playlist:x", "X", vec![titre("spotify:track:1", "A"), titre("spotify:track:2", "B")], Some(0));
         (a, e)
+    }
+    /// La clé refusée : arrêt net sur ce titre, et un clic pour l'autre moteur, qui reprend au même endroit.
+    #[test]
+    fn la_cle_refusee() {
+        let (mut a, mut e) = liee();
+        let (o, mut s) = Officiel::d_essai();
+        (a.officiel, a.etape) = (Some(o), Etape::Repos);
+        a.lancer(42_000, false, D0);
+        e.demandes();
+        son(&mut a, Dit::Refus);
+        assert_eq!((a.etat, &*a.file.actuel().unwrap().uri, e.demandes()), (Etat::Arret, "spotify:track:1", vec![Demande::Arreter(D0)]), "aucun titre sauté");
+        assert_eq!(a.position(), 42_000);
+        tout_peindre(&mut a);
+        let (x, y) = milieu(&a, &Geste::Moteur(true));
+        clic(&mut a, x, y);
+        assert!(a.reglages.officiel && a.avis.is_none());
+        assert!(matches!(&ordres(s())[..], [Demande::Jouer { debut: 42_000, uri, .. }] if &**uri == "spotify:track:1"));
+        // Et retour : Soloist s'arrête, librespot reprend la main au même endroit.
+        son(&mut a, Dit::Joue(50_000));
+        a.faire(Geste::Moteur(false));
+        assert!(a.officiel.is_none() && a.etat == Etat::Arret && (50_000..51_000).contains(&a.position()));
+        a.sur_place = false;
+        a.lire_ou_pause();
+        assert!(matches!(&e.demandes()[..], [Demande::Jouer { debut: 50_000..51_000, .. }]));
     }
     fn joue(a: &mut Appli, ms: u32) {
         let n = a.numero;
@@ -359,7 +607,7 @@ mod avec_spotify {
     }
     /// De Spotify vers un fichier, puis l'inverse : le titre qui part baisse, et se tait dès la pause.
     #[test]
-    fn fondus_melanges() {
+    fn jamais_de_fondu_avec_spotify() {
         let six = Duration::from_secs(6);
         let (mut a, mut e) = liee();
         a.file.ajouter(titre(r"fichier:C:\a.mp3", "A"));
@@ -368,16 +616,19 @@ mod avec_spotify {
         e.demandes();
         assert!(a.file.avancer(false));
         a.lancer(0, false, six);
-        assert_eq!(e.demandes(), [Demande::Arreter(six)], "il baisse au lieu de finir à plein volume");
+        assert_eq!(e.demandes(), [Demande::Arreter(D0)], "le titre de Spotify se tait avant le fichier");
         a.lire_ou_pause();
-        assert_eq!((a.etat, e.demandes()), (Etat::Pause, vec![Demande::Arreter(D0)]));
-        let v = Voix::nouvelle(D0);
-        a.voix = Some(v.clone());
+        assert_eq!((a.etat, e.demandes()), (Etat::Pause, vec![]));
+        // Un fichier joue, un autre s'éteint encore : les deux se taisent avant le titre de Spotify.
+        let (v, w) = (Voix::nouvelle(D0), Voix::nouvelle(D0));
+        (a.voix, a.partante) = (Some(v.clone()), Some(w.clone()));
         assert!(a.file.avancer(false));
         a.lancer(0, false, six);
-        assert!(matches!(&e.demandes()[..], [Demande::Jouer { .. }]) && !v.ordres().arret);
-        a.lire_ou_pause();
-        assert!(v.ordres().arret && e.demandes() == [Demande::Pause(true)]);
+        assert!(matches!(&e.demandes()[..], [Demande::Jouer { fondu: D0, .. }]) && v.ordres().arret && w.ordres().arret);
+        // D'un titre de Spotify à l'autre.
+        joue(&mut a, 1000);
+        a.lancer(0, false, six);
+        assert!(matches!(&e.demandes()[..], [Demande::Jouer { fondu: D0, .. }]));
     }
     #[test]
     fn deconnecter_pendant_un_titre_de_spotify() {

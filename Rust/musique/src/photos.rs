@@ -4,7 +4,10 @@ use crate::demo;
 use crate::fenetre::photographier;
 use crate::images::en_png;
 use crate::langue::{t, tf};
+use crate::lecteur::Dit;
+use crate::obtenir::Version;
 use crate::reglages::{Module, Reglages};
+use crate::soloist::Etape;
 use crate::travail::Messager;
 use std::path::Path;
 use windows::Win32::Foundation::HWND;
@@ -90,5 +93,67 @@ pub fn prendre(d: &Path) -> windows::core::Result<()> {
     garder(&mut a, "22-jeton-garde", 720.0, 560.0)?;
     a.faire(Geste::Aller(Page::Accueil));
     a.dire(tf("« %1 » ne peut pas être lu : %2", &[&"Carnet de pluie (version longue, un soir d'orage)", &t("Spotify est injoignable : vérifie ta connexion à Internet.")]));
-    garder(&mut a, "23-raison-d-un-echec", 720.0, 560.0)
+    garder(&mut a, "23-raison-d-un-echec", 720.0, 560.0)?;
+
+    // La mise en route de Soloist : rien, puis le programme, puis la clé, puis l'appareil.
+    let mut a = appli(1.0, 0)?;
+    (a.compte, a.reglages.compte, a.page) = (Compte::Connecte("Essai".into()), true, Page::Accueil);
+    garder(&mut a, "24-soloist-accueil", w, h)?;
+    a.faire(Geste::Aller(Page::Soloist));
+    garder(&mut a, "25-soloist-debut", w, h)?;
+    a.etape = Etape::Telecharge(14, 32);
+    garder(&mut a, "26-soloist-telecharge", w, h)?;
+    let faite = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()) - 3 * 86_400;
+    (a.etape, a.version, a.jalons) = (Etape::SansCle, Some(Version { nom: "2.1.0".into(), faite }), [true, false, false]);
+    a.ecrire_cle("ceci-n-est-pas-une-vraie-cle");
+    a.focus = Some(Geste::Cle);
+    garder(&mut a, "27-soloist-cle", w, h)?;
+    a.oublier_cle();
+    (a.etape, a.jalons, a.focus) = (Etape::Jumelage, [true, true, false], None);
+    garder(&mut a, "28-soloist-appareil", w, h)?;
+    (a.etape, a.jalons) = (Etape::Pret, [true; 3]);
+    garder(&mut a, "29-soloist-pret-etroit", 760.0, 560.0)?;
+    a.qualite_soloist = t("très haute").into();
+    a.faire(Geste::Aller(Page::Modules));
+    a.jalons = [true; 3];
+    garder(&mut a, "30-modules-avec-soloist", w, h)?;
+    a.defiler(0.0, 1e6);
+    garder(&mut a, "31-choix-du-moteur", w, h)?;
+    // La clé d'un titre refusée à l'autre moteur.
+    let mut a = appli(1.0, 0)?;
+    a.faire(Geste::Demo);
+    a.reglages.officiel = false;
+    a.poser_scene(demo::liste("demo:playlist:0"), 2, 61_000);
+    a.recevoir(Nouvelle::Son(a.numero, Dit::Refus));
+    garder(&mut a, "32-cle-refusee", w, h)?;
+    garder(&mut a, "33-cle-refusee-etroite", 720.0, 520.0)?;
+    a.forme = Forme::Mini;
+    garder(&mut a, "34-cle-refusee-mini", 400.0, 112.0)?;
+
+    // Des titres qui viendraient de Spotify : leur nom, et le lien vers lui. Tout est inventé.
+    let mut a = appli(1.0, 0)?;
+    (a.compte, a.reglages.compte, a.etape, a.jalons) = (Compte::Connecte("Essai".into()), true, Etape::Pret, [true; 3]);
+    let adresse = |g: &str, n: usize| crate::catalogue::Mot::from(format!("spotify:{g}:{n:022}"));
+    let mut l = demo::liste("demo:playlist:0");
+    l.uri = adresse("playlist", 0);
+    l.titres.iter_mut().enumerate().for_each(|(i, x)| (x.uri, x.album_uri) = (adresse("track", i), adresse("album", i)));
+    a.playlists = (0..6).map(|n| demo::liste(&format!("demo:playlist:{n}"))).enumerate().map(|(n, l)| crate::catalogue::Carte { uri: adresse("playlist", n), nom: l.nom, sous: l.sous, pochette: l.pochette }).collect();
+    a.poser_scene(l.clone(), 2, 61_000);
+    a.page = Page::Accueil;
+    garder(&mut a, "35-spotify-accueil", w, h)?;
+    a.ranger(l.clone());
+    a.page = Page::Liste(l.uri.clone());
+    garder(&mut a, "36-spotify-playlist", w, h)?;
+    a.souris = (600.0, 440.0);
+    a.faire(Geste::MenuTitre(3));
+    garder(&mut a, "37-spotify-menu", w, h)?;
+    a.menu = None;
+    a.faire(Geste::Montrer(Panneau::File));
+    garder(&mut a, "38-spotify-etroit", 760.0, 560.0)?;
+    a.forme = Forme::Mini;
+    garder(&mut a, "39-spotify-mini", 400.0, 112.0)?;
+    a.forme = Forme::Cinema;
+    garder(&mut a, "40-spotify-cinema", 1280.0, 720.0)?;
+    a.reglages.cinema = 2;
+    garder(&mut a, "41-spotify-horloge", 1280.0, 720.0)
 }

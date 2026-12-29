@@ -6,6 +6,7 @@ use crate::file::Repeter;
 use crate::langue::{t, tf};
 use crate::paroles::{en_cours, Paroles};
 use crate::reglages::{Module, MODULES};
+use crate::soloist::{Etape, Panne};
 use crate::themes::THEMES;
 use crate::toile::{police, r, rvb, Police, Toile, C, R};
 use windows::Win32::Foundation::RECT;
@@ -67,7 +68,8 @@ impl Appli {
                 Forme::Mini => self.mini(&mut t),
                 Forme::Cinema => self.cinema(&mut t),
             }
-            self.bulle(&mut t);
+            let bas = self.avis(&mut t);
+            self.bulle(&mut t, bas);
             self.menu(&mut t);
             self.etiquette(&mut t);
             if entier {
@@ -171,12 +173,38 @@ impl Appli {
         if !g.visible(z) {
             return;
         }
+        let rayon = coins(uri, z.w, rayon);
         match self.image(uri, z.w) {
             Some(i) => g.image(&i, z, rayon),
             None => {
                 g.plein(z, rayon, self.teintes.touche);
                 g.picto(P_NOTE, z, (z.w * 0.36).min(60.0), self.teintes.discret);
             }
+        }
+    }
+    /// « Ouvrir dans Spotify », ou juste « Spotify » s'il n'y a pas la place : d'où vient ce titre, et le chemin pour y aller.
+    fn vers_spotify(&mut self, g: &mut Toile, z: R, uri: &Mot, milieu: bool) {
+        if !de_spotify(uri) {
+            return;
+        }
+        let long = t("Ouvrir dans Spotify");
+        let lien = page_spotify(uri).is_some();
+        let s = if lien && g.largeur(long, T_PETIT) <= z.w { long } else { "Spotify" };
+        let l = g.largeur(s, T_PETIT) + 2.0;
+        let k = r(if milieu { z.x + (z.w - l) / 2.0 } else { z.x }, z.y, l, z.h);
+        let sur = lien && self.dessus(k);
+        g.texte(s, k, T_PETIT, if sur { self.teintes.texte } else { self.teintes.accent });
+        if lien {
+            let geste = Geste::DansSpotify(uri.clone());
+            self.anneau(g, k, 4.0, &geste);
+            self.zone(k, geste, if s == long { "" } else { long });
+        }
+    }
+    /// Le titre d'une partie, et « Spotify » au bout quand ce qu'elle montre vient de là.
+    fn partie(&self, g: &mut Toile, d: R, y: f32, nom: &str, spotify: bool) {
+        g.texte(nom, r(d.x, y, d.w - 70.0, 30.0), T_TITRE, self.teintes.texte);
+        if spotify {
+            g.texte("Spotify", r(d.droite() - 70.0, y, 68.0, 30.0), T_PETIT.droite(), self.teintes.discret);
         }
     }
     /// La barre de défilement, seulement s'il y a de quoi défiler. `z` : ce qui défile.
@@ -232,6 +260,7 @@ impl Appli {
             Page::Accueil => self.accueil(g, page),
             Page::Modules => self.modules(g, page),
             Page::Egaliseur => self.egaliseur(g, page),
+            Page::Soloist => self.soloist(g, page),
             _ => self.liste(g, page),
         }
         g.rendre();
@@ -303,7 +332,7 @@ impl Appli {
             v.push((P_COEUR, t("Titres aimés"), Geste::Aller(Page::Liste(a.clone())), self.page == Page::Liste(a)));
         }
         v.push((P_DOSSIER, t("Fichiers de ce PC"), Geste::Aller(Page::Fichiers), self.page == Page::Fichiers));
-        v.push((P_MODULES, t("Modules et thèmes"), Geste::Aller(Page::Modules), matches!(self.page, Page::Modules | Page::Egaliseur)));
+        v.push((P_MODULES, t("Modules et thèmes"), Geste::Aller(Page::Modules), matches!(self.page, Page::Modules | Page::Egaliseur | Page::Soloist)));
         for (p, nom, geste, ici) in v {
             let l = r(z.x + 8.0, y, z.w - 16.0, 40.0);
             if ici {
@@ -323,6 +352,9 @@ impl Appli {
             y += 8.0;
             if large {
                 g.texte(t("Playlists"), r(z.x + 20.0, y, z.w - 30.0, 24.0), police(12.5, 600), self.teintes.discret);
+                if !self.demo {
+                    g.texte("Spotify", r(z.droite() - 90.0, y, 74.0, 24.0), T_PETIT.droite(), self.teintes.discret);
+                }
                 y += 28.0;
             }
             let v = std::mem::take(&mut self.playlists);
@@ -352,12 +384,13 @@ impl Appli {
         let cote = ((z.w - 420.0) / 2.0).clamp(170.0, 320.0);
         if let Some(x) = &titre {
             self.pochette(g, r(z.x + 12.0, z.y + 12.0, 58.0, 58.0), &x.pochette, 12.0);
-            let zt = r(z.x + 82.0, z.y + 17.0, cote - 86.0, 24.0);
+            let zt = r(z.x + 82.0, z.y + if de_spotify(&x.uri) { 8.0 } else { 17.0 }, cote - 86.0, 24.0);
             g.texte(&x.nom, zt, T_FORT, self.teintes.texte);
             g.texte(&x.artistes, r(zt.x, zt.y + 23.0, zt.w, 20.0), T_PETIT, self.teintes.discret);
             if !x.album_uri.is_empty() {
                 self.zone(r(z.x + 12.0, z.y + 12.0, cote - 16.0, 58.0), Geste::Aller(Page::Liste(x.album_uri.clone())), t("Voir l'album"));
             }
+            self.vers_spotify(g, r(zt.x, zt.y + 44.0, zt.w, 20.0), &x.uri, false);
         } else {
             g.texte(t("Rien ne joue"), r(z.x + 24.0, z.y, cote, z.h), T_CORPS, self.teintes.discret);
         }
@@ -520,9 +553,24 @@ impl Appli {
         if let Some((s, c)) = dire {
             y += self.phrase(g, &s, d.x, y, d.w, c) + 28.0;
         }
+        // Le moteur officiel : seulement quand il y a quelque chose à faire.
+        if self.reglages.officiel && self.reglages.compte && !self.demo {
+            let page = Geste::Aller(Page::Soloist);
+            let faire = match (self.bientot_finie(), &self.etape) {
+                (_, Etape::Souci(Panne::Expire, s)) => Some((s.clone(), t("Prendre la nouvelle version"), Geste::Soloist(Pas::Prendre))),
+                (Some(j), _) => Some((crate::soloist::fin_proche(j), t("Prendre la nouvelle version"), Geste::Soloist(Pas::Prendre))),
+                (_, e) if !e.en_route() => Some((t("Pour écouter Spotify ici, il reste à mettre en route Soloist, son moteur officiel. Trois petites étapes.").to_string(), t("Mettre en route"), page)),
+                _ => None,
+            };
+            if let Some((s, bouton, geste)) = faire {
+                y += self.phrase(g, &s, d.x, y, d.w, self.teintes.texte) + 14.0;
+                self.touche(g, d.x, y, bouton, geste, true);
+                y += 62.0;
+            }
+        }
         let v = std::mem::take(&mut self.playlists);
         if !v.is_empty() {
-            g.texte(t("Tes playlists"), r(d.x, y, d.w, 30.0), T_TITRE, self.teintes.texte);
+            self.partie(g, d, y, t("Tes playlists"), !self.demo);
             y = self.cartes(g, d, y + 42.0, &v) + 14.0;
         } else if matches!(self.compte, Compte::Connecte(_)) {
             g.texte(t("Chargement..."), r(d.x, y, d.w, 24.0), T_CORPS, self.teintes.discret);
@@ -545,7 +593,11 @@ impl Appli {
         };
         let recherche = l.genre == Genre::Recherche;
         if recherche {
-            g.texte(&tf("Résultats pour « %1 »", &[&l.nom]), r(d.x, y, d.w, 36.0), police(24.0, 700), self.teintes.texte);
+            let spotify = l.titres.iter().map(|x| &x.uri).chain(l.cartes.iter().map(|c| &c.uri)).any(de_spotify);
+            g.texte(&tf("Résultats pour « %1 »", &[&l.nom]), r(d.x, y, d.w - 76.0, 36.0), police(24.0, 700), self.teintes.texte);
+            if spotify {
+                g.texte("Spotify", r(d.droite() - 70.0, y, 68.0, 36.0), T_PETIT.droite(), self.teintes.discret);
+            }
             y += 50.0;
         } else {
             y = self.entete(g, d, y, &l);
@@ -598,6 +650,9 @@ impl Appli {
         g.texte(&l.nom, r(x, ty, w, 46.0), T_GRAND, self.teintes.texte);
         ty += 48.0;
         let mut infos: Vec<String> = vec![];
+        if de_spotify(&l.uri) {
+            infos.push("Spotify".into());
+        }
         if !l.sous.is_empty() {
             infos.push(l.sous.to_string());
         }
@@ -618,6 +673,15 @@ impl Appli {
         }
         if l.genre == Genre::Fichiers {
             self.touche(g, bx, ty, t("Choisir un dossier"), Geste::ChoisirDossier, false);
+        }
+        if page_spotify(&l.uri).is_some() {
+            let (s, geste) = (t("Ouvrir dans Spotify"), Geste::DansSpotify(l.uri.clone()));
+            if bx + g.largeur(s, T_FORT) + 36.0 <= d.droite() {
+                self.touche(g, bx, ty, s, geste, false);
+            } else {
+                // Pas la place : c'est le mot « Spotify », juste au-dessus, qui y mène.
+                self.zone(r(x, ty - 40.0, g.largeur("Spotify", T_CORPS), 24.0), geste, s);
+            }
         }
         z.bas() + 24.0
     }
@@ -673,6 +737,11 @@ impl Appli {
             };
             let oui = self.reglages.allume(m);
             y = self.choix(g, d, y, nom, texte, oui, Geste::Module(m));
+            if m == Module::Fondu {
+                y += self.sans_spotify(g, d, y - 8.0, t("Spotify interdit de mélanger ses titres : le fondu ne sert qu'entre deux fichiers de ce PC, quel que soit le moteur.")) + 2.0;
+            } else if m == Module::Egaliseur && self.reglages.officiel {
+                y += self.sans_spotify(g, d, y - 8.0, t("Soloist joue lui-même les titres de Spotify : ce module ne peut pas y toucher.")) + 2.0;
+            }
             if !oui {
                 continue;
             }
@@ -719,9 +788,15 @@ impl Appli {
         y += (THEMES.len() as f32 / n).ceil() * 104.0 + 8.0;
         g.texte(t("Compte Spotify"), r(d.x, y, d.w, 30.0), T_TITRE, self.teintes.texte);
         y += 38.0;
+        if !self.demo {
+            y = self.moteurs(g, d, y);
+        }
         // Le jeton de la dernière fois peut être là sans qu'on soit connecté : il doit pouvoir s'effacer aussi.
         let connecte = matches!(self.compte, Compte::Connecte(_));
-        if connecte {
+        if connecte && self.reglages.officiel {
+            let s = if self.qualite_soloist.is_empty() { t("Soloist choisit lui-même la qualité du son.").to_string() } else { tf("Soloist choisit lui-même la qualité du son. En ce moment : %1.", &[&self.qualite_soloist]) };
+            y += self.phrase(g, &s, d.x, y, d.w, self.teintes.discret) + 14.0;
+        } else if connecte {
             let mut x = d.x;
             for (q, s) in [(96u32, t("Son léger")), (160, t("Son normal")), (320, t("Meilleur son"))] {
                 x += self.puce(g, x, y, s, Geste::Qualite(q), self.reglages.qualite == q) + 8.0;
@@ -731,7 +806,7 @@ impl Appli {
             y += self.phrase(g, t("Pas connecté. Ce lecteur n'est pas une application officielle de Spotify, et demande un compte Premium."), d.x, y, d.w, self.teintes.discret) + 14.0;
         }
         if connecte || self.reglages.compte {
-            y += self.phrase(g, t("Se déconnecter efface aussi le jeton gardé sur ce PC."), d.x, y, d.w, self.teintes.discret) + 14.0;
+            y += self.phrase(g, if self.jalons[1] { t("Se déconnecter efface aussi le jeton gardé sur ce PC, et la clé de Soloist.") } else { t("Se déconnecter efface aussi le jeton gardé sur ce PC.") }, d.x, y, d.w, self.teintes.discret) + 14.0;
             let mut x = d.x;
             if self.compte == Compte::Garde {
                 x += self.touche(g, x, y, t("Reprendre avec Spotify"), Geste::Reprendre, false) + 10.0;
@@ -742,6 +817,190 @@ impl Appli {
         }
         y += 60.0;
         self.borner(Geste::Defiler, y - haut + 10.0, z.h);
+    }
+    /// Ce module ne peut rien sur Spotify quand Soloist le joue : grisé pour lui, actif pour les fichiers de ce PC.
+    fn sans_spotify(&mut self, g: &mut Toile, d: R, y: f32, s: &str) -> f32 {
+        let p = police(12.0, 600).centre();
+        let mut x = d.x + 4.0;
+        for (nom, oui) in [(t("Fichiers de ce PC"), true), ("Spotify", false)] {
+            let l = g.largeur(nom, p) + 38.0;
+            let z = r(x, y, l, 24.0);
+            let c = if oui { self.teintes.texte } else { self.teintes.discret.a(0.75) };
+            g.plein(z, 12.0, if oui { self.teintes.touche } else { self.teintes.survol });
+            g.picto(if oui { P_COCHE } else { P_FERMER }, r(x + 7.0, y, 16.0, 24.0), 10.0, if oui { self.teintes.accent } else { c });
+            g.texte(nom, r(x + 24.0, y, l - 32.0, 24.0), p, c);
+            x += l + 6.0;
+        }
+        let h = g.hauteur(s, T_PETIT.plusieurs(), d.w - 90.0);
+        g.texte(s, r(d.x + 4.0, y + 28.0, d.w - 90.0, h + 2.0), T_PETIT.plusieurs(), self.teintes.discret);
+        h + 42.0
+    }
+    /// Qui joue les titres de Spotify.
+    fn moteurs(&mut self, g: &mut Toile, d: R, mut y: f32) -> f32 {
+        let officiel = self.reglages.officiel;
+        g.texte(t("Qui joue le son de Spotify"), r(d.x, y, d.w, 24.0), T_FORT, self.teintes.texte);
+        y += 30.0;
+        let mut x = d.x;
+        x += self.puce(g, x, y, t("Spotify Soloist (officiel), conseillé"), Geste::Moteur(true), officiel) + 8.0;
+        if cfg!(feature = "spotify") {
+            self.puce(g, x, y, "librespot", Geste::Moteur(false), !officiel);
+        }
+        y += 44.0;
+        y += self.phrase(g, t("Soloist : le moteur de Spotify lui-même, à installer une fois. Il demande un compte Premium et une clé personnelle, gratuite."), d.x, y, d.w, if officiel { self.teintes.texte } else { self.teintes.discret }) + 6.0;
+        if cfg!(feature = "spotify") {
+            // Dit avant de choisir, pas après.
+            y += self.phrase(g, t("librespot : un moteur non officiel, sans rien à installer. Spotify ne l'autorise pas, et peut le refuser ou le bloquer à tout moment."), d.x, y, d.w, if officiel { self.teintes.discret } else { self.teintes.texte }) + 6.0;
+        }
+        y += 8.0;
+        if officiel {
+            self.touche(g, d.x, y, if self.jalons[2] { t("Réglages de Soloist") } else { t("Mettre en route") }, Geste::Aller(Page::Soloist), !self.jalons[2]);
+            y += 56.0;
+        }
+        y
+    }
+    /// La mise en route de Soloist, en trois étapes. La suivante à faire est la seule avec un bouton coloré.
+    fn soloist(&mut self, g: &mut Toile, z: R) {
+        let d = r(z.x + 24.0, z.y, z.w - 48.0, z.h);
+        let haut = z.y + 20.0 - self.defile;
+        let mut y = haut;
+        g.texte("Spotify Soloist", r(d.x, y, d.w, 40.0), police(27.0, 700), self.teintes.texte);
+        y += 42.0;
+        let tout = self.jalons[2] && self.etape.en_route();
+        let s = match &self.etape {
+            Etape::Pret => t("Tout est prêt : Soloist joue les titres de Spotify."),
+            _ if tout => t("Tout est prêt : Soloist s'ouvre tout seul au premier titre de Spotify, et se ferme avec le lecteur."),
+            _ => t("Le moteur officiel de Spotify, à mettre en route une seule fois. Il faut un compte Premium. Spotify interdit de le livrer avec ce lecteur : c'est toi qui le prends chez eux."),
+        };
+        y += self.phrase(g, s, d.x, y, d.w, self.teintes.discret) + 16.0;
+        if !self.souci_soloist.is_empty() {
+            let s = self.souci_soloist.clone();
+            y += self.phrase(g, &s, d.x, y, d.w, self.teintes.alerte) + 16.0;
+        }
+        let [la, cle, choisi] = self.jalons;
+        let expire = matches!(self.etape, Etape::Souci(Panne::Expire, _));
+        let charge = if let Etape::Telecharge(a, b) = self.etape { Some((a, b)) } else { None };
+
+        // 1. Le programme.
+        let texte = match (&self.version, la) {
+            (Some(v), true) => match v.jours() {
+                Some(j) if j > 0 => tf("Version %1. Spotify arrête chaque version au bout de 90 jours : il en reste %2 à celle-ci.", &[&v.nom, &j]),
+                _ => tf("Version %1.", &[&v.nom]),
+            },
+            _ => t("Il est pris sur le site de Spotify, seulement quand tu cliques. Sa signature est vérifiée avant de l'ouvrir : s'il ne vient pas de Spotify, il est jeté.").into(),
+        };
+        y = self.etape(g, d, y, 1, t("Obtenir Soloist"), &texte, la && !expire, |a, g, x, y, w| {
+            if let Some((fait, total)) = charge {
+                let s = if total > 0 { tf("%1 Mo sur %2", &[&fait, &total]) } else { tf("%1 Mo", &[&fait]) };
+                let l = a.touche(g, x, y, t("Annuler"), Geste::Soloist(Pas::Arreter), false) + 16.0;
+                let piste = r(x + l, y + 25.0, (w - l).min(320.0), 5.0);
+                g.texte(&s, r(piste.x, y, piste.w, 22.0), T_PETIT, a.teintes.discret);
+                g.plein(piste, 2.5, a.teintes.creux);
+                if total > 0 {
+                    g.plein(r(piste.x, piste.y, piste.w * (fait as f32 / total as f32).min(1.0), piste.h), 2.5, a.teintes.accent);
+                }
+                return 38.0;
+            }
+            let v = [
+                (if la { t("Prendre la nouvelle version") } else { t("Télécharger chez Spotify") }, Geste::Soloist(Pas::Prendre), !la || expire),
+                (t("Page officielle"), Geste::Soloist(Pas::PageOfficielle), false),
+                (t("Choisir le fichier téléchargé"), Geste::Soloist(Pas::Fichier), false),
+            ];
+            a.touches_de_suite(g, x, y, w, &v)
+        });
+
+        // 2. La clé.
+        let texte = t("Crée-la sur le site de Spotify, copie-la, puis colle-la ici. Elle est donnée à Soloist et n'est pas gardée par ce lecteur. Ne la montre à personne.");
+        y = self.etape(g, d, y, 2, t("Coller ta clé personnelle"), texte, cle, |a, g, x, y, w| {
+            let l = w.min(440.0);
+            let z = r(x, y, l, 38.0);
+            let ecrit = a.focus == Some(Geste::Cle);
+            g.plein(z, 19.0, a.teintes.touche);
+            if ecrit {
+                g.bord(z, 19.0, 1.5, a.teintes.accent, a.teintes.accent);
+            }
+            // Des points à la place, et jamais plus que le champ : même sa longueur ne se lit pas.
+            let points = "•".repeat(a.cle.len().min(((l - 60.0) / 9.0) as usize));
+            let zt = r(z.x + 18.0, z.y, l - 36.0, z.h);
+            let bout = if points.is_empty() { 0.0 } else { g.largeur(&points, T_CORPS) };
+            if points.is_empty() {
+                g.texte(if cle { t("Une clé est déjà donnée. Colle ici pour la remplacer.") } else { t("Ta clé (Ctrl+V)") }, zt, T_CORPS, a.teintes.discret);
+            } else {
+                g.texte(&points, zt, T_CORPS, a.teintes.texte);
+            }
+            if ecrit {
+                g.plein(r(zt.x + bout + 1.0, z.y + 10.0, 1.5, 18.0), 0.0, a.teintes.texte);
+            }
+            a.zone(z, Geste::Cle, "");
+            let mut v = vec![(t("Coller"), Geste::Soloist(Pas::Coller), false), (t("Créer ma clé chez Spotify"), Geste::Soloist(Pas::PageCle), la && !cle && a.cle.is_empty())];
+            if !a.cle.is_empty() {
+                v.insert(0, (t("Valider"), Geste::Soloist(Pas::Valider), true));
+            }
+            // Sans le programme, il n'y a encore personne à qui la donner.
+            if !la {
+                v.retain(|v| v.1 == Geste::Soloist(Pas::PageCle));
+            }
+            48.0 + a.touches_de_suite(g, x, y + 48.0, w, &v)
+        });
+
+        // 3. L'appareil.
+        let texte = t("Ouvre l'application Spotify sur ce PC, avec le même compte, et lance un titre. Clique sur l'icône des appareils, en bas à droite, puis sur « Opti Monor ». Si Windows demande d'autoriser le réseau privé, accepte.");
+        let etat = match &self.etape {
+            Etape::Demarre => t("Soloist s'ouvre..."),
+            Etape::Jumelage => t("Soloist attend d'être choisi dans Spotify..."),
+            _ => "",
+        };
+        y = self.etape(g, d, y, 3, t("Choisir « Opti Monor » dans Spotify"), texte, choisi, |a, g, x, y, w| {
+            if !etat.is_empty() {
+                g.texte(etat, r(x, y, w, 26.0), T_FORT, a.teintes.accent);
+                return 28.0;
+            }
+            if !cle || choisi && a.etape.en_route() {
+                return 0.0;
+            }
+            a.touche(g, x, y, t("Ouvrir Soloist"), Geste::Soloist(Pas::Demarrer), true);
+            38.0
+        });
+        if cle {
+            y += self.phrase(g, t("Cette clé et la connexion de Soloist restent sur ce PC, dans un dossier que seule ta session Windows peut ouvrir."), d.x, y, d.w, self.teintes.discret) + 12.0;
+            self.touche(g, d.x, y, t("Effacer la clé et la connexion"), Geste::Soloist(Pas::Oublier), false);
+            y += 54.0;
+        }
+        self.borner(Geste::Defiler, y - haut + 14.0, z.h);
+    }
+    /// Une étape dans son cadre de verre : son numéro (ou une coche), son titre, son texte, puis `dedans`, qui rend sa hauteur.
+    #[allow(clippy::too_many_arguments)]
+    fn etape(&mut self, g: &mut Toile, d: R, y: f32, n: u32, nom: &str, texte: &str, faite: bool, dedans: impl Fn(&mut Self, &mut Toile, f32, f32, f32) -> f32) -> f32 {
+        let (x, w) = (d.x + 62.0, d.w - 82.0);
+        let h = g.hauteur(texte, T_CORPS.plusieurs(), w);
+        let bouton = y + 46.0 + h + 14.0;
+        // Le cadre vient sous ce qu'il contient : mesuré d'abord, bien au-dessus de la fenêtre.
+        let avant = self.zones.len();
+        let l = dedans(self, g, x, -1e5, w);
+        self.zones.truncate(avant);
+        let ht = 46.0 + h + if l > 0.0 { 14.0 + l } else { 0.0 } + 18.0;
+        self.verre(g, r(d.x, y, d.w, ht), 18.0);
+        let rond = r(d.x + 18.0, y + 16.0, 30.0, 30.0);
+        g.plein(rond, 15.0, if faite { self.teintes.accent } else { self.teintes.touche });
+        if faite {
+            g.picto(P_COCHE, rond, 14.0, if self.teintes.sombre { rvb(0x0d0f14) } else { C::BLANC });
+        } else {
+            g.texte(&n.to_string(), rond, T_FORT.centre(), self.teintes.texte);
+        }
+        g.texte(nom, r(x, y + 18.0, w, 26.0), police(16.0, 650), self.teintes.texte);
+        g.texte(texte, r(x, y + 46.0, w, h + 2.0), T_CORPS.plusieurs(), self.teintes.discret);
+        dedans(self, g, x, bouton, w);
+        y + ht + 12.0
+    }
+    /// Des boutons côte à côte, à la ligne au besoin. Rend leur hauteur.
+    fn touches_de_suite(&mut self, g: &mut Toile, x: f32, y: f32, w: f32, v: &[(&str, Geste, bool)]) -> f32 {
+        let (mut bx, mut by) = (x, y);
+        for (s, geste, principal) in v {
+            if bx > x && bx + g.largeur(s, T_FORT) + 36.0 > x + w {
+                (bx, by) = (x, by + 46.0);
+            }
+            bx += self.touche(g, bx, by, s, geste.clone(), *principal) + 10.0;
+        }
+        by - y + 38.0
     }
     fn choix(&mut self, g: &mut Toile, d: R, y: f32, nom: &str, texte: &str, oui: bool, geste: Geste) -> f32 {
         let w = d.w - 90.0;
@@ -793,6 +1052,9 @@ impl Appli {
         y += h + 64.0;
         if !oui {
             y += self.phrase(g, t("L'égaliseur est éteint : le son n'est pas touché."), d.x, y, d.w, self.teintes.discret) + 10.0;
+        }
+        if self.reglages.officiel {
+            y += self.sans_spotify(g, d, y, t("Soloist joue lui-même les titres de Spotify : ce module ne peut pas y toucher.")) + 6.0;
         }
         self.borner(Geste::Defiler, y - haut + 10.0, z.h);
     }
@@ -854,7 +1116,8 @@ impl Appli {
         self.pochette(g, r(z.x + 8.0, z.y + 5.0, 40.0, 40.0), &x.pochette, 9.0);
         let w = z.w - 68.0 - if retirer.is_some() { 30.0 } else { 0.0 };
         g.texte(if x.nom.is_empty() { "..." } else { &x.nom }, r(z.x + 58.0, z.y + 4.0, w, 22.0), T_CORPS, self.teintes.texte);
-        g.texte(&x.artistes, r(z.x + 58.0, z.y + 25.0, w, 20.0), T_PETIT, self.teintes.discret);
+        let artistes = if de_spotify(&x.uri) { format!("Spotify  ·  {}", x.artistes) } else { x.artistes.to_string() };
+        g.texte(artistes.trim_end_matches("  ·  "), r(z.x + 58.0, z.y + 25.0, w, 20.0), T_PETIT, self.teintes.discret);
         if let Some(i) = retirer {
             self.rond(g, croix, P_FERMER, 11.0, Geste::Retirer(i), false, t("Retirer"));
         }
@@ -927,7 +1190,16 @@ impl Appli {
         if let Some(x) = self.file.actuel().cloned() {
             self.pochette(g, r(12.0, 12.0, c, c), &x.pochette, 14.0);
             g.texte(&x.nom, r(c + 26.0, 10.0, w - c - 100.0, 22.0), T_FORT, self.teintes.texte);
-            g.texte(&x.artistes, r(c + 26.0, 30.0, w - c - 100.0, 20.0), T_PETIT, self.teintes.discret);
+            // Pas la place pour l'avis entier : il attend dans le grand lecteur.
+            let zl = r(c + 26.0, 30.0, w - c - 38.0, 20.0);
+            if self.avis.is_some() {
+                g.texte(t("Spotify attend une réponse : clique ici."), zl, T_PETIT, self.teintes.alerte);
+                self.zone(zl, Geste::Forme(Forme::Mini), "");
+            } else {
+                g.texte(&x.artistes, r(zl.x, zl.y, w - c - 100.0, zl.h), T_PETIT, self.teintes.discret);
+                let l = g.largeur("Spotify", T_PETIT) + 2.0;
+                self.vers_spotify(g, r(w - 12.0 - l, 35.0, l, 18.0), &x.uri, false);
+            }
         } else {
             g.texte(t("Rien ne joue"), r(24.0, 10.0, w - 100.0, 24.0), T_CORPS, self.teintes.discret);
         }
@@ -949,10 +1221,11 @@ impl Appli {
             0 => {
                 let c = (h * 0.52).min(w * 0.42);
                 let p = r((w - c) / 2.0, h * 0.09, c, c);
-                g.ombre(p, 28.0, 46.0 * k, 0.34);
+                g.ombre(p, coins(&x.pochette, c, 28.0), 46.0 * k, 0.34);
                 self.pochette(g, p, &x.pochette, 28.0);
                 g.texte(nom, r(w * 0.08, p.bas() + 34.0 * k, w * 0.84, 60.0 * k), grand.centre(), self.teintes.texte);
                 g.texte(&x.artistes, r(w * 0.08, p.bas() + 92.0 * k, w * 0.84, 36.0 * k), moyen.centre(), self.teintes.discret);
+                self.vers_spotify(g, r(w * 0.08, p.bas() + 128.0 * k, w * 0.84, 22.0), &x.uri, true);
             }
             1 if self.reglages.allume(Module::Paroles) => self.paroles(g, r(0.0, 112.0, w, h * 0.80 - 112.0), true),
             1 => g.texte(t("Allume « Paroles synchronisées » dans les modules pour les voir ici."), z, moyen.centre(), self.teintes.discret),
@@ -965,6 +1238,7 @@ impl Appli {
                 self.pochette(g, r(gx, h * 0.62, c, c), &x.pochette, 18.0);
                 g.texte(nom, r(gx + c + 24.0, h * 0.62 + c * 0.10, l + 4.0, c * 0.4), Police { graisse: 650, ..moyen }, self.teintes.texte);
                 g.texte(&x.artistes, r(gx + c + 24.0, h * 0.62 + c * 0.50, l + 4.0, c * 0.4), moyen, self.teintes.discret);
+                self.vers_spotify(g, r(gx + c + 24.0, h * 0.62 + c * 0.90, l.max(130.0), 22.0), &x.uri, false);
             }
         }
         self.commandes(g, w / 2.0, h - 92.0 * k, 1.25 * k.max(0.9));
@@ -976,8 +1250,28 @@ impl Appli {
             px += self.puce(g, px, 20.0, s, Geste::StyleCinema(i as u8), self.reglages.cinema == i as u8) + 8.0;
         }
     }
+    /// Une décision à prendre, avec ses boutons. Rend la place qu'il occupe en bas.
+    fn avis(&mut self, g: &mut Toile) -> f32 {
+        if self.forme == Forme::Mini {
+            return 0.0;
+        }
+        let Some(a) = self.avis.take() else { return 0.0 };
+        let (w, h) = self.taille;
+        let l = (w - 60.0).min(620.0);
+        let ht = g.hauteur(&a.texte, T_CORPS.plusieurs(), l - 74.0);
+        let boutons: Vec<(&str, Geste, bool)> = a.boutons.iter().enumerate().map(|(i, b)| (b.0, b.1.clone(), i == 0)).collect();
+        let z = r((w - l) / 2.0, h - BAS - 14.0 - ht - 78.0, l, ht + 78.0);
+        self.flottant(g, z, 20.0);
+        // Cliquer à côté d'un bouton ne traverse pas vers la page.
+        self.zone(z, Geste::Rien, "");
+        g.texte(&a.texte, r(z.x + 22.0, z.y + 16.0, l - 74.0, ht + 2.0), T_CORPS.plusieurs(), self.teintes.texte);
+        self.touches_de_suite(g, z.x + 22.0, z.y + ht + 28.0, l - 44.0, &boutons);
+        self.rond(g, r(z.droite() - 40.0, z.y + 10.0, 30.0, 30.0), P_FERMER, 11.0, Geste::FermerAvis, false, t("Fermer"));
+        self.avis = Some(a);
+        z.h + 10.0
+    }
     /// Un mot en passant : il s'en va tout seul.
-    fn bulle(&mut self, g: &mut Toile) {
+    fn bulle(&mut self, g: &mut Toile, bas: f32) {
         if self.bulle.is_empty() || self.forme == Forme::Mini {
             return;
         }
@@ -986,7 +1280,7 @@ impl Appli {
         let l = (g.largeur(&self.bulle, T_CORPS) + 44.0).min(w - 60.0).min(680.0);
         let p = T_CORPS.plusieurs().centre();
         let ht = g.hauteur(&self.bulle, p, l - 40.0);
-        let z = r((w - l) / 2.0, h - BAS - 34.0 - ht, l, ht + 22.0);
+        let z = r((w - l) / 2.0, h - BAS - 34.0 - ht - bas, l, ht + 22.0);
         self.flottant(g, z, 21.0);
         g.texte(&self.bulle, r(z.x + 20.0, z.y + 11.0, l - 40.0, ht + 2.0), p, self.teintes.texte);
     }
@@ -1025,6 +1319,14 @@ impl Appli {
         }
         self.menu = Some(m);
     }
+}
+fn de_spotify(uri: &Mot) -> bool {
+    uri.starts_with("spotify:")
+}
+/// Les coins d'une image : ceux que Spotify demande pour ses pochettes (4 points, 8 pour les grandes), les nôtres pour celles de ce PC. La photo ronde d'un artiste reste ronde.
+pub fn coins(uri: &str, cote: f32, voulu: f32) -> f32 {
+    let spotify = uri.starts_with("image:") || uri.starts_with("demo:");
+    if !spotify || voulu >= cote / 2.0 { voulu } else if cote <= 100.0 { 4.0 } else { 8.0 }
 }
 fn nom_theme(i: usize) -> &'static str {
     [t("Nuit bleue"), t("Ultraviolet"), t("Braise"), t("Forêt"), t("Graphite"), t("Matin clair")][i]

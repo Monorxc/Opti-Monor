@@ -173,6 +173,18 @@ fn finir(f: HWND) {
                 Apres::Fermer => drop(PostMessageW(Some(f), WM_CLOSE, WPARAM(0), LPARAM(0))),
                 Apres::Forme(n) => changer_forme(f, n),
                 Apres::Habiller => habiller(f),
+                Apres::Ouvrir(page) => {
+                    windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), &HSTRING::from(page), None, None, SW_SHOWNORMAL);
+                }
+                Apres::CollerCle => {
+                    let s = presse_papiers(f, crate::soloist::MAX_CLE + 200);
+                    avec(|a| a.coller_cle(s));
+                }
+                Apres::ChoisirArchive => {
+                    if let Some(p) = fichiers::choisir_archive(f) {
+                        avec(|a| a.archive(p));
+                    }
+                }
                 Apres::ChoisirDossier => {
                     if let Some(d) = fichiers::choisir(f) {
                         avec(|a| {
@@ -227,7 +239,7 @@ fn changer_forme(f: HWND, n: Forme) {
         a.tout();
     });
 }
-fn presse_papiers(f: HWND) -> String {
+fn presse_papiers(f: HWND, max: usize) -> String {
     unsafe {
         if OpenClipboard(Some(f)).is_err() {
             return String::new();
@@ -238,7 +250,7 @@ fn presse_papiers(f: HWND) -> String {
             if p.is_null() {
                 return None;
             }
-            let n = (0..GlobalSize(g) / 2).take_while(|i| *p.add(*i) != 0).count().min(300);
+            let n = (0..GlobalSize(g) / 2).take_while(|i| *p.add(*i) != 0).count().min(max);
             let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, n));
             let _ = GlobalUnlock(g);
             Some(s)
@@ -274,7 +286,7 @@ impl Appli {
     pub fn appuyer(&mut self, x: f32, y: f32) -> bool {
         self.souris = (x, y);
         let ici = self.trouver(x, y).map(|z| (z.geste.clone(), z.r));
-        let voulu = matches!(ici, Some((Geste::Champ, _))).then_some(Geste::Champ);
+        let voulu = ici.as_ref().map(|i| i.0.clone()).filter(|g| matches!(g, Geste::Champ | Geste::Cle));
         if self.focus != voulu || self.aide.take().is_some() {
             self.focus = voulu;
             self.tout();
@@ -306,7 +318,7 @@ impl Appli {
         let ctrl = appuyee(VK_CONTROL);
         // Celles qui allument ou éteignent clignoteraient. Défiler, effacer, avancer ou monter le son se répètent.
         const UNE_FOIS: [VIRTUAL_KEY; 8] = [VK_SPACE, VK_RETURN, VK_F11, VK_M, VK_S, VK_R, VK_L, VK_Q];
-        if repetee && self.focus != Some(Geste::Champ) && UNE_FOIS.contains(&v) {
+        if repetee && !matches!(self.focus, Some(Geste::Champ | Geste::Cle)) && UNE_FOIS.contains(&v) {
             return true;
         }
         if ctrl && (v.0 == b'K' as u16 || v.0 == b'F' as u16) {
@@ -322,6 +334,19 @@ impl Appli {
         }
         if self.focus == Some(Geste::Champ) {
             return self.ecrire_touche(v, ctrl, f);
+        }
+        if self.focus == Some(Geste::Cle) {
+            match v {
+                VK_RETURN => self.faire(Geste::Soloist(Pas::Valider)),
+                VK_ESCAPE if self.cle.is_empty() => self.focus = None,
+                VK_ESCAPE => self.oublier_cle(),
+                VK_BACK if ctrl => self.oublier_cle(),
+                VK_BACK => drop(self.cle.pop()),
+                VIRTUAL_KEY(0x56) if ctrl => self.faire(Geste::Soloist(Pas::Coller)),
+                _ => return false,
+            }
+            self.tout();
+            return true;
         }
         let pas = 90.0;
         match v {
@@ -413,7 +438,7 @@ impl Appli {
                 self.tout();
             }
             VIRTUAL_KEY(0x56) if ctrl => {
-                let s = presse_papiers(f);
+                let s = presse_papiers(f, 300);
                 self.ecrire(&s);
             }
             _ => return false,
@@ -427,6 +452,25 @@ impl Appli {
         self.champ.extend(s.chars().filter(|c| !c.is_control()));
         self.champ = self.champ.chars().take(200).collect();
         self.champ_change();
+    }
+    /// Seulement les signes qu'une clé peut contenir. Sa place est déjà réservée : elle n'est jamais recopiée ailleurs en mémoire.
+    pub fn ecrire_cle(&mut self, s: &str) {
+        let reste = crate::soloist::MAX_CLE - self.cle.len();
+        self.cle.extend(s.bytes().filter(u8::is_ascii_graphic).take(reste));
+        self.tout();
+    }
+    fn coller_cle(&mut self, s: String) {
+        self.oublier_cle();
+        // Un texte de plusieurs mots n'est pas une clé : autant le dire que d'en garder un morceau.
+        if s.trim().contains(' ') || !s.is_ascii() {
+            self.souci_soloist = crate::langue::t("Ce qui est copié n'est pas une clé : elle tient en un seul mot, sans espace ni accent.").into();
+        } else {
+            self.souci_soloist.clear();
+            self.ecrire_cle(&s);
+        }
+        crate::soloist::oublier(&mut s.into_bytes());
+        self.focus = Some(Geste::Cle);
+        self.tout();
     }
     fn champ_change(&mut self) {
         // La recherche part quand on s'arrête d'écrire, pas à chaque lettre.
@@ -546,7 +590,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 }
             }
             WM_SETCURSOR if (l.0 & 0xffff) as u32 == HTCLIENT => {
-                let texte = avec(|a| matches!(a.survol, Some((Geste::Champ, _)))).unwrap_or(false);
+                let texte = avec(|a| matches!(a.survol, Some((Geste::Champ | Geste::Cle, _)))).unwrap_or(false);
                 if let Ok(c) = LoadCursorW(None, if texte { IDC_IBEAM } else { IDC_ARROW }) {
                     SetCursor(Some(c));
                 }
@@ -589,9 +633,8 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_RBUTTONUP => {
                 avec(|a| {
                     a.souris = a.point(l);
-                    let n = a.zones.iter().rev().find_map(|z| if let (Geste::Jouer(n), true) = (&z.geste, z.r.contient(a.souris.0, a.souris.1)) { Some(*n) } else { None });
-                    if let Some(n) = n {
-                        a.faire(Geste::MenuTitre(n));
+                    if let Some(geste) = a.menu_sous(a.souris) {
+                        a.faire(geste);
                     }
                 });
             }
@@ -632,7 +675,11 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     _ => String::new(),
                 };
                 if !s.is_empty() {
-                    avec(|a| if a.focus == Some(Geste::Champ) { a.ecrire(&s) });
+                    avec(|a| match a.focus {
+                        Some(Geste::Champ) => a.ecrire(&s),
+                        Some(Geste::Cle) => a.ecrire_cle(&s),
+                        _ => {}
+                    });
                 }
                 return LRESULT(0);
             }

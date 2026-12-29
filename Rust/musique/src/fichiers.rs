@@ -77,9 +77,21 @@ pub fn trouver(d: &Path) -> Vec<PathBuf> {
 }
 /// Fait choisir un dossier. Annulé : `None`.
 pub fn choisir(f: windows::Win32::Foundation::HWND) -> Option<PathBuf> {
+    demander(f, false)
+}
+/// L'archive de Soloist, téléchargée par la personne.
+pub fn choisir_archive(f: windows::Win32::Foundation::HWND) -> Option<PathBuf> {
+    demander(f, true)
+}
+fn demander(f: windows::Win32::Foundation::HWND, archive: bool) -> Option<PathBuf> {
+    use windows::core::w;
+    use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
     unsafe {
         let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-        d.SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
+        d.SetOptions(FOS_FORCEFILESYSTEM | if archive { FOS_FILEMUSTEXIST } else { FOS_PICKFOLDERS }).ok()?;
+        if archive {
+            d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: w!("Soloist"), pszSpec: w!("*.zip;*.exe") }]).ok()?;
+        }
         d.Show(Some(f)).ok()?;
         let p = d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
         let r = p.to_string().ok().map(PathBuf::from);

@@ -84,9 +84,27 @@ pub fn mots(q: &str) -> Vec<String> {
     simple(q).split_whitespace().map(str::to_string).collect()
 }
 
+/// La page de Spotify pour ce titre, cet album, cette playlist ou cet artiste. Rien d'autre qu'une adresse bien faite.
+pub fn page_spotify(uri: &str) -> Option<String> {
+    if uri == "spotify:collection" {
+        return Some("https://open.spotify.com/collection/tracks".into());
+    }
+    let (genre, id) = uri.strip_prefix("spotify:")?.split_once(':')?;
+    let bon = ["track", "album", "playlist", "artist"].contains(&genre) && id.len() == 22 && id.bytes().all(|c| c.is_ascii_alphanumeric());
+    bon.then(|| format!("https://open.spotify.com/{genre}/{id}"))
+}
 #[cfg(test)]
 mod essais {
     use super::*;
+    #[test]
+    fn les_pages_de_spotify() {
+        for g in ["track", "album", "playlist", "artist"] {
+            assert_eq!(page_spotify(&format!("spotify:{g}:4uLU6hMCjMI75M1A2tKUQC")).unwrap(), format!("https://open.spotify.com/{g}/4uLU6hMCjMI75M1A2tKUQC"));
+        }
+        for non in ["", "spotify:", "spotify:track:", "spotify:track:court", "spotify:ailleurs", "spotify:user:4uLU6hMCjMI75M1A2tKUQC", "spotify:track:../../4uLU6hMCjMI75M1", r"fichier:C:\a.mp3", "demo:album:1", "https://ailleurs.example"] {
+            assert_eq!(page_spotify(non), None, "{non}");
+        }
+    }
     #[test]
     fn affichage() {
         assert_eq!([0, 59_999, 65_000, 3_729_000].map(duree), ["0:00", "0:59", "1:05", "1:02:09"]);

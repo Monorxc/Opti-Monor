@@ -1,5 +1,6 @@
 //! Joue un fichier de ce PC, ou le son inventé de la démonstration. Un fil par titre, qui s'arrête avec lui.
 //! Les fichiers sont lus par Media Foundation, déjà dans Windows : MP3, M4A, FLAC, WAV, WMA. Il n'est chargé qu'au premier fichier.
+use crate::catalogue::{Genre, Mot};
 use crate::son::{Reglage, Sortie, Suite, Voix};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,12 +23,36 @@ pub enum Dit {
     Joue(u32),
     /// Il s'est arrêté là : plus aucun appareil de son. « Joue » dira quand il repart.
     Attend(u32),
+    /// Mis en pause, ou relancé, depuis l'application Spotify.
+    Pause(u32),
+    Reprend(u32),
     Fini,
     /// Ce titre ne peut pas être lu.
     Souci(String),
     /// Ce n'est pas le titre qui est en cause, mais la connexion : inutile d'essayer les suivants.
     #[cfg_attr(not(feature = "spotify"), allow(dead_code))]
     Coupe(String),
+    /// Spotify ne donne pas la clé du son à un lecteur non officiel : les autres titres seraient refusés aussi.
+    #[cfg_attr(not(feature = "spotify"), allow(dead_code))]
+    Refus,
+}
+/// Ce que la fenêtre demande à un moteur de Spotify.
+#[derive(Debug, PartialEq)]
+pub enum Demande {
+    /// Avec le jeton déjà rangé, s'il y en a un. Sinon, vrai : la personne a cliqué, son navigateur peut s'ouvrir.
+    Connecter(bool),
+    Annuler,
+    Deconnecter,
+    Liste(Mot, Genre),
+    Chercher(String),
+    Titres(Vec<String>),
+    Jouer { numero: u64, uri: Mot, debut: u32, en_pause: bool, fondu: Duration },
+    Preparer(Mot),
+    Pause(bool),
+    Aller(u32),
+    /// Se taire : tout de suite, ou en fondu.
+    Arreter(Duration),
+    Qualite(u32),
 }
 
 trait Flux {

@@ -23,7 +23,8 @@ fn dire(code: u32) -> Souci {
         _ => t("La connexion a été coupée.").into(),
     })
 }
-fn demander(verbe: PCWSTR, adresse: &str, entetes: &str, corps: &[u8], secondes: u32, max: usize) -> std::result::Result<Vec<u8>, Souci> {
+/// `suite` reçoit chaque morceau, avec la taille annoncée (0 : inconnue) ; faux : on s'arrête là. `suivre` : le site peut renvoyer vers une autre adresse.
+fn lire(verbe: PCWSTR, adresse: &str, entetes: &str, corps: &[u8], secondes: u32, suivre: bool, suite: &mut dyn FnMut(&[u8], u64) -> bool) -> std::result::Result<(), Souci> {
     let rate = || dire(unsafe { GetLastError().0 });
     let Some((hote, chemin)) = adresse.strip_prefix("https://").and_then(|a| a.find('/').map(|i| a.split_at(i))) else { return Err(dire(12175)) };
     let ouvrir = |p: *mut core::ffi::c_void| if p.is_null() { Err(rate()) } else { Ok(Http(p)) };
@@ -35,6 +36,9 @@ fn demander(verbe: PCWSTR, adresse: &str, entetes: &str, corps: &[u8], secondes:
         let r = ouvrir(WinHttpOpenRequest(k.0, verbe, &HSTRING::from(chemin), None, None, std::ptr::null(), WINHTTP_FLAG_SECURE))?;
         let zip = (WINHTTP_DECOMPRESSION_FLAG_GZIP | WINHTTP_DECOMPRESSION_FLAG_DEFLATE).to_le_bytes();
         let _ = WinHttpSetOption(Some(r.0), WINHTTP_OPTION_DECOMPRESSION, Some(&zip));
+        if !suivre {
+            let _ = WinHttpSetOption(Some(r.0), WINHTTP_OPTION_REDIRECT_POLICY, Some(&WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_le_bytes()));
+        }
         let e: Vec<u16> = entetes.encode_utf16().collect();
         let n = corps.len() as u32;
         WinHttpSendRequest(r.0, if e.is_empty() { None } else { Some(&e) }, (n > 0).then_some(corps.as_ptr() as _), n, n, 0).map_err(|_| rate())?;
@@ -44,20 +48,32 @@ fn demander(verbe: PCWSTR, adresse: &str, entetes: &str, corps: &[u8], secondes:
         if code >= 300 {
             return Err(dire(code));
         }
-        let mut tout = vec![];
+        let (mut total, mut n) = (0u32, 4u32);
+        let _ = WinHttpQueryHeaders(r.0, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER, None, Some(&mut total as *mut _ as _), &mut n, std::ptr::null_mut());
         let mut o = [0u8; 16 * 1024];
         loop {
             let mut lu = 0;
             WinHttpReadData(r.0, o.as_mut_ptr() as _, o.len() as u32, &mut lu).map_err(|_| rate())?;
             if lu == 0 {
-                return Ok(tout);
+                return Ok(());
             }
-            if tout.len() + lu as usize > max {
+            if !suite(&o[..lu as usize], total as u64) {
                 return Err(Souci(0, t("La réponse du site est trop grosse.").into()));
             }
-            tout.extend_from_slice(&o[..lu as usize]);
         }
     }
+}
+fn demander(verbe: PCWSTR, adresse: &str, entetes: &str, corps: &[u8], secondes: u32, max: usize) -> std::result::Result<Vec<u8>, Souci> {
+    let mut tout = vec![];
+    lire(verbe, adresse, entetes, corps, secondes, true, &mut |o, _| {
+        tout.extend_from_slice(o);
+        tout.len() <= max
+    })?;
+    Ok(tout)
+}
+/// Un gros fichier, morceau par morceau. Seulement de cette adresse : un renvoi vers une autre est refusé.
+pub fn descendre(adresse: &str, secondes: u32, suite: &mut dyn FnMut(&[u8], u64) -> bool) -> std::result::Result<(), Souci> {
+    lire(w!("GET"), adresse, "", &[], secondes, false, suite)
 }
 /// `max` : au-delà, la réponse est refusée.
 pub fn prendre(adresse: &str, entetes: &str, secondes: u32, max: usize) -> std::result::Result<Vec<u8>, Souci> {

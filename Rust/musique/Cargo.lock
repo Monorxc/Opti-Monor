@@ -1430,11 +1430,14 @@ dependencies = [
 
 [[package]]
 name = "opti-musique"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "crc32fast",
  "librespot-core",
  "librespot-playback",
  "librespot-protocol",
+ "log",
+ "miniz_oxide",
  "protobuf",
  "protobuf-json-mapping",
  "serde_json",

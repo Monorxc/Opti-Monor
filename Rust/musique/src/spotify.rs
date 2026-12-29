@@ -5,7 +5,7 @@ use crate::catalogue::{Carte, Genre, Liste, Mot, Titre};
 use crate::coffre::{self, Jeton};
 use crate::connexion::{self, Arret, Attente};
 use crate::langue::t;
-use crate::lecteur::Dit;
+use crate::lecteur::{Demande, Dit};
 use crate::son::{Reglage, Sortie, Suite, Voix};
 use crate::travail::Messager;
 use librespot_core::authentication::Credentials;
@@ -21,28 +21,27 @@ use proto::extension_kind::ExtensionKind;
 use protobuf::{EnumOrUnknown, Message};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tokio::sync::Notify;
 use tokio::time::{sleep, timeout, Instant};
 
-#[derive(Debug, PartialEq)]
-pub enum Demande {
-    /// Avec le jeton déjà rangé, s'il y en a un. Sinon, vrai : la personne a cliqué, son navigateur peut s'ouvrir.
-    Connecter(bool),
-    Annuler,
-    Deconnecter,
-    Liste(Mot, Genre),
-    Chercher(String),
-    Titres(Vec<String>),
-    Jouer { numero: u64, uri: Mot, debut: u32, en_pause: bool, fondu: Duration },
-    Preparer(Mot),
-    Pause(bool),
-    Aller(u32),
-    /// Se taire : tout de suite, ou en fondu.
-    Arreter(Duration),
-    Qualite(u32),
+/// Spotify a refusé la clé d'un titre. librespot ne le dit que dans son journal : ailleurs, ce refus ressemble à un titre absent.
+static REFUSEE: AtomicBool = AtomicBool::new(false);
+struct Journal;
+impl log::Log for Journal {
+    fn enabled(&self, m: &log::Metadata) -> bool {
+        m.target() == "librespot_core::audio_key"
+    }
+    fn log(&self, r: &log::Record) {
+        // Sans réponse du tout, c'est la connexion : pas un refus.
+        if self.enabled(r.metadata()) && r.args().to_string().starts_with("error audio key") {
+            REFUSEE.store(true, Relaxed);
+        }
+    }
+    fn flush(&self) {}
 }
 enum Interne {
     /// Avec le numéro de l'essai de connexion en cours au moment où elle est faite.
@@ -109,6 +108,9 @@ pub struct Lien {
 }
 impl Lien {
     pub fn nouveau(m: Messager<Nouvelle>, reglage: Arc<Reglage>, donnees: &Path, qualite: u32) -> Option<Lien> {
+        if log::set_logger(&Journal).is_ok() {
+            log::set_max_level(log::LevelFilter::Error);
+        }
         let (vers, de) = unbounded_channel();
         let (voix, partage) = (Voie::default(), Arc::new(Partage::default()));
         let (dit_fini, fini) = std::sync::mpsc::channel();
@@ -646,6 +648,7 @@ impl Atelier {
         (self.joue, self.reprise) = (!en_pause, None);
         let Some(l) = &mut self.lecteur else { return };
         l.suivi.demandes.push_back((numero, uri, debut));
+        REFUSEE.store(false, Relaxed);
         l.player.load(u, !en_pause, debut);
     }
     /// Un lecteur prêt pour le titre suivant : le même si possible, un neuf pour un fondu ou une autre qualité.
@@ -747,6 +750,11 @@ impl Atelier {
                 // Celui qu'on préparait n'existe plus : on le saura en y arrivant.
                 if track_id.to_uri().ok().as_deref() != Some(&*uri) {
                     return;
+                }
+                // Inutile d'essayer les autres : c'est ce lecteur que Spotify refuse, pas ce titre.
+                if REFUSEE.swap(false, Relaxed) {
+                    self.joue = false;
+                    return self.m.dire(Nouvelle::Son(numero, Dit::Refus));
                 }
                 // Coupé d'Internet un moment : une deuxième fois avec une session neuve.
                 let coupe = self.session.as_ref().is_none_or(|s| s.is_invalid());
@@ -1133,6 +1141,35 @@ mod essais {
             a.faire(Demande::Qualite(160)).await;
             a.faire(Demande::Pause(true)).await;
             assert_eq!(a.reprise.as_ref().map(|r| r.2), Some(70_000));
+        });
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    /// La clé refusée : dit tout de suite, sans rien redemander. Un titre vraiment absent, ou une clé qui n'arrive pas, reste autre chose.
+    #[test]
+    fn la_cle_refusee() {
+        let d = dossier("refus");
+        let _ = log::set_logger(&Journal);
+        log::set_max_level(log::LevelFilter::Error);
+        essai(async {
+            let (mut a, nouvelles, _vers, _de) = atelier(&d);
+            let s = Session::new(SessionConfig::default(), None);
+            a.preparer(&s, false, Duration::ZERO);
+            let uri = "spotify:track:4uLU6hMCjMI75M1A2tKUQC";
+            let echec = || PlayerEvent::Unavailable { play_request_id: 9, track_id: SpotifyUri::from_uri(uri).unwrap() };
+            let rang = a.rang;
+            let mut essayer = async |cible: &str, dit: &str| {
+                REFUSEE.store(false, Relaxed);
+                a.lecteur.as_mut().unwrap().suivi.ici = Some((9, 4, uri.into(), 0));
+                a.lecteur.as_mut().unwrap().deuxieme = true;
+                log::error!(target: cible, "{dit}");
+                a.evenement(rang, echec()).await;
+                tokio::task::yield_now().await;
+                nouvelles.try_recv().ok().map(|n| match n { Nouvelle::Son(4, d) => d, _ => panic!() })
+            };
+            assert_eq!(essayer("librespot_core::audio_key", "error audio key 0 1").await, Some(Dit::Refus));
+            assert_eq!(essayer("librespot_core::audio_key", "error audio key 0 2").await, Some(Dit::Refus));
+            assert!(matches!(essayer("librespot_core::audio_key", "Audio key response timeout").await, Some(Dit::Coupe(_))));
+            assert!(matches!(essayer("librespot_playback::player", "error audio key 0 1").await, Some(Dit::Coupe(_))));
         });
         let _ = std::fs::remove_dir_all(&d);
     }

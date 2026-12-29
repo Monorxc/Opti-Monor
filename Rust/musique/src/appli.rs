@@ -3,11 +3,13 @@ use crate::catalogue::*;
 use crate::file::{File, Repeter};
 use crate::images::{self, Images};
 use crate::langue::{t, tf};
-use crate::lecteur::{self, Dit, Quoi};
+use crate::lecteur::{self, Demande, Dit, Quoi};
+use crate::obtenir::{self, Version};
 use crate::paroles::{self, Paroles};
 use crate::reglages::{Module, Reglages};
+use crate::soloist::{self, Cle, Etape, Officiel, Ordre, Panne};
 use crate::son::{Reglage, Voix};
-use crate::spotify::{Demande, Lien};
+use crate::spotify::Lien;
 use crate::themes::{dominantes, Teintes, THEMES};
 use crate::toile::{r, Image, Toile, C, R};
 use crate::touches::Touches;
@@ -32,6 +34,22 @@ pub enum Page {
     Fichiers,
     Modules,
     Egaliseur,
+    /// La mise en route du moteur officiel de Spotify.
+    Soloist,
+}
+/// Ce qui se demande sur cette page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pas {
+    Prendre,
+    Arreter,
+    /// Une archive déjà téléchargée.
+    Fichier,
+    PageOfficielle,
+    PageCle,
+    Coller,
+    Valider,
+    Demarrer,
+    Oublier,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Panneau {
@@ -101,6 +119,16 @@ pub enum Geste {
     ChoisirDossier,
     Defiler,
     DefilerPanneau,
+    /// Vrai : le moteur officiel.
+    Moteur(bool),
+    Soloist(Pas),
+    /// Le champ de la clé personnelle.
+    Cle,
+    FermerAvis,
+    /// La page de Spotify de ce titre, de cet album ou de cette playlist, dans le navigateur.
+    DansSpotify(Mot),
+    /// Le menu d'une carte ou d'une playlist.
+    MenuCarte(Mot),
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Compte {
@@ -129,6 +157,13 @@ pub enum Nouvelle {
     Liste(Liste),
     Titres(Vec<Titre>),
     Geste(Geste),
+    Soloist(Etape, Option<Version>),
+    /// Ce titre a été choisi dans l'application Spotify, pour qu'on le joue ici.
+    Ailleurs(Titre),
+    /// Le volume a été changé dans l'application Spotify.
+    Volume(f32),
+    /// La qualité que Soloist annonce.
+    Qualite(String),
 }
 /// Ce que la fenêtre doit faire une fois l'état rendu : ces appels envoient aussitôt d'autres messages.
 #[derive(Clone, Debug, PartialEq)]
@@ -138,6 +173,10 @@ pub enum Apres {
     Fermer,
     Forme(Forme),
     ChoisirDossier,
+    ChoisirArchive,
+    /// Une page du site de Spotify, dans le navigateur de la personne.
+    Ouvrir(String),
+    CollerCle,
     /// Le cadre de Windows doit suivre le thème.
     Habiller,
 }
@@ -152,6 +191,11 @@ pub struct Zone {
     pub r: R,
     pub geste: Geste,
     pub aide: &'static str,
+}
+/// Ce qui demande une décision : il reste là jusqu'à ce qu'on le ferme.
+pub struct Avis {
+    pub texte: String,
+    pub boutons: Vec<(&'static str, Geste)>,
 }
 pub struct Menu {
     pub coin: (f32, f32),
@@ -172,6 +216,8 @@ pub const T_FIN: usize = 11;
 
 /// Une fin annoncée plus tôt que ça avant la vraie : c'est Internet qui a manqué, pas la chanson qui est finie.
 const LOIN_DE_LA_FIN: u32 = 5000;
+/// La file, quand le titre a été choisi dans l'application Spotify : la suite est chez elle.
+const AILLEURS: &str = "spotify:ailleurs";
 
 pub struct Appli {
     pub f: HWND,
@@ -199,6 +245,7 @@ pub struct Appli {
     pub aide: Option<(&'static str, R)>,
     pub menu: Option<Menu>,
     pub bulle: String,
+    pub avis: Option<Avis>,
     pub champ: String,
     pub champ_tout: bool,
     pub cherche: Mot,
@@ -234,10 +281,11 @@ pub struct Appli {
     voix: Option<Arc<Voix>>,
     /// Le titre en cours vient de Spotify.
     par_spotify: bool,
+    /// Et c'est Soloist qui le joue.
+    par_soloist: bool,
     /// Le fichier qui s'éteint pendant un fondu.
     partante: Option<Arc<Voix>>,
     /// Pendant ce fondu, c'est un titre de Spotify qui s'éteint, et un fichier de ce PC qui commence.
-    spotify_part: bool,
     /// Mis en pause avant de s'entendre : il se chargera encore à la reprise.
     pas_encore: bool,
     /// Le titre dont on laisse finir la réserve.
@@ -249,6 +297,18 @@ pub struct Appli {
     pub sommeil: Sommeil,
     pub son: Arc<Reglage>,
     pub lien: Option<Lien>,
+    pub officiel: Option<Officiel>,
+    pub etape: Etape,
+    pub version: Option<Version>,
+    /// Les trois étapes de la mise en route, déjà faites ou non.
+    pub jalons: [bool; 3],
+    /// Ce qui n'a pas marché la dernière fois.
+    pub souci_soloist: String,
+    /// La clé pendant qu'on l'écrit. Jamais montrée, effacée dès qu'elle est donnée.
+    pub cle: Vec<u8>,
+    pub qualite_soloist: String,
+    /// La fin proche de cette version n'est dite qu'une fois par ouverture.
+    fin_dite: bool,
     pub touches: Option<Touches>,
     pub messager: Messager<Nouvelle>,
     pub ouvriers: Ouvriers,
@@ -264,13 +324,15 @@ impl Appli {
         let file = file_neuve(&reglages);
         let son = Arc::new(Reglage::default());
         son.volume(reglages.volume);
+        let (etape, version) = soloist::sur_place(&donnees);
+        let jalons = soloist::jalons(&donnees);
         let mut a = Appli {
             f, toile: Some(Toile::nouvelle(k)?), k, taille: (1180.0, 760.0), cachee: false, grande: false, active: true, forme: Forme::Normale,
             page: Page::Connexion, avant: vec![], panneau: None, defile: 0.0, defile_max: 0.0, defile_panneau: 0.0, defile_panneau_max: 0.0,
-            zones: vec![], souris: (-1.0, -1.0), survol: None, tenu: None, enfonce: None, focus: None, aide: None, menu: None, bulle: String::new(), champ: String::new(), champ_tout: false, cherche: "".into(), apres: vec![],
+            zones: vec![], souris: (-1.0, -1.0), survol: None, tenu: None, enfonce: None, focus: None, aide: None, menu: None, bulle: String::new(), avis: None, champ: String::new(), champ_tout: false, cherche: "".into(), apres: vec![],
             teintes: Teintes::nouvelles(&THEMES[reglages.theme], None), couleurs_de: "".into(), reglages, donnees, compte: Compte::Aucun, demo: false, playlists: vec![], listes: vec![], demandes: HashSet::new(),
             fichiers: Rc::new(Liste { genre: Genre::Fichiers, uri: "fichiers".into(), ..Default::default() }), tour: Arc::default(), cherche_ici: false, clic: None, images: Images::default(), paroles: None, paroles_demandees: "".into(),
-            file, etat: Etat::Arret, base: 0, depuis: Instant::now(), numero: 0, voix: None, par_spotify: false, partante: None, spotify_part: false, pas_encore: false, fin_de: 0, coupe_a: None, ratees: 0, volume_avant: 0.6, sommeil: Sommeil::Jamais, son, lien: None, touches: None,
+            file, etat: Etat::Arret, base: 0, depuis: Instant::now(), numero: 0, voix: None, par_spotify: false, par_soloist: false, partante: None, pas_encore: false, fin_de: 0, coupe_a: None, ratees: 0, volume_avant: 0.6, sommeil: Sommeil::Jamais, son, lien: None, officiel: None, etape, version, jalons, souci_soloist: String::new(), cle: Vec::with_capacity(soloist::MAX_CLE), qualite_soloist: String::new(), fin_dite: false, touches: None,
             messager, ouvriers: Ouvriers::default(), z_progres: R::default(), sur_place: false, sans_touches: false,
         };
         a.budgets();
@@ -316,6 +378,14 @@ impl Appli {
     }
     pub fn trouver(&self, x: f32, y: f32) -> Option<&Zone> {
         self.zones.iter().rev().find(|z| z.r.contient(x, y))
+    }
+    /// Ce qu'ouvre un clic droit à cet endroit : le menu d'un titre, d'un album ou d'une playlist.
+    pub fn menu_sous(&self, (x, y): (f32, f32)) -> Option<Geste> {
+        self.zones.iter().rev().filter(|z| z.r.contient(x, y)).find_map(|z| match &z.geste {
+            Geste::Jouer(n) => Some(Geste::MenuTitre(*n)),
+            Geste::Aller(Page::Liste(uri)) => Some(Geste::MenuCarte(uri.clone())),
+            _ => None,
+        })
     }
     fn budgets(&mut self) {
         self.images.budget = if self.reglages.economie { 1 << 20 } else { 6 << 20 };
@@ -442,11 +512,22 @@ impl Appli {
                 self.partante = Some(v);
             }
         }
-        if std::mem::take(&mut self.par_spotify) {
-            if let Some(l) = &self.lien {
-                l.dire(Demande::Arreter(fondu));
-            }
-            self.spotify_part = !fondu.is_zero();
+        if self.par_spotify {
+            self.au_moteur(Demande::Arreter(Duration::ZERO));
+            self.par_spotify = false;
+        }
+    }
+    /// À celui des deux moteurs qui joue ce titre de Spotify.
+    fn au_moteur(&self, d: Demande) {
+        if self.par_soloist {
+            self.a_soloist(Ordre::Lecture(d));
+        } else if let Some(l) = &self.lien {
+            l.dire(d);
+        }
+    }
+    fn a_soloist(&self, o: Ordre) {
+        if let Some(s) = &self.officiel {
+            s.dire(o);
         }
     }
     /// Le titre qui s'éteignait en fondu se tait tout de suite.
@@ -454,15 +535,15 @@ impl Appli {
         if let Some(v) = self.partante.take() {
             v.dire(|o| o.arret = true);
         }
-        if let (true, Some(l)) = (std::mem::take(&mut self.spotify_part), &self.lien) {
-            l.dire(Demande::Arreter(Duration::ZERO));
-        }
     }
     fn lancer(&mut self, debut: u32, en_pause: bool, fondu: Duration) {
         let Some(titre) = self.file.actuel().cloned() else { return };
         let spotify = titre.uri.starts_with("spotify:");
+        let officiel = self.reglages.officiel;
+        // Spotify l'interdit : rien ne se mélange à un de ses titres, ni à celui qui part, ni à celui qui arrive.
+        let fondu = if spotify || self.par_spotify { Duration::ZERO } else { fondu };
         // Deux titres de Spotify à la suite : c'est lui qui passe de l'un à l'autre, sans trou.
-        if spotify && self.par_spotify { self.taire_la_partante() } else { self.couper(fondu) }
+        if spotify && self.par_spotify && self.par_soloist == officiel { self.taire_la_partante() } else { self.couper(fondu) }
         self.numero += 1;
         let n = self.numero;
         // Les titres inventés de la démonstration se jouent en silence.
@@ -470,8 +551,16 @@ impl Appli {
         (self.etat, self.base, self.depuis, self.pas_encore) = (if en_pause { Etat::Pause } else { Etat::Charge }, debut, Instant::now(), true);
         if spotify {
             // Lui-même fait taire ses propres titres.
-            (self.par_spotify, self.spotify_part) = (true, false);
+            (self.par_spotify, self.par_soloist) = (true, officiel);
             match &self.lien {
+                _ if officiel && !self.etape.en_route() => {
+                    (self.par_spotify, self.etat) = (false, Etat::Arret);
+                    self.proposer();
+                }
+                _ if officiel => {
+                    self.ouvrir_soloist();
+                    self.a_soloist(Ordre::Lecture(Demande::Jouer { numero: n, uri: titre.uri.clone(), debut, en_pause, fondu: Duration::ZERO }));
+                }
                 Some(l) => l.dire(Demande::Jouer { numero: n, uri: titre.uri.clone(), debut, en_pause, fondu }),
                 None => {
                     self.etat = Etat::Arret;
@@ -528,7 +617,12 @@ impl Appli {
         self.minuteur(T_HORLOGE, if horloge { 60_050 - heure().2 * 1000 } else { 0 });
     }
     fn fondu(&self) -> u32 {
-        if self.reglages.allume(Module::Fondu) { self.reglages.fondu * 1000 } else { 0 }
+        let spotify = |t: Option<&Titre>| t.is_some_and(|t| t.uri.starts_with("spotify:"));
+        // Seulement entre deux fichiers de ce PC, quel que soit le moteur.
+        if !self.reglages.allume(Module::Fondu) || spotify(self.file.actuel()) || spotify(self.file.prochain(false)) {
+            return 0;
+        }
+        self.reglages.fondu * 1000
     }
     pub fn paroles_visibles(&self) -> bool {
         self.reglages.allume(Module::Paroles) && match self.forme {
@@ -587,8 +681,8 @@ impl Appli {
     fn ordonner(&self, pause: bool) {
         if let Some(v) = &self.voix {
             v.dire(|o| o.pause = pause);
-        } else if let Some(l) = self.lien.as_ref().filter(|_| self.par_spotify) {
-            l.dire(Demande::Pause(pause));
+        } else if self.par_spotify {
+            self.au_moteur(Demande::Pause(pause));
         }
     }
     pub fn aller_a(&mut self, ms: u32) {
@@ -596,8 +690,8 @@ impl Appli {
         (self.base, self.depuis) = (ms, Instant::now());
         if let Some(v) = &self.voix {
             v.dire(|o| (o.aller, o.vider) = (Some(ms), false));
-        } else if let Some(l) = self.lien.as_ref().filter(|_| self.par_spotify) {
-            l.dire(Demande::Aller(ms));
+        } else if self.par_spotify {
+            self.au_moteur(Demande::Aller(ms));
         }
         self.montrer_touches();
         self.battre();
@@ -612,13 +706,24 @@ impl Appli {
         if let Some(l) = &self.lien {
             l.reveiller();
         }
+        self.a_soloist(Ordre::Volume((self.reglages.volume * 100.0).round() as u8));
         self.garder();
         self.tout();
     }
+    /// Le titre vient de l'application Spotify, et rien n'a été ajouté ici.
+    fn suite_ailleurs(&self) -> bool {
+        self.par_spotify && self.par_soloist && self.file.source == AILLEURS && self.file.ajoutes().is_empty()
+    }
     pub fn suivant(&mut self) {
+        if self.suite_ailleurs() {
+            return self.a_soloist(Ordre::Passer(true));
+        }
         if self.file.avancer(true) { self.lancer(0, false, Duration::ZERO) } else { self.arreter() }
     }
     pub fn precedent(&mut self) {
+        if self.suite_ailleurs() && self.position() <= 3000 {
+            return self.a_soloist(Ordre::Passer(false));
+        }
         // Comme partout : après trois secondes, on revient d'abord au début.
         if self.position() > 3000 || !self.file.reculer() { self.aller_a(0) } else { self.lancer(0, false, Duration::ZERO) }
     }
@@ -647,7 +752,7 @@ impl Appli {
     }
     fn titre_fini(&mut self) {
         let ici = self.position();
-        if self.par_spotify && self.duree() > 0 && ici + LOIN_DE_LA_FIN < self.duree() {
+        if self.par_spotify && !self.par_soloist && self.duree() > 0 && ici + LOIN_DE_LA_FIN < self.duree() {
             let uri = self.file.actuel().map(|t| t.uri.clone()).unwrap_or_default();
             // Deux fois au même endroit : la durée annoncée était fausse, il finit vraiment là.
             let encore = self.coupe_a.take().is_some_and(|(u, ms)| u == uri && ici.abs_diff(ms) < 3000);
@@ -660,7 +765,7 @@ impl Appli {
         self.voix = None;
         // Entre deux titres de Spotify, la réserve se joue pendant que le suivant se prépare. Sinon, on la laisse finir : c'est la dernière demi-seconde.
         let enchaine = self.sommeil != Sommeil::FinDuTitre && self.file.prochain(false).is_some_and(|x| x.uri.starts_with("spotify:"));
-        if self.par_spotify && !enchaine {
+        if self.par_spotify && !self.par_soloist && !enchaine {
             self.fin_de = self.numero;
             return self.minuteur(T_FIN, 550);
         }
@@ -715,6 +820,13 @@ impl Appli {
         self.tout();
     }
     fn preparer(&mut self) {
+        if self.page == Page::Soloist {
+            // Ce qui est sur ce PC a pu changer depuis.
+            self.jalons = soloist::jalons(&self.donnees);
+            self.avis = None;
+        } else {
+            self.oublier_cle();
+        }
         self.demandes = HashSet::new();
         if self.compte == Compte::Garde && matches!(&self.page, Page::Liste(u) if u.starts_with("spotify:")) {
             self.connecter(false);
@@ -756,7 +868,7 @@ impl Appli {
         let v: Vec<String> = l.titres[de..(a + 40).min(l.titres.len())].iter().filter(|t| t.nom.is_empty() && self.demandes.insert(t.uri.clone())).map(|t| t.uri.to_string()).collect();
         lien.dire(Demande::Titres(v));
     }
-    fn ranger(&mut self, l: Liste) {
+    pub fn ranger(&mut self, l: Liste) {
         self.listes.retain(|x| x.uri != l.uri);
         self.listes.push(Rc::new(l));
         self.elaguer();
@@ -876,7 +988,13 @@ impl Appli {
             self.tout();
         }
         match g {
-            Geste::Rien | Geste::Position | Geste::Volume | Geste::Bande(_) | Geste::Defiler | Geste::DefilerPanneau => {}
+            Geste::Rien | Geste::Cle | Geste::Position | Geste::Volume | Geste::Bande(_) | Geste::Defiler | Geste::DefilerPanneau => {}
+            Geste::Moteur(officiel) => self.moteur(officiel),
+            Geste::Soloist(p) => self.pas(p),
+            Geste::FermerAvis => {
+                self.avis = None;
+                self.tout();
+            }
             Geste::Champ => self.champ_tout = !self.champ.is_empty(),
             Geste::Effacer => {
                 self.champ.clear();
@@ -952,10 +1070,21 @@ impl Appli {
                     if !x.artiste_uri.is_empty() {
                         v.push((t("Voir l'artiste").to_string(), Geste::Aller(Page::Liste(x.artiste_uri)), false));
                     }
+                    if page_spotify(&x.uri).is_some() {
+                        v.push((t("Ouvrir dans Spotify").to_string(), Geste::DansSpotify(x.uri), false));
+                    }
                     self.menu = Some(Menu { coin: self.souris, lignes: v });
                     self.tout();
                 }
             }
+            Geste::MenuCarte(uri) => {
+                if page_spotify(&uri).is_some() {
+                    let v = vec![(t("Ouvrir ici").to_string(), Geste::Aller(Page::Liste(uri.clone())), false), (t("Ouvrir dans Spotify").to_string(), Geste::DansSpotify(uri), false)];
+                    self.menu = Some(Menu { coin: self.souris, lignes: v });
+                    self.tout();
+                }
+            }
+            Geste::DansSpotify(uri) => self.apres.extend(page_spotify(&uri).map(Apres::Ouvrir)),
             Geste::ToutJouer(hasard) => {
                 if let Some(l) = self.liste_page() {
                     // Déjà cette liste : le bouton met en pause ou reprend.
@@ -1096,7 +1225,12 @@ impl Appli {
         if let Some(l) = self.lien.take() {
             l.dire(Demande::Deconnecter);
         }
-        let efface = crate::coffre::effacer(&self.donnees);
+        // Soloist aussi : arrêté d'abord, puis sa clé et sa connexion effacées.
+        self.officiel = None;
+        let soloist = soloist::effacer(&self.donnees);
+        self.revoir_soloist();
+        self.avis = None;
+        let efface = crate::coffre::effacer(&self.donnees).map_err(|e| e.to_string()).and(soloist);
         (self.compte, self.playlists, self.listes) = (Compte::Aucun, vec![], vec![]);
         self.images.vider();
         self.champ.clear();
@@ -1157,7 +1291,10 @@ impl Appli {
     // ------------------------------------------------------------- Les nouvelles ------
     pub fn recevoir(&mut self, n: Nouvelle) {
         // Déconnecté entre-temps : ce qui arrivait encore de Spotify ne compte plus.
-        if self.lien.is_none() && matches!(n, Nouvelle::Compte(_) | Nouvelle::Nom(_) | Nouvelle::Playlists(_) | Nouvelle::Liste(_) | Nouvelle::Titres(_)) {
+        if self.lien.is_none() && matches!(n, Nouvelle::Compte(_) | Nouvelle::Nom(_) | Nouvelle::Playlists(_) | Nouvelle::Liste(_)) || self.lien.is_none() && self.officiel.is_none() && matches!(n, Nouvelle::Titres(_)) {
+            return;
+        }
+        if self.officiel.is_none() && matches!(n, Nouvelle::Soloist(..) | Nouvelle::Ailleurs(_) | Nouvelle::Volume(_) | Nouvelle::Qualite(_)) {
             return;
         }
         match n {
@@ -1179,8 +1316,33 @@ impl Appli {
                     self.battre();
                     self.tout();
                 }
+                Dit::Pause(ms) => {
+                    (self.base, self.etat, self.pas_encore) = (ms, Etat::Pause, false);
+                    self.montrer_touches();
+                    self.battre();
+                    self.tout();
+                }
+                Dit::Reprend(ms) => {
+                    (self.base, self.depuis, self.etat, self.pas_encore) = (ms, Instant::now(), Etat::Joue, false);
+                    self.montrer_touches();
+                    self.battre();
+                    self.tout();
+                }
                 Dit::Fini => self.titre_fini(),
+                // La mise en route a quelque chose à demander : elle le dit elle-même, avec ses boutons.
+                Dit::Coupe(_) if self.par_soloist && !self.etape.en_route() => {
+                    self.arreter_a(self.position());
+                    self.proposer();
+                }
                 Dit::Coupe(s) => self.coupe(s),
+                Dit::Refus => {
+                    self.arreter_a(self.position());
+                    self.avis = Some(Avis {
+                        texte: t("Spotify a refusé la clé de ce titre à ce lecteur. Il le fait de plus en plus avec les moteurs non officiels, même sur un compte Premium. Son moteur officiel, Soloist, est fait pour ça.").into(),
+                        boutons: vec![(t("Passer à Soloist"), Geste::Moteur(true))],
+                    });
+                    self.tout();
+                }
                 Dit::Souci(s) => {
                     self.ratees += 1;
                     let nom = self.file.actuel().map(|t| t.nom.clone()).unwrap_or_default();
@@ -1192,10 +1354,9 @@ impl Appli {
             },
             Nouvelle::Son(..) => {}
             Nouvelle::Bientot(n) => {
-                if let (Some(l), true) = (&self.lien, n == self.numero) {
-                    if let Some(x) = self.file.prochain(false).filter(|x| x.uri.starts_with("spotify:")) {
-                        l.dire(Demande::Preparer(x.uri.clone()));
-                    }
+                let suite = if self.par_soloist && self.file.source == AILLEURS { self.file.ajoutes().front() } else { self.file.prochain(false) };
+                if let Some(x) = suite.filter(|x| n == self.numero && self.par_spotify && self.sommeil != Sommeil::FinDuTitre && x.uri.starts_with("spotify:")) {
+                    self.au_moteur(Demande::Preparer(x.uri.clone()));
                 }
             }
             Nouvelle::Image(c, i) => self.nouvelle_image(c, i),
@@ -1283,7 +1444,183 @@ impl Appli {
                 self.tout();
             }
             Nouvelle::Geste(g) => self.faire(g),
+            Nouvelle::Soloist(e, v) => self.nouvelle_etape(e, v),
+            Nouvelle::Ailleurs(x) => {
+                if self.voix.is_some() || self.partante.is_some() {
+                    self.couper(Duration::ZERO);
+                }
+                self.numero += 1;
+                let uri = x.uri.clone();
+                self.file.poser(AILLEURS, t("Choisi dans Spotify"), vec![x], Some(0));
+                (self.par_spotify, self.par_soloist, self.ratees) = (true, true, 0);
+                (self.etat, self.base, self.depuis, self.pas_encore, self.avis) = (Etat::Charge, 0, Instant::now(), true, None);
+                self.a_soloist(Ordre::Suivre(self.numero, uri));
+                self.titre_change();
+            }
+            Nouvelle::Volume(v) => {
+                self.reglages.volume = v.clamp(0.0, 1.0);
+                self.son.volume(self.reglages.volume);
+                self.garder();
+                self.tout();
+            }
+            Nouvelle::Qualite(q) => {
+                if q != self.qualite_soloist {
+                    self.qualite_soloist = q;
+                    self.tout();
+                }
+            }
         }
+    }
+
+    // -------------------------------------------------------- Le moteur officiel ------
+    fn ouvrir_soloist(&mut self) {
+        if self.officiel.is_none() && !self.sur_place {
+            self.officiel = Officiel::nouveau(self.messager.clone(), &self.donnees, (self.reglages.volume * 100.0).round() as u8);
+        }
+    }
+    /// Relit ce qui est sur ce PC.
+    fn revoir_soloist(&mut self) {
+        (self.etape, self.version) = soloist::sur_place(&self.donnees);
+        self.jalons = soloist::jalons(&self.donnees);
+        self.souci_soloist.clear();
+        self.qualite_soloist.clear();
+    }
+    /// Une archive choisie par la personne : contrôlée comme l'autre.
+    pub fn archive(&mut self, p: PathBuf) {
+        self.ouvrir_soloist();
+        self.a_soloist(Ordre::Fichier(p));
+    }
+    pub fn oublier_cle(&mut self) {
+        // Toute la place, même ce qui a été effacé à la main.
+        self.cle.resize(soloist::MAX_CLE, 0);
+        soloist::oublier(&mut self.cle);
+        self.cle.clear();
+    }
+    /// Combien de jours il reste à cette version, quand c'est bientôt fini.
+    pub fn bientot_finie(&self) -> Option<i64> {
+        self.version.as_ref().and_then(|v| v.jours()).filter(|j| (1..=soloist::BIENTOT).contains(j))
+    }
+    /// Ce qui manque pour écouter Spotify, et les boutons pour s'en occuper.
+    fn proposer(&mut self) {
+        if self.page == Page::Soloist {
+            return self.tout();
+        }
+        let page = Geste::Aller(Page::Soloist);
+        let (texte, premier) = match &self.etape {
+            Etape::Souci(Panne::Expire, s) => (s.clone(), (t("Prendre la nouvelle version"), Geste::Soloist(Pas::Prendre))),
+            Etape::Souci(_, s) => (s.clone(), (t("Voir"), page)),
+            Etape::Jumelage => (t("Choisis « Opti Monor » dans l'application Spotify, puis relance ce titre.").into(), (t("Voir comment"), page)),
+            _ => (t("Pour écouter Spotify ici, il reste à mettre en route Soloist, son moteur officiel. Trois petites étapes.").into(), (t("Mettre en route"), page)),
+        };
+        let mut boutons = vec![premier];
+        if cfg!(feature = "spotify") {
+            boutons.push((t("Utiliser librespot (non officiel)"), Geste::Moteur(false)));
+        }
+        self.avis = Some(Avis { texte, boutons });
+        self.tout();
+    }
+    fn nouvelle_etape(&mut self, e: Etape, v: Option<Version>) {
+        let avant = std::mem::replace(&mut self.etape, e);
+        self.version = v;
+        self.jalons = soloist::jalons(&self.donnees);
+        match &self.etape {
+            Etape::Souci(p, s) => {
+                self.souci_soloist = s.clone();
+                // Sans titre en attente, personne ne l'a encore dit.
+                if !(self.par_spotify && self.par_soloist) || *p == Panne::Expire {
+                    self.proposer();
+                }
+            }
+            Etape::Telecharge(..) | Etape::Demarre | Etape::Jumelage => self.souci_soloist.clear(),
+            // Une nouvelle version pas arrivée ne se tait pas : seule une vraie reprise efface la phrase.
+            Etape::Pret if matches!(avant, Etape::Demarre | Etape::Jumelage) => {
+                self.souci_soloist.clear();
+                self.avis = None;
+                // Sur la page de Soloist, c'est déjà écrit.
+                if let Some(j) = self.bientot_finie().filter(|_| !self.fin_dite && self.page != Page::Soloist) {
+                    self.fin_dite = true;
+                    self.avis = Some(Avis {
+                        texte: soloist::fin_proche(j),
+                        boutons: vec![(t("Prendre la nouvelle version"), Geste::Soloist(Pas::Prendre))],
+                    });
+                }
+            }
+            _ => {}
+        }
+        self.tout();
+    }
+    fn moteur(&mut self, officiel: bool) {
+        let demande = self.avis.take().is_some();
+        if self.reglages.officiel != officiel {
+            // Le titre s'arrête là : l'autre moteur le reprend au même endroit.
+            if self.par_spotify {
+                self.arreter_a(self.position());
+            }
+            self.reglages.officiel = officiel;
+            self.regler_son();
+            self.garder();
+        }
+        if !officiel {
+            self.officiel = None;
+            self.revoir_soloist();
+        }
+        if officiel && !self.etape.en_route() {
+            self.aller(Page::Soloist);
+        } else if demande && self.etat == Etat::Arret && self.file.actuel().is_some_and(|t| t.uri.starts_with("spotify:")) {
+            self.lancer(self.base, false, Duration::ZERO);
+        }
+        self.battre();
+        self.tout();
+    }
+    fn pas(&mut self, p: Pas) {
+        match p {
+            Pas::PageOfficielle => self.apres.push(Apres::Ouvrir(obtenir::PAGE.into())),
+            Pas::PageCle => self.apres.push(Apres::Ouvrir(obtenir::PAGE_CLE.into())),
+            Pas::Fichier => self.apres.push(Apres::ChoisirArchive),
+            Pas::Coller => self.apres.push(Apres::CollerCle),
+            Pas::Prendre => {
+                self.avis = None;
+                self.ouvrir_soloist();
+                self.a_soloist(Ordre::Telecharger);
+                self.aller(Page::Soloist);
+            }
+            Pas::Arreter => {
+                if let Some(s) = &self.officiel {
+                    s.annuler();
+                }
+            }
+            Pas::Valider => {
+                let cle = Cle::nouvelle(&self.cle);
+                self.oublier_cle();
+                match cle {
+                    Some(c) => {
+                        self.souci_soloist.clear();
+                        self.ouvrir_soloist();
+                        self.a_soloist(Ordre::Cle(c));
+                    }
+                    None => self.souci_soloist = t("Ce n'est pas une clé : elle tient en un seul mot, sans espace ni accent.").into(),
+                }
+                self.focus = None;
+            }
+            Pas::Demarrer => {
+                self.souci_soloist.clear();
+                self.ouvrir_soloist();
+                self.a_soloist(Ordre::Demarrer);
+            }
+            Pas::Oublier => {
+                if self.par_spotify && self.par_soloist {
+                    self.arreter_a(self.position());
+                }
+                self.officiel = None;
+                let r = soloist::effacer(&self.donnees);
+                self.revoir_soloist();
+                match r {
+                    Ok(()) => self.dire(t("La clé et la connexion de Soloist sont effacées de ce PC.")),
+                    Err(e) => self.dire(tf("Soloist n'a pas pu tout effacer : %1", &[&e])),
+                }
+            }
+        }
+        self.tout();
     }
     pub fn minuterie(&mut self, n: usize) {
         self.minuteur(n, 0);
@@ -1339,7 +1676,8 @@ impl Appli {
     /// Et Spotify raccroche : une seconde au plus.
     pub fn fermer(&mut self) {
         self.se_taire();
-        self.lien = None;
+        self.oublier_cle();
+        (self.lien, self.officiel) = (None, None);
     }
     /// Une page de la démonstration, prête à être photographiée : le titre « joue » sans aucun son.
     pub fn poser_scene(&mut self, l: Liste, n: usize, position: u32) {

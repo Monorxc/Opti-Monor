@@ -32,10 +32,12 @@ pub struct Reglages {
     /// Gauche, haut, largeur, hauteur, en points de l'écran.
     pub fenetre: Option<[i32; 4]>,
     pub compte: bool,
+    /// Spotify joué par Soloist, son moteur officiel. Sinon : par librespot.
+    pub officiel: bool,
 }
 impl Default for Reglages {
     fn default() -> Self {
-        Reglages { theme: 0, volume: 0.6, hasard: false, repeter: 0, allumes: [false, true, true, false, false, true], economie: false, bandes: [0.0; 10], fondu: 6, qualite: 160, dossier: None, cinema: 0, fenetre: None, compte: false }
+        Reglages { theme: 0, volume: 0.6, hasard: false, repeter: 0, allumes: [false, true, true, false, false, true], economie: false, bandes: [0.0; 10], fondu: 6, qualite: 160, dossier: None, cinema: 0, fenetre: None, compte: false, officiel: true }
     }
 }
 impl Reglages {
@@ -64,6 +66,11 @@ impl Reglages {
             dossier: v["dossier"].as_str().filter(|s| !s.is_empty()).map(PathBuf::from),
             cinema: n("cinema").map_or(0, |x| x as u8).min(2),
             compte: oui("compte", false),
+            // Déjà connecté avant que Soloist existe ici : rien ne change sans qu'on le demande.
+            officiel: match v["moteur"].as_str() {
+                Some(m) => m != "librespot",
+                None => !oui("compte", false),
+            },
             ..d
         };
         for (i, nom) in NOMS.iter().enumerate() {
@@ -78,7 +85,7 @@ impl Reglages {
     }
     fn vers(&self) -> Value {
         let modules: serde_json::Map<String, Value> = NOMS.iter().zip(self.allumes).map(|(n, a)| (n.to_string(), a.into())).collect();
-        json!({"theme": self.theme, "volume": (self.volume * 1000.0).round() / 1000.0, "hasard": self.hasard, "repeter": self.repeter, "modules": modules, "economie": self.economie, "bandes": self.bandes, "fondu": self.fondu, "qualite": self.qualite, "dossier": self.dossier.as_ref().map(|d| d.to_string_lossy()), "cinema": self.cinema, "fenetre": self.fenetre, "compte": self.compte})
+        json!({"theme": self.theme, "volume": (self.volume * 1000.0).round() / 1000.0, "hasard": self.hasard, "repeter": self.repeter, "modules": modules, "economie": self.economie, "bandes": self.bandes, "fondu": self.fondu, "qualite": self.qualite, "dossier": self.dossier.as_ref().map(|d| d.to_string_lossy()), "cinema": self.cinema, "fenetre": self.fenetre, "compte": self.compte, "moteur": if self.officiel { "soloist" } else { "librespot" }})
     }
     pub fn garder(&self, d: &Path) -> std::io::Result<()> {
         ecrire(&Self::fichier(d), &serde_json::to_vec_pretty(&self.vers())?)
@@ -103,7 +110,7 @@ mod essais {
     fn aller_retour() {
         let d = std::env::temp_dir().join(format!("opti-musique-reglages-{}", std::process::id()));
         assert_eq!(Reglages::lire(&d), Reglages::default());
-        let mut r = Reglages { theme: 3, volume: 0.25, hasard: true, repeter: 2, economie: true, qualite: 320, dossier: Some("D:\\Sons".into()), fenetre: Some([-1200, 40, 900, 700]), cinema: 1, ..Default::default() };
+        let mut r = Reglages { theme: 3, volume: 0.25, hasard: true, repeter: 2, economie: true, qualite: 320, dossier: Some("D:\\Sons".into()), fenetre: Some([-1200, 40, 900, 700]), cinema: 1, officiel: false, ..Default::default() };
         r.allumes[0] = true;
         r.bandes[4] = -3.5;
         r.garder(&d).unwrap();
@@ -111,6 +118,10 @@ mod essais {
         std::fs::write(d.join("musique.json"), r#"{"theme":99,"volume":-4,"qualite":5,"bandes":[80,"x"],"fenetre":[1,2,3]}"#).unwrap();
         let l = Reglages::lire(&d);
         assert_eq!((l.theme, l.volume, l.qualite, l.bandes[0], l.bandes[1], l.fenetre), (5, 0.0, 160, 12.0, 0.0, None));
+        for (json, officiel) in [(r#"{"compte":true}"#, false), (r#"{"compte":false}"#, true), (r#"{"compte":true,"moteur":"soloist"}"#, true), (r#"{"moteur":"librespot"}"#, false)] {
+            std::fs::write(d.join("musique.json"), json).unwrap();
+            assert_eq!(Reglages::lire(&d).officiel, officiel, "{json}");
+        }
         std::fs::write(d.join("musique.json"), "{abîmé").unwrap();
         assert_eq!(Reglages::lire(&d), Reglages::default());
         std::fs::remove_dir_all(&d).unwrap();

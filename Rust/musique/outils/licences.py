@@ -20,7 +20,8 @@ trait = '-' * 78
 o = ["Musique.exe (Opti Monor) : les projets libres dont il contient du code, et leurs licences.", "Musique.exe (Opti Monor): the open-source projects whose code is inside it, and their licenses.", "",
      "Ces licences portent sur ces projets, pas sur Opti Monor. / These licenses cover those projects, not Opti Monor.",
      "Au choix entre MIT et une autre licence, ils sont pris sous MIT. / Where MIT is one of the choices, MIT is used.",
-     "Les projets sous MPL-2.0 ne sont pas modifiés ; leur code est à l'adresse indiquée, et sur https://crates.io. / MPL-2.0 projects are unmodified; their source is at the address shown, and on https://crates.io.", ""]
+     "Les projets sous MPL-2.0 ne sont pas modifiés ; leur code est à l'adresse indiquée, et sur https://crates.io. / MPL-2.0 projects are unmodified; their source is at the address shown, and on https://crates.io.",
+     "Spotify Soloist n'est ni dans ce programme ni livré avec lui : chacun le prend chez Spotify, sous les conditions de Spotify. Opti Monor n'est pas un produit de Spotify. / Spotify Soloist is neither inside this program nor shipped with it: everyone gets it from Spotify, under Spotify's terms. Opti Monor is not a Spotify product.", ""]
 ligne = lambda p, l: f"{p['name']} {p['version']} ({(p['repository'] or 'https://crates.io/crates/' + p['name']).removesuffix('.git')}) : {l}"
 for t, v in sorted(textes.values(), key=lambda x: (not x[1][0][0]['name'].startswith('librespot'), x[1][0][0]['name'])):
     o += [trait, *(ligne(*x) for x in v), trait, '', t, '']

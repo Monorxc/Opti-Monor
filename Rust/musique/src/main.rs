@@ -16,10 +16,13 @@ mod file;
 mod images;
 mod langue;
 mod lecteur;
+mod obtenir;
 mod pages;
 mod paroles;
 mod photos;
+mod prise;
 mod reglages;
+mod soloist;
 mod son;
 #[cfg_attr(not(feature = "spotify"), path = "spotify_absent.rs")]
 mod spotify;

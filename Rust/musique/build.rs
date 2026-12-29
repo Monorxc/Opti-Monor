@@ -4,6 +4,9 @@ use std::process::Command;
 
 fn main() {
     println!("cargo:rerun-if-changed=ressources");
+    if std::env::var_os("CARGO_FEATURE_FAUX_SOLOIST").is_some() {
+        println!("cargo:warning=faux-soloist : pour les essais seulement, à ne jamais livrer.");
+    }
     let Some(rc) = outil() else {
         println!("cargo:warning=rc.exe introuvable : le programme n'aura pas d'icône.");
         return;
