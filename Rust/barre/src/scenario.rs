@@ -1091,6 +1091,7 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             let z = zone(b, |a| *a == Action::Regler(Champ::Remplacer, 1)).unwrap_or_default();
             cliquer_panneau(b, z)?;
             dire(b.panneau.demande && !remplacer::actif() && !b.reglages.oui(Champ::Remplacer), "avant de remplacer, le panneau dit ce qui change", String::new());
+            std::thread::sleep(Duration::from_millis(600));
             photo(b, "r-demande", (0.5, 1.0));
             let z = zone(b, |a| *a == Action::Repondre(Some(false))).unwrap_or_default();
             cliquer_panneau(b, z)?;

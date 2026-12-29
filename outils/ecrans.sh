@@ -2,6 +2,8 @@
 set -x
 R="$PWD"; mkdir -p "$R/prog" ../ws && cd ../ws
 git clone -q --depth 1 --filter=blob:none --sparse https://github.com/microsoft/Windows-driver-samples . && git sparse-checkout set video/IndirectDisplay
+ls; cat packages.config; head -40 Directory.Build.props
+nuget restore packages.config -PackagesDirectory packages 2>&1 | tail -5; ls packages
 MS=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -find 'MSBuild\**\Bin\MSBuild.exe' | head -1)
 ls "/c/Program Files (x86)/Windows Kits/10/Include"
 "$MS" video/IndirectDisplay/IddSampleDriver.sln -m -v:m -p:Configuration=Release -p:Platform=x64 2>&1 | tail -25
