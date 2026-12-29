@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor in Rust: preview</h1>
 <p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
 <p align="center">The whole Opti Monor app, rewritten in Rust, with a new look and a few new features.<br>It is a preview: the normal version is <a href="https://github.com/Monorxc/Opti-Monor">on the main page</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.16"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.17"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
@@ -24,7 +24,7 @@ Create a restore point first, in **Settings**. If you want something proven, tak
 ## Try it
 
 1. If you already use Opti Monor: turn off the icons in **Batteries**, then close it. The two versions must not run at the same time.
-2. Download **Opti-Monor-Rust-0.8.16.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.16).
+2. Download **Opti-Monor-Rust-0.8.17.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.17).
 3. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 4. Right-click it again, then **Extract All**, in a folder of its own. Do not extract it over the normal version.
 5. Open **OptiMonorRust.exe**.
@@ -50,7 +50,7 @@ The app is not signed: if Windows shows "Windows protected your PC", click **Mor
 - **Taskbar, display by display:** hide it on some displays and keep it on others, in the **Taskbar** tab.
 - **Cleanup without the wait:** disk cleanup no longer goes through the Windows tool. The same things are cleared, several at a time: you check what goes, on which drives, and see what each one frees. The small blue screen reports and the Downloads folder are never cleared.
 - **What fills your drives:** the **Files** tab shows which folders and files take up space, on every drive. One million files are read in a few seconds, and nothing is deleted from there. You can also find any file by its name, on all your drives, while you type.
-- **A Gaming mode that sees the icons near the clock:** Roblox, TranslucentTB, Wootility, Adrenalin, Afterburner… Each has its own line, with what you lose by closing it. "Close as much as possible" ticks everything at once, except your VPN, your antivirus and anything with an open window.
+- **A Gaming mode that sees the icons near the clock:** Roblox, TranslucentTB, Wootility, Adrenalin, Afterburner… Each has its own line, with what you lose by closing it. "Close as much as possible" ticks them all at once, except anything with an open window, your VPN, your antivirus and what handles your sound, controllers or fans.
 - **Visual C++ refreshed:** when a game no longer opens, the **Updates** tab shows which versions are present or damaged, and cleanly reinstalls them from Microsoft's website.
 - **Archives:** the **Files** tab opens .zip, .7z and .rar files and creates .zip and .7z files, without WinRAR. An up-to-date Windows 11 is needed; archives with a password are not supported.
 - **PC diagnostic:** for a problem that only happens on your PC, the app checks your displays, taskbar, batteries and graphics card, and turns it into a report.
