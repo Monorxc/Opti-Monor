@@ -1,0 +1,1208 @@
+//! La barre se met elle-même dans chaque situation et note ce qui se passe, sans toucher à la vraie souris, au vrai clavier,
+//! aux vraies fenêtres ni à la musique. Compilé seulement avec `--features scenario`.
+use super::*;
+use crate::avis::Avis;
+use crate::fenetres::Programme;
+use crate::musique::Piste;
+use crate::panneau::{Action, ONGLETS};
+use crate::reglages::Cote;
+use crate::recherche::{Bouton, Energie};
+use smooth_shapes::Rect;
+use std::cell::Cell;
+use std::sync::Arc;
+use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+use windows::Win32::Graphics::Gdi::*;
+use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
+
+pub const MINUTERIE: usize = 50;
+pub const PHOTOS: usize = 51;
+pub const GLISSER: usize = 52;
+pub const REMPLACE: usize = 53;
+pub const EXPOSER: usize = 54;
+/// Tout reste sous les autres fenêtres.
+pub static SOUS: AtomicBool = AtomicBool::new(false);
+thread_local! {
+    static PAS: Cell<usize> = const { Cell::new(0) };
+    static JEU: Cell<isize> = const { Cell::new(0) };
+    /// Ce que la barre aurait ouvert ou tapé.
+    static FAIT: RefCell<Vec<String>> = const { RefCell::new(vec![]) };
+    static FAUX: RefCell<Vec<Programme>> = const { RefCell::new(vec![]) };
+}
+pub fn noter_touche(t: u16) {
+    noter_ouverture(&format!("touche {t:x}"));
+}
+pub fn noter_ouverture(quoi: &str) {
+    FAIT.with(|f| f.borrow_mut().push(quoi.to_string()));
+}
+fn faits() -> Vec<String> {
+    FAIT.with(|f| std::mem::take(&mut *f.borrow_mut()))
+}
+fn dire(ok: bool, quoi: &str, vu: String) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(journal().with_file_name("scenario.txt")) {
+        let _ = writeln!(f, "{} {quoi} [{vu}]", if ok { "OK    " } else { "ECHEC " });
+    }
+}
+
+// ------------------------------------------------------- Fausses fenêtres ------
+
+/// Un son inventé, pour le panneau.
+pub fn faux_son() -> crate::son::Son {
+    use crate::son::{Son, Sortie, Voix, SYSTEME};
+    let sortie = |id: &str, nom: &str, choisie| Sortie { id: id.into(), nom: nom.into(), choisie };
+    let voix = |chemin: &str, volume, muette| Voix { cle: chemin.to_lowercase(), chemin: chemin.into(), volume, muette };
+    let en = langue::anglais();
+    Son {
+        volume: Some((0.45, false)),
+        sorties: vec![sortie("1", if en { "Headphones" } else { "Casque" }, true), sortie("2", if en { "Speakers" } else { "Haut-parleurs" }, false)],
+        voix: vec![voix(&systeme32("explorer.exe"), 0.8, false), voix(&systeme32("System32\\notepad.exe"), 0.5, true), voix(SYSTEME, 1.0, false)],
+    }
+}
+
+extern "system" fn fausse(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if m == WM_PAINT {
+        unsafe {
+            let mut p = PAINTSTRUCT::default();
+            let dc = BeginPaint(f, &mut p);
+            let mut r = RECT::default();
+            let _ = GetClientRect(f, &mut r);
+            let n = (f.0 as usize / 2) % 6;
+            let c = [0x00f0e8e0, 0x00403830, 0x00e8f4ff, 0x00302420, 0x00e0f0e4, 0x00503020][n];
+            let bloc = |a: i32, b: i32, c2: i32, d: i32, coul: u32| {
+                let br = CreateSolidBrush(COLORREF(coul));
+                FillRect(dc, &RECT { left: a, top: b, right: c2, bottom: d }, br);
+                let _ = DeleteObject(br.into());
+            };
+            bloc(0, 0, r.right, r.bottom, c);
+            bloc(0, 0, r.right / 5, r.bottom, c ^ 0x00181818);
+            for i in 0..9 {
+                bloc(r.right / 4, 60 + i * 70, r.right / 4 + (r.right / 3) + (i * 97) % (r.right / 4).max(1), 90 + i * 70, c ^ 0x00606060);
+            }
+            let _ = EndPaint(f, &p);
+        }
+        return LRESULT(0);
+    }
+    unsafe { DefWindowProcW(f, m, w, l) }
+}
+/// `cachee` : Windows la garde et la peint, mais ne la montre nulle part. Ses images en direct marchent quand même.
+fn fausse_fenetre(titre: &str, l: i32, h: i32, cachee: bool) -> isize {
+    unsafe {
+        let module = GetModuleHandleW(None).map(|m| m.into()).ok();
+        let c = WNDCLASSW { lpfnWndProc: Some(fausse), hInstance: module.unwrap_or_default(), lpszClassName: w!("OptiMonor.Fausse"), ..Default::default() };
+        RegisterClassW(&c);
+        let ex = if cachee { WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW } else { WINDOW_EX_STYLE(0) };
+        let Ok(f) = CreateWindowExW(ex, w!("OptiMonor.Fausse"), &HSTRING::from(titre), WS_OVERLAPPEDWINDOW, 200, 120, l, h, None, None, module, None) else { return 0 };
+        if cachee {
+            let oui = BOOL(1);
+            if DwmSetWindowAttribute(f, DWMWA_CLOAK, &oui as *const _ as _, 4).is_err() {
+                let _ = DestroyWindow(f);
+                return 0;
+            }
+        }
+        let _ = SetWindowPos(f, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        let _ = UpdateWindow(f);
+        f.0 as isize
+    }
+}
+fn systeme32(nom: &str) -> String {
+    format!("C:\\Windows\\{nom}")
+}
+fn faux_programmes(cachees: bool) -> Vec<Programme> {
+    let p = |exe: &str, f: &[(&str, i32, i32)]| {
+        let chemin = systeme32(exe);
+        Programme { cle: chemin.to_lowercase(), chemin, fenetres: f.iter().map(|(t, l, h)| fausse_fenetre(t, *l, *h, cachees)).collect() }
+    };
+    vec![
+        p("explorer.exe", &[("Téléchargements", 1100, 700), ("Images de vacances", 1000, 720), ("Ce PC", 900, 620)]),
+        p("System32\\notepad.exe", &[("Liste de courses.txt - Bloc-notes", 700, 900)]),
+        p("System32\\cmd.exe", &[("Invite de commandes", 980, 512), ("Sauvegarde du dimanche", 980, 512)]),
+        p("regedit.exe", &[("Éditeur du Registre", 1200, 700)]),
+        p("System32\\charmap.exe", &[("Table des caractères", 480, 560)]),
+    ]
+}
+/// Beaucoup de programmes, sans vraie fenêtre.
+fn foule(n: usize) -> Vec<Programme> {
+    let base = FAUX.with(|f| f.borrow().clone());
+    let noms = ["System32\\mspaint.exe", "System32\\calc.exe", "System32\\dxdiag.exe", "System32\\mmc.exe", "System32\\Taskmgr.exe", "System32\\perfmon.exe", "System32\\cleanmgr.exe", "System32\\msinfo32.exe", "System32\\SnippingTool.exe", "System32\\osk.exe"];
+    (0..n).map(|i| base.get(i).cloned().unwrap_or_else(|| Programme { cle: format!("faux{i}"), chemin: systeme32(noms[i % noms.len()]), fenetres: vec![base[i % base.len()].fenetres[0]] })).collect()
+}
+
+/// Avant que la barre ne s'installe : elle ne verra jamais les vrais programmes.
+pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
+    let sous = SOUS.load(Ordering::Relaxed);
+    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine"].contains(&a.as_str())) {
+        return Ok(());
+    }
+    VITRINE.store(args.iter().any(|a| a == "--vitrine"), Ordering::Relaxed);
+    let p = if VITRINE.load(Ordering::Relaxed) { programmes_de_windows() } else { faux_programmes(sous) };
+    FAUX.with(|f| *f.borrow_mut() = p.clone());
+    b.faux.0 = Some((-5000.0, -5000.0));
+    b.faux.1 = p[0].fenetres.last().copied();
+    b.faux.2 = Some(vec![]);
+    b.faux.3 = Some(p);
+    b.reglages.epingles = Some(vec![]);
+    if b.opti.is_none() || VITRINE.load(Ordering::Relaxed) {
+        b.opti = None;
+        let une = |nom: &str, genre: &str, pourcent, charge| donnees::Batterie { nom: nom.into(), genre: genre.into(), pourcent, charge, mesure: maintenant() - 4000 };
+        b.batteries = vec![une("Souris", "souris", 82, false), une("Casque", "casque", 46, true), une("Manette", "manette", 12, false)];
+    }
+    Ok(())
+}
+
+// --------------------------------------------------------------- Photos ------
+
+/// Une de nos fenêtres, seule : rien d'autre de l'écran n'est photographié.
+fn portrait(f: HWND) -> Option<(RECT, Vec<u8>)> {
+    unsafe {
+        let mut r = RECT::default();
+        GetWindowRect(f, &mut r).ok()?;
+        let (l, h) = (r.right - r.left, r.bottom - r.top);
+        let ecran = GetDC(None);
+        let m = CreateCompatibleDC(Some(ecran));
+        let e = BITMAPINFOHEADER { biSize: 40, biWidth: l, biHeight: -h, biPlanes: 1, biBitCount: 32, ..Default::default() };
+        let mut px = std::ptr::null_mut();
+        let i = CreateDIBSection(None, &BITMAPINFO { bmiHeader: e, ..Default::default() }, DIB_RGB_COLORS, &mut px, None, 0).ok()?;
+        let avant = SelectObject(m, i.into());
+        let _ = PrintWindow(f, m, PRINT_WINDOW_FLAGS(3));
+        let _ = GdiFlush();
+        let v = std::slice::from_raw_parts(px as *const u8, (l * h * 4) as usize).to_vec();
+        SelectObject(m, avant);
+        let _ = (DeleteObject(i.into()), DeleteDC(m));
+        ReleaseDC(None, ecran);
+        Some((r, v))
+    }
+}
+/// La barre et ce qui est ouvert, posés sur le fond d'écran. `large` : de quel x à quel x, en part de l'écran.
+fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
+    let k = b.k;
+    let tout = b.ecran.right - b.ecran.left;
+    let (x0, x1) = ((tout as f32 * large.0) as i32, (tout as f32 * large.1) as i32);
+    let ouvert = b.panneau.p.ouverte || b.apercu.p.ouverte || b.recherche.p.ouverte;
+    let (l, h) = (x1 - x0, if ouvert { (660.0 * k) as i32 } else { (90.0 * k) as i32 });
+    let y0 = if b.reglages.oui(Champ::Haut) { b.ecran.top } else { b.ecran.bottom - h };
+    let papier = std::thread::spawn(|| decor::papiers().unwrap_or_default()).join().unwrap_or_default();
+    let papier = papier.iter().find(|p| p.ecran == b.ecran);
+    let mut px = vec![0u8; (l * h * 4) as usize];
+    for y in 0..h {
+        for x in 0..l {
+            let c = papier.map_or([60.0; 3], |p| p.image.lire((x + x0) as f32 / 2.0, (y + y0 - b.ecran.top) as f32 / 2.0));
+            let o = ((y * l + x) * 4) as usize;
+            (0..3).for_each(|i| px[o + i] = c[i] as u8);
+        }
+    }
+    for f in [b.s.f, b.panneau.p.s.f, b.apercu.p.s.f, b.recherche.p.s.f] {
+        if !unsafe { IsWindowVisible(f) }.as_bool() {
+            continue;
+        }
+        let Some((r, v)) = portrait(f) else { continue };
+        let (large, haute) = (r.right - r.left, r.bottom - r.top);
+        // Windows rend ces fenêtres posées sur du noir. Au bord, la part de la plaque dans le pixel se retrouve d'après son voisin le plus clair.
+        let clair = |x: i32, y: i32| if x < 0 || y < 0 || x >= large || y >= haute { 0 } else { v[((y * large + x) * 4) as usize..][..3].iter().copied().max().unwrap_or(0) as u32 };
+        for (n, p) in v.chunks_exact(4).enumerate() {
+            let (x, y) = (r.left - b.ecran.left - x0 + n as i32 % large, r.top - y0 + n as i32 / large);
+            // Windows rend du noir là où il n'y a rien.
+            if x >= 0 && y >= 0 && x < l && y < h && p[..3] != [0, 0, 0] {
+                let o = ((y * l + x) * 4) as usize;
+                let (cx, cy) = (n as i32 % large, n as i32 / large);
+                let autour = || (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (cx + dx, cy + dy)));
+                let part = if autour().any(|a| clair(a.0, a.1) == 0) { clair(cx, cy) * 255 / autour().map(|a| clair(a.0, a.1)).max().unwrap_or(1).max(1) } else { 255 };
+                (0..3).for_each(|i| px[o + i] = (p[i] as u32 + px[o + i] as u32 * (255 - p[3] as u32 * part / 255) / 255).min(255) as u8);
+            }
+        }
+    }
+    let e = BITMAPINFOHEADER { biSize: 40, biWidth: l, biHeight: -h, biPlanes: 1, biBitCount: 32, ..Default::default() };
+    let mut o = b"BM".to_vec();
+    o.extend((54 + px.len() as u32).to_le_bytes());
+    o.extend([0; 4]);
+    o.extend(54u32.to_le_bytes());
+    o.extend(unsafe { std::slice::from_raw_parts(&e as *const _ as *const u8, 40) });
+    o.extend(px);
+    let _ = std::fs::write(journal().with_file_name(format!("{nom}.bmp")), o);
+}
+/// Une réglette qu'on fait glisser sans s'arrêter, une image toutes les 30 ms, puis plus rien (`--glisser`).
+pub fn glisser(b: &mut Barre) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    if n == 0 {
+        b.ouvrir(Detail::Reglages)?;
+        b.agir(Action::Onglet(3))?;
+    } else if n < 200 {
+        let x = (n as i32 * 3) % 100;
+        let (c, v) = [(Champ::Verre, x), (Champ::Icones, 70 + x / 2), (Champ::Hauteur, 34 + x / 4), (Champ::Rond, 20 + x / 2)][n / 50];
+        b.reglages.mettre(c, v);
+        let t = Instant::now();
+        b.appliquer(false)?;
+        FAIT.with(|f| f.borrow_mut().push(format!("{:.1}", t.elapsed().as_secs_f32() * 1000.0)));
+    } else if n == 200 {
+        let mut v: Vec<f32> = faits().iter().filter_map(|t| t.parse().ok()).collect();
+        v.sort_by(f32::total_cmp);
+        dire(v[v.len() * 9 / 10] < 30.0, "une réglette glisse sans à-coups", format!("moitié sous {} ms, neuf sur dix sous {} ms, au plus {} ms", v[v.len() / 2], v[v.len() * 9 / 10], v[v.len() - 1]));
+        b.fermer_panneau()?;
+    }
+    Ok(())
+}
+fn milieu_ecran(r: Rect) -> (f32, f32) {
+    (r.cx(), r.cy())
+}
+fn viser(b: &mut Barre, p: (f32, f32)) -> Result<()> {
+    b.faux.0 = Some(p);
+    b.souris(false)
+}
+fn viser_cible(b: &mut Barre, c: Cible) -> Result<()> {
+    let p = milieu_ecran(b.place_de(c));
+    viser(b, p)
+}
+fn partir(b: &mut Barre) -> Result<()> {
+    b.faux.0 = Some((-5000.0, -5000.0));
+    b.souris(true)
+}
+
+// ------------------------------------------------------------- La vitrine ------
+
+/// Deux photos à montrer (`--vitrine`) : fond inventé, musique inventée, programmes livrés avec Windows. Rien de ce PC.
+pub static VITRINE: AtomicBool = AtomicBool::new(false);
+
+/// Un ciel du soir, le même quel que soit l'écran.
+pub fn degrades() -> Vec<verre::papier::Papier> {
+    let mele = |a: [f32; 3], b: [f32; 3], x: f32| [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * x);
+    let doux = |x: f32| { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) };
+    // Bleu, vert, rouge.
+    let (haut, milieu, bas) = ([84.0, 48.0, 32.0], [122.0, 76.0, 66.0], [118.0, 96.0, 128.0]);
+    barre::ecrans()
+        .into_iter()
+        .map(|m| {
+            let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+            let _ = unsafe { GetMonitorInfoW(m, &mut i) };
+            let r = i.rcMonitor;
+            let (l, h) = (((r.right - r.left) / verre::papier::PAS) as usize, ((r.bottom - r.top) / verre::papier::PAS) as usize);
+            let mut image = verre::optique::Image::unie(l, h, [0; 3]);
+            for (n, p) in image.px.iter_mut().enumerate() {
+                let (x, y) = ((n % l) as f32 / l as f32, (n / l) as f32 / h as f32);
+                let y = y + 0.05 * (x * 5.0 + 0.6).sin();
+                let mut c = if y < 0.55 { mele(haut, milieu, doux(y / 0.55)) } else { mele(milieu, bas, doux((y - 0.55) / 0.45)) };
+                // Deux lueurs, une froide et une chaude.
+                let lueur = |cx: f32, cy: f32, t: f32| doux(1.0 - ((x - cx).powi(2) + ((y - cy) * 0.7).powi(2)).sqrt() / t);
+                c = mele(c, [188.0, 146.0, 62.0], 0.6 * lueur(0.34, 0.98, 0.26));
+                c = mele(c, [104.0, 116.0, 226.0], 0.6 * lueur(0.66, 0.98, 0.26));
+                // Un grain léger, contre les marches.
+                let grain = ((n * 7 + n / l * 13) % 16) as f32 / 16.0;
+                (0..3).for_each(|k| p[k] = (c[k] + grain) as u8);
+            }
+            verre::papier::Papier { ecran: r, image }
+        })
+        .collect()
+}
+static POCHETTE: std::sync::OnceLock<(u32, Arc<Vec<u8>>)> = std::sync::OnceLock::new();
+/// Une pochette dessinée ici : un soleil sur l'eau.
+fn pochette() -> (u32, Arc<Vec<u8>>) {
+    const C: u32 = 192;
+    let mut v = Vec::with_capacity((C * C * 4) as usize);
+    for y in 0..C {
+        for x in 0..C {
+            let (a, b) = (x as f32 / C as f32 - 0.5, y as f32 / C as f32);
+            let soleil = (a * a + (b - 0.42).powi(2)).sqrt() < 0.2 && (b < 0.44 || (b * 34.0) as i32 % 2 == 0);
+            let c = if soleil { [120.0, 205.0, 255.0] } else { let t = if b < 0.62 { b / 0.62 } else { 1.0 - (b - 0.62) * 1.9 }; [150.0 - 30.0 * t, 60.0 + 60.0 * t, 90.0 + 150.0 * t] };
+            v.extend(c.map(|c: f32| c as u8));
+            v.push(255);
+        }
+    }
+    (C, Arc::new(v))
+}
+/// Une vraie icône chacun, mais des fenêtres vides.
+fn programmes_de_windows() -> Vec<Programme> {
+    ["Microsoft.Windows.Explorer", "Microsoft.WindowsStore_8wekyb3d8bbwe!App", "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App", "Microsoft.Paint_8wekyb3d8bbwe!App", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App", "Microsoft.Windows.Photos_8wekyb3d8bbwe!App", "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"]
+        .iter()
+        .enumerate()
+        .map(|(n, c)| Programme { cle: c.to_string(), chemin: String::new(), fenetres: (0..1 + (n % 3 == 0) as usize).map(|_| fausse_fenetre("", 900, 600, true)).collect() })
+        .collect()
+}
+pub fn exposer(b: &mut Barre) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    // Des mesures à part, que personne ne remplit ; pour la musique, le vrai morceau est écrasé à chaque pas.
+    b.musique.pauser(true);
+    b.suivi_avis.pauser(true);
+    if n == 0 {
+        b.suivi = Arc::new(systeme::Suivi::default());
+        b.reglages.mettre(Champ::Centre, 1);
+        b.reglages.mettre(Champ::Morceau, 2);
+        b.relire();
+        b.installer()?;
+    }
+    let en = langue::anglais();
+    let suite = |a: f32, b: f32| (0..60).map(|i| a + b * ((i as f32 * 0.31).sin() * 0.6 + (i as f32 * 0.83).sin() * 0.4)).collect::<Vec<f32>>();
+    *b.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner()) = systeme::Mesures { cpu: 0.18, gpu: Some(0.27), ram: 0.41, ram_go: (13.1, 32.0), ecrans: vec![("First screen".into(), 165)], suite_cpu: suite(0.2, 0.1), suite_gpu: suite(0.3, 0.12), suite_ram: suite(0.41, 0.01) };
+    let p = Piste { titre: if en { "Slow Tide" } else { "Marée lente" }.into(), artiste: if en { "Pier Number 9" } else { "Quai numéro 9" }.into(), joue: true, pochette: Some(POCHETTE.get_or_init(pochette).clone()) };
+    if n % 2 == 1 && n > 1 && b.piste.as_ref() != Some(&p) {
+        dire(false, "la vitrine ne montre que la musique inventée", String::new());
+        return Ok(());
+    }
+    *b.musique.piste.lock().unwrap_or_else(|e| e.into_inner()) = Some(p);
+    b.lire_musique()?;
+    b.refaire(true)?;
+    match n {
+        1 => b.ouvrir(Detail::Ilot(Genre::Musique))?,
+        3 => {
+            photo(b, if en { "vitrine-en" } else { "vitrine-fr" }, (0.0, 1.0));
+            b.ouvrir(Detail::Ilot(Genre::Systeme))?;
+        }
+        5 => {
+            photo(b, if en { "vitrine-pc-en" } else { "vitrine-pc-fr" }, (0.0, 1.0));
+            b.ouvrir(Detail::Reglages)?;
+        }
+        7 => {
+            photo(b, if en { "vitrine-reglages-en" } else { "vitrine-reglages-fr" }, (0.0, 1.0));
+            unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// Chaque allure, la barre restant sous toutes les fenêtres (`--photos`).
+pub fn poser(b: &mut Barre) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    let r = |b: &mut Barre, l: &[(Champ, i32)]| {
+        l.iter().for_each(|(c, v)| b.reglages.mettre(*c, *v));
+        b.relire();
+        b.installer()
+    };
+    match n {
+        0 => {
+            if b.piste.is_none() {
+                b.piste = Some(Piste { titre: "Un titre de chanson".into(), artiste: "Quelqu'un".into(), joue: true, pochette: None });
+            }
+        }
+        1 => {
+            photo(b, "a-barre", (0.0, 1.0));
+            viser_cible(b, Cible::Programme(0))?;
+            b.apercevoir()?;
+        }
+        2 => {
+            photo(b, "b-apercu", (0.0, 0.5));
+            viser_cible(b, Cible::Ilot(Genre::Batteries))?;
+            b.apercevoir()?;
+        }
+        3 => {
+            photo(b, "c-mots", (0.5, 1.0));
+            partir(b)?;
+            b.fermer_apercu()?;
+            r(b, &[(Champ::Noms, 2)])?;
+        }
+        4 => {
+            photo(b, "d-titres", (0.0, 1.0));
+            b.faux.3 = Some(foule(34));
+            r(b, &[(Champ::Noms, 0)])?;
+        }
+        5 => {
+            photo(b, "e-foule", (0.0, 1.0));
+            b.faux.3 = Some(FAUX.with(|f| f.borrow().clone()));
+            b.fenetres()?;
+            b.basculer_recherche()?;
+        }
+        6 => {}
+        7 => {
+            photo(b, "f-recherche", (0.0, 0.5));
+            b.inserer("par")?;
+        }
+        8 => {
+            photo(b, "g-trouve", (0.0, 0.5));
+            b.touche_avec(VK_ESCAPE, false)?;
+            b.inserer("12*7,5")?;
+        }
+        9 => {
+            photo(b, "h-calcul", (0.0, 0.5));
+            b.fermer_recherche()?;
+            b.ouvrir(Detail::Reglages)?;
+        }
+        10..=13 => {
+            photo(b, ["i-ilots", "j-programmes", "k-contenu", "l-allure"][n - 10], (0.5, 1.0));
+            if n < 13 {
+                b.agir(Action::Onglet(n - 9))?;
+            } else {
+                b.fermer_panneau()?;
+                r(b, &[(Champ::Mesures, 1), (Champ::Piles, 1), (Champ::Morceau, 2), (Champ::Etat, 1), (Champ::Rond, 45), (Champ::Couleur, 2)])?;
+            }
+        }
+        14 => {
+            photo(b, "m-anneaux", (0.0, 1.0));
+            r(b, &[(Champ::Mesures, 2), (Champ::Piles, 2), (Champ::Centre, 1), (Champ::Rond, 100), (Champ::Couleur, 0), (Champ::Hauteur, 60), (Champ::Icones, 130)])?;
+        }
+        15 => {
+            photo(b, "n-grande", (0.0, 1.0));
+            r(b, &[(Champ::Mesures, 0), (Champ::Piles, 0), (Champ::Centre, 0), (Champ::Hauteur, 0), (Champ::Icones, 100), (Champ::Haut, 1), (Champ::Verre, 80)])?;
+            b.ouvrir(Detail::Ilot(Genre::Systeme))?;
+        }
+        16 => {
+            photo(b, "o-haut", (0.5, 1.0));
+            b.fermer_panneau()?;
+            r(b, &[(Champ::Haut, 0), (Champ::Verre, 0)])?;
+            // Une fenêtre sous la barre : le verre s'épaissit.
+            b.faux.2 = Some(vec![RECT { top: b.ecran.bottom - 700, ..b.ecran }]);
+            b.fenetres()?;
+            b.ouvrir(Detail::Ilot(Genre::Mode))?;
+        }
+        17 => {
+            photo(b, "p-fenetre", (0.0, 0.5));
+            b.fermer_panneau()?;
+            viser_cible(b, Cible::Programme(1))?;
+            b.faux.3 = Some(vec![Programme { fenetres: FAUX.with(|f| f.borrow().iter().flat_map(|p| p.fenetres.clone()).cycle().take(14).collect()), ..FAUX.with(|f| f.borrow()[1].clone()) }]);
+            b.fenetres()?;
+            viser_cible(b, Cible::Programme(0))?;
+            b.apercevoir()?;
+        }
+        18 => {
+            photo(b, "q-quatorze", (0.0, 0.7));
+            unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
+        }
+        _ => {}
+    }
+    b.fenetres()
+}
+
+// ------------------------------------------------------------- Situations ------
+
+fn sous(p: (f32, f32)) -> isize {
+    unsafe { WindowFromPoint(POINT { x: p.0 as i32, y: p.1 as i32 }).0 as isize }
+}
+fn cliquer(b: &mut Barre, c: Cible) -> Result<()> {
+    viser_cible(b, c)?;
+    b.appuyer()?;
+    b.relacher()
+}
+/// Un clic dans le panneau, au milieu de cette zone.
+fn cliquer_panneau(b: &mut Barre, z: Rect) -> Result<()> {
+    let p = b.panneau.p.a_l_ecran();
+    b.faux.0 = Some((p.x + z.cx() * b.k, p.y + z.cy() * b.k));
+    b.appuyer_panneau()?;
+    b.relacher_panneau()
+}
+fn zone(b: &Barre, f: impl Fn(&Action) -> bool) -> Option<Rect> {
+    b.panneau.zones.iter().find(|z| f(&z.1)).map(|z| z.0)
+}
+fn garde(b: &Barre, c: Champ) -> i32 {
+    let _ = b;
+    reglages::Reglages::lire(lieux::reglages()).de(c)
+}
+
+/// Pendant un essai en anglais, tout ce qui a été montré a sa traduction.
+fn sans_traduction() {
+    if langue::anglais() {
+        let m = langue::MANQUES.lock().unwrap_or_else(|e| e.into_inner());
+        dire(m.is_empty(), "tout ce qui a été montré est en anglais", format!("{m:?}"));
+    }
+}
+pub fn etape(b: &mut Barre) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    let moi = b.s.saisie.0 as isize;
+    let base = FAUX.with(|f| f.borrow().clone());
+    match n {
+        0 => {
+            let p = b.ilot(Genre::Programmes).place;
+            let vide = (b.coin.0 as f32 + p.right() + 60.0 * b.k, b.coin.1 as f32 + p.cy());
+            let nous = [b.s.f.0 as isize, moi];
+            dire(!nous.contains(&sous(vide)), "entre deux îlots, le clic va à la fenêtre de derrière", format!("{:x}", sous(vide)));
+            let m = milieu_ecran(b.place_de(Cible::Ilot(Genre::Mode)));
+            dire(sous(m) == moi, "sur un îlot, le clic va à la barre", fenetres::nom_classe(sous(m)));
+            viser_cible(b, Cible::Programme(1))?;
+            dire(b.vise == Some(Cible::Programme(1)), "la souris trouve la bonne icône", format!("{:?}", b.vise));
+            dire(b.vignettes.values().filter(|v| v.taille > 1.0).count() == 1, "une seule icône grossit sous la souris", format!("{} icônes", b.vignettes.len()));
+            let tous: Vec<Cible> = b.boutons.clone().into_iter().chain((0..b.entrees.len()).map(Cible::Programme)).collect();
+            for c in &tous {
+                viser_cible(b, *c)?;
+                if b.vise != Some(*c) {
+                    dire(false, "chaque case répond à sa place", format!("{c:?} donne {:?}", b.vise));
+                }
+            }
+            dire(true, "chaque case répond à sa place", format!("{} cases", tous.len()));
+            viser_cible(b, Cible::Programme(0))?;
+        }
+        1 => {
+            // L'attente est passée toute seule.
+            dire(b.apercu.p.ouverte && b.apercu.cartes().len() == 3, "au survol, les trois fenêtres s'affichent", format!("{} cartes", b.apercu.cartes().len()));
+            dire(b.apercu.miniatures.healthy(), "les images en direct marchent", String::new());
+            let t = Instant::now();
+            viser_cible(b, Cible::Programme(2))?;
+            dire(b.apercu.de == Some(Cible::Programme(2)) && b.apercu.cartes().len() == 2, "d'une icône à l'autre, sans attendre", format!("{} cartes en {:.1} ms", b.apercu.cartes().len(), t.elapsed().as_secs_f32() * 1000.0));
+            // Vers l'aperçu : il ne se ferme pas en route.
+            let p = b.apercu.p.a_l_ecran();
+            let c = b.apercu.cartes()[1].clone();
+            partir(b)?;
+            let q = (p.x + c.image.cx() * b.k, p.y + c.image.cy() * b.k);
+            b.faux.0 = Some(q);
+            b.souris_apercu(false)?;
+            dire(sous(q) == b.apercu.p.s.saisie.0 as isize, "l'aperçu reçoit les clics", fenetres::nom_classe(sous(q)));
+        }
+        2 => {
+            dire(b.apercu.p.ouverte, "l'aperçu reste tant que la souris est dessus", String::new());
+            let p = b.apercu.p.a_l_ecran();
+            let c = b.apercu.cartes()[0].clone();
+            faits();
+            b.faux.0 = Some((p.x + c.croix.cx() * b.k, p.y + c.croix.cy() * b.k));
+            b.appuyer_apercu()?;
+            b.relacher_apercu()?;
+            let f = faits();
+            dire(f == [format!("fermer {}", c.f)] && b.apercu.p.ouverte, "la croix ferme cette fenêtre, l'aperçu reste", format!("{f:?}"));
+            let c = b.apercu.cartes()[1].clone();
+            b.faux.0 = Some((p.x + c.image.cx() * b.k, p.y + c.image.cy() * b.k));
+            b.appuyer_apercu()?;
+            b.relacher_apercu()?;
+            dire(!b.apercu.p.ouverte && b.devant == c.f && b.cases[2].actif, "un clic sur l'image montre cette fenêtre", format!("devant {:x}", b.devant));
+            b.faux.1 = Some(c.f);
+            partir(b)?;
+        }
+        3 => {
+            dire(!b.apercu.p.s.visible(), "l'aperçu fermé n'est plus à l'écran", String::new());
+            // Le clic se voit avant même que Windows n'ait répondu.
+            viser_cible(b, Cible::Programme(1))?;
+            b.appuyer()?;
+            let t = Instant::now();
+            b.relacher()?;
+            let ms = t.elapsed().as_secs_f32() * 1000.0;
+            dire(b.cases[1].actif && !b.cases[2].actif && ms < 16.0, "l'icône cliquée change dans la même image", format!("{ms:.1} ms"));
+            b.faux.1 = Some(base[1].fenetres[0]);
+        }
+        4 => {
+            cliquer(b, Cible::Programme(1))?;
+            dire(!b.cases[1].actif, "un second clic la réduit, et ça se voit tout de suite", format!("devant {:x}", b.devant));
+            b.faux.1 = Some(0);
+            b.nouvelle_de_windows(0x8006, base[3].fenetres[0])?;
+            dire(b.cases[3].alerte, "une fenêtre qui clignote est signalée", String::new());
+        }
+        5 => {
+            dire(unsafe { IsIconic(fenetres::h(base[1].fenetres[0])) }.as_bool(), "la fenêtre est bien réduite", String::new());
+            b.nouvelle_de_windows(0x8004, base[3].fenetres[0])?;
+            b.faux.1 = Some(base[3].fenetres[0]);
+            b.fenetres()?;
+            dire(!b.cases[3].alerte && b.cases[3].actif, "le signal part quand on la regarde", String::new());
+            faits();
+            for c in [Cible::Demarrer, Cible::Taches] {
+                cliquer(b, c)?;
+            }
+            dire(faits() == ["touche 0", "touche 9"], "Démarrer et la vue des tâches", String::new());
+            b.reglages.mettre(Champ::Noms, 2);
+            b.appliquer(false)?;
+            let large = b.plan.cases.iter().map(|c| c.1).fold(0.0, f32::max);
+            dire(b.cases.len() == 8 && large > 100.0, "avec les titres, un bouton par fenêtre", format!("{} boutons", b.cases.len()));
+            b.reglages.mettre(Champ::Noms, 1);
+            b.appliquer(false)?;
+            dire(b.cases.iter().filter(|c| !c.titre.is_empty()).count() == 1, "ou le titre de celle de devant seulement", String::new());
+            b.reglages.mettre(Champ::Noms, 0);
+            b.appliquer(false)?;
+        }
+        6 => {
+            b.faux.3 = Some(foule(60));
+            b.fenetres()?;
+            let p = b.ilot(Genre::Programmes).place;
+            let bout = b.ilots.iter().filter(|i| i.place.w > 0.0 && i.genre != Genre::Programmes && i.place.x > p.x).map(|i| i.place.x).fold(b.dim.0, f32::min);
+            let dernier = b.plan.cases.last().map_or(0.0, |c| c.0 + c.1);
+            dire(b.cases.len() == 60 && p.right() <= bout && dernier <= b.plan.largeur, "soixante programmes, tous visibles", format!("icônes de {:.0}, îlot jusqu'à {} sur {bout}", b.plan.cote, p.right()));
+            b.faux.3 = Some(base.clone());
+            b.fenetres()?;
+            // Des icônes près de l'heure.
+            b.avis = (0..12).map(|n| Avis { id: n.to_string(), chemin: systeme32("explorer.exe"), texte: format!("Icône {n}\nligne deux"), ..Default::default() }).collect();
+            b.refaire(true)?;
+            let etats = 2 + b.etats.pile.is_some() as usize;
+            dire(b.places_avis.len() == 12 + etats, "douze icônes près de l'heure, le réseau et le son", format!("{}", b.places_avis.len()));
+            for n in [0, 7, 11] {
+                viser_cible(b, Cible::Avis(n))?;
+                b.apercevoir()?;
+                let m = b.apercu.mots();
+                if m.as_ref().is_none_or(|m| m.0 != format!("Icône {n}") || m.1.len() != 1) {
+                    dire(false, "chaque icône dit son nom", format!("{n} : {m:?}"));
+                }
+            }
+            dire(true, "chaque icône dit son nom", String::new());
+            faits();
+            cliquer(b, Cible::Rapides)?;
+            dire(faits() == ["touche 41"], "les réglages rapides", String::new());
+            essayer_le_son(b)?;
+            for g in [Genre::Mode, Genre::Systeme, Genre::Batteries] {
+                viser_cible(b, Cible::Ilot(g))?;
+                b.apercevoir()?;
+                dire(b.apercu.mots().is_some() && b.ilot(g).place.w > 0.0, "l'îlot dit tout au survol", format!("{:?}", b.apercu.mots()));
+            }
+            partir(b)?;
+        }
+        7 => {
+            for g in [Genre::Heure, Genre::Systeme, Genre::Mode, Genre::Batteries] {
+                cliquer(b, Cible::Ilot(g))?;
+                dire(b.panneau.ouvert == Some(Detail::Ilot(g)) && b.panneau.p.ouverte, "un clic ouvre le détail", format!("{g:?}"));
+            }
+            let p = b.panneau.p.a_l_ecran();
+            dire(sous((p.cx(), p.cy())) == b.panneau.p.s.saisie.0 as isize, "le panneau reçoit les clics", String::new());
+            dire(p.x >= b.ecran.left as f32 && p.right() <= b.ecran.right as f32 && p.bottom() < b.place_barre().y, "il tient au-dessus de la barre", format!("{p:?}"));
+            cliquer(b, Cible::Ilot(Genre::Batteries))?;
+            dire(b.panneau.ouvert.is_none(), "un second clic le ferme", String::new());
+        }
+        8 => {
+            dire(!b.panneau.p.s.visible(), "le panneau fermé n'est plus à l'écran", String::new());
+            b.ouvrir(Detail::Reglages)?;
+            for (o, nom) in ONGLETS.iter().enumerate() {
+                b.agir(Action::Onglet(o))?;
+                let p = b.panneau.p.a_l_ecran();
+                let (l, h) = (p.w / b.k, p.h / b.k);
+                let z = &b.panneau.zones;
+                let dedans = z.iter().all(|z| z.0.x >= 0.0 && z.0.right() <= l && z.0.y >= 0.0 && z.0.bottom() <= h);
+                let croise = z.iter().enumerate().any(|(i, a)| z[i + 1..].iter().any(|b| a.0.x + 0.5 < b.0.right() && b.0.x + 0.5 < a.0.right() && a.0.y + 0.5 < b.0.bottom() && b.0.y + 0.5 < a.0.bottom()));
+                dire(dedans && !croise, "tout tient dans l'onglet, rien ne se couvre", format!("{nom} : {} commandes, {l:.0} sur {h:.0}", z.len()));
+            }
+            // Chaque interrupteur et chaque choix, l'un après l'autre, avec un vrai clic.
+            let mut faits_ = 0;
+            for o in 1..4 {
+                b.agir(Action::Onglet(o))?;
+                let choix: Vec<(Champ, i32)> = b.panneau.zones.iter().filter_map(|z| if let Action::Regler(c, v) = z.1 { Some((c, v)) } else { None }).collect();
+                for (c, v) in choix {
+                    if matches!(c, Champ::Ecran) {
+                        continue;
+                    }
+                    let avant = b.reglages.de(c);
+                    let Some(z) = zone(b, |a| *a == Action::Regler(c, v)) else { continue };
+                    cliquer_panneau(b, z)?;
+                    if b.reglages.de(c) != v || garde(b, c) != v {
+                        dire(false, "un clic change le réglage et le garde", format!("{c:?} voulu {v}, lu {} et {}", b.reglages.de(c), garde(b, c)));
+                    }
+                    faits_ += 1;
+                    b.agir(Action::Regler(c, avant))?;
+                }
+            }
+            dire(faits_ > 35, "un clic change le réglage et le garde", format!("{faits_} choix essayés"));
+        }
+        9 => {
+            // Une réglette, tenue puis lâchée.
+            b.agir(Action::Onglet(3))?;
+            let mut n = 0;
+            let mut t = Duration::ZERO;
+            for c in [Champ::Hauteur, Champ::Icones, Champ::Rond, Champ::Jour, Champ::Verre] {
+                let Some(z) = zone(b, |a| *a == Action::Glisser(c)) else { continue };
+                let avant = b.reglages.de(c);
+                let p = b.panneau.p.a_l_ecran();
+                let en = |x: f32| (p.x + (z.x + z.w * x) * b.k, p.y + z.cy() * b.k);
+                let (debut, fin) = (en(0.2), en(0.8));
+                b.faux.0 = Some(debut);
+                b.appuyer_panneau()?;
+                b.faux.0 = Some(fin);
+                b.souris_panneau(false)?;
+                let d = Instant::now();
+                b.appliquer(false)?;
+                t = t.max(d.elapsed());
+                b.relacher_panneau()?;
+                let b_ = reglages::CHAMPS[c as usize];
+                let mini = if c == Champ::Hauteur { 32 } else { b_.3 };
+                let voulu = (mini as f32 + 0.8 * (b_.4 - mini) as f32).round() as i32;
+                if (b.reglages.de(c) - voulu).abs() > 1 || garde(b, c) != b.reglages.de(c) {
+                    dire(false, "une réglette suit la souris", format!("{c:?} : {} au lieu de {voulu}", b.reglages.de(c)));
+                }
+                n += 1;
+                b.agir(Action::Regler(c, avant))?;
+            }
+            dire(n == 5, "les cinq réglettes suivent la souris", format!("au plus {:.0} ms par image", t.as_secs_f32() * 1000.0));
+            b.agir(Action::Onglet(0))?;
+            let z = zone(b, |a| *a == Action::Montrer(Genre::Batteries)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(b.ilot(Genre::Batteries).place.w == 0.0 && !b.reglages.pose(Genre::Batteries).montre, "un îlot se cache", String::new());
+            let z = zone(b, |a| *a == Action::Montrer(Genre::Batteries)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(b.ilot(Genre::Batteries).place.w > 0.0, "et revient", String::new());
+            let z = zone(b, |a| *a == Action::Deplacer(Genre::Heure, false)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(b.ilot(Genre::Heure).place.x < b.ilot(Genre::Avis).place.x, "les îlots changent de place", String::new());
+            b.agir(Action::Regler(Champ::Haut, 1))?;
+            dire(b.coin.1 <= b.ecran.top && b.panneau.p.a_l_ecran().y < 200.0, "en haut de l'écran, le panneau s'ouvre vers le bas", format!("{}", b.panneau.p.a_l_ecran().y));
+            b.agir(Action::Onglet(3))?;
+            let z = zone(b, |a| *a == Action::Remettre).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(!b.reglages.oui(Champ::Haut) && b.reglages.ilots[6].genre == Genre::Heure, "tout se remet comme au début", String::new());
+            b.fermer_panneau()?;
+        }
+        10 => {
+            cliquer(b, Cible::Rechercher)?;
+            // Un bureau à part n'a jamais de fenêtre « de devant » : on regarde qui a le clavier.
+            dire(b.recherche.p.ouverte && unsafe { GetFocus() } == b.recherche.p.s.saisie, "la recherche s'ouvre et prend le clavier", String::new());
+            dire(b.recherche.lignes.len() == 18, "dès la première fois, elle montre dix-huit applications", format!("{} sur {} choses connues", b.recherche.lignes.len(), b.c.index.borrow().fixes().count()));
+            // Le clavier est passé chez nous : la fenêtre d'avant reste celle de devant.
+            dire(b.devant == base[3].fenetres[0], "la fenêtre d'avant garde son repère", format!("{:x}", b.devant));
+        }
+        11 => {
+            // De vrais messages de clavier, envoyés à notre fenêtre seulement.
+            let f = b.recherche.p.s.saisie;
+            for c in "bloc".chars() {
+                let _ = unsafe { PostMessageW(Some(f), WM_CHAR, WPARAM(c as usize), LPARAM(0)) };
+            }
+        }
+        12 => {
+            let q = b.recherche.question();
+            dire(q == "bloc" && b.recherche.lignes.len() >= 4, "elle suit ce qu'on tape", format!("{q} : {:?}", b.recherche.lignes.iter().map(|l| &l.nom).collect::<Vec<_>>()));
+            let t = Instant::now();
+            for c in "k".chars() {
+                b.lettre(c)?;
+            }
+            let ms = t.elapsed().as_secs_f32() * 1000.0;
+            dire(ms < 30.0, "une lettre s'affiche sans attendre", format!("{ms:.1} ms"));
+            b.touche_avec(VK_BACK, false)?;
+            b.touche_avec(VK_DOWN, false)?;
+            dire(b.recherche.choisi == 1, "les flèches choisissent", String::new());
+            b.touche_avec(VK_UP, false)?;
+            faits();
+            let l = b.recherche.lignes[0].clone();
+            b.touche_avec(VK_RETURN, false)?;
+            dire(faits() == [l.ouvrir.clone()] && !b.recherche.p.ouverte, "Entrée ouvre et referme", format!("{} {}", l.nom, l.ouvrir));
+        }
+        13 => {
+            b.basculer_recherche()?;
+            dire(b.recherche.lignes[0].nom.to_lowercase().contains("bloc") || b.recherche.lignes[0].sorte != index::Sorte::Application, "ce qu'on ouvre souvent passe devant", b.recherche.lignes[0].nom.clone());
+            for (q, veut) in [("12*7,5", "90"), ("2+2*3", "8")] {
+                b.inserer(q)?;
+                faits();
+                let nom = b.recherche.lignes[0].nom.clone();
+                dire(nom.contains(veut), "elle calcule", format!("{q} : {nom}"));
+                b.touche_avec(VK_ESCAPE, false)?;
+            }
+            b.inserer("météo à paris")?;
+            let web = b.recherche.lignes.iter().position(|l| l.sorte == index::Sorte::Web).unwrap_or(0);
+            b.recherche.choisi = web;
+            b.touche_avec(VK_RETURN, false)?;
+            let f = faits();
+            dire(f.len() == 1 && f[0].starts_with("https://") && !f[0].contains(' '), "elle cherche sur le Web", format!("{f:?}"));
+            b.basculer_recherche()?;
+            b.inserer("zzz")?;
+            let w = b.recherche.lignes.iter().position(|l| l.sorte == index::Sorte::Windows).unwrap_or(0);
+            b.recherche.choisi = w;
+            b.touche_avec(VK_RETURN, false)?;
+            dire(faits() == ["touche 53"], "ou ouvre celle de Windows", String::new());
+            b.basculer_recherche()?;
+            let appuyer = |b: &mut Barre, quoi: Bouton| -> Result<()> {
+                let Some(z) = b.recherche.zones.iter().find(|z| z.1 == quoi).map(|z| z.0) else { return Ok(()) };
+                let p = b.recherche.p.a_l_ecran();
+                b.faux.0 = Some((p.x + z.cx() * b.k, p.y + z.cy() * b.k));
+                b.appuyer_recherche()?;
+                b.relacher_recherche()
+            };
+            appuyer(b, Bouton::Energie(Energie::Eteindre))?;
+            dire(faits().is_empty() && b.recherche.p.ouverte, "éteindre demande d'abord", String::new());
+            appuyer(b, Bouton::Energie(Energie::Eteindre))?;
+            dire(faits() == ["Eteindre"] && !b.recherche.p.ouverte, "et s'éteint au second clic", String::new());
+            // Le réglage peut rendre la recherche de Windows.
+            b.reglages.mettre(Champ::Recherche, 1);
+            cliquer(b, Cible::Rechercher)?;
+            dire(faits() == ["touche 53"] && !b.recherche.p.ouverte, "ou celle de Windows, au choix", String::new());
+            b.reglages.mettre(Champ::Recherche, 0);
+            b.basculer_recherche()?;
+        }
+        14 => {
+            // Une autre fenêtre passe devant : la recherche se ferme.
+            let _ = unsafe { PostMessageW(Some(b.recherche.p.s.saisie), WM_ACTIVATE, WPARAM(WA_INACTIVE as usize), LPARAM(0)) };
+        }
+        15 => {
+            dire(!b.recherche.p.ouverte, "un clic ailleurs ferme la recherche", String::new());
+            b.basculer_recherche()?;
+            b.recherche.active = true;
+            b.faux.1 = Some(base[4].fenetres[0]);
+            b.fenetres()?;
+            dire(!b.recherche.p.ouverte, "même si Windows a oublié de prévenir", String::new());
+            let avant = b.entrees.len();
+            b.epingler(0)?;
+            b.faux.3 = Some(vec![]);
+            b.fenetres()?;
+            dire(b.entrees.len() == 1 && b.entrees[0].fenetres.is_empty(), "un programme épinglé reste, même fermé", format!("{avant} puis {}", b.entrees.len()));
+            faits();
+            cliquer(b, Cible::Programme(0))?;
+            dire(faits().len() == 1, "un clic l'ouvre", String::new());
+            b.epingler(0)?;
+            dire(b.entrees.is_empty(), "désépinglé, il part", String::new());
+            b.faux.3 = Some(base.clone());
+            b.fenetres()?;
+            // De vrais messages de souris, envoyés à notre fenêtre seulement.
+            b.faux.0 = Some(milieu_ecran(b.place_de(Cible::Ilot(Genre::Heure))));
+            for m in [WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP] {
+                let _ = unsafe { PostMessageW(Some(b.s.saisie), m, WPARAM(0), LPARAM(0)) };
+            }
+        }
+        16 => {
+            // Alt + F4 : Windows détruirait la fenêtre, et elle ne se rouvrirait plus.
+            for s in [&b.recherche.p.s, &b.panneau.p.s, &b.apercu.p.s] {
+                for f in [s.f, s.saisie] {
+                    let _ = unsafe { PostMessageW(Some(f), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+                }
+            }
+            dire(b.panneau.ouvert == Some(Detail::Ilot(Genre::Heure)), "un vrai clic passe par la fenêtre invisible", format!("{:?}", b.panneau.ouvert));
+            b.fermer_panneau()?;
+            // Un faux jeu : une fenêtre sans bord, grande comme l'écran.
+            let (l, h) = (b.ecran.right - b.ecran.left, b.ecran.bottom - b.ecran.top);
+            let f = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("faux jeu"), WS_POPUP | WS_VISIBLE, b.ecran.left, b.ecran.top, l, h, None, None, None, None)? };
+            JEU.set(f.0 as isize);
+            viser_cible(b, Cible::Programme(0))?;
+            b.apercevoir()?;
+            b.faux.1 = Some(f.0 as isize);
+            b.fenetres()?;
+            dire(b.cachee && !b.s.visible() && !b.apercu.p.s.visible(), "en jeu, la barre et ses aperçus s'effacent", String::new());
+            dire(b.suivi.rythme() == systeme::Rythme::Rien && b.musique.en_pause() && b.suivi_avis.en_pause(), "en jeu, plus aucune mesure", format!("{:?}", b.suivi.rythme()));
+        }
+        17 => {
+            let la = [&b.recherche.p.s, &b.panneau.p.s, &b.apercu.p.s].iter().all(|s| unsafe { IsWindow(Some(s.f)).as_bool() && IsWindow(Some(s.saisie)).as_bool() });
+            dire(la, "Alt + F4 ne détruit aucune fenêtre", String::new());
+            let crans: Vec<i32> = [40, 40, 40, 120, -30, -240, 90, -120].into_iter().map(|d| b.crans(d)).collect();
+            dire(crans == [0, 0, 1, 1, 0, -2, 0, -1], "une molette précise compte les mêmes crans qu'une autre", format!("{crans:?}"));
+            essayer_le_plein_ecran(b, base[0].fenetres[0])?;
+            b.faux.1 = Some(base[0].fenetres[0]);
+            let _ = unsafe { DestroyWindow(fenetres::h(JEU.get())) };
+            b.fenetres()?;
+            dire(!b.cachee && b.s.visible(), "après le jeu, la barre revient", String::new());
+            essayer_le_bureau(b, base[0].fenetres[0])?;
+            // Un écran qui change de taille et d'échelle sans que Windows le dise.
+            let (e, k, p) = (b.ecran, b.k, b.place_barre());
+            b.verifier_ecran()?;
+            (b.k, b.ecran.right) = (k * 1.5, e.right - 640);
+            b.installer()?;
+            (b.k, b.ecran.right) = (k * 1.5, e.right - 640);
+            b.verifier_ecran()?;
+            dire((b.ecran, b.k, b.place_barre()) == (e, k, p), "un écran changé en silence est remesuré", format!("{:?}", b.place_barre()));
+            for nom in b.profils.iter().map(|p| p.nom.clone()).collect::<Vec<_>>() {
+                b.reglages.profil = Some(nom.clone());
+                b.relire();
+                b.installer()?;
+                let h = b.ilot(Genre::Mode).place.h / b.k;
+                dire((h - b.taille.barre).abs() < 1.0, "profil de TrayCompact suivi", format!("{nom} : {h}"));
+            }
+            b.reglages.profil = None;
+            b.reglages.mettre(Champ::Centre, 1);
+            b.relire();
+            b.installer()?;
+            let v: Vec<Rect> = b.ilots.iter().filter(|i| i.place.w > 0.0).map(|i| i.place).collect();
+            let (g, d) = (v.iter().map(|r| r.x).fold(f32::MAX, f32::min), v.iter().map(|r| r.right()).fold(0.0, f32::max));
+            dire(((g + d) / 2.0 - b.dim.0 / 2.0).abs() < 4.0, "tout regroupé au milieu", format!("{g} à {d} sur {}", b.dim.0));
+            b.reglages.mettre(Champ::Centre, 0);
+            b.installer()?;
+            // Un écran plus étroit que le panneau et la recherche : ils se posent au bord.
+            let e = b.ecran;
+            b.ecran.right = e.left + 260;
+            b.ouvrir(Detail::Reglages)?;
+            b.fermer_panneau()?;
+            b.basculer_recherche()?;
+            b.fermer_recherche()?;
+            b.ecran = e;
+            dire(true, "sur un écran très étroit, rien ne plante", String::new());
+            b.faux.2 = Some(vec![RECT { right: b.ecran.left + 500, ..b.ecran }]);
+            b.fenetres()?;
+        }
+        18 => {
+            let (g, d) = (b.ilot(Genre::Mode), b.ilot(Genre::Heure));
+            dire(g.bord.voile == 1.0 && d.bord.voile == 0.0, "le verre s'assombrit au-dessus d'une fenêtre seulement", format!("{} et {}", g.bord.voile, d.bord.voile));
+            b.faux.2 = Some(vec![]);
+            b.fenetres()?;
+            // Collée au bord : une seule plaque, d'un bout à l'autre.
+            let avant = b.place_barre();
+            b.agir(Action::Regler(Champ::Colle, 1))?;
+            let (p, bas) = (b.place_barre(), b.coin.1 as f32 + b.dim.1);
+            dire(p.bottom() == bas && p.bottom() > avant.bottom() && p.w == (b.ecran.right - b.ecran.left) as f32, "collée au bord, sur toute la largeur", format!("{p:?}"));
+            let i = b.ilot(Genre::Programmes).place;
+            let vide = (b.coin.0 as f32 + i.right() + 60.0 * b.k, p.bottom() - 1.0);
+            dire(sous(vide) == moi, "elle prend la souris partout, jusqu'au dernier pixel", fenetres::nom_classe(sous(vide)));
+            viser_cible(b, Cible::Programme(2))?;
+            dire(b.vise == Some(Cible::Programme(2)), "la souris y trouve la bonne icône", format!("{:?}", b.vise));
+            partir(b)?;
+            for (c, colle) in [(Cote::Milieu, true), (Cote::Milieu, false), (Cote::Gauche, false)] {
+                b.reglages.mettre(Champ::Colle, colle as i32);
+                b.agir(Action::Ranger(c))?;
+                let i = b.ilot(Genre::Programmes).place;
+                let m = b.ilot(Genre::Mode).place;
+                let bon = if c == Cote::Milieu { (i.cx() - b.dim.0 / 2.0).abs() <= 1.0 } else { i.x > m.x && i.x - m.right() < 20.0 * b.k };
+                dire(bon && reglages::Reglages::lire(lieux::reglages()).pose(Genre::Programmes).cote == c, "les programmes au centre ou à gauche", format!("{c:?}, collée {colle} : {i:?}"));
+            }
+            b.agir(Action::Regler(Champ::Cacher, 1))?;
+            b.fenetres()?;
+            dire(!b.retiree && b.s.visible(), "elle ne se cache pas d'un coup", String::new());
+        }
+        22 => allumer(b, 0),
+        24 => {
+            dire(!b.c.eteint.get() && b.suivi.rythme() == systeme::Rythme::Normal, "ils se rallument : tout reprend", format!("{:?}", b.suivi.rythme()));
+        }
+        19 | 26 => {} // six dixièmes de seconde, puis le temps de glisser
+        20 => {
+            dire(b.retiree && !b.s.visible(), "personne ne s'en sert : elle se cache", format!("retirée {}, visible {}", b.retiree, b.s.visible()));
+            dire(b.suivi.rythme() == systeme::Rythme::Rien && b.musique.en_pause() && b.suivi_avis.en_pause(), "cachée, plus aucune mesure", format!("{:?}", b.suivi.rythme()));
+            let e = b.ecran;
+            let bord = ((e.left + e.right) as f32 / 2.0, e.bottom as f32 - 1.0);
+            dire(![b.s.f.0 as isize, moi].contains(&sous(bord)), "aucune fenêtre n'est laissée au bord : le curseur n'est pas gêné", fenetres::nom_classe(sous(bord)));
+            b.faux.0 = Some(bord);
+        }
+        21 => {
+            dire(!b.retiree && b.s.visible() && b.suivi.rythme() == systeme::Rythme::Normal, "la souris au bord la fait revenir", format!("{:?}", b.suivi.rythme()));
+            partir(b)?;
+            b.agir(Action::Regler(Champ::Cacher, 2))?;
+            b.fenetres()?;
+        }
+        23 => {
+            dire(!b.retiree && b.s.visible(), "si rien ne la touche, elle reste", String::new());
+            dire(b.c.eteint.get() && b.suivi.rythme() == systeme::Rythme::Rien && b.musique.en_pause(), "écrans éteints : plus aucune mesure", format!("{:?}", b.suivi.rythme()));
+            allumer(b, 1);
+            b.faux.2 = Some(vec![b.ecran]);
+            b.fenetres()?;
+        }
+        25 => {
+            dire(b.retiree && !b.s.visible(), "une fenêtre la touche : elle se cache", String::new());
+            b.basculer_recherche()?;
+            dire(!b.retiree && b.s.visible() && b.recherche.p.ouverte, "la recherche au clavier la ramène aussitôt", String::new());
+            b.fermer_recherche()?;
+        }
+        27 => {
+            dire(b.retiree, "puis elle repart", String::new());
+            b.faux.2 = Some(vec![]);
+            b.fenetres()?;
+            dire(!b.retiree && b.s.visible(), "la fenêtre s'écarte : elle revient", String::new());
+            b.agir(Action::Regler(Champ::Cacher, 0))?;
+            sans_traduction();
+            dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
+            unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
+        }
+        _ => {}
+    }
+    Ok(())
+}
+/// Le panneau du son, avec un son inventé.
+fn essayer_le_son(b: &mut Barre) -> Result<()> {
+    faits();
+    cliquer(b, Cible::Son)?;
+    dire(b.panneau.ouvert == Some(Detail::Son) && faits().is_empty(), "le son ouvre notre panneau, pas celui de Windows", format!("{:?}", b.panneau.ouvert));
+    let p = b.panneau.p.a_l_ecran();
+    let (l, h) = (p.w / b.k, p.h / b.k);
+    let z = b.panneau.zones.clone();
+    let tient = z.iter().all(|z| z.0.x >= 0.0 && z.0.right() <= l && z.0.bottom() <= h);
+    let croise = z.iter().enumerate().any(|(i, a)| z[i + 1..].iter().any(|b| a.0.x + 0.5 < b.0.right() && b.0.x + 0.5 < a.0.right() && a.0.y + 0.5 < b.0.bottom() && b.0.y + 0.5 < a.0.bottom()));
+    dire(tient && !croise && z.len() == 12, "tout y tient, rien ne se couvre", format!("{} commandes, {l:.0} sur {h:.0}", z.len()));
+    let r = zone(b, |a| *a == Action::GlisserSon(None)).unwrap_or_default();
+    b.faux.0 = Some((p.x + (r.x + r.w * 0.2) * b.k, p.y + r.cy() * b.k));
+    b.appuyer_panneau()?;
+    b.faux.0 = Some((p.x + (r.x + r.w * 0.8) * b.k, p.y + r.cy() * b.k));
+    b.souris_panneau(false)?;
+    b.relacher_panneau()?;
+    let f = faits();
+    dire(f.last().is_some_and(|f| f == "son Volume(0.8)") && b.panneau.son.volume == Some((0.8, false)), "la réglette du volume suit la souris", format!("{f:?}"));
+    for (a, veut) in [(Action::CouperSon(None), "son Couper"), (Action::Sortie(1), "son Sortie(\"2\")"), (Action::CouperSon(Some(0)), "son CouperVoix(\"c:\\\\windows\\\\explorer.exe\")")] {
+        let r = zone(b, |x| *x == a).unwrap_or_default();
+        cliquer_panneau(b, r)?;
+        let f = faits();
+        dire(f == [veut], "couper, changer de sortie, couper un programme", format!("{f:?}"));
+    }
+    dire(b.panneau.son.sorties[1].choisie && b.panneau.son.voix[0].muette && b.panneau.son.volume == Some((0.8, true)), "et tout se montre aussitôt", format!("{:?}", b.panneau.son.volume));
+    let r = zone(b, |a| *a == Action::GlisserSon(Some(1))).unwrap_or_default();
+    b.faux.0 = Some((p.x + r.cx() * b.k, p.y + r.cy() * b.k));
+    b.souris_panneau(false)?;
+    b.molette_panneau(2)?;
+    dire(b.panneau.son.voix[1].volume == 0.54 && !b.panneau.son.voix[1].muette, "la molette règle le programme sous la souris", format!("{:?}", faits()));
+    let r = b.panneau.zones.iter().find(|z| matches!(z.1, Action::Aller(_))).map(|z| z.0).unwrap_or_default();
+    cliquer_panneau(b, r)?;
+    dire(faits() == ["touche 41"] && b.panneau.ouvert.is_none(), "les réglages rapides de Windows restent à un clic", String::new());
+    viser_cible(b, Cible::Son)?;
+    b.clic_milieu()?;
+    dire(faits() == ["muet"], "un clic du milieu sur le son le coupe", String::new());
+    Ok(())
+}
+/// Une fenêtre de cette classe, qui n'est à personne.
+fn d_une_classe(nom: PCWSTR, ex: WINDOW_EX_STYLE, style: WINDOW_STYLE, r: RECT) -> isize {
+    unsafe {
+        let module = GetModuleHandleW(None).map(|m| m.into()).ok();
+        let c = WNDCLASSW { lpfnWndProc: Some(DefWindowProcW_), hInstance: module.unwrap_or_default(), lpszClassName: nom, ..Default::default() };
+        RegisterClassW(&c);
+        CreateWindowExW(ex, nom, w!("essai"), style, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, module, None).map_or(0, |f| f.0 as isize)
+    }
+}
+#[allow(non_snake_case)]
+extern "system" fn DefWindowProcW_(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    unsafe { DefWindowProcW(f, m, w, l) }
+}
+fn detruire(f: isize) {
+    let _ = unsafe { DestroyWindow(fenetres::h(f)) };
+}
+/// Un jeu est là : ce qui ne le cache pas ne ramène pas la barre par-dessus lui.
+fn essayer_le_plein_ecran(b: &mut Barre, ordinaire: isize) -> Result<()> {
+    let r = b.ecran;
+    let mut dehors = |f: isize| -> Result<bool> {
+        b.faux.1 = Some(f);
+        b.fenetres()?;
+        Ok(b.cachee)
+    };
+    let tab = d_une_classe(w!("XamlExplorerHostIslandWindow"), WS_EX_TOPMOST, WS_POPUP | WS_VISIBLE, r);
+    let (un, zero) = (dehors(tab)?, dehors(0)?);
+    dire(un && zero, "pendant Alt + Tab, ou sans fenêtre devant, elle ne passe pas sur le jeu", format!("{un} et {zero}"));
+    detruire(tab);
+    let menu = d_une_classe(w!("OptiMonor.Menu"), WS_EX_TOPMOST, WS_POPUP | WS_VISIBLE, RECT { left: r.left + 300, top: r.top + 300, right: r.left + 600, bottom: r.top + 500 });
+    dire(dehors(menu)?, "un menu du jeu lui-même non plus", String::new());
+    detruire(menu);
+    let vraie = dehors(ordinaire)?;
+    dire(!vraie, "une fenêtre ordinaire passe devant : elle revient", String::new());
+    dire(dehors(JEU.get())?, "le jeu reprend l'écran : elle s'efface encore", String::new());
+    let grande = d_une_classe(w!("OptiMonor.Grande"), WINDOW_EX_STYLE(0), WS_POPUP | WS_THICKFRAME | WS_MAXIMIZE | WS_VISIBLE, r);
+    let calque = d_une_classe(w!("OptiMonor.Calque"), WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST, WS_POPUP | WS_VISIBLE, r);
+    let (g, c) = (fenetres::plein_ecran(fenetres::h(grande), r), fenetres::plein_ecran(fenetres::h(calque), r));
+    dire(!g && !c, "une fenêtre agrandie sans titre, ou un calque posé sur l'écran, n'est pas un plein écran", format!("{g} et {c}"));
+    detruire(grande);
+    detruire(calque);
+    Ok(())
+}
+/// Ce que Windows dit quand les écrans s'éteignent (0) ou se rallument (1).
+fn allumer(b: &Barre, oui: u8) {
+    let s = Box::leak(Box::new(POWERBROADCAST_SETTING { PowerSetting: ECRANS_ALLUMES, DataLength: 1, Data: [oui] }));
+    let _ = unsafe { PostMessageW(Some(b.s.f), WM_POWERBROADCAST, WPARAM(PBT_POWERSETTINGCHANGE as usize), LPARAM(s as *const _ as isize)) };
+}
+/// Windows + D lève le bureau par-dessus tout, ou cache la barre avec le reste.
+fn essayer_le_bureau(b: &mut Barre, ordinaire: isize) -> Result<()> {
+    let bureau = d_une_classe(w!("WorkerW"), WS_EX_TOPMOST | WS_EX_TOOLWINDOW, WS_POPUP, b.ecran);
+    unsafe {
+        let _ = SetWindowPos(fenetres::h(bureau), Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    }
+    let sous_lui = b.s.perdue();
+    b.faux.1 = Some(bureau);
+    b.fenetres()?;
+    dire(sous_lui && !b.s.perdue(), "Windows + D lève le bureau : la barre repasse devant", format!("dessous {sous_lui}"));
+    let _ = unsafe { (ShowWindow(b.s.f, SW_HIDE), ShowWindow(b.s.saisie, SW_HIDE)) };
+    b.fenetres()?;
+    dire(b.s.visible() && !b.s.perdue(), "cachée par un autre programme, elle revient", String::new());
+    detruire(bureau);
+    b.faux.1 = Some(ordinaire);
+    b.fenetres()
+}
+
+/// À la place de la barre de Windows (`--remplace`) : seulement avec une fausse barre, sur un bureau à part (voir `examples/faux-bureau.rs`).
+/// La suite, ce que reçoivent la fausse barre et le faux programme, se lit dans leur journal.
+pub fn remplace(v: &mut [Barre]) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    let (combien, ecrans) = (v.len(), barre::ecrans().len());
+    let base_ = FAUX.with(|f| f.borrow()[3].fenetres[0]);
+    let seconde = v.get(1).map(|b| (b.programmes.len(), b.s.visible(), b.moniteur, b.prise.place.is_some()));
+    let b = &mut v[0];
+    let toutes_vides = || !explorateur::barres().is_empty() && explorateur::barres().iter().all(|f| explorateur::vide(*f));
+    let entieres = || !explorateur::barres().is_empty() && explorateur::barres().iter().all(|f| !explorateur::vide(*f));
+    match n {
+        0 => {
+            dire(entieres() && !remplacer::actif() && !b.reglages.oui(Champ::Remplacer), "au départ, la barre de Windows est là et rien n'est demandé", format!("{} barres", explorateur::barres().len()));
+            dire(b.coin.1 as f32 + b.dim.1 < b.ecran.bottom as f32 + 20.0 * b.k && b.prise.place.is_none(), "la nôtre se pose à côté, sans prendre de place", format!("{:?}", b.coin));
+            b.ouvrir(Detail::Reglages)?;
+            b.agir(Action::Onglet(4))?;
+            // Comme le secours quand un autre programme a déjà Ctrl + Alt + Maj + B.
+            let _ = unsafe { PostMessageW(Some(b.s.f), crate::M_SECOURS, WPARAM(crate::secours::RACCOURCI_PRIS), LPARAM(0)) };
+        }
+        1 => {
+            dire(b.panneau.raccourci_pris, "un raccourci déjà pris se dit dans le panneau", String::new());
+            photo(b, "r-raccourci-pris", (0.5, 1.0));
+            b.panneau.raccourci_pris = false;
+            b.replacer_panneau()?;
+        }
+        2 => {
+            photo(b, "r-ecrans", (0.5, 1.0));
+            let z = zone(b, |a| *a == Action::Regler(Champ::Remplacer, 1)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+        }
+        3 => {
+            dire(remplacer::actif() && toutes_vides(), "un clic sur l'interrupteur : celle de Windows ne se voit plus, sur aucun écran", format!("{} barres", explorateur::barres().len()));
+            dire(garde(b, Champ::Remplacer) == 1 && garde(b, Champ::Tous) == (ecrans > 1) as i32, "le choix est gardé, avec une barre par écran s'il y en avait une", format!("Tous={}", garde(b, Champ::Tous)));
+            dire(combien == ecrans, "autant de barres que d'écrans", format!("{combien} pour {ecrans}"));
+            dire(b.prise.place.is_some_and(|r| r.bottom <= b.ecran.bottom && r.top < r.bottom), "la place qui manque est demandée à Windows", format!("{:?}", b.prise.place));
+            let m = b.ilot(Genre::Mode).place;
+            let p = b.ilot(Genre::Programmes).place;
+            let bas = b.ecran.bottom as f32 - 1.0;
+            let (sur, entre) = (sous((b.coin.0 as f32 + m.cx(), bas)), sous((b.coin.0 as f32 + p.right() + 60.0 * b.k, bas)));
+            dire(sur == b.s.saisie.0 as isize && entre != sur, "jetée au bord de l'écran, la souris trouve l'îlot ; entre deux, rien ne la retient", format!("{} et {}", fenetres::nom_classe(sur), fenetres::nom_classe(entre)));
+            dire(b.avis.len() == 3 && b.caches.is_empty(), "les icônes des programmes arrivent", format!("{:?}", b.avis.iter().map(|a| &a.texte).collect::<Vec<_>>()));
+            dire(b.avis.iter().all(|a| a.image.is_some()), "avec leur image", String::new());
+            dire(b.suivi_avis.en_pause(), "la lecture de la barre cachée s'arrête", String::new());
+            photo(b, "s-remplace", (0.0, 1.0));
+            b.fermer_panneau()?;
+            cliquer(b, Cible::Avis(0))?;
+        }
+        4 => {
+            // Le second clic rapproché en est un double.
+            viser_cible(b, Cible::Avis(1))?;
+            b.suivi_avis.cliquer(&b.avis[1], Clic::Droit, POINT { x: 111, y: 222 });
+            b.clic_milieu()?;
+            let mut l: Vec<Avis> = b.avis.clone();
+            l[0].rangee = true;
+            l[2].rangee = true;
+            b.ranger_avis(&l)?;
+            dire(b.avis.len() == 1 && b.caches.len() == 2 && b.places_avis.iter().any(|p| p.2 == Cible::Caches), "celles que Windows range passent derrière la flèche", format!("{} et {}", b.avis.len(), b.caches.len()));
+            cliquer(b, Cible::Caches)?;
+            dire(b.panneau.ouvert == Some(Detail::Caches) && b.panneau.zones.len() == 2, "la flèche les montre", format!("{:?}", b.panneau.ouvert));
+        }
+        5 => {
+            photo(b, "t-caches", (0.5, 1.0));
+            let z = zone(b, |a| *a == Action::Avis(1)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(b.panneau.ouvert.is_none(), "un clic y répond et referme", String::new());
+            faits();
+            let h = b.place_de(Cible::Ilot(Genre::Heure));
+            b.faux.0 = Some((h.right() - 12.0 * b.k, h.cy()));
+            b.appuyer()?;
+            b.relacher()?;
+            dire(faits() == ["touche 4e"], "la cloche ouvre les notifications de Windows", String::new());
+            for (quoi, veut) in [(1, "touche 44"), (2, "muet"), (3, "taskmgr.exe"), (0, "")] {
+                b.reglages.mettre(Champ::Milieu, quoi);
+                viser_cible(b, Cible::Ilot(Genre::Mode))?;
+                b.clic_milieu()?;
+                let f = faits().join(",");
+                dire(f == veut, "clic du milieu au choix", f);
+            }
+            for g in [Genre::Programmes, Genre::Musique, Genre::Systeme, Genre::Avis, Genre::Heure] {
+                (0..1 + g as u8).for_each(|_| b.reglages.teinter(g, barre::COULEURS.len() as u8));
+            }
+            b.installer()?;
+        }
+        6 => {
+            photo(b, "u-couleurs", (0.0, 1.0));
+            Genre::TOUS.iter().for_each(|g| while b.reglages.pose(*g).couleur != 0 { b.reglages.teinter(*g, barre::COULEURS.len() as u8) });
+            b.reglages.mettre(Champ::Siennes, 1);
+            b.appliquer(true)?;
+        }
+        7 => {
+            b.fenetres()?;
+            let sur_le_premier = b.programmes.len();
+            dire(sur_le_premier + seconde.map_or(0, |s| s.0) == if ecrans > 1 { 5 } else { b.programmes.len() }, "chaque écran montre ses fenêtres", format!("{sur_le_premier} et {seconde:?}"));
+            dire(seconde.is_none_or(|s| s.1 && s.2 != b.moniteur && s.3), "la seconde barre est sur l'autre écran, avec sa place", format!("{seconde:?}"));
+            b.reglages.mettre(Champ::Haut, 1);
+            b.appliquer(true)?;
+        }
+        8 => {
+            dire(b.coin.1 <= b.ecran.top && b.prise.place.is_some_and(|r| r.top == b.ecran.top), "en haut, la place est prise en haut", format!("{:?}", b.prise.place));
+            b.reglages.mettre(Champ::Haut, 0);
+            b.appliquer(true)?;
+        }
+        9 => {
+            dire(toutes_vides() && b.prise.place.is_some_and(|r| r.top > b.ecran.top), "et revient en bas", format!("{:?}", b.prise.place));
+            b.agir(Action::Regler(Champ::Remplacer, 0))?;
+        }
+        10 => {}
+        11 if ecrans > 1 && JEU.get() == 0 => {
+            // Rendue ; une barre par écran, et un faux jeu sur le premier.
+            let r = b.ecran;
+            let f = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("faux jeu"), WS_POPUP | WS_VISIBLE, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, None, None)? }.0 as isize;
+            JEU.set(f);
+            let ailleurs = v[1].ecran;
+            let autre = fausse_fenetre("Sur l'autre écran", 700, 500, false);
+            let _ = unsafe { SetWindowPos(fenetres::h(autre), None, ailleurs.left + 100, ailleurs.top + 100, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) };
+            let mut devant = |f: isize| -> Result<[bool; 2]> {
+                for b in v.iter_mut() {
+                    b.faux.1 = Some(f);
+                    b.fenetres()?;
+                }
+                Ok([v[0].cachee, v[1].cachee])
+            };
+            let (un, deux, trois) = (devant(f)?, devant(autre)?, devant(base_)?);
+            dire(un == [true, false], "un jeu sur un écran : seule sa barre s'efface", format!("{un:?}"));
+            dire(deux == [true, false], "un clic sur l'autre écran ne la fait pas revenir par-dessus le jeu", format!("{deux:?}"));
+            dire(trois == [false, false], "elle revient avec une fenêtre ordinaire sur cet écran", format!("{trois:?}"));
+            let _ = devant(f)?;
+            dire(v[0].suivi.rythme() == systeme::Rythme::Lent && !v[0].musique.en_pause(), "pendant ce temps, l'autre barre lit moins souvent", format!("{:?}", v[0].suivi.rythme()));
+            let _ = unsafe { (DestroyWindow(fenetres::h(f)), DestroyWindow(fenetres::h(autre))) };
+            for b in v.iter_mut() {
+                b.faux.1 = Some(base_);
+                b.fenetres()?;
+            }
+            PAS.set(n);
+        }
+        11 => {
+            sans_traduction();
+            dire(!remplacer::actif() && entieres() && b.prise.place.is_none(), "rendue, la barre de Windows est entière et la place libérée", String::new());
+            dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
+            unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
+        }
+        _ => {}
+    }
+    Ok(())
+}

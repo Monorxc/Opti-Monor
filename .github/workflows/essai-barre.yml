@@ -12,18 +12,23 @@ jobs:
       matrix:
         machine: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Fabriquer
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+          cd Rust/barre && cargo build --release 2>&1 | tail -30
+          mkdir -p ../../prog && cp target/release/Barre.exe ../../prog/
       - name: Essayer
         env:
           PYTHONIOENCODING: utf-8
         run: |
           mkdir -p sortie
-          timeout 1800 python outils/essai.py sortie 2>&1 | tee sortie/bilan.txt || true
+          timeout 2700 python outils/barre.py sortie prog/Barre.exe 2>&1 | tee sortie/bilan.txt || true
       - name: Garder le résultat sur cette branche
         if: always()
         env:

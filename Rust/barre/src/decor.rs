@@ -1,0 +1,271 @@
+//! Le verre clair de la barre : le fond d'écran, dévié sur le bord de chaque îlot, avec un peu de fumée pour que le texte se lise.
+//! Quand une fenêtre passe dessous, la fumée s'épaissit : montrer le fond d'écran à travers une fenêtre n'aurait pas de sens.
+use smooth_compose::glass::fade;
+use smooth_compose::*;
+use smooth_shapes::color::{rgb, Color, Palette};
+use smooth_shapes::{rect, Rect};
+use std::rc::Rc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+use verre::optique::{Forme, Image};
+use verre::{Couche, Derriere, Lumiere, Matiere, Plaque, Travail};
+use windows::core::*;
+use windows::Win32::Foundation::*;
+use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
+
+/// Hauteur d'écran préparée : la barre et son panneau.
+pub const BANDE: f32 = 680.0;
+const BLEU: u32 = 0x4aa3ff;
+const ORANGE: u32 = 0xff7a45;
+
+type Cuits = Option<(Couche, Couche)>;
+
+pub struct Decor {
+    /// De 0 (clair) à 1 (teinté).
+    pub v: f32,
+    bande: RECT,
+    haut: bool,
+    papiers: Cuits,
+    arrive: Arc<Mutex<Option<(RECT, f32, Cuits)>>>,
+    /// La bande du fond d'écran, telle quelle.
+    brut: Arc<Mutex<Option<(RECT, Image)>>>,
+    en_cours: bool,
+    fil: Option<std::thread::JoinHandle<()>>,
+    prevenir: (isize, u32),
+    /// Change dès que quelque chose est différent derrière le verre.
+    pub serie: u32,
+}
+
+impl Decor {
+    pub fn nouveau(v: f32) -> Decor {
+        Decor { v, bande: RECT::default(), haut: false, papiers: None, arrive: Default::default(), brut: Default::default(), en_cours: false, fil: None, prevenir: (0, 0), serie: 0 }
+    }
+    /// Lit et prépare le fond d'écran de cette bande. `attendre` : avant la première image, pour ne pas montrer un verre vide.
+    pub fn preparer(&mut self, bande: RECT, haut: bool, v: f32, relire: bool, prevenir: (isize, u32), attendre: bool) {
+        if bande == self.bande && v == self.v && !relire {
+            return;
+        }
+        (self.bande, self.haut, self.v) = (bande, haut, v);
+        self.serie += 1;
+        self.prevenir = prevenir;
+        if relire {
+            self.brut = Default::default();
+        }
+        // Un seul à la fois : pendant qu'on fait glisser une réglette, seul le dernier souhait compte.
+        if !self.en_cours {
+            self.lancer();
+        }
+        // S'il en finissait un pour une autre bande, `recevoir` lance le bon à sa suite.
+        while attendre && self.en_cours {
+            let Some(fil) = self.fil.take() else { break };
+            let _ = fil.join();
+            self.recevoir();
+        }
+    }
+    fn lancer(&mut self) {
+        self.en_cours = true;
+        let (arrive, brut, bande, v, p) = (self.arrive.clone(), self.brut.clone(), self.bande, self.v, self.prevenir);
+        self.fil = Some(std::thread::spawn(move || {
+            let c = cuire(bande, v, &brut);
+            *arrive.lock().unwrap_or_else(|e| e.into_inner()) = Some((bande, v, c));
+            let _ = unsafe { PostMessageW(Some(HWND(p.0 as _)), p.1, WPARAM(0), LPARAM(0)) };
+        }));
+    }
+    /// Vrai si un nouveau fond est arrivé.
+    pub fn recevoir(&mut self) -> bool {
+        let Some((b, v, c)) = self.arrive.lock().unwrap_or_else(|e| e.into_inner()).take() else { return false };
+        self.en_cours = false;
+        let bon = b == self.bande;
+        if bon {
+            self.papiers = c;
+            self.serie += 1;
+        }
+        if !bon || v != self.v {
+            self.lancer();
+        }
+        bon
+    }
+    /// Le fond d'écran d'origine ne sert qu'à changer de verre : inutile de le garder ensuite.
+    pub fn alleger(&mut self) {
+        self.brut = Default::default();
+    }
+    /// Ce qu'il y a derrière une fenêtre posée à ce coin : adouci pour le milieu du verre, net pour son bord.
+    pub fn vue(&self, coin: (f32, f32), pal: &Palette) -> (Derriere, Derriere) {
+        let b = self.bande;
+        let place = rect(b.left as f32 - coin.0, b.top as f32 - coin.1, (b.right - b.left) as f32, (b.bottom - b.top) as f32);
+        let y = if self.haut { 0.0 } else { 1.0 };
+        // Les deux couleurs d'Opti Monor, une à chaque bout : même sur un fond noir, le verre a quelque chose à dévier.
+        let lumieres = |a: f32| [(BLEU, 0.0), (ORANGE, 1.0)].map(|(c, x)| Lumiere { couleur: rgb(c).alpha(a), centre: (x, y), taille: (0.62, 1.15), place }).to_vec();
+        let (d, n) = self.papiers.clone().unzip();
+        let faire = |p: Option<Couche>, a: f32| Derriere { uni: verre::bvr(pal.solid), papiers: p.into_iter().collect(), coin, lumieres: lumieres(a) };
+        (faire(d, 0.20), faire(n, 0.42))
+    }
+    /// Une image de ce qu'on voit au milieu du verre, à étirer sur toute la fenêtre.
+    pub fn fond(&self, gfx: &Rc<Gfx>, coin: (f32, f32), dim: (f32, f32), pal: &Palette) -> Result<Layer> {
+        let d = self.vue(coin, pal).0;
+        // Déjà adouci : une grande fenêtre se contente d'une image quatre fois plus petite.
+        let pas = if dim.0 * dim.1 > 400_000.0 { 4.0 } else { 2.0 };
+        let (l, h) = ((dim.0 / pas).ceil().max(1.0) as u32, (dim.1 / pas).ceil().max(1.0) as u32);
+        let mut px = Vec::with_capacity((l * h * 4) as usize);
+        for y in 0..h {
+            for x in 0..l {
+                let c = d.voir((x as f32 + 0.5) / l as f32 * dim.0, (y as f32 + 0.5) / h as f32 * dim.1);
+                // Un grain d'un ton : sinon un dégradé sombre fait des marches.
+                let grain = ((x * 7 + y * 13 + (x * y) % 11) % 16) as f32 / 16.0;
+                px.extend(c.map(|v| (v + grain).clamp(0.0, 255.0) as u8));
+                px.push(255);
+            }
+        }
+        let c = gfx.layer()?;
+        c.paint(l as f32, h as f32, 1.0, |p| p.raw(l, h, &px))?;
+        c.stretch()?;
+        Ok(c)
+    }
+    /// La matière d'un îlot. `voile` : 0 sur le bureau, 1 au-dessus d'une fenêtre.
+    pub fn matiere(&self, voile: f32, panneau: bool, pal: &Palette) -> Matiere {
+        let v = self.v;
+        let clair = if panneau { 0.42 + 0.42 * v } else { 0.16 + 0.56 * v };
+        let mele = |a: f32, b: f32| a + (b - a) * voile;
+        Matiere { teinte: pal.solid, mini: mele(clair, 0.86), bord: mele(0.22 + 0.5 * v, 0.75), texte: pale(pal), contraste: 4.7, reflet: 0.72 }
+    }
+}
+/// Le texte le plus pâle de la barre, tel qu'on le voit.
+pub fn pale(pal: &Palette) -> Color {
+    pal.solid.mix(Color::WHITE, pal.dim.a)
+}
+
+fn cuire(bande: RECT, v: f32, brut: &Mutex<Option<(RECT, Image)>>) -> Cuits {
+    let pas = verre::papier::PAS;
+    let mut garde = brut.lock().unwrap_or_else(|e| e.into_inner());
+    if garde.as_ref().is_none_or(|g| g.0 != bande) {
+        let p = papiers()?.into_iter().find(|p| p.ecran.left <= bande.left && p.ecran.right >= bande.right && p.ecran.top <= bande.top && p.ecran.bottom >= bande.bottom)?;
+        let bout = |a: i32| (a / pas) as usize;
+        *garde = Some((bande, couper(&p.image, (bout(bande.left - p.ecran.left), bout(bande.top - p.ecran.top)), (bout(bande.right - bande.left), bout(bande.bottom - bande.top)))));
+    }
+    let mut net = garde.as_ref()?.1.clone();
+    drop(garde);
+    let mut doux = net.clone();
+    doux.flouter((5.0 + 34.0 * v) / pas as f32);
+    doux.aviver(1.25);
+    net.flouter((1.6 + 9.0 * v) / pas as f32);
+    net.aviver(1.35);
+    let place = rect(bande.left as f32, bande.top as f32, (bande.right - bande.left) as f32, (bande.bottom - bande.top) as f32);
+    let c = |i: Image| Couche { image: Arc::new(i), place };
+    Some((c(doux), c(net)))
+}
+/// Les fonds d'écran de la personne ; pour les photos à montrer, un dégradé qui n'est à personne.
+pub fn papiers() -> Option<Vec<verre::papier::Papier>> {
+    #[cfg(feature = "scenario")]
+    if crate::scenario::VITRINE.load(std::sync::atomic::Ordering::Relaxed) {
+        return Some(crate::scenario::degrades());
+    }
+    verre::papier::lire().ok()
+}
+fn couper(i: &Image, de: (usize, usize), dim: (usize, usize)) -> Image {
+    let (l, h) = (dim.0.min(i.l - de.0), dim.1.min(i.h - de.1));
+    Image { l, h, px: (de.1..de.1 + h).flat_map(|y| i.px[y * i.l + de.0..][..l].iter().copied()).collect() }
+}
+
+type Cle = (Forme, (i32, i32), u32, u32);
+
+/// Le bord d'une plaque : il n'est montré que quand elle ne bouge plus.
+pub struct Bord {
+    pub plaque: Plaque,
+    pub voile: f32,
+    /// Une fenêtre est dessous.
+    pub couvert: bool,
+    fait: Option<Cle>,
+    montre: bool,
+}
+
+impl Bord {
+    pub fn nouveau(gfx: &Rc<Gfx>, g: &Glass) -> Result<Bord> {
+        let mut plaque = Plaque::nouvelle(gfx)?;
+        // La fumée du milieu est peinte par la plaque de Smooth, qui sait bouger ; ici, rien que le bord.
+        plaque.calcul.creux = true;
+        g.under(&plaque.racine)?;
+        fade(&plaque.racine, None, 0.0, Duration::ZERO, Duration::ZERO)?;
+        Ok(Bord { plaque, voile: 0.0, couvert: false, fait: None, montre: false })
+    }
+    /// Tout sera recalculé, même si rien n'a bougé.
+    pub fn oublier(&mut self) {
+        self.fait = None;
+    }
+    /// Plus de bord à cette plaque, jusqu'à ce qu'elle soit calculée de nouveau.
+    pub fn effacer(&mut self) -> Result<()> {
+        self.fait = None;
+        if std::mem::take(&mut self.montre) {
+            fade(&self.plaque.racine, None, 0.0, Duration::ZERO, Duration::ZERO)?;
+        }
+        Ok(())
+    }
+    /// Se rapproche un peu de la fumée voulue. Vrai s'il en reste.
+    pub fn voiler(&mut self, doux: bool) -> bool {
+        let but = self.couvert as u8 as f32;
+        self.voile = if doux { self.voile + (but - self.voile).clamp(-0.1, 0.1) } else { but };
+        (self.voile - but).abs() > 0.001
+    }
+    /// Ce qu'il faut calculer, s'il y a du neuf.
+    pub fn travail(&mut self, r: Rect, rayon: f32, k: f32, serie: u32, matiere: Matiere) -> Option<Travail<'_>> {
+        let petit = r.h.min(r.w);
+        if petit < 4.0 {
+            return None; // pas encore ouvert
+        }
+        let bord = (petit * 0.34).min(16.0 * k);
+        let forme = Forme { l: r.w as u32, h: r.h as u32, rayon: rayon.min(petit / 2.0), bord, force: bord * 2.3 };
+        let coin = (r.x as i32, r.y as i32);
+        let cle = (forme, coin, serie, (self.voile * 1000.0) as u32);
+        if self.fait == Some(cle) && !self.plaque.a_refaire() {
+            return None;
+        }
+        self.fait = Some(cle);
+        Some(Travail { calcul: &mut self.plaque.calcul, forme, coin: (r.x, r.y), matiere })
+    }
+    /// Pose ce qui vient d'être calculé.
+    pub fn poser(&self, g: &Glass, r: Rect, m: &Matiere) -> Result<()> {
+        g.smoke(m.teinte.alpha(self.plaque.calcul.fumee))?;
+        self.plaque.place(r.x, r.y)?;
+        self.plaque.montrer()
+    }
+    /// Montre le bord si le verre est arrivé, le cache s'il bouge. Vrai s'il bouge encore.
+    pub fn suivre(&mut self, g: &Glass, doux: bool) -> Result<bool> {
+        let pose = g.left(Instant::now()).is_zero();
+        if pose != self.montre {
+            self.montre = pose;
+            fade(&self.plaque.racine, None, pose as u8 as f32, if pose && doux { Duration::from_millis(170) } else { Duration::ZERO }, Duration::ZERO)?;
+        }
+        Ok(!pose)
+    }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    use verre::optique::{contraste, genant, teinte};
+    #[test]
+    fn bande_coupee() {
+        let mut i = Image::unie(10, 8, [0; 3]);
+        (0..80).for_each(|n| i.px[n] = [n as u8, 0, 0, 255]);
+        let c = couper(&i, (2, 5), (4, 9));
+        assert_eq!((c.l, c.h, c.px[0][0], c.px[11][0]), (4, 3, 52, 75));
+    }
+    /// Le texte pâle se lit sur n'importe quel fond d'écran, clair ou sombre, avec ou sans fenêtre dessous.
+    #[test]
+    fn texte_toujours_lisible() {
+        for accent in [0x6fb1ea, 0xff8a5b] {
+            let pal = Palette::new(true, rgb(accent), 0.62);
+            for v in [0.0, 0.5, 1.0] {
+                let d = Decor::nouveau(v);
+                for fond in [[0.0; 3], [255.0; 3], [40.0, 200.0, 250.0], [200.0, 90.0, 20.0]] {
+                    for (voile, panneau) in [(0.0, false), (1.0, false), (0.0, true)] {
+                        let m = d.matiere(voile, panneau, &pal);
+                        let t = verre::bvr(m.teinte);
+                        let f = teinte(genant(|_, _| fond, (0.0, 0.0, 9.0, 9.0), true), t, verre::bvr(m.texte), m.contraste, m.mini);
+                        let vu = [0, 1, 2].map(|i| fond[i] * (1.0 - f) + t[i] * f);
+                        assert!(contraste(vu, verre::bvr(m.texte)) >= 4.5, "{fond:?} {v} {voile} : {}", contraste(vu, verre::bvr(m.texte)));
+                    }
+                }
+            }
+        }
+    }
+}
