@@ -1,61 +1,62 @@
 début retours
-D:\a\Opti-Monor\Opti-Monor\outils\barre.py:249: SyntaxWarning: invalid escape sequence '\s'
-  titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
-13:01:18 OK     machine propre 
-13:01:40 photo retours-0-avant
-13:01:40     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7636, 44)] | nos programmes [] | notes []
-13:01:40    explorateurs : [(7636, 'de', 'parti', 7608)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-13:01:43 OK     tour 0 : la place est prise 1.42 s
-13:02:10 OK     --rendre 0 : un seul Explorateur, qui reste [(0.0, 1508)]
-13:02:10    explorateurs : [(1508, 'de', 'Barre.exe', 8540)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-13:02:14 OK     tour 1 : la place est prise 0.92 s
-13:02:41 OK     --rendre 1 : un seul Explorateur, qui reste [(0.0, 1688)]
-13:02:41    explorateurs : [(1688, 'de', 'Barre.exe', 4268)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-13:02:45 OK     tour 2 : la place est prise 0.76 s
-13:03:13 OK     --rendre 2 : un seul Explorateur, qui reste [(0.0, 9880)]
-13:03:13    explorateurs : [(9880, 'de', 'Barre.exe', 10016)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-13:03:17 OK     tour 3 : la place est prise 1.02 s
-13:03:43 OK     --rendre 3 : un seul Explorateur, qui reste [(0.0, 5268)]
-13:03:43    explorateurs : [(5268, 'de', 'Barre.exe', 5300)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-13:03:48 OK     Paramètres 0 : la place est prise 1.96 s
-13:03:58 OK     Paramètres 0 ouverts 5.8 s
-13:04:18 OK     Paramètres 0 : un seul Explorateur, qui reste [(0.0, 9688)]
-13:04:18    explorateurs : [(9688, 'de', 'Barre.exe', 5320)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-13:04:25 OK     Paramètres 1 : la place est prise 0.92 s
-13:04:34 OK     Paramètres 1 ouverts 4.07 s
-13:04:54 OK     Paramètres 1 : un seul Explorateur, qui reste [(0.0, 10632)]
-13:04:54    explorateurs : [(10632, 'de', 'Barre.exe', 10984)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-13:05:01 OK     Paramètres 2 : la place est prise 0.77 s
-13:05:09 OK     Paramètres 2 ouverts 4.36 s
-13:05:29 OK     Paramètres 2 : un seul Explorateur, qui reste [(0.0, 9700)]
-13:05:29    explorateurs : [(9700, 'de', 'Barre.exe', 4372)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:10:07 OK     machine propre 
+13:10:29 photo retours-0-avant
+13:10:29     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7664, 43)] | nos programmes [] | notes []
+13:10:29    explorateurs : [(7664, 'de', 'parti', 7640)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:10:32 OK     tour 0 : la place est prise 1.42 s
+13:10:58 OK     --rendre 0 : un seul Explorateur, qui reste [(0.0, 6092)]
+13:10:58    explorateurs : [(6092, 'de', 'Barre.exe', 9824)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:11:02 OK     tour 1 : la place est prise 0.72 s
+13:11:28 OK     --rendre 1 : un seul Explorateur, qui reste [(0.0, 4840)]
+13:11:28    explorateurs : [(4840, 'de', 'Barre.exe', 1088)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+13:11:32 OK     tour 2 : la place est prise 0.71 s
+13:11:58 OK     --rendre 2 : un seul Explorateur, qui reste [(0.0, 7928)]
+13:11:58    explorateurs : [(7928, 'de', 'Barre.exe', 8340)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+13:12:02 OK     tour 3 : la place est prise 0.71 s
+13:12:28 OK     --rendre 3 : un seul Explorateur, qui reste [(0.0, 9360)]
+13:12:28    explorateurs : [(9360, 'de', 'Barre.exe', 9544)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:12:32 OK     Paramètres 0 : la place est prise 0.71 s
+13:12:43 OK     Paramètres 0 ouverts 6.97 s
+13:13:03 OK     Paramètres 0 : un seul Explorateur, qui reste [(0.0, 10284)]
+13:13:03    explorateurs : [(10284, 'de', 'Barre.exe', 1852)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:13:14 REMISE par l'essai
+13:13:34 OK     Paramètres 1 : la place est prise 3.42 s
+13:13:43 OK     Paramètres 1 ouverts 3.91 s
+13:14:03 OK     Paramètres 1 : un seul Explorateur, qui reste [(0.0, 5620)]
+13:14:03    explorateurs : [(5620, 'de', 'Barre.exe', 8700)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:14:09 OK     Paramètres 2 : la place est prise 0.71 s
+13:14:18 OK     Paramètres 2 ouverts 3.93 s
+13:14:38 OK     Paramètres 2 : un seul Explorateur, qui reste [(0.0, 8868)]
+13:14:38    explorateurs : [(8868, 'de', 'Barre.exe', 6040)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
 
 ===== Fin
-13:05:38 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-13:05:38 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-13:05:38 photo retours-99-fin
-13:05:38    explorateurs : [(9700, 'de', 'parti', 4372)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('ApplicationFrameWindow', ''), ('Progman', 'Program Manager')]
+13:14:46 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+13:14:46 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+13:14:46 photo retours-99-fin
+13:14:46    explorateurs : [(8868, 'de', 'parti', 6040)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('ApplicationFrameWindow', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 13:01:41 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 13:01:42 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 13:01:47 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 13:02:12 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 13:02:13 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 13:02:18 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 13:02:44 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 13:02:44 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 13:02:50 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 13:03:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 13:03:16 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 13:03:21 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 13:03:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 13:03:47 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 13:04:23 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 13:04:24 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 13:04:59 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 13:05:00 l'Explorateur a laissé sa place : sa mémoire est rendue
-13:06:07 PLANTAGES 
+       29/12 13:10:30 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:10:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:10:36 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 13:11:00 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:11:01 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:11:06 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 13:11:30 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:11:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:11:36 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 13:12:00 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:12:01 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:12:06 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 13:12:30 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:12:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:13:06 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:13:33 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:13:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:14:08 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:14:08 l'Explorateur a laissé sa place : sa mémoire est rendue
+13:15:20 PLANTAGES 
 
 ===== BILAN retours
 20 réussis, 0 ratés
+IMAGES 0 ['C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\arm64\\cdb.exe']
 code de fin : 0
