@@ -248,7 +248,7 @@ if ETAPE=='retours':
         une_prise(f'tour {n}'); time.sleep(4); r=commande('--rendre'); stable(f'--rendre {n}'); explorateurs(); commande('--quitter'); time.sleep(2)
     for n in range(3):
         une_prise(f'Paramètres {n}'); time.sleep(4); touche(0x5B,0x49); t=attendre(parametres,25); verifier(f'Paramètres {n} ouverts',t,f'{t} s'); stable(f'Paramètres {n}'); explorateurs(); silence('taskkill /im SystemSettings.exe /f'); time.sleep(3); propre()
-if ETAPE in('servi','refus','refusb'):
+if ETAPE in('servi','refus','refusb','garde'):
     k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; k.SetProcessAffinityMask.argtypes=[C.c_void_p,C.c_size_t]; k.CreateFileW.restype=C.c_void_p; k.CreateFileW.argtypes=[W.LPCWSTR,W.DWORD,W.DWORD,C.c_void_p,W.DWORD,W.DWORD,C.c_void_p]
     def vit(p): return any(x['pid']==p for x in des('explorer.exe'))
     def repond(f,ms=1500): return bool(f and u.SendMessageTimeoutW(f,0,0,0,2,ms,None))
@@ -269,7 +269,7 @@ if ETAPE in('servi','refus','refusb'):
     def image(p,f):
         dbg=C.WinDLL('dbghelp'); dbg.MiniDumpWriteDump.argtypes=[C.c_void_p,W.DWORD,C.c_void_p,C.c_ulong,C.c_void_p,C.c_void_p,C.c_void_p]
         h=k.OpenProcess(0x1F0FFF,False,p); g=k.CreateFileW(f,0x40000000,0,None,2,0x80,None); r=dbg.MiniDumpWriteDump(h,p,g,0x1|0x4|0x20|0x800|0x1000|0x40,None,None,None); k.CloseHandle(g); k.CloseHandle(h); return r
-if ETAPE in('refus','refusb'):
+if ETAPE in('refus','refusb','garde'):
     # L'ancien Explorateur est figé juste après avoir rendu sa barre et son bureau : il ne partira plus jamais de lui-même.
     def prendre_et_figer():
         # Ralenti et sur un seul processeur : sur une machine neuve, il s'arrête sinon en moins d'une milliseconde.
@@ -289,16 +289,21 @@ if ETAPE in('refus','refusb'):
     # Comment arrêter un programme figé depuis l'interpréteur de commandes de Windows ?
     for a in ('/f /fi "pid eq {0}" /fi "imagename eq notepad.exe"','/f /pid {0} /fi "imagename eq notepad.exe"','/f /pid {0}'):
         q=S.Popen(['notepad.exe'],**RIEN); time.sleep(1.5); h=k.OpenProcess(0x1F0FFF,False,q.pid); nt.NtSuspendProcess(h); r=S.run('taskkill '+a.format(q.pid),stdin=S.DEVNULL,capture_output=True,text=True,errors='replace',timeout=30); time.sleep(.5); dire('taskkill',a,r.returncode,r.stdout.strip(),r.stderr.strip(),'encore là',q.poll() is None); q.kill()
-    for n in range(base,base+10):
+    for n in range(base,base+(16 if ETAPE=='garde' else 10)):
         titre(f'Refus {n}'); p,fige=prendre_et_figer(); t=attendre(bureau_a_nous,20); dire('ancien',p,'figé et vivant',fige,'| place prise',t); time.sleep(.3)
         if not verifier(f'refus {n} : l\'ancien refuse de partir et la place est prise',fige and t is not None): resume(); journal(8); propre(); continue
-        comment=n%5
+        comment=2 if ETAPE=='garde' else n%5
+        if ETAPE=='garde': dire('notes avant',notes())
         if comment==0: r=commande('--rendre'); verifier(f'refus {n} : --rendre tout de suite',r[0]==0,r); sain(f'refus {n}',p)
         elif comment==1:
             t=attendre(lambda: not vit(p),45,.2); verifier(f'refus {n} : arrêté tout seul, une fois tranquille',t is not None,f'{t} s'); time.sleep(3); verifier(f'refus {n} : aucun autre Explorateur ne revient',not des('explorer.exe') and bureau_a_nous()); r=commande('--rendre'); verifier(f'refus {n} : --rendre',r[0]==0,r); sain(f'refus {n}',p)
         elif comment==2: silence('taskkill /im Barre.exe /f'); sain(f'refus {n}, tous nos programmes arrêtés',p)
         elif comment==3: tuer(principale()[1]); sain(f'refus {n}, barre arrêtée',p)
         else: h=k.OpenProcess(0x1F0FFF,False,principale()[1]); nt.NtSuspendProcess(h); sain(f'refus {n}, barre figée',p,45)
+        if ETAPE=='garde':
+            explorateurs()
+            try: dire('garde :',open(os.path.join(D,'garde.txt'),'rb').read()[-300:]); os.remove(os.path.join(D,'garde.txt'))
+            except OSError as e: dire('garde :',e)
         journal(9); resume(); propre()
     # Figé seulement tant que l'ancien vit, comme en vrai sur Windows 11. Sur Windows Server il ne se fige pas : on le fige nous-mêmes.
     import threading
