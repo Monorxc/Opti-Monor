@@ -1,0 +1,58 @@
++ R=/d/a/Opti-Monor/Opti-Monor
++ mkdir -p /d/a/Opti-Monor/Opti-Monor/prog ../ws
++ cd ../ws
++ git clone -q --depth 1 --filter=blob:none --sparse https://github.com/microsoft/Windows-driver-samples .
++ git sparse-checkout set video/IndirectDisplay
+++ '/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe' -latest -find 'MSBuild\**\Bin\MSBuild.exe'
+++ head -1
++ MS='C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Current\Bin\MSBuild.exe'
++ ls '/c/Program Files (x86)/Windows Kits/10/Include'
+10.0.26100.0
++ 'C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Current\Bin\MSBuild.exe' video/IndirectDisplay/IddSampleDriver.sln -m -v:m -p:Configuration=Release -p:Platform=x64
++ tail -25
+MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
+
+  Driver.cpp
+  main.cpp
+D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\Driver.h(6,10): error C1083: Cannot open include file: 'wudfwdm.h': No such file or directory [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
+  (compiling source file 'Driver.cpp')
+  
+  Generating code
+  Previous IPDB not found, fall back to full compilation.
+  All 5 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
+  Finished generating code
+  IddSampleApp.vcxproj -> D:\a\Opti-Monor\ws\video\IndirectDisplay\x64\Release\IddSampleApp.exe
++ find video/IndirectDisplay '(' -name '*.exe' -o -name '*.cat' -o -name '*.cer' -o -name '*.inf' -o -name '*.dll' ')'
++ grep -i release
+video/IndirectDisplay/x64/Release/IddSampleApp.exe
+++ find video/IndirectDisplay -name '*.cer'
+++ head -1
++ C=
+++ find video/IndirectDisplay -path '*elease*' -name '*.cat' -printf '%h\n'
+++ head -1
++ I=
++ tail -1
+++ cygpath -w ''
+cygpath: can't convert empty path
++ certutil -addstore -f Root ''
+CertUtil: The system cannot find the path specified.
++ tail -1
+++ cygpath -w ''
+cygpath: can't convert empty path
++ certutil -addstore -f TrustedPublisher ''
+CertUtil: The system cannot find the path specified.
++ tail -6
+++ cygpath -w ''
+cygpath: can't convert empty path
++ pnputil //add-driver '\IddSampleDriver.inf' //install
+Microsoft PnP Utility
+
+Failed to add driver package: Missing or invalid driver package specified.
+
+Total driver packages:  0
+Added driver packages:  0
+++ find video/IndirectDisplay -name IddSampleApp.exe
+++ grep -i release
+++ head -1
++ cp video/IndirectDisplay/x64/Release/IddSampleApp.exe /d/a/Opti-Monor/Opti-Monor/prog/ecrans.exe
++ true
