@@ -382,7 +382,7 @@ impl Barre {
 
     /// Relire tailles, mode et batteries chez Opti Monor et TrayCompact. Vrai si l'allure change.
     pub fn relire(&mut self) -> bool {
-        let (actuel, profils) = tailles(&lire(&self.ini).unwrap_or_default());
+        let (actuel, profils) = tailles(&crate::traycompact::reglages(&self.ini));
         let choisi = self.reglages.profil.as_ref().and_then(|n| profils.iter().find(|p| p.nom == *n)).cloned();
         let mut taille = choisi.unwrap_or(actuel);
         if self.reglages.de(Champ::Hauteur) >= 32 {

@@ -102,7 +102,8 @@ def fond():
     for n in 'Essai un.txt','Essai deux.txt': open(os.path.join(b,n),'w').write('essai')
     os.makedirs(os.path.join(b,'Dossier essai'),exist_ok=True)
 import commun
-def net(quoi): r=releve(quoi,5,2); return r+(commun.TOUS,)
+# WWAHost : l'écran « Compte Microsoft » d'une machine neuve, absent d'un PC normal.
+def net(quoi): silence('taskkill /im WWAHost.exe /f'); time.sleep(3); r=releve(quoi,5,2); return r+(commun.TOUS,)
 def une_prise(quoi):
     ecrire_ini(Remplacer=1); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s'); return t
 def remise():
@@ -190,5 +191,42 @@ if ETAPE=='memoire':
     for n in range(3):
         time.sleep(25); a=net(f'{n} : Windows normal'); une_prise(f'mesure {n}'); time.sleep(40); b=net(f'{n} : à la place de l\'Explorateur'); propre(); gains.append((a[0]-b[0],a[1]-b[1])); ecarts(a[3],b[3]); dire(f'GAIN NET {n} : {gains[-1][0]:.0f} Mo validés, {gains[-1][1]:.0f} Mo physiques')
     a=net('dernière : Windows normal'); ecrire_ini(Remplacer=1,Explorateur=1); lancer(); time.sleep(40); b=net('barre de Windows seulement cachée'); dire(f'ÉCART en cachant seulement : {b[0]-a[0]:+.0f} Mo validés, {b[1]-a[1]:+.0f} Mo physiques'); propre()
+if ETAPE=='traycompact':
+    import shutil
+    TC=os.path.join(os.environ['LOCALAPPDATA'],'Programs','TrayCompact'); os.makedirs(TC,exist_ok=True); EXE=os.path.join(TC,'TrayCompact.exe')
+    for f in os.listdir('outils/traycompact'): shutil.copyfile('outils/traycompact/'+f,os.path.join(TC,f))
+    def tc(*a): S.Popen([EXE,*a],**RIEN)
+    def hotes():
+        r=[]; f=None
+        while True:
+            f=u.FindWindowExW(H(-3),f,'TrayCompact.Host',None)
+            if not f: return r
+            r.append((nom_de(pid_de(f)),texte(f)))
+    def tcini():
+        try: s=open(os.path.join(TC,'TrayCompact.ini'),'rb').read().decode('utf-16')
+        except OSError: return None
+        d={}; c=''
+        for l in s.splitlines():
+            if l.startswith('['): c=l.strip('[]')
+            elif '=' in l and c=='TrayCompact': d.__setitem__(*l.split('=',1))
+        return {k_:d.get(k_) for k_ in('Barre','Ecart','Icones','Profil','Echecs')}
+    def hauteur(): b=barre_windows(); r=rect(b) if b else None; return r and r[3]-r[1]
+    def etat_tc(quoi): dire('   ',quoi,'| hôtes',hotes(),'| réglages',tcini(),'| barre de Windows',hauteur(),'| travail',travail(),'| TrayCompact',len(des('TrayCompact.exe')))
+    x64=os.environ.get('PROCESSOR_ARCHITECTURE')!='ARM64' and 'arm' not in os.environ.get('M','')
+    tc('--profil','3'); attendre(lambda: hotes(),25); time.sleep(3); etat_tc('profil à 40'); 
+    if x64: verifier('TrayCompact règle la barre de Windows',hauteur()==40 and hotes(),hauteur())
+    d=time.time(); ecrire_ini(Remplacer=1); lancer(); t=prise(100); verifier('la place est prise',t,f'{t} s'); verifier("l'Explorateur est resté assez longtemps pour TrayCompact",tcini()['Echecs'] in('0',None),tcini())
+    vus,exp,d=0,0,time.time()
+    while time.time()-d<45: P=[x['nom'] for x in processus()]; vus=max(vus,P.count('TrayCompact.exe')); exp=max(exp,P.count('explorer.exe')); time.sleep(.15)
+    etat_tc('pris'); verifier('il ne tente aucun branchement',vus==1,vus); verifier("il ne relance pas l'Explorateur",exp==0,exp); verifier('notre bureau lui répond',[h[0] for h in hotes()]==['Barre.exe'],hotes())
+    a=travail()[3]; photo('tc-1-petite'); tc('--profil','4'); time.sleep(5); b=travail()[3]; etat_tc('profil à 56'); photo('tc-2-grande'); verifier('notre barre suit un profil changé',a-b==16,(a,b))
+    r=commande('--rendre'); verifier('--rendre',r[0]==0,r); t=attendre(lambda: any(h[0]=='explorer.exe' for h in hotes()),40); time.sleep(4); etat_tc('rendu')
+    if x64: verifier('la barre de Windows retrouve sa taille',hauteur()==56,(hauteur(),f'{t} s'))
+    commande('--quitter'); ecrire_ini(Remplacer=1); lancer(); t=prise(100); verifier('la place est reprise',t,f'{t} s')
+    for n in 1,2:
+        touche(0x5B,0x49); t=attendre(parametres,30); dire('Paramètres',n,t,'s'); time.sleep(2); fermer(parametres()); time.sleep(2); ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force"); t=attendre(bureau_a_nous,130,.5); etat_tc(f'Paramètres {n}, reparti en {t} s')
+    time.sleep(3); verifier('deux visites des Paramètres : tailles gardées',tcini()['Barre']=='56' and tcini()['Echecs'] in('0',None),tcini())
+    a=travail()[3]; silence([EXE,'--leave']); time.sleep(3); etat_tc('TrayCompact fermé'); verifier('TrayCompact fermé : même taille',travail()[3]==a and not des('TrayCompact.exe'),travail())
+    commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Remplacer=1); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
 titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80)
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]

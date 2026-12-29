@@ -190,7 +190,7 @@ pub fn ouvrir(args: &[String]) -> i32 {
     std::env::current_exe().and_then(|e| Command::new(e).args(suite).spawn()).map_or(0, |e| e.id() as i32)
 }
 /// Un antivirus peut arrêter d'un coup tous nos programmes et retirer leur fichier. L'interpréteur de commandes de Windows attend donc la
-/// fin du secours : s'il ne finit pas normalement alors que l'Explorateur est parti, c'est lui qui le relance.
+/// fin du secours : s'il ne finit pas normalement, que l'Explorateur est parti et que la barre n'est plus là non plus, c'est lui qui le relance.
 fn ouvrir_garde(args: &[String]) -> Option<i32> {
     use std::os::windows::process::CommandExt;
     const SANS_FENETRE: u32 = 0x0800_0000;
@@ -203,7 +203,7 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
     let langue = if langue::anglais() { "en" } else { "fr" };
     // Les chemins passent par l'environnement : aucun de leurs caractères n'est alors compris comme une commande.
     let quoi = format!(
-        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (ping -n 2 127.0.0.1 >nul & start \"\" \"!OM_EXPLORATEUR!\")\""
+        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || start \"\" \"!OM_EXPLORATEUR!\")\""
     );
     let mut garde = Command::new(dossier.join("System32").join("cmd.exe"))
         .raw_arg(quoi)

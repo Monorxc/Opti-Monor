@@ -513,6 +513,7 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         let t = tout();
         let f = CreateWindowExW(WS_EX_TOOLWINDOW, CLASSE, w!("Program Manager"), WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, t.left, t.top, t.right - t.left, t.bottom - t.top, None, None, Some(module.into()), None)?;
         SetPropW(f, MARQUE, Some(HANDLE(1 as _)))?;
+        crate::traycompact::repondre(module.into());
         let papiers = papiers().unwrap_or_else(|e| {
             noter(&format!("fond d'écran inconnu : {e}"));
             Papiers::default()

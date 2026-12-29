@@ -46,6 +46,7 @@ mod son;
 mod surface;
 mod systeme;
 mod touches;
+mod traycompact;
 
 use aide::Demande;
 use avis::{Clic, Registre};

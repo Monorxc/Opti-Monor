@@ -15,7 +15,7 @@ jobs:
       matrix:
         machine: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 50
+    timeout-minutes: 60
     env:
       M: ${{ matrix.machine }}
       PYTHONIOENCODING: utf-8
@@ -32,17 +32,21 @@ jobs:
           mkdir -p ../../prog && cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
       - name: pannes
         if: always()
-        timeout-minutes: 11
+        timeout-minutes: 13
         run: bash outils/etape.sh pannes 540
+      - name: traycompact
+        if: always()
+        timeout-minutes: 13
+        run: bash outils/etape.sh traycompact 660
       - name: commandes
         if: always()
-        timeout-minutes: 11
+        timeout-minutes: 13
         run: bash outils/etape.sh commandes 420
       - name: usage
         if: always()
-        timeout-minutes: 11
+        timeout-minutes: 13
         run: bash outils/etape.sh usage 480
       - name: memoire
         if: always()
-        timeout-minutes: 11
+        timeout-minutes: 13
         run: bash outils/etape.sh memoire 540
