@@ -45,13 +45,16 @@ pub struct Cachees<M> {
     note: String,
 }
 
+/// Ce qui reste libre au bord, là où est la barre cachée. Sans ce pixel, une fenêtre agrandie recouvre tout l'écran, comme un jeu : avec celle de Claude,
+/// une carte AMD et le HDR, le curseur ne se voyait plus (29/12/2026).
+const MARGE: i32 = 1;
 /// La place des fenêtres, avec ou sans celle de la barre. Seul le bord où elle est posée change : une autre barre, ailleurs, garde sa place.
 fn place(ecran: RECT, mut travail: RECT, barre: RECT, avec_barre: bool) -> RECT {
     let couchee = barre.right - barre.left >= barre.bottom - barre.top;
-    // Un bord : si la place s'arrête bien à la barre, là où il est, celui de l'écran, celui de la barre.
+    // Un bord : si la place s'arrête bien à la barre, là où il est, celui de l'écran (moins la marge), celui de la barre.
     let bord = |au_dela: bool, ici: &mut i32, ecran: i32, barre: i32| {
-        if if avec_barre { *ici == ecran } else { au_dela } {
-            *ici = if avec_barre { barre } else { ecran };
+        if if avec_barre { (*ici - ecran).abs() <= MARGE } else { au_dela } {
+            *ici = if avec_barre { barre } else { ecran + (barre - ecran).signum() * MARGE };
         }
     };
     if couchee && barre.top - ecran.top > ecran.bottom - barre.bottom {
@@ -451,11 +454,13 @@ mod essais {
     fn places() {
         let p = |l, b, avec| place(r(0, 0, 2560, 1440), l, b, avec);
         let (tout, bas) = (r(0, 0, 2560, 1440), r(0, 1392, 2560, 1440));
-        assert_eq!((p(r(0, 0, 2560, 1392), bas, false), p(tout, bas, true)), (tout, r(0, 0, 2560, 1392)), "en bas");
-        assert_eq!(p(r(0, 48, 2560, 1440), r(0, 0, 2560, 48), false), tout, "en haut");
-        assert_eq!(p(r(60, 0, 2560, 1440), r(0, 0, 60, 1440), false), tout, "à gauche");
-        assert_eq!(p(r(0, 0, 2500, 1440), r(2500, 0, 2560, 1440), false), tout, "à droite");
-        assert_eq!((p(r(0, 0, 2560, 1300), bas, false), p(r(80, 0, 2560, 1392), bas, false)), (r(0, 0, 2560, 1300), r(80, 0, 2560, 1440)), "la place d'une autre barre n'est pas prise");
+        assert_eq!((p(r(0, 0, 2560, 1392), bas, false), p(tout, bas, true)), (r(0, 0, 2560, 1439), r(0, 0, 2560, 1392)), "en bas");
+        assert_eq!((p(r(0, 0, 2560, 1439), bas, true), p(r(0, 0, 2560, 1439), bas, false)), (r(0, 0, 2560, 1392), r(0, 0, 2560, 1439)), "rendue, puis stable");
+        assert_eq!(p(tout, bas, false), r(0, 0, 2560, 1439), "une version d'avant la 1.7.4 ne laissait rien");
+        assert_eq!(p(r(0, 48, 2560, 1440), r(0, 0, 2560, 48), false), r(0, 1, 2560, 1440), "en haut");
+        assert_eq!(p(r(60, 0, 2560, 1440), r(0, 0, 60, 1440), false), r(1, 0, 2560, 1440), "à gauche");
+        assert_eq!(p(r(0, 0, 2500, 1440), r(2500, 0, 2560, 1440), false), r(0, 0, 2559, 1440), "à droite");
+        assert_eq!((p(r(0, 0, 2560, 1300), bas, false), p(r(80, 0, 2560, 1392), bas, false)), (r(0, 0, 2560, 1300), r(80, 0, 2560, 1439)), "la place d'une autre barre n'est pas prise");
         let (a, b) = (r(0, 0, 2560, 1392), tout);
         assert_eq!((suivante(r(-8, -8, 2568, 1400), a, b), suivante(r(-8, -8, 2568, 1448), b, a)), (r(-8, -8, 2568, 1448), r(-8, -8, 2568, 1400)));
         assert_eq!(suivante(r(-8, -8, 2568, 1300), a, b), r(-8, -8, 2568, 1300), "elle ne suivait pas la place");
@@ -479,7 +484,7 @@ mod essais {
         };
         let deux = [(1, "E1"), (2, "E2")];
         assert_eq!(suivre(&mut c, &deux, &[], false), "", "rien à cacher : rien n'est touché");
-        assert_eq!([suivre(&mut c, &deux, &["E2"], false), suivre(&mut c, &deux, &["e2"], false), suivre(&mut c, &deux, &["E2"], false)], ["cache 2", "place -1920,0,0,1080", ""]);
+        assert_eq!([suivre(&mut c, &deux, &["E2"], false), suivre(&mut c, &deux, &["e2"], false), suivre(&mut c, &deux, &["E2"], false)], ["cache 2", "place -1920,0,0,1079", ""]);
         assert_eq!(std::fs::read_to_string(&liste).unwrap(), "2", "notée pour le gardien");
         // Windows reprend sa place deux fois, puis elle tient.
         let encore = |c: &mut C, repris: bool| {
@@ -489,7 +494,7 @@ mod essais {
             }
             (suivre(c, &deux, &["E2"], false), c.cachees[0].prises)
         };
-        assert_eq!([encore(&mut c, true), encore(&mut c, true), encore(&mut c, false)], [("place -1920,0,0,1080".into(), 2), ("place -1920,0,0,1080".into(), 3), (String::new(), 1)]);
+        assert_eq!([encore(&mut c, true), encore(&mut c, true), encore(&mut c, false)], [("place -1920,0,0,1079".into(), 2), ("place -1920,0,0,1079".into(), 3), (String::new(), 1)]);
         c.monde.vues.insert(2, true);
         assert_eq!(suivre(&mut c, &deux, &["E2"], false), "cache 2", "l'Explorateur la remontre");
         assert_eq!(suivre(&mut c, &deux, &["E1"], false), "cache 1, montre 2, place -1920,0,0,1032");
@@ -499,7 +504,7 @@ mod essais {
         let trois = [(3, "E3"), (2, "E2")];
         assert_eq!(suivre(&mut c, &trois, &["E3"], false), "cache 3", "l'Explorateur a redémarré");
         c.monde.sans_gardien = true;
-        assert_eq!(suivre(&mut c, &trois, &["E3"], false), "place -1920,0,0,1080, gardien true");
+        assert_eq!(suivre(&mut c, &trois, &["E3"], false), "place -1920,0,0,1079, gardien true");
         c.monde.sans_gardien = false;
         // L'écran 1, avec la barre principale, est débranché : elle passe sur l'écran 2, où elle était cachée.
         c.monde.vues.extend([(1, true), (2, true)]);
@@ -508,7 +513,7 @@ mod essais {
         assert_eq!((suivre(&mut c, &[(1, "E2")], &["E2"], false).as_str(), c.monde.vues[&1]), ("gardien false", true), "la dernière barre reste");
         c.monde.vues.insert(2, true);
         assert_eq!((suivre(&mut c, &deux, &["E2"], false).as_str(), c.monde.vues[&1]), ("cache 2", true));
-        assert_eq!([suivre(&mut c, &deux, &["E1", "E2"], true), suivre(&mut c, &deux, &["E1", "E2"], false)], ["cache 1, place -1920,0,0,1080", "montre 1"], "partout seulement si c'est voulu");
+        assert_eq!([suivre(&mut c, &deux, &["E1", "E2"], true), suivre(&mut c, &deux, &["E1", "E2"], false)], ["cache 1, place -1920,0,0,1079", "montre 1"], "partout seulement si c'est voulu");
         suivre(&mut c, &deux, &[], false);
         c.monde.vues.insert(3, true);
         suivre(&mut c, &trois, &["E3"], false);
