@@ -73,7 +73,7 @@ try {
         $code = [IO.File]::ReadAllText($f.FullName); [void]$sources.AppendLine($code)
         foreach ($m in [regex]::Matches($code, 'Langue\.Dire\([^"()]*"((?:[^"\\]|\\.)*)"(?: : "((?:[^"\\]|\\.)*)")?')) { foreach ($g in 1, 2) { if ($m.Groups[$g].Success) { $dits += [regex]::Unescape($m.Groups[$g].Value) } } }
     }
-    # La suite est en Rust : l'application, Batteries.exe et Lecture.exe.
+    # La suite est en Rust : l'application (qui contient aussi ce que dit Carte.exe), Batteries.exe et Lecture.exe.
     foreach ($f in 'application', 'logos', 'lecture' | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $Racine "Rust\$_\src") -Filter '*.rs' -Recurse }) { [void]$sources.AppendLine([IO.File]::ReadAllText($f.FullName)) }
     Test-Aucun 'ce que disent les programmes aussi' ($dits | Where-Object { $null -eq [Langue]::Texte($_, [Func[string]] { 'cs' }) })
     Test-Egal 'il y en a' ($dits.Count -gt 30) 'True'

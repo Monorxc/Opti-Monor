@@ -54,6 +54,7 @@ mod pages;
 mod partage;
 #[allow(dead_code)]
 mod pc;
+mod pilote_carte;
 mod profil;
 #[allow(dead_code)]
 mod programmes;

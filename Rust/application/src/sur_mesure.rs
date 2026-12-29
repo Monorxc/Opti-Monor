@@ -1,4 +1,4 @@
-//! Les résolutions sur mesure d'un écran : la petite fenêtre qui en ajoute ou en enlève. Même logique que Resolutions.ps1 et Resolutions.cs.
+//! Les résolutions sur mesure d'un écran : la petite fenêtre qui en ajoute ou en enlève. Même logique que Resolutions.ps1, dans la version normale.
 //! C'est le pilote qui les crée : Opti Monor le demande à celui d'AMD (`gpu::sur_mesure`), et explique où aller pour les autres.
 //! L'onglet Carte graphique la garde (`carte::Ici`) : ses `quoi` commencent par « sm- », comme les noms de ses champs.
 use crate::affichage::{self, couper, format_mode, format_taille, meme, Definition, Ecran};
@@ -12,49 +12,6 @@ use crate::onglets::{prendre, Bloc, Ctx, Droite, Ligne, Resultat, Ton, B};
 use crate::pc::{self, Reg, Rendu};
 use serde_json::json;
 use std::time::Duration;
-
-/// Les minutages d'une image envoyée à l'écran, comme le pilote les attend. Même ordre que `ADLX_CustomResolution`.
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Minutage {
-    pub largeur: i32,
-    pub hauteur: i32,
-    pub frequence: i32,
-    pub entrelace: i32,
-    /// 1 : CVT-RB, la norme des écrans plats.
-    pub norme: i32,
-    /// En kHz.
-    pub horloge: i32,
-    pub options: i32,
-    pub total_h: i32,
-    pub total_v: i32,
-    pub visible_h: i32,
-    pub visible_v: i32,
-    pub avant_h: i32,
-    pub avant_v: i32,
-    pub synchro_h: i32,
-    pub synchro_v: i32,
-    pub polarite_h: i32,
-    pub polarite_v: i32,
-}
-/// La norme CVT-RB de VESA : l'horloge et les marges pour cette taille et cette fréquence.
-pub fn calculer(largeur: i32, hauteur: i32, frequence: i32) -> Minutage {
-    let format = |l: i32, h: i32| hauteur * l % h == 0 && (hauteur * l / h - largeur).abs() < 8;
-    // La norme reconnaît les formats courants à cette valeur.
-    let synchro = match () {
-        _ if format(4, 3) => 4,
-        _ if format(16, 9) => 5,
-        _ if format(16, 10) => 6,
-        _ if format(5, 4) || format(15, 9) => 7,
-        _ => 10,
-    };
-    // La durée d'une ligne, en microsecondes.
-    let ligne = (1_000_000.0 / frequence as f64 - 460.0) / hauteur as f64;
-    let vide = ((460.0 / ligne) as i32 + 1).max(3 + synchro + 6);
-    let (total_h, total_v) = (largeur + 160, hauteur + vide);
-    let horloge = (frequence as i64 * total_v as i64 * total_h as i64 / 250_000) as i32 * 250;
-    Minutage { largeur, hauteur, frequence, norme: 1, horloge, total_h, total_v, visible_h: largeur, visible_v: hauteur, avant_h: 48, avant_v: 3, synchro_h: 32, synchro_v: synchro, polarite_v: 1, ..Default::default() }
-}
 
 /// La carte d'identité que l'écran donne à Windows : c'est elle que le pilote reconnaît. `id` : `\\?\DISPLAY#modèle#prise#{...}`
 pub fn edid(id: &str) -> String {
@@ -317,18 +274,6 @@ mod essais {
     use super::*;
     use crate::app::Messager;
     use crate::etat::Etat;
-    #[test]
-    fn la_norme() {
-        // Les valeurs publiées par VESA pour CVT-RB.
-        let m = calculer(1920, 1080, 60);
-        assert_eq!((m.horloge, m.total_h, m.total_v, m.synchro_v, m.avant_h, m.avant_v, m.synchro_h), (138_500, 2080, 1111, 5, 48, 3, 32));
-        let m = calculer(2560, 1440, 60);
-        assert_eq!((m.horloge, m.total_h, m.total_v), (241_500, 2720, 1481));
-        let m = calculer(1680, 1050, 60);
-        assert_eq!((m.horloge, m.total_v, m.synchro_v), (119_000, 1080, 6));
-        assert_eq!((calculer(1280, 1024, 60).synchro_v, calculer(1024, 768, 60).synchro_v, calculer(1720, 1080, 144).synchro_v), (7, 4, 10));
-        assert_eq!(size_of::<Minutage>(), 68);
-    }
     #[test]
     fn ce_qui_est_ecrit() {
         crate::langue::forcer(None);
