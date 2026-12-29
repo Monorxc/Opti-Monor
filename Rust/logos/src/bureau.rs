@@ -150,14 +150,14 @@ fn devant_une_fausse_barre() {
             // Les boutons glissent sans que rien ne prévienne, comme pour une application épinglée : le coup d'œil le voit.
             let boutons: Vec<Fen> = ["ToggleButton", "Taskbar.Bouton"].iter().flat_map(|c| std::iter::successors(dedans(Some(h(barre)), 0, c), |f| dedans(Some(h(barre)), *f, c))).collect();
             assert_eq!(boutons.len(), 4);
-            std::thread::sleep(std::time::Duration::from_millis(2500)); // les mesures qui suivent un choix sont finies, la prochaine est dans une demi-minute
+            std::thread::sleep(std::time::Duration::from_millis(2500)); // les mesures qui suivent un choix sont finies
             for f in boutons {
                 SetWindowPos(h(f), None, ou(f).0 - 40, 0, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE).unwrap();
             }
             let bouge = std::time::Instant::now();
             assert!(attendre(5000, || ou(l).0 == 760 - marge - trois), "ils suivent Démarrer : {:?}", ou(l));
             println!("suivi en {} ms", bouge.elapsed().as_millis());
-            // Une icône de plus à gauche de l'horloge : le bord de sa zone recule, aucun bouton ne bouge.
+            // Contre l'horloge, dont la zone s'élargit d'une icône.
             ecrire(r#"{"Actif":true,"Taille":20,"Raccourcis":true}"#);
             dire(ecoute, 0x8001, 0, 0);
             let zone = dedans(Some(h(barre)), 0, "TrayNotifyWnd").unwrap();

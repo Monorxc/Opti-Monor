@@ -7,6 +7,8 @@ mod autonomie;
 mod barre;
 mod base;
 #[cfg(test)]
+mod banc;
+#[cfg(test)]
 mod bureau;
 mod cachees;
 mod chercheur;
