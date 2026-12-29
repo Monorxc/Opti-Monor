@@ -302,3 +302,21 @@ pub fn choisir_fichier(fenetre: isize, titre: &str, genre: &str, motif: &str) ->
         s
     }
 }
+/// La même fenêtre, pour un dossier.
+pub fn choisir_dossier(fenetre: isize, titre: &str) -> Option<String> {
+    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, SIGDN_FILESYSPATH};
+    if crate::pc::a_blanc() {
+        return std::env::var("OPTI_ESSAI_DOSSIER").ok().filter(|s| !s.is_empty());
+    }
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let f: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        f.SetTitle(&HSTRING::from(titre)).ok()?;
+        f.SetOptions(f.GetOptions().ok()? | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM).ok()?;
+        f.Show(Some(HWND(fenetre as _))).ok()?;
+        let p = f.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
+        let s = p.to_string().ok();
+        CoTaskMemFree(Some(p.0 as _));
+        s
+    }
+}

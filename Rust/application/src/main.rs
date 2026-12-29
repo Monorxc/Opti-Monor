@@ -5,17 +5,20 @@ mod adaptation;
 mod admin;
 mod affichage;
 mod app;
+mod archives;
 mod automatique;
 mod batteries;
 mod bios;
 mod chercheur;
 mod choix;
+mod connues;
 mod conseilles;
 mod copie;
 mod couleurs;
 mod dates;
 mod deballer;
 mod dessins;
+mod devant;
 mod diagnostic;
 mod disque;
 mod donnees;
@@ -70,13 +73,14 @@ mod sur_mesure;
 mod spotify;
 mod systeme;
 mod revo;
+mod visual;
 mod vue;
 mod winget;
 
 fn main() {
     std::panic::set_hook(Box::new(|p| fenetre::noter(&format!("arrêt imprévu : {p}"))));
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if admin::executer(&args) || spotify::executer(&args) || gpu::executer(&args) || disque::executer(&args) || chercheur::executer(&args) {
+    if admin::executer(&args) || spotify::executer(&args) || gpu::executer(&args) || disque::executer(&args) || chercheur::executer(&args) || archives::executer(&args) {
         return;
     }
     remplacer::attendre(&args);

@@ -118,12 +118,16 @@ fn ma_session() -> u32 {
 fn mo(octets: u64) -> i64 {
     (octets as f64 / 1048576.0).round() as i64
 }
-fn visible(h: HWND) -> bool {
+pub fn visible(h: HWND) -> bool {
     use windows::Win32::Graphics::Dwm::*;
     let mut cachee = 0u32;
     unsafe { IsWindowVisible(h).as_bool() && GetWindowTextLengthW(h) > 0 && !(DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cachee as *mut _ as _, 4).is_ok() && cachee != 0) }
 }
-fn fenetres() -> Vec<(HWND, u32)> {
+/// Les programmes qui ont une fenêtre à l'écran ou réduite.
+fn devant() -> HashSet<u32> {
+    fenetres().into_iter().filter(|(h, _)| visible(*h)).map(|x| x.1).collect()
+}
+pub fn fenetres() -> Vec<(HWND, u32)> {
     unsafe extern "system" fn une(h: HWND, l: LPARAM) -> BOOL {
         let v = unsafe { &mut *(l.0 as *mut Vec<(HWND, u32)>) };
         let mut p = 0;
@@ -149,6 +153,8 @@ pub struct Ouverte {
     pub ids: Vec<u32>,
     /// Le lanceur de jeux que c'est, ou rien.
     pub lanceur: String,
+    /// Une fenêtre est ouverte : pour Roblox, une partie est en cours.
+    pub fenetre: bool,
     pub config: Value,
 }
 impl Ouverte {
@@ -178,6 +184,7 @@ fn lanceurs(config: &Value) -> Vec<Value> {
 /// Tout ce qu'on sait fermer et qui est ouvert : les applis, puis les lanceurs de jeux.
 pub fn ouvertes(config: &Value, tous: &[Programme]) -> Vec<Ouverte> {
     let session = ma_session();
+    let devant = devant();
     liste(&config["Applis"]).into_iter().cloned().chain(lanceurs(config)).filter_map(|a| {
         let v = de_l_appli(&a, tous, session);
         let mut premiers: Vec<&&Programme> = v.iter().collect();
@@ -190,6 +197,7 @@ pub fn ouvertes(config: &Value, tous: &[Programme]) -> Vec<Ouverte> {
             arguments: mot(&a["Arguments"]),
             mo: mo(v.iter().map(|p| p.octets).sum()),
             ids: v.iter().map(|p| p.pid).collect(),
+            fenetre: v.iter().any(|p| devant.contains(&p.pid)),
             lanceur: mot(&a["Lanceur"]),
             config: a.clone(),
         })
@@ -247,6 +255,10 @@ pub struct Autre {
     pub fenetre: bool,
     /// Pilote, antivirus... à laisser.
     pub garde: bool,
+    /// Il a une icône près de l'heure.
+    pub icone: bool,
+    /// Pourquoi il reste ouvert d'habitude.
+    pub utile: &'static str,
 }
 impl Autre {
     /// Un programme de fond ouvert par une appli se ferme avec elle : node.exe avec ChatGPT, par exemple. Un jeu ne se ferme pas avec son lanceur.
@@ -269,7 +281,8 @@ pub fn autres(config: &Value, ouvertes: &[Ouverte], tous: &[Programme], dossier:
     let session = ma_session();
     let par_pid: HashMap<u32, &Programme> = tous.iter().map(|p| (p.pid, p)).collect();
     let connus: HashMap<u32, &Ouverte> = ouvertes.iter().flat_map(|a| a.ids.iter().map(move |i| (*i, a))).collect();
-    let devant: HashSet<u32> = fenetres().into_iter().filter(|(h, _)| visible(*h)).map(|x| x.1).collect();
+    let devant = devant();
+    let icones = crate::connues::Icones::lire();
     let windows = format!("{}\\", std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into())).to_lowercase();
     let ici = format!("{}\\", dossier.display()).to_lowercase();
     let mut v: Vec<Autre> = vec![];
@@ -308,8 +321,16 @@ pub fn autres(config: &Value, ouvertes: &[Ouverte], tous: &[Programme], dossier:
                     nom = cle.clone();
                 }
                 let court = Path::new(&exe).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-                let garde = motif_de(&config["ServicesTiersAGarder"], &[&court, &nom, &fiche("CompanyName")]);
-                v.push(Autre { cle, nom: nom.replace('|', "-"), exe, processus: court, arguments: arguments_de(&commande(p.pid), &c), chemin: c, parent: appli.map(|a| a.nom.clone()).unwrap_or_default(), lanceur: appli.map(|a| a.lanceur.clone()).unwrap_or_default(), garde, ..Default::default() });
+                let editeur = fiche("CompanyName");
+                let quoi = [court.as_str(), nom.as_str(), editeur.as_str()];
+                let icone = icones.a(&c);
+                let mut garde = motif_de(&config["ServicesTiersAGarder"], &quoi);
+                let mut utile = crate::connues::utile(&quoi[..2]).unwrap_or_default();
+                if garde && icone && !crate::connues::antivirus(&quoi) {
+                    // Le petit programme d'une marque, pas son pilote : il se montre, et c'est la personne qui décide.
+                    (garde, utile) = (false, if utile.is_empty() { "Il va avec un de tes appareils." } else { utile });
+                }
+                v.push(Autre { cle, nom: nom.replace('|', "-"), exe, processus: court, arguments: arguments_de(&commande(p.pid), &c), chemin: c, parent: appli.map(|a| a.nom.clone()).unwrap_or_default(), lanceur: appli.map(|a| a.lanceur.clone()).unwrap_or_default(), garde, icone, utile, ..Default::default() });
                 v.len() - 1
             }
         };
@@ -694,7 +715,7 @@ pub fn fermer(d: &Dossier, noms: &[String], b: &mut Bilan) {
     if noms.is_empty() {
         return;
     }
-    let config = lire_psd1(&d.0.join("Config.psd1"));
+    let config = crate::connues::config(d);
     let v = ouvertes(&config, &programmes());
     fermer_applis(&v.iter().filter(|a| noms.contains(&a.nom)).collect::<Vec<_>>(), b);
 }
@@ -743,7 +764,7 @@ fn noms(v: &Value) -> Vec<String> {
 }
 /// { Fermer : les applis, Taches : les autres programmes, Laisser : les services à laisser, Lanceur }
 fn activer(v: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value> {
-    let config = lire_psd1(&d.0.join("Config.psd1"));
+    let config = crate::connues::config(d);
     if config["Applis"].is_null() {
         return Err(t("La liste des applis (Config.psd1) contient une erreur de saisie. Corrige-la avec « Modifier la liste », en bas de l'accueil."));
     }
@@ -805,7 +826,7 @@ fn activer(v: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value> {
 }
 /// Changer de jeu sans refaire tout le mode Jeu : seulement les services des lanceurs.
 fn changer_lanceur(v: &Value, d: &Dossier, _: &mut dyn FnMut(Value)) -> Rendu<Value> {
-    let p = plan(&lire_psd1(&d.0.join("Config.psd1")), &mot(v));
+    let p = plan(&crate::connues::config(d), &mot(v));
     let mut b = Bilan::default();
     if lire_suspendu(d)?.is_some_and(|s| s.meme_demarrage) && !p.arreter.is_empty() {
         suspendre(d, &en_pause(&p), vec![])?; // relancés au retour en Bureautique

@@ -154,6 +154,8 @@ pub fn installer(d: &Dossier, id: &str, nouveau: bool) -> Rendu<i32> {
         std::thread::sleep(Duration::from_millis(2500));
         return Ok(0);
     }
+    // Lancée par winget, la fenêtre de l'installation s'ouvrirait derrière la nôtre.
+    let _guet = crate::devant::Guet::lancer();
     let sortie = std::fs::File::create(d.donnee("winget.txt")).map_err(|e| e.to_string())?;
     let mut p = Command::new("winget.exe").args(args).creation_flags(0x0800_0000).stdin(Stdio::null()).stdout(sortie).stderr(Stdio::null()).spawn().map_err(|e| e.to_string())?;
     p.wait().map(|s| s.code().unwrap_or(-1)).map_err(|e| e.to_string())

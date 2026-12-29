@@ -2,7 +2,7 @@
 //! Les choix sont retenus dans le profil du mode. Rien ici ne touche au PC : voir jeu.rs pour ce qui ferme et rouvre, passer.rs pour l'enchaînement.
 use crate::app::Action;
 use crate::choix::{Feuille, Ligne as Avant};
-use crate::donnees::{date_ici, liste, lire_psd1, mot, secondes, vrai, Dossier, Mode, Value};
+use crate::donnees::{date_ici, liste, mot, secondes, vrai, Dossier, Mode, Value};
 use crate::jeu::{self, Autre, Bilan, Concerne, Fait, Ouverte, Plan, Suspendu};
 use crate::langue::{lire, t, td, tf};
 use crate::moteur::{feuilles_effets, Effet, Genre, ICONE_REGLAGES};
@@ -17,6 +17,7 @@ pub const DERNIER: &str = "dernier-passage.json";
 /// Les services de Windows. Ceux des autres logiciels sont montrés avec les tâches.
 const GENRES: [(&str, &str); 2] = [(jeu::WINDOWS, "Services Windows"), (jeu::MAJ, "Mises à jour")];
 const LANCEURS: &str = "Lanceurs de jeux";
+const ICONES: &str = "Icônes près de l'heure";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sens {
@@ -50,10 +51,14 @@ pub struct Choix {
     pub habitude: bool,
     /// Touché à la main.
     pub change: bool,
+    /// « Fermer le maximum » n'y touche pas : une partie, un VPN ou un travail en cours.
+    pub prudence: bool,
+    /// Ce qui se ferait sans « Fermer le maximum ».
+    pub avant: bool,
 }
 impl Choix {
     fn nouveau(nom: String, groupe: &'static str, partie: Partie, sens: Sens) -> Choix {
-        Choix { cle: nom.clone(), nom, groupe, en_tache: partie != Partie::Appli, partie, sens, coche: true, mo: 0, exe: String::new(), note: String::new(), suit: String::new(), appli: String::new(), habitude: true, change: false }
+        Choix { cle: nom.clone(), nom, groupe, en_tache: partie != Partie::Appli, partie, sens, coche: true, mo: 0, exe: String::new(), note: String::new(), suit: String::new(), appli: String::new(), habitude: true, change: false, prudence: false, avant: true }
     }
     /// Un service de Windows : « Mis en pause », « Reste en marche ».
     fn pause(&self) -> bool {
@@ -110,7 +115,7 @@ pub fn lecture(d: &Dossier, config: &Value, m: Mode, lanceur: &str) -> Lecture {
 }
 /// `Config.psd1`, qui a pu être modifié avec « Modifier la liste ». Rien s'il contient une erreur de saisie.
 pub fn config(d: &Dossier) -> Option<Value> {
-    Some(lire_psd1(&d.0.join("Config.psd1"))).filter(|c| !c["Applis"].is_null())
+    Some(crate::connues::config(d)).filter(|c| !c["Applis"].is_null())
 }
 
 // ------------------------------------------------------- Avant : les choix ------
@@ -149,6 +154,7 @@ pub fn choix(m: Mode, p: &Value, l: &Lecture) -> Vec<Choix> {
         };
         let en_jeu = a.lanceur == "Steam" && l.steam;
         let vpn = vrai(&a.config["Vpn"]) && l.vpn;
+        let joue = a.fenetre && vrai(&a.config["Fenetre"]);
         let note = if en_jeu {
             t("Un jeu ou un outil Steam est ouvert.")
         } else if vpn {
@@ -159,11 +165,14 @@ pub fn choix(m: Mode, p: &Value, l: &Lecture) -> Vec<Choix> {
             lire(&mot(&a.config["Note"]))
         };
         let groupe = if !a.lanceur.is_empty() { LANCEURS } else if a.fond() { "Mises à jour et petits programmes" } else { "Applis" };
-        v.push(Choix { en_tache: a.fond(), mo: a.mo, note, coche: !en_jeu && !vpn && coche(&a.nom, habitude), ..Choix::nouveau(a.nom.clone(), groupe, Partie::Appli, Sens::Fermer) });
+        v.push(Choix { en_tache: a.fond(), mo: a.mo, note, coche: !en_jeu && !vpn && !joue && coche(&a.nom, habitude), prudence: en_jeu || vpn || joue || (!a.lanceur.is_empty() && a.lanceur == lanceur), ..Choix::nouveau(a.nom.clone(), groupe, Partie::Appli, Sens::Fermer) });
     }
     if m == Mode::Jeu {
         let n = taches(p, l, &v);
         v.extend(n);
+    }
+    for c in &mut v {
+        c.avant = c.coche;
     }
     v
 }
@@ -194,6 +203,11 @@ fn taches(p: &Value, l: &Lecture, applis: &[Choix]) -> Vec<Choix> {
         if x.fenetre {
             note = format!("{note} {}", t("Il a une fenêtre ouverte : enregistre ton travail avant.")).trim().into();
         }
+        // Une icône près de l'heure, sans fenêtre : il attend seulement qu'on ait besoin de lui.
+        let icone = x.icone && x.parent.is_empty();
+        if icone && !x.utile.is_empty() {
+            note = format!("{note} {}", t(x.utile)).trim().into();
+        }
         // Se ferme avec l'appli qui l'a ouvert, tant qu'on n'a pas choisi autre chose.
         let fermee = applis.iter().any(|a| a.coche && a.nom == x.parent);
         v.push(Choix {
@@ -202,8 +216,10 @@ fn taches(p: &Value, l: &Lecture, applis: &[Choix]) -> Vec<Choix> {
             mo: x.mo,
             note,
             suit: if x.suit() && choisi.is_empty() { x.parent.clone() } else { String::new() },
-            coche: if choisi.is_empty() { x.suit() && fermee } else { choisi == "Fermer" },
-            ..Choix::nouveau(x.nom.clone(), if x.parent.is_empty() { "Tes autres programmes" } else { "Ouverts par tes applis" }, Partie::Tache, Sens::Fermer)
+            coche: if choisi.is_empty() { (x.suit() && fermee) || (icone && !x.fenetre && x.utile.is_empty()) } else { choisi == "Fermer" },
+            prudence: x.fenetre || !icone,
+            en_tache: !icone,
+            ..Choix::nouveau(x.nom.clone(), if icone { ICONES } else if x.parent.is_empty() { "Tes autres programmes" } else { "Ouverts par tes applis" }, Partie::Tache, Sens::Fermer)
         });
     }
     v
@@ -233,6 +249,18 @@ pub fn toucher_lanceurs(v: &mut [Choix], oui: bool) {
     for n in 0..v.len() {
         if v[n].groupe == LANCEURS && v[n].coche != oui {
             toucher(v, n, oui);
+        }
+    }
+}
+fn du_maximum(c: &Choix) -> bool {
+    !c.prudence && c.sens == Sens::Fermer && c.partie != Partie::Service
+}
+/// « Fermer le maximum » : tout ce qui peut l'être sans risquer une partie, un VPN ou un travail. Coupé, chacun retrouve ce qui était proposé.
+pub fn toucher_maximum(v: &mut [Choix], oui: bool) {
+    for n in 0..v.len() {
+        let voulu = oui || v[n].avant;
+        if du_maximum(&v[n]) && v[n].coche != voulu {
+            toucher(v, n, voulu);
         }
     }
 }
@@ -364,6 +392,13 @@ pub fn feuilles_avant(m: Mode, v: &[Choix], l: &Lecture, lignes: &[Avant], effet
         }
         (t(g), l)
     }).collect();
+    let mut groupes: Vec<(String, Vec<Ligne>)> = groupes;
+    if m == Mode::Jeu && v.iter().filter(|c| du_maximum(c)).count() > 1 {
+        let tout = v.iter().filter(|c| du_maximum(c)).all(|c| c.coche);
+        let mut x = Ligne::nouvelle(t("Fermer le maximum"), t("Tout ce qui est ouvert, icônes près de l'heure comprises. Restent ouverts : le lanceur de ton profil, ton VPN connecté, ton antivirus et les programmes qui ont une fenêtre.")).droite(Droite::Bascule(Some(tout), t("Fermer le maximum"), Action::Mode("maximum", json!(!tout))));
+        x.hors_compte = true;
+        groupes.insert(0, (String::new(), vec![x]));
+    }
     f.push(feuille("Applis", ICONE_APPLIS, groupes, "Aucune appli de la liste n'est ouverte."));
 
     if change_ {
@@ -670,6 +705,26 @@ mod essais {
         w.extend(pauses(&q, &l));
         assert_eq!(dire(&w), dire(&v));
         assert!(!retenir(&mut q, &w));
+    }
+    #[test]
+    fn icones_et_maximum() {
+        crate::langue::forcer(None);
+        let mut l = lecture();
+        let un = |nom: &str, utile: &'static str, fenetre: bool| Autre { cle: format!("{nom}.exe"), nom: nom.into(), icone: true, utile, fenetre, ..Default::default() };
+        l.autres.extend([un("Inconnu", "", false), un("Manette", "Il s'occupe d'une manette, du clavier ou de la souris.", false), un("Ecrit", "", true)]);
+        l.ouvertes.push(Ouverte { nom: "Roblox".into(), fenetre: true, config: json!({ "Fenetre": true, "Relancer": false }), ..Default::default() });
+        let p = json!({ "Nom": "Steam", "Lanceur": "Steam", "Applis": {}, "Taches": {}, "Services": {} });
+        let mut v = choix(Mode::Jeu, &p, &l);
+        assert_eq!(dire(&v), "Brave+ Claude- Petit+ Steam- Epic+ Roblox- ClaudeSvc- Node+ Seul- Inconnu+ Manette- Ecrit-");
+        toucher_maximum(&mut v, true);
+        assert_eq!(dire(&v), "Brave+ Claude+ Petit+ Steam- Epic+ Roblox- ClaudeSvc+ Node+ Seul- Inconnu+ Manette+ Ecrit-", "ni le lanceur du profil, ni la partie, ni une fenêtre");
+        let mut q = p.clone();
+        assert!(retenir(&mut q, &v));
+        assert_eq!((&q["Applis"], &q["Taches"]), (&json!({ "Claude": "Fermer" }), &json!({ "Manette.exe": "Fermer" })));
+        toucher_maximum(&mut v, false);
+        assert_eq!(dire(&v), "Brave+ Claude- Petit+ Steam- Epic+ Roblox- ClaudeSvc- Node+ Seul- Inconnu+ Manette- Ecrit-");
+        let f = feuilles_avant(Mode::Jeu, &v, &l, &[], &[], true);
+        assert!(f[1].blocs.iter().any(|b| matches!(b, Bloc::Groupe(g) if g == ICONES)) && f[1].compte().0 == 7, "{:?}", f[1].compte());
     }
     #[test]
     fn choix_selon_le_lanceur() {

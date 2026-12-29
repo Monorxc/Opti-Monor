@@ -252,7 +252,7 @@ impl Etat {
             visites: vec![Page::Accueil],
             visite: 0,
             version: dossier.as_ref().map(crate::maj::version_opti).unwrap_or_default(),
-            config: dossier.as_ref().map(|d| lire_psd1(&d.0.join("Config.psd1"))).unwrap_or(Value::Null),
+            config: dossier.as_ref().map(|d| crate::connues::config(d)).unwrap_or(Value::Null),
             profils: Profils::default(),
             situation: Situation::default(),
             ecrans: vec![],

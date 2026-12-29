@@ -138,10 +138,12 @@ impl App {
     pub(super) fn mode_agir(&mut self, quoi: &str, v: &Value) -> Result<()> {
         let n = v.as_u64().unwrap_or(0) as usize;
         match quoi {
-            "choix" | "tous" => {
+            "choix" | "tous" | "maximum" => {
                 let Some(x) = &mut self.prepare else { return Ok(()) };
                 if quoi == "tous" {
                     modes::toucher_lanceurs(&mut x.choix, vrai(v));
+                } else if quoi == "maximum" {
+                    modes::toucher_maximum(&mut x.choix, vrai(v));
                 } else if let Some(c) = x.choix.get(n) {
                     let oui = !c.coche;
                     modes::toucher(&mut x.choix, n, oui);

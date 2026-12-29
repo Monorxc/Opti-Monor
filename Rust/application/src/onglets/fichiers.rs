@@ -4,7 +4,7 @@ use crate::disque::Lecteur;
 use crate::donnees::{effet, mot};
 use crate::fichiers::chercher::{self, Genre as Sorte};
 use crate::fichiers::{self, Arbre, Objet};
-use crate::{dates, pc};
+use crate::{archives, dates, pc};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -114,6 +114,7 @@ pub struct Ici {
     loin: u32,
     /// Oubliée pendant que la fenêtre était réduite : relue au retour, au même endroit.
     a_reprendre: bool,
+    archives: archives::Ici,
 }
 /// Un nombre lisible : « 1 127 251 ».
 fn nombre(n: u64) -> String {
@@ -338,6 +339,7 @@ impl Ici {
 impl Onglet for Ici {
     fn ouvrir(&mut self, c: &mut Ctx) {
         self.loin = 0;
+        self.archives.lire();
         c.faire("disques", fichiers::lecteurs);
         if std::mem::take(&mut self.a_reprendre) {
             if !c.e.champ(CHAMP).trim().is_empty() {
@@ -366,13 +368,17 @@ impl Onglet for Ici {
         if let (Some(a), Some(x)) = (self.arbre(), &self.endroit) {
             parties.extend(self.partie_endroit(a, x));
         }
+        parties.push(self.archives.partie());
         Contenu { intro, alerte: self.rate.clone(), parties, ..Default::default() }
     }
     /// Les noms des fichiers ne vont pas dans la recherche des réglages : seulement les disques et la recherche elle-même.
     fn index(&self, _: &Etat) -> Vec<Partie> {
-        vec![Partie::lignes("", vec![Ligne::nouvelle(t("Rechercher un fichier"), t("Par son nom, sur tous tes disques. Les résultats arrivent pendant que tu écris.")).mots("everything recherche windows")]), self.partie_disques()]
+        vec![Partie::lignes("", vec![Ligne::nouvelle(t("Rechercher un fichier"), t("Par son nom, sur tous tes disques. Les résultats arrivent pendant que tu écris.")).mots("everything recherche windows")]), self.archives.partie(), self.partie_disques()]
     }
     fn agir(&mut self, quoi: &str, v: &Value, c: &mut Ctx) {
+        if self.archives.agir(quoi, v, c) {
+            return;
+        }
         match quoi {
             "tape" if v == CHAMP => self.chercher(c),
             "voir effacer" => {
@@ -468,6 +474,7 @@ impl Onglet for Ici {
                     c.dire(e);
                 }
             }
+            x if x.trim_start_matches('+').starts_with("archive") => self.archives.recevoir(quoi, r, c),
             _ => {}
         }
     }

@@ -238,6 +238,11 @@ impl<'a> Ctx<'a> {
         let (f, titre, genre, motif) = (self.messager.fenetre().0 as isize, titre.to_string(), genre.to_string(), motif.to_string());
         self.faire(cle, move || crate::systeme::choisir_fichier(f, &titre, &genre, &motif));
     }
+    /// Pareil, pour un dossier.
+    pub fn choisir_dossier(&mut self, cle: &str, titre: &str) {
+        let (f, titre) = (self.messager.fenetre().0 as isize, titre.to_string());
+        self.faire(cle, move || crate::systeme::choisir_dossier(f, &titre));
+    }
     pub fn dossier(&self) -> Option<Dossier> {
         self.e.dossier.clone()
     }

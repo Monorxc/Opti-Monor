@@ -85,6 +85,9 @@ pub fn lire(d: &Dossier, lus: Reglages) -> Restes {
         r.manettes = manettes::lire(d).unwrap_or_default().liste.into_iter().filter(|m| m.cable() && m.etat == "coupee").map(|m| Chose { nom: dire(&m.nom), id: m.id }).collect();
     }
     r.liens = PLACES.iter().zip(liens::lire_tous(d)).filter(|x| x.1.iter().any(|l| l.ici)).map(|x| t(x.0.court())).collect();
+    if crate::archives::clic_droit() {
+        r.liens.push(t("clic droit de Windows (archives)"));
+    }
     r
 }
 /// Le programme des logos, des jeux et des icônes : ce qu'il fait encore.
@@ -170,7 +173,7 @@ pub fn remettre(d: &Dossier, r: &Restes, parties: &[&'static str], suivre: &mut 
         noter(REGLAGES, souci_de(&rates));
     }
     if voulue(LIENS) {
-        noter(LIENS, liens::enlever(d));
+        noter(LIENS, liens::enlever(d).and(crate::archives::mettre_clic_droit(false)));
     }
     if voulue(BARRE) {
         suivre(t("La barre des tâches reprend sa taille…"));

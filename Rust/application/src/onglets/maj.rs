@@ -8,7 +8,7 @@ use crate::langue::lire;
 use crate::maj::{dater, jours, EtatMaj, EtatOutil, Genre, Lu, Section, Suivi as Logiciel};
 use crate::moteur::{Lu as Regle, Reglages};
 use crate::spotify::{self, Cas, EtatSpotify};
-use crate::{pc, remplacer, revo, winget};
+use crate::{devant, pc, remplacer, revo, visual, winget};
 use serde_json::json;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -326,6 +326,9 @@ impl Commun {
         if ici && s.genre != Genre::Spicetify {
             l = l.note(t(EN_COURS), Ton::Accent);
             l.detail.clear();
+            if matches!(s.genre, Genre::Outil | Genre::Autre) {
+                v = vec![B::simple(t("Montrer sa fenêtre"), faire("voir-fenetre", Value::Null))];
+            }
         }
         if s.section == Section::Ignore {
             v = vec![B::simple(t("Proposer à nouveau"), faire("proposer", s.cle.as_str()))];
@@ -351,6 +354,8 @@ pub struct Ici {
     reprise: Option<Instant>,
     choix: Vec<AFaire>,
     spotify: bool,
+    /// Les versions de Visual C++ de ce PC.
+    visual: Vec<visual::Une>,
 }
 /// Une lecture, et quand elle a commencé.
 type Frais = (Instant, Lu);
@@ -880,6 +885,7 @@ impl Onglet for Ici {
         });
     }
     fn ouvrir(&mut self, c: &mut Ctx) {
+        c.faire("vc-lu", visual::lire);
         if commun(c).fixe == Fixe::default() {
             c.faire("fixe", Fixe::lire);
         }
@@ -927,6 +933,9 @@ impl Onglet for Ici {
                 parties.push(Partie::lignes(format!("{} ({})", t(nom), v.len()), v));
             }
         }
+        if !self.visual.is_empty() {
+            parties.push(visual::partie(&self.visual, x.libre()));
+        }
         parties.push(Partie::lignes(t("Option"), vec![Ligne::nouvelle(t("Rechercher à l'ouverture"), t("Une fois par jour, sans rien installer. Un chiffre apparaît sur l'onglet s'il y a du nouveau.")).bascule(x.lu.auto, faire("auto", !x.lu.auto))]));
         Contenu { intro, tete, parties, ..Default::default() }
     }
@@ -959,6 +968,19 @@ impl Onglet for Ici {
                     x.coche = vrai(v) && !x.bloque;
                 }
                 self.montrer_choix(c);
+            }
+            "voir-fenetre" => {
+                if !devant::montrer() {
+                    c.dire(t("Sa fenêtre n'est pas encore ouverte : le téléchargement continue."));
+                }
+            }
+            "voir-vc" => c.fiche(visual::question(v, &self.visual)),
+            "vc" => {
+                c.fermer_fiche();
+                if let Some(s) = self.attendre(c) {
+                    return c.dire(s);
+                }
+                c.admin("vc", &t("Visual C++ : préparation"), "visual", v.clone());
             }
             // L'onglet Outils vient de s'ouvrir : il montre les mêmes choses.
             "voir-ouvrir" => self.ouvrir(c),
@@ -1043,6 +1065,24 @@ impl Onglet for Ici {
                 if let Some((ok, lu)) = prendre::<(bool, Frais)>(r) {
                     self.cherchee(ok, lu, c);
                 }
+            }
+            "vc-lu" => {
+                if let Some(v) = prendre::<Vec<visual::Une>>(r) {
+                    self.visual = v;
+                }
+            }
+            "+vc" => {
+                if let Some(v) = prendre::<Value>(r) {
+                    c.occuper(&mot(&v));
+                }
+            }
+            "vc" => {
+                match prendre::<Rendu<Value>>(r) {
+                    Some(Ok(v)) => c.fiche(visual::bilan(&v)),
+                    Some(Err(e)) => c.dire(e),
+                    None => {}
+                }
+                c.faire("vc-lu", visual::lire);
             }
             "winget" => {
                 if let Some((r, lu)) = prendre::<(Rendu<i32>, Frais)>(r) {
@@ -1142,7 +1182,7 @@ pub mod essais {
         assert_eq!(ligne(&x, "Bios"), " []", "pas encore lu : rien d'inventé");
         // Une seule installation à la fois.
         x.installation = Some(("HWiNFO".into(), "HWiNFO".into()));
-        assert_eq!(ligne(&x, "HWiNFO"), "winget le télécharge chez l'éditeur. Son installation va s'ouvrir. [(x) (gris), (o), Télécharger sur le site, Mettre à jour (gris)]");
+        assert_eq!(ligne(&x, "HWiNFO"), "winget le télécharge chez l'éditeur. Son installation va s'ouvrir. [(x) (gris), Montrer sa fenêtre]");
         assert_eq!(ligne(&x, "winget:7zip.7zip"), "Version 26.02. La version 26.03 est disponible. [(x), Mettre à jour (gris)]");
         x.installation = None;
         x.reception = Some(("Revo Uninstaller 2.7.5".into(), 12 << 20, 19 << 20));
