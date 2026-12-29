@@ -6,9 +6,17 @@ ls; cat packages.config; head -40 Directory.Build.props
 nuget restore packages.config -PackagesDirectory packages 2>&1 | tail -5; ls packages
 MS=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -find 'MSBuild\**\Bin\MSBuild.exe' | head -1)
 ls "/c/Program Files (x86)/Windows Kits/10/Include"
-"$MS" video/IndirectDisplay/IddSampleDriver.sln -m -v:m -p:Configuration=Release -p:Platform=x64 2>&1 | tail -25
+find packages -iname 'stampinf.exe' -o -iname 'inf2cat.exe' -o -iname 'signtool.exe'
+for a in x86 x64; do s=$(find packages -ipath "*/$a/stampinf.exe" | head -1); [ -n "$s" ] && cp "$s" /c/Windows/System32/ && cp "$s" /c/Windows/SysWOW64/; done
+"$MS" video/IndirectDisplay/IddSampleDriver.sln -m -v:m -p:Configuration=Release -p:Platform=x64 -p:SignMode=Off -p:EnableInf2cat=false 2>&1 | tail -25
 find video/IndirectDisplay \( -name '*.exe' -o -name '*.cat' -o -name '*.cer' -o -name '*.inf' -o -name '*.dll' \) | grep -i release
-C=$(find video/IndirectDisplay -name '*.cer' | head -1); I=$(find video/IndirectDisplay -path '*elease*' -name '*.cat' -printf '%h\n' | head -1)
+# Le catalogue et la signature, à la main.
+P=$PWD/paquet; mkdir -p "$P"; cp "$(find video/IndirectDisplay -name 'IddSampleDriver.dll' | head -1)" "$P/"
+cp "$(find video/IndirectDisplay -ipath '*release*' -name 'IddSampleDriver.inf' | head -1)" "$P/"; cat "$P/IddSampleDriver.inf"
+"$(find packages -iname inf2cat.exe | head -1)" "/driver:$(cygpath -w "$P")" /os:10_X64,ServerRS5_X64 /verbose 2>&1 | tail -8
+powershell -NoProfile -Command "\$c=New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Essai ecran virtuel' -CertStoreLocation Cert:\LocalMachine\My; Export-Certificate -Cert \$c -FilePath '$(cygpath -w "$P")\e.cer'; foreach (\$f in 'IddSampleDriver.dll','iddsampledriver.cat') { Set-AuthenticodeSignature -FilePath '$(cygpath -w "$P")\'\$f -Certificate \$c -HashAlgorithm SHA256 | Format-List Status,StatusMessage }"
+ls -l "$P"
+C=$P/e.cer; I=$P
 certutil -addstore -f Root "$(cygpath -w "$C")" | tail -1; certutil -addstore -f TrustedPublisher "$(cygpath -w "$C")" | tail -1
 pnputil //add-driver "$(cygpath -w "$I")\\IddSampleDriver.inf" //install | tail -6
 cp "$(find video/IndirectDisplay -name 'IddSampleApp.exe' | grep -i release | head -1)" "$R/prog/ecrans.exe"

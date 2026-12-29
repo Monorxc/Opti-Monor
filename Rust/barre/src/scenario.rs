@@ -1087,11 +1087,17 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             b.replacer_panneau()?;
         }
         2 => {
-            photo(b, "r-ecrans", (0.5, 1.0));
-            let z = zone(b, |a| *a == Action::Regler(Champ::Remplacer, 1)).unwrap_or_default();
-            cliquer_panneau(b, z)?;
+            if !b.panneau.demande {
+                photo(b, "r-ecrans", (0.5, 1.0));
+                let z = zone(b, |a| *a == Action::Regler(Champ::Remplacer, 1)).unwrap_or_default();
+                cliquer_panneau(b, z)?;
+                // La question se lit au passage suivant, une fois dessinée.
+                if b.panneau.demande {
+                    PAS.set(n);
+                    return Ok(());
+                }
+            }
             dire(b.panneau.demande && !remplacer::actif() && !b.reglages.oui(Champ::Remplacer), "avant de remplacer, le panneau dit ce qui change", String::new());
-            std::thread::sleep(Duration::from_millis(600));
             photo(b, "r-demande", (0.5, 1.0));
             let z = zone(b, |a| *a == Action::Repondre(Some(false))).unwrap_or_default();
             cliquer_panneau(b, z)?;

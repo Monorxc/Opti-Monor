@@ -208,7 +208,7 @@ if ETAPE=='ecrans':
         w=fen('Notepad') or fen('ConsoleWindowClass') or fen('CASCADIA_HOSTING_WINDOW_CLASS')
         if not w: return dire('pas de fenêtre à agrandir')
         for e,t in ecrans():
-            u.ShowWindow(w[0],9); time.sleep(.5); u.SetWindowPos(w[0],None,e[0]+60,e[1]+60,500,300,0x14); time.sleep(.5); u.ShowWindow(w[0],3); time.sleep(1); r=rect(w[0]); verifier(f'{quoi} : agrandie, une fenêtre s\'arrête à la barre',abs(r[3]-t[3])<=9 and abs(r[2]-t[2])<=9,(r,t))
+            u.ShowWindow(w[0],9); time.sleep(.5); u.IsZoomed(w[0]) and u.ShowWindow(w[0],9); time.sleep(.5); u.SetWindowPos(w[0],None,e[0]+60,e[1]+60,500,300,0x14); time.sleep(.5); u.ShowWindow(w[0],3); time.sleep(1); r=rect(w[0]); verifier(f'{quoi} : agrandie, une fenêtre s\'arrête à la barre',abs(r[3]-t[3])<=9 and abs(r[2]-t[2])<=9,(r,t))
         u.ShowWindow(w[0],6)
     if os.path.exists(APP):
         brancher(); verifier('la machine a plusieurs écrans',len(ecrans())>1,len(ecrans())); time.sleep(5); depart=ecrans(); dire('barres de Windows',windows_de()); photo('0-windows')

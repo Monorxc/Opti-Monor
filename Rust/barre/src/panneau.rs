@@ -117,7 +117,11 @@ impl Ligne {
     fn haut(&self) -> f32 {
         match self {
             Ligne::Titre(_) => 25.0,
-            Ligne::Note(m) => if t(m).chars().count() > 125 { 54.0 } else { 40.0 },
+            Ligne::Note(m) => match t(m).chars().count() {
+                0..=60 => 26.0,
+                61..=125 => 40.0,
+                _ => 54.0,
+            },
             Ligne::Remettre | Ligne::Reponses => 46.0,
             _ => RANG,
         }
@@ -171,7 +175,7 @@ impl Barre {
                 Titre("Avant de remplacer la barre de Windows"),
                 Note("L'Explorateur de Windows se ferme et rend sa mémoire. Vos programmes ouverts et vos fichiers ne bougent pas."),
                 Titre("Ce qui change"),
-                Note("Windows + flèches ne range plus les fenêtres sur les côtés de l'écran."),
+                Note("Windows + flèches ne range plus les fenêtres sur les côtés."),
                 Note("Les bulles de notification de Windows ne s'affichent plus, et un fond d'écran en diaporama s'arrête sur son image."),
                 Note("Ouvrir les Paramètres ou une application du Store fait revenir l'Explorateur, le temps de s'en servir."),
                 Note("Avec Wallpaper Engine, ou s'il vous manque quelque chose, gardez le bureau de Windows : sa mémoire n'est alors pas rendue."),
@@ -200,7 +204,7 @@ impl Barre {
                     v.push(if self.reglages.oui(Champ::Tous) {
                         Bascule("Chaque écran montre ses fenêtres", Champ::Siennes)
                     } else {
-                        Choix("Écran", Champ::Ecran, [("First", 0), ("Second", 1), ("Third", 2), ("Fourth", 3)].into_iter().take(ecrans).collect())
+                        Choix("Écran", Champ::Ecran, [("1er", 0), ("2e", 1), ("3e", 2), ("4e", 3)].into_iter().take(ecrans).collect())
                     });
                     if self.reglages.oui(Champ::Remplacer) && !self.reglages.oui(Champ::Tous) {
                         v.push(Note(if self.reglages.oui(Champ::Explorateur) { "Les autres écrans gardent la barre de Windows." } else { "Sans l'Explorateur, les autres écrans n'ont pas de barre." }));
