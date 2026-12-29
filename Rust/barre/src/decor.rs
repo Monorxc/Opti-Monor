@@ -159,6 +159,10 @@ pub fn papiers() -> Option<Vec<verre::papier::Papier>> {
     if crate::scenario::VITRINE.load(std::sync::atomic::Ordering::Relaxed) {
         return Some(crate::scenario::degrades());
     }
+    // Sans l'Explorateur, ce qu'il a dit en dernier : sinon le verre n'aurait plus que sa couleur.
+    if crate::interface::tenue() {
+        return Some(crate::fond::petits());
+    }
     verre::papier::lire().ok()
 }
 fn couper(i: &Image, de: (usize, usize), dim: (usize, usize)) -> Image {

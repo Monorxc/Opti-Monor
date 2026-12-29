@@ -189,7 +189,7 @@ if ETAPE=='ecrans':
         def un(m,d,r,x):
             i=MI(); i.n=C.sizeof(MI); u.GetMonitorInfoW(C.c_void_p(m),C.byref(i)); q=lambda r:(r.left,r.top,r.right,r.bottom); v.append((q(i.e),q(i.t))); return 1
         u.EnumDisplayMonitors(None,None,P(un),0); return sorted(v)
-    def barres_de(e): return [rect(f) for f in fen('OptiMonor.Barre') if texte(f)=='Barre Opti Monor' and e[0]<=(rect(f)[0]+rect(f)[2])//2<e[2] and e[1]<=(rect(f)[1]+rect(f)[3])//2<e[3]]
+    def barres_de(e): return [rect(f) for f in fen('OptiMonor.Barre') if (texte(f)=='Barre Opti Monor' or texte(f)[-3:-1]=='- ' and texte(f)[-1].isdigit()) and u.IsWindowVisible(f) and e[0]<=(rect(f)[0]+rect(f)[2])//2<e[2] and e[1]<=(rect(f)[1]+rect(f)[3])//2<e[3]]
     def windows_de(): return [rect(f) for c in('Shell_TrayWnd','Shell_SecondaryTrayWnd') for f in fen(c) if not u.GetPropW(f,'OptiMonor.Plateau') and u.GetWindowRgnBox(f,C.byref(W.RECT()))!=1]
     APP=os.path.abspath('prog/ecrans.exe'); app=None
     def brancher():
@@ -203,7 +203,7 @@ if ETAPE=='ecrans':
         verifier(f'{quoi} : une barre sur chaque écran',all(len(x)==1 for x in b) and len(b)==len(v),b)
         verifier(f'{quoi} : la place est réservée sur chacun, une seule fois',all(e[3]-60-80<t[3]<e[3] and t[:3]==e[:3] for e,t in v),v)
         verifier(f'{quoi} : notre bureau couvre tous les écrans',bureau_a_nous() and rect(f)==(min(e[0] for e,_ in v),min(e[1] for e,_ in v),max(e[2] for e,_ in v),max(e[3] for e,_ in v)),rect(f))
-        verifier(f'{quoi} : pas de barre de Windows, --etat = 2',not barre_windows() and commande('--etat')[0]==2); photo(quoi.replace(' ','-'))
+        verifier(f'{quoi} : pas de barre de Windows, --etat = 2',not barre_windows() and commande('--etat')[0]==2); d=u.GetDC(None); c=[hex(g.GetPixel(C.c_void_p(d),e[0]+(e[2]-e[0])*85//100,e[1]+(e[3]-e[1])*3//10)) for e,_ in v]; u.ReleaseDC(None,C.c_void_p(d)); verifier(f'{quoi} : le fond d\'écran est sur chacun',not any(x in('0x0','-0x1','0xffffffff') for x in c),c); photo(quoi.replace(' ','-'))
     def maximiser(quoi):
         w=fen('Notepad') or fen('ConsoleWindowClass') or fen('CASCADIA_HOSTING_WINDOW_CLASS')
         if not w: return dire('pas de fenêtre à agrandir')

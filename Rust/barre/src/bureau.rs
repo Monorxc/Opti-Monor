@@ -3,6 +3,7 @@
 //! C'est un programme à part (`--bureau`) : les menus du clic droit chargent les extensions d'autres programmes, et l'une d'elles peut
 //! planter. La barre le rouvre alors, et ne tombe pas avec lui. Les icônes sont celles de Windows, montrées par sa propre vue de dossier
 //! (`IShellView`) : ouvrir, clic droit, renommer, glisser et déposer sont les siens. Rien n'est écrit dans les réglages du bureau de Windows.
+use crate::fond::{self, Fonds};
 use crate::{dossier, lieux, noter, M_BUREAU};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -254,29 +255,8 @@ impl Drop for Fond {
         }
     }
 }
-/// Ce que Windows sait des fonds d'écran : lu une fois, puis à chaque changement.
-#[derive(Default)]
-struct Papiers {
-    couleur: u32,
-    place: DESKTOP_WALLPAPER_POSITION,
-    ecrans: Vec<(RECT, String)>,
-}
-unsafe fn papiers() -> Result<Papiers> {
-    let b: IDesktopWallpaper = CoCreateInstance(&DesktopWallpaper, None, CLSCTX_ALL)?;
-    let mut p = Papiers { couleur: b.GetBackgroundColor().map_or(0, |c| c.0), place: b.GetPosition().unwrap_or(DWPOS_FILL), ecrans: vec![] };
-    for i in 0..b.GetMonitorDevicePathCount()? {
-        let Ok(id) = b.GetMonitorDevicePathAt(i) else { continue };
-        let r = b.GetMonitorRECT(PCWSTR(id.0));
-        let f = b.GetWallpaper(PCWSTR(id.0)).ok().and_then(crate::fenetres::prendre);
-        CoTaskMemFree(Some(id.0 as _));
-        if let Some(r) = r.ok().filter(|r| r.right > r.left && r.bottom > r.top) {
-            p.ecrans.push((r, f.unwrap_or_default()));
-        }
-    }
-    Ok(p)
-}
 /// Une image à la taille de l'écran, prête à être posée.
-unsafe fn image(usine: &IWICImagingFactory, p: &Papiers, tout: RECT, r: RECT, fichier: &str) -> Result<HBITMAP> {
+unsafe fn image(usine: &IWICImagingFactory, p: &Fonds, tout: RECT, r: RECT, fichier: &str) -> Result<HBITMAP> {
     let (l, h) = (r.right - r.left, r.bottom - r.top);
     let e = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: l, biHeight: -h, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
     let mut px = std::ptr::null_mut();
@@ -285,58 +265,11 @@ unsafe fn image(usine: &IWICImagingFactory, p: &Papiers, tout: RECT, r: RECT, fi
     v.fill([(p.couleur >> 16) as u8, (p.couleur >> 8) as u8, p.couleur as u8, 255]);
     if !fichier.is_empty() {
         let (cadre, decale) = if p.place == DWPOS_SPAN { (tout, (r.left - tout.left, r.top - tout.top)) } else { (r, (0, 0)) };
-        if let Err(e) = poser(usine, fichier, p.place, ((cadre.right - cadre.left) as f32, (cadre.bottom - cadre.top) as f32), decale, (l, h), v) {
+        if let Err(e) = fond::poser(usine, fichier, p.place, 1, ((cadre.right - cadre.left) as f32, (cadre.bottom - cadre.top) as f32), decale, (l, h), v) {
             noter(&format!("fond d'écran illisible, la couleur unie reste : {e}"));
         }
     }
     Ok(b)
-}
-unsafe fn poser(usine: &IWICImagingFactory, fichier: &str, place: DESKTOP_WALLPAPER_POSITION, cadre: (f32, f32), decale: (i32, i32), (l, h): (i32, i32), v: &mut [[u8; 4]]) -> Result<()> {
-    let s = usine.CreateDecoderFromFilename(&HSTRING::from(fichier), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?.GetFrame(0)?;
-    let (mut sl, mut sh) = (0, 0);
-    s.GetSize(&mut sl, &mut sh)?;
-    // La brique du verre compte un point pour deux pixels quand l'image garde sa taille : ici, un pour un.
-    let k = if matches!(place, DWPOS_CENTER | DWPOS_TILE) { verre::papier::PAS as f32 } else { 1.0 };
-    let (x, y, pl, ph) = verre::papier::placer(place, (sl as f32 * k, sh as f32 * k), cadre);
-    let (pl, ph) = (pl.round().max(1.0) as i32, ph.round().max(1.0) as i32);
-    let (x, y) = (x.round() as i32 - decale.0, y.round() as i32 - decale.1);
-    let a_taille = usine.CreateBitmapScaler()?;
-    a_taille.Initialize(&s, pl as u32, ph as u32, WICBitmapInterpolationModeFant)?;
-    let c = usine.CreateFormatConverter()?;
-    c.Initialize(&a_taille, &GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
-    // Par bandes : une grande image n'est jamais toute en mémoire deux fois.
-    let mut bande = vec![[0u8; 4]; (pl * 64) as usize];
-    for haut in (0..ph).step_by(64) {
-        let n = (ph - haut).min(64);
-        let octets = std::slice::from_raw_parts_mut(bande.as_mut_ptr() as *mut u8, (pl * n * 4) as usize);
-        c.CopyPixels(&WICRect { X: 0, Y: haut, Width: pl, Height: n }, pl as u32 * 4, octets)?;
-        let mut ligne = |dy: i32, sy: i32| {
-            if !(0..h).contains(&dy) {
-                return;
-            }
-            for dx in 0..l {
-                let sx = if place == DWPOS_TILE { (dx - x).rem_euclid(pl) } else { dx - x };
-                if (0..pl).contains(&sx) {
-                    let (p, d) = (bande[(sy * pl + sx) as usize], &mut v[(dy * l + dx) as usize]);
-                    let a = p[3] as u32;
-                    (0..3).for_each(|i| d[i] = ((p[i] as u32 * a + d[i] as u32 * (255 - a)) / 255) as u8);
-                }
-            }
-        };
-        for sy in 0..n {
-            let mut dy = y + haut + sy;
-            if place == DWPOS_TILE {
-                dy = dy.rem_euclid(ph);
-                while dy < h {
-                    ligne(dy, sy);
-                    dy += ph;
-                }
-            } else {
-                ligne(dy, sy);
-            }
-        }
-    }
-    Ok(())
 }
 
 // --------------------------------------------------------------- La fenêtre ------
@@ -348,7 +281,7 @@ struct Bureau {
     fenetre: HWND,
     releve: Releve,
     rangements: usize,
-    papiers: Papiers,
+    papiers: Fonds,
     fond: Option<Fond>,
 }
 thread_local! { static ICI: RefCell<Option<Bureau>> = const { RefCell::new(None) }; }
@@ -500,7 +433,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 let b = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| (b.vue.clone(), b.releve.clone(), b.rangements))));
                 if let Some((vue, releve, n)) = b {
                     // Une copie : ranger fait redessiner, donc rappeler cette fenêtre.
-                    let copie = Bureau { f, chef: HWND::default(), vue, fenetre: HWND::default(), releve, rangements: 0, papiers: Papiers::default(), fond: None };
+                    let copie = Bureau { f, chef: HWND::default(), vue, fenetre: HWND::default(), releve, rangements: 0, papiers: Fonds::default(), fond: None };
                     if let Err(e) = copie.ranger() {
                         noter(&format!("icônes du bureau : {e}"));
                     }
@@ -514,14 +447,13 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_DISPLAYCHANGE | WM_SETTINGCHANGE => {
                 let fond = m == WM_DISPLAYCHANGE || w.0 as u32 == SPI_SETDESKWALLPAPER.0;
                 if fond {
-                    let p = papiers().unwrap_or_default();
-                    let mut p = Some(p);
+                    let mut p = Some(fond::lire());
                     avec(&mut |b| {
                         b.papiers = p.take().unwrap_or_default();
                         b.fond = None;
                     });
                     let copie = ICI.with(|i| i.borrow().as_ref().map(|b| b.fenetre)).unwrap_or_default();
-                    Bureau { f, chef: HWND::default(), vue: None, fenetre: copie, releve: Releve::default(), rangements: 0, papiers: Papiers::default(), fond: None }.etaler();
+                    Bureau { f, chef: HWND::default(), vue: None, fenetre: copie, releve: Releve::default(), rangements: 0, papiers: Fonds::default(), fond: None }.etaler();
                 }
                 return LRESULT(0);
             }
@@ -572,10 +504,7 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         let f = CreateWindowExW(WS_EX_TOOLWINDOW, CLASSE, w!("Program Manager"), WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, t.left, t.top, t.right - t.left, t.bottom - t.top, None, None, Some(module.into()), None)?;
         SetPropW(f, MARQUE, Some(HANDLE(1 as _)))?;
         crate::traycompact::repondre(module.into());
-        let papiers = papiers().unwrap_or_else(|e| {
-            noter(&format!("fond d'écran inconnu : {e}"));
-            Papiers::default()
-        });
+        let papiers = fond::lire();
         let rel = releve.clone();
         ICI.with(|i| *i.borrow_mut() = Some(Bureau { f, chef, vue: None, fenetre: HWND::default(), releve, rangements: 0, papiers, fond: None }));
         match ouvrir_la_vue(f, &rel) {

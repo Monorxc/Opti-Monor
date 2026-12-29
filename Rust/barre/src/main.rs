@@ -29,6 +29,7 @@ mod etats;
 mod evenements;
 mod explorateur;
 mod fenetres;
+mod fond;
 mod index;
 mod interface;
 mod langue;
