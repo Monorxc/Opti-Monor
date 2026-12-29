@@ -1384,7 +1384,8 @@ pub fn rendre_de_force() -> i32 {
         if secours::remettre_tout(1500) {
             return 0;
         }
-        if debut.elapsed() > DELAI {
+        // Revenue mais figée : le temps de trouver ce qui la retient, ou d'en ouvrir une autre.
+        if debut.elapsed() > if interface::muette() { DELAI * 5 } else { DELAI } {
             return 1;
         }
         std::thread::sleep(Duration::from_millis(200));

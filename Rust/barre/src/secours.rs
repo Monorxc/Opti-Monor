@@ -221,7 +221,7 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
     let langue = if langue::anglais() { "en" } else { "fr" };
     // Les chemins passent par l'environnement : aucun de leurs caractères n'est alors compris comme une commande.
     let quoi = format!(
-        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || (for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==ancien %SystemRoot%\\System32\\taskkill.exe /f /fi \"pid eq %d\" /fi \"imagename eq explorer.exe\" >nul) & start \"\" \"!OM_EXPLORATEUR!\")\""
+        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || (for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==ancien %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq explorer.exe\" >nul) & start \"\" \"!OM_EXPLORATEUR!\")\""
     );
     let mut garde = Command::new(dossier.join("System32").join("cmd.exe"))
         .raw_arg(quoi)
@@ -372,7 +372,8 @@ pub fn finir_le_travail(ms: u64) -> bool {
 }
 /// Remet tout ce que la barre avait changé, d'après ce qu'elle avait noté. Vrai si la barre de Windows est là.
 pub fn remettre_tout(ms: u64) -> bool {
-    remettre_ce_qui_reste(ms, &[])
+    // Revenue, mais figée par un Explorateur plus ancien, même si personne ne l'a noté.
+    remettre_ce_qui_reste(ms, &[]) && crate::interface::reveiller(ms, false)
 }
 fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
     // L'Explorateur n'était plus là : il revient d'abord, avec sa barre et son bureau. Même sans l'avoir noté, s'il manque depuis un moment.

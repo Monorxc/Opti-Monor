@@ -392,6 +392,10 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                 if barres().first().is_some_and(|f| crate::traycompact::trop_recent(programme(HWND(*f as _)))) {
                     return (Some(1000), None);
                 }
+                // Figé, il n'entendrait pas qu'on lui demande de partir. Un plus ancien le retient peut-être.
+                if le_vrai_bureau() && !reveiller(300, false) {
+                    return (Some(1500), None);
+                }
                 let r = retenu(i.pas_avant.is_some());
                 if i.etat != Etat::Attend(r) {
                     if let Some(p) = r {
@@ -589,7 +593,7 @@ pub fn finir_avec_la_session() {
 pub fn remettre_l_explorateur(ms: u64) -> bool {
     let debut = Instant::now();
     if explorateur_la() {
-        return reveiller(ms);
+        return reveiller(ms, true);
     }
     // L'ancien d'abord, et notre bureau reste ouvert jusque-là : à côté de lui, le nouveau se figerait.
     if !ancien::ecarter() {
@@ -611,12 +615,16 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
             lancer_l_explorateur();
         }
     }
-    patienter(ms.saturating_sub(debut.elapsed().as_millis() as u64), None, explorateur_la) && reveiller(ms.saturating_sub(debut.elapsed().as_millis() as u64))
+    patienter(ms.saturating_sub(debut.elapsed().as_millis() as u64), None, explorateur_la) && reveiller(ms.saturating_sub(debut.elapsed().as_millis() as u64), true)
 }
 /// Depuis quand la barre de Windows, revenue, ne répond pas : son programme, l'heure, et si nous avons déjà cherché qui la retient.
 static MUET: Mutex<Option<(u32, Instant, bool)>> = Mutex::new(None);
+pub fn muette() -> bool {
+    MUET.lock().is_ok_and(|m| m.is_some())
+}
 /// La barre de Windows est là, mais répond-elle ? Sinon, ce qui la retient est arrêté, et en dernier recours elle aussi.
-fn reveiller(ms: u64) -> bool {
+/// `la_notre` : c'est nous qui l'avons relancée. Sinon, elle n'est jamais arrêtée, elle a peut-être ses raisons d'être occupée.
+pub fn reveiller(ms: u64, la_notre: bool) -> bool {
     let Some(f) = barres().first().map(|f| HWND(*f as _)) else { return false };
     let lui = programme(f);
     let repond = unsafe { SendMessageTimeoutW(f, WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, ms.clamp(300, 1000) as u32, None) }.0 != 0;
@@ -627,7 +635,7 @@ fn reveiller(ms: u64) -> bool {
     }
     let (_, depuis, cherche) = m.take().filter(|m| m.0 == lui).unwrap_or((lui, Instant::now(), false));
     let muette = depuis.elapsed();
-    if muette > PERDUE {
+    if muette > PERDUE && la_notre {
         noter("la nouvelle barre de Windows reste figée : son Explorateur est arrêté, un autre va s'ouvrir");
         ancien::arreter_le_fige(lui);
         return false;

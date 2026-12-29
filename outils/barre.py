@@ -108,7 +108,7 @@ def une_prise(quoi):
     ecrire_ini(Remplacer=1); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s'); return t
 def remise():
     """Après une panne non rattrapée : plus aucun des nôtres, un Explorateur neuf. Sinon l'essai suivant serait faussé."""
-    if explorateur_la() and not nos() and not fen('CabinetWClass'): return
+    if explorateur_la() and not nos() and not fen('CabinetWClass') and u.SendMessageTimeoutW(barre_windows(),0,0,0,2,3000,None): return
     dire('REMISE par l\'essai'); silence('taskkill /im Barre.exe /f'); time.sleep(1); silence('taskkill /im explorer.exe /f'); time.sleep(2)
     if not attendre(explorateur_la,6): S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); attendre(explorateur_la,20)
     time.sleep(3); fermer(fen('CabinetWClass')); time.sleep(1)
@@ -244,12 +244,12 @@ if ETAPE=='retours':
             if not vus or vus[-1][1]!=x: vus.append((round(time.time()-d,1),x))
             time.sleep(.1)
         verifier(f'{quoi} : un seul Explorateur, qui reste',len({x for _,x in vus if x})==1 and vus[-1][1],vus)
-    for n in range(3):
+    for n in range(4):
         une_prise(f'tour {n}'); time.sleep(4); r=commande('--rendre'); stable(f'--rendre {n}'); explorateurs(); commande('--quitter'); time.sleep(2)
     for n in range(3):
         une_prise(f'Paramètres {n}'); time.sleep(4); touche(0x5B,0x49); t=attendre(parametres,25); verifier(f'Paramètres {n} ouverts',t,f'{t} s'); stable(f'Paramètres {n}'); explorateurs(); silence('taskkill /im SystemSettings.exe /f'); time.sleep(3); propre()
 if ETAPE in('servi','refus','refusb'):
-    k.CreateFileW.restype=C.c_void_p; k.CreateFileW.argtypes=[W.LPCWSTR,W.DWORD,W.DWORD,C.c_void_p,W.DWORD,W.DWORD,C.c_void_p]
+    k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; k.SetProcessAffinityMask.argtypes=[C.c_void_p,C.c_size_t]; k.CreateFileW.restype=C.c_void_p; k.CreateFileW.argtypes=[W.LPCWSTR,W.DWORD,W.DWORD,C.c_void_p,W.DWORD,W.DWORD,C.c_void_p]
     def vit(p): return any(x['pid']==p for x in des('explorer.exe'))
     def repond(f,ms=1500): return bool(f and u.SendMessageTimeoutW(f,0,0,0,2,ms,None))
     def revenu(): b=barre_windows(); return explorateur_la() and repond(b)
@@ -272,14 +272,25 @@ if ETAPE in('servi','refus','refusb'):
 if ETAPE in('refus','refusb'):
     # L'ancien Explorateur est figé juste après avoir rendu sa barre et son bureau : il ne partira plus jamais de lui-même.
     def prendre_et_figer():
-        p=pid_de(barre_windows()); h=k.OpenProcess(0x1F0FFF,False,p); ecrire_ini(Remplacer=1); lancer(); d=time.time(); fige=False
-        while time.time()-d<45:
-            f=u.GetShellWindow()
-            if not barre_windows() and (not f or pid_de(f)!=p): nt.NtSuspendProcess(h); fige=True; break
-        k.CloseHandle(h); time.sleep(.2); return p,fige and vit(p)
+        # Ralenti et sur un seul processeur : sur une machine neuve, il s'arrête sinon en moins d'une milliseconde.
+        moi=k.GetCurrentProcess(); C.windll.winmm.timeBeginPeriod(1)
+        for essai in range(5):
+            p=pid_de(barre_windows()); h=k.OpenProcess(0x1F0FFF,False,p); ecrire_ini(Remplacer=1); lancer(); d=time.time(); fige=False; lent=False
+            while time.time()-d<45:
+                f=u.GetShellWindow(); b=barre_windows()
+                if b and not lent and fen('OptiMonor.Barre') and time.time()-d>3: k.SetProcessAffinityMask(h,1); k.SetPriorityClass(h,0x40); k.SetProcessAffinityMask(moi,1); k.SetPriorityClass(moi,0x80); lent=True
+                if not b and (not f or pid_de(f)!=p): nt.NtSuspendProcess(h); fige=True; break
+                time.sleep(.0005)
+            k.SetPriorityClass(moi,0x20); k.SetProcessAffinityMask(moi,3); k.SetProcessAffinityMask(h,3); k.CloseHandle(h); time.sleep(.2)
+            if fige and vit(p): return p,True
+            dire('   déjà parti, essai',essai); attendre(bureau_a_nous,20); propre()
+        return p,False
     base=0 if ETAPE=='refus' else 10
+    # Comment arrêter un programme figé depuis l'interpréteur de commandes de Windows ?
+    for a in ('/f /fi "pid eq {0}" /fi "imagename eq notepad.exe"','/f /pid {0} /fi "imagename eq notepad.exe"','/f /pid {0}'):
+        q=S.Popen(['notepad.exe'],**RIEN); time.sleep(1.5); h=k.OpenProcess(0x1F0FFF,False,q.pid); nt.NtSuspendProcess(h); r=S.run('taskkill '+a.format(q.pid),stdin=S.DEVNULL,capture_output=True,text=True,errors='replace',timeout=30); time.sleep(.5); dire('taskkill',a,r.returncode,r.stdout.strip(),r.stderr.strip(),'encore là',q.poll() is None); q.kill()
     for n in range(base,base+10):
-        titre(f'Refus {n}'); p,fige=prendre_et_figer(); t=attendre(bureau_a_nous,20); dire('ancien',p,'figé et vivant',fige,'| place prise',t)
+        titre(f'Refus {n}'); p,fige=prendre_et_figer(); t=attendre(bureau_a_nous,20); dire('ancien',p,'figé et vivant',fige,'| place prise',t); time.sleep(.3)
         if not verifier(f'refus {n} : l\'ancien refuse de partir et la place est prise',fige and t is not None): resume(); journal(8); propre(); continue
         comment=n%5
         if comment==0: r=commande('--rendre'); verifier(f'refus {n} : --rendre tout de suite',r[0]==0,r); sain(f'refus {n}',p)
@@ -289,9 +300,17 @@ if ETAPE in('refus','refusb'):
         elif comment==3: tuer(principale()[1]); sain(f'refus {n}, barre arrêtée',p)
         else: h=k.OpenProcess(0x1F0FFF,False,principale()[1]); nt.NtSuspendProcess(h); sain(f'refus {n}, barre figée',p,45)
         journal(9); resume(); propre()
+    # Figé seulement tant que l'ancien vit, comme en vrai sur Windows 11. Sur Windows Server il ne se fige pas : on le fige nous-mêmes.
+    import threading
+    def comme_en_vrai(ancien,neuf):
+        h=k.OpenProcess(0x1F0FFF,False,neuf); nt.NtSuspendProcess(h)
+        def suivre():
+            while vit(ancien): time.sleep(.2)
+            nt.NtResumeProcess(h)
+        threading.Thread(target=suivre,daemon=True).start()
     # Le cas vu en vrai : un nouvel Explorateur déjà ouvert à côté de l'ancien, sans que rien ne soit noté.
     titre('Nouveau à côté de l\'ancien'); p,fige=prendre_et_figer(); attendre(bureau_a_nous,20); silence('taskkill /im Barre.exe /f /t'); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours-')]
-    S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); time.sleep(12); b=barre_windows(); dire('nouveau',b and pid_de(b),'ancien vivant',vit(p),'répond',repond(b,3000)); r=commande('--rendre',t=60); dire('--rendre',r); sain('sans rien de noté',p,60); journal(9); resume(); propre()
+    S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); time.sleep(12); b=barre_windows(); dire('nouveau',b and pid_de(b),'ancien vivant',vit(p),'répond',repond(b,3000)); b and repond(b) and comme_en_vrai(p,pid_de(b)); r=commande('--rendre',t=60); dire('--rendre',r); sain('sans rien de noté',p,60); journal(9); resume(); propre()
 if ETAPE=='servi':
     import glob,shutil
     IM=r'C:\images'; os.makedirs(IM,exist_ok=True)
