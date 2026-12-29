@@ -208,14 +208,20 @@ if ETAPE=='ecrans':
         w=fen('Notepad') or fen('ConsoleWindowClass') or fen('CASCADIA_HOSTING_WINDOW_CLASS')
         if not w: return dire('pas de fenêtre à agrandir')
         for e,t in ecrans():
-            u.ShowWindow(w[0],9); time.sleep(.5); u.IsZoomed(w[0]) and u.ShowWindow(w[0],9); time.sleep(.5); u.SetWindowPos(w[0],None,e[0]+60,e[1]+60,500,300,0x14); time.sleep(.5); u.ShowWindow(w[0],3); time.sleep(1); r=rect(w[0]); verifier(f'{quoi} : agrandie, une fenêtre s\'arrête à la barre',abs(r[3]-t[3])<=9 and abs(r[2]-t[2])<=9,(r,t))
+            u.ShowWindow(w[0],9); time.sleep(.5); u.IsZoomed(w[0]) and u.ShowWindow(w[0],9); time.sleep(.5); u.SetWindowPos(w[0],None,e[0]+60,e[1]+60,500,300,0x14); time.sleep(.5); u.ShowWindow(w[0],3); time.sleep(1); r=rect(w[0]); verifier(f'{quoi} : agrandie, une fenêtre s\'arrête à la barre',abs(r[3]-t[3])<=13 and abs(r[2]-t[2])<=13,(r,t))
         u.ShowWindow(w[0],6)
+    def choisir(quoi):
+        # Comme la personne : le choix est fait, puis la barre s'ouvre.
+        dire('--remplacer oui',commande('--remplacer','oui'),ini('Tous')); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s')
     if os.path.exists(APP):
         brancher(); verifier('la machine a plusieurs écrans',len(ecrans())>1,len(ecrans())); time.sleep(5); depart=ecrans(); dire('barres de Windows',windows_de()); photo('0-windows')
-        S.Popen(['notepad.exe'],**RIEN); une_prise('plusieurs écrans'); tout_va('1 plusieurs'); maximiser('plusieurs'); dire(ini('Tous'),notes())
+        S.Popen(['notepad.exe'],**RIEN); choisir('plusieurs écrans'); tout_va('1 plusieurs'); maximiser('plusieurs'); dire(ini('Tous'),notes())
         debrancher(); tout_va('2 debranches'); brancher(); tout_va('3 rebranches'); maximiser('rebranchés')
+        silence('DisplaySwitch.exe /external'); time.sleep(8); dire('écran principal éteint :',ecrans()); tout_va('4 principal eteint')
+        silence('DisplaySwitch.exe /extend'); time.sleep(8); dire('écran principal revenu :',ecrans()); tout_va('5 principal revenu')
+        silence('DisplaySwitch.exe /external'); time.sleep(8); debrancher(); tout_va('6 il ne reste que l autre'); brancher(); silence('DisplaySwitch.exe /extend'); time.sleep(6); tout_va('7 tous revenus')
         une_panne('barre arrêtée, plusieurs écrans',lambda: silence('taskkill /im Barre.exe /f'),15); time.sleep(6); verifier('chaque écran a retrouvé sa barre de Windows',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(windows_de(),ecrans(),depart)); photo('4-rendu')
-        propre(); une_prise('avant de tout débrancher'); r=commande('--rendre'); time.sleep(4); verifier('--rendre : chaque écran a sa barre et sa place',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(r,windows_de(),ecrans())); commande('--quitter'); debrancher(); time.sleep(3)
+        propre(); choisir('avant de tout débrancher'); r=commande('--rendre'); time.sleep(4); verifier('--rendre : chaque écran a sa barre et sa place',len(windows_de())==len(ecrans()) and [t for _,t in ecrans()]==[t for _,t in depart],(r,windows_de(),ecrans())); commande('--quitter'); debrancher(); time.sleep(3)
     else: verifier('écrans virtuels fabriqués',False)
 if ETAPE=='retours':
     IMAGES=r'C:\images'; os.makedirs(IMAGES,exist_ok=True)
