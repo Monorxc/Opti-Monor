@@ -14,8 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
+        lot: ['pannes 540 commandes 420', 'traycompact 660', 'usage 480', 'memoire 540']
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 60
+    timeout-minutes: 35
     env:
       M: ${{ matrix.machine }}
       PYTHONIOENCODING: utf-8
@@ -30,23 +31,9 @@ jobs:
           rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
           cd Rust/barre && cargo build --release 2>&1 | tail -30
           mkdir -p ../../prog && cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
-      - name: pannes
+      - name: Essayer
         if: always()
-        timeout-minutes: 13
-        run: bash outils/etape.sh pannes 540
-      - name: traycompact
-        if: always()
-        timeout-minutes: 13
-        run: bash outils/etape.sh traycompact 660
-      - name: commandes
-        if: always()
-        timeout-minutes: 13
-        run: bash outils/etape.sh commandes 420
-      - name: usage
-        if: always()
-        timeout-minutes: 13
-        run: bash outils/etape.sh usage 480
-      - name: memoire
-        if: always()
-        timeout-minutes: 13
-        run: bash outils/etape.sh memoire 540
+        timeout-minutes: 22
+        run: |
+          set -- ${{ matrix.lot }}
+          while [ -n "$1" ]; do bash outils/etape.sh $1 $2; shift 2; done

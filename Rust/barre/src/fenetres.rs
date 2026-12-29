@@ -432,9 +432,12 @@ pub fn masquee(f: HWND) -> bool {
 /// Un jeu ou une vidéo occupe tout cet écran. Une fenêtre agrandie n'en est pas un : elle a une barre de titre, ou au moins un bord
 /// qu'on peut tirer (beaucoup de programmes dessinent leur titre eux-mêmes).
 pub fn plein_ecran(f: HWND, ecran: RECT) -> bool {
+    visible(f.0 as isize) && occupe(f, ecran)
+}
+fn occupe(f: HWND, ecran: RECT) -> bool {
     unsafe {
         let mut r = RECT::default();
-        if f.is_invalid() || GetWindowRect(f, &mut r).is_err() || !couvre(r, ecran) || !visible(f.0 as isize) || calque(f) {
+        if f.is_invalid() || GetWindowRect(f, &mut r).is_err() || !couvre(r, ecran) || calque(f) {
             return false;
         }
         let style = WINDOW_STYLE(GetWindowLongPtrW(f, GWL_STYLE) as u32);
@@ -520,11 +523,12 @@ mod essais {
             let creer = |style, l, h| CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("essai"), style, 0, 0, l, h, None, None, Some(i.into()), None).unwrap();
             let e = RECT { left: 0, top: 0, right: 800, bottom: 600 };
             let jeu = creer(WS_POPUP, 800, 600);
-            assert!(plein_ecran(jeu, e));
-            assert!(!plein_ecran(jeu, RECT { left: 800, top: 0, right: 1600, bottom: 600 }), "jeu sur l'autre écran");
+            assert!(occupe(jeu, e));
+            assert!(!plein_ecran(jeu, e), "pas encore montré : il ne couvre rien");
+            assert!(!occupe(jeu, RECT { left: 800, top: 0, right: 1600, bottom: 600 }), "jeu sur l'autre écran");
             let agrandie = creer(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE, 900, 700);
-            assert!(!plein_ecran(agrandie, e), "une fenêtre agrandie n'est pas un jeu");
-            assert!(!plein_ecran(HWND::default(), e));
+            assert!(!occupe(agrandie, e), "une fenêtre agrandie n'est pas un jeu");
+            assert!(!occupe(HWND::default(), e) && !plein_ecran(HWND::default(), e));
             let _ = (DestroyWindow(jeu), DestroyWindow(agrandie));
         }
     }

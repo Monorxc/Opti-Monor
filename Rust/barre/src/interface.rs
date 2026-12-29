@@ -341,8 +341,8 @@ pub fn avancer() -> (Option<u32>, Option<String>) {
                 if i.pas_avant.is_some_and(|t| Instant::now() < t) {
                     return (Some(1000), None);
                 }
-                if barres().first().is_some_and(|f| crate::traycompact::regle_encore(programme(HWND(*f as _)))) {
-                    return (Some(2000), None);
+                if barres().first().is_some_and(|f| crate::traycompact::trop_recent(programme(HWND(*f as _)))) {
+                    return (Some(1000), None);
                 }
                 let r = retenu(i.pas_avant.is_some());
                 if i.etat != Etat::Attend(r) {

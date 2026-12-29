@@ -12,6 +12,8 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Le temps qu'il se branche, puis ses trente secondes de surveillance.
 const LE_TEMPS_DE_REGLER: i64 = 50;
+/// Même sans lui, un Explorateur qui vient de s'ouvrir finit de se construire : dérangé trop tôt, il s'arrête.
+const LE_TEMPS_DE_NAITRE: i64 = 10;
 const REGLER: u32 = WM_APP + 1;
 const COMBIEN: u32 = WM_APP + 2;
 
@@ -42,9 +44,10 @@ pub fn repondre(module: HINSTANCE) {
         noter(&format!("TrayCompact n'aura pas de réponse : {e}"));
     }
 }
-/// Il est ouvert, et cet Explorateur est trop récent pour repartir déjà.
-pub fn regle_encore(explorateur: u32) -> bool {
-    unsafe { FindWindowW(w!("TrayCompact.Main"), None) }.is_ok_and(|f| !f.is_invalid()) && age(explorateur).is_some_and(|a| a < LE_TEMPS_DE_REGLER)
+/// Cet Explorateur est trop récent pour repartir déjà.
+pub fn trop_recent(explorateur: u32) -> bool {
+    let ouvert = unsafe { FindWindowW(w!("TrayCompact.Main"), None) }.is_ok_and(|f| !f.is_invalid());
+    age(explorateur).is_some_and(|a| a < if ouvert { LE_TEMPS_DE_REGLER } else { LE_TEMPS_DE_NAITRE })
 }
 /// En secondes.
 fn age(pid: u32) -> Option<i64> {

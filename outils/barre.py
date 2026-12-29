@@ -168,8 +168,10 @@ if ETAPE=='usage':
         titre('Capture, à la fin : son avertissement couvre tout')
         prise(60); touche(0x5B,0x10,0x53); time.sleep(6); photo('6-capture'); dire('capture :',[(classe(f),texte(f),nom_de(pid_de(f))) for f in fenetres()][:8]); touche(0x1B); ps1('Get-Process SnippingTool,PickerHost,ScreenClippingHost -ErrorAction SilentlyContinue | Stop-Process -Force')
 if ETAPE=='commandes':
-    une_prise('avant --rendre')
-    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); time.sleep(3); resume(); photo('12-rendu')
+    def icones():
+        l=open(os.path.join(D,'bureau.tsv'),encoding='utf-8').read().splitlines()[1:]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l}
+    une_prise('avant --rendre'); time.sleep(5); avant=icones(); photo('11-bureau')
+    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place',avant==apres,[(n,avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)][:4]); time.sleep(3); resume(); photo('12-rendu')
     r=commande('--remplacer','oui'); verifier('de nouveau pris',prise(),r); r=commande('--quitter'); verifier('--quitter',r[0]==0 and attendre(explorateur_la,5) is not None and not nos(),r); time.sleep(2); resume()
     une_prise('bureau tué'); b=notre_bureau(); b and tuer(b); time.sleep(.5); t=attendre(lambda: notre_bureau() not in (False,b),10) if b else None; verifier('le bureau tué se rouvre',t,f'{t} s'); time.sleep(3); photo('13-bureau-rouvert')
     une_panne('Ctrl + Alt + Maj + B',lambda: touche(0x11,0x12,0x10,0x42),12); verifier('la barre reste ouverte à côté',attendre(lambda: commande('--etat')[0]==1,5) is not None); commande('--quitter')
@@ -216,8 +218,8 @@ if ETAPE=='traycompact':
     tc('--profil','3'); attendre(lambda: hotes(),25); time.sleep(3); etat_tc('profil à 40'); 
     if x64: verifier('TrayCompact règle la barre de Windows',hauteur()==40 and hotes(),hauteur())
     d=time.time(); ecrire_ini(Remplacer=1); lancer(); t=prise(100); verifier('la place est prise',t,f'{t} s'); verifier("l'Explorateur est resté assez longtemps pour TrayCompact",tcini()['Echecs'] in('0',None),tcini())
-    vus,exp,d=0,0,time.time()
-    while time.time()-d<45: P=[x['nom'] for x in processus()]; vus=max(vus,P.count('TrayCompact.exe')); exp=max(exp,P.count('explorer.exe')); time.sleep(.15)
+    vus,exp,d=0,0,time.time(); deja={x['pid'] for x in des('explorer.exe')}
+    while time.time()-d<45: P=[x['nom'] for x in processus()]; vus=max(vus,P.count('TrayCompact.exe')); exp=max(exp,len([x for x in des('explorer.exe') if x['pid'] not in deja])); time.sleep(.15)
     etat_tc('pris'); verifier('il ne tente aucun branchement',vus==1,vus); verifier("il ne relance pas l'Explorateur",exp==0,exp); verifier('notre bureau lui répond',[h[0] for h in hotes()]==['Barre.exe'],hotes())
     a=travail()[3]; photo('tc-1-petite'); tc('--profil','4'); time.sleep(5); b=travail()[3]; etat_tc('profil à 56'); photo('tc-2-grande'); verifier('notre barre suit un profil changé',a-b==16,(a,b))
     r=commande('--rendre'); verifier('--rendre',r[0]==0,r); t=attendre(lambda: any(h[0]=='explorer.exe' for h in hotes()),40); time.sleep(4); etat_tc('rendu')

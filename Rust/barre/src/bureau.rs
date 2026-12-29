@@ -107,10 +107,46 @@ unsafe fn vue_de_l_explorateur() -> Result<IFolderView2> {
 
 // ------------------------------------------------------------------ La vue ------
 
+/// Le bureau est aussi la racine de tout : ce PC, les bibliothèques, l'accueil… Comme chez l'Explorateur, seuls s'y voient les fichiers des
+/// deux dossiers « Bureau », et ce que la personne a choisi d'y mettre, connu par le relevé.
+struct Tri {
+    dossiers: Vec<String>,
+    choisis: std::collections::HashSet<String>,
+}
+const CORBEILLE: &str = "::{645FF040-5081-101B-9F08-00AA002F954E}";
+impl Tri {
+    unsafe fn nouveau(r: &Releve) -> Tri {
+        let dossier = |id: &GUID| SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok().and_then(|p| crate::fenetres::prendre(p));
+        Tri::de([&FOLDERID_Desktop, &FOLDERID_PublicDesktop].into_iter().filter_map(dossier).collect(), r)
+    }
+    fn de(dossiers: Vec<String>, r: &Releve) -> Tri {
+        let choisis = if r.icones.is_empty() { [CORBEILLE.to_string()].into() } else { r.icones.iter().map(|i| i.0.to_uppercase()).collect() };
+        Tri { dossiers: dossiers.iter().map(|d| d.trim_end_matches('\\').to_uppercase()).collect(), choisis }
+    }
+    fn montre(&self, nom: &str) -> bool {
+        let nom = nom.to_uppercase();
+        nom.rsplit_once('\\').is_some_and(|(d, _)| self.dossiers.iter().any(|x| x == d)) || self.choisis.contains(&nom)
+    }
+}
 /// Ce que la vue de Windows attend de la fenêtre qui la porte.
-#[implement(IShellBrowser, IServiceProvider)]
+#[implement(IShellBrowser, ICommDlgBrowser, IServiceProvider)]
 struct Hote {
     f: HWND,
+    tri: Tri,
+}
+#[allow(non_snake_case)]
+impl ICommDlgBrowser_Impl for Hote_Impl {
+    /// Ouvrir : comme Windows le fait d'habitude.
+    fn OnDefaultCommand(&self, _: Ref<IShellView>) -> Result<()> {
+        Err(S_FALSE.into())
+    }
+    fn OnStateChange(&self, _: Ref<IShellView>, _: u32) -> Result<()> {
+        Ok(())
+    }
+    fn IncludeObject(&self, _: Ref<IShellView>, p: *const ITEMIDLIST) -> Result<()> {
+        let nom = unsafe { SHGetDesktopFolder().ok().and_then(|d| nom_de(&d, p)) };
+        if nom.is_none_or(|n| self.tri.montre(&n)) { Ok(()) } else { Err(S_FALSE.into()) }
+    }
 }
 impl IOleWindow_Impl for Hote_Impl {
     fn GetWindow(&self) -> Result<HWND> {
@@ -177,6 +213,9 @@ impl IServiceProvider_Impl for Hote_Impl {
                 *vers = std::ptr::null_mut();
             }
             if *quoi == SID_STopLevelBrowser || *quoi == IShellBrowser::IID {
+                return self.QueryInterface(riid, vers).ok();
+            }
+            if *quoi == ICommDlgBrowser::IID {
                 return self.QueryInterface(riid, vers).ok();
             }
         }
@@ -387,7 +426,7 @@ impl Bureau {
 /// La vue des icônes, posée sur le fond. Créée sans tenir `ICI` : Windows nous rappelle pendant ce temps.
 unsafe fn ouvrir_la_vue(f: HWND, r: &Releve) -> Result<(IShellView, HWND)> {
     let v: IShellView = SHGetDesktopFolder()?.CreateViewObject(f)?;
-    let hote: IShellBrowser = Hote { f }.into();
+    let hote: IShellBrowser = Hote { f, tri: Tri::nouveau(r) }.into();
     let t = tout();
     let drapeaux = (FWF_DESKTOP | FWF_TRANSPARENT | FWF_NOCLIENTEDGE | FWF_NOSCROLL).0 as u32 | r.drapeaux;
     let s = FOLDERSETTINGS { ViewMode: FVM_ICON.0 as u32, fFlags: drapeaux };
@@ -564,6 +603,17 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
 #[cfg(test)]
 mod essais {
     use super::*;
+    #[test]
+    fn seulement_le_bureau() {
+        let icone = |n: &str| (n.to_string(), 0, 0);
+        let dossiers = || vec!["C:\\Users\\a\\Desktop".to_string(), "C:\\Users\\Public\\Desktop\\".into()];
+        let t = Tri::de(dossiers(), &Releve { icones: vec![icone("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"), icone("C:\\Users\\a")], ..Default::default() });
+        assert!(t.montre("c:\\users\\A\\desktop\\é.txt") && t.montre("C:\\Users\\Public\\Desktop\\b.lnk"), "ses fichiers, même arrivés depuis");
+        assert!(t.montre("::{20d04fe0-3aea-1069-a2d8-08002b30309d}") && t.montre("C:\\Users\\a"), "ce qu'elle a choisi d'y mettre");
+        assert!(!t.montre(CORBEILLE) && !t.montre("::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}") && !t.montre("C:\\Users\\a\\Music"));
+        let t = Tri::de(dossiers(), &Releve::default());
+        assert!(t.montre(CORBEILLE) && !t.montre("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"), "sans relevé : la corbeille, comme un Windows neuf");
+    }
     #[test]
     fn releve_garde() {
         let r = Releve { mode: 1, taille: 48, drapeaux: 5, icones: vec![("C:\\é\\a b.lnk".into(), 21, -3), ("::{645FF040-5081-101B-9F08-00AA002F954E}".into(), 0, 98)] };
