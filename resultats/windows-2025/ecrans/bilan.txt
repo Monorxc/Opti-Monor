@@ -1,95 +1,97 @@
 début ecrans
-22:14:35 OK     machine propre 
-22:14:38 photo ecrans-0-avant
-22:14:38     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4004, 42)] | nos programmes [] | notes []
-22:14:38    explorateurs : [(4004, 'de', 'parti', 3596)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-22:14:41 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))]
-22:14:41 OK     la machine a plusieurs écrans 4
-22:14:46 barres de Windows [(0, 720, 1024, 768), (1024, 720, 2048, 768), (2048, 1392, 4608, 1440), (4608, 2088, 8448, 2160)]
-22:14:47 photo 0-windows
-22:14:47 --remplacer oui (0, 0.55) 1
-22:14:49 OK     plusieurs écrans : la place est prise 1.31 s
-22:14:55 ECHEC  1 plusieurs : une barre sur chaque écran [[(0, 676, 1024, 768)], [], [], []]
-22:14:55 OK     1 plusieurs : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
-22:14:55 OK     1 plusieurs : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
-22:14:55 OK     1 plusieurs : pas de barre de Windows, --etat = 2 
-22:14:56 photo 1-plusieurs
-22:14:59 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((-8, -8, 1032, 712), (0, 0, 1024, 704))
-22:15:01 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((1016, -8, 2056, 712), (1024, 0, 2048, 704))
-22:15:04 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((2040, -8, 4616, 1384), (2048, 0, 4608, 1376))
-22:15:06 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((4597, -11, 8459, 2075), (4608, 0, 8448, 2064))
-22:15:06 1 ['coupe', 'interface\t1', 'place\t262764', 'place\t66254', 'place\t197362', 'place\t197342']
-22:15:06 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 768))]
-22:15:12 OK     2 debranches : une barre sur chaque écran [[(0, 676, 1024, 768)]]
-22:15:12 OK     2 debranches : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704))]
-22:15:12 OK     2 debranches : notre bureau couvre tous les écrans (0, 0, 1024, 768)
-22:15:12 OK     2 debranches : pas de barre de Windows, --etat = 2 
-22:15:12 photo 2-debranches
-22:15:14 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
-22:15:20 ECHEC  3 rebranches : une barre sur chaque écran [[(0, 676, 1024, 768)], [], [], []]
-22:15:20 OK     3 rebranches : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
-22:15:20 OK     3 rebranches : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
-22:15:20 OK     3 rebranches : pas de barre de Windows, --etat = 2 
-22:15:21 photo 3-rebranches
-22:15:24 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((-8, -8, 1032, 712), (0, 0, 1024, 704))
-22:15:26 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((1016, -8, 2056, 712), (1024, 0, 2048, 704))
-22:15:29 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((2040, -8, 4616, 1384), (2048, 0, 4608, 1376))
-22:15:31 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((4597, -11, 8459, 2075), (4608, 0, 8448, 2064))
-22:15:39 écran principal éteint : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 4864, 2160), (1024, 0, 4864, 2064)), ((4864, 0, 5888, 768), (4864, 0, 5888, 704))]
-22:15:45 ECHEC  4 principal eteint : une barre sur chaque écran [[(0, 676, 1024, 768)], [], []]
-22:15:45 OK     4 principal eteint : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 4864, 2160), (1024, 0, 4864, 2064)), ((4864, 0, 5888, 768), (4864, 0, 5888, 704))]
-22:15:45 OK     4 principal eteint : notre bureau couvre tous les écrans (0, 0, 5888, 2160)
-22:15:45 OK     4 principal eteint : pas de barre de Windows, --etat = 2 
-22:15:46 photo 4-principal-eteint
-22:15:54 écran principal revenu : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
-22:16:00 ECHEC  5 principal revenu : une barre sur chaque écran [[(0, 676, 1024, 768)], [], [], []]
-22:16:00 OK     5 principal revenu : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
-22:16:00 OK     5 principal revenu : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
-22:16:00 OK     5 principal revenu : pas de barre de Windows, --etat = 2 
-22:16:00 photo 5-principal-revenu
-22:16:08 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 768))]
-22:16:14 OK     6 il ne reste que l autre : une barre sur chaque écran [[(0, 676, 1024, 768)]]
-22:16:14 OK     6 il ne reste que l autre : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704))]
-22:16:14 OK     6 il ne reste que l autre : notre bureau couvre tous les écrans (0, 0, 1024, 768)
-22:16:14 OK     6 il ne reste que l autre : pas de barre de Windows, --etat = 2 
-22:16:14 photo 6-il-ne-reste-que-l-autre
-22:16:17 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 4864, 2160), (1024, 0, 4864, 2064)), ((4864, 0, 5888, 768), (4864, 0, 5888, 704))]
-22:16:29 ECHEC  7 tous revenus : une barre sur chaque écran [[(0, 676, 1024, 768)], [], [], []]
-22:16:29 OK     7 tous revenus : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
-22:16:29 OK     7 tous revenus : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
-22:16:29 OK     7 tous revenus : pas de barre de Windows, --etat = 2 
-22:16:29 photo 7-tous-revenus
+22:24:14 OK     machine propre 
+22:24:17 photo ecrans-0-avant
+22:24:17     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3476, 42)] | nos programmes [] | notes []
+22:24:17    explorateurs : [(3476, 'de', 'parti', 3092)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+22:24:20 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))]
+22:24:20 OK     la machine a plusieurs écrans 4
+22:24:25 barres de Windows [(0, 720, 1024, 768), (1024, 720, 2048, 768), (2048, 1392, 4608, 1440), (4608, 2088, 8448, 2160)]
+22:24:25 photo 0-windows
+22:24:26 --remplacer oui (0, 0.61) 1
+22:24:29 OK     plusieurs écrans : la place est prise 1.82 s
+22:24:35 OK     1 plusieurs : une barre sur chaque écran [[(0, 676, 1024, 768)], [(1024, 676, 2048, 768)], [(2048, 1348, 4608, 1440)], [(4608, 2022, 8448, 2160)]]
+22:24:35 OK     1 plusieurs : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
+22:24:35 OK     1 plusieurs : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
+22:24:35 OK     1 plusieurs : pas de barre de Windows, --etat = 2 
+22:24:35 OK     1 plusieurs : le fond d'écran est sur chacun ['0xc0c0c', '0x7c6fc0', '0x7c77c0', '0x7c77c0']
+22:24:36 photo 1-plusieurs
+22:24:38 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((-8, -8, 1032, 712), (0, 0, 1024, 704))
+22:24:41 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((1016, -8, 2056, 712), (1024, 0, 2048, 704))
+22:24:43 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((2040, -8, 4616, 1384), (2048, 0, 4608, 1376))
+22:24:46 OK     plusieurs : agrandie, une fenêtre s'arrête à la barre ((4597, -11, 8459, 2075), (4608, 0, 8448, 2064))
+22:24:46 1 ['coupe', 'interface\t1', 'place\t131676', 'place\t66218', 'place\t131780', 'place\t197312']
+22:24:46 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 768))]
+22:24:52 OK     2 debranches : une barre sur chaque écran [[(0, 676, 1024, 768)]]
+22:24:52 OK     2 debranches : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704))]
+22:24:52 OK     2 debranches : notre bureau couvre tous les écrans (0, 0, 1024, 768)
+22:24:52 OK     2 debranches : pas de barre de Windows, --etat = 2 
+22:24:52 OK     2 debranches : le fond d'écran est sur chacun ['0xc0c0c']
+22:24:52 photo 2-debranches
+22:24:54 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
+22:25:00 OK     3 rebranches : une barre sur chaque écran [[(0, 676, 1024, 768)], [(1024, 676, 2048, 768)], [(2048, 1348, 4608, 1440)], [(4608, 2022, 8448, 2160)]]
+22:25:00 OK     3 rebranches : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
+22:25:00 OK     3 rebranches : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
+22:25:00 OK     3 rebranches : pas de barre de Windows, --etat = 2 
+22:25:00 OK     3 rebranches : le fond d'écran est sur chacun ['0xc0c0c', '0x7c6fc0', '0x7c77c0', '0x7c77c0']
+22:25:01 photo 3-rebranches
+22:25:04 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((-8, -8, 1032, 712), (0, 0, 1024, 704))
+22:25:06 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((1016, -8, 2056, 712), (1024, 0, 2048, 704))
+22:25:09 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((2040, -8, 4616, 1384), (2048, 0, 4608, 1376))
+22:25:11 OK     rebranchés : agrandie, une fenêtre s'arrête à la barre ((4597, -11, 8459, 2075), (4608, 0, 8448, 2064))
+22:25:19 écran principal éteint : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 4864, 2160), (1024, 0, 4864, 2064)), ((4864, 0, 5888, 768), (4864, 0, 5888, 704))]
+22:25:25 OK     4 principal eteint : une barre sur chaque écran [[(0, 676, 1024, 768)], [(1024, 2022, 4864, 2160)], [(4864, 676, 5888, 768)]]
+22:25:25 OK     4 principal eteint : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 4864, 2160), (1024, 0, 4864, 2064)), ((4864, 0, 5888, 768), (4864, 0, 5888, 704))]
+22:25:25 OK     4 principal eteint : notre bureau couvre tous les écrans (0, 0, 5888, 2160)
+22:25:25 OK     4 principal eteint : pas de barre de Windows, --etat = 2 
+22:25:25 OK     4 principal eteint : le fond d'écran est sur chacun ['0x7c6fc0', '0x7c77c0', '0xc0c0c']
+22:25:26 photo 4-principal-eteint
+22:25:34 écran principal revenu : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
+22:25:40 OK     5 principal revenu : une barre sur chaque écran [[(0, 676, 1024, 768)], [(1024, 676, 2048, 768)], [(2048, 1348, 4608, 1440)], [(4608, 2022, 8448, 2160)]]
+22:25:40 OK     5 principal revenu : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
+22:25:40 OK     5 principal revenu : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
+22:25:40 OK     5 principal revenu : pas de barre de Windows, --etat = 2 
+22:25:40 OK     5 principal revenu : le fond d'écran est sur chacun ['0xc0c0c', '0x7c6fc0', '0x7c77c0', '0x7c77c0']
+22:25:41 photo 5-principal-revenu
+22:25:49 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 768))]
+22:25:55 OK     6 il ne reste que l autre : une barre sur chaque écran [[(0, 676, 1024, 768)]]
+22:25:55 OK     6 il ne reste que l autre : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704))]
+22:25:55 OK     6 il ne reste que l autre : notre bureau couvre tous les écrans (0, 0, 1024, 768)
+22:25:55 OK     6 il ne reste que l autre : pas de barre de Windows, --etat = 2 
+22:25:55 OK     6 il ne reste que l autre : le fond d'écran est sur chacun ['0xc0c0c']
+22:25:55 photo 6-il-ne-reste-que-l-autre
+22:25:57 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 4864, 2160), (1024, 0, 4864, 2064)), ((4864, 0, 5888, 768), (4864, 0, 5888, 704))]
+22:26:09 OK     7 tous revenus : une barre sur chaque écran [[(0, 676, 1024, 768)], [(1024, 676, 2048, 768)], [(2048, 1348, 4608, 1440)], [(4608, 2022, 8448, 2160)]]
+22:26:09 OK     7 tous revenus : la place est réservée sur chacun, une seule fois [((0, 0, 1024, 768), (0, 0, 1024, 704)), ((1024, 0, 2048, 768), (1024, 0, 2048, 704)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1376)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2064))]
+22:26:09 OK     7 tous revenus : notre bureau couvre tous les écrans (0, 0, 8448, 2160)
+22:26:09 OK     7 tous revenus : pas de barre de Windows, --etat = 2 
+22:26:09 OK     7 tous revenus : le fond d'écran est sur chacun ['0xc0c0c', '0x7c6fc0', '0x7c77c0', '0x7c77c0']
+22:26:10 photo 7-tous-revenus
 
 ===== Panne : barre arrêtée, plusieurs écrans
-22:16:29     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(1436, 29, 7212), (8360, 1, 6664), (868, 7, 1436)] | notes ['coupe', 'interface\t1', 'place\t262764', 'place\t328414', 'place\t328434', 'place\t328410']
-22:16:29 panne faite, demandée à 22:16:29
-22:16:31 OK     barre arrêtée, plusieurs écrans : la barre et le bureau de Windows sont revenus 1.29 s
-22:16:31      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9092, 60)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t262764', 'place\t328414', 'place\t328434', 'place\t328410']
+22:26:10     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(7848, 42, 6124), (8444, 1, 4396), (864, 7, 7848)] | notes ['coupe', 'interface\t1', 'place\t131676', 'place\t197328', 'place\t197342', 'place\t328396']
+22:26:10 panne faite, demandée à 22:26:10
+22:26:12 OK     barre arrêtée, plusieurs écrans : la barre et le bureau de Windows sont revenus 1.34 s
+22:26:12      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1072, 11)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t131676', 'place\t197328', 'place\t197342', 'place\t328396']
    journal de la barre :
-       29/12 22:14:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-22:16:37 OK     chaque écran a retrouvé sa barre de Windows ([(0, 720, 1024, 768), (2048, 1392, 4608, 1440), (4608, 2088, 8448, 2160), (1024, 720, 2048, 768)], [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))], [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))])
-22:16:37 photo 4-rendu
-22:16:40 --remplacer oui (0, 0.37) 1
-22:16:42 OK     avant de tout débrancher : la place est prise 1.37 s
-22:16:47 OK     --rendre : chaque écran a sa barre et sa place ((0, 0.82), [(0, 720, 1024, 768), (2048, 1392, 4608, 1440), (4608, 2088, 8448, 2160), (1024, 720, 2048, 768)], [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))])
-22:16:47 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 720))]
+       29/12 22:24:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+22:26:18 OK     chaque écran a retrouvé sa barre de Windows ([(0, 720, 1024, 768), (2048, 1392, 4608, 1440), (4608, 2088, 8448, 2160), (1024, 720, 2048, 768)], [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))], [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))])
+22:26:18 photo 4-rendu
+22:26:21 --remplacer oui (0, 0.49) 1
+22:26:24 OK     avant de tout débrancher : la place est prise 1.62 s
+22:26:29 OK     --rendre : chaque écran a sa barre et sa place ((0, 1.16), [(0, 720, 1024, 768), (2048, 1392, 4608, 1440), (4608, 2088, 8448, 2160), (1024, 720, 2048, 768)], [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))])
+22:26:29 écrans : [((0, 0, 1024, 768), (0, 0, 1024, 720))]
 
 ===== Fin
-22:16:53 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-22:16:53 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-22:16:53 photo ecrans-99-fin
-22:16:53    explorateurs : [(6616, 'de', 'parti', 8700)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+22:26:35 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+22:26:35 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+22:26:35 photo ecrans-99-fin
+22:26:35    explorateurs : [(9048, 'de', 'parti', 5744)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 22:14:48 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 22:16:41 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 22:16:42 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-22:16:53 PLANTAGES 
+       29/12 22:24:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 22:26:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 22:26:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+22:26:35 PLANTAGES 
 
 ===== BILAN ecrans
-40 réussis, 5 ratés
-   raté : 1 plusieurs : une barre sur chaque écran
-   raté : 3 rebranches : une barre sur chaque écran
-   raté : 4 principal eteint : une barre sur chaque écran
-   raté : 5 principal revenu : une barre sur chaque écran
-   raté : 7 tous revenus : une barre sur chaque écran
+52 réussis, 0 ratés
 code de fin : 0
