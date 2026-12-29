@@ -1,151 +1,499 @@
+09:38:43 état au début : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7772, 38, 43)]
 
-===== La machine
-09:21:03 bureau Default session 2 Windows 26200 ARM64 administrateur 1 écran 1024 768
-ProductName    : Windows 10 Enterprise
-EditionID      : Enterprise
-DisplayVersion : 25H2
-UBR            : 10251
-
-
-
-
-
-Shell            : explorer.exe
-AutoRestartShell : 1
-
-
-
- SESSIONNAME               USERNAME                 ID  STATE   TYPE        DEVICE 
- services                                            0  Disc                        
->console                   runneradmin               2  Active                      
- 31c5ce94259d4006a9e4                            65536  Listen                      
- rdp-tcp                                         65537  Listen                      
-True
-09:21:37 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 39)]
-09:22:29 photo 1-avant {X=0,Y=0,Width=1024,Height=768}
-   fenêtres visibles avant
-      Shell_TrayWnd                            «» (0, 720, 1024, 768) explorer.exe
-      ConsoleWindowClass                       «C:\Windows\system32\wsl.exe» (31, 52, 1024, 571) wsl.exe
-      ConsoleWindowClass                       «C:\ProgramData\GitHub\HostedComputeAgent» (31, 156, 1024, 675) hosted-compute-agent
-      Shell_OOBEProxy                          «Microsoft account» (0, 0, 1024, 768) explorer.exe
-      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
-      EdgeUiInputTopWndClass                   «» (15, 0, 1024, 4) explorer.exe
-      Progman                                  «Program Manager» (0, 0, 1024, 768) explorer.exe
+===== Explorateur là
+09:39:37 MESURE avec Explorateur, au repos : validée 2888 Mo (2887–2890), physique 3174 Mo (3169–3178), 144 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.1 Mo, présente    74.5 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    77.1 Mo, présente    55.0 Mo
+      SearchHost.exe                   1 programme(s), privée    46.5 Mo, présente    32.1 Mo
+      explorer.exe                     1 programme(s), privée    43.2 Mo, présente    24.1 Mo
+      dwm.exe                          1 programme(s), privée    37.6 Mo, présente    25.9 Mo
+      taskhostw.exe                    3 programme(s), privée    24.4 Mo, présente    13.4 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.6 Mo, présente     9.2 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     3.9 Mo
+      sihost.exe                       1 programme(s), privée     9.0 Mo, présente     4.9 Mo
+      ShellHost.exe                    1 programme(s), privée     8.2 Mo, présente     3.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.5 Mo, présente     3.6 Mo
+      dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+09:39:41 avec ms-settings:sound rend 42 visible en 0.0 [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe', (40, 32, 856, 673))]
+09:39:55 avec ms-settings: rend 42 visible en None []
+09:40:31 photo avec-parametres {X=0,Y=0,Width=1024,Height=768}
+envoyée
+09:40:57 photo avec-notification {X=0,Y=0,Width=1024,Height=768}
+09:41:27 photo avec-alt-tab {X=0,Y=0,Width=1024,Height=768}
+09:41:28 avec Alt + Tab : de Character Map à C:\Windows\system32\wsl.exe
+09:41:31 avec Windows -> [] devant Search déplacée 
+09:41:54 photo avec-Windows {X=0,Y=0,Width=1024,Height=768}
+09:41:57 avec Ctrl+Echap -> [] devant C:\Windows\system32\wsl.exe déplacée 
+09:42:00 avec Win+E -> [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] devant Search déplacée 
+09:42:04 avec Win+Maj+S -> [] devant Start  
+09:42:26 photo avec-Win-Maj-S {X=0,Y=0,Width=1024,Height=768}
+09:42:30 avec Win+I -> [] devant Search déplacée 
+09:42:33 avec Win+gauche -> [] devant Character Map déplacée 
+09:42:36 avec Win+Tab -> [] devant Task View déplacée 
+09:42:40 avec Win+V -> [] devant Search déplacée 
+09:42:43 avec Win+A -> [] devant Character Map déplacée 
+09:43:05 photo avec-Win-A {X=0,Y=0,Width=1024,Height=768}
+09:43:09 avec Win+R -> [] devant Search déplacée 
+09:43:15 MESURE avec Explorateur : avant un dossier : validée 3003 Mo (2994–3014), physique 3268 Mo (3257–3276), 144 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.2 Mo, présente    74.5 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    80.1 Mo, présente    58.5 Mo
+      explorer.exe                     1 programme(s), privée    62.1 Mo, présente    38.6 Mo
+      dwm.exe                          1 programme(s), privée    52.3 Mo, présente    37.3 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.2 Mo
+      SystemSettings.exe               1 programme(s), privée    36.2 Mo, présente    29.9 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.4 Mo, présente     9.1 Mo
+      taskhostw.exe                    2 programme(s), privée    19.1 Mo, présente    10.5 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    11.5 Mo, présente     7.2 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     3.9 Mo
+      sihost.exe                       1 programme(s), privée     9.2 Mo, présente     5.1 Mo
+      ShellHost.exe                    1 programme(s), privée     8.2 Mo, présente     3.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+09:43:21 avec Explorateur : dossier ouvert en 0.15 [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')]
+09:43:21 état dossier ouvert : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7772, 92, 102)]
+09:43:26 MESURE avec Explorateur : dossier ouvert : validée 3043 Mo (3042–3047), physique 3316 Mo (3315–3317), 144 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.2 Mo, présente    74.5 Mo
+      explorer.exe                     1 programme(s), privée   101.4 Mo, présente    70.1 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    80.3 Mo, présente    58.7 Mo
+      dwm.exe                          1 programme(s), privée    53.2 Mo, présente    37.5 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.2 Mo
+      SystemSettings.exe               1 programme(s), privée    35.9 Mo, présente    29.8 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.4 Mo, présente     9.1 Mo
+      taskhostw.exe                    2 programme(s), privée    19.1 Mo, présente    10.6 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    11.5 Mo, présente     7.2 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     3.9 Mo
+      sihost.exe                       1 programme(s), privée     9.2 Mo, présente     5.2 Mo
+      ShellHost.exe                    1 programme(s), privée     8.2 Mo, présente     3.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+09:43:29 état fermé, 3 s de plus : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7772, 75, 85)]
+09:43:39 état fermé, 10 s de plus : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7772, 75, 85)]
+09:44:09 état fermé, 30 s de plus : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7772, 67, 84)]
+09:44:39 état fermé, 30 s de plus : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7772, 68, 84)]
+09:44:44 MESURE avec Explorateur : dossier refermé : validée 3025 Mo (3025–3025), physique 3304 Mo (3304–3304), 144 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.1 Mo, présente    74.5 Mo
+      explorer.exe                     1 programme(s), privée    84.7 Mo, présente    56.7 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    80.1 Mo, présente    58.6 Mo
+      dwm.exe                          1 programme(s), privée    53.1 Mo, présente    37.4 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.1 Mo
+      SystemSettings.exe               1 programme(s), privée    36.6 Mo, présente    29.9 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.4 Mo, présente     9.0 Mo
+      taskhostw.exe                    2 programme(s), privée    19.1 Mo, présente    10.6 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    11.8 Mo, présente     7.4 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     3.9 Mo
+      sihost.exe                       1 programme(s), privée     9.1 Mo, présente     5.1 Mo
+      ShellHost.exe                    1 programme(s), privée     8.2 Mo, présente     3.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+09:44:44 DOSSIER avec Explorateur : ouvert +40 Mo validés +48 physiques, refermé +22 et +37
 
-===== Ouvrir des choses, avec Explorateur
-09:22:33 Paramètres : rend 42 fenêtre en 0.0 s [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe'), ('ApplicationFrameWindow', '', 'explorer.exe')] | nouveaux ['ApplicationFrameHost.exe', 'SystemSettings.exe']
-09:22:34 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 46)]
-09:22:56 photo avec-Explorateur-Paramètres {X=0,Y=0,Width=1024,Height=768}
-09:23:03 Calculatrice : rend 42 fenêtre en 1.15 s [('ApplicationFrameWindow', 'Calculator', 'ApplicationFrameHost.exe'), ('Windows.UI.Core.CoreWindow', 'Calculator', 'CalculatorApp.exe')] | nouveaux ['CalculatorApp.exe', 'RuntimeBroker.exe', 'WmiPrvSE.exe', 'rundll32.exe', 'svchost.exe']
-09:23:03 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 60)]
-09:23:26 photo avec-Explorateur-Calculatrice {X=0,Y=0,Width=1024,Height=768}
-09:23:31 Bloc-notes : rend 42 fenêtre en 0.1 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
-09:23:31 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 61)]
-09:23:54 photo avec-Explorateur-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
-09:24:02 Dossier (ShellExecute) : rend 42 fenêtre en 2.3 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux ['dllhost.exe']
-09:24:02 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 93)]
-09:24:24 photo avec-Explorateur-Dossier {X=0,Y=0,Width=1024,Height=768}
-09:24:45 Réglages rapides : rend 42 fenêtre en None s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['RuntimeBroker.exe', 'ShellExperienceHost.exe', 'conhost.exe', 'dllhost.exe', 'svchost.exe', 'wsl.exe']
-09:24:45 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 73)]
-09:25:08 photo avec-Explorateur-Réglages {X=0,Y=0,Width=1024,Height=768}
-09:25:55 MESURE avec Explorateur, au repos : validée 3030 Mo (3009–3034), physique 3263 Mo (3243–3266), 152 programmes
-      msedgewebview2.exe               6 programme(s), privée   127.7 Mo, présente    70.9 Mo
-      StartMenuExperienceHost.exe      1 programme(s), privée    76.9 Mo, présente    54.4 Mo
-      explorer.exe                     1 programme(s), privée    68.0 Mo, présente    44.0 Mo
-      dwm.exe                          1 programme(s), privée    51.7 Mo, présente    38.3 Mo
-      SearchHost.exe                   1 programme(s), privée    46.2 Mo, présente    32.4 Mo
-      taskhostw.exe                    3 programme(s), privée    24.2 Mo, présente    12.2 Mo
-      ShellHost.exe                    1 programme(s), privée    23.5 Mo, présente    16.2 Mo
-      RuntimeBroker.exe                3 programme(s), privée    20.6 Mo, présente    10.1 Mo
+===== Départ, rien d'ouvert depuis sa relance
+09:44:45 Explorateur parti en (1.04, 1)
+09:44:45 état après le départ : bureau None barre False explorateurs []
+09:45:10 état 25 s après : bureau None barre False explorateurs []
+09:45:34 MESURE sans Explorateur : validée 2586 Mo (2584–2587), physique 2843 Mo (2840–2843), 143 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.1 Mo, présente    74.5 Mo
+      dwm.exe                          1 programme(s), privée    50.5 Mo, présente    34.9 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.2 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.5 Mo, présente     9.1 Mo
+      taskhostw.exe                    2 programme(s), privée    19.0 Mo, présente    10.5 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    11.8 Mo, présente     7.4 Mo
       CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
-      sihost.exe                       1 programme(s), privée     9.4 Mo, présente     5.2 Mo
-      ShellExperienceHost.exe          1 programme(s), privée     9.0 Mo, présente     5.3 Mo
-      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
-      ApplicationFrameHost.exe         1 programme(s), privée     6.7 Mo, présente     4.5 Mo
-      dllhost.exe                      1 programme(s), privée     3.3 Mo, présente     1.6 Mo
+      sihost.exe                       1 programme(s), privée     9.2 Mo, présente     5.2 Mo
+      ShellHost.exe                    1 programme(s), privée     8.3 Mo, présente     3.6 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+09:45:34 GAIN brut 302 Mo validés, 331 Mo physiques
 
-===== Demander à l'Explorateur de partir
-09:25:56 parti en (1.02, 1)
-09:25:56 état 0 s : bureau None barre False explorateurs []
-09:26:01 état 5 s : bureau None barre False explorateurs []
-09:26:06 état 10 s : bureau None barre False explorateurs []
-09:26:11 état 15 s : bureau None barre False explorateurs []
-09:26:16 état 20 s : bureau None barre False explorateurs []
-09:26:21 état 25 s : bureau None barre False explorateurs []
-   fenêtres visibles sans Explorateur
-      ConsoleWindowClass                       «C:\Windows\system32\wsl.exe» (31, 78, 1024, 597) wsl.exe
-      ConsoleWindowClass                       «C:\ProgramData\GitHub\HostedComputeAgent» (31, 156, 1024, 675) hosted-compute-agent
-      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
-09:26:48 photo 2-sans {X=0,Y=0,Width=1024,Height=768}
-09:27:32 MESURE sans Explorateur ni remplaçant : validée 2640 Mo (2606–2672), physique 2864 Mo (2838–2888), 154 programmes
-      msedgewebview2.exe               6 programme(s), privée   127.7 Mo, présente    70.9 Mo
-      dwm.exe                          1 programme(s), privée    52.5 Mo, présente    37.9 Mo
-      SearchHost.exe                   1 programme(s), privée    46.3 Mo, présente    32.5 Mo
-      taskhostw.exe                    3 programme(s), privée    24.0 Mo, présente    12.3 Mo
-      ShellHost.exe                    1 programme(s), privée    23.0 Mo, présente    15.9 Mo
-      RuntimeBroker.exe                2 programme(s), privée    18.6 Mo, présente     9.0 Mo
+===== Interface simple
+09:45:40 état interface simple, code None : bureau ('EssaiBureau', 'python.exe') barre False explorateurs []
+09:45:34 message 0x81 0x0
+09:45:34 message 0x83 0x0
+09:45:34 message 0x1 0x0
+09:45:34 message 0x5 0x0
+09:45:34 message 0x3 0x0
+09:45:34 message 0x18 0x1
+09:45:34 message 0x46 0x0
+09:45:34 message 0x1c 0x1
+09:45:34 message 0x86 0x1
+09:45:34 message 0x6 0x1
+09:45:34 message 0x281 0x1
+09:45:34 message 0x282 0x2
+09:45:34 message 0x7 0x0
+09:45:34 message 0x85 0x1
+09:45:34 message 0x14 0x3b010154
+09:45:34 message 0x47 0x0
+09:45:34 SetShellWindow 1 SetTaskmanWindow 1 RegisterShellHookWindow 1
+09:45:34 raccourci demandé 0 E 1 0
+09:45:34 raccourci demandé 1 D 1 0
+09:45:34 raccourci demandé 2 R 1 0
+09:45:34 raccourci demandé 3 I 1 0
+09:45:34 raccourci demandé 4 V 1 0
+09:45:34 raccourci demandé 5 Maj+S 1 0
+09:45:34 raccourci demandé 6 A 0 1409
+09:45:34 raccourci demandé 7 N 1 1409
+09:45:34 raccourci demandé 8 Tab 1 1409
+09:45:34 raccourci demandé 9 Espace 0 1409
+09:45:34 raccourci demandé 10 gauche 0 1409
+09:45:34 raccourci demandé 11 droite 0 1409
+09:45:34 raccourci demandé 12 haut 0 1409
+09:45:34 raccourci demandé 13 bas 0 1409
+09:45:34 raccourci demandé 14 L 0 1409
+09:45:34 raccourci demandé 15 1 1 1409
+09:45:34 raccourci demandé 16 X 1 1409
+09:45:34 raccourci demandé 17 P 0 1409
+09:45:34 raccourci demandé 18 Impr 1 1409
+09:45:34 raccourci demandé 19 M 1 1409
+09:45:34 raccourci demandé 20 point 1 1409
+09:45:34 raccourci demandé 21 G 1 1409
+09:45:34 raccourci demandé 22 Alt+Tab 1 1409
+09:45:34 raccourci demandé 23 Alt+Tab seul 1 1409
+09:45:34 raccourci demandé 24 Ctrl+Echap 0 1409
+09:45:34 raccourci demandé 25 Windows seule 1 1409
+09:45:34 message 0xf 0x0
+09:45:34 message 0xc05a 0x1
+09:45:34 message 0x288 0x6
+
+09:46:05 MESURE interface simple : validée 2582 Mo (2575–2597), physique 2843 Mo (2836–2851), 142 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.1 Mo, présente    74.5 Mo
+      dwm.exe                          1 programme(s), privée    50.2 Mo, présente    34.6 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.3 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.7 Mo, présente     9.3 Mo
+      taskhostw.exe                    2 programme(s), privée    19.0 Mo, présente    10.5 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    11.7 Mo, présente     7.4 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.1 Mo, présente     5.2 Mo
+      ShellHost.exe                    1 programme(s), privée     8.3 Mo, présente     3.6 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+09:46:52 simple ms-settings:sound rend 5 visible en 0.0 [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe', (31, 156, 1024, 675))]
+09:47:51 simple ms-settings: rend 5 visible en None []
+09:48:14 photo simple-parametres {X=0,Y=0,Width=1024,Height=768}
+envoyée
+09:48:39 photo simple-notification {X=0,Y=0,Width=1024,Height=768}
+09:49:08 photo simple-alt-tab {X=0,Y=0,Width=1024,Height=768}
+09:49:09 simple Alt + Tab : de Character Map à Character Map
+09:49:12 simple Windows -> [] devant Character Map  '09:49:09 raccourci 25\n09:49:09 WM_SYSCOMMAND 0xf130\n'
+09:49:34 photo simple-Windows {X=0,Y=0,Width=1024,Height=768}
+09:49:37 simple Ctrl+Echap -> [] devant Character Map  '09:49:34 WM_SYSCOMMAND 0xf130\n'
+09:49:40 simple Win+E -> [] devant Character Map  '09:49:38 raccourci 25\n09:49:38 raccourci 0\n'
+09:49:44 simple Win+Maj+S -> [] devant Character Map  '09:49:41 raccourci 25\n09:49:41 raccourci 5\n'
+09:50:07 photo simple-Win-Maj-S {X=0,Y=0,Width=1024,Height=768}
+09:50:10 simple Win+I -> [] devant Character Map  '09:50:07 raccourci 25\n09:50:07 raccourci 3\n'
+09:50:13 simple Win+gauche -> [] devant Character Map  '09:50:11 raccourci 25\n'
+09:50:17 simple Win+Tab -> [] devant Character Map  '09:50:14 raccourci 25\n09:50:14 raccourci 8\n'
+09:50:20 simple Win+V -> [] devant Character Map  '09:50:17 raccourci 25\n09:50:17 raccourci 4\n'
+09:50:23 simple Win+A -> [] devant Quick settings déplacée '09:50:21 raccourci 25\n09:50:21 message 0x219 0x7\n'
+09:50:46 photo simple-Win-A {X=0,Y=0,Width=1024,Height=768}
+09:50:49 simple Win+R -> [] devant Character Map  '09:50:46 raccourci 25\n09:50:46 raccourci 2\n'
+09:50:55 MESURE interface simple : avant un dossier : validée 2649 Mo (2641–2657), physique 2905 Mo (2897–2911), 150 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.2 Mo, présente    74.5 Mo
+      dwm.exe                          1 programme(s), privée    52.3 Mo, présente    38.5 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.1 Mo
+      ShellHost.exe                    1 programme(s), privée    25.9 Mo, présente    18.4 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.1 Mo, présente     9.1 Mo
+      taskhostw.exe                    2 programme(s), privée    18.7 Mo, présente    10.6 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    12.4 Mo, présente     7.3 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.1 Mo, présente     5.2 Mo
+      ctfmon.exe                       1 programme(s), privée     6.7 Mo, présente     3.8 Mo
+      dllhost.exe                      2 programme(s), privée     5.8 Mo, présente     3.5 Mo
+09:51:02 interface simple : dossier ouvert en 0.94 [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')]
+09:51:02 état dossier ouvert : bureau ('EssaiBureau', 'python.exe') barre False explorateurs [(5952, 54, 53)]
+09:51:07 MESURE interface simple : dossier ouvert : validée 2689 Mo (2687–2689), physique 2961 Mo (2960–2961), 153 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.2 Mo, présente    74.5 Mo
+      explorer.exe                     1 programme(s), privée    53.2 Mo, présente    40.7 Mo
+      dwm.exe                          1 programme(s), privée    52.5 Mo, présente    38.7 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.1 Mo
+      ShellHost.exe                    1 programme(s), privée    25.9 Mo, présente    18.3 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.1 Mo, présente     9.1 Mo
+      taskhostw.exe                    2 programme(s), privée    18.7 Mo, présente    10.6 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    12.4 Mo, présente     7.3 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.4 Mo, présente     5.4 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      dllhost.exe                      2 programme(s), privée     5.8 Mo, présente     3.5 Mo
+09:51:10 état fermé, 3 s de plus : bureau ('EssaiBureau', 'python.exe') barre False explorateurs [(5952, 37, 37)]
+09:51:20 état fermé, 10 s de plus : bureau ('EssaiBureau', 'python.exe') barre False explorateurs [(5952, 37, 37)]
+09:51:50 état fermé, 30 s de plus : bureau ('EssaiBureau', 'python.exe') barre False explorateurs [(5952, 34, 36)]
+09:52:20 état fermé, 30 s de plus : bureau ('EssaiBureau', 'python.exe') barre False explorateurs []
+09:52:25 MESURE interface simple : dossier refermé : validée 2605 Mo (2605–2605), physique 2865 Mo (2865–2865), 150 programmes
+      msedgewebview2.exe               6 programme(s), privée   131.2 Mo, présente    74.5 Mo
+      dwm.exe                          1 programme(s), privée    52.9 Mo, présente    38.2 Mo
+      SearchHost.exe                   1 programme(s), privée    46.6 Mo, présente    32.1 Mo
+      ShellHost.exe                    1 programme(s), privée    25.7 Mo, présente    18.2 Mo
+      RuntimeBroker.exe                2 programme(s), privée    20.0 Mo, présente     9.1 Mo
+      taskhostw.exe                    2 programme(s), privée    18.7 Mo, présente    10.6 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée    11.7 Mo, présente     7.3 Mo
       CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
       sihost.exe                       1 programme(s), privée     9.3 Mo, présente     5.3 Mo
       ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
-      ApplicationFrameHost.exe         1 programme(s), privée     6.8 Mo, présente     4.6 Mo
       dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+09:52:25 DOSSIER interface simple : ouvert +40 Mo validés +56 physiques, refermé -44 et -40
+:34 raccourci demandé 5 Maj+S 1 0
+09:45:34 raccourci demandé 6 A 0 1409
+09:45:34 raccourci demandé 7 N 1 1409
+09:45:34 raccourci demandé 8 Tab 1 1409
+09:45:34 raccourci demandé 9 Espace 0 1409
+09:45:34 raccourci demandé 10 gauche 0 1409
+09:45:34 raccourci demandé 11 droite 0 1409
+09:45:34 raccourci demandé 12 haut 0 1409
+09:45:34 raccourci demandé 13 bas 0 1409
+09:45:34 raccourci demandé 14 L 0 1409
+09:45:34 raccourci demandé 15 1 1 1409
+09:45:34 raccourci demandé 16 X 1 1409
+09:45:34 raccourci demandé 17 P 0 1409
+09:45:34 raccourci demandé 18 Impr 1 1409
+09:45:34 raccourci demandé 19 M 1 1409
+09:45:34 raccourci demandé 20 point 1 1409
+09:45:34 raccourci demandé 21 G 1 1409
+09:45:34 raccourci demandé 22 Alt+Tab 1 1409
+09:45:34 raccourci demandé 23 Alt+Tab seul 1 1409
+09:45:34 raccourci demandé 24 Ctrl+Echap 0 1409
+09:45:34 raccourci demandé 25 Windows seule 1 1409
+09:45:34 message 0xf 0x0
+09:45:34 message 0xc05a 0x1
+09:45:34 message 0x288 0x6
+09:46:30 message 0x8 0x0
+09:48:45 raccourci 23
+09:49:09 raccourci 25
+09:49:09 WM_SYSCOMMAND 0xf130
+09:49:34 WM_SYSCOMMAND 0xf130
+09:49:38 raccourci 25
+09:49:38 raccourci 0
+09:49:41 raccourci 25
+09:49:41 raccourci 5
+09:50:07 raccourci 25
+09:50:07 raccourci 3
+09:50:11 raccourci 25
+09:50:14 raccourci 25
+09:50:14 raccourci 8
+09:50:17 raccourci 25
+09:50:17 raccourci 4
+09:50:21 raccourci 25
+09:50:21 message 0x219 0x7
+09:50:46 raccourci 25
+09:50:46 raccourci 2
+09:50:55 message 0x418 0x1
+09:50:55 message 0x413 0xc058
+09:50:55 message 0xc1a2 0x0
 
-===== Ouvrir des choses, sans rien
-09:28:19 Paramètres : rend 5 fenêtre en 0.0 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['DefenderAiPlatformHost.exe', 'DefenderSessionHelper.exe', 'MoUsoCoreWorker.exe', 'MpCmdRun.exe', 'MpDefenderCoreService.exe', 'MpSigStub.exe', 'MsMpEng.exe', 'NisSrv.exe', 'conhost.exe', 'mpam-fe.exe', 'svchost.exe', 'wsl.exe']
-09:28:19 état  : bureau None barre False explorateurs []
-09:28:42 photo sans-rien-Paramètres {X=0,Y=0,Width=1024,Height=768}
-09:29:02 Calculatrice : rend 5 fenêtre en None s [] | nouveaux []
-09:29:02 état  : bureau None barre False explorateurs []
-09:29:24 photo sans-rien-Calculatrice {X=0,Y=0,Width=1024,Height=768}
-09:29:29 Bloc-notes : rend 42 fenêtre en 0.05 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
-09:29:29 état  : bureau None barre False explorateurs []
-09:29:52 photo sans-rien-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
-09:29:58 Dossier (ShellExecute) : rend 42 fenêtre en 1.03 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux ['explorer.exe', 'rundll32.exe']
-09:29:58 état  : bureau None barre False explorateurs [(2328, 2, 52)]
-09:30:20 photo sans-rien-Dossier {X=0,Y=0,Width=1024,Height=768}
-09:31:10 Réglages rapides : rend 5 fenêtre en 0.0 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['conhost.exe', 'wsl.exe']
-09:31:10 état  : bureau None barre False explorateurs []
-09:31:33 photo sans-rien-Réglages {X=0,Y=0,Width=1024,Height=768}
-09:31:36 SetShellWindow 1 0 SetTaskmanWindow 1
-09:31:36 état notre fenêtre de bureau : bureau ('Static', 'python.exe') barre False explorateurs []
 
-===== Ouvrir des choses, avec notre bureau
-09:32:23 Paramètres : rend 5 fenêtre en 0.0 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['conhost.exe', 'wsl.exe']
-09:32:23 état  : bureau ('Static', 'python.exe') barre False explorateurs []
-09:32:46 photo avec-notre-bureau-Paramètres {X=0,Y=0,Width=1024,Height=768}
-09:33:06 Calculatrice : rend 5 fenêtre en None s [] | nouveaux []
-09:33:06 état  : bureau ('Static', 'python.exe') barre False explorateurs []
-09:33:28 photo avec-notre-bureau-Calculatrice {X=0,Y=0,Width=1024,Height=768}
-09:33:33 Bloc-notes : rend 42 fenêtre en 0.05 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
-09:33:33 état  : bureau ('Static', 'python.exe') barre False explorateurs []
-09:33:56 photo avec-notre-bureau-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
-09:34:02 Dossier (ShellExecute) : rend 42 fenêtre en 0.97 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux ['explorer.exe']
-09:34:02 état  : bureau ('Static', 'python.exe') barre False explorateurs [(2316, 2, 55)]
-09:34:24 photo avec-notre-bureau-Dossier {X=0,Y=0,Width=1024,Height=768}
-09:35:15 Réglages rapides : rend 5 fenêtre en 1.22 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['conhost.exe', 'wsl.exe']
-09:35:15 état  : bureau ('Static', 'python.exe') barre False explorateurs []
-09:35:38 photo avec-notre-bureau-Réglages {X=0,Y=0,Width=1024,Height=768}
-09:35:41 état après : bureau ('Static', 'python.exe') barre False explorateurs []
-   fenêtres visibles 
-      ConsoleWindowClass                       «C:\Windows\system32\wsl.exe» (31, 156, 1024, 675) wsl.exe
-      ConsoleWindowClass                       «C:\ProgramData\GitHub\HostedComputeAgent» (31, 156, 1024, 675) hosted-compute-agent
-      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
-      Static                                   «bureau» (0, 0, 1024, 768) python.exe
+===== Interface immersif
+09:52:34 état interface immersif, code 2150040115 : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8260, 62, 27)]
+09:52:28 message 0x81 0x0
+09:52:28 message 0x83 0x0
+09:52:28 message 0x1 0x0
+09:52:28 message 0x5 0x0
+09:52:28 message 0x3 0x0
+09:52:28 message 0x18 0x1
+09:52:28 message 0x46 0x0
+09:52:28 message 0x1c 0x1
+09:52:28 message 0x86 0x1
+09:52:28 message 0x6 0x1
+09:52:28 message 0x281 0x1
+09:52:28 message 0x282 0x2
+09:52:28 message 0x7 0x0
+09:52:28 message 0x85 0x1
+09:52:28 message 0x14 0x3b010154
+09:52:28 message 0x47 0x0
+09:52:28 SetShellWindow 1 SetTaskmanWindow 1 RegisterShellHookWindow 1
+09:52:28 raccourci demandé 0 E 1 0
+09:52:28 raccourci demandé 1 D 1 0
+09:52:28 raccourci demandé 2 R 1 0
+09:52:28 raccourci demandé 3 I 1 0
+09:52:28 raccourci demandé 4 V 1 0
+09:52:28 raccourci demandé 5 Maj+S 1 0
+09:52:28 raccourci demandé 6 A 0 1409
+09:52:28 raccourci demandé 7 N 1 1409
+09:52:28 raccourci demandé 8 Tab 1 1409
+09:52:28 raccourci demandé 9 Espace 0 1409
+09:52:28 raccourci demandé 10 gauche 0 1409
+09:52:28 raccourci demandé 11 droite 0 1409
+09:52:28 raccourci demandé 12 haut 0 1409
+09:52:28 raccourci demandé 13 bas 0 1409
+09:52:28 raccourci demandé 14 L 0 1409
+09:52:28 raccourci demandé 15 1 1 1409
+09:52:28 raccourci demandé 16 X 1 1409
+09:52:28 raccourci demandé 17 P 0 1409
+09:52:28 raccourci demandé 18 Impr 1 1409
+09:52:28 raccourci demandé 19 M 1 1409
+09:52:28 raccourci demandé 20 point 1 1409
+09:52:28 raccourci demandé 21 G 1 1409
+09:52:28 raccourci demandé 22 Alt+Tab 1 1409
+09:52:28 raccourci demandé 23 Alt+Tab seul 1 1409
+09:52:28 raccourci demandé 24 Ctrl+Echap 0 1409
+09:52:28 raccourci demandé 25 Windows seule 1 1409
+09:52:28 constructeur 0x0 2771949551520
+09:52:28 commande 0x0 2771954468144
+09:52:28 message 0xf 0x0
 
-===== Relancer l'Explorateur
-09:35:41 barre revenue en 0.65
-09:35:46 état  : bureau ('Static', 'python.exe') barre True explorateurs [(8040, 2, 31)]
-09:36:10 photo 3-relance-notre-bureau-encore-la {X=0,Y=0,Width=1024,Height=768}
-09:37:25 MESURE Explorateur relancé : validée 2927 Mo (2923–2971), physique 3713 Mo (3662–3866), 174 programmes
-      msedgewebview2.exe               6 programme(s), privée   127.9 Mo, présente    70.9 Mo
-      dwm.exe                          1 programme(s), privée    58.5 Mo, présente    43.3 Mo
-      explorer.exe                     1 programme(s), privée    50.3 Mo, présente    33.3 Mo
-      SearchHost.exe                   1 programme(s), privée    46.3 Mo, présente    32.3 Mo
-      RuntimeBroker.exe                4 programme(s), privée    30.1 Mo, présente    17.1 Mo
-      ShellHost.exe                    1 programme(s), privée    23.0 Mo, présente    15.9 Mo
-      taskhostw.exe                    2 programme(s), privée    18.8 Mo, présente     9.6 Mo
-      sihost.exe                       1 programme(s), privée    10.5 Mo, présente     6.4 Mo
+09:52:59 MESURE interface immersif : validée 2972 Mo (2969–2973), physique 3265 Mo (3263–3266), 152 programmes
+      msedgewebview2.exe               6 programme(s), privée   147.2 Mo, présente   104.2 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    68.8 Mo, présente    47.9 Mo
+      dwm.exe                          1 programme(s), privée    51.7 Mo, présente    39.3 Mo
+      SearchHost.exe                   1 programme(s), privée    44.4 Mo, présente    35.6 Mo
+      ShellHost.exe                    1 programme(s), privée    25.3 Mo, présente    17.9 Mo
+      explorer.exe                     1 programme(s), privée    24.8 Mo, présente    16.1 Mo
+      RuntimeBroker.exe                2 programme(s), privée    24.4 Mo, présente    12.0 Mo
+      taskhostw.exe                    2 programme(s), privée    18.8 Mo, présente    10.6 Mo
       CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
-      ctfmon.exe                       1 programme(s), privée     6.7 Mo, présente     3.8 Mo
-      ApplicationFrameHost.exe         1 programme(s), privée     6.6 Mo, présente     4.4 Mo
-      dllhost.exe                      2 programme(s), privée     5.4 Mo, présente     3.0 Mo
+      sihost.exe                       1 programme(s), privée     9.6 Mo, présente     5.6 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     7.0 Mo, présente     4.7 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      dllhost.exe                      1 programme(s), privée     3.5 Mo, présente     1.8 Mo
+0x1
+09:52:28 message 0x46 0x0
+09:52:28 message 0x1c 0x1
+09:52:28 message 0x86 0x1
+09:52:28 message 0x6 0x1
+09:52:28 message 0x281 0x1
+09:52:28 message 0x282 0x2
+09:52:28 message 0x7 0x0
+09:52:28 message 0x85 0x1
+09:52:28 message 0x14 0x3b010154
+09:52:28 message 0x47 0x0
+09:52:28 SetShellWindow 1 SetTaskmanWindow 1 RegisterShellHookWindow 1
+09:52:28 raccourci demandé 0 E 1 0
+09:52:28 raccourci demandé 1 D 1 0
+09:52:28 raccourci demandé 2 R 1 0
+09:52:28 raccourci demandé 3 I 1 0
+09:52:28 raccourci demandé 4 V 1 0
+09:52:28 raccourci demandé 5 Maj+S 1 0
+09:52:28 raccourci demandé 6 A 0 1409
+09:52:28 raccourci demandé 7 N 1 1409
+09:52:28 raccourci demandé 8 Tab 1 1409
+09:52:28 raccourci demandé 9 Espace 0 1409
+09:52:28 raccourci demandé 10 gauche 0 1409
+09:52:28 raccourci demandé 11 droite 0 1409
+09:52:28 raccourci demandé 12 haut 0 1409
+09:52:28 raccourci demandé 13 bas 0 1409
+09:52:28 raccourci demandé 14 L 0 1409
+09:52:28 raccourci demandé 15 1 1 1409
+09:52:28 raccourci demandé 16 X 1 1409
+09:52:28 raccourci demandé 17 P 0 1409
+09:52:28 raccourci demandé 18 Impr 1 1409
+09:52:28 raccourci demandé 19 M 1 1409
+09:52:28 raccourci demandé 20 point 1 1409
+09:52:28 raccourci demandé 21 G 1 1409
+09:52:28 raccourci demandé 22 Alt+Tab 1 1409
+09:52:28 raccourci demandé 23 Alt+Tab seul 1 1409
+09:52:28 raccourci demandé 24 Ctrl+Echap 0 1409
+09:52:28 raccourci demandé 25 Windows seule 1 1409
+09:52:28 constructeur 0x0 2771949551520
+09:52:28 commande 0x0 2771954468144
+09:52:28 message 0xf 0x0
+
+
+===== Retour
+09:53:02 barre revenue en 0.0 s, bureau en 0.0
+09:53:14 état revenu : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8260, 110, 80)]
+09:54:18 MESURE Explorateur revenu : validée 2998 Mo (2988–3001), physique 3312 Mo (3305–3315), 152 programmes
+      msedgewebview2.exe               6 programme(s), privée   137.6 Mo, présente    94.6 Mo
+      explorer.exe                     1 programme(s), privée    79.1 Mo, présente    59.8 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    68.3 Mo, présente    47.6 Mo
+      dwm.exe                          1 programme(s), privée    53.0 Mo, présente    39.8 Mo
+      SearchHost.exe                   1 programme(s), privée    44.0 Mo, présente    35.2 Mo
+      ShellHost.exe                    1 programme(s), privée    25.2 Mo, présente    17.8 Mo
+      RuntimeBroker.exe                2 programme(s), privée    21.6 Mo, présente    10.4 Mo
+      taskhostw.exe                    2 programme(s), privée    18.8 Mo, présente    10.6 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.4 Mo, présente     5.4 Mo
+      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.6 Mo, présente     4.5 Mo
+      dllhost.exe                      1 programme(s), privée     3.4 Mo, présente     1.7 Mo
+
+===== Trois tours de plus, rien d'ouvert
+09:54:23 MESURE tour 0 avec : validée 2986 Mo (2986–2987), physique 3303 Mo (3303–3303), 152 programmes
+      msedgewebview2.exe               6 programme(s), privée   137.6 Mo, présente    94.6 Mo
+      explorer.exe                     1 programme(s), privée    79.1 Mo, présente    59.8 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    68.3 Mo, présente    47.6 Mo
+      dwm.exe                          1 programme(s), privée    53.0 Mo, présente    39.8 Mo
+      SearchHost.exe                   1 programme(s), privée    44.0 Mo, présente    35.2 Mo
+      ShellHost.exe                    1 programme(s), privée    25.2 Mo, présente    17.8 Mo
+      RuntimeBroker.exe                2 programme(s), privée    21.6 Mo, présente    10.4 Mo
+      taskhostw.exe                    2 programme(s), privée    18.8 Mo, présente    10.6 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.4 Mo, présente     5.4 Mo
+      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.6 Mo, présente     4.5 Mo
+      dllhost.exe                      1 programme(s), privée     3.3 Mo, présente     1.6 Mo
+09:54:23 Explorateur parti en (0.53, 1)
+09:54:23 état après le départ : bureau None barre False explorateurs []
+09:54:48 MESURE tour 0 sans : validée 2591 Mo (2589–2591), physique 2887 Mo (2886–2887), 147 programmes
+      msedgewebview2.exe               6 programme(s), privée   137.3 Mo, présente    94.4 Mo
+      dwm.exe                          1 programme(s), privée    51.0 Mo, présente    38.6 Mo
+      SearchHost.exe                   1 programme(s), privée    43.2 Mo, présente    34.7 Mo
+      ShellHost.exe                    1 programme(s), privée    25.3 Mo, présente    17.9 Mo
+      RuntimeBroker.exe                2 programme(s), privée    21.6 Mo, présente    10.4 Mo
+      taskhostw.exe                    2 programme(s), privée    18.8 Mo, présente    10.6 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.5 Mo, présente     5.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.4 Mo, présente     4.3 Mo
+      dllhost.exe                      1 programme(s), privée     3.3 Mo, présente     1.6 Mo
+09:54:48 TOUR 0 parti True : 396 Mo validés, 416 Mo physiques
+09:54:49 barre revenue en 0.65 s, bureau en 0.11
+09:55:01 état revenu : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8564, 63, 25)]
+09:55:46 MESURE tour 1 avec : validée 2931 Mo (2931–2931), physique 3222 Mo (3221–3222), 152 programmes
+      msedgewebview2.exe               6 programme(s), privée   130.1 Mo, présente    87.9 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    67.2 Mo, présente    47.8 Mo
+      dwm.exe                          1 programme(s), privée    51.8 Mo, présente    39.5 Mo
+      SearchHost.exe                   1 programme(s), privée    41.4 Mo, présente    33.8 Mo
+      ShellHost.exe                    1 programme(s), privée    25.3 Mo, présente    17.9 Mo
+      explorer.exe                     1 programme(s), privée    24.5 Mo, présente    11.8 Mo
+      RuntimeBroker.exe                2 programme(s), privée    23.6 Mo, présente    11.7 Mo
+      taskhostw.exe                    2 programme(s), privée    19.1 Mo, présente    10.9 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.6 Mo, présente     5.6 Mo
+      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.4 Mo, présente     4.3 Mo
+      dllhost.exe                      1 programme(s), privée     3.5 Mo, présente     1.8 Mo
+09:55:47 Explorateur parti en (0.61, 1)
+09:55:47 état après le départ : bureau None barre False explorateurs []
+09:56:12 MESURE tour 1 sans : validée 2598 Mo (2597–2599), physique 2893 Mo (2893–2894), 150 programmes
+      msedgewebview2.exe               6 programme(s), privée   127.0 Mo, présente    85.2 Mo
+      dwm.exe                          1 programme(s), privée    50.7 Mo, présente    38.4 Mo
+      SearchHost.exe                   1 programme(s), privée    41.3 Mo, présente    33.7 Mo
+      RuntimeBroker.exe                3 programme(s), privée    25.9 Mo, présente    13.0 Mo
+      ShellHost.exe                    1 programme(s), privée    25.3 Mo, présente    17.9 Mo
+      taskhostw.exe                    2 programme(s), privée    18.9 Mo, présente    10.9 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.5 Mo, présente     5.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.4 Mo, présente     4.3 Mo
+      dllhost.exe                      1 programme(s), privée     3.5 Mo, présente     1.8 Mo
+09:56:12 TOUR 1 parti True : 333 Mo validés, 329 Mo physiques
+09:56:13 barre revenue en 0.65 s, bureau en 0.13
+09:56:25 état revenu : bureau ('Progman', 'explorer.exe') barre True explorateurs [(8228, 62, 24)]
+09:57:10 MESURE tour 2 avec : validée 2956 Mo (2955–2956), physique 3247 Mo (3246–3248), 156 programmes
+      msedgewebview2.exe               6 programme(s), privée   127.4 Mo, présente    84.7 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    64.8 Mo, présente    45.6 Mo
+      dwm.exe                          1 programme(s), privée    50.5 Mo, présente    39.0 Mo
+      SearchHost.exe                   1 programme(s), privée    43.5 Mo, présente    34.4 Mo
+      RuntimeBroker.exe                4 programme(s), privée    36.6 Mo, présente    19.4 Mo
+      ShellHost.exe                    1 programme(s), privée    25.3 Mo, présente    17.9 Mo
+      explorer.exe                     1 programme(s), privée    24.3 Mo, présente    11.8 Mo
+      taskhostw.exe                    2 programme(s), privée    19.2 Mo, présente    10.7 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.6 Mo, présente     5.6 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.3 Mo, présente     4.2 Mo
+      dllhost.exe                      1 programme(s), privée     3.5 Mo, présente     1.8 Mo
+09:57:10 Explorateur parti en (0.6, 1)
+09:57:10 état après le départ : bureau None barre False explorateurs []
+09:57:35 MESURE tour 2 sans : validée 2621 Mo (2620–2630), physique 2918 Mo (2918–2928), 151 programmes
+      msedgewebview2.exe               6 programme(s), privée   124.7 Mo, présente    82.3 Mo
+      dwm.exe                          1 programme(s), privée    50.2 Mo, présente    38.0 Mo
+      SearchHost.exe                   1 programme(s), privée    43.4 Mo, présente    34.3 Mo
+      RuntimeBroker.exe                3 programme(s), privée    33.3 Mo, présente    17.4 Mo
+      ShellHost.exe                    1 programme(s), privée    25.3 Mo, présente    17.9 Mo
+      taskhostw.exe                    2 programme(s), privée    19.1 Mo, présente    10.7 Mo
+      sihost.exe                       1 programme(s), privée     9.9 Mo, présente     5.8 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.3 Mo, présente     4.2 Mo
+      dllhost.exe                      1 programme(s), privée     3.5 Mo, présente     1.8 Mo
+09:57:35 TOUR 2 parti True : 335 Mo validés, 328 Mo physiques
+09:57:36 barre revenue en 0.66 s, bureau en 0.05
+09:57:48 état revenu : bureau ('Progman', 'explorer.exe') barre True explorateurs [(1084, 62, 25)]
