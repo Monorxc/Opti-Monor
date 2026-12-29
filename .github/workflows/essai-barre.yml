@@ -38,3 +38,11 @@ jobs:
         if: always()
         timeout-minutes: 11
         run: bash outils/etape.sh commandes 420
+      - name: usage
+        if: always()
+        timeout-minutes: 11
+        run: bash outils/etape.sh usage 480
+      - name: memoire
+        if: always()
+        timeout-minutes: 11
+        run: bash outils/etape.sh memoire 540

@@ -203,14 +203,13 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
     let langue = if langue::anglais() { "en" } else { "fr" };
     // Les chemins passent par l'environnement : aucun de leurs caractères n'est alors compris comme une commande.
     let quoi = format!(
-        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (echo ESSAI gardien !errorlevel!>>\"!OM_JOURNAL!\" & ping -n 2 127.0.0.1 >nul & start \"\" \"!OM_EXPLORATEUR!\")\""
+        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (ping -n 2 127.0.0.1 >nul & start \"\" \"!OM_EXPLORATEUR!\")\""
     );
     let mut garde = Command::new(dossier.join("System32").join("cmd.exe"))
         .raw_arg(quoi)
         .env("OM_BARRE", &exe)
         .env("OM_DONNEES", lieux::donnees())
         .env("OM_NOTES", fichier())
-        .env("OM_JOURNAL", lieux::donnees().join("barre.log"))
         .env("OM_EXPLORATEUR", dossier.join("explorer.exe"))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -293,7 +292,6 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
                 }
             }
         }
-        noter("ESSAI secours : la barre n'est plus là");
         // Une dernière chance de voir qu'elle s'est fermée proprement.
         if signale(fin) {
             return;

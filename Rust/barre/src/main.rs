@@ -979,7 +979,6 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         // La touche Windows seule, ou Ctrl + Échap.
         WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_TASKLIST as usize => {
-            noter(&format!("ESSAI : touche Windows reçue, devant {:?}", unsafe { GetForegroundWindow() }));
             return fait("menu", chercher_ici());
         }
         M_REMPLACER if premier => {
@@ -1407,11 +1406,12 @@ fn main() {
     if demande("--aide") {
         return aide::aider();
     }
+    // Avant tout le reste : l'intermédiaire du secours dit au gardien où sont les notes.
+    lieux::choisir(apres(&args, "--donnees"));
+    langue::choisir(apres(&args, "--langue"), std::env::current_exe().ok().and_then(|e| donnees::dossier_opti(&e)).as_deref());
     if demande("--ouvrir-secours") {
         std::process::exit(secours::ouvrir(&args));
     }
-    lieux::choisir(apres(&args, "--donnees"));
-    langue::choisir(apres(&args, "--langue"), std::env::current_exe().ok().and_then(|e| donnees::dossier_opti(&e)).as_deref());
     if let Some(n) = args.iter().position(|a| a == "--bureau") {
         let lire = |i: usize| args.get(n + i).and_then(|a| a.parse::<isize>().ok()).unwrap_or(0);
         if let Err(e) = bureau::tenir(lire(1) as u32, lire(2)) {
