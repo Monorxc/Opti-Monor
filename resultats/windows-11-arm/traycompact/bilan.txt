@@ -1,52 +1,65 @@
 début traycompact
-12:50:27 OK     machine propre 
-12:50:50 photo traycompact-0-avant
-12:50:50     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7528, 43)] | nos programmes [] | notes []
-12:50:50    explorateurs : [(7528, 'de', 'parti', 7508)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-12:51:18     profil à 40 | hôtes [] | réglages {'Barre': '40', 'Ecart': '24', 'Icones': '16', 'Profil': '3', 'Echecs': None} | barre de Windows 48 | travail (0, 0, 1024, 720) | TrayCompact 1
-12:51:21 OK     la place est prise 1.56 s
-12:51:21 OK     l'Explorateur est resté assez longtemps pour TrayCompact {'Barre': '40', 'Ecart': '24', 'Icones': '16', 'Profil': '3', 'Echecs': None}
-12:52:06     pris | hôtes [('Barre.exe', 'TC2 24 40 16 0')] | réglages {'Barre': '40', 'Ecart': '24', 'Icones': '16', 'Profil': '3', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 712) | TrayCompact 1
-12:52:06 OK     il ne tente aucun branchement 1
-12:52:06 OK     il ne relance pas l'Explorateur 0
-12:52:06 OK     notre bureau lui répond [('Barre.exe', 'TC2 24 40 16 0')]
-12:52:06 photo tc-1-petite
-12:52:11     profil à 56 | hôtes [('Barre.exe', 'TC2 28 56 20 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 1
-12:52:11 photo tc-2-grande
-12:52:11 OK     notre barre suit un profil changé (712, 696)
-12:52:14 OK     --rendre (0, 3.2)
-12:52:58     rendu | hôtes [] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows 48 | travail (0, 0, 1024, 720) | TrayCompact 1
-12:53:02 OK     la place est reprise 3.51 s
-12:53:08 Paramètres 1 5.27 s
-12:53:54     Paramètres 1, reparti en 14.53 s | hôtes [('Barre.exe', 'TC2 32 48 16 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 1
-12:53:59 Paramètres 2 4.12 s
-12:54:46     Paramètres 2, reparti en 21.01 s | hôtes [('Barre.exe', 'TC2 32 48 16 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 1
-12:54:49 OK     deux visites des Paramètres : tailles gardées {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None}
-12:54:52     TrayCompact fermé | hôtes [('Barre.exe', 'TC2 32 48 16 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 0
-12:54:52 OK     TrayCompact fermé : même taille (0, 0, 1024, 696)
-12:54:53 retiré : True
-12:55:06 OK     TrayCompact retiré : même taille (696, (0, 0, 1024, 696))
-12:55:06 photo tc-3-sans
+D:\a\Opti-Monor\Opti-Monor\outils\barre.py:249: SyntaxWarning: invalid escape sequence '\s'
+  titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
+13:01:18 OK     machine propre 
+13:01:40 photo traycompact-0-avant
+13:01:40     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7652, 43)] | nos programmes [] | notes []
+13:01:40    explorateurs : [(7652, 'de', 'parti', 7628)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:02:08     profil à 40 | hôtes [] | réglages {'Barre': '40', 'Ecart': '24', 'Icones': '16', 'Profil': '3', 'Echecs': None} | barre de Windows 48 | travail (0, 0, 1024, 720) | TrayCompact 1
+13:02:33 OK     la place est prise 23.18 s
+13:02:33 OK     l'Explorateur est resté assez longtemps pour TrayCompact {'Barre': '40', 'Ecart': '24', 'Icones': '16', 'Profil': '3', 'Echecs': None}
+13:03:18     pris | hôtes [('Barre.exe', 'TC2 32 48 16 0')] | réglages {'Barre': '40', 'Ecart': '24', 'Icones': '16', 'Profil': '3', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 712) | TrayCompact 1
+13:03:18 OK     il ne tente aucun branchement 1
+13:03:18 OK     il ne relance pas l'Explorateur 0
+13:03:18 OK     notre bureau lui répond [('Barre.exe', 'TC2 32 48 16 0')]
+13:03:18 photo tc-1-petite
+13:03:23     profil à 56 | hôtes [('Barre.exe', 'TC2 28 56 20 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 1
+13:03:23 photo tc-2-grande
+13:03:23 OK     notre barre suit un profil changé (712, 696)
+13:03:26 OK     --rendre (0, 3.05)
+13:04:10     rendu | hôtes [] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows 48 | travail (0, 0, 1024, 720) | TrayCompact 1
+13:04:14 OK     la place est reprise 3.45 s
+13:04:20 Paramètres 1 5.68 s
+13:05:06     Paramètres 1, reparti en 4.52 s | hôtes [('Barre.exe', 'TC2 32 48 16 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 1
+13:05:11 Paramètres 2 4.24 s
+13:05:57     Paramètres 2, reparti en 20.02 s | hôtes [('Barre.exe', 'TC2 32 48 16 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 1
+13:06:00 OK     deux visites des Paramètres : tailles gardées {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None}
+13:06:03     TrayCompact fermé | hôtes [('Barre.exe', 'TC2 32 48 16 0')] | réglages {'Barre': '56', 'Ecart': '28', 'Icones': '20', 'Profil': '4', 'Echecs': None} | barre de Windows None | travail (0, 0, 1024, 696) | TrayCompact 0
+13:06:03 OK     TrayCompact fermé : même taille (0, 0, 1024, 696)
+13:06:04 retiré : True
+13:06:17 OK     TrayCompact retiré : même taille (696, (0, 0, 1024, 696))
+13:06:17 photo tc-3-sans
    journal de la barre :
-       29/12 12:51:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:52:11 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 12:53:01 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:53:54 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:54:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:55:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:02:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:02:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:03:23 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 13:04:13 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:04:13 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:05:05 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:05:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:05:56 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:05:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:06:13 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:06:14 l'Explorateur a laissé sa place : sa mémoire est rendue
 
 ===== Fin
-12:55:12 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-12:55:12 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-12:55:13 photo traycompact-99-fin
-12:55:13    explorateurs : [(7748, 'de', 'parti', 6064)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+13:06:23 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+13:06:23 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+13:06:24 photo traycompact-99-fin
+13:06:24    explorateurs : [(9440, 'de', 'parti', 11104)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 12:51:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:52:11 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       29/12 12:53:01 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:53:54 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:54:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:55:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:02:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:02:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:03:23 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 13:04:13 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:04:13 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:05:05 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:05:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:05:56 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:05:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:06:13 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:06:14 l'Explorateur a laissé sa place : sa mémoire est rendue
+13:06:48 PLANTAGES 
 
 ===== BILAN traycompact
 14 réussis, 0 ratés
