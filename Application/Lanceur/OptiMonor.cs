@@ -17,7 +17,7 @@ using System.Windows;
 [assembly: AssemblyProduct("Opti Monor")]
 [assembly: AssemblyDescription("Opti Monor")]
 [assembly: AssemblyVersion("1.11.4.0")]
-[assembly: AssemblyFileVersion("1.11.5.0")]   // affichée en bas du menu
+[assembly: AssemblyFileVersion("1.11.6.0")]   // affichée en bas du menu
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 static class OptiMonorLanceur

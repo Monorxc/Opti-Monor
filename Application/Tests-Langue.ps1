@@ -73,8 +73,8 @@ try {
         $code = [IO.File]::ReadAllText($f.FullName); [void]$sources.AppendLine($code)
         foreach ($m in [regex]::Matches($code, 'Langue\.Dire\([^"()]*"((?:[^"\\]|\\.)*)"(?: : "((?:[^"\\]|\\.)*)")?')) { foreach ($g in 1, 2) { if ($m.Groups[$g].Success) { $dits += [regex]::Unescape($m.Groups[$g].Value) } } }
     }
-    # Celui-ci est en Rust, et son code est ailleurs : ses textes se lisent dans le programme.
-    [void]$sources.AppendLine([Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$PSScriptRoot\Lanceur\Lecture.exe")))
+    # Ces deux-là sont en Rust, et leur code est ailleurs : leurs textes se lisent dans les programmes.
+    foreach ($f in 'Lecture', 'Carte') { [void]$sources.AppendLine([Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes("$PSScriptRoot\Lanceur\$f.exe"))) }
     Test-Aucun 'ce que disent les programmes aussi' ($dits | Where-Object { $null -eq [Langue]::Texte($_, [Func[string]] { 'cs' }) })
     Test-Egal 'il y en a' ($dits.Count -gt 30) 'True'
     # Une ligne dont plus rien ne se sert : le texte a changé dans le code, sa traduction ne s'affichera jamais.
