@@ -1,0 +1,68 @@
+début retours
+D:\a\Opti-Monor\Opti-Monor\outils\barre.py:249: SyntaxWarning: invalid escape sequence '\s'
+  titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
+21:00:39 OK     machine propre 
+21:00:44 photo retours-0-avant
+21:00:44     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5876, 41)] | nos programmes [] | notes []
+21:00:44    explorateurs : [(5876, 'de', 'parti', 5868)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:00:46 OK     tour 0 : la place est prise 0.96 s
+21:01:14 OK     --rendre 0 : un seul Explorateur, qui reste [(0.0, 0), (0.2, 9580)]
+21:01:14    explorateurs : [(9580, 'de', 'userinit.exe', 7612)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:01:18 OK     tour 1 : la place est prise 0.86 s
+21:01:44 OK     --rendre 1 : un seul Explorateur, qui reste [(0.0, 6332)]
+21:01:44    explorateurs : [(6332, 'de', 'userinit.exe', 5116)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:01:48 OK     tour 2 : la place est prise 0.81 s
+21:02:14 OK     --rendre 2 : un seul Explorateur, qui reste [(0.0, 9312)]
+21:02:14    explorateurs : [(9312, 'de', 'userinit.exe', 4696)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:02:18 OK     tour 3 : la place est prise 0.86 s
+21:02:45 OK     --rendre 3 : un seul Explorateur, qui reste [(0.0, 5148)]
+21:02:45    explorateurs : [(5148, 'de', 'userinit.exe', 4312)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:02:49 OK     Paramètres 0 : la place est prise 0.86 s
+21:03:18 ECHEC  Paramètres 0 ouverts None s
+21:03:38 ECHEC  Paramètres 0 : un seul Explorateur, qui reste [(0.0, 5664), (4.9, 0)]
+21:03:38    explorateurs : [] | fenêtres []
+21:03:54 OK     Paramètres 1 : la place est prise 8.66 s
+21:04:02 OK     Paramètres 1 ouverts 3.95 s
+21:04:22 OK     Paramètres 1 : un seul Explorateur, qui reste [(0.0, 1668)]
+21:04:22    explorateurs : [(1668, 'de', 'userinit.exe', 5360)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:04:29 OK     Paramètres 2 : la place est prise 0.81 s
+21:04:37 OK     Paramètres 2 ouverts 3.7 s
+21:04:57 OK     Paramètres 2 : un seul Explorateur, qui reste [(0.0, 9880)]
+21:04:57    explorateurs : [(9880, 'de', 'userinit.exe', 10076)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Fin
+21:05:05 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+21:05:05 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+21:05:05 photo retours-99-fin
+21:05:05    explorateurs : [(9880, 'de', 'parti', 10076)] | fenêtres [('Shell_TrayWnd', ''), ('ApplicationFrameWindow', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       29/12 21:00:45 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:00:50 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:01:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:01:22 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:01:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:01:52 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:02:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:02:23 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 21:02:48 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:02:55 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7688, code 0xc0000409)
+       29/12 21:02:56 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8844, code 0xc0000409)
+       29/12 21:03:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:03:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:04:00 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 10128, code 0xc0000409)
+       29/12 21:04:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:04:35 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 3044, code 0xc0000409)
+21:05:07 PLANTAGES 21:04:34 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0xBE4 Faulting application start time: 0x1DD97D8345EE26A Faulting applic
+21:03:59 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0x2790 Faulting application start time: 0x1DD97D81F546A1B Faulting appli
+21:02:56 1000 Faulting application name: Explorer.EXE, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0x228C Faulting application start time: 0x1DD97D7F98955A7 Faulting appli
+21:02:54 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0x1E08 Faulting application start time: 0x1DD97D7F895CBC5 Faulting appli
+21:02:24 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0x16C4 Faulting application start time: 0x1DD97D7E6671580 Faulting appli
+21:01:53 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0xF90 Faulting application start time: 0x1DD97D7D4697910 Faulting applic
+21:01:23 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0x20D4 Faulting application start time: 0x1DD97D7C26E600B Faulting appli
+21:00:52 1000 Faulting application name: explorer.exe, version: 10.0.26100.33822, time stamp: 0x4d87ba2d Faulting module name: ucrtbase.dll, version: 10.0.26100.34029, time stamp: 0x6e1eb19c Exception code: 0xc0000409 Fault offset: 0x00000000000a4aee Faulting process id: 0x25B8 Faulting application start time: 0x1DD97D7AF65EB17 Faulting appli
+
+===== BILAN retours
+18 réussis, 2 ratés
+   raté : Paramètres 0 ouverts
+   raté : Paramètres 0 : un seul Explorateur, qui reste
+code de fin : 0
