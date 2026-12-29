@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['pannes 540 commandes 420', 'traycompact 660', 'usage 480', 'memoire 540']
+        lot: ['pannes 540 commandes 420', 'traycompact 660', 'usage 480', 'memoire 540', 'retours 540']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 35
     env:

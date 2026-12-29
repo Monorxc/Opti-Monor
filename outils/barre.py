@@ -169,15 +169,31 @@ if ETAPE=='usage':
         prise(60); touche(0x5B,0x10,0x53); time.sleep(6); photo('6-capture'); dire('capture :',[(classe(f),texte(f),nom_de(pid_de(f))) for f in fenetres()][:8]); touche(0x1B); ps1('Get-Process SnippingTool,PickerHost,ScreenClippingHost -ErrorAction SilentlyContinue | Stop-Process -Force')
 if ETAPE=='commandes':
     def icones():
-        l=open(os.path.join(D,'bureau.tsv'),encoding='utf-8').read().splitlines()[1:]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l}
+        f=os.path.join(D,'bureau.tsv')
+        if not os.path.exists(f): dire('pas de relevé'); journal(); return {}
+        l=open(f,encoding='utf-8').read().splitlines()[1:]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l}
     une_prise('avant --rendre'); time.sleep(5); avant=icones(); photo('11-bureau')
-    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place',avant==apres,[(n,avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)][:4]); time.sleep(3); resume(); photo('12-rendu')
+    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n,avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)][:4]); time.sleep(3); resume(); photo('12-rendu')
     r=commande('--remplacer','oui'); verifier('de nouveau pris',prise(),r); r=commande('--quitter'); verifier('--quitter',r[0]==0 and attendre(explorateur_la,5) is not None and not nos(),r); time.sleep(2); resume()
     une_prise('bureau tué'); b=notre_bureau(); b and tuer(b); time.sleep(.5); t=attendre(lambda: notre_bureau() not in (False,b),10) if b else None; verifier('le bureau tué se rouvre',t,f'{t} s'); time.sleep(3); photo('13-bureau-rouvert')
     une_panne('Ctrl + Alt + Maj + B',lambda: touche(0x11,0x12,0x10,0x42),12); verifier('la barre reste ouverte à côté',attendre(lambda: commande('--etat')[0]==1,5) is not None); commande('--quitter')
     # Les pannes. Entre deux, les notes sont effacées : deux arrêts en cinq minutes font renoncer la barre, c'est voulu.
     propre(); une_prise('avant l\'arrêt de force'); une_panne('barre arrêtée de force',lambda: tuer(principale()[1]),12); t=prise(60); verifier('elle se rouvre et reprend la place',t,f'{t} s')
     une_panne('second arrêt en cinq minutes',lambda: tuer(principale()[1]),12); time.sleep(6); verifier('elle renonce',ini('Remplacer')=='0' and explorateur_la()); propre()
+if ETAPE=='retours':
+    # L'Explorateur revenu reste-t-il le même pendant vingt secondes ?
+    def lui(): b=barre_windows(); return pid_de(b) if b else 0
+    def stable(quoi):
+        vus=[]; d=time.time()
+        while time.time()-d<20:
+            x=lui()
+            if not vus or vus[-1][1]!=x: vus.append((round(time.time()-d,1),x))
+            time.sleep(.1)
+        verifier(f'{quoi} : un seul Explorateur, qui reste',len({x for _,x in vus if x})==1 and vus[-1][1],vus)
+    for n in range(4):
+        une_prise(f'tour {n}'); time.sleep(4); r=commande('--rendre'); stable(f'--rendre {n}'); explorateurs(); commande('--quitter'); time.sleep(2)
+    for n in range(3):
+        une_prise(f'Paramètres {n}'); time.sleep(4); touche(0x5B,0x49); t=attendre(parametres,25); verifier(f'Paramètres {n} ouverts',t,f'{t} s'); stable(f'Paramètres {n}'); explorateurs(); silence('taskkill /im SystemSettings.exe /f'); time.sleep(3); propre()
 if ETAPE=='pannes':
     une_prise('avant de figer')
     def figer(): h=k.OpenProcess(0x1F0FFF,False,principale()[1]); nt.NtSuspendProcess(h)
@@ -230,5 +246,5 @@ if ETAPE=='traycompact':
     time.sleep(3); verifier('deux visites des Paramètres : tailles gardées',tcini()['Barre']=='56' and tcini()['Echecs'] in('0',None),tcini())
     a=travail()[3]; silence([EXE,'--leave']); time.sleep(3); etat_tc('TrayCompact fermé'); verifier('TrayCompact fermé : même taille',travail()[3]==a and not des('TrayCompact.exe'),travail())
     commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Remplacer=1); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
-titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80)
+titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]

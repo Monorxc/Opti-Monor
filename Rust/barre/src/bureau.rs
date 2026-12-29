@@ -538,7 +538,10 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         let barre = OpenProcess(PROCESS_SYNCHRONIZE, false, pid)?;
         let chef = HWND(chef as _);
         // Tant que l'Explorateur est là, c'est lui qui sait où sont les icônes. Sinon, le dernier relevé.
-        let mut releve = vue_de_l_explorateur().and_then(|v| relever(&v)).unwrap_or_default();
+        let mut releve = vue_de_l_explorateur().and_then(|v| relever(&v)).unwrap_or_else(|e| {
+            noter(&format!("icônes de l'Explorateur non lues, le dernier relevé sert : {e}"));
+            Releve::default()
+        });
         if releve.taille > 0 {
             let _ = std::fs::write(fichier(), releve.texte());
         } else {

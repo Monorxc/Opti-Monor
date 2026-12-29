@@ -200,7 +200,7 @@ impl Interface {
         }
         self.ne_plus_guetter();
         if lui != 0 {
-            if let Ok(p) = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, lui) } {
+            if let Ok(p) = unsafe { OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, lui) } {
                 self.guet = Some((lui, p, Attente::nouvelle(p, self.chef, M_BUREAU, bureau::PLUS_D_EXPLORATEUR)));
             }
         }
@@ -435,9 +435,14 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
         let i = &mut *i;
         match quoi {
             bureau::PLUS_D_EXPLORATEUR => {
+                let fin = i.guet.as_ref().map_or((0, 0), |g| {
+                    let mut c = 0;
+                    let _ = unsafe { GetExitCodeProcess(g.1, &mut c) };
+                    (g.0, c)
+                });
                 i.ne_plus_guetter();
                 if !matches!(i.etat, Etat::Depart | Etat::Tenue | Etat::Retour) {
-                    noter("l'Explorateur s'est arrêté sans que nous l'ayons demandé");
+                    noter(&format!("l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme {}, code {:#x})", fin.0, fin.1));
                     unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 500, None) };
                 }
             }

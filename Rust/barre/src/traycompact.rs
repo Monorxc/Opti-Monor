@@ -46,8 +46,13 @@ pub fn repondre(module: HINSTANCE) {
 }
 /// Cet Explorateur est trop récent pour repartir déjà.
 pub fn trop_recent(explorateur: u32) -> bool {
-    let ouvert = unsafe { FindWindowW(w!("TrayCompact.Main"), None) }.is_ok_and(|f| !f.is_invalid());
-    age(explorateur).is_some_and(|a| a < if ouvert { LE_TEMPS_DE_REGLER } else { LE_TEMPS_DE_NAITRE })
+    let lui = unsafe { FindWindowW(w!("TrayCompact.Main"), None) }.map_or(0, |f| {
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(f, Some(&mut pid)) };
+        pid
+    });
+    // Ouvert après l'Explorateur, c'est de son ouverture à lui que comptent ses trente secondes.
+    age(explorateur).is_some_and(|a| a < LE_TEMPS_DE_NAITRE || lui != 0 && a.min(age(lui).unwrap_or(a)) < LE_TEMPS_DE_REGLER)
 }
 /// En secondes.
 fn age(pid: u32) -> Option<i64> {
