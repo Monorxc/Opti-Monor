@@ -1,0 +1,57 @@
+début relance
+19:07:40 OK     machine propre 
+19:07:46 photo relance-0-avant
+19:07:46     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3412, 41)] | nos programmes [] | notes []
+19:07:46    explorateurs : 3412 de 2700 19:00:41 C:\Windows\Explorer.EXE | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('Progman', 'Program Manager')]
+
+===== Relance : simple
+19:07:47 départ (0.73, 1)
+19:07:50 simple : revenu en 0.2
+19:07:50     0.2 ((8232,), ('Shell_TrayWnd/',), 8232)
+19:07:51     0.8 ((8232,), ('DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'EdgeUiInputTopWndClass/', 'Progman/Program Manager', 'Shell_TrayWnd/'), 8232)
+19:08:25 photo relance-simple
+19:08:26    explorateurs : 8232 de 3628 19:07:50 C:\Windows\explorer.exe | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('Progman', 'Program Manager')]
+
+===== Relance : detache
+19:08:28 départ (0.7, 1)
+19:08:32 detache : revenu en 0.2
+19:08:32     0.2 ((8924,), ('Shell_TrayWnd/',), 8924)
+19:08:32     0.8 ((8924,), ('DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'EdgeUiInputTopWndClass/', 'Progman/Program Manager', 'Shell_TrayWnd/'), 8924)
+19:09:07 photo relance-detache
+19:09:07    explorateurs : 8924 de 3628 19:08:31 C:\Windows\explorer.exe | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('Progman', 'Program Manager')]
+
+===== Relance : cmd
+19:09:10 départ (0.7, 1)
+19:09:13 cmd : revenu en 0.2
+19:09:13     0.2 ((5400,), ('Shell_TrayWnd/',), 5400)
+19:09:14     0.8 ((5400,), ('DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'EdgeUiInputTopWndClass/', 'Progman/Program Manager', 'Shell_TrayWnd/'), 5400)
+19:09:48 photo relance-cmd
+19:09:48    explorateurs : 5400 de 3116 19:09:13 explorer.exe | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('Progman', 'Program Manager')]
+
+===== Relance : shellexecute
+19:09:51 départ (0.68, 1)
+19:09:54 shellexecute : revenu en 0.2
+19:09:54     0.2 ((6884,), ('Shell_TrayWnd/',), 6884)
+19:09:55     0.8 ((6884,), ('DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'EdgeUiInputTopWndClass/', 'Progman/Program Manager', 'Shell_TrayWnd/'), 6884)
+19:10:29 photo relance-shellexecute
+19:10:30    explorateurs : 6884 de 3628 19:09:54 "C:\Windows\explorer.exe" | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('Progman', 'Program Manager')]
+
+===== Relance : barre
+19:10:34 OK     prise 
+19:10:36 barre : revenu en 0.0
+19:10:36     0.0 ((4992,), ('DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'EdgeUiInputTopWndClass/', 'Progman/Program Manager', 'Shell_TrayWnd/'), 4992)
+19:10:37     1.2 ((4992,), ('CabinetWClass/Home - File Explorer', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'DummyDWMListenerWindow/', 'EdgeUiInputTopWndClass/', 'Progman/Program Manager', 'Shell_TrayWnd/'), 4992)
+19:11:11 photo relance-barre
+19:11:12    explorateurs : 4992 de 3536 19:10:34 C:\Windows\Explorer.EXE | fenêtres [('Shell_TrayWnd', ''), ('CabinetWClass', 'Home - File Explorer'), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('Progman', 'Program Manager')]
+
+===== Fin
+19:11:17 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+19:11:17 OK     réglages de Windows inchangés ('explorer.exe\r\n5788DC7FF986EE6AA9C9B69B5CA48266659F5043639FE6536A41197851A578CA', 'explorer.exe\r\n5788DC7FF986EE6AA9C9B69B5CA48266659F5043639FE6536A41197851A578CA')
+19:11:17 photo relance-99-fin
+19:11:18    explorateurs : 4992 de 3536 19:10:34 C:\Windows\Explorer.EXE | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       29/12 19:10:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+
+===== BILAN relance
+4 réussis, 0 ratés
+code de fin : 0
