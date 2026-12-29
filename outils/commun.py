@@ -12,8 +12,13 @@ SORTIE=sys.argv[1] if len(sys.argv)>1 else 'sortie'
 def dire(*a): print(time.strftime('%H:%M:%S'),*a,flush=True)
 def titre(t): print('\n=====',t,flush=True)
 def ps1(c,t=60):
-    try: r=S.run(['powershell','-NoProfile','-Command',c],capture_output=True,timeout=t); return (r.stdout+r.stderr).decode('utf-8','replace').strip()
-    except S.TimeoutExpired: return 'trop long'
+    """Par un fichier, jamais par un tuyau : un programme lancé au passage le garderait ouvert, et la lecture ne finirait pas."""
+    import tempfile
+    with tempfile.TemporaryFile() as f:
+        p=S.Popen(['powershell','-NoProfile','-Command',c],stdin=S.DEVNULL,stdout=f,stderr=f)
+        try: p.wait(t)
+        except S.TimeoutExpired: p.kill(); return 'trop long'
+        f.seek(0); return f.read().decode('utf-8','replace').strip()
 def processus():
     """nom, pid, session, mémoire privée validée (Ko), privée présente (Ko), fils"""
     t=C.c_ulong(1<<21)

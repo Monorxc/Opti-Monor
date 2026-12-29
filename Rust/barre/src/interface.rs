@@ -456,11 +456,19 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
             }
             _ if i.etat == Etat::Tenue => {
                 // Arrêté, ou refusé par Windows. Rouvert, mais pas sans fin.
-                i.bureau = None;
+                let code = i.bureau.take().and_then(|mut b| b.enfant.try_wait().ok().flatten()).and_then(|c| c.code());
                 if i.rouverts.0.is_none_or(|t| t.elapsed() > Duration::from_secs(60)) {
                     i.rouverts = (Some(Instant::now()), 0);
                 }
                 i.rouverts.1 += 1;
+                if quoi != bureau::REFUSE && code.is_some_and(|c| c != bureau::FIN_VOULUE) && i.rouverts.1 <= 4 {
+                    // Un plantage : Windows relance déjà l'Explorateur de lui-même. Il repartira juste après.
+                    noter(&format!("le bureau s'est arrêté (code {:#x}) : l'Explorateur revient un moment", code.unwrap_or(0)));
+                    secours::noter_relance();
+                    i.revenir(0);
+                    unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 150, None) };
+                    return false;
+                }
                 if quoi == bureau::REFUSE || i.rouverts.1 > 4 || !i.ouvrir_le_bureau() {
                     noter("le bureau ne tient pas : l'Explorateur revient");
                     i.echecs = 3;
@@ -545,7 +553,7 @@ fn arreter_le_notre(pid: u32) {
     }
     unsafe {
         if let Ok(p) = OpenProcess(PROCESS_TERMINATE, false, pid) {
-            let _ = (TerminateProcess(p, 3), CloseHandle(p));
+            let _ = (TerminateProcess(p, bureau::FIN_VOULUE as u32), CloseHandle(p));
         }
     }
 }

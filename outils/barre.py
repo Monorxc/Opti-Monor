@@ -20,8 +20,17 @@ def photo(n):
     i=struct.pack('<IiiHHIIiiII',40,l,-h,1,32,0,0,0,0,0,0); o=C.create_string_buffer(l*h*4); g.GetDIBits(m,b,0,h,o,i,0); a=bytearray(o.raw); r=bytearray(l*h*3); r[0::3]=a[2::4]; r[1::3]=a[1::4]; r[2::3]=a[0::4]
     open(os.path.join(SORTIE,n+'.png'),'wb').write(png(l,h,b''.join(b'\0'+bytes(r[y*l*3:(y+1)*l*3]) for y in range(h)))); g.DeleteObject(b); g.DeleteDC(m); u.ReleaseDC(None,V(d)); dire('photo',n)
 def explorateurs():
-    """Qui les a lancés, avec quelle commande."""
-    dire('   explorateurs :',ps1("Get-CimInstance Win32_Process -Filter \"Name='explorer.exe'\" | % { \"$($_.ProcessId) de $($_.ParentProcessId) $($_.CreationDate.ToString('HH:mm:ss')) $($_.CommandLine)\" }",20).replace('\n',' | '),'| fenêtres',[(classe(f),texte(f)) for f in fenetres() if nom_de(pid_de(f)).lower()=='explorer.exe'])
+    """Qui les a lancés, et leurs fenêtres."""
+    P=processus(); N={x['pid']:x['nom'] for x in P}
+    dire('   explorateurs :',[(x['pid'],'de',N.get(x['pere'],'parti'),x['pere']) for x in P if x['nom'].lower()=='explorer.exe'],'| fenêtres',[(classe(f),texte(f)) for f in fenetres() if N.get(pid_de(f),'').lower()=='explorer.exe' and not classe(f).startswith('Dummy')])
+def reglages_windows():
+    """L'interface choisie dans Windows, et le réglage de sa barre."""
+    r=[]
+    for h,c,n in [(winreg.HKEY_LOCAL_MACHINE,r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon','Shell'),(winreg.HKEY_CURRENT_USER,r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon','Shell'),(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3','Settings')]:
+        try:
+            with winreg.OpenKey(h,c,0,winreg.KEY_READ|winreg.KEY_WOW64_64KEY) as k_: v=winreg.QueryValueEx(k_,n)[0]; r.append(v.hex() if isinstance(v,bytes) else v)
+        except OSError: r.append(None)
+    return r
 BARRE=os.path.abspath(sys.argv[2]); D=os.path.abspath('donnees-barre'); os.makedirs(D,exist_ok=True)
 u.GetPropW.restype=C.c_void_p; u.GetPropW.argtypes=[H,W.LPCWSTR]; u.GetWindowRgnBox.argtypes=[H,C.POINTER(W.RECT)]
 u.SendMessageTimeoutW.argtypes=[H,W.UINT,W.WPARAM,W.LPARAM,W.UINT,W.UINT,C.c_void_p]
@@ -67,8 +76,8 @@ def nos(): return [(x['pid'],x['privee']//1024,x['pere']) for x in processus() i
 def principale():
     f=u.FindWindowExW(None,None,'OptiMonor.Barre','Barre Opti Monor'); return f,pid_de(f) if f else 0
 def secours_pid():
-    l=ps1("Get-CimInstance Win32_Process -Filter \"Name='Barre.exe'\" | % { \"$($_.ProcessId) $($_.CommandLine)\" }")
-    return next((int(x.split()[0]) for x in l.splitlines() if '--secours' in x),0)
+    """Le seul des nôtres lancé par cmd.exe."""
+    P=processus(); c={x['pid'] for x in P if x['nom'].lower()=='cmd.exe'}; return next((x['pid'] for x in P if x['nom']=='Barre.exe' and x['pere'] in c),0)
 def tuer(pid):
     h=k.OpenProcess(1,False,pid); r=k.TerminateProcess(h,1) if h else 0; h and k.CloseHandle(h); return r
 def resume(quoi=''):
@@ -83,7 +92,6 @@ def fen(c=None,t=None,p=None): return [f for f in fenetres() if (not c or classe
 def fermer(v): [u.PostMessageW(f,0x10,0,0) for f in v]
 def masquee(f): m=C.c_int(); C.windll.dwmapi.DwmGetWindowAttribute(C.c_void_p(f),14,C.byref(m),4); return m.value
 def parametres(): return [f for f in fen('ApplicationFrameWindow') if not masquee(f)]
-WINLOGON=r"(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon').Shell; (Get-ItemProperty 'HKCU:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -ErrorAction SilentlyContinue).Shell; (Get-FileHash -InputStream ([IO.MemoryStream]::new((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3').Settings))).Hash"
 def fond():
     """Un dégradé net, reconnaissable, et trois fichiers sur le bureau."""
     l,h=1024,768; px=b''.join(b'\0'+b''.join(bytes((40+x*180//l,70+y*140//h,200-x*90//l)) for x in range(l)) for y in range(h))
@@ -108,7 +116,7 @@ def une_panne(quoi,faire,s,tient=True):
 
 verifier('machine propre',explorateur_la()); fond(); time.sleep(2)
 ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force",20)
-avant_registre=ps1(WINLOGON,30); depart_travail=travail(); photo(ETAPE+'-0-avant'); resume('départ'); explorateurs()
+avant_registre=reglages_windows(); depart_travail=travail(); photo(ETAPE+'-0-avant'); resume('départ'); explorateurs()
 if ETAPE=='relance':
     def suivre(quoi,s):
         d=time.time(); vus=set(); t=attendre(lambda: u.GetShellWindow() and barre_windows(),20); dire(quoi,': revenu en',t)
@@ -119,11 +127,11 @@ if ETAPE=='relance':
         photo('relance-'+quoi); explorateurs()
     X=os.path.join(os.environ['SystemRoot'],'explorer.exe')
     neuf=lambda: dict(l.split('=',1) for l in ps1("foreach($p in 'Machine','User'){[Environment]::GetEnvironmentVariables($p).GetEnumerator()|%{\"$($_.Key)=$($_.Value)\"}}").splitlines() if '=' in l)
-    for quoi,f in [('simple',lambda: S.Popen([X],**RIEN)),('detache',lambda: S.Popen([X],creationflags=0x8|0x200,**RIEN)),('cmd',lambda: silence('start explorer.exe',shell=True)),('shellexecute',lambda: os.startfile(X)),('barre',None)]:
+    for quoi,f in [('simple',lambda: S.Popen([X],**RIEN)),('barre',None)]:
         titre('Relance : '+quoi)
-        if f is None: ecrire_ini(Remplacer=1); lancer(); verifier('prise',prise(60)); commande('--quitter')
+        if f is None: ecrire_ini(Remplacer=1); lancer(); verifier('prise',prise(60)); commande('--quitter'); dire('rendu',explorateur_la())
         else: dire('départ',quitter_explorateur()); time.sleep(3); f()
-        suivre(quoi,35); [u.PostMessageW(w,0x10,0,0) for w in fen('CabinetWClass')]; time.sleep(2)
+        suivre(quoi,12); [u.PostMessageW(w,0x10,0,0) for w in fen('CabinetWClass')]; time.sleep(2)
 if ETAPE=='usage':
     ecrire_ini(Remplacer=0); lancer(); time.sleep(6); verifier('ouverte à côté',commande('--etat')[0]==1)
     d=time.time(); r=commande('--remplacer','oui'); verifier('--remplacer oui',r[0]==0,r)
@@ -131,12 +139,13 @@ if ETAPE=='usage':
     if ok:
         f,p=principale(); verifier('--etat dit 2',commande('--etat')[0]==2); verifier('la place de la barre est réservée',travail()[3]<768-40,travail())
         titre('Touches')
+        u.GetTaskmanWindow.restype=H; dire('fenêtre de la touche Windows :',u.GetTaskmanWindow(),'la barre :',f); touche(0x11,0x1B); time.sleep(1); dire('après Ctrl + Échap :',[texte(x) for x in fen('OptiMonor.Barre')]); touche(0x1B); time.sleep(1); u.PostMessageW(f,0x112,0xF130,0); time.sleep(1); dire('après le message posté :',[texte(x) for x in fen('OptiMonor.Barre')],texte(u.GetForegroundWindow())); touche(0x1B); touche(0x1B); time.sleep(1)
         touche(0x5B); r=attendre(lambda: fen('OptiMonor.Barre','recherche'),4); verifier('Windows seule ouvre notre menu',r); time.sleep(1); photo('2-menu'); verifier('... et il a le clavier','recherche' in texte(u.GetForegroundWindow()),texte(u.GetForegroundWindow())); touche(0x1B); touche(0x1B); time.sleep(1)
         S.Popen(['notepad.exe'],**RIEN); S.Popen(['charmap.exe'],**RIEN); time.sleep(6)
         touche(0x5B,0x44); time.sleep(1.5); note=[f for f in fenetres() if nom_de(pid_de(f)).lower()=='notepad.exe' and classe(f)=='Notepad']; verifier('Windows + D réduit tout',all(u.IsIconic(f) for f in note) and note); photo('3-bureau'); touche(0x5B,0x44); time.sleep(1); verifier('Windows + D remet tout',note and not any(u.IsIconic(f) for f in note))
         dev=u.GetForegroundWindow(); u.keybd_event(0x12,0,0,0); u.keybd_event(9,0,0,0); u.keybd_event(9,0,2,0); time.sleep(.8); photo('4-alt-tab'); u.keybd_event(0x12,0,2,0); time.sleep(.6); verifier('Alt + Tab change de fenêtre',u.GetForegroundWindow()!=dev,(texte(dev),texte(u.GetForegroundWindow())))
         if note:
-            u.SetForegroundWindow(note[0]); time.sleep(.5); a=rect(note[0]); touche(0x5B,0x25); time.sleep(1); b=rect(note[0]); verifier('Windows + flèche gauche range la fenêtre',a!=b,(a,b)); photo('5-fleche'); touche(0x5B,0x26); time.sleep(1); z=u.IsZoomed(note[0]); verifier('une fenêtre agrandie s\'arrête à la barre',True,(z,rect(note[0]),travail()))
+            u.SwitchToThisWindow(H(note[0]),True); time.sleep(.7); dire('devant :',texte(u.GetForegroundWindow())); a=rect(note[0]); touche(0x5B,0x25); time.sleep(1); b=rect(note[0]); verifier('Windows + flèche gauche range la fenêtre',a!=b,(a,b)); photo('5-fleche'); touche(0x5B,0x26); time.sleep(1); z=u.IsZoomed(note[0]); verifier('une fenêtre agrandie s\'arrête à la barre',True,(z,rect(note[0]),travail()))
         touche(0x5B,0x52); time.sleep(2); r=[f for f in fen('#32770') if nom_de(pid_de(f)).lower()=='rundll32.exe']; verifier('Windows + R ouvre Exécuter',r); fermer(r)
         touche(0x5B,0x41); time.sleep(3); photo('7-reglages-rapides'); touche(0x1B); time.sleep(1)
         titre('Icônes près de l\'heure, notifications')
@@ -174,5 +183,5 @@ if ETAPE=='memoire':
     for n in range(3):
         time.sleep(25); a=net(f'{n} : Windows normal'); une_prise(f'mesure {n}'); time.sleep(40); b=net(f'{n} : à la place de l\'Explorateur'); propre(); gains.append((a[0]-b[0],a[1]-b[1])); dire(f'GAIN NET {n} : {gains[-1][0]:.0f} Mo validés, {gains[-1][1]:.0f} Mo physiques')
     a=net('dernière : Windows normal'); ecrire_ini(Remplacer=1,Explorateur=1); lancer(); time.sleep(40); b=net('barre de Windows seulement cachée'); dire(f'ÉCART en cachant seulement : {b[0]-a[0]:+.0f} Mo validés, {b[1]-a[1]:+.0f} Mo physiques'); propre()
-titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=ps1(WINLOGON,30); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80)
+titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80)
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]

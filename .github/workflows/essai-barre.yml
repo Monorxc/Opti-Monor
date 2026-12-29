@@ -33,7 +33,7 @@ jobs:
       - name: relance
         if: always()
         timeout-minutes: 10
-        run: bash outils/etape.sh relance 420
+        run: bash outils/etape.sh relance 150
       - name: usage
         if: always()
         timeout-minutes: 10

@@ -978,7 +978,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             return LRESULT(0);
         }
         // La touche Windows seule, ou Ctrl + Échap.
-        WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_TASKLIST as usize => return fait("menu", chercher_ici()),
+        WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_TASKLIST as usize => {
+            noter("ESSAI : touche Windows reçue");
+            return fait("menu", chercher_ici());
+        }
         M_REMPLACER if premier => {
             if w.0 < 2 {
                 avec(f, |b| {
@@ -1413,9 +1416,8 @@ fn main() {
         let lire = |i: usize| args.get(n + i).and_then(|a| a.parse::<isize>().ok()).unwrap_or(0);
         if let Err(e) = bureau::tenir(lire(1) as u32, lire(2)) {
             noter(&format!("le bureau n'a pas pu s'ouvrir : {e}"));
-            std::process::exit(1);
         }
-        return;
+        std::process::exit(bureau::FIN_VOULUE);
     }
     if let Some(n) = args.iter().position(|a| a == "--secours") {
         let lire = |i: usize| args.get(n + i).and_then(|a| a.parse::<isize>().ok()).unwrap_or(0);

@@ -30,6 +30,9 @@ pub const TENU: usize = 2;
 pub const REFUSE: usize = 3;
 /// Par le même message, mais de Windows : l'Explorateur s'est arrêté.
 pub const PLUS_D_EXPLORATEUR: usize = 4;
+/// Windows relance l'Explorateur quand le programme qui tient l'interface s'arrête, sauf s'il finit avec ce code, comme l'Explorateur
+/// quand on le quitte. Sans ça, deux Explorateurs s'ouvriraient à la fois : le sien et le nôtre.
+pub const FIN_VOULUE: i32 = 1;
 /// La barre : l'Explorateur est parti, à toi.
 pub const PRENDRE: u32 = WM_APP + 1;
 /// Ce qui le distingue de celui de l'Explorateur, vu d'un autre programme. Le nom de sa fenêtre est le même : beaucoup de programmes
