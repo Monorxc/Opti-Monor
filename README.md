@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor in Rust: preview</h1>
 <p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
 <p align="center">The whole Opti Monor app, rewritten in Rust, with a new look and a few new features.<br>It is a preview: the normal version is <a href="https://github.com/Monorxc/Opti-Monor">on the main page</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.19"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.20"><b>Download the preview</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Download the normal version</a></p>
 
 ![Home in the Rust version](.github/images/rust/home.png)
 
@@ -24,7 +24,7 @@ Create a restore point first, in **Settings**. If you want something proven, tak
 ## Try it
 
 1. If you already use Opti Monor: turn off the icons in **Batteries**, then close it. The two versions must not run at the same time.
-2. Download **Opti-Monor-Rust-0.8.19.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.19).
+2. Download **Opti-Monor-Rust-0.8.20.zip** from the [preview page](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.20).
 3. Right-click the ZIP file, then **Properties**. Check **Unblock** at the bottom, then **OK**.
 4. Right-click it again, then **Extract All**, in a folder of its own. Do not extract it over the normal version.
 5. Open **OptiMonorRust.exe**.
@@ -53,7 +53,7 @@ The app is not signed: if Windows shows "Windows protected your PC", click **Mor
 - **A Gaming mode that sees the icons near the clock:** Roblox, TranslucentTB, Wootility, Adrenalin, Afterburner… Each has its own line, with what you lose by closing it. "Close as much as possible" ticks them all at once, except anything with an open window, your VPN, your antivirus and what handles your sound, controllers or fans.
 - **Visual C++ refreshed:** when a game no longer opens, the **Updates** tab shows which versions are present or damaged, and cleanly reinstalls them from Microsoft's website.
 - **Archives:** the **Files** tab opens .zip, .7z and .rar files and creates .zip and .7z files, without WinRAR. An up-to-date Windows 11 is needed; archives with a password are not supported.
-- **Music (first trial):** a separate, home-made player for Spotify and the music on your PC, opened from the **Tools** tab. Themes, lyrics, equalizer, cinema mode. It is not made by Spotify: it needs a Premium account, you sign in on Spotify's website, and Spotify could block it one day. It removes no ads and keeps no tracks.
+- **Music (first trial):** a separate, home-made player for Spotify and the music on your PC, opened from the **Tools** tab. Themes, lyrics, equalizer, cinema mode. It is not made by Spotify and needs a Premium account. It can use Soloist, Spotify's official engine, which you get from them with your personal key; not tried with a real account yet. The other engine is not allowed by Spotify, which may block it. It removes no ads and keeps no tracks.
 - **Its own taskbar (trial):** a floating clear glass bar, on every screen if you like: programs, search, music, batteries, the icons near the clock. Next to the Windows one, or in its place. The Windows taskbar is then hidden, never removed: it comes back whenever you want, or by itself if ours stops. Replacing it does not free any memory.
 - **PC diagnostic:** for a problem that only happens on your PC, the app checks your displays, taskbar, batteries and graphics card, and turns it into a report.
 

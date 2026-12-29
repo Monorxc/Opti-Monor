@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor en Rust : aperçu</h1>
 <p align="center"><a href="README.md">English</a> | <b>Français</b></p>
 <p align="center">Toute l'application Opti Monor, réécrite en Rust, avec une nouvelle allure et quelques nouveautés.<br>C'est un aperçu : la version normale est <a href="https://github.com/Monorxc/Opti-Monor/blob/main/README.fr.md">sur la page principale</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.19"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.20"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
 
 ![L'accueil de la version en Rust](.github/images/rust/accueil.png)
 
@@ -24,7 +24,7 @@ Crée d'abord un point de restauration, dans **Réglages**. Si tu veux du solide
 ## L'essayer
 
 1. Si tu as déjà Opti Monor : coupe les logos dans **Batteries**, puis ferme-le. Les deux versions ne doivent pas tourner en même temps.
-2. Télécharge **Opti-Monor-Rust-0.8.19.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.19).
+2. Télécharge **Opti-Monor-Rust-0.8.20.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.20).
 3. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 4. Fais un clic droit dessus, puis **Extraire tout**, dans un dossier à part. Ne l'extrais pas par-dessus la version normale.
 5. Ouvre **OptiMonorRust.exe**.
@@ -53,7 +53,7 @@ L'application n'est pas signée : si Windows affiche « Windows a protégé votr
 - **Un Mode Jeu qui voit les icônes près de l'heure :** Roblox, TranslucentTB, Wootility, Adrenalin, Afterburner… Chacun a sa ligne, avec ce que tu perds en le fermant. « Fermer le maximum » les coche tous d'un coup, sauf ce qui a une fenêtre ouverte, ton VPN, ton antivirus et ce qui s'occupe du son, de tes manettes ou des ventilateurs.
 - **Visual C++ remis à neuf :** quand un jeu ne s'ouvre plus, l'onglet **Mises à jour** montre quelles versions sont là ou abîmées, et les réinstalle proprement depuis le site de Microsoft.
 - **Archives :** l'onglet **Fichiers** ouvre les .zip, .7z et .rar et crée des .zip et des .7z, sans WinRAR. Il faut Windows 11 à jour ; les archives avec un mot de passe ne sont pas prises en charge.
-- **Musique (premier essai) :** un lecteur à part, fait maison, pour Spotify et les musiques de ton PC, à ouvrir depuis l'onglet **Outils**. Thèmes, paroles, égaliseur, mode cinéma. Il n'est pas fait par Spotify : il demande un compte Premium, la connexion se fait sur le site de Spotify, et Spotify pourrait le bloquer un jour. Il ne retire pas de publicité et ne garde aucun titre.
+- **Musique (premier essai) :** un lecteur à part, fait maison, pour Spotify et les musiques de ton PC, à ouvrir depuis l'onglet **Outils**. Thèmes, paroles, égaliseur, mode cinéma. Il n'est pas fait par Spotify et demande un compte Premium. Il peut utiliser Soloist, le moteur officiel de Spotify, que tu prends chez eux avec ta clé personnelle ; pas encore essayé avec un vrai compte. L'autre moteur n'est pas autorisé par Spotify, qui peut le bloquer. Il ne retire pas de publicité et ne garde aucun titre.
 - **Sa propre barre des tâches (essai) :** une barre flottante en verre clair, sur chaque écran si tu veux : programmes, recherche, musique, batteries, icônes près de l'heure. À côté de celle de Windows, ou à sa place. Celle de Windows est alors cachée, jamais supprimée : elle revient quand tu veux, ou toute seule si la nôtre s'arrête. La remplacer ne libère pas de mémoire.
 - **Diagnostic du PC :** pour un souci qui n'arrive que chez toi, l'application vérifie tes écrans, ta barre des tâches, tes batteries et ta carte graphique, et en fait un rapport.
 
