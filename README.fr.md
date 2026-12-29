@@ -2,7 +2,7 @@
 <h1 align="center">Opti Monor en Rust : aperçu</h1>
 <p align="center"><a href="README.md">English</a> | <b>Français</b></p>
 <p align="center">Toute l'application Opti Monor, réécrite en Rust, avec une nouvelle allure et quelques nouveautés.<br>C'est un aperçu : la version normale est <a href="https://github.com/Monorxc/Opti-Monor/blob/main/README.fr.md">sur la page principale</a>.</p>
-<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.14"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
+<p align="center"><a href="https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.15"><b>Télécharger l'aperçu</b></a> | <a href="https://github.com/Monorxc/Opti-Monor/releases/latest">Télécharger la version normale</a></p>
 
 ![L'accueil de la version en Rust](.github/images/rust/accueil.png)
 
@@ -24,7 +24,7 @@ Crée d'abord un point de restauration, dans **Réglages**. Si tu veux du solide
 ## L'essayer
 
 1. Si tu as déjà Opti Monor : coupe les logos dans **Batteries**, puis ferme-le. Les deux versions ne doivent pas tourner en même temps.
-2. Télécharge **Opti-Monor-Rust-0.8.14.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.14).
+2. Télécharge **Opti-Monor-Rust-0.8.15.zip** depuis la [page de l'aperçu](https://github.com/Monorxc/Opti-Monor/releases/tag/rust-v0.8.15).
 3. Fais un clic droit sur le fichier ZIP, puis **Propriétés**. Coche **Débloquer** en bas, puis **OK**.
 4. Fais un clic droit dessus, puis **Extraire tout**, dans un dossier à part. Ne l'extrais pas par-dessus la version normale.
 5. Ouvre **OptiMonorRust.exe**.
@@ -65,6 +65,7 @@ Un problème ? Dans l'onglet **Opti Monor**, « Signaler un problème » vérifi
 | `Rust/application` | l'application, en Rust |
 | `Rust/logos` | les logos des batteries dans la barre des tâches et le profil tout seul, `Batteries.exe` |
 | `Rust/lecture` | ce qui utilise la carte graphique, et les périphériques, pour la version normale, `Lecture.exe` |
+| `Rust/carte` | les réglages de la carte graphique, pour la version normale, `Carte.exe` |
 | `Rust/briques` | le dessin, les mouvements et le verre |
 | `Application` | les listes, les traductions, et la version normale, `Opti Monor.exe` |
 
@@ -72,7 +73,7 @@ Un problème ? Dans l'onglet **Opti Monor**, « Signaler un problème » vérifi
     cargo build --release
     cargo test
 
-Pareil dans `Rust/logos` et `Rust/lecture`.
+Pareil dans `Rust/logos`, `Rust/lecture` et `Rust/carte`.
 
 Le ZIP est fabriqué par GitHub à partir de ce code : `.github/workflows/publier-rust.yml`.
 
