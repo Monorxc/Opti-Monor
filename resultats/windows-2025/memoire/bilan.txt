@@ -1,152 +1,139 @@
 début memoire
-D:\a\Opti-Monor\Opti-Monor\outils\barre.py:249: SyntaxWarning: invalid escape sequence '\s'
-  titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
-21:00:48 OK     machine propre 
-21:00:54 photo memoire-0-avant
-21:00:54     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7596, 43)] | nos programmes [] | notes []
-21:00:54    explorateurs : [(7596, 'de', 'parti', 7568)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-21:01:32 MESURE 0 : Windows normal : validée 2398 Mo (2398–2402), physique 2520 Mo (2519–2524), 144 programmes
+21:20:26 OK     machine propre 
+21:20:31 photo memoire-0-avant
+21:20:31     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6332, 43)] | nos programmes [] | notes []
+21:20:31    explorateurs : [(6332, 'de', 'parti', 6292)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:21:09 MESURE 0 : Windows normal : validée 2515 Mo (2515–2516), physique 2644 Mo (2642–2647), 149 programmes
       StartMenuExperienceHost.exe      1 programme(s), privée    45.6 Mo, présente    33.0 Mo
-      explorer.exe                     1 programme(s), privée    39.9 Mo, présente    30.7 Mo
-      dwm.exe                          1 programme(s), privée    37.5 Mo, présente    28.0 Mo
-      SearchHost.exe                   1 programme(s), privée    34.7 Mo, présente    30.0 Mo
-      taskhostw.exe                    3 programme(s), privée    15.1 Mo, présente     8.4 Mo
-      ctfmon.exe                       1 programme(s), privée     7.7 Mo, présente     4.7 Mo
-      RuntimeBroker.exe                1 programme(s), privée     7.3 Mo, présente     5.4 Mo
-      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
-      sihost.exe                       1 programme(s), privée     6.4 Mo, présente     5.0 Mo
-21:01:34 OK     mesure 0 : la place est prise 1.06 s
-21:02:27 MESURE 0 : à la place de l'Explorateur : validée 2335 Mo (2333–2336), physique 2409 Mo (2409–2410), 147 programmes
-      dwm.exe                          1 programme(s), privée    39.1 Mo, présente    30.5 Mo
-      SearchHost.exe                   1 programme(s), privée    34.6 Mo, présente    30.0 Mo
-      Barre.exe                        3 programme(s), privée    24.7 Mo, présente    15.9 Mo
-      taskhostw.exe                    3 programme(s), privée    14.8 Mo, présente     8.2 Mo
-      ctfmon.exe                       1 programme(s), privée     7.6 Mo, présente     4.6 Mo
-      RuntimeBroker.exe                1 programme(s), privée     7.1 Mo, présente     5.4 Mo
-      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
-      sihost.exe                       1 programme(s), privée     6.5 Mo, présente     5.1 Mo
-21:02:30 ÉCARTS, somme de tous les programmes : -62 Mo privés
+      explorer.exe                     1 programme(s), privée    40.3 Mo, présente    31.3 Mo
+      dwm.exe                          1 programme(s), privée    37.8 Mo, présente    28.3 Mo
+      SearchHost.exe                   1 programme(s), privée    34.5 Mo, présente    29.9 Mo
+      taskhostw.exe                    3 programme(s), privée    14.2 Mo, présente     8.5 Mo
+      RuntimeBroker.exe                1 programme(s), privée     7.3 Mo, présente     5.5 Mo
+      sihost.exe                       1 programme(s), privée     6.9 Mo, présente     5.5 Mo
+      ShellHost.exe                    1 programme(s), privée     6.6 Mo, présente     4.6 Mo
+      ctfmon.exe                       1 programme(s), privée     5.6 Mo, présente     3.9 Mo
+21:21:11 OK     mesure 0 : la place est prise 1.06 s
+21:22:04 MESURE 0 : à la place de l'Explorateur : validée 2463 Mo (2461–2463), physique 2539 Mo (2538–2540), 151 programmes
+      dwm.exe                          1 programme(s), privée    39.9 Mo, présente    30.5 Mo
+      SearchHost.exe                   1 programme(s), privée    34.5 Mo, présente    29.9 Mo
+      Barre.exe                        3 programme(s), privée    24.5 Mo, présente    16.5 Mo
+      taskhostw.exe                    3 programme(s), privée    15.2 Mo, présente     9.2 Mo
+      RuntimeBroker.exe                1 programme(s), privée     7.2 Mo, présente     5.4 Mo
+      sihost.exe                       1 programme(s), privée     7.0 Mo, présente     5.6 Mo
+      ShellHost.exe                    1 programme(s), privée     6.6 Mo, présente     4.6 Mo
+      ctfmon.exe                       1 programme(s), privée     5.6 Mo, présente     3.9 Mo
+21:22:06 ÉCARTS, somme de tous les programmes : -53 Mo privés
       StartMenuExperienceHost.exe             -45.6 Mo, programmes 1 -> 0
-      explorer.exe                            -39.9 Mo, programmes 1 -> 0
-      Barre.exe                               +24.7 Mo, programmes 0 -> 3
+      explorer.exe                            -40.3 Mo, programmes 1 -> 0
+      Barre.exe                               +24.5 Mo, programmes 0 -> 3
+      Runner.Worker.exe                        +2.8 Mo, programmes 1 -> 1
       cmd.exe                                  +2.1 Mo, programmes 0 -> 1
-      dwm.exe                                  +1.6 Mo, programmes 1 -> 1
-      svchost.exe                              -1.5 Mo, programmes 77 -> 77
+      dwm.exe                                  +2.0 Mo, programmes 1 -> 1
+      svchost.exe                              -1.7 Mo, programmes 81 -> 80
       conhost.exe                              +1.2 Mo, programmes 3 -> 4
-      Runner.Listener.exe                      -1.1 Mo, programmes 1 -> 1
-      hosted-compute-agent                     -1.0 Mo, programmes 1 -> 1
-21:02:30 GAIN NET 0 : 63 Mo validés, 111 Mo physiques
-21:03:08 MESURE 1 : Windows normal : validée 2396 Mo (2395–2398), physique 2501 Mo (2500–2502), 154 programmes
-      StartMenuExperienceHost.exe      1 programme(s), privée    44.6 Mo, présente    31.9 Mo
-      dwm.exe                          1 programme(s), privée    39.4 Mo, présente    30.2 Mo
-      explorer.exe                     1 programme(s), privée    35.3 Mo, présente    25.2 Mo
-      SearchHost.exe                   1 programme(s), privée    30.2 Mo, présente    26.1 Mo
-      taskhostw.exe                    3 programme(s), privée    23.0 Mo, présente    14.7 Mo
-      RuntimeBroker.exe                2 programme(s), privée     9.9 Mo, présente     7.1 Mo
-      ctfmon.exe                       1 programme(s), privée     7.6 Mo, présente     4.7 Mo
+      taskhostw.exe                            +1.0 Mo, programmes 3 -> 3
+21:22:06 GAIN NET 0 : 53 Mo validés, 106 Mo physiques
+21:22:45 MESURE 1 : Windows normal : validée 2591 Mo (2590–2595), physique 2707 Mo (2705–2709), 154 programmes
+      StartMenuExperienceHost.exe      1 programme(s), privée    44.4 Mo, présente    31.6 Mo
+      dwm.exe                          1 programme(s), privée    39.3 Mo, présente    30.0 Mo
+      explorer.exe                     1 programme(s), privée    35.7 Mo, présente    25.1 Mo
+      SearchHost.exe                   1 programme(s), privée    30.1 Mo, présente    26.1 Mo
+      taskhostw.exe                    3 programme(s), privée    27.3 Mo, présente    18.7 Mo
+      RuntimeBroker.exe                2 programme(s), privée     9.8 Mo, présente     7.1 Mo
+      ctfmon.exe                       1 programme(s), privée     7.9 Mo, présente     4.8 Mo
+      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
+      sihost.exe                       1 programme(s), privée     6.6 Mo, présente     5.1 Mo
+21:22:46 OK     mesure 1 : la place est prise 0.86 s
+21:23:39 MESURE 1 : à la place de l'Explorateur : validée 2498 Mo (2498–2499), physique 2583 Mo (2583–2583), 151 programmes
+      dwm.exe                          1 programme(s), privée    40.7 Mo, présente    31.5 Mo
+      SearchHost.exe                   1 programme(s), privée    30.1 Mo, présente    26.1 Mo
+      taskhostw.exe                    3 programme(s), privée    25.6 Mo, présente    17.4 Mo
+      Barre.exe                        3 programme(s), privée    23.6 Mo, présente    15.5 Mo
+      ctfmon.exe                       1 programme(s), privée     7.7 Mo, présente     4.7 Mo
+      RuntimeBroker.exe                1 programme(s), privée     7.6 Mo, présente     5.7 Mo
+      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
+      sihost.exe                       1 programme(s), privée     6.6 Mo, présente     5.1 Mo
+21:23:42 ÉCARTS, somme de tous les programmes : -82 Mo privés
+      StartMenuExperienceHost.exe             -44.4 Mo, programmes 1 -> 0
+      explorer.exe                            -35.7 Mo, programmes 1 -> 0
+      Barre.exe                               +23.6 Mo, programmes 0 -> 3
+      svchost.exe                             -11.9 Mo, programmes 81 -> 79
+      MoUsoCoreWorker.exe                      -5.4 Mo, programmes 1 -> 0
+      sppsvc.exe                               -5.1 Mo, programmes 1 -> 0
+      WmiPrvSE.exe                             -2.2 Mo, programmes 2 -> 2
+      RuntimeBroker.exe                        -2.2 Mo, programmes 2 -> 1
+      cmd.exe                                  +2.1 Mo, programmes 0 -> 1
+      smartscreen.exe                          -2.0 Mo, programmes 1 -> 0
+      taskhostw.exe                            -1.7 Mo, programmes 3 -> 3
+      dwm.exe                                  +1.4 Mo, programmes 1 -> 1
+      conhost.exe                              +1.3 Mo, programmes 3 -> 4
+21:23:42 GAIN NET 1 : 92 Mo validés, 124 Mo physiques
+21:24:20 MESURE 2 : Windows normal : validée 2549 Mo (2549–2553), physique 2659 Mo (2659–2662), 148 programmes
+      StartMenuExperienceHost.exe      1 programme(s), privée    44.4 Mo, présente    31.6 Mo
+      dwm.exe                          1 programme(s), privée    39.5 Mo, présente    30.1 Mo
+      explorer.exe                     1 programme(s), privée    35.6 Mo, présente    25.1 Mo
+      SearchHost.exe                   1 programme(s), privée    30.5 Mo, présente    26.4 Mo
+      taskhostw.exe                    3 programme(s), privée    25.4 Mo, présente    17.4 Mo
+      RuntimeBroker.exe                1 programme(s), privée     7.7 Mo, présente     5.8 Mo
+      ctfmon.exe                       1 programme(s), privée     7.7 Mo, présente     4.7 Mo
+      sihost.exe                       1 programme(s), privée     6.6 Mo, présente     5.1 Mo
+      ShellHost.exe                    1 programme(s), privée     6.6 Mo, présente     4.6 Mo
+21:24:22 OK     mesure 2 : la place est prise 0.86 s
+21:25:15 MESURE 2 : à la place de l'Explorateur : validée 2477 Mo (2469–2477), physique 2553 Mo (2544–2553), 147 programmes
+      dwm.exe                          1 programme(s), privée    40.9 Mo, présente    31.8 Mo
+      SearchHost.exe                   1 programme(s), privée    30.4 Mo, présente    26.3 Mo
+      taskhostw.exe                    3 programme(s), privée    25.3 Mo, présente    17.3 Mo
+      Barre.exe                        3 programme(s), privée    24.3 Mo, présente    15.4 Mo
+      ctfmon.exe                       1 programme(s), privée     7.7 Mo, présente     4.7 Mo
+      RuntimeBroker.exe                1 programme(s), privée     7.5 Mo, présente     5.7 Mo
       ShellHost.exe                    1 programme(s), privée     6.6 Mo, présente     4.6 Mo
       sihost.exe                       1 programme(s), privée     6.5 Mo, présente     5.1 Mo
-      backgroundTaskHost.exe           1 programme(s), privée     4.1 Mo, présente     2.4 Mo
-      dllhost.exe                      1 programme(s), privée     2.8 Mo, présente     1.7 Mo
-21:03:10 OK     mesure 1 : la place est prise 0.91 s
-21:04:03 MESURE 1 : à la place de l'Explorateur : validée 2411 Mo (2410–2411), physique 2506 Mo (2506–2507), 154 programmes
-      dwm.exe                          1 programme(s), privée    41.7 Mo, présente    31.9 Mo
-      SearchHost.exe                   1 programme(s), privée    30.1 Mo, présente    26.1 Mo
-      taskhostw.exe                    3 programme(s), privée    27.0 Mo, présente    18.5 Mo
-      Barre.exe                        3 programme(s), privée    24.5 Mo, présente    15.8 Mo
-      RuntimeBroker.exe                2 programme(s), privée     9.6 Mo, présente     7.0 Mo
-      ctfmon.exe                       1 programme(s), privée     7.6 Mo, présente     4.7 Mo
-      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
-      sihost.exe                       1 programme(s), privée     6.5 Mo, présente     5.1 Mo
-      backgroundTaskHost.exe           1 programme(s), privée     4.1 Mo, présente     2.4 Mo
-21:04:06 ÉCARTS, somme de tous les programmes : -48 Mo privés
-      StartMenuExperienceHost.exe             -44.6 Mo, programmes 1 -> 0
-      explorer.exe                            -35.3 Mo, programmes 1 -> 0
-      Barre.exe                               +24.5 Mo, programmes 0 -> 3
-      svchost.exe                             -15.7 Mo, programmes 80 -> 78
-      TiWorker.exe                             +7.9 Mo, programmes 0 -> 1
-      firefox.exe                              -6.6 Mo, programmes 2 -> 0
-      WmiPrvSE.exe                             +6.5 Mo, programmes 2 -> 2
-      sppsvc.exe                               +5.0 Mo, programmes 0 -> 1
-      Registry                                 +4.6 Mo, programmes 1 -> 1
-      taskhostw.exe                            +3.9 Mo, programmes 3 -> 3
-      dllhost.exe                              -2.8 Mo, programmes 1 -> 0
-      dwm.exe                                  +2.4 Mo, programmes 1 -> 1
-      TrustedInstaller.exe                     +2.3 Mo, programmes 0 -> 1
-      cmd.exe                                  +2.1 Mo, programmes 0 -> 1
-21:04:06 GAIN NET 1 : -15 Mo validés, -5 Mo physiques
-21:04:44 MESURE 2 : Windows normal : validée 2457 Mo (2450–2465), physique 2569 Mo (2561–2577), 146 programmes
-      StartMenuExperienceHost.exe      1 programme(s), privée    44.7 Mo, présente    31.9 Mo
-      dwm.exe                          1 programme(s), privée    40.6 Mo, présente    30.5 Mo
-      explorer.exe                     1 programme(s), privée    35.5 Mo, présente    25.2 Mo
-      SearchHost.exe                   1 programme(s), privée    30.9 Mo, présente    26.8 Mo
-      taskhostw.exe                    3 programme(s), privée    26.7 Mo, présente    18.4 Mo
-      RuntimeBroker.exe                2 programme(s), privée     9.8 Mo, présente     7.1 Mo
-      ctfmon.exe                       1 programme(s), privée     7.5 Mo, présente     4.6 Mo
-      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
-      sihost.exe                       1 programme(s), privée     6.6 Mo, présente     5.2 Mo
-      backgroundTaskHost.exe           1 programme(s), privée     4.1 Mo, présente     2.4 Mo
-21:04:46 OK     mesure 2 : la place est prise 0.91 s
-21:05:39 MESURE 2 : à la place de l'Explorateur : validée 2409 Mo (2409–2411), physique 2491 Mo (2491–2492), 150 programmes
-      dwm.exe                          1 programme(s), privée    41.1 Mo, présente    31.9 Mo
-      SearchHost.exe                   1 programme(s), privée    30.8 Mo, présente    26.8 Mo
-      taskhostw.exe                    3 programme(s), privée    26.2 Mo, présente    17.7 Mo
-      Barre.exe                        3 programme(s), privée    24.2 Mo, présente    15.1 Mo
-      RuntimeBroker.exe                2 programme(s), privée     9.5 Mo, présente     6.9 Mo
-      ctfmon.exe                       1 programme(s), privée     7.6 Mo, présente     4.6 Mo
-      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
-      sihost.exe                       1 programme(s), privée     6.6 Mo, présente     5.2 Mo
-      backgroundTaskHost.exe           1 programme(s), privée     4.1 Mo, présente     2.4 Mo
-21:05:42 ÉCARTS, somme de tous les programmes : -42 Mo privés
-      StartMenuExperienceHost.exe             -44.7 Mo, programmes 1 -> 0
-      explorer.exe                            -35.5 Mo, programmes 1 -> 0
-      Barre.exe                               +24.2 Mo, programmes 0 -> 3
-      svchost.exe                             +14.1 Mo, programmes 76 -> 78
-      TiWorker.exe                             -7.3 Mo, programmes 1 -> 0
-      WmiPrvSE.exe                             +6.7 Mo, programmes 1 -> 2
+21:25:18 ÉCARTS, somme de tous les programmes : -71 Mo privés
+      StartMenuExperienceHost.exe             -44.4 Mo, programmes 1 -> 0
+      explorer.exe                            -35.6 Mo, programmes 1 -> 0
+      Barre.exe                               +24.3 Mo, programmes 0 -> 3
+      TiWorker.exe                             -9.3 Mo, programmes 1 -> 0
+      svchost.exe                              -6.5 Mo, programmes 79 -> 77
       cmd.exe                                  +2.1 Mo, programmes 0 -> 1
       TrustedInstaller.exe                     -2.1 Mo, programmes 1 -> 0
-      MsMpEng.exe                              -1.8 Mo, programmes 1 -> 1
-      Runner.Listener.exe                      -1.6 Mo, programmes 1 -> 1
-      Registry                                 +1.3 Mo, programmes 1 -> 1
-      conhost.exe                              +1.2 Mo, programmes 3 -> 4
-      WindowsTerminal.exe                      +1.0 Mo, programmes 1 -> 1
-21:05:42 GAIN NET 2 : 47 Mo validés, 78 Mo physiques
-21:05:55 MESURE dernière : Windows normal : validée 2472 Mo (2467–2480), physique 2572 Mo (2570–2580), 147 programmes
-      StartMenuExperienceHost.exe      1 programme(s), privée    44.4 Mo, présente    31.6 Mo
-      dwm.exe                          1 programme(s), privée    40.8 Mo, présente    30.5 Mo
-      explorer.exe                     1 programme(s), privée    35.7 Mo, présente    25.1 Mo
+      dwm.exe                                  +1.4 Mo, programmes 1 -> 1
+      Runner.Listener.exe                      -1.4 Mo, programmes 1 -> 1
+      conhost.exe                              +1.1 Mo, programmes 3 -> 4
+21:25:18 GAIN NET 2 : 73 Mo validés, 106 Mo physiques
+21:25:31 MESURE dernière : Windows normal : validée 2533 Mo (2528–2540), physique 2631 Mo (2627–2639), 143 programmes
+      StartMenuExperienceHost.exe      1 programme(s), privée    44.7 Mo, présente    31.8 Mo
+      dwm.exe                          1 programme(s), privée    40.4 Mo, présente    30.3 Mo
+      explorer.exe                     1 programme(s), privée    35.6 Mo, présente    25.1 Mo
+      SearchHost.exe                   1 programme(s), privée    30.7 Mo, présente    26.6 Mo
+      taskhostw.exe                    3 programme(s), privée    25.3 Mo, présente    17.3 Mo
+      RuntimeBroker.exe                1 programme(s), privée     8.1 Mo, présente     6.0 Mo
+      ctfmon.exe                       1 programme(s), privée     7.7 Mo, présente     4.7 Mo
+      sihost.exe                       1 programme(s), privée     6.8 Mo, présente     5.3 Mo
+      ShellHost.exe                    1 programme(s), privée     6.6 Mo, présente     4.6 Mo
+21:26:24 MESURE barre de Windows seulement cachée : validée 2541 Mo (2540–2542), physique 2637 Mo (2637–2637), 143 programmes
+      StartMenuExperienceHost.exe      1 programme(s), privée    44.3 Mo, présente    31.6 Mo
+      dwm.exe                          1 programme(s), privée    42.7 Mo, présente    33.7 Mo
+      explorer.exe                     1 programme(s), privée    34.6 Mo, présente    24.9 Mo
       SearchHost.exe                   1 programme(s), privée    30.5 Mo, présente    26.5 Mo
-      taskhostw.exe                    3 programme(s), privée    26.3 Mo, présente    17.7 Mo
-      RuntimeBroker.exe                2 programme(s), privée     9.8 Mo, présente     7.1 Mo
-      ctfmon.exe                       1 programme(s), privée     7.6 Mo, présente     4.6 Mo
-      sihost.exe                       1 programme(s), privée     7.0 Mo, présente     5.4 Mo
-      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.7 Mo
-      backgroundTaskHost.exe           1 programme(s), privée     4.1 Mo, présente     2.4 Mo
-21:06:48 MESURE barre de Windows seulement cachée : validée 2481 Mo (2479–2482), physique 2581 Mo (2581–2582), 149 programmes
-      StartMenuExperienceHost.exe      1 programme(s), privée    44.1 Mo, présente    31.4 Mo
-      dwm.exe                          1 programme(s), privée    42.9 Mo, présente    33.8 Mo
-      explorer.exe                     1 programme(s), privée    34.5 Mo, présente    24.8 Mo
-      SearchHost.exe                   1 programme(s), privée    30.3 Mo, présente    26.3 Mo
-      taskhostw.exe                    3 programme(s), privée    25.0 Mo, présente    16.9 Mo
-      Barre.exe                        2 programme(s), privée    18.1 Mo, présente    12.1 Mo
-      RuntimeBroker.exe                2 programme(s), privée     9.6 Mo, présente     7.1 Mo
-      ctfmon.exe                       1 programme(s), privée     7.5 Mo, présente     4.6 Mo
-      sihost.exe                       1 programme(s), privée     6.7 Mo, présente     5.2 Mo
-      ShellHost.exe                    1 programme(s), privée     6.7 Mo, présente     4.6 Mo
-      backgroundTaskHost.exe           1 programme(s), privée     4.1 Mo, présente     2.4 Mo
-21:06:48 ÉCART en cachant seulement : +8 Mo validés, +9 Mo physiques
+      taskhostw.exe                    3 programme(s), privée    25.2 Mo, présente    17.3 Mo
+      Barre.exe                        2 programme(s), privée    18.2 Mo, présente    12.1 Mo
+      RuntimeBroker.exe                1 programme(s), privée     7.7 Mo, présente     5.8 Mo
+      ctfmon.exe                       1 programme(s), privée     7.7 Mo, présente     4.7 Mo
+      sihost.exe                       1 programme(s), privée     6.6 Mo, présente     5.1 Mo
+      ShellHost.exe                    1 programme(s), privée     6.6 Mo, présente     4.6 Mo
+21:26:24 ÉCART en cachant seulement : +8 Mo validés, +6 Mo physiques
 
 ===== Fin
-21:06:53 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-21:06:53 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-21:06:53 photo memoire-99-fin
-21:06:53    explorateurs : [(6388, 'de', 'parti', 1648)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+21:26:29 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+21:26:29 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+21:26:29 photo memoire-99-fin
+21:26:29    explorateurs : [(8416, 'de', 'parti', 8452)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 21:01:33 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:03:09 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 21:04:45 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:06:54 PLANTAGES 
+       29/12 21:21:10 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:22:45 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 21:24:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+21:26:29 PLANTAGES 
 
 ===== BILAN memoire
 6 réussis, 0 ratés
