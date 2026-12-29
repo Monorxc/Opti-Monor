@@ -8,6 +8,7 @@ MS=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -lat
 ls "/c/Program Files (x86)/Windows Kits/10/Include"
 find packages -iname 'stampinf.exe' -o -iname 'inf2cat.exe' -o -iname 'signtool.exe'
 for a in x86 x64; do s=$(find packages -ipath "*/$a/stampinf.exe" | head -1); [ -n "$s" ] && cp "$s" /c/Windows/System32/ && cp "$s" /c/Windows/SysWOW64/; done
+sed -i 's/<TreatWarningAsError>true/<TreatWarningAsError>false/' video/IndirectDisplay/*/*.vcxproj; export MSYS2_ENV_CONV_EXCL='_CL_' _CL_='/WX- /analyze-'
 "$MS" video/IndirectDisplay/IddSampleDriver.sln -m -v:m -p:Configuration=Release -p:Platform=x64 -p:SignMode=Off -p:EnableInf2cat=false -p:RunCodeAnalysis=false -p:EnablePREfast=false -p:TreatWarningAsError=false -p:ApiValidator_Enable=false -p:PreferredToolArchitecture=x64 2>&1 | tail -25
 find video/IndirectDisplay \( -name '*.exe' -o -name '*.cat' -o -name '*.cer' -o -name '*.inf' -o -name '*.dll' \) | grep -i release
 # Le catalogue et la signature, à la main.

@@ -22,6 +22,7 @@ pub const EXPOSER: usize = 54;
 /// Tout reste sous les autres fenêtres.
 pub static SOUS: AtomicBool = AtomicBool::new(false);
 thread_local! {
+    static ATTENDU: Cell<bool> = const { Cell::new(false) };
     static PAS: Cell<usize> = const { Cell::new(0) };
     static JEU: Cell<isize> = const { Cell::new(0) };
     /// Ce que la barre aurait ouvert ou tapé.
@@ -937,6 +938,8 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             dire(b.c.eteint.get() && b.suivi.rythme() == systeme::Rythme::Rien && b.musique.en_pause(), "écrans éteints : plus aucune mesure", format!("{:?}", b.suivi.rythme()));
             allumer(b, 1);
         }
+        // Le temps de glisser.
+        25 if !b.retiree && !ATTENDU.replace(true) => PAS.set(n),
         25 => {
             dire(b.retiree && !b.s.visible(), "une fenêtre la touche : elle se cache", String::new());
             b.basculer_recherche()?;
