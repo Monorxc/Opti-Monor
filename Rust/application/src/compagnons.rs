@@ -16,6 +16,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Musique d'Opti Monor", "Opti Monor Music"),
     ("Le lecteur", "The player"),
     ("Écoute Spotify et les musiques de ton PC, sans ouvrir Spotify. Il faut un compte Spotify Premium ; tes propres fichiers marchent sans compte.", "Listen to Spotify and the music on your PC, without opening Spotify. A Spotify Premium account is needed; your own files work without an account."),
+    ("Son lecteur de musique, si tu l'ouvres, parle aussi à Spotify une fois que tu t'y connectes. Quand les paroles sont affichées, lrclib.net reçoit le titre, l'artiste, l'album et la durée.", "Its music player, if you open it, also talks to Spotify once you sign in. When lyrics are shown, lrclib.net receives the title, the artist, the album and the length."),
     ("Ouvert.", "Open."),
     ("Ouvert : %1 de mémoire en ce moment.", "Open: %1 of memory right now."),
     ("Ouvert : %1 de mémoire en ce moment. Spotify, ouvert aussi, en prend %2.", "Open: %1 of memory right now. Spotify, also open, uses %2."),
@@ -26,7 +27,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Opti Monor ne voit jamais ton mot de passe. Ce que Spotify lui donne est gardé chiffré sur ce PC.", "Opti Monor never sees your password. What Spotify gives it is kept encrypted on this PC."),
     ("Spotify n'a pas donné son accord", "Spotify has not approved it"),
     ("Ses conditions n'autorisent que ses propres applications. Le risque est petit, mais il existe : Spotify pourrait bloquer le lecteur, ou ton compte.", "Its terms only allow its own apps. The risk is small, but it exists: Spotify could block the player, or your account."),
-    ("Il ne retire pas de publicité et ne télécharge rien", "It removes no ads and downloads nothing"),
+    ("Il ne retire pas de publicité et ne garde aucun titre", "It removes no ads and keeps no tracks"),
     ("Avec Premium, il n'y en a déjà pas. Sans Premium, Spotify refuse la lecture.", "With Premium, there are already none. Without Premium, Spotify refuses to play."),
     ("Barre d'Opti Monor (essai)", "Opti Monor taskbar (trial)"),
     ("Essayer la barre", "Try the taskbar"),
@@ -255,7 +256,7 @@ impl Ici {
                 blocs: vec![Bloc::Lignes(vec![
                     l("La connexion se fait sur le site de Spotify", "Opti Monor ne voit jamais ton mot de passe. Ce que Spotify lui donne est gardé chiffré sur ce PC."),
                     l("Spotify n'a pas donné son accord", "Ses conditions n'autorisent que ses propres applications. Le risque est petit, mais il existe : Spotify pourrait bloquer le lecteur, ou ton compte."),
-                    l("Il ne retire pas de publicité et ne télécharge rien", "Avec Premium, il n'y en a déjà pas. Sans Premium, Spotify refuse la lecture."),
+                    l("Il ne retire pas de publicité et ne garde aucun titre", "Avec Premium, il n'y en a déjà pas. Sans Premium, Spotify refuse la lecture."),
                 ])],
                 boutons: vec![(t("Fermer"), false, Action::FermerVolet)],
                 ..Default::default()

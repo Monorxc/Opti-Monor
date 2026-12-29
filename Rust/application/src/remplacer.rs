@@ -14,7 +14,7 @@ const PAGE: &str = "https://github.com/Monorxc/Opti-Monor/releases";
 /// Son nom dans le paquet.
 const PROGRAMME: &str = "OptiMonorRust.exe";
 /// Ce qu'elle change aussi quand elle est à côté.
-const A_COTE: [&str; 3] = ["Application\\Lanceur\\Batteries.exe", "Application\\Lanceur\\Musique.exe", "Application\\Lanceur\\Barre.exe"];
+const A_COTE: [&str; 4] = ["Application\\Lanceur\\Batteries.exe", "Application\\Lanceur\\Musique.exe", "Application\\Lanceur\\Licences-musique.txt", "Application\\Lanceur\\Barre.exe"];
 /// `Config.psd1` tel qu'il est livré. Différent sur ce PC : la personne l'a modifié, et sa liste est gardée. À changer avec lui, comme dans MajApp.ps1 ; un essai le vérifie.
 pub const LISTE: &str = "9b7f5fed543e912a0b7f8284bb3cfebff717fd46b4c7f3ebccb603e4106e2b23";
 const NOUVELLE_LISTE: &str = "Config (nouvelle liste).psd1";
@@ -349,6 +349,16 @@ fn faire(source: &Path, d: &Dossier, exe: &Path, avant: &str, pause: Duration, o
     json!({ "Avant": avant, "Ok": message.is_empty(), "Liste": liste, "Message": message })
 }
 
+/// C'est l'ancienne version qui échange les fichiers : elle ne connaît pas ceux qui sont arrivés après elle. La nouvelle finit, avec le paquet déballé qui est encore là. Un fichier déjà en place ne bouge pas.
+fn completer(d: &Dossier) {
+    let paquets: Vec<PathBuf> = std::fs::read_dir(d.donnee("maj")).into_iter().flatten().flatten().filter(|x| x.file_name().to_string_lossy().starts_with("contenu")).flat_map(|x| std::fs::read_dir(x.path()).into_iter().flatten().flatten()).map(|x| x.path()).filter(|p| p.join(PROGRAMME).is_file()).collect();
+    for nom in A_COTE {
+        let cible = d.0.join(nom);
+        if let Some(f) = paquets.iter().map(|p| p.join(nom)).find(|f| f.is_file() && !cible.exists()) {
+            let _ = std::fs::create_dir_all(cible.parent().unwrap_or(&d.0)).and_then(|_| std::fs::copy(&f, &cible));
+        }
+    }
+}
 /// Comment la mise à jour s'est passée, dit une seule fois.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Bilan {
@@ -367,6 +377,9 @@ pub fn bilan(d: &Dossier) -> Option<Bilan> {
     let _ = std::fs::remove_file(d.donnee("maj.json.bak"));
     if !v.is_object() {
         return None;
+    }
+    if vrai(&v["Ok"]) {
+        completer(d);
     }
     let _ = std::fs::remove_dir_all(d.donnee("maj"));
     Some(Bilan { ok: vrai(&v["Ok"]), avant: mot(&v["Avant"]), liste: vrai(&v["Liste"]), message: crate::langue::lire(&mot(&v["Message"])) })
@@ -450,6 +463,29 @@ mod essais {
         assert_eq!([app("Opti Monor.exe"), app(PROGRAMME), app("Application\\a.ps1"), app("Config.psd1"), app(NOUVELLE_LISTE)], ["ancien", "ancien rust", "un", "ma liste", "absent"], "le reste est à l'autre version");
         // Mise à la place de la version normale, sous son nom : c'est bien la version en Rust qui prend la suite.
         assert!(faire(&source, &d, &d.exe(), "2.1", Duration::ZERO, &|| Ok(()))["Ok"] == json!(true) && app("Opti Monor.exe") == "neuf rust");
+        std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Une version d'avant le lecteur de musique ne le copie pas : la nouvelle le fait, une fois, sans toucher à ce qui est déjà là.
+    #[test]
+    fn finir_la_copie() {
+        let (b, d) = base("finir");
+        let paquet = d.donnee("maj").join("contenu-120000").join("Opti Monor Rust");
+        for (f, x) in [(PROGRAMME, "neuf rust"), (A_COTE[0], "logos neufs"), (A_COTE[1], "lecteur"), ("Application\\autre.ps1", "autre")] {
+            ecrire(&paquet.join(f), x);
+        }
+        ecrire(&d.0.join(A_COTE[0]), "logos");
+        let app = |f: &str| lire(d.0.join(f));
+        let garde = |ok: bool| ecrire(&d.donnee(BILAN), &json!({ "Avant": "2.1", "Ok": ok, "Liste": false, "Message": "" }).to_string());
+        completer(&Dossier(b.join("Vide")));
+        garde(true);
+        assert!(bilan(&d).unwrap().ok && !d.donnee("maj").exists());
+        assert_eq!([app(A_COTE[0]), app(A_COTE[1]), app(A_COTE[3]), app("Application\\autre.ps1")], ["logos", "lecteur", "absent", "absent"]);
+        // Ratée : rien n'est ajouté.
+        std::fs::remove_file(d.0.join(A_COTE[1])).unwrap();
+        ecrire(&paquet.join(PROGRAMME), "neuf rust");
+        ecrire(&paquet.join(A_COTE[1]), "lecteur");
+        garde(false);
+        assert!(!bilan(&d).unwrap().ok && app(A_COTE[1]) == "absent");
         std::fs::remove_dir_all(&b).unwrap();
     }
     /// Un vrai remplacement : ce programme d'essai, copié sous le nom d'Opti Monor, change sa propre place pendant qu'il tourne, puis ouvre le nouveau. Lancé par essai-remplacement.sh.

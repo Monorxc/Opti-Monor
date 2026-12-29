@@ -2,7 +2,7 @@
 #   git tag -a rust-v0.8.1 --cleanup=verbatim -F notes.md
 #   git push origin rust-v0.8.1
 # Un aperçu n'est jamais « la dernière version » : Opti Monor ne le propose à personne comme mise à jour.
-# Téléchargé pendant la fabrication : le compilateur Rust, et les briques des quatre Cargo.lock (Rust/application, Rust/logos, Rust/lecture, Rust/carte), comparées à leur empreinte.
+# Téléchargé pendant la fabrication : le compilateur Rust, et les briques des Cargo.lock (Rust/application, Rust/logos, Rust/lecture, Rust/carte, Rust/musique, Rust/barre), comparées à leur empreinte.
 name: Publier l'aperçu en Rust
 
 on:
@@ -57,6 +57,9 @@ jobs:
           # Les réglages de la carte graphique, pour la version normale : pareil.
           cd ../carte
           cargo +1.101.0 build --release --locked
+          # Le lecteur de musique.
+          cd ../musique
+          cargo +1.101.0 build --release --locked
 
       - name: Vérifier leurs numéros
         shell: pwsh
@@ -67,7 +70,7 @@ jobs:
           $l = (Get-Item 'projet/Rust/logos/target/release/Batteries.exe').VersionInfo
           if ($l.FileVersion -notmatch '^1\.\d+\.\d+(\.0)?$' -or $l.ProductName -ne 'Opti Monor') { Write-Output "::error::Les logos disent « $($l.ProductName) $($l.FileVersion) »."; exit 1 }
           # Chacun doit marcher sur un PC où rien d'autre n'est installé. En majuscules, c'est la liste de ce dont il a besoin ; en minuscules, l'application en parle seulement, dans sa partie Visual C++.
-          foreach ($f in $exe, 'projet/Rust/logos/target/release/Batteries.exe', 'projet/Rust/lecture/target/release/Lecture.exe', 'projet/Rust/carte/target/release/Carte.exe') {
+          foreach ($f in $exe, 'projet/Rust/logos/target/release/Batteries.exe', 'projet/Rust/lecture/target/release/Lecture.exe', 'projet/Rust/carte/target/release/Carte.exe', 'projet/Rust/musique/target/release/Musique.exe') {
             if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f)) -cmatch 'VCRUNTIME140\.dll') { Write-Output "::error::$f a besoin d'un fichier que tous les PC n'ont pas."; exit 1 }
           }
 
@@ -81,5 +84,5 @@ jobs:
           # Le contenu habituel d'Opti Monor, avec le programme en Rust et les licences de ses briques en plus. Sans les tests, ni les sources qui ne servent qu'à fabriquer les .exe.
           sans=(':(exclude)README.md' ':(exclude)Rust' ':(exclude)Application/Tests*.ps1' ':(exclude)Application/Lanceur/*.manifest' ':(exclude)Application/Lanceur/Fabriquer.ps1' ':(exclude)Application/Lanceur/Batteries.exe')
           for source in Appareils Batteries Cachees Cadre Energie Fps Icones Jeux Logo Manettes OptiMonor Ouverture Pilotes Raccourcis Rig Systeme Verrou; do sans+=(":(exclude)Application/Lanceur/$source.cs"); done
-          git archive --format=zip --prefix='Opti Monor Rust/Application/Lanceur/' --add-file=Rust/logos/target/release/Batteries.exe --add-file=Rust/lecture/target/release/Lecture.exe --add-file=Rust/carte/target/release/Carte.exe --prefix='Opti Monor Rust/' --add-file=Rust/application/target/release/OptiMonorRust.exe --add-file=Rust/Licences.txt -o "../Opti-Monor-Rust-$version.zip" HEAD -- . "${sans[@]}"
+          git archive --format=zip --prefix='Opti Monor Rust/Application/Lanceur/' --add-file=Rust/logos/target/release/Batteries.exe --add-file=Rust/lecture/target/release/Lecture.exe --add-file=Rust/carte/target/release/Carte.exe --add-file=Rust/musique/target/release/Musique.exe --add-file=Rust/musique/Licences-musique.txt --prefix='Opti Monor Rust/' --add-file=Rust/application/target/release/OptiMonorRust.exe --add-file=Rust/Licences.txt -o "../Opti-Monor-Rust-$version.zip" HEAD -- . "${sans[@]}"
           gh release create "$ETIQUETTE" "../Opti-Monor-Rust-$version.zip" --verify-tag --prerelease --latest=false --title "Opti Monor Rust $version (preview / aperçu)" --notes-file ../notes.md
