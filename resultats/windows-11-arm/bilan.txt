@@ -1,0 +1,151 @@
+
+===== La machine
+09:21:03 bureau Default session 2 Windows 26200 ARM64 administrateur 1 écran 1024 768
+ProductName    : Windows 10 Enterprise
+EditionID      : Enterprise
+DisplayVersion : 25H2
+UBR            : 10251
+
+
+
+
+
+Shell            : explorer.exe
+AutoRestartShell : 1
+
+
+
+ SESSIONNAME               USERNAME                 ID  STATE   TYPE        DEVICE 
+ services                                            0  Disc                        
+>console                   runneradmin               2  Active                      
+ 31c5ce94259d4006a9e4                            65536  Listen                      
+ rdp-tcp                                         65537  Listen                      
+True
+09:21:37 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 39)]
+09:22:29 photo 1-avant {X=0,Y=0,Width=1024,Height=768}
+   fenêtres visibles avant
+      Shell_TrayWnd                            «» (0, 720, 1024, 768) explorer.exe
+      ConsoleWindowClass                       «C:\Windows\system32\wsl.exe» (31, 52, 1024, 571) wsl.exe
+      ConsoleWindowClass                       «C:\ProgramData\GitHub\HostedComputeAgent» (31, 156, 1024, 675) hosted-compute-agent
+      Shell_OOBEProxy                          «Microsoft account» (0, 0, 1024, 768) explorer.exe
+      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
+      EdgeUiInputTopWndClass                   «» (15, 0, 1024, 4) explorer.exe
+      Progman                                  «Program Manager» (0, 0, 1024, 768) explorer.exe
+
+===== Ouvrir des choses, avec Explorateur
+09:22:33 Paramètres : rend 42 fenêtre en 0.0 s [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe'), ('ApplicationFrameWindow', '', 'explorer.exe')] | nouveaux ['ApplicationFrameHost.exe', 'SystemSettings.exe']
+09:22:34 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 46)]
+09:22:56 photo avec-Explorateur-Paramètres {X=0,Y=0,Width=1024,Height=768}
+09:23:03 Calculatrice : rend 42 fenêtre en 1.15 s [('ApplicationFrameWindow', 'Calculator', 'ApplicationFrameHost.exe'), ('Windows.UI.Core.CoreWindow', 'Calculator', 'CalculatorApp.exe')] | nouveaux ['CalculatorApp.exe', 'RuntimeBroker.exe', 'WmiPrvSE.exe', 'rundll32.exe', 'svchost.exe']
+09:23:03 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 60)]
+09:23:26 photo avec-Explorateur-Calculatrice {X=0,Y=0,Width=1024,Height=768}
+09:23:31 Bloc-notes : rend 42 fenêtre en 0.1 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
+09:23:31 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 61)]
+09:23:54 photo avec-Explorateur-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
+09:24:02 Dossier (ShellExecute) : rend 42 fenêtre en 2.3 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux ['dllhost.exe']
+09:24:02 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 93)]
+09:24:24 photo avec-Explorateur-Dossier {X=0,Y=0,Width=1024,Height=768}
+09:24:45 Réglages rapides : rend 42 fenêtre en None s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['RuntimeBroker.exe', 'ShellExperienceHost.exe', 'conhost.exe', 'dllhost.exe', 'svchost.exe', 'wsl.exe']
+09:24:45 état  : bureau ('Progman', 'explorer.exe') barre True explorateurs [(7576, 2, 73)]
+09:25:08 photo avec-Explorateur-Réglages {X=0,Y=0,Width=1024,Height=768}
+09:25:55 MESURE avec Explorateur, au repos : validée 3030 Mo (3009–3034), physique 3263 Mo (3243–3266), 152 programmes
+      msedgewebview2.exe               6 programme(s), privée   127.7 Mo, présente    70.9 Mo
+      StartMenuExperienceHost.exe      1 programme(s), privée    76.9 Mo, présente    54.4 Mo
+      explorer.exe                     1 programme(s), privée    68.0 Mo, présente    44.0 Mo
+      dwm.exe                          1 programme(s), privée    51.7 Mo, présente    38.3 Mo
+      SearchHost.exe                   1 programme(s), privée    46.2 Mo, présente    32.4 Mo
+      taskhostw.exe                    3 programme(s), privée    24.2 Mo, présente    12.2 Mo
+      ShellHost.exe                    1 programme(s), privée    23.5 Mo, présente    16.2 Mo
+      RuntimeBroker.exe                3 programme(s), privée    20.6 Mo, présente    10.1 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.4 Mo, présente     5.2 Mo
+      ShellExperienceHost.exe          1 programme(s), privée     9.0 Mo, présente     5.3 Mo
+      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.7 Mo, présente     4.5 Mo
+      dllhost.exe                      1 programme(s), privée     3.3 Mo, présente     1.6 Mo
+
+===== Demander à l'Explorateur de partir
+09:25:56 parti en (1.02, 1)
+09:25:56 état 0 s : bureau None barre False explorateurs []
+09:26:01 état 5 s : bureau None barre False explorateurs []
+09:26:06 état 10 s : bureau None barre False explorateurs []
+09:26:11 état 15 s : bureau None barre False explorateurs []
+09:26:16 état 20 s : bureau None barre False explorateurs []
+09:26:21 état 25 s : bureau None barre False explorateurs []
+   fenêtres visibles sans Explorateur
+      ConsoleWindowClass                       «C:\Windows\system32\wsl.exe» (31, 78, 1024, 597) wsl.exe
+      ConsoleWindowClass                       «C:\ProgramData\GitHub\HostedComputeAgent» (31, 156, 1024, 675) hosted-compute-agent
+      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
+09:26:48 photo 2-sans {X=0,Y=0,Width=1024,Height=768}
+09:27:32 MESURE sans Explorateur ni remplaçant : validée 2640 Mo (2606–2672), physique 2864 Mo (2838–2888), 154 programmes
+      msedgewebview2.exe               6 programme(s), privée   127.7 Mo, présente    70.9 Mo
+      dwm.exe                          1 programme(s), privée    52.5 Mo, présente    37.9 Mo
+      SearchHost.exe                   1 programme(s), privée    46.3 Mo, présente    32.5 Mo
+      taskhostw.exe                    3 programme(s), privée    24.0 Mo, présente    12.3 Mo
+      ShellHost.exe                    1 programme(s), privée    23.0 Mo, présente    15.9 Mo
+      RuntimeBroker.exe                2 programme(s), privée    18.6 Mo, présente     9.0 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.3 Mo, présente     5.3 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.8 Mo, présente     4.6 Mo
+      dllhost.exe                      1 programme(s), privée     3.2 Mo, présente     1.5 Mo
+
+===== Ouvrir des choses, sans rien
+09:28:19 Paramètres : rend 5 fenêtre en 0.0 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['DefenderAiPlatformHost.exe', 'DefenderSessionHelper.exe', 'MoUsoCoreWorker.exe', 'MpCmdRun.exe', 'MpDefenderCoreService.exe', 'MpSigStub.exe', 'MsMpEng.exe', 'NisSrv.exe', 'conhost.exe', 'mpam-fe.exe', 'svchost.exe', 'wsl.exe']
+09:28:19 état  : bureau None barre False explorateurs []
+09:28:42 photo sans-rien-Paramètres {X=0,Y=0,Width=1024,Height=768}
+09:29:02 Calculatrice : rend 5 fenêtre en None s [] | nouveaux []
+09:29:02 état  : bureau None barre False explorateurs []
+09:29:24 photo sans-rien-Calculatrice {X=0,Y=0,Width=1024,Height=768}
+09:29:29 Bloc-notes : rend 42 fenêtre en 0.05 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
+09:29:29 état  : bureau None barre False explorateurs []
+09:29:52 photo sans-rien-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
+09:29:58 Dossier (ShellExecute) : rend 42 fenêtre en 1.03 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux ['explorer.exe', 'rundll32.exe']
+09:29:58 état  : bureau None barre False explorateurs [(2328, 2, 52)]
+09:30:20 photo sans-rien-Dossier {X=0,Y=0,Width=1024,Height=768}
+09:31:10 Réglages rapides : rend 5 fenêtre en 0.0 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['conhost.exe', 'wsl.exe']
+09:31:10 état  : bureau None barre False explorateurs []
+09:31:33 photo sans-rien-Réglages {X=0,Y=0,Width=1024,Height=768}
+09:31:36 SetShellWindow 1 0 SetTaskmanWindow 1
+09:31:36 état notre fenêtre de bureau : bureau ('Static', 'python.exe') barre False explorateurs []
+
+===== Ouvrir des choses, avec notre bureau
+09:32:23 Paramètres : rend 5 fenêtre en 0.0 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['conhost.exe', 'wsl.exe']
+09:32:23 état  : bureau ('Static', 'python.exe') barre False explorateurs []
+09:32:46 photo avec-notre-bureau-Paramètres {X=0,Y=0,Width=1024,Height=768}
+09:33:06 Calculatrice : rend 5 fenêtre en None s [] | nouveaux []
+09:33:06 état  : bureau ('Static', 'python.exe') barre False explorateurs []
+09:33:28 photo avec-notre-bureau-Calculatrice {X=0,Y=0,Width=1024,Height=768}
+09:33:33 Bloc-notes : rend 42 fenêtre en 0.05 s [('Notepad', 'Untitled - Notepad', 'notepad.exe')] | nouveaux ['notepad.exe']
+09:33:33 état  : bureau ('Static', 'python.exe') barre False explorateurs []
+09:33:56 photo avec-notre-bureau-Bloc-notes {X=0,Y=0,Width=1024,Height=768}
+09:34:02 Dossier (ShellExecute) : rend 42 fenêtre en 0.97 s [('CabinetWClass', 'Web - File Explorer', 'explorer.exe')] | nouveaux ['explorer.exe']
+09:34:02 état  : bureau ('Static', 'python.exe') barre False explorateurs [(2316, 2, 55)]
+09:34:24 photo avec-notre-bureau-Dossier {X=0,Y=0,Width=1024,Height=768}
+09:35:15 Réglages rapides : rend 5 fenêtre en 1.22 s [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe')] | nouveaux ['conhost.exe', 'wsl.exe']
+09:35:15 état  : bureau ('Static', 'python.exe') barre False explorateurs []
+09:35:38 photo avec-notre-bureau-Réglages {X=0,Y=0,Width=1024,Height=768}
+09:35:41 état après : bureau ('Static', 'python.exe') barre False explorateurs []
+   fenêtres visibles 
+      ConsoleWindowClass                       «C:\Windows\system32\wsl.exe» (31, 156, 1024, 675) wsl.exe
+      ConsoleWindowClass                       «C:\ProgramData\GitHub\HostedComputeAgent» (31, 156, 1024, 675) hosted-compute-agent
+      #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
+      Static                                   «bureau» (0, 0, 1024, 768) python.exe
+
+===== Relancer l'Explorateur
+09:35:41 barre revenue en 0.65
+09:35:46 état  : bureau ('Static', 'python.exe') barre True explorateurs [(8040, 2, 31)]
+09:36:10 photo 3-relance-notre-bureau-encore-la {X=0,Y=0,Width=1024,Height=768}
+09:37:25 MESURE Explorateur relancé : validée 2927 Mo (2923–2971), physique 3713 Mo (3662–3866), 174 programmes
+      msedgewebview2.exe               6 programme(s), privée   127.9 Mo, présente    70.9 Mo
+      dwm.exe                          1 programme(s), privée    58.5 Mo, présente    43.3 Mo
+      explorer.exe                     1 programme(s), privée    50.3 Mo, présente    33.3 Mo
+      SearchHost.exe                   1 programme(s), privée    46.3 Mo, présente    32.3 Mo
+      RuntimeBroker.exe                4 programme(s), privée    30.1 Mo, présente    17.1 Mo
+      ShellHost.exe                    1 programme(s), privée    23.0 Mo, présente    15.9 Mo
+      taskhostw.exe                    2 programme(s), privée    18.8 Mo, présente     9.6 Mo
+      sihost.exe                       1 programme(s), privée    10.5 Mo, présente     6.4 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      ctfmon.exe                       1 programme(s), privée     6.7 Mo, présente     3.8 Mo
+      ApplicationFrameHost.exe         1 programme(s), privée     6.6 Mo, présente     4.4 Mo
+      dllhost.exe                      2 programme(s), privée     5.4 Mo, présente     3.0 Mo
