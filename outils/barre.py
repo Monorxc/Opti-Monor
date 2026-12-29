@@ -286,6 +286,23 @@ if ETAPE in('refus','refusb','garde'):
             dire('   déjà parti, essai',essai); attendre(bureau_a_nous,20); propre()
         return p,False
     base=0 if ETAPE=='refus' else 10
+    # Déjà arrêté ou pas encore : son code de sortie, s'il est en train de disparaître, et où en sont ses fils.
+    class Pbi(C.Structure): _fields_=[('t',C.c_size_t),('sortie',C.c_long),('peb',C.c_void_p),('aff',C.c_size_t),('prio',C.c_long),('pid',C.c_size_t),('pere',C.c_size_t),('drapeaux',W.ULONG)]
+    class Te(C.Structure): _fields_=[('t',W.DWORD),('u',W.DWORD),('fil',W.DWORD),('pid',W.DWORD),('b',C.c_long),('d',C.c_long),('f',W.DWORD)]
+    k.CreateToolhelp32Snapshot.restype=C.c_void_p; k.OpenThread.restype=C.c_void_p
+    def etat(p):
+        h=k.OpenProcess(0x1000,False,p)
+        if not h: return 'absent'
+        c=W.DWORD(); k.GetExitCodeProcess(C.c_void_p(h),C.byref(c)); b=Pbi(); b.t=C.sizeof(b); r=nt.NtQueryInformationProcess(C.c_void_p(h),0,C.byref(b),C.sizeof(b),None); k.CloseHandle(C.c_void_p(h))
+        s=k.CreateToolhelp32Snapshot(4,0); e=Te(); e.t=C.sizeof(e); ok=k.Thread32First(C.c_void_p(s),C.byref(e)); f=[]
+        while ok:
+            if e.pid==p:
+                x=k.OpenThread(0x40|0x800,False,e.fil); v=W.DWORD(); n=W.DWORD()
+                if x: k.GetExitCodeThread(C.c_void_p(x),C.byref(v)); q=nt.NtQueryInformationThread(C.c_void_p(x),35,C.byref(n),4,None); f.append((e.fil,v.value,n.value if not q else hex(q&0xffffffff))); k.CloseHandle(C.c_void_p(x))
+                else: f.append((e.fil,'?'))
+            ok=k.Thread32Next(C.c_void_p(s),C.byref(e))
+        k.CloseHandle(C.c_void_p(s))
+        return f"code {c.value}, disparaît {bool(b.drapeaux&4)}, gelé {bool(b.drapeaux&16)} ({r}), {len(f)} fils {f[:6]}"
     # Comment arrêter un programme figé depuis l'interpréteur de commandes de Windows ?
     for a in ('/f /fi "pid eq {0}" /fi "imagename eq notepad.exe"','/f /pid {0} /fi "imagename eq notepad.exe"','/f /pid {0}'):
         q=S.Popen(['notepad.exe'],**RIEN); time.sleep(1.5); h=k.OpenProcess(0x1F0FFF,False,q.pid); nt.NtSuspendProcess(h); r=S.run('taskkill '+a.format(q.pid),stdin=S.DEVNULL,capture_output=True,text=True,errors='replace',timeout=30); time.sleep(.5); dire('taskkill',a,r.returncode,r.stdout.strip(),r.stderr.strip(),'encore là',q.poll() is None); q.kill()
@@ -293,7 +310,7 @@ if ETAPE in('refus','refusb','garde'):
         titre(f'Refus {n}'); p,fige=prendre_et_figer(); t=attendre(bureau_a_nous,20); dire('ancien',p,'figé et vivant',fige,'| place prise',t); time.sleep(.3)
         if not verifier(f'refus {n} : l\'ancien refuse de partir et la place est prise',fige and t is not None): resume(); journal(8); propre(); continue
         comment=2 if ETAPE=='garde' else n%5
-        if ETAPE=='garde': dire('notes avant',notes())
+        if ETAPE=='garde': dire('notes avant',notes(),etat(p))
         if comment==0: r=commande('--rendre'); verifier(f'refus {n} : --rendre tout de suite',r[0]==0,r); sain(f'refus {n}',p)
         elif comment==1:
             t=attendre(lambda: not vit(p),45,.2); verifier(f'refus {n} : arrêté tout seul, une fois tranquille',t is not None,f'{t} s'); time.sleep(3); verifier(f'refus {n} : aucun autre Explorateur ne revient',not des('explorer.exe') and bureau_a_nous()); r=commande('--rendre'); verifier(f'refus {n} : --rendre',r[0]==0,r); sain(f'refus {n}',p)
@@ -301,7 +318,7 @@ if ETAPE in('refus','refusb','garde'):
         elif comment==3: tuer(principale()[1]); sain(f'refus {n}, barre arrêtée',p)
         else: h=k.OpenProcess(0x1F0FFF,False,principale()[1]); nt.NtSuspendProcess(h); sain(f'refus {n}, barre figée',p,45)
         if ETAPE=='garde':
-            explorateurs()
+            explorateurs(); dire('ancien :',etat(p))
             try: dire('garde :',open(os.path.join(D,'garde.txt'),'rb').read()[-300:]); os.remove(os.path.join(D,'garde.txt'))
             except OSError as e: dire('garde :',e)
         journal(9); resume(); propre()
