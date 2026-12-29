@@ -1,0 +1,65 @@
+début commandes
+11:31:16 OK     machine propre 
+11:31:38 photo commandes-0-avant
+11:31:38     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2248, 24)] | nos programmes [] | notes []
+11:31:38    explorateurs : [(2248, 'de', 'parti', 5244)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+11:31:40 OK     avant --rendre : la place est prise 0.77 s
+11:31:43 OK     --rendre (0, 2.84)
+11:31:43 OK     le choix est retenu 
+11:31:46      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10296, 27)] | nos programmes [(1376, 15, 5296)] | notes []
+11:31:46 photo 12-rendu
+11:31:48 OK     de nouveau pris (0, 0.19)
+11:31:51 OK     --quitter (0, 0.95)
+11:31:53      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9480, 27)] | nos programmes [] | notes []
+11:31:55 OK     bureau tué : la place est prise 1.91 s
+11:31:56 OK     le bureau tué se rouvre 0.0 s
+11:31:59 photo 13-bureau-rouvert
+
+===== Panne : Ctrl + Alt + Maj + B
+11:32:00 OK     Ctrl + Alt + Maj + B : la barre et le bureau de Windows sont revenus 0.32 s
+11:32:00      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2848, 19)] | nos programmes [(5336, 15, 5296), (4940, 1, 4624), (6496, 1, 5336)] | notes ['coupe', 'interface\t1', 'place\t458852', 'relance\t1798572719']
+   journal de la barre :
+       29/12 11:31:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:31:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:31:56 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 11:31:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:32:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+11:32:02 OK     la barre reste ouverte à côté 
+11:32:07 OK     avant l'arrêt de force : la place est prise 1.83 s
+
+===== Panne : barre arrêtée de force
+11:32:12 OK     barre arrêtée de force : la barre et le bureau de Windows sont revenus 4.76 s
+11:32:12      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2532, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t655620']
+   journal de la barre :
+       29/12 11:31:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:31:56 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 11:31:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:32:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 11:32:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+11:33:13 ECHEC  elle se rouvre et reprend la place None s
+
+===== Panne : second arrêt en cinq minutes
+11:33:13 ECHEC  second arrêt en cinq minutes : pas essayé, la place n'était pas prise 
+11:33:19 ECHEC  elle renonce 
+
+===== Fin
+11:33:24 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+11:33:24 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+11:33:24 photo commandes-99-fin
+11:33:24    explorateurs : [(2532, 'de', 'parti', 7532)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+   journal de la barre :
+       29/12 11:31:39 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:31:41 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 11:31:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:31:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:31:56 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 11:31:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 11:32:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       29/12 11:32:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+
+===== BILAN commandes
+14 réussis, 3 ratés
+   raté : elle se rouvre et reprend la place
+   raté : second arrêt en cinq minutes : pas essayé, la place n'était pas prise
+   raté : elle renonce
+code de fin : 0
