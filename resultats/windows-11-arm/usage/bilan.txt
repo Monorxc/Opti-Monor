@@ -1,114 +1,122 @@
 début usage
-12:49:25 OK     machine propre 
-12:49:47 photo usage-0-avant
-12:49:47     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7600, 43)] | nos programmes [] | notes []
-12:49:47    explorateurs : [(7600, 'de', 'parti', 7576)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-12:49:53 OK     ouverte à côté 
-12:49:54 OK     --remplacer oui (0, 0.1)
-12:49:56 OK     l'Explorateur a laissé la place 2.1 s en tout
-12:50:01     pris bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(6124, 16, 10664), (1560, 1, 2944), (7408, 7, 6124)] | notes ['coupe', 'interface\t1', 'place\t196794']
+D:\a\Opti-Monor\Opti-Monor\outils\barre.py:249: SyntaxWarning: invalid escape sequence '\s'
+  titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
+13:00:02 OK     machine propre 
+13:00:25 photo usage-0-avant
+13:00:25     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7560, 43)] | nos programmes [] | notes []
+13:00:25    explorateurs : [(7560, 'de', 'parti', 7536)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:00:31 OK     ouverte à côté 
+13:00:31 OK     --remplacer oui (0, 0.09)
+13:00:33 OK     l'Explorateur a laissé la place 2.1 s en tout
+13:00:38     pris bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(8836, 16, 2784), (5784, 1, 4180), (4992, 7, 8836)] | notes ['coupe', 'interface\t1', 'place\t262800']
    journal de la barre :
-       29/12 12:49:55 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:50:01 photo 1-pris
+       29/12 13:00:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:00:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+13:00:38 photo 1-pris
    fenêtres visibles après la prise
       OptiMonor.Barre                          «Barre Opti Monor - souris» (0, 676, 1024, 768) Barre.exe
       OptiMonor.Barre                          «Barre Opti Monor» (0, 676, 1024, 768) Barre.exe
       ConsoleWindowClass                       «C:\ProgramData\GitHub\HostedComputeAgent» (31, 130, 1024, 649) hosted-compute-agent
       #32770                                   «System Properties» (311, 319, 731, 511) SystemPropertiesPerformance.exe
       Progman                                  «Program Manager» (0, 0, 1024, 768) Barre.exe
-12:50:01 OK     --etat dit 2 
-12:50:01 OK     la place de la barre est réservée (0, 0, 1024, 704)
+13:00:38 OK     --etat dit 2 
+13:00:38 OK     la place de la barre est réservée (0, 0, 1024, 704)
 
 ===== Touches
-12:50:01 fenêtre de la touche Windows : 196794 la barre : 196794
-12:50:02 après Ctrl + Échap : ['Barre Opti Monor - recherche - souris', 'Barre Opti Monor - recherche', 'Barre Opti Monor - souris', 'Barre Opti Monor']
-12:50:04 après le message posté : ['Barre Opti Monor - recherche - souris', 'Barre Opti Monor - recherche', 'Barre Opti Monor - souris', 'Barre Opti Monor'] Barre Opti Monor - recherche - souris
-12:50:06 OK     Windows seule ouvre notre menu 
-12:50:08 photo 2-menu
-12:50:08 OK     ... et il a le clavier Barre Opti Monor - recherche - souris
-12:50:17 OK     Windows + D réduit tout 
-12:50:17 photo 3-bureau
-12:50:19 OK     Windows + D remet tout 
-12:50:20 photo 4-alt-tab
-12:50:20 OK     Alt + Tab change de fenêtre ('Character Map', 'System Properties')
-12:50:21 devant : Untitled - Notepad
-12:50:22 ECHEC  Windows + flèche gauche range la fenêtre ((104, 104, 872, 611), (104, 104, 872, 611))
-12:50:22 photo 5-fleche
-12:50:24 OK     une fenêtre agrandie s'arrête à la barre (0, (104, 104, 872, 611), (0, 0, 1024, 704))
-12:50:26 OK     Windows + R ouvre Exécuter 
-12:50:30 photo 7-reglages-rapides
+13:00:38 fenêtre de la touche Windows : 262800 la barre : 262800
+13:00:39 après Ctrl + Échap : ['Barre Opti Monor - recherche - souris', 'Barre Opti Monor - recherche', 'Barre Opti Monor - souris', 'Barre Opti Monor']
+13:00:42 après le message posté : ['Barre Opti Monor - recherche - souris', 'Barre Opti Monor - recherche', 'Barre Opti Monor - souris', 'Barre Opti Monor'] Barre Opti Monor - recherche - souris
+13:00:44 OK     Windows seule ouvre notre menu 
+13:00:45 photo 2-menu
+13:00:45 OK     ... et il a le clavier Barre Opti Monor - recherche - souris
+13:00:54 OK     Windows + D réduit tout 
+13:00:55 photo 3-bureau
+13:00:56 OK     Windows + D remet tout 
+13:00:57 photo 4-alt-tab
+13:00:57 OK     Alt + Tab change de fenêtre ('Character Map', 'C:\\Windows\\system32\\wsl.exe')
+13:00:58 devant : Untitled - Notepad
+13:01:00 ECHEC  Windows + flèche gauche range la fenêtre ((104, 104, 872, 611), (104, 104, 872, 611))
+13:01:00 photo 5-fleche
+13:01:01 OK     une fenêtre agrandie s'arrête à la barre (0, (104, 104, 872, 611), (0, 0, 1024, 704))
+13:01:03 OK     Windows + R ouvre Exécuter 
+13:01:07 photo 7-reglages-rapides
 
 ===== Icônes près de l'heure, notifications
 
 ===== Un dossier
-12:51:33 MESURE avant le dossier : validée 2650 Mo (2646–2650), physique 2807 Mo (2800–2809), 161 programmes
-      msedgewebview2.exe               6 programme(s), privée   123.8 Mo, présente    69.4 Mo
-      dwm.exe                          1 programme(s), privée    58.2 Mo, présente    40.1 Mo
-      SearchHost.exe                   1 programme(s), privée    49.6 Mo, présente    33.8 Mo
-      Barre.exe                        3 programme(s), privée    33.1 Mo, présente    18.8 Mo
-      ShellHost.exe                    1 programme(s), privée    26.2 Mo, présente    16.8 Mo
-      taskhostw.exe                    3 programme(s), privée    25.6 Mo, présente    11.9 Mo
-      RuntimeBroker.exe                2 programme(s), privée    20.9 Mo, présente     9.3 Mo
-      CrossDeviceResume.exe            1 programme(s), privée     9.8 Mo, présente     4.0 Mo
-      sihost.exe                       1 programme(s), privée     9.2 Mo, présente     5.1 Mo
-      ctfmon.exe                       1 programme(s), privée     7.0 Mo, présente     4.0 Mo
+13:02:09 MESURE avant le dossier : validée 2609 Mo (2608–2621), physique 2804 Mo (2803–2816), 154 programmes
+      msedgewebview2.exe               6 programme(s), privée   126.1 Mo, présente    72.1 Mo
+      dwm.exe                          1 programme(s), privée    58.1 Mo, présente    44.6 Mo
+      SearchHost.exe                   1 programme(s), privée    49.2 Mo, présente    34.4 Mo
+      Barre.exe                        3 programme(s), privée    33.2 Mo, présente    22.2 Mo
+      RuntimeBroker.exe                3 programme(s), privée    31.2 Mo, présente    15.6 Mo
+      ShellHost.exe                    1 programme(s), privée    26.4 Mo, présente    18.8 Mo
+      taskhostw.exe                    3 programme(s), privée    26.1 Mo, présente    12.4 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.6 Mo, présente     5.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.9 Mo
       dllhost.exe                      1 programme(s), privée     3.3 Mo, présente     1.6 Mo
-12:51:34 OK     Windows + E ouvre un dossier 
-12:51:39 photo 9-dossier
-12:51:39 OK     l'Explorateur n'a pas repris l'interface 
-12:51:52 MESURE dossier ouvert : validée 2702 Mo (2701–2708), physique 2869 Mo (2868–2875), 161 programmes
-      msedgewebview2.exe               6 programme(s), privée   123.8 Mo, présente    69.8 Mo
-      dwm.exe                          1 programme(s), privée    59.3 Mo, présente    40.9 Mo
-      explorer.exe                     1 programme(s), privée    54.5 Mo, présente    40.3 Mo
-      SearchHost.exe                   1 programme(s), privée    49.6 Mo, présente    33.8 Mo
-      Barre.exe                        3 programme(s), privée    35.0 Mo, présente    19.0 Mo
-      ShellHost.exe                    1 programme(s), privée    26.0 Mo, présente    16.7 Mo
-      taskhostw.exe                    3 programme(s), privée    25.7 Mo, présente    12.1 Mo
-      RuntimeBroker.exe                1 programme(s), privée     9.8 Mo, présente     4.2 Mo
-      CrossDeviceResume.exe            1 programme(s), privée     9.8 Mo, présente     4.0 Mo
-      sihost.exe                       1 programme(s), privée     9.2 Mo, présente     5.2 Mo
-      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.8 Mo
+13:02:10 OK     Windows + E ouvre un dossier 
+13:02:15 photo 9-dossier
+13:02:15 OK     l'Explorateur n'a pas repris l'interface 
+13:02:28 MESURE dossier ouvert : validée 2669 Mo (2669–2683), physique 2870 Mo (2867–2885), 157 programmes
+      msedgewebview2.exe               6 programme(s), privée   126.1 Mo, présente    72.1 Mo
+      dwm.exe                          1 programme(s), privée    60.9 Mo, présente    47.6 Mo
+      explorer.exe                     1 programme(s), privée    53.2 Mo, présente    39.8 Mo
+      SearchHost.exe                   1 programme(s), privée    49.2 Mo, présente    34.4 Mo
+      Barre.exe                        3 programme(s), privée    33.4 Mo, présente    22.3 Mo
+      ShellHost.exe                    1 programme(s), privée    26.2 Mo, présente    18.7 Mo
+      taskhostw.exe                    3 programme(s), privée    26.2 Mo, présente    12.5 Mo
+      RuntimeBroker.exe                2 programme(s), privée    19.7 Mo, présente    10.3 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.6 Mo, présente     4.0 Mo
+      sihost.exe                       1 programme(s), privée     9.6 Mo, présente     5.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
       dllhost.exe                      1 programme(s), privée     3.3 Mo, présente     1.6 Mo
-12:52:34 OK     son programme s'arrête après la fermeture 42.1 s
-12:52:47 MESURE dossier refermé : validée 2606 Mo (2602–2609), physique 2773 Mo (2767–2775), 156 programmes
-      msedgewebview2.exe               6 programme(s), privée   123.8 Mo, présente    70.2 Mo
-      dwm.exe                          1 programme(s), privée    57.1 Mo, présente    40.1 Mo
-      SearchHost.exe                   1 programme(s), privée    49.6 Mo, présente    33.8 Mo
-      Barre.exe                        3 programme(s), privée    33.9 Mo, présente    16.0 Mo
-      taskhostw.exe                    3 programme(s), privée    26.0 Mo, présente    12.0 Mo
-      ShellHost.exe                    1 programme(s), privée    25.9 Mo, présente    16.6 Mo
-      RuntimeBroker.exe                2 programme(s), privée    20.8 Mo, présente    10.8 Mo
-      CrossDeviceResume.exe            1 programme(s), privée     9.8 Mo, présente     4.1 Mo
-      sihost.exe                       1 programme(s), privée     9.6 Mo, présente     5.4 Mo
-      ctfmon.exe                       1 programme(s), privée     6.9 Mo, présente     3.8 Mo
+13:03:10 OK     son programme s'arrête après la fermeture 42.09 s
+13:03:23 MESURE dossier refermé : validée 2563 Mo (2562–2564), physique 2748 Mo (2746–2750), 154 programmes
+      msedgewebview2.exe               6 programme(s), privée   126.1 Mo, présente    72.1 Mo
+      dwm.exe                          1 programme(s), privée    56.7 Mo, présente    44.0 Mo
+      SearchHost.exe                   1 programme(s), privée    49.2 Mo, présente    34.4 Mo
+      Barre.exe                        3 programme(s), privée    32.9 Mo, présente    17.3 Mo
+      taskhostw.exe                    3 programme(s), privée    26.2 Mo, présente    12.4 Mo
+      ShellHost.exe                    1 programme(s), privée    26.1 Mo, présente    18.6 Mo
+      CrossDeviceResume.exe            1 programme(s), privée     9.7 Mo, présente     4.0 Mo
+      RuntimeBroker.exe                1 programme(s), privée     9.6 Mo, présente     4.3 Mo
+      sihost.exe                       1 programme(s), privée     9.6 Mo, présente     5.5 Mo
+      ctfmon.exe                       1 programme(s), privée     6.8 Mo, présente     3.8 Mo
       dllhost.exe                      1 programme(s), privée     3.3 Mo, présente     1.6 Mo
-12:52:47 DOSSIER : ouvert +52 Mo validés +62 physiques, refermé -43 et -35
-12:52:47      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(6124, 25, 10664), (1560, 1, 2944), (7408, 7, 6124)] | notes ['coupe', 'interface\t1', 'place\t196794']
+13:03:23 DOSSIER : ouvert +60 Mo validés +66 physiques, refermé -45 et -56
+13:03:23      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(8836, 24, 2784), (5784, 1, 4180), (4992, 7, 8836)] | notes ['coupe', 'interface\t1', 'place\t262800']
 
 ===== Les Paramètres : l'Explorateur revient un moment
-12:52:53 OK     Windows + I ouvre les Paramètres 5.4 s
-12:52:56 photo 10-parametres
-12:52:56      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 704) | explorateurs [(7808, 24)] | nos programmes [(6124, 23, 10664), (1560, 1, 2944)] | notes ['coupe', 'place\t196794']
-12:52:56 OK     sa barre est restée cachée 
-12:53:18 OK     puis il repart 2.0 s
-12:53:21      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(6124, 23, 10664), (1560, 1, 2944), (8372, 10, 6124)] | notes ['coupe', 'interface\t1', 'place\t196794']
+13:03:29 OK     Windows + I ouvre les Paramètres 5.52 s
+13:03:32 photo 10-parametres
+13:03:32      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 704) | explorateurs [(8388, 24)] | nos programmes [(8836, 25, 2784), (5784, 1, 4180)] | notes ['coupe', 'place\t262800']
+13:03:32 OK     sa barre est restée cachée 
+13:03:53 OK     puis il repart 1.0 s
+13:03:56      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 704) | explorateurs [] | nos programmes [(8836, 23, 2784), (5784, 1, 4180), (7900, 10, 8836)] | notes ['coupe', 'interface\t1', 'place\t262800']
    journal de la barre :
-       29/12 12:49:55 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:53:17 l'Explorateur a laissé sa place : sa mémoire est rendue
-12:53:21 photo 11-reparti
+       29/12 13:00:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:00:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:03:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:03:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+13:03:56 photo 11-reparti
 
 ===== Capture, à la fin : son avertissement couvre tout
-12:53:28 photo 6-capture
-12:53:29 capture : [('Shell_SystemDialogProxy', 'Let Snipping Tool turn off the screenshot border when taking screenshots or recording the screen?', 'PickerHost.exe'), ('#32770', 'Performance Options', 'SystemPropertiesPerformance.exe'), ('ConsoleWindowClass', 'C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent', 'hosted-compute-agent'), ('Progman', 'Program Manager', 'Barre.exe')]
+13:04:03 photo 6-capture
+13:04:03 capture : [('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', 'wsl.exe'), ('Shell_SystemDialogProxy', 'Let Snipping Tool turn off the screenshot border when taking screenshots or recording the screen?', 'PickerHost.exe'), ('#32770', 'Performance Options', 'SystemPropertiesPerformance.exe'), ('ConsoleWindowClass', 'C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent', 'hosted-compute-agent'), ('Progman', 'Program Manager', 'Barre.exe')]
 
 ===== Fin
-12:53:51 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-12:53:51 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-12:53:51 photo usage-99-fin
-12:53:51    explorateurs : [(8976, 'de', 'parti', 6124)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+13:04:26 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+13:04:26 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+13:04:26 photo usage-99-fin
+13:04:26    explorateurs : [(1520, 'de', 'parti', 8836)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 12:49:55 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 12:53:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:00:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:00:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 13:03:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 13:03:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+13:04:46 PLANTAGES 
 
 ===== BILAN usage
 21 réussis, 1 ratés
