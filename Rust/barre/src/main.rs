@@ -139,6 +139,8 @@ pub const T_GUET: usize = 26;
 pub const T_PARTIE: usize = 27;
 /// L'Explorateur s'en va ou revient : le pas suivant (voir `interface`).
 pub const T_INTERFACE: usize = 28;
+/// La barre a renoncé à remplacer celle de Windows : le panneau s'ouvre pour le dire.
+const T_DIRE: usize = 31;
 const REVEILS: [u32; 2] = [900, 5000];
 /// En millisecondes après la prise de la place : à 3, 12 puis 40 secondes.
 const DEMANDES: [u32; 3] = [3000, 9000, 28000];
@@ -306,7 +308,8 @@ fn accorder() -> Option<Result<()>> {
             rendre_bientot(&mut b);
             replacer = true;
         } else if voulu {
-            match remplacer::verifier(haut, libre) {
+            let trop = interface::trop_d_arrets();
+            match if trop { remplacer::Suite::Abandon } else { remplacer::verifier(haut, libre) } {
                 remplacer::Suite::Rien => {}
                 // L'Explorateur a redémarré : il a oublié la place réservée.
                 remplacer::Suite::Neuves => {
@@ -314,7 +317,10 @@ fn accorder() -> Option<Result<()>> {
                     replacer = true;
                 }
                 remplacer::Suite::Abandon => {
-                    noter("le secours ne tient pas : la barre de Windows est rendue");
+                    noter(if trop { "l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue" } else { "le secours ne tient pas : la barre de Windows est rendue" });
+                    if trop {
+                        unsafe { SetTimer(Some(chef()), T_DIRE, 3000, None) };
+                    }
                     b.iter_mut().for_each(|b| b.reglages.mettre(Champ::Remplacer, 0));
                     let _ = b[0].reglages.garder();
                     rendre_bientot(&mut b);
@@ -820,11 +826,18 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let _ = unsafe { DestroyWindow(f) };
             return LRESULT(0);
         }
-        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE) => {
+        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE) => {
             let _ = unsafe { KillTimer(Some(f), w.0) };
             return match w.0 {
                 T_FENETRES | T_COUVERTES => fait("fenêtres", fenetres()),
                 T_BUREAU => fait("bureau", revenir_du_bureau()),
+                T_DIRE => {
+                    avec(f, |b| {
+                        b.panneau.onglet = panneau::ECRANS;
+                        if b.panneau.ouvert == Some(Detail::Reglages) { b.replacer_panneau() } else { b.ouvrir(Detail::Reglages) }
+                    });
+                    LRESULT(0)
+                }
                 T_INTERFACE => fait("interface", suivre_l_interface()),
                 T_REVEIL => fait("réveil", regarder_au_reveil()),
                 T_PLACE => fait("place", toutes(|b| {

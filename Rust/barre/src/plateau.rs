@@ -193,7 +193,23 @@ fn repondre_nous(f: HWND, o: &[u8]) -> Option<LRESULT> {
     }
     Some(LRESULT(r as isize))
 }
-/// La même demande, à la vraie barre de Windows, sans l'attendre longtemps.
+/// Comment un message est arrivé, d'après `InSendMessageEx`.
+#[derive(Debug, PartialEq)]
+enum Voie {
+    /// Posé dans la file : personne n'attend.
+    Pose,
+    /// Annoncé : l'autre n'attend pas de réponse non plus.
+    Annonce,
+    Attendu,
+}
+fn voie(f: u32) -> Voie {
+    match f {
+        ISMEX_NOSEND => Voie::Pose,
+        f if f & (ISMEX_NOTIFY | ISMEX_CALLBACK) != 0 => Voie::Annonce,
+        _ => Voie::Attendu,
+    }
+}
+/// La même demande, à la vraie barre de Windows, par la même voie et sans l'attendre longtemps.
 fn transmettre(m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if crate::interface::tenue() {
         return LRESULT(0); // il redemandera toutes les icônes à son retour
@@ -203,6 +219,20 @@ fn transmettre(m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         MANQUES.fetch_add(1, Ordering::Relaxed);
         return LRESULT(0);
     };
+    // L'Explorateur se parle ainsi à lui-même en s'ouvrant, et trouve notre fenêtre avant la sienne. Un message posé qu'on lui enverrait en
+    // attendant sa réponse lui interdirait d'appeler ses propres services pendant qu'il le traite : il s'arrêterait aussitôt (0x8001010D).
+    let sans_attendre = match voie(unsafe { InSendMessageEx(None) }) {
+        _ if m == WM_COPYDATA => None,
+        Voie::Pose => Some(unsafe { PostMessageW(Some(HWND(f as _)), m, w, l) }),
+        Voie::Annonce => Some(unsafe { SendNotifyMessageW(HWND(f as _), m, w, l) }),
+        Voie::Attendu => None,
+    };
+    if let Some(r) = sans_attendre {
+        if r.is_err() {
+            MANQUES.fetch_add(1, Ordering::Relaxed);
+        }
+        return LRESULT(0);
+    }
     let debut = Instant::now();
     let mut b = BUDGET.get().unwrap_or(Budget { depuis: debut, pris: Duration::ZERO });
     let reste = b.reste(debut).as_millis() as u32;
@@ -639,6 +669,10 @@ mod essais {
         b.pris = Duration::from_millis(900);
         assert_eq!(b.reste(d), Duration::ZERO);
         assert_eq!(b.reste(d + Duration::from_secs(6)), AU_PLUS, "une nouvelle période");
+    }
+    #[test]
+    fn par_la_meme_voie() {
+        assert_eq!([voie(0), voie(ISMEX_NOTIFY), voie(ISMEX_CALLBACK), voie(ISMEX_SEND), voie(ISMEX_SEND | ISMEX_REPLIED)], [Voie::Pose, Voie::Annonce, Voie::Annonce, Voie::Attendu, Voie::Attendu]);
     }
     #[test]
     fn deja_recus() {

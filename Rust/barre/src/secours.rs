@@ -245,12 +245,12 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
             noter("Ctrl + Alt + Maj + B est déjà pris par un autre programme : il ne rendra pas la barre de Windows");
             dire(RACCOURCI_PRIS);
         }
-        let (mut figee, mut tours) = (0, 0u32);
+        let (mut figee, mut fige, mut tours) = (0, 0, 0u32);
         loop {
             // Un départ demandé qui traîne : on regarde de plus près.
             let parti = signale(depart);
             let tous = [p, fin, depart];
-            let (attendus, ms) = if parti { (&tous[..2], 500) } else { (&tous[..], if figee > 0 { 1000 } else { 5000 }) };
+            let (attendus, ms) = if parti { (&tous[..2], 500) } else { (&tous[..], if figee + fige > 0 { 1000 } else { 5000 }) };
             let r = MsgWaitForMultipleObjects(Some(attendus), false, ms, if raccourci { QS_HOTKEY } else { QUEUE_STATUS_FLAGS(0) });
             match r.0.wrapping_sub(WAIT_OBJECT_0.0) {
                 0 => break,
@@ -273,6 +273,14 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
                         let _ = TerminateProcess(p, 3);
                         WaitForSingleObject(p, 3000);
                         break;
+                    }
+                    // Notre bureau aussi. Arrêté de cette façon, Windows ne relance pas l'Explorateur : la barre en rouvre un.
+                    let bureau = GetShellWindow();
+                    fige = if bureau.is_invalid() || !crate::interface::a_nous(bureau) || repond(bureau, 4000) { 0 } else { fige + 1 };
+                    if fige >= 2 {
+                        noter("notre bureau ne répond plus : arrêté par le secours");
+                        crate::interface::arreter_le_notre(crate::interface::programme(bureau));
+                        fige = 0;
                     }
                     tours += 1;
                     // Le programme qui avait le raccourci est peut-être fermé.

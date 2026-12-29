@@ -617,6 +617,18 @@ mod essais {
         let t = Tri::de(dossiers(), &Releve::default());
         assert!(t.montre(CORBEILLE) && !t.montre("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"), "sans relevé : la corbeille, comme un Windows neuf");
     }
+    /// Lit seulement, et ne dit que des nombres.
+    #[test]
+    #[ignore = "demande le vrai bureau de Windows"]
+    fn releve_du_vrai_bureau() {
+        unsafe {
+            OleInitialize(None).unwrap();
+            let r = vue_de_l_explorateur().and_then(|v| relever(&v)).unwrap();
+            let t = Tri::nouveau(&r);
+            println!("{} icônes, taille {}, réglages {}, toutes gardées : {}", r.icones.len(), r.taille, r.drapeaux, r.icones.iter().all(|i| t.montre(&i.0)));
+            assert!(r.taille > 0);
+        }
+    }
     #[test]
     fn releve_garde() {
         let r = Releve { mode: 1, taille: 48, drapeaux: 5, icones: vec![("C:\\é\\a b.lnk".into(), 21, -3), ("::{645FF040-5081-101B-9F08-00AA002F954E}".into(), 0, 98)] };

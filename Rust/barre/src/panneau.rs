@@ -43,6 +43,8 @@ pub enum Action {
     Deplacer(Genre, bool),
     Profil(usize),
     Remettre,
+    /// Remplacer la barre de Windows ? Rien : non ; sinon, en gardant son bureau ou pas.
+    Repondre(Option<bool>),
     Ranger(Cote),
     /// La réglette du volume, ou celle d'un programme.
     GlisserSon(Option<usize>),
@@ -66,10 +68,12 @@ pub struct Panneau {
     pub son: Son,
     /// Un autre programme a déjà pris Ctrl + Alt + Maj + B : le panneau le dit.
     pub raccourci_pris: bool,
+    /// Le panneau explique ce qui va changer, et attend la réponse.
+    pub demande: bool,
 }
 impl Panneau {
     pub fn nouveau(gfx: &Rc<Gfx>) -> Result<Panneau> {
-        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false })
+        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false })
     }
 }
 
@@ -83,6 +87,8 @@ impl Panneau {
 /// Place de la fenêtre du panneau : le plus grand qu'il puisse être.
 const FENETRE: (f32, f32) = (420.0, 560.0);
 pub const ONGLETS: [&str; 5] = ["Îlots", "Programmes", "Contenu", "Allure", "Écrans"];
+/// L'onglet « Écrans ».
+pub const ECRANS: usize = 4;
 const RANG: f32 = 32.0;
 /// Côté d'une case dans le panneau des icônes rangées, et combien par ligne.
 const CASE: f32 = 40.0;
@@ -105,13 +111,14 @@ pub enum Ligne {
     /// Les programmes à gauche ou au centre.
     Place,
     Remettre,
+    Reponses,
 }
 impl Ligne {
     fn haut(&self) -> f32 {
         match self {
             Ligne::Titre(_) => 25.0,
             Ligne::Note(m) => if t(m).chars().count() > 125 { 54.0 } else { 40.0 },
-            Ligne::Remettre => 46.0,
+            Ligne::Remettre | Ligne::Reponses => 46.0,
             _ => RANG,
         }
     }
@@ -160,9 +167,24 @@ impl Barre {
                 Bascule("Notifications à côté de l'heure", Champ::Cloche),
                 Choix("Clic du milieu", Champ::Milieu, vec![("Rien", 0), ("Bureau", 1), ("Muet", 2), ("Tâches", 3)]),
             ],
+            4 if self.panneau.demande => vec![
+                Titre("Avant de remplacer la barre de Windows"),
+                Note("L'Explorateur de Windows se ferme et rend sa mémoire. Vos programmes ouverts et vos fichiers ne bougent pas."),
+                Titre("Ce qui change"),
+                Note("Windows + flèches ne range plus les fenêtres sur les côtés de l'écran."),
+                Note("Les bulles de notification de Windows ne s'affichent plus, et un fond d'écran en diaporama s'arrête sur son image."),
+                Note("Ouvrir les Paramètres ou une application du Store fait revenir l'Explorateur, le temps de s'en servir."),
+                Note("Avec Wallpaper Engine, ou s'il vous manque quelque chose, gardez le bureau de Windows : sa mémoire n'est alors pas rendue."),
+                Titre("Pour revenir"),
+                Note(if self.panneau.raccourci_pris { "Le même interrupteur. Ctrl + Alt + Maj + B est déjà pris par un autre programme. Aucun réglage de Windows n'est changé." } else { "Ctrl + Alt + Maj + B à tout moment, ou le même interrupteur. Aucun réglage de Windows n'est changé." }),
+                Reponses,
+            ],
             4 => {
                 let mut v = vec![Bascule("Remplacer la barre de Windows", Champ::Remplacer)];
                 v.push(Note(if self.panneau.raccourci_pris { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B est déjà pris par un autre programme." } else { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B la rend à tout moment." }));
+                if interface::renonce() && !self.reglages.oui(Champ::Remplacer) {
+                    v.push(Note("L'Explorateur s'est arrêté deux fois de suite : la barre de Windows est revenue. Vous pouvez réessayer, ou garder le bureau de Windows."));
+                }
                 if self.reglages.oui(Champ::Remplacer) {
                     v.push(Bascule("Garder le bureau de Windows", Champ::Explorateur));
                     v.push(Note(interface::mot().filter(|_| remplacer::actif()).unwrap_or(if self.reglages.oui(Champ::Explorateur) {
@@ -181,7 +203,7 @@ impl Barre {
                         Choix("Écran", Champ::Ecran, [("First", 0), ("Second", 1), ("Third", 2), ("Fourth", 3)].into_iter().take(ecrans).collect())
                     });
                     if self.reglages.oui(Champ::Remplacer) && !self.reglages.oui(Champ::Tous) {
-                        v.push(Note("Les autres écrans gardent la barre de Windows."));
+                        v.push(Note(if self.reglages.oui(Champ::Explorateur) { "Les autres écrans gardent la barre de Windows." } else { "Sans l'Explorateur, les autres écrans n'ont pas de barre." }));
                     }
                 }
                 v.push(Bascule("En haut de l'écran", Champ::Haut));
@@ -287,7 +309,7 @@ impl Barre {
     }
     pub fn fermer_panneau(&mut self) -> Result<()> {
         if self.panneau.ouvert.take().is_some() {
-            (self.panneau.tenu, self.panneau.table) = (None, None);
+            (self.panneau.tenu, self.panneau.table, self.panneau.demande) = (None, None, false);
             self.dire_vue();
             self.panneau.p.fermer(&self.mouvement)?;
             self.compter(T_FINIR, 100);
@@ -389,6 +411,7 @@ impl Barre {
             Action::Personnaliser => return self.ouvrir(Detail::Reglages),
             Action::Onglet(n) => {
                 self.panneau.onglet = n;
+                self.panneau.demande = false;
                 self.panneau.survol = None;
                 return self.replacer_panneau();
             }
@@ -416,6 +439,21 @@ impl Barre {
                 } else {
                     self.ouvrir_programme(quoi);
                 }
+            }
+            // La place de l'Explorateur ne se prend pas sans avoir dit ce qui change.
+            Action::Regler(c, v) if c == Champ::Remplacer && v == 1 || c == Champ::Explorateur && v == 0 && self.reglages.oui(Champ::Remplacer) => {
+                self.panneau.demande = true;
+                self.panneau.survol = None;
+                return self.replacer_panneau();
+            }
+            Action::Repondre(r) => {
+                self.panneau.demande = false;
+                self.panneau.survol = None;
+                let Some(garder) = r else { return self.replacer_panneau() };
+                self.reglages.mettre(Champ::Explorateur, garder as i32);
+                self.reglages.mettre(Champ::Remplacer, 1);
+                self.appliquer(true)?;
+                return self.replacer_panneau();
             }
             Action::Regler(c, v) => {
                 self.reglages.mettre(c, v);
@@ -765,6 +803,17 @@ impl Barre {
                         p.text(t, z.inset(6.0, 0.0), style(11.5, if ici { 650 } else { 500 }, if ici { pal.on_accent } else { pal.text }, Align::Center));
                         zones.push((z, Action::Profil(n)));
                         x -= 4.0;
+                    }
+                }
+                Ligne::Reponses => {
+                    let options = [("Annuler", None), ("Garder le bureau", Some(true)), ("Remplacer", Some(false))];
+                    let large = (r.w - 16.0) / 3.0;
+                    for (n, (m, quoi)) in options.into_iter().enumerate() {
+                        let z = rect(r.x + n as f32 * (large + 8.0), r.y + 10.0, large, 32.0);
+                        let oui = quoi == Some(false);
+                        p.fill(z, 16.0, if oui { pal.accent } else if vise(zones) { pal.raised } else { pal.track });
+                        p.text(t(m), z, style(12.0, 600, if oui { pal.on_accent } else { pal.text }, Align::Center));
+                        zones.push((z, Action::Repondre(quoi)));
                     }
                 }
                 Ligne::Remettre => {

@@ -1090,6 +1090,10 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             photo(b, "r-ecrans", (0.5, 1.0));
             let z = zone(b, |a| *a == Action::Regler(Champ::Remplacer, 1)).unwrap_or_default();
             cliquer_panneau(b, z)?;
+            dire(b.panneau.demande && !remplacer::actif() && !b.reglages.oui(Champ::Remplacer), "avant de remplacer, le panneau dit ce qui change", String::new());
+            photo(b, "r-demande", (0.5, 1.0));
+            let z = zone(b, |a| *a == Action::Repondre(Some(false))).unwrap_or_default();
+            cliquer_panneau(b, z)?;
         }
         3 => {
             dire(remplacer::actif() && toutes_vides(), "un clic sur l'interrupteur : celle de Windows ne se voit plus, sur aucun écran", format!("{} barres", explorateur::barres().len()));

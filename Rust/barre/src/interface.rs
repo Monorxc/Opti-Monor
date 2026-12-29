@@ -36,10 +36,30 @@ const PRET_A_OUVRIR: Duration = Duration::from_secs(3);
 /// Pas deux Explorateurs lancés coup sur coup : le second n'ouvrirait qu'un dossier.
 const ENTRE_DEUX: i64 = 10;
 
+/// L'Explorateur qui plante deux fois dans ce temps ne supporte pas d'être remplacé ici.
+const RAPPROCHES: Duration = Duration::from_secs(120);
+
 static TENUE: AtomicBool = AtomicBool::new(false);
 /// Tenons-nous l'interface de Windows en ce moment ? Vrai dans la barre seulement.
 pub fn tenue() -> bool {
     TENUE.load(Ordering::Relaxed)
+}
+
+static RENONCE: AtomicBool = AtomicBool::new(false);
+/// L'Explorateur s'est arrêté deux fois de suite : la barre a rendu la place, jusqu'à ce que la personne la redemande.
+pub fn renonce() -> bool {
+    RENONCE.load(Ordering::Relaxed)
+}
+/// Faut-il renoncer maintenant ? Vrai une seule fois.
+pub fn trop_d_arrets() -> bool {
+    let trop = ICI.with(|i| i.try_borrow_mut().is_ok_and(|mut i| {
+        i.arrets.retain(|t| t.elapsed() < RAPPROCHES);
+        i.arrets.len() > 1 && { i.arrets.clear(); true }
+    }));
+    if trop {
+        RENONCE.store(true, Ordering::Relaxed);
+    }
+    trop
 }
 
 /// Ce qui retient le départ de l'Explorateur.
@@ -83,8 +103,10 @@ struct Interface {
     a_ouvrir: Option<(String, Option<Instant>)>,
     /// Le programme de l'Explorateur, et ce qui nous prévient de son arrêt.
     guet: Option<(u32, HANDLE, Option<Attente>)>,
+    /// Quand il a planté.
+    arrets: Vec<Instant>,
 }
-thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, explorateur: HANDLE::default(), rouverts: (None, 0), echecs: 0, a_ouvrir: None, guet: None }); }
+thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, explorateur: HANDLE::default(), rouverts: (None, 0), echecs: 0, a_ouvrir: None, guet: None, arrets: vec![] }); }
 
 pub fn etat() -> Etat {
     ICI.with(|i| i.try_borrow().map_or(Etat::Non, |i| i.etat))
@@ -109,10 +131,10 @@ pub fn explorateur_la() -> bool {
     !barres().is_empty() && !b.is_invalid() && !a_nous(b)
 }
 /// Notre bureau, vu de n'importe lequel de nos programmes.
-fn a_nous(f: HWND) -> bool {
+pub fn a_nous(f: HWND) -> bool {
     !unsafe { GetPropW(f, bureau::MARQUE) }.is_invalid()
 }
-fn programme(f: HWND) -> u32 {
+pub fn programme(f: HWND) -> u32 {
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(f, Some(&mut pid)) };
     pid
@@ -280,7 +302,10 @@ pub fn vouloir(chef: HWND, oui: bool) {
         let Ok(mut i) = i.try_borrow_mut() else { return };
         i.chef = chef;
         match i.etat {
-            Etat::Non if oui => i.passer(Etat::Attend(None)),
+            Etat::Non if oui => {
+                RENONCE.store(false, Ordering::Relaxed);
+                i.passer(Etat::Attend(None));
+            }
             // « Garder le bureau de Windows » vient d'être choisi.
             Etat::Attend(_) | Etat::Garde | Etat::Prepare if !oui => {
                 i.fermer_le_bureau();
@@ -443,6 +468,10 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                 i.ne_plus_guetter();
                 if !matches!(i.etat, Etat::Depart | Etat::Tenue | Etat::Retour) {
                     noter(&format!("l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme {}, code {:#x})", fin.0, fin.1));
+                    // 0 et 1 : il a été fermé ou arrêté exprès.
+                    if fin.1 > 1 {
+                        i.arrets.push(Instant::now());
+                    }
                     unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 500, None) };
                 }
             }
@@ -557,7 +586,7 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
     patienter(ms.saturating_sub(debut.elapsed().as_millis() as u64), None, explorateur_la)
 }
 /// Un programme figé, seulement si c'est le nôtre.
-fn arreter_le_notre(pid: u32) {
+pub fn arreter_le_notre(pid: u32) {
     let nous = std::env::current_exe().unwrap_or_default();
     if pid == 0 || pid == std::process::id() || !fenetres::chemin(pid).is_some_and(|c| nous.as_os_str().eq_ignore_ascii_case(&c)) {
         return;

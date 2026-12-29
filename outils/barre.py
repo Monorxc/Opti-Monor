@@ -198,8 +198,14 @@ if ETAPE=='retours':
         une_prise(f'Paramètres {n}'); time.sleep(4); touche(0x5B,0x49); t=attendre(parametres,25); verifier(f'Paramètres {n} ouverts',t,f'{t} s'); stable(f'Paramètres {n}'); explorateurs(); silence('taskkill /im SystemSettings.exe /f'); time.sleep(3); propre()
 if ETAPE=='pannes':
     une_prise('avant de figer')
-    def figer(): h=k.OpenProcess(0x1F0FFF,False,principale()[1]); nt.NtSuspendProcess(h)
+    def figer(p=None): h=k.OpenProcess(0x1F0FFF,False,p or principale()[1]); nt.NtSuspendProcess(h)
     une_panne('barre figée',figer,40); propre()
+    une_prise('avant de figer le bureau'); time.sleep(3); b=notre_bureau(); figer(b); t=attendre(lambda: notre_bureau() not in (False,b),40); verifier('bureau figé : un neuf le remplace',t,f'{t} s'); time.sleep(3); verifier('... la barre tient toujours la place, sans Explorateur',bureau_a_nous() and not barre_windows() and commande('--etat')[0]==2); resume(); photo('bureau-fige')
+    une_panne('barre et bureau figés ensemble',lambda: (figer(notre_bureau()),figer()),60); propre()
+    # L'Explorateur qui plante deux fois : un dossier ouvert le retient, le temps de l'essai.
+    def planter():
+        p=pid_de(barre_windows()); h=k.OpenProcess(1,False,p); k.TerminateProcess(h,0xC0000409); return attendre(lambda: barre_windows() and pid_de(barre_windows())!=p,20)
+    ecrire_ini(Remplacer=1); S.Popen(['explorer.exe','C:\\'],**RIEN); time.sleep(12); lancer(); time.sleep(6); dire('retours :',planter()); time.sleep(4); dire('retours :',planter()); t=attendre(lambda: ini('Remplacer')=='0' and commande('--etat')[0]==1 and explorateur_la(),30); verifier('l\'Explorateur plante deux fois : la barre renonce, Windows est là',t is not None,(t,ini('Remplacer'),commande('--etat'))); time.sleep(5); resume(); photo('renonce'); journal(8); fermer(fen('CabinetWClass')); propre()
     une_prise('avant le secours tué'); s=secours_pid(); tuer(s); time.sleep(4); verifier('le secours tué se rouvre',secours_pid() not in (0,s)); verifier('... sans déranger',bureau_a_nous() and not fen('CabinetWClass')); resume(); une_panne('barre arrêtée après ce secours neuf',lambda: tuer(principale()[1]),12); propre()
     une_prise('avant tout arrêter'); une_panne('tous nos programmes arrêtés d\'un coup',lambda: silence('taskkill /im Barre.exe /f'),12); verifier('plus aucun des nôtres',not nos()); propre()
     une_prise('avant de retirer le programme'); une_panne('programme retiré du disque, puis tout arrêté',lambda: (os.rename(BARRE,BARRE+'.parti'),silence('taskkill /im Barre.exe /f')),12); os.path.exists(BARRE+'.parti') and os.rename(BARRE+'.parti',BARRE); propre()
