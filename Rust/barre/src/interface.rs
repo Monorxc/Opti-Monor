@@ -530,18 +530,25 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
         return true;
     }
     let debut = Instant::now();
+    let essai = |t: &str| noter(&format!("ESSAI {} remettre {t} à {} ms", std::process::id(), debut.elapsed().as_millis()));
+    essai("début");
     // Tant que notre bureau est là, un Explorateur relancé n'ouvrirait qu'un dossier.
     let notre = unsafe { GetShellWindow() };
     if !notre.is_invalid() && a_nous(notre) {
         let _ = unsafe { PostMessageW(Some(notre), WM_CLOSE, WPARAM(0), LPARAM(0)) };
         if !patienter(2000, None, || unsafe { GetShellWindow() }.is_invalid()) {
+            essai("le bureau reste");
             arreter_le_notre(programme(notre));
             patienter(1000, None, || unsafe { GetShellWindow() }.is_invalid());
         }
     }
+    essai("bureau fermé");
     if !secours::relance_recente(ENTRE_DEUX) {
         secours::noter_relance();
-        lancer_l_explorateur();
+        // Windows le relance parfois lui-même quand notre bureau se ferme : un second n'ouvrirait qu'un dossier.
+        if !patienter(400, None, || !barres().is_empty()) {
+            lancer_l_explorateur();
+        }
     }
     patienter(ms.saturating_sub(debut.elapsed().as_millis() as u64), None, explorateur_la)
 }

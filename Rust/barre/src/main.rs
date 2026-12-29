@@ -979,7 +979,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         // La touche Windows seule, ou Ctrl + Échap.
         WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_TASKLIST as usize => {
-            noter("ESSAI : touche Windows reçue");
+            noter(&format!("ESSAI : touche Windows reçue, devant {:?}", unsafe { GetForegroundWindow() }));
             return fait("menu", chercher_ici());
         }
         M_REMPLACER if premier => {

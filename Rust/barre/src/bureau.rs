@@ -429,6 +429,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 dire(chef, if ok { TENU } else { REFUSE }, f);
                 return LRESULT(0);
             }
+            // La touche Windows seule : Windows la donne au bureau. C'est la barre qui a le menu.
+            WM_SYSCOMMAND if w.0 & 0xfff0 == SC_TASKLIST as usize => {
+                let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
+                let _ = PostMessageW(Some(chef), m, w, l);
+                return LRESULT(0);
+            }
             WM_TIMER if w.0 == T_OUBLIER => {
                 let _ = KillTimer(Some(f), T_OUBLIER);
                 avec(&mut |b| b.fond = None);

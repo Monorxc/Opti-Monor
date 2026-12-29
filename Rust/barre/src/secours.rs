@@ -203,13 +203,14 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
     let langue = if langue::anglais() { "en" } else { "fr" };
     // Les chemins passent par l'environnement : aucun de leurs caractères n'est alors compris comme une commande.
     let quoi = format!(
-        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} start \"\" \"!OM_EXPLORATEUR!\"\""
+        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (echo ESSAI gardien !errorlevel!>>\"!OM_JOURNAL!\" & ping -n 2 127.0.0.1 >nul & start \"\" \"!OM_EXPLORATEUR!\")\""
     );
     let mut garde = Command::new(dossier.join("System32").join("cmd.exe"))
         .raw_arg(quoi)
         .env("OM_BARRE", &exe)
         .env("OM_DONNEES", lieux::donnees())
         .env("OM_NOTES", fichier())
+        .env("OM_JOURNAL", lieux::donnees().join("barre.log"))
         .env("OM_EXPLORATEUR", dossier.join("explorer.exe"))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -227,6 +228,9 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
 /// Ctrl + Alt + Maj + B rend la barre de Windows, même si la nôtre ne répond plus. Pendant un essai, il n'est pas demandé, et rien n'est dit.
 fn prendre_le_raccourci() -> bool {
     !explorateur::bureau().eq_ignore_ascii_case("Default") || unsafe { RegisterHotKey(None, 1, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, VK_B.0 as u32) }.is_ok()
+}
+fn repond(f: HWND, ms: u32) -> bool {
+    unsafe { SendMessageTimeoutW(f, WM_NULL, WPARAM(0), LPARAM(0), SMTO_NORMAL, ms, None) }.0 != 0 || !unsafe { IsWindow(Some(f)) }.as_bool()
 }
 /// `--secours <programme> <fenêtre> <ouverture>` : attend, sans rien faire d'autre.
 pub fn garder(pid: u32, chef: isize, ouverture: u32) {
@@ -247,7 +251,7 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
             // Un départ demandé qui traîne : on regarde de plus près.
             let parti = signale(depart);
             let tous = [p, fin, depart];
-            let (attendus, ms) = if parti { (&tous[..2], 500) } else { (&tous[..], 5000) };
+            let (attendus, ms) = if parti { (&tous[..2], 500) } else { (&tous[..], if figee > 0 { 1000 } else { 5000 }) };
             let r = MsgWaitForMultipleObjects(Some(attendus), false, ms, if raccourci { QS_HOTKEY } else { QUEUE_STATUS_FLAGS(0) });
             match r.0.wrapping_sub(WAIT_OBJECT_0.0) {
                 0 => break,
@@ -263,8 +267,8 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
                     }
                 }
                 _ if r == WAIT_TIMEOUT => {
-                    // Windows dit qu'une fenêtre est figée après cinq secondes sans réponse ; deux fois de suite, elle ne reviendra pas.
-                    figee = if IsHungAppWindow(HWND(chef as _)).as_bool() { figee + 1 } else { 0 };
+                    // Windows ne dit pas figée une fenêtre arrêtée pendant qu'elle attendait : c'est à elle de répondre. Deux silences de suite, et elle ne reviendra pas.
+                    figee = if repond(HWND(chef as _), if parti { 1500 } else { 4000 }) { 0 } else { figee + 1 };
                     if figee >= if parti { 1 } else { 2 } {
                         noter("la barre ne répond plus : arrêtée par le secours");
                         let _ = TerminateProcess(p, 3);
@@ -289,6 +293,7 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
                 }
             }
         }
+        noter("ESSAI secours : la barre n'est plus là");
         // Une dernière chance de voir qu'elle s'est fermée proprement.
         if signale(fin) {
             return;

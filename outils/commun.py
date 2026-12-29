@@ -44,7 +44,13 @@ def releve(quoi,n=5,pause=3):
         if x['nom'] in SUIVIS: e=d.setdefault(x['nom'],[0,0,0]); e[0]+=1; e[1]+=x['privee']/1024; e[2]+=x['presente']/1024
     dire(f"MESURE {quoi} : validée {v[n//2]:.0f} Mo ({v[0]:.0f}–{v[-1]:.0f}), physique {p[n//2]:.0f} Mo ({p[0]:.0f}–{p[-1]:.0f}), {len(P)} programmes")
     for m,e in sorted(d.items(),key=lambda x:-x[1][1]): print(f'      {m:32} {e[0]} programme(s), privée {e[1]:7.1f} Mo, présente {e[2]:7.1f} Mo')
-    return v[n//2],p[n//2],d
+    global TOUS
+    T={}
+    for x in P: e=T.setdefault(x['nom'],[0,0]); e[0]+=x['privee']/1024; e[1]+=1
+    TOUS=T; return v[n//2],p[n//2],d
+def ecarts(a,b):
+    r=sorted(((b.get(n,[0,0])[0]-a.get(n,[0,0])[0],n,a.get(n,[0,0])[1],b.get(n,[0,0])[1]) for n in set(a)|set(b)),key=lambda x:-abs(x[0]))
+    dire(f"ÉCARTS, somme de tous les programmes : {sum(x[0] for x in r):+.0f} Mo privés"); [print(f'      {n:36} {d:+8.1f} Mo, programmes {i} -> {j}') for d,n,i,j in r[:14] if abs(d)>=1]
 def des(nom): return [x for x in processus() if x['nom'].lower()==nom.lower()]
 def nom_de(pid): return next((x['nom'] for x in processus() if x['pid']==pid),'?')
 def pid_de(f): p=W.DWORD(); u.GetWindowThreadProcessId(f,C.byref(p)); return p.value

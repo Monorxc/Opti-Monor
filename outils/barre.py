@@ -101,20 +101,27 @@ def fond():
     b=os.path.join(os.environ['USERPROFILE'],'Desktop'); os.makedirs(b,exist_ok=True)
     for n in 'Essai un.txt','Essai deux.txt': open(os.path.join(b,n),'w').write('essai')
     os.makedirs(os.path.join(b,'Dossier essai'),exist_ok=True)
-def net(quoi): return releve(quoi,5,2)
+import commun
+def net(quoi): r=releve(quoi,5,2); return r+(commun.TOUS,)
 def une_prise(quoi):
     ecrire_ini(Remplacer=1); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s'); return t
+def remise():
+    """Après une panne non rattrapée : plus aucun des nôtres, un Explorateur neuf. Sinon l'essai suivant serait faussé."""
+    if explorateur_la() and not nos() and not fen('CabinetWClass'): return
+    dire('REMISE par l\'essai'); silence('taskkill /im Barre.exe /f'); time.sleep(1); silence('taskkill /im explorer.exe /f'); time.sleep(2)
+    if not attendre(explorateur_la,6): S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); attendre(explorateur_la,20)
+    time.sleep(3); fermer(fen('CabinetWClass')); time.sleep(1)
 def propre():
-    commande('--quitter'); attendre(explorateur_la,15); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours-')]; time.sleep(2)
+    commande('--quitter'); attendre(explorateur_la,8); remise(); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours-')]; time.sleep(2)
 def une_panne(quoi,faire,s,tient=True):
     """La panne, puis le temps jusqu'au retour de l'Explorateur."""
     titre('Panne : '+quoi)
     # Sans la prise, la panne ne prouverait rien, et viserait le vrai Explorateur.
     if not bureau_a_nous(): verifier(f'{quoi} : pas essayé, la place n\'était pas prise',False); return None
-    faire(); t=attendre(explorateur_la,s,.03)
-    verifier(f'{quoi} : la barre et le bureau de Windows sont revenus',t is not None,f'{t} s'); resume(); journal(5); return t
+    resume('avant'); d=time.strftime('%H:%M:%S'); faire(); dire('panne faite, demandée à',d); t=attendre(explorateur_la,s,.03)
+    verifier(f'{quoi} : la barre et le bureau de Windows sont revenus',t is not None,f'{t} s'); resume(); journal(14); return t
 
-verifier('machine propre',explorateur_la()); fond(); time.sleep(2)
+remise(); verifier('machine propre',explorateur_la()); fond(); time.sleep(2)
 ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force",20)
 avant_registre=reglages_windows(); depart_travail=travail(); photo(ETAPE+'-0-avant'); resume('départ'); explorateurs()
 if ETAPE=='relance':
@@ -174,14 +181,14 @@ if ETAPE=='pannes':
     une_panne('barre figée',figer,40); propre()
     une_prise('avant le secours tué'); s=secours_pid(); tuer(s); time.sleep(4); verifier('le secours tué se rouvre',secours_pid() not in (0,s)); verifier('... sans déranger',bureau_a_nous() and not fen('CabinetWClass')); resume(); une_panne('barre arrêtée après ce secours neuf',lambda: tuer(principale()[1]),12); propre()
     une_prise('avant tout arrêter'); une_panne('tous nos programmes arrêtés d\'un coup',lambda: silence('taskkill /im Barre.exe /f'),12); verifier('plus aucun des nôtres',not nos()); propre()
-    une_prise('avant de retirer le programme'); une_panne('programme retiré du disque, puis tout arrêté',lambda: (os.rename(BARRE,BARRE+'.parti'),silence('taskkill /im Barre.exe /f')),12); os.rename(BARRE+'.parti',BARRE); propre()
-    une_prise('avant de retirer le programme, bis'); une_panne('programme retiré, barre seule arrêtée',lambda: (os.rename(BARRE,BARRE+'.parti'),tuer(principale()[1])),12); time.sleep(3); os.rename(BARRE+'.parti',BARRE); propre()
+    une_prise('avant de retirer le programme'); une_panne('programme retiré du disque, puis tout arrêté',lambda: (os.rename(BARRE,BARRE+'.parti'),silence('taskkill /im Barre.exe /f')),12); os.path.exists(BARRE+'.parti') and os.rename(BARRE+'.parti',BARRE); propre()
+    une_prise('avant de retirer le programme, bis'); une_panne('programme retiré, barre seule arrêtée',lambda: (os.rename(BARRE,BARRE+'.parti'),tuer(principale()[1])),12); time.sleep(3); os.path.exists(BARRE+'.parti') and os.rename(BARRE+'.parti',BARRE); propre()
     une_prise('avant la main'); une_panne('à la main : arrêt des Barre.exe puis explorer.exe',lambda: silence('taskkill /im Barre.exe /f & start explorer.exe',shell=True),12); propre(); fermer(fen('CabinetWClass')); time.sleep(3)
     ecrire_ini(Remplacer=1); S.Popen(['explorer.exe','C:\\'],**RIEN); time.sleep(4); lancer(); time.sleep(12); verifier('un dossier ouvert le retient',explorateur_la() is False and not bureau_a_nous() and barre_windows(),notes()); fermer(fen('CabinetWClass')); verifier('fermé, il laisse la place',prise(20)); propre()
 if ETAPE=='memoire':
     gains=[]
     for n in range(3):
-        time.sleep(25); a=net(f'{n} : Windows normal'); une_prise(f'mesure {n}'); time.sleep(40); b=net(f'{n} : à la place de l\'Explorateur'); propre(); gains.append((a[0]-b[0],a[1]-b[1])); dire(f'GAIN NET {n} : {gains[-1][0]:.0f} Mo validés, {gains[-1][1]:.0f} Mo physiques')
+        time.sleep(25); a=net(f'{n} : Windows normal'); une_prise(f'mesure {n}'); time.sleep(40); b=net(f'{n} : à la place de l\'Explorateur'); propre(); gains.append((a[0]-b[0],a[1]-b[1])); ecarts(a[3],b[3]); dire(f'GAIN NET {n} : {gains[-1][0]:.0f} Mo validés, {gains[-1][1]:.0f} Mo physiques')
     a=net('dernière : Windows normal'); ecrire_ini(Remplacer=1,Explorateur=1); lancer(); time.sleep(40); b=net('barre de Windows seulement cachée'); dire(f'ÉCART en cachant seulement : {b[0]-a[0]:+.0f} Mo validés, {b[1]-a[1]:+.0f} Mo physiques'); propre()
 titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80)
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]

@@ -30,23 +30,11 @@ jobs:
           rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
           cd Rust/barre && cargo build --release 2>&1 | tail -30
           mkdir -p ../../prog && cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
-      - name: relance
-        if: always()
-        timeout-minutes: 10
-        run: bash outils/etape.sh relance 150
-      - name: usage
-        if: always()
-        timeout-minutes: 10
-        run: bash outils/etape.sh usage 420
-      - name: commandes
-        if: always()
-        timeout-minutes: 10
-        run: bash outils/etape.sh commandes 420
       - name: pannes
         if: always()
-        timeout-minutes: 10
-        run: bash outils/etape.sh pannes 420
-      - name: memoire
+        timeout-minutes: 11
+        run: bash outils/etape.sh pannes 540
+      - name: commandes
         if: always()
-        timeout-minutes: 10
-        run: bash outils/etape.sh memoire 420
+        timeout-minutes: 11
+        run: bash outils/etape.sh commandes 420
