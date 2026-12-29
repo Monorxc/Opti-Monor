@@ -46,8 +46,9 @@ pub struct Choix {
     pub note: String,
     /// L'appli dont il suit l'interrupteur.
     pub suit: String,
-    /// Un service : l'appli à qui il appartient, et ce qui se ferait sans choix.
+    /// Un service : l'appli à qui il appartient.
     pub appli: String,
+    /// Ce qui se ferait sans aucun choix dans le profil.
     pub habitude: bool,
     /// Touché à la main.
     pub change: bool,
@@ -165,14 +166,16 @@ pub fn choix(m: Mode, p: &Value, l: &Lecture) -> Vec<Choix> {
             lire(&mot(&a.config["Note"]))
         };
         let groupe = if !a.lanceur.is_empty() { LANCEURS } else if a.fond() { "Mises à jour et petits programmes" } else { "Applis" };
-        v.push(Choix { en_tache: a.fond(), mo: a.mo, note, coche: !en_jeu && !vpn && !joue && coche(&a.nom, habitude), prudence: en_jeu || vpn || joue || (!a.lanceur.is_empty() && a.lanceur == lanceur), ..Choix::nouveau(a.nom.clone(), groupe, Partie::Appli, Sens::Fermer) });
+        v.push(Choix { en_tache: a.fond(), mo: a.mo, note, coche: !en_jeu && !vpn && !joue && coche(&a.nom, habitude), habitude: !en_jeu && !vpn && !joue && habitude, prudence: en_jeu || vpn || a.fenetre || vrai(&a.config["Prudence"]) || (!a.lanceur.is_empty() && (lanceur.is_empty() || a.lanceur == lanceur)), ..Choix::nouveau(a.nom.clone(), groupe, Partie::Appli, Sens::Fermer) });
     }
     if m == Mode::Jeu {
         let n = taches(p, l, &v);
         v.extend(n);
     }
+    // Déjà au maximum la dernière fois : couper l'interrupteur ramène ce qui se ferait sans aucun choix.
+    let plein = v.iter().filter(|c| du_maximum(c)).all(|c| c.coche);
     for c in &mut v {
-        c.avant = c.coche;
+        c.avant = if plein && du_maximum(c) { c.habitude } else { c.coche };
     }
     v
 }
@@ -210,14 +213,16 @@ fn taches(p: &Value, l: &Lecture, applis: &[Choix]) -> Vec<Choix> {
         }
         // Se ferme avec l'appli qui l'a ouvert, tant qu'on n'a pas choisi autre chose.
         let fermee = applis.iter().any(|a| a.coche && a.nom == x.parent);
+        let habitude = (x.suit() && fermee) || (icone && !x.fenetre && x.utile.is_empty());
         v.push(Choix {
             cle: x.cle.clone(),
             exe: if x.ids.len() > 1 { format!("{} x {}", x.exe, x.ids.len()) } else { x.exe.clone() },
             mo: x.mo,
             note,
             suit: if x.suit() && choisi.is_empty() { x.parent.clone() } else { String::new() },
-            coche: if choisi.is_empty() { (x.suit() && fermee) || (icone && !x.fenetre && x.utile.is_empty()) } else { choisi == "Fermer" },
-            prudence: x.fenetre || !icone,
+            coche: if choisi.is_empty() { habitude } else { choisi == "Fermer" },
+            habitude,
+            prudence: x.fenetre || !icone || !x.utile.is_empty(),
             en_tache: !icone,
             ..Choix::nouveau(x.nom.clone(), if icone { ICONES } else if x.parent.is_empty() { "Tes autres programmes" } else { "Ouverts par tes applis" }, Partie::Tache, Sens::Fermer)
         });
@@ -395,7 +400,7 @@ pub fn feuilles_avant(m: Mode, v: &[Choix], l: &Lecture, lignes: &[Avant], effet
     let mut groupes: Vec<(String, Vec<Ligne>)> = groupes;
     if m == Mode::Jeu && v.iter().filter(|c| du_maximum(c)).count() > 1 {
         let tout = v.iter().filter(|c| du_maximum(c)).all(|c| c.coche);
-        let mut x = Ligne::nouvelle(t("Fermer le maximum"), t("Tout ce qui est ouvert, icônes près de l'heure comprises. Restent ouverts : le lanceur de ton profil, ton VPN connecté, ton antivirus et les programmes qui ont une fenêtre.")).droite(Droite::Bascule(Some(tout), t("Fermer le maximum"), Action::Mode("maximum", json!(!tout))));
+        let mut x = Ligne::nouvelle(t("Fermer le maximum"), t("Tout ce qui est ouvert, icônes près de l'heure comprises. Restent ouverts : ce qui a une fenêtre, le lanceur de ton profil, ton VPN, ton antivirus, et ce qui s'occupe du son, de tes manettes, des ventilateurs ou d'un enregistrement.")).droite(Droite::Bascule(Some(tout), t("Fermer le maximum"), Action::Mode("maximum", json!(!tout))));
         x.hors_compte = true;
         groupes.insert(0, (String::new(), vec![x]));
     }
@@ -717,10 +722,21 @@ mod essais {
         let mut v = choix(Mode::Jeu, &p, &l);
         assert_eq!(dire(&v), "Brave+ Claude- Petit+ Steam- Epic+ Roblox- ClaudeSvc- Node+ Seul- Inconnu+ Manette- Ecrit-");
         toucher_maximum(&mut v, true);
-        assert_eq!(dire(&v), "Brave+ Claude+ Petit+ Steam- Epic+ Roblox- ClaudeSvc+ Node+ Seul- Inconnu+ Manette+ Ecrit-", "ni le lanceur du profil, ni la partie, ni une fenêtre");
+        assert_eq!(dire(&v), "Brave+ Claude+ Petit+ Steam- Epic+ Roblox- ClaudeSvc+ Node+ Seul- Inconnu+ Manette- Ecrit-", "ni le lanceur du profil, ni la partie, ni une fenêtre, ni la manette");
         let mut q = p.clone();
         assert!(retenir(&mut q, &v));
-        assert_eq!((&q["Applis"], &q["Taches"]), (&json!({ "Claude": "Fermer" }), &json!({ "Manette.exe": "Fermer" })));
+        assert_eq!((&q["Applis"], &q["Taches"]), (&json!({ "Claude": "Fermer" }), &json!({})));
+        // Au passage suivant, l'interrupteur est déjà mis : le couper ramène les habitudes.
+        let mut w = choix(Mode::Jeu, &q, &l);
+        toucher_maximum(&mut w, false);
+        assert_eq!(dire(&w), "Brave+ Claude- Petit+ Steam- Epic+ Roblox- ClaudeSvc- Node+ Seul- Inconnu+ Manette- Ecrit-");
+        // Une fenêtre ouverte, ou une prise en main à distance : jamais par cet interrupteur.
+        let mut f = lecture();
+        f.ouvertes.iter_mut().filter(|a| a.nom == "Claude").for_each(|a| a.fenetre = true);
+        f.ouvertes.push(Ouverte { nom: "AnyDesk".into(), config: json!({ "Garder": true, "Prudence": true }), ..Default::default() });
+        let mut w = choix(Mode::Jeu, &p, &f);
+        toucher_maximum(&mut w, true);
+        assert!(dire(&w).contains("Claude-") && dire(&w).contains("AnyDesk-"), "{}", dire(&w));
         toucher_maximum(&mut v, false);
         assert_eq!(dire(&v), "Brave+ Claude- Petit+ Steam- Epic+ Roblox- ClaudeSvc- Node+ Seul- Inconnu+ Manette- Ecrit-");
         let f = feuilles_avant(Mode::Jeu, &v, &l, &[], &[], true);

@@ -2,6 +2,7 @@
 use super::maj::Commun;
 use super::*;
 use crate::donnees::*;
+use crate::compagnons;
 use crate::langue::lire;
 use crate::maj::{dater, Copie, EtatOutil};
 use serde_json::json;
@@ -12,9 +13,14 @@ pub const ADMIN: &[(&str, crate::admin::Travail)] = &[];
 
 /// Un outil de Windows : nom, explication, programme, arguments.
 type Windows = (String, String, String, String);
-#[derive(Default)]
 pub struct Ici {
     windows: Vec<Windows>,
+    musique: compagnons::Ici,
+}
+impl Default for Ici {
+    fn default() -> Ici {
+        Ici { windows: vec![], musique: compagnons::Ici::nouveau(compagnons::Lequel::Musique) }
+    }
 }
 /// Ceux donnés par un dossier ne sont montrés que s'ils y sont : ils ne sont pas livrés avec Opti Monor.
 fn windows(d: &Dossier) -> Vec<Windows> {
@@ -154,13 +160,14 @@ impl Onglet for Ici {
         if let Some(d) = c.dossier().filter(|_| self.windows.is_empty()) {
             c.faire("windows", move || windows(&d));
         }
+        self.musique.lire(c);
         c.agir(Action::faire(Page::Maj, "voir-ouvrir", Value::Null));
     }
     fn page(&self, e: &Etat) -> Contenu {
         let intro = t("De bons outils pour un PC de jeu : d'abord ceux que tu as, puis ceux que tu peux ajouter. « Installer » passe par winget, l'outil de Microsoft : il prend le programme chez l'éditeur, puis ouvre son installation.");
         let tete = vec![B::simple(t("Voir les mises à jour"), Action::Aller(Page::Maj))];
         let Some(x) = e.lu::<Commun>().filter(|x| x.pret()) else { return Contenu { intro, tete, ..Default::default() } };
-        let mut parties = vec![];
+        let mut parties: Vec<Partie> = self.musique.partie().into_iter().collect();
         // Pas de liste tant qu'on ne sait pas : un outil installé ne doit pas passer pour absent.
         let connu = x.lu.outils.is_object() || !x.lu.lecture;
         if !connu {
@@ -201,6 +208,9 @@ impl Onglet for Ici {
         Contenu { intro, tete, parties, ..Default::default() }
     }
     fn agir(&mut self, quoi: &str, v: &Value, c: &mut Ctx) {
+        if self.musique.agir(quoi, v, c) {
+            return;
+        }
         match quoi {
             "voir-windows" => {
                 if let Some((nom, _, cible, arguments)) = v.as_u64().and_then(|n| self.windows.get(n as usize)).cloned() {
@@ -228,6 +238,7 @@ impl Onglet for Ici {
         }
     }
     fn recevoir(&mut self, quoi: &str, r: Resultat, c: &mut Ctx) {
+        let Some(r) = self.musique.recevoir(quoi, r, c) else { return };
         if quoi == "windows" {
             self.windows = prendre(r).unwrap_or_default();
         } else if let Some(Err(s)) = prendre::<Rendu<()>>(r) {

@@ -3,6 +3,7 @@
 //! programmes de l'utilisateur, car il doit continuer de tourner sans Opti Monor. L'Explorateur n'est ni prévenu ni relancé.
 use super::*;
 use crate::batteries::Choix as Logo;
+use crate::compagnons;
 use crate::donnees::effet;
 use crate::pc::{self, a_blanc, Reg};
 use crate::sans_recherche::{self, Vue as Cherche};
@@ -323,7 +324,6 @@ pub fn en_place() -> bool {
 }
 // -------------------------------------------------------------------- Onglet ------
 
-#[derive(Default)]
 pub struct Ici {
     windows: u32,
     sans_cloche: bool,
@@ -339,6 +339,13 @@ pub struct Ici {
     suite: Option<(Vec<String>, String)>,
     /// Un curseur bouge encore : seule la dernière valeur compte.
     tour: u32,
+    /// Notre barre, à part.
+    nouvelle: compagnons::Ici,
+}
+impl Default for Ici {
+    fn default() -> Ici {
+        Ici { windows: Default::default(), sans_cloche: Default::default(), elements: Default::default(), cherche: Default::default(), b: Default::default(), fournie: Default::default(), travail: Default::default(), suite: Default::default(), tour: Default::default(), nouvelle: compagnons::Ici::nouveau(compagnons::Lequel::Barre) }
+    }
 }
 fn a_faire(quoi: &str, v: Value) -> Action {
     Action::faire(Page::BarreTaches, quoi, v)
@@ -540,6 +547,7 @@ impl Onglet for Ici {
     fn ouvrir(&mut self, c: &mut Ctx) {
         self.relire(c);
         Self::relire_recherche(c);
+        self.nouvelle.lire(c);
     }
     fn page(&self, e: &Etat) -> Contenu {
         let logos = &e.logos;
@@ -566,9 +574,13 @@ impl Onglet for Ici {
             }
             parties.push(Partie::lignes(t("Tailles"), self.tailles()));
         }
+        parties.extend(self.nouvelle.partie());
         Contenu { intro: t("Les icônes à côté de l'horloge, ce que la barre montre, et sa taille."), parties, ..Default::default() }
     }
     fn agir(&mut self, quoi: &str, v: &Value, c: &mut Ctx) {
+        if self.nouvelle.agir(quoi, v, c) {
+            return;
+        }
         match quoi {
             "windows" => c.ouvrir("Windows", "ms-settings:taskbar", "", ""),
             "element" => {
@@ -704,6 +716,7 @@ impl Onglet for Ici {
         }
     }
     fn recevoir(&mut self, quoi: &str, r: Resultat, c: &mut Ctx) {
+        let Some(r) = self.nouvelle.recevoir(quoi, r, c) else { return };
         match quoi {
             "pause" => {
                 if prendre::<u32>(r) == Some(self.tour) {

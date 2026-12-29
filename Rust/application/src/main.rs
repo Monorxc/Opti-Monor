@@ -11,6 +11,7 @@ mod batteries;
 mod bios;
 mod chercheur;
 mod choix;
+mod compagnons;
 mod connues;
 mod conseilles;
 mod copie;

@@ -1,5 +1,5 @@
 //! La mise à jour d'Opti Monor en Rust : la nouvelle version vient de la page GitHub du projet, est comparée à l'empreinte donnée par GitHub, puis prend la place de l'ancienne. Même logique que MajApp.ps1 et Remplacer.ps1.
-//! Rangée dans le dossier d'Opti Monor, elle remplace tout le dossier. Lancée à côté d'une version normale, elle ne remplace qu'elle-même et le programme des logos : le reste est à l'autre.
+//! Rangée dans le dossier d'Opti Monor, elle remplace tout le dossier. Lancée à côté d'une version normale, elle ne remplace qu'elle-même, les logos, le lecteur de musique et la barre : le reste est à l'autre.
 //! Profils, réglages et sauvegardes (dossier Donnees) ne bougent pas. Rien n'est effacé : les fichiers remplacés vont dans Donnees\version-precedente, et reviennent à leur place au moindre problème.
 use crate::adaptation::sha256;
 use crate::donnees::{effet, mot, vrai, Dossier, Value};
@@ -14,7 +14,7 @@ const PAGE: &str = "https://github.com/Monorxc/Opti-Monor/releases";
 /// Son nom dans le paquet.
 const PROGRAMME: &str = "OptiMonorRust.exe";
 /// Ce qu'elle change aussi quand elle est à côté.
-const A_COTE: &str = "Application\\Lanceur\\Batteries.exe";
+const A_COTE: [&str; 3] = ["Application\\Lanceur\\Batteries.exe", "Application\\Lanceur\\Musique.exe", "Application\\Lanceur\\Barre.exe"];
 /// `Config.psd1` tel qu'il est livré. Différent sur ce PC : la personne l'a modifié, et sa liste est gardée. À changer avec lui, comme dans MajApp.ps1 ; un essai le vérifie.
 pub const LISTE: &str = "9b7f5fed543e912a0b7f8284bb3cfebff717fd46b4c7f3ebccb603e4106e2b23";
 const NOUVELLE_LISTE: &str = "Config (nouvelle liste).psd1";
@@ -246,7 +246,7 @@ fn echanger(source: &Path, d: &Dossier, exe: &Path, v: &mut Echanges, pause: Dur
         let nous = nom == Path::new(PROGRAMME);
         let cible = if nous { exe.to_path_buf() } else { d.0.join(&nom) };
         // Le programme normal ne prend pas la place de celui-ci s'il porte son nom.
-        if !nous && (cible == exe || !tout && nom != Path::new(A_COTE)) {
+        if !nous && (cible == exe || !tout && !A_COTE.iter().any(|x| nom == Path::new(x))) {
             continue;
         }
         let mut ancien = None;
@@ -312,6 +312,8 @@ pub fn installer(d: &Dossier, m: &Derniere) -> Rendu<bool> {
         // Les logos de la barre des tâches tournent depuis ce dossier.
         let logos = d.batteries_exe().display().to_string();
         let ouverts: Vec<_> = systeme::processus(&["Batteries"]).into_iter().filter(|p| p.chemin().is_some_and(|c| c.eq_ignore_ascii_case(&logos))).collect();
+        // La barre rend d'abord celle de Windows ; le lecteur peut continuer, il sera neuf à sa prochaine ouverture.
+        let barre = crate::compagnons::fermer(crate::compagnons::Lequel::Barre, d).unwrap_or(false);
         let b = {
             let _verrous = Verrous::prendre();
             ouverts.iter().for_each(|p| drop(p.arreter()));
@@ -319,6 +321,9 @@ pub fn installer(d: &Dossier, m: &Derniere) -> Rendu<bool> {
         };
         if !ouverts.is_empty() {
             let _ = systeme::ouvrir(&logos, "");
+        }
+        if barre {
+            let _ = crate::compagnons::ouvrir(crate::compagnons::Lequel::Barre, d);
         }
         Ok(b)
     })?;
@@ -426,7 +431,7 @@ mod essais {
         assert!(bilan(&d).is_none() && !d.donnee("maj").exists());
         std::fs::remove_dir_all(&b).unwrap();
     }
-    /// Lancée à côté d'une version normale : elle ne change qu'elle-même et les logos.
+    /// Lancée à côté d'une version normale : elle ne change qu'elle-même et ses petits programmes.
     #[test]
     fn a_cote() {
         crate::langue::forcer(None);
@@ -439,9 +444,9 @@ mod essais {
         let app = |f: &str| lire(d.0.join(f));
         // Elle ne s'ouvre pas : tout revient.
         assert_eq!(faire(&source, &d, &exe, "2.1", Duration::ZERO, &|| Err("non".into()))["Ok"], json!(false));
-        assert_eq!([lire(exe.clone()), app(A_COTE)], ["ancien rust", "absent"]);
+        assert_eq!([lire(exe.clone()), app(A_COTE[0])], ["ancien rust", "absent"]);
         assert_eq!(faire(&source, &d, &exe, "2.1", Duration::ZERO, &|| Ok(())), json!({ "Avant": "2.1", "Ok": true, "Liste": false, "Message": "" }));
-        assert_eq!([lire(exe.clone()), app(A_COTE), lire(exe.with_file_name("version-precedente").join(PROGRAMME))], ["neuf rust", "logos", "ancien rust"]);
+        assert_eq!([lire(exe.clone()), app(A_COTE[0]), lire(exe.with_file_name("version-precedente").join(PROGRAMME))], ["neuf rust", "logos", "ancien rust"]);
         assert_eq!([app("Opti Monor.exe"), app(PROGRAMME), app("Application\\a.ps1"), app("Config.psd1"), app(NOUVELLE_LISTE)], ["ancien", "ancien rust", "un", "ma liste", "absent"], "le reste est à l'autre version");
         // Mise à la place de la version normale, sous son nom : c'est bien la version en Rust qui prend la suite.
         assert!(faire(&source, &d, &d.exe(), "2.1", Duration::ZERO, &|| Ok(()))["Ok"] == json!(true) && app("Opti Monor.exe") == "neuf rust");

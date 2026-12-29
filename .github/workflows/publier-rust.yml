@@ -66,9 +66,9 @@ jobs:
           if ("rust-v$v" -ne $env:ETIQUETTE) { Write-Output "::error::Le programme dit « $v »."; exit 1 }
           $l = (Get-Item 'projet/Rust/logos/target/release/Batteries.exe').VersionInfo
           if ($l.FileVersion -notmatch '^1\.\d+\.\d+(\.0)?$' -or $l.ProductName -ne 'Opti Monor') { Write-Output "::error::Les logos disent « $($l.ProductName) $($l.FileVersion) »."; exit 1 }
-          # Chacun doit marcher sur un PC où rien d'autre n'est installé.
+          # Chacun doit marcher sur un PC où rien d'autre n'est installé. En majuscules, c'est la liste de ce dont il a besoin ; en minuscules, l'application en parle seulement, dans sa partie Visual C++.
           foreach ($f in $exe, 'projet/Rust/logos/target/release/Batteries.exe', 'projet/Rust/lecture/target/release/Lecture.exe', 'projet/Rust/carte/target/release/Carte.exe') {
-            if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f)) -match 'VCRUNTIME140') { Write-Output "::error::$f a besoin d'un fichier que tous les PC n'ont pas."; exit 1 }
+            if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f)) -cmatch 'VCRUNTIME140\.dll') { Write-Output "::error::$f a besoin d'un fichier que tous les PC n'ont pas."; exit 1 }
           }
 
       - name: Faire le ZIP et publier

@@ -39,6 +39,12 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("%1, %2 bits", "%1, %2-bit"),
     ("Visual C++ est remis à neuf.", "Visual C++ has been refreshed."),
     ("C'est retiré. Tu peux réinstaller cette version ici quand tu veux.", "It is removed. You can install this version again here whenever you want."),
+    ("Finir la remise à neuf", "Finish refreshing"),
+    ("Finir", "Finish"),
+    ("Elle s'est arrêtée au milieu : il manque peut-être une version à ton PC.", "It stopped halfway: your PC may be missing a version."),
+    ("Le fichier de Microsoft ne s'est pas ouvert (code %1), rien n'a été changé.", "Microsoft's file did not open (code %1), nothing was changed."),
+    ("réparée sur place", "repaired in place"),
+    ("toujours abîmée (code %1)", "still damaged (code %1)"),
     ("Visual C++ : tout n'a pas marché.", "Visual C++: not everything worked."),
     ("Redémarre ton PC pour finir : un fichier était en cours d'utilisation.", "Restart your PC to finish: a file was in use."),
     ("Pour ce qui a raté : redémarre ton PC, puis réessaie.", "For what failed: restart your PC, then try again."),
@@ -149,6 +155,8 @@ pub struct Une {
     pub versions: Vec<String>,
     /// Les fichiers qu'elle devrait avoir posés, et qui n'y sont pas.
     pub manque: Vec<String>,
+    /// Sa remise à neuf s'est arrêtée au milieu : le PC s'est éteint, par exemple.
+    pub coupee: bool,
 }
 fn trouver(g: &Genre, x64: bool, tous: &[Installe]) -> Vec<Installe> {
     tous.iter()
@@ -157,22 +165,28 @@ fn trouver(g: &Genre, x64: bool, tous: &[Installe]) -> Vec<Installe> {
         .cloned()
         .collect()
 }
-fn fichiers_absents(g: &Genre, x64: bool) -> Vec<String> {
+fn fichiers_absents(g: &Genre, x64: bool, versions: &[String]) -> Vec<String> {
     // Opti Monor est un programme 64 bits : System32 est bien le dossier 64 bits.
     let ou = PathBuf::from(pc::systeme32("")).join(if x64 { "." } else { "..\\SysWOW64" });
-    g.dll.iter().filter(|f| !ou.join(f).is_file()).map(|f| f.to_string()).collect()
+    // Arrivé avec la 14.20, en 64 bits seulement.
+    let recente = g.commune() && x64 && versions.iter().any(|v| v.split('.').nth(1).and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n >= 20));
+    g.dll.iter().copied().chain(recente.then_some("vcruntime140_1.dll")).filter(|f| !ou.join(f).is_file()).map(String::from).collect()
 }
 fn lire_une(g: &Genre, x64: bool, tous: &[Installe]) -> Une {
     let versions: Vec<String> = trouver(g, x64, tous).into_iter().map(|i| i.version).collect();
     // Sans elle, ses fichiers n'ont pas à être là.
-    let manque = if versions.is_empty() { vec![] } else { fichiers_absents(g, x64) };
-    Une { cle: g.cle.into(), x64, versions, manque }
+    let manque = if versions.is_empty() { vec![] } else { fichiers_absents(g, x64, &versions) };
+    Une { cle: g.cle.into(), x64, versions, manque, coupee: false }
 }
 /// Toutes, dans l'ordre de `GENRES`, 32 bits puis 64 bits.
 pub fn lire() -> Vec<Une> {
     let tous = pc::installes();
-    GENRES.iter().flat_map(|g| [lire_une(g, false, &tous), lire_une(g, true, &tous)]).collect()
+    let coupees = pc::lire_texte(EN_COURS, VERSIONS);
+    GENRES.iter().flat_map(|g| [lire_une(g, false, &tous), lire_une(g, true, &tous)]).map(|u| Une { coupee: coupees.split(',').any(|c| c == u.cle), ..u }).collect()
 }
+/// Les versions en train d'être remises à neuf, notées avant le premier retrait et effacées à la fin : si le PC s'éteint au milieu, l'onglet propose de finir. Dans une partie de Windows que seul un administrateur peut écrire.
+const EN_COURS: &str = "HKLM:\\SOFTWARE\\Opti Monor Visual C++";
+const VERSIONS: &str = "Versions";
 
 // --------------------------------------------------------------- Le travail ------
 
@@ -212,21 +226,19 @@ fn retirer(g: &Genre, i: &Installe, neuf: Option<&Path>) -> i32 {
         None => -1,
     }
 }
-fn installer(g: &Genre, f: &Path, dossier: &Path, reparer: bool) -> i32 {
+/// Le paquet 2005 se déplie d'abord : Windows installe ensuite ce qu'il contient. Fait avant tout retrait, pour ne rien enlever si le paquet ne s'ouvre pas.
+fn deplier(f: &Path) -> Rendu<PathBuf> {
+    let ou = f.with_extension("");
+    let msi = ou.join("vcredist.msi");
+    effet(&format!("dossier {}", ou.display()), || std::fs::create_dir_all(&ou))?;
+    let code = faire(&f.display().to_string(), &["/Q", "/C", &format!("/T:{}", ou.display())]);
+    if pc::a_blanc() || (bon(code) && msi.is_file()) { Ok(msi) } else { Err(tf("Le fichier de Microsoft ne s'est pas ouvert (code %1), rien n'a été changé.", &[&code])) }
+}
+/// `reparer` : seulement si elle est là. Sinon, Windows refuserait et elle resterait absente.
+fn installer(g: &Genre, f: &Path, reparer: bool) -> i32 {
     let exe = f.display().to_string();
     match g.cle {
-        "2005" => {
-            // Un paquet qui se déplie : Windows installe ensuite ce qu'il contient.
-            let ou = dossier.join(f.file_stem().unwrap_or_default());
-            if !pc::a_blanc() && std::fs::create_dir_all(&ou).is_err() {
-                return -1;
-            }
-            let code = faire(&exe, &["/Q", "/C", &format!("/T:{}", ou.display())]);
-            if !bon(code) {
-                return code;
-            }
-            faire(&pc::systeme32("msiexec.exe"), &[if reparer { "/fvomus" } else { "/i" }, &ou.join("vcredist.msi").display().to_string(), "/qn", "/norestart"])
-        }
+        "2005" => faire(&pc::systeme32("msiexec.exe"), &[if reparer { "/fvomus" } else { "/i" }, &exe, "/qn", "/norestart"]),
         "2008" => faire(&exe, &["/qn", "/norestart"]),
         "2010" if !reparer => faire(&exe, &["/quiet", "/norestart"]),
         _ => faire(&exe, &[if reparer { "/repair" } else { "/install" }, "/quiet", "/norestart"]),
@@ -285,32 +297,51 @@ fn travailler(arg: &Value, _: &Dossier, suivre: &mut dyn FnMut(Value)) -> Rendu<
     let reserve = Reserve::nouvelle()?;
     let ici = |g: &Genre, x64: bool| reserve.0.join(format!("vc{}_{}.exe", g.cle, if x64 { "x64" } else { "x86" }));
     // Tout d'abord ici, et vérifié : si Internet se coupe, rien n'a encore été retiré.
+    let mut prets = vec![];
     for (n, (g, x64)) in v.iter().enumerate() {
         suivre(json!(tf("Téléchargement chez Microsoft : %1 (%2 sur %3)", &[&nom_de(g, *x64), &(n + 1), &v.len()])));
-        recevoir(&g.fichiers[*x64 as usize], &ici(g, *x64))?;
+        let f = ici(g, *x64);
+        recevoir(&g.fichiers[*x64 as usize], &f)?;
+        prets.push(if g.cle == "2005" { deplier(&f)? } else { f });
     }
-    for (n, (g, x64)) in v.iter().enumerate() {
-        let (f, rang) = (ici(g, *x64), n + 1);
+    pc::ecrire(EN_COURS, VERSIONS, &pc::Reg::Texte(genres.iter().map(|g| g.cle).collect::<Vec<_>>().join(",")))?;
+    for (n, ((g, x64), f)) in v.iter().zip(&prets).enumerate() {
+        let rang = n + 1;
+        let mut coincee = false;
         if !g.commune() {
-            for i in trouver(g, *x64, &avant) {
+            let siennes = trouver(g, *x64, &avant);
+            for i in &siennes {
                 suivre(json!(tf("%1 : je la retire (%2 sur %3)", &[&nom_de(g, *x64), &rang, &v.len()])));
-                redemarrer |= matches!(retirer(g, &i, Some(&f)), 3010 | 1641);
+                redemarrer |= matches!(retirer(g, i, Some(f)), 3010 | 1641);
             }
+            // Windows n'a pas voulu la retirer : elle se répare sur place.
+            coincee = !pc::a_blanc() && trouver(g, *x64, &pc::installes()).iter().any(|r| siennes.iter().any(|i| i.cle == r.cle));
         }
         suivre(json!(tf("%1 : je l'installe (%2 sur %3)", &[&nom_de(g, *x64), &rang, &v.len()])));
-        let mut code = installer(g, &f, &reserve.0, false);
+        let mut code = installer(g, f, coincee);
         redemarrer |= matches!(code, 3010 | 1641);
         let etat = lire_une(g, *x64, &pc::installes());
-        if g.commune() || !bon(code) || etat.versions.is_empty() || !etat.manque.is_empty() {
-            // Une plus récente est déjà là : c'est son propre programme qui sait la réparer.
-            let sien = trouver(g, *x64, &pc::installes()).iter().find_map(garde).filter(|_| !g.ancienne());
-            code = installer(g, sien.as_deref().map_or(&f, Path::new), &reserve.0, true);
-            redemarrer |= matches!(code, 3010 | 1641);
+        if !coincee && (g.commune() || !bon(code) || etat.versions.is_empty() || !etat.manque.is_empty()) {
+            // Une plus récente est déjà là : c'est son propre programme qui sait la réparer. Absente : c'est une installation qu'il faut refaire.
+            let la = !etat.versions.is_empty();
+            let sien = trouver(g, *x64, &pc::installes()).iter().find_map(garde).filter(|_| la && !g.ancienne());
+            let second = installer(g, sien.as_deref().map_or(f, Path::new), la);
+            redemarrer |= matches!(second, 3010 | 1641);
+            // Le premier refus dit pourquoi ; le second n'en est souvent que la suite.
+            if bon(code) {
+                code = second;
+            }
         }
         let fin = lire_une(g, *x64, &pc::installes());
-        let ok = pc::a_blanc() || (!fin.versions.is_empty() && fin.manque.is_empty());
-        faits.push(json!({ "Nom": nom_de(g, *x64), "Ok": ok, "Texte": if ok { t("en place") } else { tf("toujours absente (code %1)", &[&code]) } }));
+        let ok = pc::a_blanc() || (!fin.versions.is_empty() && fin.manque.is_empty() && (!coincee || bon(code)));
+        let texte = match (ok, fin.versions.is_empty()) {
+            (true, _) => t(if coincee { "réparée sur place" } else { "en place" }),
+            (_, true) => tf("toujours absente (code %1)", &[&code]),
+            _ => tf("toujours abîmée (code %1)", &[&code]),
+        };
+        faits.push(json!({ "Nom": nom_de(g, *x64), "Ok": ok, "Texte": texte }));
     }
+    let _ = pc::enlever_cle(EN_COURS);
     Ok(json!({ "Faits": faits, "Redemarrer": redemarrer }))
 }
 
@@ -324,9 +355,13 @@ fn demande(quoi: &str, versions: &[&str]) -> Value {
 }
 /// Le groupe de lignes. `libre` : aucune autre installation n'est en cours.
 pub fn partie(etat: &[Une], libre: bool) -> Partie {
-    let presentes: Vec<&str> = GENRES.iter().filter(|g| etat.iter().any(|u| u.cle == g.cle && !u.versions.is_empty())).map(|g| g.cle).collect();
+    let coupees: Vec<&str> = GENRES.iter().filter(|g| etat.iter().any(|u| u.cle == g.cle && u.coupee)).map(|g| g.cle).collect();
+    let presentes: Vec<&str> = GENRES.iter().filter(|g| etat.iter().any(|u| u.cle == g.cle && (u.coupee || !u.versions.is_empty()))).map(|g| g.cle).collect();
     let abimee = etat.iter().any(|u| !u.manque.is_empty());
     let mut v = vec![];
+    if !coupees.is_empty() {
+        v.push(Ligne::nouvelle(t("Finir la remise à neuf"), t("Elle s'est arrêtée au milieu : il manque peut-être une version à ton PC.")).ton(Ton::Alerte).bouton(B::plein(t("Finir"), action("voir-vc", demande("refaire", &coupees))).si(libre)));
+    }
     if !presentes.is_empty() {
         let b = if abimee { B::plein(t("Tout remettre à neuf"), action("voir-vc", demande("refaire", &presentes))) } else { B::simple(t("Tout remettre à neuf"), action("voir-vc", demande("refaire", &presentes))) };
         v.push(Ligne::nouvelle(t("Tout remettre à neuf"), t("Si un jeu ne s'ouvre plus, ou dit qu'il manque un fichier MSVCP, MSVCR ou VCRUNTIME. Chaque version présente est retirée, puis réinstallée depuis le site de Microsoft.")).bouton(b.si(libre)).mots("redistribuable redistributable vcredist runtime dll msvcp140 vcruntime140 c++"));
@@ -428,6 +463,15 @@ mod essais {
             assert!(f.0.starts_with("https://") && f.0.split('/').nth(2).is_some_and(|h| h.ends_with("microsoft.com") || h == "aka.ms"), "{}", f.0);
             assert!(f.1.len() == 64 || (f.1.is_empty() && f.0.contains("aka.ms")), "{}", f.0);
         }
+    }
+    /// Coupée au milieu : absente, mais proposée quand même.
+    #[test]
+    fn finir() {
+        crate::langue::forcer(None);
+        let u = |cle: &str, coupee, versions: &[&str]| Une { cle: cle.into(), coupee, versions: versions.iter().map(|v| v.to_string()).collect(), ..Default::default() };
+        let dit = format!("{:?}", partie(&[u("2010", true, &[]), u("2013", false, &["12.0"])], true));
+        assert!(dit.contains("Finir la remise à neuf") && dit.contains("2010") && !format!("{:?}", partie(&[u("2010", false, &[])], true)).contains("Finir"));
+        assert_eq!(fichiers_absents(&GENRES[0], true, &[]), Vec::<String>::new());
     }
     #[test]
     #[ignore = "lit ce PC"]

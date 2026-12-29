@@ -330,7 +330,7 @@ pub fn autres(config: &Value, ouvertes: &[Ouverte], tous: &[Programme], dossier:
                     // Le petit programme d'une marque, pas son pilote : il se montre, et c'est la personne qui décide.
                     (garde, utile) = (false, if utile.is_empty() { "Il va avec un de tes appareils." } else { utile });
                 }
-                v.push(Autre { cle, nom: nom.replace('|', "-"), exe, processus: court, arguments: arguments_de(&commande(p.pid), &c), chemin: c, parent: appli.map(|a| a.nom.clone()).unwrap_or_default(), lanceur: appli.map(|a| a.lanceur.clone()).unwrap_or_default(), garde, icone, utile, ..Default::default() });
+                v.push(Autre { cle, nom: nom.replace('|', "-"), exe, processus: court, arguments: arguments_de(&commande(p.pid), &c), chemin: c.clone(), parent: appli.map(|a| a.nom.clone()).unwrap_or_default(), lanceur: appli.map(|a| a.lanceur.clone()).unwrap_or_default(), garde, icone, utile, ..Default::default() });
                 v.len() - 1
             }
         };
@@ -339,6 +339,8 @@ pub fn autres(config: &Value, ouvertes: &[Ouverte], tous: &[Programme], dossier:
         x.octets += p.octets;
         x.mo = mo(x.octets);
         x.fenetre |= devant.contains(&p.pid);
+        // Deux programmes différents peuvent porter le même nom, « javaw.exe » par exemple : tous doivent avoir une icône pour passer par cette règle.
+        x.icone &= meme(&x.chemin, &c) || icones.a(&c);
     }
     v
 }

@@ -10,7 +10,7 @@ use std::path::Path;
 pub const TEXTES: &[(&str, &str)] = &[
     ("Icônes près de l'heure", "Icons near the clock"),
     ("Fermer le maximum", "Close as much as possible"),
-    ("Tout ce qui est ouvert, icônes près de l'heure comprises. Restent ouverts : le lanceur de ton profil, ton VPN connecté, ton antivirus et les programmes qui ont une fenêtre.", "Everything that is open, including the icons near the clock. These stay open: your profile's launcher, your connected VPN, your antivirus and the programs that have a window."),
+    ("Tout ce qui est ouvert, icônes près de l'heure comprises. Restent ouverts : ce qui a une fenêtre, le lanceur de ton profil, ton VPN, ton antivirus, et ce qui s'occupe du son, de tes manettes, des ventilateurs ou d'un enregistrement.", "Everything that is open, including the icons near the clock. These stay open: anything with a window, your profile's launcher, your VPN, your antivirus, and what handles your sound, your controllers, your fans or a recording."),
     ("Resté ouvert près de l'heure. Laissé tranquille si sa fenêtre est ouverte.", "Left open near the clock. Left alone if its window is open."),
     ("Ta barre des tâches reprend son aspect normal pendant le jeu.", "Your taskbar goes back to its normal look while you play."),
     ("Le clavier garde ses réglages : ils sont dedans.", "The keyboard keeps its settings: they are stored inside it."),
@@ -37,6 +37,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("On peut t'y parler pendant une partie.", "People can talk to you there during a game."),
     ("Sans lui, Internet ou une connexion à distance peut se couper.", "Without it, the Internet or a remote connection may be cut."),
     ("Il garde tes mots de passe.", "It keeps your passwords."),
+    ("Quelqu'un s'en sert peut-être pour utiliser le PC.", "Someone may need it to use this PC."),
     ("Il va avec un de tes appareils.", "It goes with one of your devices."),
 ];
 
@@ -86,14 +87,17 @@ const CONNUES: &[Connue] = &[
     Connue("TeamViewer", &["TeamViewer"], Garde, "Une prise en main à distance se couperait."),
     Connue("RustDesk", &["rustdesk"], Garde, "Une prise en main à distance se couperait."),
 ];
+/// « Fermer le maximum » n'y touche pas : une personne connectée à distance, un travail en cours, un antivirus. Chacun se choisit encore un par un.
+const PRUDENCE: &[&str] = &["Docker Desktop", "Malwarebytes", "AnyDesk", "TeamViewer", "RustDesk"];
 /// Les autres programmes qui restent ouverts sans qu'on le demande : le son, les manettes, les ventilateurs, l'image. Leur nom ou celui de leur fichier.
 const UTILES: &[(&str, &[&str])] = &[
+    ("Quelqu'un s'en sert peut-être pour utiliser le PC.", &["nvda*", "NonVisual*", "jfw*", "JAWS*", "ZoomText*", "SuperNova*", "Dragon Naturally*", "natspeak*", "dragonbar*", "Talon*", "VoiceAttack*", "Tobii*", "Eye*Tracker*", "Synergy*", "Barrier*", "Deskflow*", "InputLeap*", "Input Leap*", "Input Director*", "ShareMouse*", "MouseWithoutBorders*", "Mouse Without Borders*", "espanso*"]),
     ("Il s'occupe du son ou du micro.", &["Voicemeeter*", "FxSound*", "*Wave Link*", "WaveLink*", "*Sonar*", "Krisp*", "*NVIDIA Broadcast*", "EqualizerAPO*", "Peace*", "*Equalizer*", "Soundpad*", "Voicemod*", "Nahimic*", "*Dolby*", "SoundSwitch*", "AudioSwitcher*", "fifine*", "*GoXLR*", "RODE*", "*Audient*"]),
-    ("Il s'occupe d'une manette, du clavier ou de la souris.", &["DS4Windows*", "DSX*", "reWASD*", "BetterJoy*", "JoyToKey*", "Xpadder*", "AntiMicro*", "InputMapper*", "AutoHotkey*", "X-Mouse*", "XMouse*", "Razer*", "iCUE*", "SteelSeries*", "Armoury*", "PowerToys*", "NGENUITY*", "VIA*", "*Lightspeed*", "OpenRGB*", "SignalRgb*"]),
+    ("Il s'occupe d'une manette, du clavier ou de la souris.", &["DS4Windows*", "DSX*", "reWASD*", "BetterJoy*", "JoyToKey*", "Xpadder*", "AntiMicro*", "InputMapper*", "AutoHotkey*", "X-Mouse*", "XMouse*", "Razer*", "iCUE*", "SteelSeries*", "Armoury*", "PowerToys*", "NGENUITY*", "VIA*", "*Lightspeed*", "OpenRGB*", "SignalRgb*", "Huion*", "XP-Pen*", "XPPen*", "PenTablet*", "Pentablet*", "Wacom*", "OpenTabletDriver*", "Gaomon*", "VEIKK*", "StreamDeck*", "Stream Deck*", "Elgato*", "Touch Portal*", "TouchPortal*", "LogiOptions*", "Logi Options*", "SetPoint*", "Corsair*", "HyperX*", "Turtle Beach*", "ROCCAT*", "Glorious*", "Pulsar*", "opentrack*", "TrackIR*", "SimHub*", "SimPro*", "Simucube*", "Fanatec*", "Moza*", "Thrustmaster*", "CrewChief*", "vJoy*", "HidHide*", "Kanata*"]),
     ("Il s'occupe des ventilateurs ou surveille le PC.", &["FanControl*", "Fan Control*", "ArgusMonitor*", "Argus Monitor*", "*NZXT*", "CAM", "L-Connect*", "HWiNFO*", "AIDA64*", "ThrottleStop*", "MSI Center*", "Dragon*Center*", "TRCC*", "CapFrameX*", "ProcessLasso*", "Process Lasso*", "ProcessGovernor*", "*ISLC*", "Intelligent standby*"]),
-    ("Il change l'image du jeu ou l'enregistre.", &["Lossless*Scaling*", "LosslessScaling*", "obs64", "OBS Studio*", "Medal*", "Outplayed*", "Overwolf*", "*Moments*", "ShareX*", "f.lux*", "flux", "*Lightshot*"]),
+    ("Il change l'image du jeu ou l'enregistre.", &["Lossless*Scaling*", "LosslessScaling*", "obs64", "obs32", "OBS Studio*", "Streamlabs*", "XSplit*", "Bandicam*", "Action*Mirillis*", "NVIDIA Share*", "Medal*", "Outplayed*", "Overwolf*", "*Moments*", "ShareX*", "f.lux*", "flux", "*Lightshot*"]),
     ("On peut t'y parler pendant une partie.", &["TeamSpeak*", "ts3client*", "Guilded*", "Mumble*", "Skype*", "Slack*", "Zoom*", "Signal*", "Element*", "Messenger*"]),
-    ("Sans lui, Internet ou une connexion à distance peut se couper.", &["*VPN*", "Mullvad*", "WireGuard*", "Tailscale*", "ZeroTier*", "Cloudflare*", "Parsec*", "Sunshine*", "*Virtual Desktop*", "NetLimiter*", "NLClientApp*"]),
+    ("Sans lui, Internet ou une connexion à distance peut se couper.", &["*VPN*", "Mullvad*", "Surfshark*", "Windscribe*", "TunnelBear*", "CyberGhost*", "Private Internet*", "pia-client*", "Hamachi*", "LogMeIn*", "Radmin*", "WireGuard*", "Tailscale*", "ZeroTier*", "Cloudflare*", "Parsec*", "Sunshine*", "*Virtual Desktop*", "NetLimiter*", "NLClientApp*"]),
     ("Il garde tes mots de passe.", &["KeePass*", "Bitwarden*", "1Password*", "ProtonPass*", "Proton Pass*"]),
 ];
 /// Fermer un antivirus n'est jamais proposé.
@@ -114,7 +118,7 @@ pub fn completer(mut config: Value) -> Value {
     let Some(applis) = config["Applis"].as_array() else { return config };
     let deja = |nom: &str| applis.iter().chain(config["Lanceurs"].as_array().into_iter().flatten()).flat_map(|a| liste(&a["Processus"])).any(|m| comme(nom, &mot(m)));
     let ajouts: Vec<Value> = CONNUES.iter().filter(|c| !c.1.iter().any(|p| deja(p))).map(|c| {
-        json!({ "Nom": c.0, "Processus": c.1, "Note": c.3, "Garder": c.2 == Garde, "Relancer": c.2 != Fond, "Fenetre": c.0 == "Roblox", "Chemin": if c.0.starts_with("GIGABYTE") { json!(["*\\GIGABYTE*"]) } else { Value::Null } })
+        json!({ "Nom": c.0, "Processus": c.1, "Note": c.3, "Garder": c.2 == Garde, "Prudence": PRUDENCE.contains(&c.0), "Relancer": c.2 != Fond, "Fenetre": c.0 == "Roblox", "Chemin": if c.0.starts_with("GIGABYTE") { json!(["*\\GIGABYTE*"]) } else { Value::Null } })
     }).collect();
     if let Some(v) = config["Applis"].as_array_mut() {
         v.extend(ajouts);
@@ -168,6 +172,7 @@ mod essais {
     fn a_laisser() {
         assert_eq!(utile(&["DSX", "DSX"]), Some("Il s'occupe d'une manette, du clavier ou de la souris."));
         assert_eq!(utile(&["voicemeeterpro", "VoiceMeeter Banana"]), Some("Il s'occupe du son ou du micro."));
+        assert!(["nvda", "Huion", "StreamDeck", "synergy-core", "OpenVPN GUI", "ProtonVPN", "FanControl", "obs64"].iter().all(|n| utile(&[n]).is_some()));
         assert!(utile(&["utweb", "µTorrent Web"]).is_none() && utile(&["Camtasia"]).is_none());
         assert!(antivirus(&["x", "Avast Software"]) && antivirus(&["vgtray"]) && !antivirus(&["RadeonSoftware", "Advanced Micro Devices"]));
     }

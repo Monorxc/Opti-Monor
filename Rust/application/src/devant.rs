@@ -72,7 +72,9 @@ fn boutons(h: HWND) -> u64 {
                 let mut texte = [0u16; 128];
                 // Le texte que Windows garde lui-même : une fenêtre occupée ne nous fait pas attendre.
                 let n = InternalGetWindowText(h, &mut texte).max(0) as usize;
-                (&texte[..n], GetWindowLongW(h, GWL_STYLE) as u32 & WS_DISABLED.0 == 0).hash(&mut *(l.0 as *mut DefaultHasher));
+                // Sans les chiffres : un compte à rebours sur un bouton n'est pas une nouvelle page.
+                let mots: Vec<u16> = texte[..n].iter().copied().filter(|c| !(48..58).contains(c)).collect();
+                (mots, GetWindowLongW(h, GWL_STYLE) as u32 & WS_DISABLED.0 == 0).hash(&mut *(l.0 as *mut DefaultHasher));
             }
         }
         TRUE

@@ -59,7 +59,7 @@ pub struct Restes {
 }
 /// Une seconde environ : à lancer à part.
 pub fn lire(d: &Dossier, lus: Reglages) -> Restes {
-    let mut r = Restes { lus, logos: roles(&Logos::lire(d)), barre: barre::en_place(), spotify: spotify_modifie(), ..Default::default() };
+    let mut r = Restes { lus, logos: [roles(&Logos::lire(d)), crate::compagnons::restes(d)].concat(), barre: barre::en_place(), spotify: spotify_modifie(), ..Default::default() };
     for (n, avant) in d.lire(DEPARTS).as_object().into_iter().flatten() {
         if let (Some(ici), Some(avant)) = (pc::service_demarrage(n), depart(avant)) {
             if ici != avant {
@@ -165,7 +165,7 @@ pub fn remettre(d: &Dossier, r: &Restes, parties: &[&'static str], suivre: &mut 
     // Tant que la recherche de Windows est coupée, la nôtre reste : la sienne revient d'abord, avec l'autorisation.
     let recherche = voulue(PROGRAMME) && crate::sans_recherche::en_place(d);
     if voulue(PROGRAMME) {
-        noter(PROGRAMME, if recherche { arreter_manettes(d) } else { arreter_programme(d) });
+        noter(PROGRAMME, crate::compagnons::retirer(d).and(if recherche { arreter_manettes(d) } else { arreter_programme(d) }));
     }
     if voulue(REGLAGES) {
         let directs: Vec<_> = r.a_remettre().filter(|x| !x.admin).map(|x| (x.id.clone(), Voulu::Origine)).collect();
