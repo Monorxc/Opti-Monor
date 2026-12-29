@@ -1,54 +1,62 @@
 début commandes
-19:16:28 OK     machine propre 
-19:16:32 photo commandes-0-avant
-19:16:32     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4304, 72), (7568, 39)] | nos programmes [] | notes []
-19:16:32    explorateurs : 4304 de 816 19:12:16 C:\Windows\explorer.exe /factory,{682159d9-c321-47ca-b3f1-30e36b2ec8b9} -Embedding | 7568 de 7088 19:16:10 C:\Windows\Explorer.EXE | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('CabinetWClass', 'Home - File Explorer'), ('Progman', 'Program Manager')]
-19:17:13 ECHEC  avant --rendre : la place est prise None s
-19:17:13 OK     --rendre (0, 0.09)
-19:17:13 OK     le choix est retenu 
-19:17:16      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4304, 72), (7568, 38)] | nos programmes [(4620, 18, 8644)] | notes []
-19:17:16 photo 12-rendu
-19:17:57 ECHEC  de nouveau pris (0, 0.12)
-19:17:57 OK     --quitter (0, 0.11)
-19:17:59      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4304, 70), (7568, 38)] | nos programmes [] | notes []
-19:18:40 ECHEC  bureau tué : la place est prise None s
-19:18:41 ECHEC  le bureau tué se rouvre None s
-19:18:44 photo 13-bureau-rouvert
+19:30:14 OK     machine propre 
+19:30:16 photo commandes-0-avant
+19:30:16     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7992, 37), (8140, 39)] | nos programmes [] | notes []
+19:30:16    explorateurs : [(7992, 'de', 'svchost.exe', 708), (8140, 'de', 'userinit.exe', 5112)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+19:30:18 OK     avant --rendre : la place est prise 0.76 s
+19:30:18 OK     --rendre (0, 0.22)
+19:30:18 OK     le choix est retenu 
+19:30:21      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7992, 37), (8868, 39)] | nos programmes [(8760, 20, 5596)] | notes []
+19:30:21 photo 12-rendu
+19:30:23 OK     de nouveau pris (0, 0.09)
+19:30:23 OK     --quitter (0, 0.22)
+19:30:25      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7992, 37), (1284, 38)] | nos programmes [] | notes []
+19:30:27 OK     bureau tué : la place est prise 0.71 s
+19:30:27 OK     le bureau tué se rouvre 0.0 s
+19:30:30 photo 13-bureau-rouvert
 
 ===== Panne : Ctrl + Alt + Maj + B
-19:18:44 ECHEC  Ctrl + Alt + Maj + B : pas essayé, la place n'était pas prise 
-19:18:49 ECHEC  la barre reste ouverte à côté 
-19:19:32 ECHEC  avant l'arrêt de force : la place est prise None s
+19:30:31 OK     Ctrl + Alt + Maj + B : la barre et le bureau de Windows sont revenus 0.01 s
+19:30:31      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7992, 37), (3312, 21)] | nos programmes [(5104, 18, 5596), (5084, 2, 5104)] | notes []
+   journal de la barre :
+       29/12 19:30:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:22 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:27 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 19:30:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+19:30:31 OK     la barre reste ouverte à côté 
+19:30:35 OK     avant l'arrêt de force : la place est prise 0.86 s
 
 ===== Panne : barre arrêtée de force
-19:19:32 ECHEC  barre arrêtée de force : pas essayé, la place n'était pas prise 
-19:20:33 ECHEC  elle se rouvre et reprend la place None s
+19:30:39 OK     barre arrêtée de force : la barre et le bureau de Windows sont revenus 4.16 s
+19:30:39      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7992, 37), (4624, 10)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t852420']
+   journal de la barre :
+       29/12 19:30:22 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:27 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 19:30:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:34 l'Explorateur a laissé sa place : sa mémoire est rendue
+19:31:40 ECHEC  elle se rouvre et reprend la place None s
 
 ===== Panne : second arrêt en cinq minutes
-19:20:33 ECHEC  second arrêt en cinq minutes : pas essayé, la place n'était pas prise 
-19:20:39 ECHEC  elle renonce 
+19:31:40 ECHEC  second arrêt en cinq minutes : pas essayé, la place n'était pas prise 
+19:31:46 ECHEC  elle renonce 
 
 ===== Fin
-19:20:44 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-19:20:45 OK     réglages de Windows inchangés ('explorer.exe\r\n5788DC7FF986EE6AA9C9B69B5CA48266659F5043639FE6536A41197851A578CA', 'explorer.exe\r\n5788DC7FF986EE6AA9C9B69B5CA48266659F5043639FE6536A41197851A578CA')
-19:20:45 photo commandes-99-fin
-19:20:45    explorateurs : 4304 de 816 19:12:16 C:\Windows\explorer.exe /factory,{682159d9-c321-47ca-b3f1-30e36b2ec8b9} -Embedding | 7568 de 7088 19:16:10 C:\Windows\Explorer.EXE | fenêtres [('Shell_TrayWnd', ''), ('DummyDWMListenerWindow', ''), ('EdgeUiInputTopWndClass', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('DummyDWMListenerWindow', ''), ('CabinetWClass', 'Home - File Explorer'), ('Progman', 'Program Manager')]
+19:31:51 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+19:31:51 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+19:31:51 photo commandes-99-fin
+19:31:51    explorateurs : [(7992, 'de', 'svchost.exe', 708), (4624, 'de', 'parti', 9160)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 19:16:32 l'Explorateur garde sa place pour l'instant : Dossiers
-       29/12 19:17:16 l'Explorateur garde sa place pour l'instant : Dossiers
-       29/12 19:18:00 l'Explorateur garde sa place pour l'instant : Dossiers
-       29/12 19:18:51 l'Explorateur garde sa place pour l'instant : Dossiers
+       29/12 19:30:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:22 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:27 fond d'écran inconnu : Class not registered (0x80040154)
+       29/12 19:30:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 19:30:34 l'Explorateur a laissé sa place : sa mémoire est rendue
 
 ===== BILAN commandes
-6 réussis, 11 ratés
-   raté : avant --rendre : la place est prise
-   raté : de nouveau pris
-   raté : bureau tué : la place est prise
-   raté : le bureau tué se rouvre
-   raté : Ctrl + Alt + Maj + B : pas essayé, la place n'était pas prise
-   raté : la barre reste ouverte à côté
-   raté : avant l'arrêt de force : la place est prise
-   raté : barre arrêtée de force : pas essayé, la place n'était pas prise
+14 réussis, 3 ratés
    raté : elle se rouvre et reprend la place
    raté : second arrêt en cinq minutes : pas essayé, la place n'était pas prise
    raté : elle renonce
