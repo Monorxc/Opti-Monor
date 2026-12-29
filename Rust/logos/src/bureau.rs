@@ -164,6 +164,24 @@ fn devant_une_fausse_barre() {
             SetWindowPos(h(zone), None, large_ - 324, 0, 324, 48, SWP_NOZORDER | SWP_NOACTIVATE).unwrap();
             assert!(attendre(5000, || ou(l).0 == large_ - 324 - trois - marge), "ils s'écartent de l'icône : {:?}", ou(l));
 
+            // La barre d'Opti Monor prend la place de celle de Windows : plus de logos, et ce n'est pas une barre où en poser. Puis elle la rend.
+            let plateau = poser("Shell_TrayWnd", None, 0, haut - 48, large_, 48);
+            SetPropW(h(plateau), w!("OptiMonor.Plateau"), Some(HANDLE(1 as _))).unwrap();
+            assert!(win::remplacee() && win::barres() == [barre]);
+            assert!(attendre(4000, || logos().is_none()), "ils s'effacent");
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            assert!(logos().is_none() && dedans(Some(h(plateau)), 0, "OptiMonor.Logos").is_none());
+            RemovePropW(h(plateau), w!("OptiMonor.Plateau")).unwrap();
+            DestroyWindow(h(plateau)).unwrap();
+            assert!(!win::remplacee() && attendre(4000, || logos().is_some()), "ils reviennent");
+            let l = logos().unwrap();
+            // Vidée, sans personne pour la rendre : laissée si la barre d'Opti Monor n'a jamais servi ici, remise sinon.
+            let vider = || SetWindowRgn(h(barre), Some(CreateRectRgn(0, 0, 0, 0)), true);
+            vider();
+            assert!(!attendre(11_500, || !win::vide(barre)), "elle n'est pas à nous");
+            std::fs::create_dir_all(donnees.join("barre")).unwrap();
+            assert!(attendre(12_000, || !win::vide(barre)), "la barre de Windows est remise");
+
             // Au survol : son nom, juste au-dessus.
             // La vraie souris n'est pas ici : Windows dit tout de suite qu'elle est partie, et l'étiquette se referme. Elle est donc remontrée pour la photo.
             let etiquette = || dedans(None, 0, "OptiMonor.Etiquette");

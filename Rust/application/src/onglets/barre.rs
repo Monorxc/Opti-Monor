@@ -544,6 +544,9 @@ impl Ici {
 }
 
 impl Onglet for Ici {
+    fn demarrer(&mut self, c: &mut Ctx) {
+        self.nouvelle.demarrer(c);
+    }
     fn ouvrir(&mut self, c: &mut Ctx) {
         self.relire(c);
         Self::relire_recherche(c);

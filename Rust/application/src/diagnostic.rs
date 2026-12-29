@@ -15,7 +15,7 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABS_AUTOHIDE, APPBARDATA};
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowRect, IsWindowVisible};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetPropW, GetWindowRect, IsWindowVisible};
 
 pub const TEXTES: &[(&str, &str)] = &[
     ("Version en Rust %1", "Rust version %1"),
@@ -105,11 +105,12 @@ fn dire_ecrans(ecrans: &[Ecran], echelle: &dyn Fn(&Ecran) -> u32) -> Vec<String>
     }).collect()
 }
 
-struct Barre {
+pub struct Barre {
+    pub fen: isize,
     place: RECT,
     visible: bool,
 }
-fn barres() -> Vec<Barre> {
+pub fn barres() -> Vec<Barre> {
     let mut v = vec![];
     for classe in [w!("Shell_TrayWnd"), w!("Shell_SecondaryTrayWnd")] {
         let mut f = HWND::default();
@@ -118,12 +119,16 @@ fn barres() -> Vec<Barre> {
             if x.is_invalid() || v.len() >= 10 {
                 break;
             }
+            f = x;
+            // Celle où notre barre reçoit les icônes des programmes : ce n'est pas une barre de Windows.
+            if !unsafe { GetPropW(x, w!("OptiMonor.Plateau")) }.is_invalid() {
+                continue;
+            }
             let mut place = RECT::default();
             unsafe {
                 let _ = GetWindowRect(x, &mut place);
-                v.push(Barre { place, visible: IsWindowVisible(x).as_bool() });
+                v.push(Barre { fen: x.0 as isize, place, visible: IsWindowVisible(x).as_bool() });
             }
-            f = x;
         }
     }
     v

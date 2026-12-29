@@ -398,6 +398,22 @@ pub fn rendre_tout(donnees: &Path) {
         }
     });
 }
+/// Une barre de Windows vidée par celle d'Opti Monor (Rust/barre), dont tous les programmes ont été arrêtés d'un coup : elle ne tient plus la place, et personne n'est là
+/// pour la rendre. Deux regards de suite, à cinq secondes : pendant un échange normal, elle revient bien avant. Une barre vidée par un autre programme n'est pas touchée.
+pub fn secourir(donnees: &Path) {
+    thread_local!(static VUES: RefCell<(Option<Instant>, Vec<Fen>)> = const { RefCell::new((None, vec![])) });
+    VUES.with_borrow_mut(|(quand, vues)| {
+        if quand.is_some_and(|q| q.elapsed() < Duration::from_secs(5)) {
+            return;
+        }
+        *quand = Some(Instant::now());
+        let seules: Vec<Fen> = if donnees.join("barre").is_dir() && !win::remplacee() { win::barres().into_iter().filter(|b| win::vide(*b) && !est_cachee(*b)).collect() } else { vec![] };
+        for b in seules.iter().filter(|b| vues.contains(b)) {
+            decouper(*b, true);
+        }
+        *vues = seules;
+    });
+}
 pub fn reprendre(donnees: &Path) {
     ICI.with_borrow_mut(|i| i.0.reprendre(donnees, &win::barres()));
 }

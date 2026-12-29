@@ -41,7 +41,11 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Pour revenir en arrière", "To go back"),
     ("Coupe cette ligne, ou clic droit sur la barre, puis « Fermer la barre ». Si elle s'arrête toute seule, celle de Windows revient.", "Turn this off, or right-click the bar, then \"Close the bar\". If it stops by itself, the Windows one comes back."),
     ("Si plus rien ne répond", "If nothing responds anymore"),
-    ("Ctrl + Maj + Échap ouvre le Gestionnaire des tâches : termine « Barre.exe ».", "Ctrl + Shift + Esc opens Task Manager: end \"Barre.exe\"."),
+    ("Ctrl + Alt + Maj + B rend la barre de Windows tout de suite. Sinon : Ctrl + Maj + Échap, clic droit sur « Explorateur Windows », puis « Redémarrer ».", "Ctrl + Alt + Shift + B gives the Windows taskbar back at once. Otherwise: Ctrl + Shift + Esc, right-click \"Windows Explorer\", then \"Restart\"."),
+    ("Ce que ça ne change pas", "What it does not change"),
+    ("Celle de Windows continue de tourner, cachée : la remplacer ne libère pas de mémoire.", "The Windows one keeps running, hidden: replacing it does not free any memory."),
+    ("La barre de Windows était restée cachée : elle est remise.", "The Windows taskbar had stayed hidden: it is back."),
+    ("La barre d'Opti Monor n'a pas pris la place : celle de Windows est revenue.", "The Opti Monor taskbar did not take the place: the Windows one is back."),
     ("Remplacer", "Replace"),
     ("%1 n'est pas là. Un antivirus l'a peut-être retiré : mets Opti Monor à jour, ou reprends-le sur sa page.", "%1 is missing. An antivirus may have removed it: update Opti Monor, or get it again from its page."),
     ("%1 ne s'est pas fermé.", "%1 did not close."),
@@ -122,16 +126,16 @@ pub fn lire(x: Lequel, d: &Dossier) -> Vue {
         remplace: x == Barre && remplace(d),
     }
 }
-/// Lui parle, et attend sa réponse. Lancé sans passer par l'Explorateur : Windows poserait sa question sur les fichiers venus d'Internet.
-fn dire(x: Lequel, d: &Dossier, args: &[&str]) -> Rendu<bool> {
+/// Lui parle, et attend sa réponse : 0 quand c'est fait. Lancé sans passer par l'Explorateur : Windows poserait sa question sur les fichiers venus d'Internet.
+fn dire(x: Lequel, d: &Dossier, args: &[&str]) -> Rendu<i32> {
     let exe = x.exe(d);
-    effet(&format!("{} {}", x.nom(), args.join(" ")), || -> Rendu<bool> {
+    effet(&format!("{} {}", x.nom(), args.join(" ")), || -> Rendu<i32> {
         let mut p = std::process::Command::new(&exe).args(args).current_dir(exe.parent().unwrap_or(&d.0)).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
         let fin = Instant::now() + Duration::from_secs(10);
         loop {
             match p.try_wait().map_err(|e| e.to_string())? {
-                Some(s) => return Ok(s.success()),
-                None if Instant::now() > fin => return Ok(false),
+                Some(s) => return Ok(s.code().unwrap_or(-1)),
+                None if Instant::now() > fin => return Ok(-1),
                 None => std::thread::sleep(Duration::from_millis(30)),
             }
         }
@@ -149,7 +153,61 @@ pub fn fermer(x: Lequel, d: &Dossier) -> Rendu<bool> {
     if x.ouverts(d).is_empty() {
         return Ok(false);
     }
-    if dire(x, d, &["--quitter"])? || pc::a_blanc() { Ok(true) } else { Err(tf("%1 ne s'est pas fermé.", &[&format!("{}.exe", x.nom())])) }
+    // Une barre figée ne se ferme pas : « --rendre » l'arrête et remet celle de Windows.
+    if dire(x, d, &["--quitter"])? == 0 || (x == Barre && dire(x, d, &["--rendre"])? == 0 && x.ouverts(d).is_empty()) { Ok(true) } else { Err(tf("%1 ne s'est pas fermé.", &[&format!("{}.exe", x.nom())])) }
+}
+/// Le plateau de notre barre (Rust/barre) : là tant qu'elle tient la place de celle de Windows.
+fn tenue() -> bool {
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetPropW};
+    let mut f = None;
+    // Dix au plus : une fenêtre fermée pendant la lecture ferait repartir du début.
+    for _ in 0..10 {
+        let Ok(x) = (unsafe { FindWindowExW(None, f, w!("Shell_TrayWnd"), None) }) else { return false };
+        if !unsafe { GetPropW(x, w!("OptiMonor.Plateau")) }.is_invalid() {
+            return true;
+        }
+        f = Some(x);
+    }
+    false
+}
+/// Les barres de Windows vidées que personne ne tient : ni notre barre, ni les logos (leur liste est dans barres.txt).
+fn delaissees(d: &Dossier) -> Vec<isize> {
+    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::Graphics::Gdi::{GetWindowRgnBox, NULLREGION};
+    if tenue() {
+        return vec![];
+    }
+    let notees = std::fs::read_to_string(d.donnee("barres.txt")).unwrap_or_default();
+    let vide = |f: isize| unsafe { GetWindowRgnBox(HWND(f as _), &mut RECT::default()) } == NULLREGION;
+    crate::diagnostic::barres().iter().map(|b| b.fen).filter(|f| vide(*f) && !notees.lines().any(|l| l.trim() == f.to_string())).collect()
+}
+/// La découpe que l'Explorateur donne lui-même à sa barre : tout le tour de sa fenêtre.
+fn remise(f: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+    let mut r = RECT::default();
+    unsafe { GetWindowRect(f, &mut r).is_ok() && SetWindowRgn(f, Some(CreateRectRgn(0, 0, r.right - r.left, r.bottom - r.top)), true) != 0 }
+}
+/// À l'ouverture : tous les programmes de notre barre ont pu être arrêtés d'un coup (un antivirus, le Gestionnaire des tâches), et celle de Windows rester cachée.
+/// Vrai : elle vient d'être remise.
+pub fn secourir(d: &Dossier) -> bool {
+    use windows::Win32::Foundation::HWND;
+    if !d.donnee("barre").is_dir() || delaissees(d).is_empty() {
+        return false;
+    }
+    // Un échange normal est fini bien avant.
+    std::thread::sleep(Duration::from_secs(4));
+    let v = delaissees(d);
+    if v.is_empty() {
+        return false;
+    }
+    if Barre.exe(d).is_file() && dire(Barre, d, &["--rendre"]) == Ok(0) && delaissees(d).is_empty() {
+        return true;
+    }
+    // Son programme n'est plus là, ou n'a pas pu.
+    v.into_iter().fold(false, |fait, f| effet("remettre la barre de Windows", || Ok::<_, String>(remise(HWND(f as _)))) == Ok(true) || fait)
 }
 fn regler_demarrage(x: Lequel, d: &Dossier, oui: bool) -> Rendu<()> {
     if oui {
@@ -182,6 +240,11 @@ pub struct Ici {
 impl Ici {
     pub fn nouveau(lequel: Lequel) -> Ici {
         Ici { lequel, vue: None }
+    }
+    /// Une seule fois, au lancement d'Opti Monor.
+    pub fn demarrer(&self, c: &mut Ctx) {
+        let Some(d) = c.dossier() else { return };
+        c.faire("compagnon-secouru", move || secourir(&d));
     }
     pub fn lire(&self, c: &mut Ctx) {
         let (Some(d), x) = (c.dossier(), self.lequel) else { return };
@@ -234,12 +297,18 @@ impl Ici {
             _ => {
                 c.fermer_fiche();
                 c.faire("compagnon-fait", move || {
-                    let fait = dire(x, &d, &["--remplacer", if oui { "oui" } else { "non" }])? || pc::a_blanc();
+                    let fait = dire(x, &d, &["--remplacer", if oui { "oui" } else { "non" }])? == 0;
+                    // 2 : elle est vraiment à la place de celle de Windows. Elle met un instant à s'ouvrir.
+                    let fin = Instant::now() + Duration::from_secs(8);
+                    while fait && oui && !pc::a_blanc() && dire(x, &d, &["--etat"])? != 2 {
+                        if Instant::now() > fin {
+                            let _ = dire(x, &d, &["--rendre"]);
+                            return Err(t("La barre d'Opti Monor n'a pas pris la place : celle de Windows est revenue."));
+                        }
+                        std::thread::sleep(Duration::from_millis(300));
+                    }
                     if !fait {
                         return Err(t("Windows n'a pas répondu."));
-                    }
-                    if oui && x.ouverts(&d).is_empty() {
-                        ouvrir(x, &d)?;
                     }
                     Ok(t(if oui { "La barre d'Opti Monor prend la place de celle de Windows." } else { "La barre de Windows est revenue." }))
                 });
@@ -266,7 +335,8 @@ impl Ici {
                 texte: t("C'est un essai. Celle de Windows n'est pas supprimée, seulement cachée : elle revient quand tu veux."),
                 blocs: vec![Bloc::Lignes(vec![
                     l("Pour revenir en arrière", "Coupe cette ligne, ou clic droit sur la barre, puis « Fermer la barre ». Si elle s'arrête toute seule, celle de Windows revient."),
-                    l("Si plus rien ne répond", "Ctrl + Maj + Échap ouvre le Gestionnaire des tâches : termine « Barre.exe »."),
+                    l("Ce que ça ne change pas", "Celle de Windows continue de tourner, cachée : la remplacer ne libère pas de mémoire."),
+                    l("Si plus rien ne répond", "Ctrl + Alt + Maj + B rend la barre de Windows tout de suite. Sinon : Ctrl + Maj + Échap, clic droit sur « Explorateur Windows », puis « Redémarrer »."),
                 ])],
                 boutons: vec![(t("Annuler"), false, Action::FermerVolet), (t("Remplacer"), true, Action::faire(Page::BarreTaches, "compagnon-remplacer", true))],
                 ..Default::default()
@@ -276,6 +346,11 @@ impl Ici {
     /// Vrai : c'était pour lui.
     pub fn recevoir(&mut self, quoi: &str, r: Resultat, c: &mut Ctx) -> Option<Resultat> {
         match quoi {
+            "compagnon-secouru" => {
+                if prendre::<bool>(r) == Some(true) {
+                    c.dire(t("La barre de Windows était restée cachée : elle est remise."));
+                }
+            }
             "compagnon-lu" => self.vue = prendre(r).or(self.vue.take()),
             "compagnon-fait" => {
                 match prendre::<Rendu<String>>(r) {
@@ -309,6 +384,48 @@ mod essais {
     #[test]
     fn choix_de_la_barre() {
         assert_eq!(["[Barre]\r\nRemplacer = 1\r\n", "Remplacer=0", "", "; Remplacer\nAutre=1"].map(remplace_dans), [true, false, false, false]);
+    }
+    /// Sur un bureau à part, devant une fausse barre : rien de la personne n'est touché.
+    #[test]
+    fn barre_restee_cachee() {
+        use windows::core::{w, PCWSTR, PWSTR};
+        use windows::Win32::Foundation::{GENERIC_ALL, HANDLE, HWND, LPARAM, LRESULT, WPARAM};
+        use windows::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
+        use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop, DESKTOP_CONTROL_FLAGS};
+        use windows::Win32::UI::WindowsAndMessaging::*;
+        unsafe extern "system" fn rien(f: HWND, m: u32, a: WPARAM, b: LPARAM) -> LRESULT {
+            DefWindowProcW(f, m, a, b)
+        }
+        let d = Dossier(std::env::temp_dir().join(format!("OptiMonorEssai-secours-{}", std::process::id())));
+        std::fs::create_dir_all(d.donnee("barre")).unwrap();
+        std::thread::scope(|s| {
+            s.spawn(|| unsafe {
+                let nom: Vec<u16> = format!("OptiSecours{}\0", std::process::id()).encode_utf16().collect();
+                let bureau = CreateDesktopW(PCWSTR(nom.as_ptr()), None, None, DESKTOP_CONTROL_FLAGS(0), GENERIC_ALL.0, None);
+                if !bureau.is_ok_and(|b| SetThreadDesktop(b).is_ok()) {
+                    return; // une machine sans bureau
+                }
+                let ici = GetModuleHandleW(None).unwrap();
+                RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(rien), hInstance: ici.into(), lpszClassName: w!("Shell_TrayWnd"), ..Default::default() });
+                let ouvrir = || CreateWindowExW(WS_EX_TOOLWINDOW, w!("Shell_TrayWnd"), PWSTR::null(), WS_POPUP | WS_VISIBLE, 0, 700, 1200, 48, None, None, Some(ici.into()), None).unwrap();
+                let f = ouvrir();
+                assert!(!secourir(&d), "elle se voit");
+                SetWindowRgn(f, Some(CreateRectRgn(0, 0, 0, 0)), true);
+                // Tenue par les logos, puis par notre barre : ce n'est pas à nous.
+                std::fs::write(d.donnee("barres.txt"), (f.0 as isize).to_string()).unwrap();
+                assert!(delaissees(&d).is_empty());
+                std::fs::remove_file(d.donnee("barres.txt")).unwrap();
+                let plateau = ouvrir();
+                SetPropW(plateau, w!("OptiMonor.Plateau"), Some(HANDLE(1 as _))).unwrap();
+                assert!(tenue() && !secourir(&d));
+                DestroyWindow(plateau).unwrap();
+                assert_eq!(delaissees(&d), [f.0 as isize]);
+                assert!(secourir(&d) && delaissees(&d).is_empty(), "remise");
+                DestroyWindow(f).unwrap();
+            });
+        });
+        std::fs::remove_dir_all(&d.0).unwrap();
     }
     #[test]
     fn rien_d_ouvert() {

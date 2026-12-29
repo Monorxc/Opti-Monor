@@ -1,6 +1,6 @@
 //! Les fenêtres et les écrans, vus par Windows.
 use crate::base::{etroit, large, p};
-use windows::core::PCWSTR;
+use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{EnumDisplayDevicesW, GetMonitorInfoW, GetWindowRgnBox, MonitorFromWindow, DISPLAY_DEVICEW, HMONITOR, MONITORINFO, MONITORINFOEXW, MONITOR_DEFAULTTONEAREST, RGN_ERROR};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -29,9 +29,20 @@ pub fn dedans(parent: Option<HWND>, apres: Fen, classe: &str) -> Option<Fen> {
     let c = large(classe);
     unsafe { FindWindowExW(parent, (apres != 0).then(|| h(apres)), p(&c), PCWSTR::null()) }.ok().map(n)
 }
-/// Les barres des tâches : la principale, puis celles des autres écrans.
+fn de_classe(c: &str) -> impl Iterator<Item = Fen> + '_ {
+    std::iter::successors(dedans(None, 0, c), move |f| dedans(None, *f, c))
+}
+/// La fenêtre où la barre d'Opti Monor (Rust/barre) reçoit les icônes des programmes : elle a la même classe que celle de Windows, et cette marque.
+fn d_opti_monor(f: Fen) -> bool {
+    !unsafe { GetPropW(h(f), w!("OptiMonor.Plateau")) }.is_invalid()
+}
+/// Les barres des tâches de Windows : la principale, puis celles des autres écrans.
 pub fn barres() -> Vec<Fen> {
-    ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"].iter().flat_map(|c| std::iter::successors(dedans(None, 0, c), |f| dedans(None, *f, c))).collect()
+    ["Shell_TrayWnd", "Shell_SecondaryTrayWnd"].iter().flat_map(|c| de_classe(c)).filter(|f| !d_opti_monor(*f)).collect()
+}
+/// La barre d'Opti Monor tient la place de celle de Windows : elle montre déjà les batteries, et c'est elle qui cache et qui rend.
+pub fn remplacee() -> bool {
+    de_classe("Shell_TrayWnd").any(d_opti_monor)
 }
 pub fn echelle(f: Fen) -> f32 {
     unsafe { GetDpiForWindow(h(f)) }.max(96) as f32 / 96.0

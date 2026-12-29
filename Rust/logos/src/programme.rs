@@ -528,8 +528,10 @@ impl Programme {
         self.langue.change(&lieux().racine);
         let affiches = AFFICHES.load(Relaxed);
         let clair = win::clair();
-        let ecrans: Vec<(Fen, String)> = if affiches || !self.choix.sans_barre.is_empty() || cachees::une() { self.barres() } else { vec![] };
+        // Aucune barre à suivre : les logos s'enlèvent, et la place des fenêtres n'est plus touchée. Tout revient dès que celle de Windows revient.
+        let ecrans: Vec<(Fen, String)> = if win::remplacee() { vec![] } else if affiches || !self.choix.sans_barre.is_empty() || cachees::une() { self.barres() } else { vec![] };
         cachees::suivre(&ecrans, &self.choix.sans_barre, self.choix.toutes_cachees, &lieux().donnees);
+        cachees::secourir(&lieux().donnees);
         let barres: Vec<(Fen, String)> = ecrans.into_iter().filter(|(b, e)| affiches && !self.choix.masque(e) && !cachees::est_cachee(*b)).collect();
         let mut batteries = pris(&BATTERIES).clone();
         for b in &mut batteries {
