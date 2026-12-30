@@ -68,6 +68,8 @@ pub fn prendre(f: HWND) {
         let n = PREMIER + n as i32;
         match unsafe { RegisterHotKey(Some(f), n, MOD_WIN | MOD_NOREPEAT | avec, k.0 as u32) } {
             Ok(()) => p.push(n),
+            // Windows garde ses flèches pour lui, même sans l'Explorateur, et n'en fait rien : les nôtres demandent deux touches de plus.
+            Err(_) if matches!(k, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN) && unsafe { RegisterHotKey(Some(f), n, MOD_WIN | MOD_CONTROL | MOD_ALT | MOD_NOREPEAT | avec, k.0 as u32) }.is_ok() => p.push(n),
             Err(_) => refusees += 1,
         }
     }

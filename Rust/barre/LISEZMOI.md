@@ -1,4 +1,4 @@
-# Barre Opti Monor (essai 0.5)
+# Barre Opti Monor (essai 0.5.1)
 
 Barre des tâches flottante en Rust. Elle se pose à côté de celle de Windows ou, si on le demande, à sa place.
 Fichier livré : `Application\Lanceur\Barre.exe`. Clic droit dessus : « Modifier la barre » ou « Fermer la barre ».
@@ -13,8 +13,14 @@ Elle ne s'inscrit pas au démarrage de Windows : c'est l'application qui s'en ch
 Modifier la barre, « Plus de réglages », onglet Écrans, « Remplacer la barre de Windows ». Avec plusieurs écrans, la barre s'ouvre alors sur chacun.
 Si on éteint ensuite « Une barre sur chaque écran », les autres écrans retrouvent celle de Windows.
 
-- L'Explorateur n'est ni arrêté ni modifié. Sa barre est découpée jusqu'au vide (`SetWindowRgn`), comme le font déjà les logos des batteries.
-- La place reste réservée par Windows ; la barre demande seulement ce qui manque, par `SHAppBarMessage`.
+- Au départ, l'Explorateur se ferme et rend sa mémoire ; la barre dessine le bureau et ses icônes. Il revient un moment pour les Paramètres et
+  les applications du Store. Rien n'est changé dans son démarrage : Windows l'ouvre comme d'habitude.
+- « Garder le bureau de Windows » : il reste, et sa barre est découpée jusqu'au vide (`SetWindowRgn`), comme le font déjà les logos des batteries.
+- Les fenêtres agrandies, au choix : **sous la barre** (au départ : elles vont jusqu'au bas de l'écran, aucune place n'est réservée),
+  **arrêtées à la barre** (place demandée par `SHAppBarMessage`), ou **devant la barre**.
+  « Se cacher si une fenêtre la touche » évite de couvrir le bas d'une fenêtre. L'annonce `SPI_SETWORKAREA` n'est jamais envoyée.
+- **Alt + Tab** : celui de Windows 11 part avec l'Explorateur, la barre a le sien. La touche est demandée à Windows (`RegisterHotKey`), sans
+  écouter le clavier ; Windows la reprend dès que la barre s'arrête, même net. Il ne la donne à personne tant que l'Explorateur est là.
 - Si l'Explorateur redémarre ou remontre sa barre, elle est cachée à nouveau et la place redemandée.
 - Les icônes près de l'heure arrivent, y compris celles de la flèche, avec clic gauche, droit, milieu et double-clic. Chaque programme redonne
   les siennes quand Windows annonce une nouvelle barre ; les rares qui n'écoutent pas cette annonce manquent jusqu'à ce qu'on les rouvre.
@@ -59,16 +65,19 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 
 ## Ce qu'elle fait
 
-- **Modifier la barre** : douze éléments (logo Windows, recherche, vue des tâches, bureau, Opti Monor, programmes, musique, mesures, batteries,
-  icônes, date, pilule). Chacun se glisse d'un îlot à l'autre, d'un écran à l'autre, ou hors de la barre pour le retirer ; un îlot vide disparaît.
+- **Modifier la barre** : dix-sept éléments (logo Windows, recherche, vue des tâches, bureau, Opti Monor, programmes, musique, mesures, batteries,
+  pilule, clé USB, micro utilisé, langue du clavier, réseau, volume, autres icônes, date). Chacun se glisse d'un îlot à l'autre, d'un écran à l'autre, ou hors de la barre pour le retirer ; un îlot vide disparaît.
   Trois tailles prêtes (40, 48 et 58 de haut), ou hauteur, icônes et écart au choix. Annuler, et retour au départ.
   Clic droit sur un élément : Retirer, Déplacer, Taille.
 - **Une barre par écran**, avec les mêmes réglages partout ou les siens (`Ilots@2=`, `Hauteur@2=` dans `barre.ini`).
-- **Pilule** : heure, musique, volume, mémoire ou température ; elle s'ouvre en panneau de commandes. Ce qu'elle montre n'est pas répété ailleurs.
+- **Pilule** : seize éléments, à choisir et à ranger en les glissant, pour la pilule fermée et pour son panneau ; tuiles simples ou larges.
+  « Bureau | Jeu » demande le mode à Opti Monor, qui montre sa fenêtre de confirmation. Ce qu'elle montre n'est pas répété ailleurs.
+- **Heure** : la souris dessus ouvre le calendrier, un clic le garde ouvert. Date en lettres ou 30/12/2026. Cloche au choix.
+- **Batteries** : le pourcentage dans l'anneau, sur l'icône, ou rien ; appareils au choix, les mêmes partout.
 - **Programmes** : ouverts et épinglés, avec le logo Windows ou non. Clic : montre, réduit ou passe à la fenêtre suivante.
   Clic du milieu : nouvelle fenêtre. Clic droit : épingler, fermer. Titres et aperçus en direct au choix.
 - **Recherche** : applications, réglages de Windows, fichiers, calculs, Web ; ou celle de Windows.
-- **À droite** : mesures, batteries, icônes, réseau et son (ouvrent les réglages rapides de Windows), date, cloche (notifications de Windows). Molette : volume.
+- **Icônes de Windows** : chacune se retire et se déplace seule. Clé USB et micro ne se montrent que quand ils servent, la langue à partir de deux claviers. Molette : volume.
 - **Clic du milieu dans le vide** : rien, le bureau, couper le son ou le Gestionnaire des tâches.
 - **Verre clair** : le fond d'écran se voit à travers ; il s'assombrit quand une fenêtre passe dessous. Une couleur par îlot si on veut.
 - **Jeux** : la barre s'efface sur l'écran d'un programme en plein écran, et lit moins souvent les mesures.
@@ -77,6 +86,12 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 ## Limites
 
 - Le verre montre le fond d'écran de Windows, pas les fenêtres placées dessous, ni un fond animé (Wallpaper Engine).
+- Une fenêtre ouverte en administrateur ne suit pas le changement de place quand on passe d'un choix à l'autre pour les fenêtres agrandies.
+- Sans l'Explorateur, Windows + flèches ne range plus les fenêtres : Windows garde ces touches pour lui, sans rien en faire.
+  La barre répond à Ctrl + Alt + Windows + flèches (avec Maj : d'un écran à l'autre).
+- Un dossier ouvert avec l'Explorateur pendant le remplacement laisse parfois son programme ouvert après sa fermeture (environ 40 Mo).
+- Lire les notifications, « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
+  la page ou le volet de Windows.
 - Une fenêtre réduite n'a pas toujours d'image à jour dans son aperçu : Windows garde la dernière.
 - Sans remplacement, seules les icônes que la barre de Windows montre sont reprises.
 - Barre en haut et celle de Windows en bas : celle-ci passe en « se cacher toute seule » le temps du remplacement, puis retrouve son réglage.
@@ -96,7 +111,7 @@ Depuis ce dossier :
 
 La version `scenario` refuse de toucher à la barre de Windows sur le vrai bureau. À lancer sur un bureau invisible (`CreateDesktop`) :
 
-    Barre.exe --scenario      153 vérifications, résultat dans scenario.txt
+    Barre.exe --scenario      188 vérifications, résultat dans scenario.txt
     Barre.exe --remplace      30 vérifications du remplacement, avec faux-bureau.exe --barres et --appli 3
     Barre.exe --photos        photos de la barre avec de fausses fenêtres
     Barre.exe --glisser       fluidité d'une réglette
