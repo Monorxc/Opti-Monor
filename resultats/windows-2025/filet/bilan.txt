@@ -1,0 +1,85 @@
+début filet
+
+===== Préparer la machine
+22:54:56 déjà ouvertes [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)] compte runneradmin admin 1
+22:54:56 compte 4294967295 (1, 'There is no such global user or group: essai.\r\n\r\nMore help is available by typing NET HELPMSG 3783.') 0
+22:54:59 service (0, 'Running') identité 0
+22:54:59 SYSTEM (0, 'WARNING: Task may not run because /ST is earlier than current time.\r\nSUCCESS: The scheduled task "essai-systeme" has successfully been created.') (0, 'SUCCESS: Attempted to run the scheduled task "essai-systeme".')
+22:55:00    mstsc : ('#32770', 'Remote Desktop Connection')
+22:56:29 PAS DE SESSION None 90.3 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+22:56:29 ECHEC  une session s'ouvre 
+22:57:14 ÉTAT première ouverture, Windows normal
+22:57:14    {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+22:57:14 photo filet-0-normal {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+22:57:15 marques {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'} {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'} {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+22:57:15 droits HKCU Winlogon {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'} {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'} | HKCU Policies\System {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+
+===== 1-normal avec marques
+22:57:15 Shell = - -> {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+22:57:15 session fermée 0.0
+22:57:18    mstsc : ('#32770', 'Remote Desktop Connection')
+22:58:48 PAS DE SESSION None 90.1 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+22:58:48 ECHEC  1-normal avec marques : session ouverte 
+
+===== 2-absent
+22:58:48 Shell = C:\absent\Depart.exe -> {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+22:58:48 session fermée 0.0
+22:58:52    mstsc : ('#32770', 'Remote Desktop Connection')
+23:00:22 PAS DE SESSION None 90.2 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+23:00:22 ECHEC  2-absent : session ouverte 
+
+===== 3-ligne-de-secours, absent
+23:00:22 Shell = cmd.exe /d /c "C:\essai-session\prog\Absent.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:00:22 session fermée 0.0
+23:00:25    mstsc : ('#32770', 'Remote Desktop Connection')
+23:01:55 PAS DE SESSION None 90.1 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+23:01:55 ECHEC  3-ligne-de-secours, absent : session ouverte 
+23:01:56 programme (0, '')
+
+===== 4-ligne-de-secours, présent
+23:01:56 Shell = cmd.exe /d /c "C:\essai-session\prog\Depart.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:01:56 session fermée 0.0
+23:02:00    mstsc : ('#32770', 'Remote Desktop Connection')
+23:03:30 PAS DE SESSION None 90.1 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+23:03:30 ECHEC  4-ligne-de-secours, présent : session ouverte 
+23:03:30 arrêt de force {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:03:42 ÉTAT Depart arrêté
+23:03:42    {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:03:42 ECHEC  Windows est revenu tout seul 
+23:03:42 interdit (1332, 'essai: No mapping between account names and security IDs was done.\r\nSuccessfully processed 0 files; Failed processing 1 files')
+
+===== 5-ligne-de-secours, refusé
+23:03:42 Shell = cmd.exe /d /c "C:\essai-session\prog\Depart.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:03:42 session fermée 0.0
+23:03:45    mstsc : ('#32770', 'Remote Desktop Connection')
+23:05:15 PAS DE SESSION None 90.2 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+23:05:15 ECHEC  5-ligne-de-secours, refusé : session ouverte 
+
+===== 6-ligne-de-secours, abîmé
+23:05:15 Shell = cmd.exe /d /c "C:\essai-session\prog\Depart.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:05:15 session fermée 0.0
+23:05:19    mstsc : ('#32770', 'Remote Desktop Connection')
+23:06:49 PAS DE SESSION None 90.1 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+23:06:49 ECHEC  6-ligne-de-secours, abîmé : session ouverte 
+
+===== 7-sans-fenêtre, absent
+23:06:49 Shell = conhost.exe --headless cmd.exe /d /c "C:\essai-session\prog\Absent.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:06:49 session fermée 0.0
+23:06:52    mstsc : ('#32770', 'Remote Desktop Connection')
+23:08:22 PAS DE SESSION None 90.2 s [(0, '', 4), (2, 'runneradmin', 0), (65536, '', 6), (65537, '', 6)]
+23:08:22 ECHEC  7-sans-fenêtre, absent : session ouverte 
+23:08:22 réparer {'erreur': 'ArgumentError("argument 1: TypeError: \'NoneType\' object cannot be interpreted as an integer")'}
+23:08:22 session fermée 0.0
+
+===== BILAN filet
+0 réussis, 9 ratés
+   raté : une session s'ouvre
+   raté : 1-normal avec marques : session ouverte
+   raté : 2-absent : session ouverte
+   raté : 3-ligne-de-secours, absent : session ouverte
+   raté : 4-ligne-de-secours, présent : session ouverte
+   raté : Windows est revenu tout seul
+   raté : 5-ligne-de-secours, refusé : session ouverte
+   raté : 6-ligne-de-secours, abîmé : session ouverte
+   raté : 7-sans-fenêtre, absent : session ouverte
+code de fin : 0
