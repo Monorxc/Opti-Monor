@@ -1,0 +1,46 @@
+début place
+13:04:49 OK     machine propre 
+13:04:54 photo place-0-avant
+13:04:54     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(900, 42)] | nos programmes [] | notes []
+13:04:54    explorateurs : [(900, 'de', 'parti', 5356)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:04:59 avant : agrandie (-8, -8, 1032, 728) travail (0, 0, 1024, 720)
+13:05:01 OK     la place est prise 
+13:05:05 OK     au départ, aucune place réservée (0, 0, 1024, 768)
+13:05:05 OK     la fenêtre déjà agrandie descend jusqu'en bas (-8, -8, 1032, 776)
+13:05:05 photo 1-flotte
+13:05:06 OK     devant, elle ne passe pas pour un jeu : la barre reste visible ('Notepad', True)
+13:05:06 photo 2-devant
+13:05:08 OK     agrandie de nouveau, pareil (-8, -8, 1032, 776)
+13:05:08 OK     entre les îlots, le clic va à la fenêtre dessous 307
+13:05:09 OK     ... pour de bon Notepad
+13:05:10 photo g-menu
+13:05:10 OK     clic droit sur un élément : son menu 
+13:05:12 OK     « Déplacer » ouvre « Modifier la barre » 
+13:05:12 panneau (574, 126, 1014, 702)
+13:05:16 photo 3-ecrans
+13:05:20 photo 4-arretee
+13:05:20 OK     « Arrêtées à la barre » : la place est réservée tout de suite ('1', (0, 0, 1024, 700))
+13:05:20 OK     ... et la fenêtre déjà agrandie remonte ((-8, -8, 1032, 708), (0, 0, 1024, 700))
+13:05:24 photo 5-derriere
+13:05:24 OK     « Devant la barre » : toute la place est rendue ('2', (0, 0, 1024, 768), (-8, -8, 1032, 776))
+13:05:24 OK     ... et la barre est derrière la fenêtre 
+13:05:24 devant avant et après le clic : Notepad notepad.exe puis Notepad notepad.exe
+13:05:24 OK     un clic ailleurs referme « Modifier la barre » 
+13:05:26 photo 6-derriere-bureau
+13:05:26 ECHEC  fenêtre réduite : la barre est là, devant le bureau 
+13:05:27 OK     fenêtre agrandie : elle passe devant Notepad
+13:05:30 photo g-menu
+13:05:30 OK     clic droit sur un élément : son menu 
+13:05:32 OK     « Déplacer » ouvre « Modifier la barre » 
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 253, in <module>
+    p=verre(); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); u.ShowWindow(w,8); u.ShowWindow(w,3); time.sleep(1.5); carte(0,False); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w))); refermer(B)
+                                                                                                                                      ^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 245, in carte
+    def carte(n,note): p=verre(); clic(p[0]+18+404*(2*n+1)//6,p[3]-58-(40 if note else 0)-32-37); time.sleep(2)
+                         ^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 243, in verre
+    s_=visible('détail - souris'); o=rect(s_[0]); r=W.RECT(); u.GetWindowRgnBox(C.c_void_p(s_[0]),C.byref(r)); return o[0]+r.left,o[1]+r.top,o[0]+r.right,o[1]+r.bottom
+                                          ~~^^^
+IndexError: list index out of range
+code de fin : 1
