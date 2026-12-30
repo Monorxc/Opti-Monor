@@ -230,22 +230,22 @@ if ETAPE=='zone':
     commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); dire('rendu : travail',travail(),'agrandie',rect(w))
 if ETAPE=='apercus':
     # Les aperçus de Windows 11, mesurés à 100 %.
-    APP=os.path.abspath('prog/ecrans.exe')
-    if os.path.exists(APP): app=S.Popen([APP],creationflags=0x08000000,**RIEN); time.sleep(10); silence('DisplaySwitch.exe /external'); time.sleep(10)
+    dire('résolution',ps1('Set-DisplayResolution -Width 1920 -Height 1080 -Force')); time.sleep(6)
     L,A=u.GetSystemMetrics(0),u.GetSystemMetrics(1); dire('écran principal',L,A,'échelle',u.GetDpiForSystem()); photo('0-depart')
-    souris=lambda x,y: (u.SetCursorPos(x-3,y),time.sleep(.05),u.SetCursorPos(x,y))
+    def bouge(x,y):
+        for d in(-4,-2,0): u.mouse_event(0xC001,(x+d-u.GetSystemMetrics(76))*65535//(u.GetSystemMetrics(78)-1),(y-u.GetSystemMetrics(77))*65535//(u.GetSystemMetrics(79)-1),0,0); time.sleep(.03)
     def siennes(): return {(f,classe(f),rect(f)) for f in fenetres() if nom_de(pid_de(f)).lower() in('explorer.exe','shellexperiencehost.exe') and u.IsWindowVisible(f) and not masquee(f)}
     o=[]
     for n,(l,h) in((1,(1600,900)),(2,(1600,900)),(3,(500,900)),(5,(1600,900))):
         while len(fen('Notepad'))<n: S.Popen(['notepad.exe'],**RIEN); time.sleep(2.5)
         w=fen('Notepad')
-        [ (u.ShowWindow(f,9),u.SetWindowPos(H(f),None,80+i*30,40+i*30,min(l,L-200),min(h,A-200),0x14)) for i,f in enumerate(w)]; time.sleep(1); u.SetCursorPos(L//2,A//3); time.sleep(1.5); base=siennes(); trouve=None
+        [ (u.ShowWindow(f,9),u.SetWindowPos(H(f),None,80+i*30,40+i*30,min(l,L-200),min(h,A-200),0x14)) for i,f in enumerate(w)]; time.sleep(1); bouge(L//2,A//3); time.sleep(1.5); base=siennes(); trouve=None
         for x in range(L//2+380,L//2-60,-22):
-            souris(x,A-24); time.sleep(1.1); t=[z for z in siennes()-base if z[2][3]-z[2][1]>90]
+            bouge(x,A-24); time.sleep(1.1); t=[z for z in siennes()-base if z[2][3]-z[2][1]>90]
             if t: trouve=x; break
         dire(n,'fenêtres de',(l,h),'survol',trouve,'|',[(z[1],z[2],(z[2][2]-z[2][0],z[2][3]-z[2][1])) for z in siennes()-base]); time.sleep(.8); photo(f'windows-{n}'); verifier(f'{n} : un aperçu de Windows',trouve)
         if n==1 and trouve:
-            z=max(siennes()-base,key=lambda z:z[2][3]-z[2][1])[2]; u.SetCursorPos((z[0]+z[2])//2,(z[1]+z[3])//2); time.sleep(1.5); photo('windows-1-survol'); u.SetCursorPos(L//2,A//3); time.sleep(1)
+            z=max(siennes()-base,key=lambda z:z[2][3]-z[2][1])[2]; bouge((z[0]+z[2])//2,(z[1]+z[3])//2); time.sleep(1.5); photo('windows-1-survol'); bouge(L//2,A//3); time.sleep(1)
 if ETAPE=='gestes':
     ecrire_ini(Remplacer=1); S.Popen(['notepad.exe'],**RIEN); time.sleep(4); lancer(); verifier('la place est prise',prise()); time.sleep(4); photo('1-depart'); e=cadre(); dire('écran',e)
     titre('Un aperçu, puis la fenêtre en vraie grandeur')
