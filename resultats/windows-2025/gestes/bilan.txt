@@ -1,53 +1,21 @@
 début gestes
-13:03:28 OK     machine propre 
-13:03:32 photo gestes-0-avant
-13:03:32     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5948, 43)] | nos programmes [] | notes []
-13:03:32    explorateurs : [(5948, 'de', 'parti', 4196)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-13:03:38 OK     la place est prise 
-13:03:43 photo 1-depart
-13:03:43 écran (0, 0, 1024, 768, 700)
+13:14:22 OK     machine propre 
+13:14:28 photo gestes-0-avant
+13:14:28     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6256, 43)] | nos programmes [] | notes []
+13:14:28    explorateurs : [(6256, 'de', 'parti', 472)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:14:34 OK     la place est prise 
+13:14:38 photo 1-depart
+13:14:38 écran (0, 0, 1024, 768, 700)
 
 ===== Un aperçu, puis la fenêtre en vraie grandeur
-13:03:49 photo 2-apercu
-13:04:02 photo 2-apercu
-13:04:15 photo 2-apercu
-13:04:16 OK     un programme ouvert montre son aperçu 549
-13:04:17 photo 3-vraie-grandeur
-13:04:17 OK     sur l'aperçu, la fenêtre se montre en vraie grandeur ((0, 66, 1024, 738), [(0, 52, 1024, 680)], [(140, 60, 760, 440)])
-13:04:17 ECHEC  ... à sa place et à sa taille ([(0, 52, 1024, 680)], [(140, 60, 760, 440)])
-13:04:17 OK     la souris partie, tout se referme 0.5
-13:04:17 photo 4-apres
-
-===== Modifier la barre
-13:04:18 photo g-menu
-13:04:18 OK     clic droit sur un élément : son menu 
-13:04:20 OK     « Déplacer » ouvre « Modifier la barre » 
-13:04:20 photo 5-modifier
-13:04:22 photo 6-en-route
-13:04:24 OK     d'un îlot à l'autre : le nom suit la souris, puis disparaît (1, 0)
-13:04:24 OK     la recherche est passée à droite, et c'est gardé (['Pareil=1', 'Ilots=g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Heure'], ['Pareil=1', 'Ilots=g:Taches,-+g:Bureau,+g:Mode,g:Musique,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Heure,+d:Recherche'])
-13:04:24 photo 7-pose
-13:04:26 photo 8-dehors
-13:04:27 OK     hors de la barre : le nom suit la souris, puis disparaît (1, 0)
-13:04:27 OK     un élément tiré dehors est retiré (['Pareil=1', 'Ilots=g:Taches,-+g:Bureau,+g:Mode,g:Musique,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Heure,+d:Recherche'], ['Pareil=1', 'Ilots=-g:Taches,-+g:Bureau,+g:Mode,g:Musique,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Heure,+d:Recherche'])
-13:04:28 devant avant et après le clic : Notepad notepad.exe puis Notepad notepad.exe
-13:04:28 OK     un clic ailleurs referme « Modifier la barre » 
-13:04:28 photo 9-fin
-   journal de la barre :
-       30/12 13:03:37 l'Explorateur a laissé sa place : sa mémoire est rendue
-13:04:28 OK     aucune erreur notée 
-
-===== Fin
-13:04:32 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-13:04:32 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-13:04:32 photo gestes-99-fin
-13:04:32    explorateurs : [(9212, 'de', 'parti', 5932)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-   journal de la barre :
-       30/12 13:03:37 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 13:04:28 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-13:04:33 PLANTAGES 
-
-===== BILAN gestes
-15 réussis, 1 ratés
-   raté : ... à sa place et à sa taille
-code de fin : 0
+13:14:45 photo 2-apercu
+13:14:45 OK     un programme ouvert montre son aperçu 585
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 294, in <module>
+    time.sleep(.6); photo('3-vraie-grandeur'); w=visible('vraie grandeur'); verifier("sur l'aperçu, la fenêtre se montre en vraie grandeur",vg is not None,(a,[rect(x) for x in w],[rect(x) for x in note]))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 18, in photo
+    l,h=u.GetSystemMetrics(78),u.GetSystemMetrics(79); d=u.GetDC(None); V=C.c_void_p; m=V(g.CreateCompatibleDC(V(d))); b=V(g.CreateCompatibleBitmap(V(d),l,h)); g.SelectObject(m,b)
+                                                                                          ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'CreateCompatibleDC'
+code de fin : 1
