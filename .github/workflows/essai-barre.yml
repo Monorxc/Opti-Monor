@@ -39,7 +39,7 @@ jobs:
         if: startsWith(matrix.lot, 'touchewin')
         timeout-minutes: 8
         run: |
-          git fetch -q --depth 1 origin 0e4878f && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          git fetch -q --depth 1 origin 0e4878f7fcb43e26c975f438c67fe666aecddb34 && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
       - name: Écrans virtuels
         if: startsWith(matrix.lot, 'ecrans')
