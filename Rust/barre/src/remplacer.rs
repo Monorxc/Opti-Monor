@@ -309,7 +309,8 @@ pub struct Prise {
 /// Demande au bord de l'écran la place qui manque à la barre, celle de Windows gardant la sienne.
 pub fn reserver(f: HWND, ecran: RECT, haut: bool, besoin: i32, deja: &mut Prise) {
     if besoin <= 0 || !actif() || ICI.with(|i| i.try_borrow().is_ok_and(|i| i.as_ref().is_some_and(|r| r.rend))) {
-        return liberer(f, deja);
+        liberer(f, deja);
+        return;
     }
     let (n, bord) = (f.0 as isize, if haut { ABE_TOP } else { ABE_BOTTOM });
     if deja.place.is_none() {
@@ -327,7 +328,8 @@ pub fn reserver(f: HWND, ecran: RECT, haut: bool, besoin: i32, deja: &mut Prise)
     let pris = if haut { p.top - ecran.top } else { ecran.bottom - p.bottom };
     let reste = besoin - pris;
     if reste <= 0 {
-        return liberer(f, deja);
+        liberer(f, deja);
+        return;
     }
     if haut {
         p.bottom = p.top + reste;
@@ -362,12 +364,14 @@ pub fn tenir_la_place(f: HWND, moniteur: isize, ecran: RECT, haut: bool, besoin:
 fn tenue_par_windows(travail: RECT, ecran: RECT, haut: bool, besoin: i32) -> bool {
     if haut { travail.top - ecran.top >= besoin - 1 } else { ecran.bottom - travail.bottom >= besoin - 1 }
 }
-pub fn liberer(f: HWND, deja: &mut Prise) {
+/// Vrai s'il ne reste rien à rendre.
+pub fn liberer(f: HWND, deja: &mut Prise) -> bool {
     // Pas entendu : elle reste notée, le secours ou la prochaine ouverture la retirera.
     if deja.place.is_some() && retirer(f.0 as isize) {
         deja.place = None;
         secours::noter_place(f.0 as isize, false);
     }
+    deja.place.is_none()
 }
 
 /// Le raccourci qui rend la barre, écrit à côté des réglages, dans chaque langue.

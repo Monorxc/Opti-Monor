@@ -461,8 +461,11 @@ fn regarder_au_reveil() -> Option<Result<()>> {
 /// Rend la place, en attendant l'Explorateur `ms` au plus. Vrai si c'est fait.
 fn rendre(b: &mut [Barre], ms: u64) -> bool {
     let fait = remplacer::rendre(ms);
-    b.iter_mut().for_each(|b| remplacer::liberer(b.s.f, &mut b.prise));
-    fait
+    liberer_les_places(b) && fait
+}
+/// Faux si l'Explorateur n'a pas entendu : une bande vide resterait au bord de l'écran.
+fn liberer_les_places(b: &mut [Barre]) -> bool {
+    b.iter_mut().fold(true, |tout, b| remplacer::liberer(b.s.f, &mut b.prise) && tout)
 }
 /// La même chose sans figer la barre : si l'Explorateur est occupé, elle réessaie un peu plus tard.
 fn rendre_bientot(b: &mut [Barre]) {
@@ -475,7 +478,8 @@ fn finir_de_rendre() -> Option<Result<()>> {
     if remplacer::actif() {
         return accorder();
     }
-    if !secours::finir_le_travail(200) {
+    let libres = BARRES.with(|b| b.try_borrow_mut().is_ok_and(|mut b| liberer_les_places(&mut b)));
+    if !libres || !secours::finir_le_travail(200) {
         unsafe { SetTimer(Some(chef()), T_RENDRE, 3000, None) };
     }
     None

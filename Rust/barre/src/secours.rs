@@ -37,8 +37,20 @@ fn changer(garder: impl Fn(&str) -> bool, neuve: Option<String>) {
     if v == avant {
         return;
     }
-    let r = if v.is_empty() { std::fs::remove_file(fichier()) } else { std::fs::write(fichier(), v.join("\n") + "\n") };
-    if let Err(e) = r.or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) }) {
+    let ecrire = || {
+        let r = if v.is_empty() { std::fs::remove_file(fichier()) } else { std::fs::write(fichier(), v.join("\n") + "\n") };
+        r.or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
+    };
+    // Un antivirus, ou l'autre de nos programmes, le lit parfois juste à cet instant.
+    let mut r = ecrire();
+    for _ in 0..10 {
+        if r.is_ok() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(15));
+        r = ecrire();
+    }
+    if let Err(e) = r {
         noter(&format!("secours : {e}"));
     }
 }
