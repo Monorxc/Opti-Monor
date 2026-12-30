@@ -1,46 +1,69 @@
 début place
-05:04:16 OK     machine propre 
-05:04:38 photo place-0-avant
-05:04:38     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7564, 43)] | nos programmes [] | notes []
-05:04:38    explorateurs : [(7564, 'de', 'parti', 7540)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-05:04:43 avant : agrandie (-8, -8, 1032, 728) travail (0, 0, 1024, 720)
-05:04:46 OK     la place est prise 
-05:04:50 OK     au départ, aucune place réservée (0, 0, 1024, 768)
-05:04:50 OK     la fenêtre déjà agrandie descend jusqu'en bas (-8, -8, 1032, 776)
-05:04:50 photo 1-flotte
-05:04:52 OK     devant, elle ne passe pas pour un jeu : la barre reste visible ('Notepad', True)
-05:04:52 photo 2-devant
-05:04:53 OK     agrandie de nouveau, pareil (-8, -8, 1032, 776)
-05:04:53 OK     entre les îlots, le clic va à la fenêtre dessous 307
-05:04:54 OK     ... pour de bon Notepad
-05:04:55 photo g-menu
-05:04:55 OK     clic droit sur un élément : son menu 
-05:04:57 OK     « Déplacer » ouvre « Modifier la barre » 
-05:04:57 panneau (574, 126, 1014, 702)
-05:05:01 photo 3-ecrans
-05:05:05 photo 4-arretee
-05:05:05 OK     « Arrêtées à la barre » : la place est réservée tout de suite ('1', (0, 0, 1024, 700))
-05:05:05 OK     ... et la fenêtre déjà agrandie remonte ((-8, -8, 1032, 708), (0, 0, 1024, 700))
-05:05:09 photo 5-derriere
-05:05:09 OK     « Devant la barre » : toute la place est rendue ('2', (0, 0, 1024, 768), (-8, -8, 1032, 776))
-05:05:09 OK     ... et la barre est derrière la fenêtre 
-05:05:09 devant avant et après le clic : Notepad notepad.exe puis Notepad notepad.exe
-05:05:09 OK     un clic ailleurs referme « Modifier la barre » 
-05:05:11 photo 6-derriere-bureau
-05:05:11 ECHEC  fenêtre réduite : la barre est là, devant le bureau 
-05:05:12 OK     fenêtre agrandie : elle passe devant Notepad
-05:05:15 photo g-menu
-05:05:15 OK     clic droit sur un élément : son menu 
-05:05:17 OK     « Déplacer » ouvre « Modifier la barre » 
-Traceback (most recent call last):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 253, in <module>
-    p=verre(); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); u.ShowWindow(w,8); u.ShowWindow(w,3); time.sleep(1.5); carte(0,False); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w))); refermer(B)
-                                                                                                                                      ~~~~~^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 245, in carte
-    def carte(n,note): p=verre(); clic(p[0]+18+404*(2*n+1)//6,p[3]-58-(40 if note else 0)-32-37); time.sleep(2)
-                         ~~~~~^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 243, in verre
-    s_=visible('détail - souris'); o=rect(s_[0]); r=W.RECT(); u.GetWindowRgnBox(C.c_void_p(s_[0]),C.byref(r)); return o[0]+r.left,o[1]+r.top,o[0]+r.right,o[1]+r.bottom
-                                          ~~^^^
-IndexError: list index out of range
-code de fin : 1
+05:14:58 OK     machine propre 
+05:15:21 photo place-0-avant
+05:15:21     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7632, 43)] | nos programmes [] | notes []
+05:15:21    explorateurs : [(7632, 'de', 'parti', 7604)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+05:15:26 avant : agrandie (-8, -8, 1032, 728) travail (0, 0, 1024, 720)
+05:15:29 OK     la place est prise 
+05:15:33 OK     au départ, aucune place réservée (0, 0, 1024, 768)
+05:15:33 OK     la fenêtre déjà agrandie descend jusqu'en bas (-8, -8, 1032, 776)
+05:15:33 photo 1-flotte
+05:15:34 OK     devant, elle ne passe pas pour un jeu : la barre reste visible ('Notepad', True)
+05:15:34 photo 2-devant
+05:15:36 OK     agrandie de nouveau, pareil (-8, -8, 1032, 776)
+05:15:36 OK     entre les îlots, le clic va à la fenêtre dessous 307
+05:15:37 OK     ... pour de bon Notepad
+05:15:38 photo g-menu
+05:15:38 OK     clic droit sur un élément : son menu 
+05:15:40 OK     « Déplacer » ouvre « Modifier la barre » 
+05:15:40 panneau (574, 126, 1014, 702)
+05:15:43 photo 3-ecrans
+05:15:47 photo 4-arretee
+05:15:47 OK     « Arrêtées à la barre » : la place est réservée tout de suite ('1', (0, 0, 1024, 700))
+05:15:47 OK     ... et la fenêtre déjà agrandie remonte ((-8, -8, 1032, 708), (0, 0, 1024, 700))
+05:15:51 photo 5-derriere
+05:15:51 OK     « Devant la barre » : toute la place est rendue ('2', (0, 0, 1024, 768), (-8, -8, 1032, 776))
+05:15:51 OK     ... et la barre est derrière la fenêtre 
+05:15:52 devant avant et après le clic : Notepad notepad.exe puis Notepad notepad.exe
+05:15:52 OK     un clic ailleurs referme « Modifier la barre » 
+05:15:53 photo 6-derriere-bureau
+05:15:53 ECHEC  fenêtre réduite : la barre est là, devant le bureau (0, '', None, [])
+05:15:55 OK     fenêtre agrandie : elle passe devant Notepad
+05:15:58 photo g-menu
+05:15:58 OK     clic droit sur un élément : son menu 
+05:15:59 OK     « Déplacer » ouvre « Modifier la barre » 
+05:16:08 devant avant et après le clic : ConsoleWindowClass hosted-compute-agent puis ConsoleWindowClass hosted-compute-agent
+05:16:08 OK     un clic ailleurs referme « Modifier la barre » 
+05:16:09 photo 7-retour-flotte
+05:16:09 OK     « Sous la barre » : elle repasse devant ('0', (-8, -8, 1032, 776))
+   journal de la barre :
+       30/12 05:15:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 05:15:28 raccourcis de Windows déjà pris par un autre programme : 6
+       30/12 05:15:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+05:16:18 photo 8-rendu
+05:16:18 OK     rendue : la place de la barre de Windows est revenue ((0, 0, 1024, 720), (0, 0, 1024, 720))
+05:16:18 OK     ... et la fenêtre agrandie se remet au-dessus ((-8, -8, 1032, 728), (-8, -8, 1032, 728))
+
+===== En gardant le bureau de Windows
+05:16:30 (2, 0.02) (0, 0, 1024, 768) (-8, -8, 1032, 776)
+05:16:30 OK     Explorateur gardé : aucune place réservée, la fenêtre descend jusqu'en bas ((0, 0, 1024, 768), (-8, -8, 1032, 776))
+05:16:30 photo 9-garde
+05:16:34 OK     ... et tout est rendu ((0, 0, 1024, 720), (-8, -8, 1032, 728))
+
+===== Fin
+05:16:37 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+05:16:37 ECHEC  réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0300000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+05:16:37 photo place-99-fin
+05:16:37    explorateurs : [(11064, 'de', 'parti', 4292)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+   journal de la barre :
+       30/12 05:15:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 05:15:28 raccourcis de Windows déjà pris par un autre programme : 6
+       30/12 05:15:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 05:16:10 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+05:17:06 PLANTAGES 
+
+===== BILAN place
+25 réussis, 2 ratés
+   raté : fenêtre réduite : la barre est là, devant le bureau
+   raté : réglages de Windows inchangés
+code de fin : 0
