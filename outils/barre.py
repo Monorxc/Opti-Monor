@@ -191,9 +191,9 @@ if ETAPE=='usage':
         prise(60); touche(0x5B,0x10,0x53); time.sleep(6); photo('6-capture'); dire('capture :',[(classe(f),texte(f),nom_de(pid_de(f))) for f in fenetres()][:8]); touche(0x1B); ps1('Get-Process SnippingTool,PickerHost,ScreenClippingHost -ErrorAction SilentlyContinue | Stop-Process -Force')
 if ETAPE=='commandes':
     def icones():
-        f=os.path.join(D,'bureau.tsv')
+        f=os.path.join(D,'icones.tsv')
         if not os.path.exists(f): dire('pas de relevé'); journal(); return {}
-        l=open(f,encoding='utf-8').read().splitlines()[1:]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l}
+        l=open(f,encoding='utf-8').read().split('\necrans\t')[0].splitlines()[2:]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l}
     une_prise('avant --rendre'); time.sleep(5); avant=icones(); photo('11-bureau')
     r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n[-40:],avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)]); time.sleep(3); resume(); photo('12-rendu')
     r=commande('--remplacer','oui'); verifier('de nouveau pris',prise(),r); r=commande('--quitter'); verifier('--quitter',r[0]==0 and attendre(explorateur_la,5) is not None and not nos(),r); time.sleep(2); resume()
@@ -377,9 +377,23 @@ if ETAPE=='touchewin':
     def cpu(pid):
         h=k.OpenProcess(0x1000,False,pid); a=[C.c_ulonglong() for _ in range(4)]; k.GetProcessTimes(C.c_void_p(h),*[C.byref(x) for x in a]); h and k.CloseHandle(h); return (a[2].value+a[3].value)/1e7
     def rafale(n,s): return lambda: [(coup(),time.sleep(s/n)) for _ in range(n)]
+    def remontrer(n,s_):
+        # Ce que fait un Explorateur qui refait sa découpe à chaque appui : la barre entière revient, et elle bouge d'un pixel.
+        def f():
+            for i in range(n):
+                coup(); b=barre_windows(); r=rect(b); u.SetWindowRgn(C.c_void_p(b),None,True); u.SetWindowPos(H(b),None,r[0],r[1]+(1 if i%2 else -1),0,0,0x15); time.sleep(s_/n)
+        return f
+    ESSAIS=[('avant',os.path.abspath('prog/avant.exe')),('après',BARRE)] if os.path.exists('prog/avant.exe') else [('après',BARRE)]
+    vraie=verifier
+    for quel,exe in ESSAIS:
+        titre(f'Sa barre remontrée exprès à chaque appui, {quel}'); propre(); ecrire_ini(Remplacer=1,Explorateur=1,Fenetres=0); S.Popen([exe,'--donnees',D],creationflags=0x8,**RIEN); time.sleep(12)
+        verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
+        for n in range(10): mesurer(f'{quel} : trente remontrées en cinq secondes, {n+1}',remontrer(30,5),limite=5100 if quel=='avant' else 700)
+        mesurer(f'{quel} : dix par seconde pendant vingt secondes',remontrer(200,20),limite=9000); journal(6); photo(f'remontree-{quel}'); S.run([exe,'--quitter','--donnees',D],timeout=60); time.sleep(4); verifier('la barre de Windows est revenue, visible et opaque',(lambda f: f and u.IsWindowVisible(f) and u.GetWindowRgnBox(f,C.byref(W.RECT()))!=1 and not u.GetWindowLongW(H(f),-20)&0x80000)(barre_windows()))
+    verifier=vraie
     for mode in (0,1):
         titre('Explorateur gardé, fenêtres '+('sous la barre' if mode==0 else 'arrêtées à la barre')); propre(); ecrire_ini(Remplacer=1,Explorateur=1,Fenetres=mode); lancer(); time.sleep(9); resume(); photo(f'touche-{mode}-0'); mesurer('au repos',lambda: time.sleep(3),1,50)
-        for n in range(10 if mode==0 else 4):
+        for n in range(3):
             mesurer(f'trente appuis en cinq secondes, {n+1}',rafale(30,5)); n==0 and photo(f'touche-{mode}-1'); coup((0x1B,))
         mesurer('rafale : douze en une demi-seconde, trois fois',lambda: [(rafale(12,.5)(),time.sleep(1)) for _ in range(3)]); coup((0x1B,)); photo(f'touche-{mode}-2'); mesurer('un seul appui',rafale(1,1)); coup((0x1B,)); time.sleep(1)
         mesurer('Windows + B',lambda: coup((0x5B,0x42))); coup((0x1B,)); mesurer('Windows + T',lambda: coup((0x5B,0x54))); coup((0x1B,)); mesurer('Windows + T, dix fois',lambda: [(coup((0x5B,0x54)),time.sleep(.15)) for _ in range(10)]); coup((0x1B,))

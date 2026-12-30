@@ -131,6 +131,34 @@ pub fn vide(f: isize) -> bool {
     let s = unsafe { GetWindowRgnBox(HWND(f as _), &mut r) };
     s == NULLREGION
 }
+/// Ce qui dit que c'est nous qui l'avons rendue transparente : à défaire aussi.
+const COUCHE: PCWSTR = w!("OptiMonor.Couche");
+/// Transparente : même si l'Explorateur refait sa découpe, rien ne se voit avant que nous la vidions de nouveau.
+pub fn transparente(f: isize) -> bool {
+    let mut a = 255;
+    let mut quoi = LAYERED_WINDOW_ATTRIBUTES_FLAGS(0);
+    unsafe { GetLayeredWindowAttributes(HWND(f as _), None, Some(&mut a), Some(&mut quoi)) }.is_ok() && quoi.contains(LWA_ALPHA) && a == 0
+}
+/// Attend une réponse de l'Explorateur : à appeler à part.
+fn rendre_transparente(f: isize, oui: bool) {
+    let h = HWND(f as _);
+    unsafe {
+        let style = GetWindowLongPtrW(h, GWL_EXSTYLE);
+        let couche = WS_EX_LAYERED.0 as isize;
+        if oui {
+            if style & couche == 0 {
+                let _ = SetPropW(h, COUCHE, Some(HANDLE(1 as _)));
+                SetWindowLongPtrW(h, GWL_EXSTYLE, style | couche);
+            }
+            let _ = SetLayeredWindowAttributes(h, COLORREF(0), 0, LWA_ALPHA);
+        } else if transparente(f) {
+            let _ = SetLayeredWindowAttributes(h, COLORREF(0), 255, LWA_ALPHA);
+            if RemovePropW(h, COUCHE).is_ok_and(|p| !p.is_invalid()) {
+                SetWindowLongPtrW(h, GWL_EXSTYLE, GetWindowLongPtrW(h, GWL_EXSTYLE) & !couche);
+            }
+        }
+    }
+}
 /// L'écran d'une barre de Windows. Réglée pour se cacher toute seule, elle glisse presque entière sur l'écran d'à côté.
 pub fn ecran_de(f: isize) -> isize {
     let Some(r) = place(f) else { return 0 };
@@ -172,6 +200,9 @@ pub fn decouper(f: isize, entiere: bool) {
     if voulues(|v| v.insert(f, entiere)).is_none() {
         let fil = std::thread::Builder::new().stack_size(128 << 10).spawn(move || loop {
             let Some(voulue) = voulues(|v| v.get(&f).copied()) else { return };
+            if voulue || !transparente(f) {
+                rendre_transparente(f, !voulue);
+            }
             if let Some(r) = if voulue { place(f) } else { Some(RECT::default()) } {
                 unsafe {
                     // Entière : la même découpe que celle de l'Explorateur, tout le tour de la fenêtre (lue sur une vraie barre de Windows 11).
@@ -200,7 +231,7 @@ pub fn decouper(f: isize, entiere: bool) {
 /// Rend leur découpe à ces barres et les remontre. Vrai si c'est fait pour toutes.
 pub fn rendre_entieres(v: &[isize], ms: u64) -> bool {
     // Celles dont la découpe vide est encore en route comptent aussi : elle finirait après nous.
-    for f in v.iter().filter(|f| vide(**f) || en_route(**f)) {
+    for f in v.iter().filter(|f| vide(**f) || transparente(**f) || en_route(**f)) {
         decouper(*f, true);
     }
     let fait = patienter(ms, None, || !v.iter().any(|f| en_route(*f)));
@@ -210,7 +241,7 @@ pub fn rendre_entieres(v: &[isize], ms: u64) -> bool {
             let _ = unsafe { ShowWindowAsync(h, SW_SHOWNA) };
         }
     }
-    fait && v.iter().all(|f| !vide(*f))
+    fait && v.iter().all(|f| !vide(*f) && !transparente(*f))
 }
 
 // ------------------------------------------------------ La voie des barres (SHAppBarMessage) ------
@@ -250,7 +281,10 @@ pub fn mettre_etat(e: u32) -> bool {
         la if voulu(la) => true,
         _ => {
             let f = barres().first().copied().unwrap_or(0);
-            demander(ABM_SETSTATE, f, 0, RECT::default(), e as isize).is_some() && (0..5).any(|n| {
+            let fait = demander(ABM_SETSTATE, f, 0, RECT::default(), e as isize).is_some();
+            // La place libre change : l'Explorateur va raccrocher les icônes du bureau à une autre grille.
+            crate::icones::remettre();
+            fait && (0..5).any(|n| {
                 if n > 0 {
                     std::thread::sleep(Duration::from_millis(40));
                 }

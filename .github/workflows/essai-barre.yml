@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['icones 1300','touchewin 900','ecransicones 1300']
+        lot: ['unites 60','icones 1300','touchewin 900','ecransicones 1300']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -31,8 +31,16 @@ jobs:
         timeout-minutes: 8
         run: |
           rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
-          cd Rust/barre && cargo build --release 2>&1 | tail -30
-          mkdir -p ../../prog && cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
+          mkdir -p prog sortie/commun; cd Rust/barre
+          case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; exit 0;; esac
+          cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
+          cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
+      - name: La version d'avant, pour comparer
+        if: startsWith(matrix.lot, 'touchewin')
+        timeout-minutes: 8
+        run: |
+          git fetch -q --depth 1 origin 0e4878f && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
       - name: Écrans virtuels
         if: startsWith(matrix.lot, 'ecrans')
         timeout-minutes: 8

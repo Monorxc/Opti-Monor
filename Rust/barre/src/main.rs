@@ -34,6 +34,7 @@ mod explorateur;
 mod fenetres;
 mod fond;
 mod grandeur;
+mod icones;
 mod index;
 mod interface;
 mod langue;
@@ -1412,6 +1413,9 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_DISPLAYCHANGE | WM_SETTINGCHANGE | WM_DPICHANGED if premier || barre && m == WM_DPICHANGED => {
             // Les écrans mettent un instant à se ranger.
             let place = m == WM_SETTINGCHANGE && w.0 as u32 == SPI_SETWORKAREA.0;
+            if remplacer::actif() {
+                icones::remettre();
+            }
             if place && remplacer::actif() {
                 return LRESULT(0); // c'est nous qui venons de la réserver
             }
@@ -1734,6 +1738,9 @@ fn main() {
             noter(&format!("le bureau n'a pas pu s'ouvrir : {e}"));
         }
         std::process::exit(bureau::FIN_VOULUE);
+    }
+    if let Some(f) = apres(&args, "--icones") {
+        std::process::exit(icones::commande(f));
     }
     if let Some(n) = args.iter().position(|a| a == "--secours") {
         let lire = |i: usize| args.get(n + i).and_then(|a| a.parse::<isize>().ok()).unwrap_or(0);

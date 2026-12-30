@@ -4,9 +4,9 @@
 //! planter. La barre le rouvre alors, et ne tombe pas avec lui. Les icônes sont celles de Windows, montrées par sa propre vue de dossier
 //! (`IShellView`) : ouvrir, clic droit, renommer, glisser et déposer sont les siens. Rien n'est écrit dans les réglages du bureau de Windows.
 use crate::fond::{self, Fonds};
+use crate::icones::{self, nom_de, Ecrans, Releve, RELIRE};
 use crate::{dossier, lieux, noter, M_BUREAU};
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::time::Duration;
 use windows::core::*;
 use windows::Win32::Foundation::*;
@@ -16,9 +16,8 @@ use windows::Win32::System::Com::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Ole::*;
 use windows::Win32::System::Threading::*;
-use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Controls::TBBUTTON;
-use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, SetFocus, VK_LBUTTON};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -42,77 +41,9 @@ pub const MARQUE: PCWSTR = w!("OptiMonor.Bureau");
 const CLASSE: PCWSTR = w!("Progman");
 const T_OUBLIER: usize = 1;
 const T_RANGER: usize = 2;
+const T_GARDER: usize = 3;
 /// Windows remplit la vue petit à petit : les icônes sont remises à leur place plusieurs fois, en millisecondes.
 const RANGEMENTS: [u32; 4] = [150, 500, 1500, 4000];
-
-/// Où est chaque icône, et comment elles sont montrées.
-#[derive(Clone, Debug, Default, PartialEq)]
-struct Releve {
-    mode: i32,
-    taille: i32,
-    drapeaux: u32,
-    /// D'une icône à la suivante. Le même que chez l'Explorateur, sinon la dixième colonne est déjà loin de sa place.
-    pas: (i32, i32),
-    icones: Vec<(String, i32, i32)>,
-}
-/// Alignées toutes seules, sur la grille, ou cachées : ce que la personne a choisi dans « Affichage ».
-const CHOIX: u32 = (FWF_AUTOARRANGE.0 | FWF_SNAPTOGRID.0 | FWF_NOICONS.0) as u32;
-impl Releve {
-    fn texte(&self) -> String {
-        let mut t = format!("vue\t{}\t{}\t{}\t{}\t{}\n", self.mode, self.taille, self.drapeaux, self.pas.0, self.pas.1);
-        self.icones.iter().for_each(|(n, x, y)| t += &format!("{x}\t{y}\t{n}\n"));
-        t
-    }
-    fn lire(t: &str) -> Option<Releve> {
-        let mut l = t.lines();
-        let mut v = l.next()?.strip_prefix("vue\t")?.split('\t');
-        let mut r = Releve { mode: v.next()?.parse().ok()?, taille: v.next()?.parse().ok()?, drapeaux: v.next()?.parse().ok()?, ..Default::default() };
-        let mut n = || v.next().and_then(|n| n.parse().ok()).unwrap_or(0);
-        r.pas = (n(), n());
-        r.icones = l.filter_map(|l| { let mut c = l.splitn(3, '\t'); let (x, y) = (c.next()?.parse().ok()?, c.next()?.parse().ok()?); Some((c.next()?.to_string(), x, y)) }).collect();
-        Some(r)
-    }
-}
-fn fichier() -> std::path::PathBuf {
-    lieux::donnees().join("bureau.tsv")
-}
-
-/// Le nom complet d'un élément : le même d'une vue à l'autre.
-unsafe fn nom_de(d: &IShellFolder, p: *const ITEMIDLIST) -> Option<String> {
-    let mut n = Common::STRRET::default();
-    d.GetDisplayNameOf(p, SHGDN_FORPARSING, &mut n).ok()?;
-    let mut t = PWSTR::null();
-    StrRetToStrW(&mut n, Some(p), &mut t).ok()?;
-    crate::fenetres::prendre(t)
-}
-unsafe fn relever(v: &IFolderView2) -> Result<Releve> {
-    let mut r = Releve::default();
-    let mut mode = FOLDERVIEWMODE::default();
-    v.GetViewModeAndIconSize(&mut mode, &mut r.taille)?;
-    r.mode = mode.0;
-    r.drapeaux = v.GetCurrentFolderFlags()? & CHOIX;
-    let mut pas = POINT::default();
-    if v.GetSpacing(&mut pas).is_ok() {
-        r.pas = (pas.x, pas.y);
-    }
-    let d: IShellFolder = v.GetFolder()?;
-    for n in 0..v.ItemCount(SVGIO_ALLVIEW)? {
-        let Ok(p) = v.Item(n) else { continue };
-        if let (Some(nom), Ok(ou)) = (nom_de(&d, p), v.GetItemPosition(p)) {
-            r.icones.push((nom, ou.x, ou.y));
-        }
-        CoTaskMemFree(Some(p as _));
-    }
-    Ok(r)
-}
-/// La vue du bureau de l'Explorateur, tant qu'il est là.
-unsafe fn vue_de_l_explorateur() -> Result<IFolderView2> {
-    let f: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_ALL)?;
-    let (rien, mut h) = (VARIANT::default(), 0);
-    let d = f.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &rien, SWC_DESKTOP, &mut h, SWFO_NEEDDISPATCH)?;
-    let n: IShellBrowser = d.cast::<IServiceProvider>()?.QueryService(&SID_STopLevelBrowser)?;
-    n.QueryActiveShellView()?.cast()
-}
 
 // ------------------------------------------------------------------ La vue ------
 
@@ -149,7 +80,9 @@ impl ICommDlgBrowser_Impl for Hote_Impl {
     fn OnDefaultCommand(&self, _: Ref<IShellView>) -> Result<()> {
         Err(S_FALSE.into())
     }
+    /// Une icône choisie a peut-être été déplacée : ses places sont gardées un peu plus tard, une seule fois.
     fn OnStateChange(&self, _: Ref<IShellView>, _: u32) -> Result<()> {
+        unsafe { SetTimer(Some(self.f), T_GARDER, 4000, None) };
         Ok(())
     }
     fn IncludeObject(&self, _: Ref<IShellView>, p: *const ITEMIDLIST) -> Result<()> {
@@ -279,7 +212,10 @@ struct Bureau {
     chef: HWND,
     vue: Option<IShellView>,
     fenetre: HWND,
+    ecrans: Ecrans,
     releve: Releve,
+    /// Vues à leur place depuis l'ouverture.
+    posees: bool,
     rangements: usize,
     papiers: Fonds,
     fond: Option<Fond>,
@@ -318,47 +254,16 @@ impl Bureau {
     unsafe fn vue2(&self) -> Option<IFolderView2> {
         self.vue.as_ref()?.cast().ok()
     }
-    /// Remet les icônes là où elles étaient. Vrai si toutes celles du relevé sont là.
+    /// Remet les icônes là où elles étaient. Vrai si toutes y sont.
     unsafe fn ranger(&self) -> Result<bool> {
         let Some(v) = self.vue2() else { return Ok(true) };
-        let r = &self.releve;
-        if r.taille > 0 {
-            v.SetCurrentFolderFlags(CHOIX, r.drapeaux)?;
-            v.SetViewModeAndIconSize(FOLDERVIEWMODE(r.mode), r.taille)?;
-        }
-        let mut pas = POINT::default();
-        if r.pas.0 > 0 && r.pas.1 > 0 && v.GetSpacing(&mut pas).is_ok() && (pas.x, pas.y) != r.pas {
-            const ECARTER: u32 = 0x1000 + 53; // LVM_SETICONSPACING
-            let vue = self.vue.as_ref().and_then(|v| v.GetWindow().ok()).unwrap_or_default();
-            if let Ok(l) = FindWindowExW(Some(vue), None, w!("SysListView32"), None) {
-                SendMessageW(l, ECARTER, None, Some(LPARAM((r.pas.0 | r.pas.1 << 16) as isize)));
-            }
-        }
-        let voulues: HashMap<&str, POINT> = r.icones.iter().map(|(n, x, y)| (n.as_str(), POINT { x: *x, y: *y })).collect();
-        let d: IShellFolder = v.GetFolder()?;
-        let (mut ids, mut ou): (Vec<*const ITEMIDLIST>, Vec<POINT>) = (vec![], vec![]);
-        for n in 0..v.ItemCount(SVGIO_ALLVIEW)? {
-            let Ok(p) = v.Item(n) else { continue };
-            match nom_de(&d, p).and_then(|n| voulues.get(n.as_str()).copied()) {
-                Some(la) => {
-                    ids.push(p);
-                    ou.push(la);
-                }
-                None => CoTaskMemFree(Some(p as _)),
-            }
-        }
-        // Alignées toutes seules, Windows les range lui-même.
-        if !ids.is_empty() && r.drapeaux & FWF_AUTOARRANGE.0 as u32 == 0 {
-            v.SelectAndPositionItems(ids.len() as u32, ids.as_ptr(), Some(ou.as_ptr()), SVSI_POSITIONITEM.0 as u32)?;
-        }
-        ids.iter().for_each(|p| CoTaskMemFree(Some(*p as _)));
-        Ok(ids.len() >= voulues.len())
+        let (deplacees, toutes) = icones::poser(&v, &self.releve, &self.ecrans)?;
+        Ok(deplacees == 0 && toutes)
     }
-    /// Ce que la personne a déplacé reste à sa place la prochaine fois.
-    unsafe fn garder(&self) {
-        let r = self.vue2().and_then(|v| relever(&v).ok()).filter(|r| !r.icones.is_empty());
-        if let Some(Err(e)) = r.map(|r| std::fs::write(fichier(), r.texte())) {
-            noter(&format!("places des icônes du bureau non gardées : {e}"));
+    /// Ce que la personne a déplacé reste à sa place la prochaine fois. Pas avant de les avoir toutes vues rangées : ce serait un relevé dérangé.
+    unsafe fn garder(&mut self) {
+        if let Some(r) = self.vue2().filter(|_| self.posees).and_then(|v| icones::garder_la_notre(&v, &self.ecrans, &self.releve)) {
+            self.releve = r;
         }
     }
     unsafe fn etaler(&self) {
@@ -383,6 +288,10 @@ unsafe fn ouvrir_la_vue(f: HWND, r: &Releve) -> Result<(IShellView, HWND)> {
     let _ = v.UIActivate(SVUIA_ACTIVATE_NOFOCUS.0 as u32);
     let _ = ShowWindow(vf, SW_SHOWNA);
     Ok((v, vf))
+}
+/// Une copie, sans le fond : agir sur la vue fait redessiner, donc rappeler cette fenêtre pendant ce temps.
+fn copie() -> Option<Bureau> {
+    ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| Bureau { f: b.f, chef: b.chef, vue: b.vue.clone(), fenetre: b.fenetre, ecrans: b.ecrans.clone(), releve: b.releve.clone(), posees: b.posees, rangements: b.rangements, papiers: Fonds::default(), fond: None })))
 }
 fn dire(chef: HWND, quoi: usize, f: HWND) {
     let _ = unsafe { PostMessageW(Some(chef), M_BUREAU, WPARAM(quoi), LPARAM(f.0 as isize)) };
@@ -430,21 +339,47 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             WM_TIMER if w.0 == T_RANGER => {
                 let _ = KillTimer(Some(f), T_RANGER);
-                let b = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| (b.vue.clone(), b.releve.clone(), b.rangements))));
-                if let Some((vue, releve, n)) = b {
-                    // Une copie : ranger fait redessiner, donc rappeler cette fenêtre.
-                    let copie = Bureau { f, chef: HWND::default(), vue, fenetre: HWND::default(), releve, rangements: 0, papiers: Fonds::default(), fond: None };
-                    if let Err(e) = copie.ranger() {
+                if let Some(b) = copie() {
+                    let n = b.rangements;
+                    let bien = b.ranger().unwrap_or_else(|e| {
                         noter(&format!("icônes du bureau : {e}"));
-                    }
-                    avec(&mut |b| b.rangements = n + 1);
+                        false
+                    });
+                    avec(&mut |b| {
+                        b.rangements = n + 1;
+                        // Une icône supprimée depuis ne reviendra pas : à la fin, ce qui est là suffit.
+                        b.posees |= bien || n + 1 >= RANGEMENTS.len();
+                    });
                     if let Some(ms) = RANGEMENTS.get(n + 1) {
                         SetTimer(Some(f), T_RANGER, *ms, None);
                     }
                 }
                 return LRESULT(0);
             }
+            WM_TIMER if w.0 == T_GARDER => {
+                let _ = KillTimer(Some(f), T_GARDER);
+                // Le bouton encore appuyé : elle n'est pas posée.
+                if GetAsyncKeyState(VK_LBUTTON.0 as i32) < 0 {
+                    SetTimer(Some(f), T_GARDER, 2000, None);
+                } else if let Some(mut b) = copie() {
+                    b.garder();
+                    avec(&mut |ici| if ici.posees && ici.ecrans == b.ecrans { ici.releve = b.releve.clone() });
+                }
+                return LRESULT(0);
+            }
+            RELIRE => {
+                avec(&mut |b| (b.releve, b.posees, b.rangements) = (icones::pour_ces_ecrans(&b.ecrans), false, 0));
+                SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
+                return LRESULT(0);
+            }
             WM_DISPLAYCHANGE | WM_SETTINGCHANGE => {
+                // D'autres écrans, ou une autre échelle : les icônes y ont leurs propres places.
+                let ici = Ecrans::ici();
+                if copie().is_some_and(|b| b.ecrans != ici) {
+                    let r = icones::pour_ces_ecrans(&ici);
+                    avec(&mut |b| (b.releve, b.ecrans, b.posees, b.rangements) = (r.clone(), ici.clone(), false, 0));
+                    SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
+                }
                 let fond = m == WM_DISPLAYCHANGE || w.0 as u32 == SPI_SETDESKWALLPAPER.0;
                 if fond {
                     let mut p = Some(fond::lire());
@@ -452,14 +387,15 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         b.papiers = p.take().unwrap_or_default();
                         b.fond = None;
                     });
-                    let copie = ICI.with(|i| i.borrow().as_ref().map(|b| b.fenetre)).unwrap_or_default();
-                    Bureau { f, chef: HWND::default(), vue: None, fenetre: copie, releve: Releve::default(), rangements: 0, papiers: Fonds::default(), fond: None }.etaler();
+                    if let Some(b) = copie() {
+                        b.etaler();
+                    }
                 }
                 return LRESULT(0);
             }
             WM_CLOSE => {
                 let b = ICI.with(|i| i.borrow_mut().take());
-                if let Some(b) = b {
+                if let Some(mut b) = b {
                     b.garder();
                     if let Some(v) = &b.vue {
                         let _ = (v.UIActivate(SVUIA_DEACTIVATE.0 as u32), v.DestroyViewWindow());
@@ -485,16 +421,8 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         OleInitialize(None)?;
         let barre = OpenProcess(PROCESS_SYNCHRONIZE, false, pid)?;
         let chef = HWND(chef as _);
-        // Tant que l'Explorateur est là, c'est lui qui sait où sont les icônes. Sinon, le dernier relevé.
-        let mut releve = vue_de_l_explorateur().and_then(|v| relever(&v)).unwrap_or_else(|e| {
-            noter(&format!("icônes de l'Explorateur non lues, le dernier relevé sert : {e}"));
-            Releve::default()
-        });
-        if releve.taille > 0 {
-            let _ = std::fs::write(fichier(), releve.texte());
-        } else {
-            releve = std::fs::read_to_string(fichier()).ok().and_then(|t| Releve::lire(&t)).unwrap_or_default();
-        }
+        let ecrans = Ecrans::ici();
+        let releve = icones::pour_notre_bureau(&ecrans);
         let module = GetModuleHandleW(None)?;
         let c = WNDCLASSW { style: CS_DBLCLKS, lpfnWndProc: Some(recevoir), hInstance: module.into(), lpszClassName: CLASSE, hCursor: LoadCursorW(None, IDC_ARROW)?, ..Default::default() };
         if RegisterClassW(&c) == 0 {
@@ -506,7 +434,7 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         crate::traycompact::repondre(module.into());
         let papiers = fond::lire();
         let rel = releve.clone();
-        ICI.with(|i| *i.borrow_mut() = Some(Bureau { f, chef, vue: None, fenetre: HWND::default(), releve, rangements: 0, papiers, fond: None }));
+        ICI.with(|i| *i.borrow_mut() = Some(Bureau { f, chef, vue: None, fenetre: HWND::default(), ecrans, releve, posees: false, rangements: 0, papiers, fond: None }));
         match ouvrir_la_vue(f, &rel) {
             Ok((v, vf)) => ICI.with(|i| {
                 if let Some(b) = i.borrow_mut().as_mut() {
@@ -561,24 +489,5 @@ mod essais {
         assert!(!t.montre(CORBEILLE) && !t.montre("::{F874310E-B6B7-47DC-BC84-B9E6B38F5903}") && !t.montre("C:\\Users\\a\\Music"));
         let t = Tri::de(dossiers(), &Releve::default());
         assert!(t.montre(CORBEILLE) && !t.montre("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"), "sans relevé : la corbeille, comme un Windows neuf");
-    }
-    /// Lit seulement, et ne dit que des nombres.
-    #[test]
-    #[ignore = "demande le vrai bureau de Windows"]
-    fn releve_du_vrai_bureau() {
-        unsafe {
-            OleInitialize(None).unwrap();
-            let r = vue_de_l_explorateur().and_then(|v| relever(&v)).unwrap();
-            let t = Tri::nouveau(&r);
-            println!("{} icônes, écart {:?}, taille {}, réglages {}, toutes gardées : {}", r.icones.len(), r.pas, r.taille, r.drapeaux, r.icones.iter().all(|i| t.montre(&i.0)));
-            assert!(r.taille > 0);
-        }
-    }
-    #[test]
-    fn releve_garde() {
-        let r = Releve { mode: 1, taille: 48, drapeaux: 5, pas: (78, 98), icones: vec![("C:\\é\\a b.lnk".into(), 21, -3), ("::{645FF040-5081-101B-9F08-00AA002F954E}".into(), 0, 98)] };
-        assert_eq!(Releve::lire(&r.texte()), Some(r));
-        assert_eq!(Releve::lire(""), None);
-        assert_eq!(Releve::lire("vue\t1\t48"), None);
     }
 }
