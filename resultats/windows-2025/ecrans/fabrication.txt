@@ -86,14 +86,14 @@ MSBuild version 18.13.1-1.26561.2+ed0dd0e9b for .NET Framework
   Building 'IddSampleDriver' with toolset 'WindowsUserModeDriver10.0' and the 'Universal' target platform.
   Building 'IddSampleApp' with toolset 'WindowsApplicationForDrivers10.0' and the 'Desktop' target platform.
   Stamping x64\Release\IddSampleDriver.inf
-  Stamping [Version] section with DriverVer=12/30/2026,1.59.1.580
-cl : command line  warning D9025: overriding '/WX' with '/WX-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleApp\IddSampleApp.vcxproj]
-  main.cpp
+  Stamping [Version] section with DriverVer=12/30/2026,2.24.7.184
 cl : command line  warning D9025: overriding '/WX' with '/WX-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
 cl : command line  warning D9025: overriding '/analyze' with '/analyze-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
 cl : command line  warning D9025: overriding '/analyze:pluginD:\a\Opti-Monor\ws\packages\Microsoft.Windows.WDK.x64.10.0.28000.3231\c\bin\10.0.28000.0\x64\WindowsPrefast.dll' with '/analyze-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
 cl : command line  warning D9025: overriding '/analyze:pluginD:\a\Opti-Monor\ws\packages\Microsoft.Windows.WDK.x64.10.0.28000.3231\c\bin\10.0.28000.0\x64\drivers.dll' with '/analyze-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleDriver\IddSampleDriver.vcxproj]
   Driver.cpp
+cl : command line  warning D9025: overriding '/WX' with '/WX-' [D:\a\Opti-Monor\ws\video\IndirectDisplay\IddSampleApp\IddSampleApp.vcxproj]
+  main.cpp
   Generating code
   Previous IPDB not found, fall back to full compilation.
   All 5 functions were compiled because no usable IPDB/IOBJ from previous compilation was found.
@@ -144,7 +144,7 @@ D:\a\Opti-Monor\ws\paquet\iddsampledriver.cat
 
 Mode                 LastWriteTime         Length Name                                                                 
 ----                 -------------         ------ ----                                                                 
--a----        12/30/2026   1:59 AM            784 e.cer                                                                
+-a----        12/30/2026   2:24 AM            784 e.cer                                                                
 
 
 
@@ -165,10 +165,10 @@ StatusMessage : A certificate chain processed, but terminated in a root certific
 
 + ls -l /d/a/Opti-Monor/ws/paquet
 total 68
--rwxr-xr-x 1 runneradmin 197121 52112 Dec 30 01:59 IddSampleDriver.dll
--rw-r--r-- 1 runneradmin 197121  4128 Dec 30 01:59 IddSampleDriver.inf
--rw-r--r-- 1 runneradmin 197121   784 Dec 30 01:59 e.cer
--rw-r--r-- 1 runneradmin 197121  2568 Dec 30 01:59 iddsampledriver.cat
+-rwxr-xr-x 1 runneradmin 197121 52112 Dec 30 02:24 IddSampleDriver.dll
+-rw-r--r-- 1 runneradmin 197121  4128 Dec 30 02:24 IddSampleDriver.inf
+-rw-r--r-- 1 runneradmin 197121   784 Dec 30 02:24 e.cer
+-rw-r--r-- 1 runneradmin 197121  2568 Dec 30 02:24 iddsampledriver.cat
 + C=/d/a/Opti-Monor/ws/paquet/e.cer
 + I=/d/a/Opti-Monor/ws/paquet
 + tail -1
@@ -179,8 +179,8 @@ CertUtil: -addstore command completed successfully.
 ++ cygpath -w /d/a/Opti-Monor/ws/paquet/e.cer
 + certutil -addstore -f TrustedPublisher 'D:\a\Opti-Monor\ws\paquet\e.cer'
 CertUtil: -addstore command completed successfully.
-+ tail -6
 ++ cygpath -w /d/a/Opti-Monor/ws/paquet
++ tail -6
 + pnputil //add-driver 'D:\a\Opti-Monor\ws\paquet\IddSampleDriver.inf' //install
 Adding driver package:  IddSampleDriver.inf
 Driver package added successfully.
