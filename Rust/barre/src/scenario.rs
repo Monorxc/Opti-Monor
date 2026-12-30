@@ -597,7 +597,7 @@ pub fn memoire(b: &mut Barre) -> Result<()> {
         13 => {
             let mut c = Compteurs { cb: size_of::<Compteurs>() as u32, ..Default::default() };
             unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, c.cb) };
-            dire(true, &format!("après {}", QUOI[q]), format!("{:.2} Mo privés, {:.1} présents", c.v[8] as f64 / 1048576.0, c.v[1] as f64 / 1048576.0));
+            dire(true, &format!("après {}", QUOI[q]), format!("{:.2} Mo privés, {:.1} présents, {} fichiers et {} icônes en liste", c.v[8] as f64 / 1048576.0, c.v[1] as f64 / 1048576.0, b.c.index.borrow().fichiers().len(), b.c.icones.borrow().len()));
             Ok(())
         }
         _ => Ok(()),

@@ -41,6 +41,7 @@ mod musique;
 mod panneau;
 mod pilule;
 mod plateau;
+mod ranger;
 mod recherche;
 mod reglages;
 mod remplacer;
@@ -407,6 +408,10 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
         Parametres => avec(chef(), |b| b.ouvrir_programme("ms-settings:")).map(Ok),
         Capture => avec(chef(), |b| b.ouvrir_programme("ms-screenclip:")).map(Ok),
         Rechercher => chercher_ici(),
+        Ranger(f, ecran) => {
+            ranger::fleche(f, ecran);
+            None
+        }
         Programme(n) => avec(sous_la_souris(), |b| if n < b.entrees.len() { b.agir_sur(Cible::Programme(n)) } else { Ok(()) }),
     }
 }

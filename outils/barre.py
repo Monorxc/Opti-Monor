@@ -154,7 +154,7 @@ if ETAPE=='usage':
         touche(0x5B,0x44); time.sleep(1.5); note=[f for f in fenetres() if nom_de(pid_de(f)).lower()=='notepad.exe' and classe(f)=='Notepad']; verifier('Windows + D réduit tout',all(u.IsIconic(f) for f in note) and note); photo('3-bureau'); touche(0x5B,0x44); time.sleep(1); verifier('Windows + D remet tout',note and not any(u.IsIconic(f) for f in note))
         dev=u.GetForegroundWindow(); u.keybd_event(0x12,0,0,0); u.keybd_event(9,0,0,0); u.keybd_event(9,0,2,0); time.sleep(.8); photo('4-alt-tab'); u.keybd_event(0x12,0,2,0); time.sleep(.6); verifier('Alt + Tab change de fenêtre',u.GetForegroundWindow()!=dev,(texte(dev),texte(u.GetForegroundWindow())))
         if note:
-            u.SwitchToThisWindow(H(note[0]),True); time.sleep(.7); dire('devant :',texte(u.GetForegroundWindow())); a=rect(note[0]); touche(0x5B,0x25); time.sleep(1); b=rect(note[0]); verifier('Windows + flèche gauche range la fenêtre',a!=b,(a,b)); photo('5-fleche'); touche(0x5B,0x26); time.sleep(1); z=u.IsZoomed(note[0]); verifier('une fenêtre agrandie s\'arrête à la barre',True,(z,rect(note[0]),travail()))
+            u.SwitchToThisWindow(H(note[0]),True); time.sleep(.7); dire('devant :',texte(u.GetForegroundWindow())); a=rect(note[0]); touche(0x5B,0x25); time.sleep(1); b=rect(note[0]); verifier('Windows + flèche gauche range la fenêtre',a!=b,(a,b)); photo('5-fleche'); T=travail(); moitie=lambda x: abs(x[0]-T[0])<=12 and abs(x[2]-(T[0]+T[2])//2)<=12 and abs(x[3]-T[3])<=12; verifier('... sur toute la moitié gauche',moitie(b),(b,T)); touche(0x5B,0x27); time.sleep(1); verifier('Windows + flèche droite la remet où elle était',rect(note[0])==a,(rect(note[0]),a)); touche(0x5B,0x26); time.sleep(1); z=u.IsZoomed(note[0]); verifier('Windows + flèche haut l\'agrandit, jusqu\'à la barre',z and abs(rect(note[0])[3]-T[3])<=12,(z,rect(note[0]),T)); touche(0x5B,0x28); time.sleep(1); verifier('Windows + flèche bas la remet',not u.IsZoomed(note[0]) and rect(note[0])==a,rect(note[0]))
         touche(0x5B,0x52); time.sleep(2); r=[f for f in fen('#32770') if nom_de(pid_de(f)).lower()=='rundll32.exe']; verifier('Windows + R ouvre Exécuter',r); fermer(r)
         touche(0x5B,0x41); time.sleep(3); photo('7-reglages-rapides'); touche(0x1B); time.sleep(1)
         titre('Icônes près de l\'heure, notifications')
@@ -247,10 +247,10 @@ if ETAPE=='place':
         p=verre(); dire('panneau',p); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); photo('3-ecrans')
         carte(1,True); t=travail(); photo('4-arretee'); verifier('« Arrêtées à la barre » : la place est réservée tout de suite',ini('Fenetres')=='1' and t[3]<e[3]-30,(ini('Fenetres'),t)); verifier('... et la fenêtre déjà agrandie remonte',abs(rect(w)[3]-t[3])<=13,(rect(w),t))
         carte(2,False); photo('5-derriere'); verifier('« Devant la barre » : toute la place est rendue',ini('Fenetres')=='2' and travail()==e and pleine(),(ini('Fenetres'),travail(),rect(w))); verifier('... et la barre est derrière la fenêtre',ordre(barre,w)==w and u.IsWindowVisible(H(barre)))
-        refermer(B); u.ShowWindow(w,6); time.sleep(1.5); photo('6-derriere-bureau'); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre réduite : la barre est là, devant le bureau',pid_de(f)==pid_de(barre) and classe(f)=='OptiMonor.Barre',classe(f)); u.ShowWindow(w,3); time.sleep(1.5); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre agrandie : elle passe devant',pid_de(f)==pid_de(w),classe(f))
+        refermer(B); u.ShowWindow(w,6); time.sleep(1.5); photo('6-derriere-bureau'); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre réduite : la barre est là, devant le bureau',pid_de(f)==pid_de(barre) and classe(f)=='OptiMonor.Barre',(f,classe(f),nom_de(pid_de(f)) if f else None,[(classe(x),texte(x),rect(x)) for x in fenetres_z() if u.IsWindowVisible(H(x)) and rect(x)[0]<=34<rect(x)[2] and rect(x)[1]<=y<rect(x)[3]][:4])); u.ShowWindow(w,3); time.sleep(1.5); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre agrandie : elle passe devant',pid_de(f)==pid_de(w),classe(f))
         u.ShowWindow(w,6); time.sleep(1.5)
         if modifier(B):
-            p=verre(); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); u.ShowWindow(w,8); u.ShowWindow(w,3); time.sleep(1.5); carte(0,False); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w))); refermer(B)
+            p=verre(); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); carte(0,False); refermer(B); u.ShowWindow(w,3); time.sleep(1.5); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w)))
     journal(8); commande('--rendre'); attendre(explorateur_la,15); time.sleep(5); photo('8-rendu'); verifier('rendue : la place de la barre de Windows est revenue',travail()==depart,(travail(),depart)); verifier('... et la fenêtre agrandie se remet au-dessus',rect(w)==avant,(rect(w),avant))
     titre('En gardant le bureau de Windows'); commande('--quitter'); propre(); u.ShowWindow(w,3); ecrire_ini(Remplacer=1,Explorateur=1,Fenetres=0); lancer(); time.sleep(10); dire(commande('--etat'),travail(),rect(w)); verifier("Explorateur gardé : aucune place réservée, la fenêtre descend jusqu'en bas",travail()[3]>=e[3]-2 and rect(w)[3]>=e[3]-2,(travail(),rect(w))); photo('9-garde')
     commande('--rendre'); time.sleep(4); verifier('... et tout est rendu',travail()==depart and rect(w)==avant,(travail(),rect(w))); commande('--quitter')
@@ -286,7 +286,8 @@ if ETAPE=='gestes':
         for h in range(40,170,20):
             souris(x,y-h,3); vg=attendre(lambda: visible('vraie grandeur'),1.5)
             if vg: break
-        if vg: break
+        g=visible('vraie grandeur')
+        if g and note and all(abs(p-q)<=16 for p,q in zip(rect(g[0]),rect(note[0]))): break
         souris(e[0]+l//2,e[1]+30,4); time.sleep(1)
     verifier("un programme ouvert montre son aperçu",vu,vu)
     if vu:

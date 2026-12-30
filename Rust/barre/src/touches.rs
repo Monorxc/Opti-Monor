@@ -1,6 +1,7 @@
 //! Les raccourcis de Windows que l'Explorateur tenait, pendant que nous sommes à sa place. Demandés à Windows un par un
 //! (`RegisterHotKey`), jamais en écoutant le clavier : les protections des jeux n'aiment pas ça. La touche Windows seule arrive à la barre
-//! comme à celle de Windows (`SC_TASKLIST`, voir `bureau`). Alt + Tab, Windows + L et Windows + flèches sont faits par Windows lui-même.
+//! comme à celle de Windows (`SC_TASKLIST`, voir `bureau`). Alt + Tab et Windows + L sont faits par Windows lui-même.
+use crate::ranger::Fleche;
 use std::sync::Mutex;
 use windows::core::BOOL;
 use windows::Win32::Foundation::{GetLastError, HWND, LPARAM, WPARAM};
@@ -18,6 +19,8 @@ pub enum Touche {
     Parametres,
     Capture,
     Rechercher,
+    /// Windows + flèche ; vrai : avec Maj, d'un écran à l'autre.
+    Ranger(Fleche, bool),
     /// Le programme numéro n de la barre.
     Programme(usize),
 }
@@ -34,6 +37,12 @@ fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (rien, VK_S, Touche::Rechercher),
         (rien, VK_Q, Touche::Rechercher),
         (MOD_SHIFT, VK_S, Touche::Capture),
+        (rien, VK_LEFT, Touche::Ranger(Fleche::Gauche, false)),
+        (rien, VK_RIGHT, Touche::Ranger(Fleche::Droite, false)),
+        (rien, VK_UP, Touche::Ranger(Fleche::Haut, false)),
+        (rien, VK_DOWN, Touche::Ranger(Fleche::Bas, false)),
+        (MOD_SHIFT, VK_LEFT, Touche::Ranger(Fleche::Gauche, true)),
+        (MOD_SHIFT, VK_RIGHT, Touche::Ranger(Fleche::Droite, true)),
     ];
     v.extend((0..9).map(|n| (rien, VIRTUAL_KEY(VK_1.0 + n), Touche::Programme(n as usize))));
     v
