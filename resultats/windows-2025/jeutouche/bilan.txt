@@ -1,0 +1,9 @@
+début jeutouche
+sortie/jeutouche/fabrication.txt:error[E0616]: field `couverte` of struct `Barre` is private
+sortie/jeutouche/fabrication.txt-  --> src\jeu.rs:65:47
+sortie/jeutouche/fabrication.txt-   |
+sortie/jeutouche/fabrication.txt-65 |             self.sortie.demandee = Some((self.couverte, Instant::now()));
+sortie/jeutouche/fabrication.txt-   |                                               ^^^^^^^^ private field
+sortie/jeutouche/fabrication.txt-
+sortie/jeutouche/fabrication.txt-For more information about this error, try `rustc --explain E0616`.
+sortie/jeutouche/fabrication.txt:error: could not compile `opti-barre` (bin "Barre") due to 1 previous error
