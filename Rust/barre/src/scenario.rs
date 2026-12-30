@@ -24,6 +24,8 @@ pub const ALLURES: usize = 55;
 pub const MEMOIRE: usize = 56;
 /// Tout reste sous les autres fenêtres.
 pub static SOUS: AtomicBool = AtomicBool::new(false);
+/// Alt est tenu, pour la liste d'Alt + Tab.
+pub static ALT: AtomicBool = AtomicBool::new(false);
 thread_local! {
     static ATTENDU: Cell<u32> = const { Cell::new(0) };
     static PAS: Cell<usize> = const { Cell::new(0) };
@@ -186,7 +188,7 @@ fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
     let tout = b.ecran.right - b.ecran.left;
     let (x0, x1) = ((tout as f32 * large.0) as i32, (tout as f32 * large.1) as i32);
     let ouvert = b.panneau.p.ouverte || b.apercu.p.ouverte || b.recherche.p.ouverte;
-    let (l, h) = (x1 - x0, if ouvert { (660.0 * k) as i32 } else { (if FOND.load(Ordering::Relaxed) > 0 { 130.0 } else { 90.0 } * k) as i32 });
+    let (l, h) = (x1 - x0, if b.bascule.is_some() { b.ecran.bottom - b.ecran.top } else if ouvert { (660.0 * k) as i32 } else { (if FOND.load(Ordering::Relaxed) > 0 { 130.0 } else { 90.0 } * k) as i32 });
     let y0 = if b.reglages.oui(Champ::Haut) { b.ecran.top } else { b.ecran.bottom - h };
     let papier = std::thread::spawn(|| decor::papiers().unwrap_or_default()).join().unwrap_or_default();
     let papier = papier.iter().find(|p| p.ecran == b.ecran);
@@ -201,7 +203,7 @@ fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
             (0..3).for_each(|i| px[o + i] = if blanche { TEINTE.load(Ordering::Relaxed).wrapping_sub(1) } else { c[i] as u8 });
         }
     }
-    for f in [b.s.f, b.panneau.p.s.f, b.apercu.p.s.f, b.recherche.p.s.f] {
+    for f in [b.s.f, b.panneau.p.s.f, b.apercu.p.s.f, b.recherche.p.s.f].into_iter().chain(b.bascule.as_ref().map(|x| x.p.s.f)) {
         if !unsafe { IsWindowVisible(f) }.as_bool() {
             continue;
         }
@@ -399,7 +401,7 @@ pub fn allures(b: &mut Barre) -> Result<()> {
     b.lire_musique()?;
     b.etats.son = Some((0.45, false));
     b.refaire(true)?;
-    let noms = ["bas", "haut", "clair", "nuit", "damier", "fenetre", "reunis", "collee", "panneau", "apercu-1", "apercu-2", "apercu-9", "pilule", "pilule-haut", "pilule-nuit", "rien", "petite", "normale", "grande", "modifier", "modifier-nuit", "ecrans", "contenu", "anneau-petite", "anneau-normale", "anneau-grande", "icone-petite", "icone-normale", "icone-grande", "sur-claire", "sur-sombre", "editeur-pilule", "pilule-0.5.1", "pilule-mesures", "heure"];
+    let noms = ["bas", "haut", "clair", "nuit", "damier", "fenetre", "reunis", "collee", "panneau", "apercu-1", "apercu-2", "apercu-9", "pilule", "pilule-haut", "pilule-nuit", "rien", "petite", "normale", "grande", "modifier", "modifier-nuit", "ecrans", "contenu", "anneau-petite", "anneau-normale", "anneau-grande", "icone-petite", "icone-normale", "icone-grande", "sur-claire", "sur-sombre", "editeur-pilule", "pilule-0.5.1", "pilule-mesures", "heure", "alt-tab", "alt-tab-beaucoup"];
     // Tout au plus haut : 100 %, 100°.
     if (23..=28).contains(&n) {
         b.etats.son = Some((1.0, false));
@@ -555,7 +557,22 @@ pub fn allures(b: &mut Barre) -> Result<()> {
             b.refaire(true)?;
             b.survoler(Genre::Heure)?;
         }
-        35 => {
+        35 | 36 => {
+            b.fermer_panneau()?;
+            b.panneau.p.disparaitre()?;
+            b.fermer_bascule()?;
+            let mut p = programmes_de_windows();
+            let combien = if n == 35 { 1 } else { 5 };
+            for (i, p) in p.iter_mut().enumerate() {
+                p.fenetres = (0..combien).map(|j| fausse_fenetre(["Boutique", "Un titre de fenêtre bien trop long pour tenir sur une seule ligne"][(i + j) % 2], [1600, 700][(i + j) % 5 / 4], 900, true)).collect();
+            }
+            b.faux.3 = Some(p);
+            b.fenetres()?;
+            ALT.store(true, Ordering::Relaxed);
+            b.basculer(false)?;
+            return Ok(());
+        }
+        37 => {
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
             return Ok(());
         }
@@ -896,6 +913,7 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             essayer_la_pilule(b)?;
             essayer_les_widgets(b)?;
             essayer_l_heure(b)?;
+            essayer_alt_tab(b)?;
             essayer_le_son(b)?;
             for g in [Genre::Mode, Genre::Systeme, Genre::Batteries] {
                 viser_cible(b, Cible::Ilot(g))?;
@@ -1431,7 +1449,7 @@ fn essayer_les_icones_de_windows(b: &mut Barre) -> Result<()> {
 fn tirer_widget(b: &mut Barre, ouverte: bool, w: Widget, vers: (f32, f32)) -> Result<()> {
     let r = zone(b, |a| *a == Action::Tenir(ouverte, w)).unwrap_or_default();
     let p = b.panneau.p.a_l_ecran();
-    let mut a = |b: &mut Barre, x: f32, y: f32| b.faux.0 = Some((p.x + x * b.k, p.y + y * b.k));
+    let a = |b: &mut Barre, x: f32, y: f32| b.faux.0 = Some((p.x + x * b.k, p.y + y * b.k));
     a(b, r.x + 20.0, r.cy());
     b.appuyer_panneau()?;
     for n in 1..=8 {
@@ -1519,6 +1537,71 @@ fn essayer_l_heure(b: &mut Barre) -> Result<()> {
     let r = zone(b, |a| *a == Action::Notifications).unwrap_or_default();
     cliquer_panneau(b, r)?;
     dire(faits() == ["touche 4e"] && b.panneau.ouvert.is_none(), "les notifications de Windows sont à un clic", String::new());
+    partir(b)
+}
+fn essayer_alt_tab(b: &mut Barre) -> Result<()> {
+    let base = b.faux.3.take();
+    let v: Vec<isize> = (0..7).map(|n| fausse_fenetre(&format!("Fenêtre {n}"), 1600, 900, true)).collect();
+    let programme = || Programme { fenetres: v.clone(), ..FAUX.with(|f| f.borrow()[1].clone()) };
+    b.faux.3 = Some(vec![programme()]);
+    b.fenetres()?;
+    b.devant = v[0];
+    b.c.recentes.replace(vec![v[0], v[3], v[1]]);
+    // Alt relâché avant même que la liste n'arrive : elle ne se montre pas.
+    ALT.store(false, Ordering::Relaxed);
+    b.basculer(false)?;
+    dire(b.bascule.is_none() && b.devant == v[3], "Alt + Tab très court : la fenêtre d'avant, sans liste", format!("{} {:?}", b.devant, v));
+    b.basculer(false)?;
+    dire(b.devant == v[0], "encore : on revient", String::new());
+    ALT.store(true, Ordering::Relaxed);
+    let d = Instant::now();
+    b.basculer(false)?;
+    let ouverte = d.elapsed();
+    let choisi = |b: &Barre| b.bascule.as_ref().map(|x| x.cartes[x.choisi].f);
+    dire(choisi(b) == Some(v[3]), "la liste s'ouvre sur la fenêtre d'avant", format!("{:.1} ms", ouverte.as_secs_f32() * 1000.0));
+    let Some(x) = &b.bascule else { return Ok(()) };
+    let (r, k) = (x.p.a_l_ecran(), b.k);
+    let e = crate::barre::en_rect(b.ecran);
+    dire((r.cx() - e.cx()).abs() < 2.0 && (r.cy() - e.cy()).abs() < 2.0 && r.w < e.w && r.h < e.h, "au milieu de l'écran", format!("{r:?}"));
+    dire(x.cartes.len() == 7 && x.cartes.iter().all(|c| c.r.x >= 0.0 && c.r.right() * k <= r.w && c.r.bottom() * k <= r.h), "toutes les fenêtres y tiennent", String::new());
+    let (c, bout) = (x.cartes[4].clone(), x.p.s.f);
+    b.basculer(false)?;
+    b.basculer(true)?;
+    b.basculer(true)?;
+    dire(choisi(b) == Some(v[0]), "Tab avance, Maj recule", String::new());
+    b.basculer(true)?;
+    dire(b.bascule.as_ref().is_some_and(|x| x.choisi == 6), "et fait le tour", String::new());
+    b.touche_bascule(VK_HOME)?;
+    b.touche_bascule(VK_RIGHT)?;
+    b.touche_bascule(VK_DOWN)?;
+    let bas = b.bascule.as_ref().is_some_and(|x| x.cartes[x.choisi].r.y > x.cartes[1].r.y || x.cartes[6].r.y == x.cartes[0].r.y);
+    b.touche_bascule(VK_UP)?;
+    dire(bas, "les flèches", String::new());
+    b.touche_bascule(VK_ESCAPE)?;
+    dire(b.bascule.is_none() && b.devant == v[0] && !unsafe { IsWindow(Some(bout)) }.as_bool(), "Échap : rien ne change, et rien ne reste", String::new());
+    // La souris : la croix ferme, un clic choisit.
+    b.basculer(false)?;
+    let ici = |b: &mut Barre, z: Rect| {
+        let r = b.bascule.as_ref().map_or(Rect::default(), |x| x.p.a_l_ecran());
+        b.faux.0 = Some((r.x + z.cx() * k, r.y + z.cy() * k));
+    };
+    faits();
+    ici(b, c.croix);
+    b.cliquer_bascule(false)?;
+    dire(faits() == [format!("fermer {}", c.f)] && b.bascule.is_some(), "la croix ferme cette fenêtre, la liste reste", String::new());
+    ici(b, c.image);
+    b.cliquer_bascule(false)?;
+    dire(b.bascule.is_none() && b.devant == c.f, "un clic choisit", String::new());
+    b.basculer(true)?;
+    ALT.store(false, Ordering::Relaxed);
+    let veut = choisi(b);
+    b.guetter_alt()?;
+    dire(b.bascule.is_none() && Some(b.devant) == veut, "Alt relâché : c'est choisi", String::new());
+    v.iter().for_each(|f| drop(unsafe { DestroyWindow(fenetres::h(*f)) }));
+    b.c.recentes.replace(vec![]);
+    b.faux.3 = base;
+    b.fenetres()?;
+    faits();
     partir(b)
 }
 fn essayer_le_son(b: &mut Barre) -> Result<()> {

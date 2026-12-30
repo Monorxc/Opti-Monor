@@ -200,6 +200,8 @@ pub struct Plaquette {
     pub bord: Bord,
     /// Sa fenêtre à l'écran, en pixels.
     pub fenetre: Rect,
+    /// Le fond d'écran montré derrière son verre, s'il n'est pas prêt là où elle est : il est étiré.
+    pub regarde: Option<Rect>,
     fond: Option<(u32, Layer)>,
     pub boite: ContainerVisual,
     pub calque: Layer,
@@ -216,7 +218,7 @@ impl Plaquette {
         verre.content.Children()?.InsertAtTop(&boite)?;
         let bord = Bord::nouveau(gfx, &verre)?;
         s.racine.Children()?.InsertAtTop(&verre.root)?;
-        Ok(Plaquette { s, verre, bord, fenetre: rect(0.0, 0.0, 1.0, 1.0), fond: None, boite, calque, ouverte: false, ferme_depuis: Instant::now() })
+        Ok(Plaquette { s, verre, bord, fenetre: rect(0.0, 0.0, 1.0, 1.0), regarde: None, fond: None, boite, calque, ouverte: false, ferme_depuis: Instant::now() })
     }
     /// Met sa fenêtre à cet endroit de l'écran, avec le fond d'écran qui va derrière le verre.
     pub fn poser(&mut self, fenetre: Rect, gfx: &Rc<Gfx>, decor: &Decor, style: &GlassStyle, pal: &Palette) -> Result<()> {
@@ -231,7 +233,7 @@ impl Plaquette {
         Ok(())
     }
     pub fn tapisser(&mut self, gfx: &Rc<Gfx>, decor: &Decor, style: &GlassStyle, pal: &Palette) -> Result<()> {
-        let f = self.fenetre;
+        let f = self.regarde.unwrap_or(self.fenetre);
         let fond = decor.fond(gfx, (f.x, f.y), (f.w, f.h))?;
         let style = GlassStyle { backdrop: Backdrop::Wallpaper(fond.brush().cast::<CompositionBrush>()?), shadow: style.shadow.clone(), shadow_reach: style.shadow_reach };
         self.verre.style(&style, pal)?;

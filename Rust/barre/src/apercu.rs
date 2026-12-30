@@ -18,8 +18,8 @@ use windows::core::*;
 const HAUT: f32 = 600.0;
 const BORDURE: f32 = 4.0;
 /// Sous l'image, dans sa carte.
-const BAS: f32 = 8.0;
-const TETE: f32 = 30.0;
+pub const BAS: f32 = 8.0;
+pub const TETE: f32 = 30.0;
 /// La place d'une image : hauteur, puis largeur au moins et au plus. Les tailles de Windows 11, mesurées sur sa barre : une plaque de
 /// 216 sur 159 pour une fenêtre, 1080 sur 159 pour cinq, et des cartes de 100 pour des fenêtres hautes.
 const IMAGE: (f32, f32, f32) = (112.0, 84.0, 200.0);
@@ -81,7 +81,10 @@ impl Apercu {
 /// Range des fenêtres de ces dimensions sur une ou plusieurs lignes. Rend les places des cartes et la taille de la plaque.
 /// `taille` : celle choisie dans les réglages. Beaucoup de fenêtres : les images rapetissent, aucune n'est oubliée.
 pub fn disposer(dims: &[(f32, f32)], large: f32, haut: f32, taille: f32) -> (Vec<Rect>, (f32, f32)) {
-    let (h, mini, maxi) = IMAGE;
+    disposer_en(IMAGE, dims, large, haut, taille)
+}
+/// Pareil, avec d'autres tailles d'images.
+pub fn disposer_en((h, mini, maxi): (f32, f32, f32), dims: &[(f32, f32)], large: f32, haut: f32, taille: f32) -> (Vec<Rect>, (f32, f32)) {
     let mut part = taille;
     loop {
         let image = (h * part).round();

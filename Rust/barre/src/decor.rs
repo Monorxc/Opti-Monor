@@ -162,6 +162,10 @@ impl Decor {
         let faire = |p: Option<Couche>, a: f32| Derriere { uni: verre::bvr(rgb(UNI)), papiers: p.into_iter().collect(), coin, lumieres: lumieres(a) };
         (faire(d, 0.05), faire(n, 0.20))
     }
+    /// La part de l'écran préparée, en pixels.
+    pub fn bande(&self) -> Rect {
+        crate::barre::en_rect(self.bande)
+    }
     /// Une image de ce qu'on voit au milieu du verre, à étirer sur toute la fenêtre.
     pub fn fond(&self, gfx: &Rc<Gfx>, coin: (f32, f32), dim: (f32, f32)) -> Result<Layer> {
         let d = self.vue(coin).0;

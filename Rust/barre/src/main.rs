@@ -14,6 +14,7 @@
 #![windows_subsystem = "windows"]
 mod aide;
 mod ancien;
+mod alttab;
 mod apercu;
 mod avis;
 mod barre;
@@ -118,6 +119,8 @@ pub const T_APERCU: usize = 6;
 pub const T_GRANDEUR: usize = 35;
 /// La souris a quitté la pilule ouverte au survol.
 pub const T_PILULE: usize = 36;
+/// Alt + Tab est ouvert : Alt est-il encore tenu ?
+pub const T_BASCULE: usize = 37;
 pub const T_FERMER: usize = 7;
 pub const T_FINIR: usize = 8;
 pub const T_REGLAGE: usize = 9;
@@ -243,8 +246,12 @@ enum Ou {
     Panneau,
     Apercu,
     Recherche,
+    Bascule,
 }
 fn ou(b: &Barre, f: HWND) -> Option<Ou> {
+    if b.bascule.as_ref().is_some_and(|b| b.p.s.a_moi(f)) {
+        return Some(Ou::Bascule);
+    }
     [(&b.s, Ou::Barre), (&b.panneau.p.s, Ou::Panneau), (&b.apercu.p.s, Ou::Apercu), (&b.recherche.p.s, Ou::Recherche)].into_iter().find(|x| x.0.a_moi(f)).map(|x| x.1)
 }
 
@@ -426,6 +433,11 @@ fn sous_la_souris() -> HWND {
     let ecran = unsafe { MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST) }.0 as isize;
     BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().find(|b| b.moniteur == ecran).map(|b| b.s.f))).unwrap_or(chef())
 }
+/// La liste ouverte reçoit la suite, où qu'elle soit ; sinon elle s'ouvre sur l'écran de la souris.
+fn basculer(arriere: bool) -> Option<Result<()>> {
+    let f = BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().find(|b| b.bascule.is_some()).map(|b| b.s.f))).unwrap_or_else(sous_la_souris);
+    avec(f, |b| b.basculer(arriere))
+}
 fn chercher_ici() -> Option<Result<()>> {
     avec(sous_la_souris(), |b| if b.cachee { Ok(()) } else { b.basculer_recherche() })
 }
@@ -529,6 +541,11 @@ fn fenetres() -> Option<Result<()>> {
         Some((|| {
             for b in b.iter_mut() {
                 b.ceder()?;
+            }
+            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab());
+            let devant = unsafe { GetForegroundWindow() };
+            if fenetres::compte(devant) && !fenetres::a_nous(devant) {
+                b[0].c.passee_devant(devant.0 as isize);
             }
             // Toujours retirée, elle n'a que faire des fenêtres ; si elle attend qu'une fenêtre s'écarte, si.
             if b.iter().all(|b| b.cachee || b.retiree && b.reglages.de(Champ::Cacher) == 1) {
@@ -652,6 +669,7 @@ fn recevoir_aide() -> Option<Result<()>> {
         }
         if !a.icones.is_empty() {
             b.icones_pretes(&a.icones)?;
+            b.peindre_bascule()?;
             if b.panneau.ouvert == Some(Detail::Son) {
                 b.repeindre_panneau()?;
             }
@@ -1111,6 +1129,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     T_FERMER => b.fermer_apercu(),
                     T_GRANDEUR => b.agrandir(),
                     T_PILULE => b.refermer_pilule(),
+                    T_BASCULE => b.guetter_alt(),
                     T_FINIR => b.finir(),
                     T_VOLUME => b.oublier_volume(),
                     T_REGLAGE => {
@@ -1242,6 +1261,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     Some(Ou::Panneau) => b.souris_panneau(dehors),
                     Some(Ou::Apercu) => b.souris_apercu(dehors),
                     Some(Ou::Recherche) => b.souris_recherche(dehors),
+                    Some(Ou::Bascule) => b.souris_bascule(dehors),
                     None => Ok(()),
                 }),
             );
@@ -1254,6 +1274,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     Some(Ou::Panneau) => b.appuyer_panneau(),
                     Some(Ou::Apercu) => b.appuyer_apercu(),
                     Some(Ou::Recherche) => b.appuyer_recherche(),
+                    Some(Ou::Bascule) => Ok(()),
                     None => Ok(()),
                 }),
             )
@@ -1272,6 +1293,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         Some(Ou::Panneau) => b.relacher_panneau(),
                         Some(Ou::Apercu) => b.relacher_apercu(),
                         Some(Ou::Recherche) => b.relacher_recherche(),
+                        Some(Ou::Bascule) => b.cliquer_bascule(false),
                         None => Ok(()),
                     };
                     if b.panneau.ouvert.is_some() {
@@ -1287,6 +1309,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 avec(f, |b| match ici {
                     Some(Ou::Barre) => b.clic_milieu(),
                     Some(Ou::Apercu) => b.milieu_apercu(),
+                    Some(Ou::Bascule) => b.cliquer_bascule(true),
                     _ => Ok(()),
                 }),
             )
@@ -1333,10 +1356,17 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             // Avec Ctrl, ce n'est pas une lettre ; un caractère hors du premier plan arrive en deux moitiés, on l'ignore.
             return fait("clavier", avec(f, |b| char::from_u32(w.0 as u32).map_or(Ok(()), |c| b.lettre(c))));
         }
+        // Avec Alt tenu, les touches arrivent sous un autre nom. Aucune ne va plus loin : Alt + F4 fermerait la liste, Alt seul ouvrirait un menu.
+        WM_KEYDOWN | WM_SYSKEYDOWN if ici == Some(Ou::Bascule) => return fait("Alt + Tab", avec(f, |b| b.touche_bascule(VIRTUAL_KEY(w.0 as u16)))),
+        WM_KEYUP | WM_SYSKEYUP if ici == Some(Ou::Bascule) => return if w.0 == VK_MENU.0 as usize { fait("Alt + Tab", avec(f, |b| b.choisir_bascule())) } else { LRESULT(0) },
+        WM_SYSCHAR | WM_CHAR if ici == Some(Ou::Bascule) => return LRESULT(0),
+        WM_ACTIVATE if ici == Some(Ou::Bascule) && w.0 & 0xffff == WA_INACTIVE as usize => return fait("Alt + Tab", avec(f, |b| b.quitter_bascule())),
         WM_ACTIVATE if ici == Some(Ou::Recherche) && w.0 & 0xffff == WA_INACTIVE as usize => return fait("recherche", avec(f, |b| b.fermer_recherche())),
         WM_HOTKEY if w.0 as i32 == RACCOURCI => {
             return fait("raccourci", chercher_ici());
         }
+        WM_HOTKEY if matches!(w.0 as i32, alttab::AVANT | alttab::ARRIERE) => return fait("Alt + Tab", basculer(w.0 as i32 == alttab::ARRIERE)),
+        WM_HOTKEY if w.0 as i32 == alttab::ECHAP => return fait("Alt + Tab", toutes(|b| b.fermer_bascule())),
         WM_HOTKEY => return touches::laquelle(w.0 as i32).map_or(LRESULT(0), |t| fait("raccourci", faire(t))),
         // Alt + F4 dans la recherche la ferme, sans la détruire ; seule la première barre ferme le programme.
         WM_CLOSE if !premier => return if ici == Some(Ou::Recherche) { fait("recherche", avec(f, |b| b.fermer_recherche())) } else { LRESULT(0) },

@@ -251,6 +251,7 @@ impl Barre {
                 Choix("Rechercher ouvre", Champ::Recherche, vec![("La barre", 0), ("Windows", 1)]),
                 Choix("Sur le Web avec", Champ::Web, vec![("Google", 0), ("Duck", 1), ("Brave", 2), ("Bing", 3)]),
                 Bascule("Alt + Espace ouvre la recherche", Champ::Raccourci),
+                Bascule("Alt + Tab de la barre, sans l'Explorateur", Champ::AltTab),
             ],
             3 => vec![
                 Bascule("Processeur", Champ::Processeur),

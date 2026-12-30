@@ -45,6 +45,9 @@ pub fn a_nous(f: HWND) -> bool {
     }
     pid == std::process::id()
 }
+pub fn existe(f: isize) -> bool {
+    unsafe { IsWindow(Some(h(f))) }.as_bool()
+}
 pub fn visible(f: isize) -> bool {
     unsafe { IsWindowVisible(h(f)).as_bool() && !IsIconic(h(f)).as_bool() }
 }
@@ -155,6 +158,13 @@ pub fn toutes() -> Vec<isize> {
     let mut v: Vec<isize> = vec![];
     let _ = unsafe { EnumWindows(Some(ramasser), LPARAM(&mut v as *mut _ as isize)) };
     v
+}
+/// Le programme d'une fenêtre : ce qui le désigne, et son fichier.
+pub fn programme_de(f: isize) -> (String, String) {
+    let mut pid = 0;
+    unsafe { GetWindowThreadProcessId(h(f), Some(&mut pid)) };
+    let ou = chemin(pid).unwrap_or_default();
+    (identite(h(f)).unwrap_or_else(|| ou.to_lowercase()), ou)
 }
 /// Programmes ouverts. `ordre` garde leur place d'une fois sur l'autre.
 pub fn ouverts(connues: &mut Connues, ordre: &mut Vec<String>) -> Vec<Programme> {

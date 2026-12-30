@@ -273,37 +273,34 @@ if ETAPE=='apercus':
         dire(n,'fenêtres de',(l,h),'survol',trouve,'|',[(z[1],z[2],(z[2][2]-z[2][0],z[2][3]-z[2][1])) for z in siennes()-base]); verifier(f'{n} : un aperçu de Windows',t)
         if n==1 and t:
             z=max(siennes()-base,key=lambda z:z[2][3]-z[2][1])[2]; bouge((z[0]+z[2])//2,(z[1]+z[3])//2); time.sleep(1.5); photo('windows-1-survol'); bouge(L//2,A//3); time.sleep(1)
-if ETAPE=='sonde':
-    # Qui tient Alt + Tab et Windows + flèches, avec et sans l'Explorateur ; et les tailles du vrai Alt + Tab.
+if ETAPE=='alttab':
     def tenues(quoi):
         r=[]
-        for nom,m,t in [('Alt+Tab',1,9),('Alt+Maj+Tab',5,9),('Alt+Échap',1,0x1B),('Ctrl+Alt+Tab',3,9),('Win+gauche',8,0x25),('Win+droite',8,0x27),('Win+haut',8,0x26),('Win+bas',8,0x28),('Win+Maj+gauche',12,0x25),('Win+Tab',8,9)]:
+        for nom,m,t in [('Alt+Tab',1,9),('Alt+Échap',1,0x1B)]+[(n+f,m,t) for n,m in [('Win+',8),('Win+Alt+',9),('Win+Ctrl+',10),('Win+Ctrl+Alt+',11),('Ctrl+Alt+',3)] for f,t in [('gauche',0x25),('droite',0x27),('haut',0x26),('bas',0x28)]]:
             k.SetLastError(0); x=u.RegisterHotKey(None,77,m,t); e=k.GetLastError(); r.append((nom,'libre' if x else e)); x and u.UnregisterHotKey(None,77)
-        dire(quoi,r)
-    v=C.c_int(); u.SystemParametersInfoW(0x82,0,C.byref(v),0); dire('rangement des fenêtres permis (SPI_GETWINARRANGING)',v.value)
-    def vrai(n):
-        u.keybd_event(0x12,0,0,0); u.keybd_event(9,0,0,0); u.keybd_event(9,0,2,0); time.sleep(1.5); photo(f'alttab-{n}'); dire(n,'fenêtres :',[(classe(f),texte(f),rect(f)) for f in fenetres() if u.IsWindowVisible(H(f)) and rect(f)[2]-rect(f)[0]>50][:6]); u.keybd_event(0x1B,0,0,0); u.keybd_event(0x1B,0,2,0); u.keybd_event(0x12,0,2,0); time.sleep(.6)
-    tenues("avec l'Explorateur")
-    S.Popen(['notepad.exe'],**RIEN); time.sleep(4); vrai(1); S.Popen(['charmap.exe'],**RIEN); time.sleep(3); vrai(2); [S.Popen(['notepad.exe'],**RIEN) for _ in range(4)]; time.sleep(5); vrai(6)
-    ecrire_ini(Remplacer=1); lancer(); verifier('la place est prise',prise()); time.sleep(5); tenues("sans l'Explorateur, la barre là"); journal()
-    note=[f for f in fenetres() if classe(f)=='Notepad'][0]; u.SwitchToThisWindow(H(note),True); time.sleep(.7)
-    # Ce que Windows dit aux programmes qui écoutent, pendant Windows + flèche et Alt + Tab.
-    P=C.WINFUNCTYPE(C.c_ssize_t,C.c_void_p,C.c_uint,C.c_size_t,C.c_ssize_t); vus=[]
-    u.DefWindowProcW.argtypes=[C.c_void_p,C.c_uint,C.c_size_t,C.c_ssize_t]; u.DefWindowProcW.restype=C.c_ssize_t
-    def proc(h,m,a,b):
-        if m>=0xC000: vus.append((hex(m),a,b))
-        return u.DefWindowProcW(h,m,a,b)
-    proc=P(proc)
-    class K(C.Structure): _fields_=[('s',W.UINT),('p',P),('a',C.c_int),('b',C.c_int),('i',C.c_void_p),('c',C.c_void_p),('d',C.c_void_p),('e',C.c_void_p),('m',W.LPCWSTR),('n',W.LPCWSTR)]
-    c=K(p=proc,n='Sonde'); u.RegisterClassW(C.byref(c)); u.CreateWindowExW.restype=C.c_void_p; f=u.CreateWindowExW(0,'Sonde','sonde',0,0,0,1,1,None,None,None,None); dire('écoute',u.RegisterShellHookWindow(C.c_void_p(f)),hex(u.RegisterWindowMessageW('SHELLHOOK')))
-    def pomper(s):
-        m=W.MSG(); d=time.time()
-        while time.time()-d<s:
-            while u.PeekMessageW(C.byref(m),None,0,0,1): u.DispatchMessageW(C.byref(m))
-            time.sleep(.01)
-    for nom,t in [('gauche',0x25),('haut',0x26),('bas',0x28)]:
-        vus.clear(); a=rect(note); touche(0x5B,t); pomper(1.2); dire('Windows +',nom,a,'->',rect(note),'messages',vus[:12])
-    tuer(principale()[1]); time.sleep(.3); tenues('barre arrêtée net'); attendre(explorateur_la,15); time.sleep(4); tenues("l'Explorateur revenu")
+        dire(quoi,r); return dict(r)
+    bas=lambda *v: [u.keybd_event(x,0,0,0) or time.sleep(.03) for x in v]
+    haut=lambda *v: [u.keybd_event(x,0,2,0) or time.sleep(.03) for x in v]
+    def coup(*v): bas(*v); haut(*reversed(v)); time.sleep(.25)
+    liste=lambda: visible('alt-tab'); devant=lambda: u.GetForegroundWindow()
+    [S.Popen([x],**RIEN) for x in ('notepad.exe','charmap.exe')]; time.sleep(4); S.Popen(['notepad.exe'],**RIEN); time.sleep(3)
+    ecrire_ini(Remplacer=1); lancer(); verifier('la place est prise',prise()); time.sleep(5); t=tenues("sans l'Explorateur, la barre là"); verifier('Alt + Tab est à la barre',t['Alt+Tab']!='libre'); journal()
+    note=[f for f in fenetres() if classe(f)=='Notepad']; cm=fen('#32770','Character Map')[0]; m=lambda: sum(x['privee'] for x in des('Barre.exe'))//1024
+    u.SwitchToThisWindow(H(cm),True); time.sleep(.6); u.SwitchToThisWindow(H(note[0]),True); time.sleep(.8); a=devant(); m0=m()
+    titre('Un coup bref'); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier("la fenêtre d'avant est devant",devant()==cm and not liste(),(texte(a),texte(devant()))); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier('encore : on revient',devant()==a,texte(devant()))
+    titre('Alt tenu'); d=time.time(); bas(0x12); u.keybd_event(9,0,0,0); t=attendre(liste,2,.005); dire(f'à l\'écran en {(time.time()-d)*1000:.0f} ms, touches comprises'); haut(9); time.sleep(.5); verifier('la liste est là',t is not None); photo('1-liste'); verifier('... et elle a le clavier','alt-tab' in texte(devant()),texte(devant())); dire('cadre',[rect(x) for x in liste()])
+    coup(9); coup(9); photo('2-tab-tab'); coup(0x10,9); photo('3-maj'); u.keybd_event(0x28,0,1,0); u.keybd_event(0x28,0,3,0); time.sleep(.3); photo('4-bas'); dire('mémoire, liste ouverte',m()-m0,'Mo')
+    coup(0x1B); verifier('Échap la ferme',not liste()); haut(0x12); time.sleep(.5); verifier('... et rien ne change',devant()==a,texte(devant()))
+    titre('Alt relâché après deux Tab'); bas(0x12,9); haut(9); time.sleep(.3); coup(9); haut(0x12); time.sleep(.6); verifier('une autre fenêtre est devant',not liste() and devant()!=a and 'Barre' not in texte(devant()),texte(devant())); b=devant()
+    titre('À la souris'); bas(0x12,9); haut(9); time.sleep(.4); r=rect(liste()[0]) if liste() else None
+    if r:
+        P=W.POINT; vu=None
+        c=[(x,y) for y in range(r[1]+80,r[3]-60,40) for x in range(r[0]+60,r[2]-60,40)]; souris(*c[0],4); time.sleep(.3); photo('5-souris'); bouton(2); bouton(4); time.sleep(.6); haut(0x12); time.sleep(.4); verifier('un clic choisit et referme',not liste(),texte(devant()))
+    else: haut(0x12)
+    titre('Menu et touches'); u.SwitchToThisWindow(H(note[0]),True); time.sleep(.6); bas(0x12,9); haut(9); time.sleep(.3); haut(0x12); time.sleep(.5); bas(0x12,9); haut(9); time.sleep(.3); haut(0x12); time.sleep(.5); verifier('Alt ne reste pas appuyé',u.GetAsyncKeyState(0x12)&0x8000==0); photo('6-apres')
+    for _ in range(20): bas(0x12,9); haut(9); time.sleep(.15); haut(0x12); time.sleep(.25)
+    time.sleep(6); verifier('vingt fois : rien ne reste ouvert',not liste()); m1=m(); verifier('... ni en mémoire',m1-m0<=4,f'{m0} puis {m1} Mo')
+    titre('Le réglage coupé, puis la barre arrêtée net'); tuer(principale()[1]); attendre(explorateur_la,15); time.sleep(5); t=tenues("l'Explorateur revenu"); verifier("Windows a repris son Alt + Tab",t['Alt+Tab']==1409); bas(0x12,9); haut(9); time.sleep(1.2); x=fen('XamlExplorerHostIslandWindow'); photo('7-windows'); haut(0x12); verifier('... et il marche',x)
 if ETAPE=='gestes':
     ecrire_ini(Remplacer=1); S.Popen(['notepad.exe'],**RIEN); time.sleep(4); lancer(); verifier('la place est prise',prise()); time.sleep(4); photo('1-depart'); e=cadre(); dire('écran',e)
     titre('Un aperçu, puis la fenêtre en vraie grandeur')

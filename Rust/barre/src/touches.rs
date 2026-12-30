@@ -76,6 +76,7 @@ pub fn prendre(f: HWND) {
     }
 }
 pub fn rendre(f: HWND) {
+    crate::alttab::prendre(f, false);
     // Sans ça, l'Explorateur qui revient ne pourrait pas la reprendre.
     unsafe {
         if GetTaskmanWindow() == f && !f.is_invalid() {

@@ -202,6 +202,8 @@ pub struct Barre {
     pub panneau: Panneau,
     pub apercu: Apercu,
     pub recherche: Chercheur,
+    /// Alt + Tab, seulement quand il est ouvert.
+    pub bascule: Option<crate::alttab::Bascule>,
     pub reglages: Reglages,
     pub opti: Option<PathBuf>,
     ini: PathBuf,
@@ -349,6 +351,7 @@ impl Barre {
             panneau: Panneau::nouveau(&gfx)?,
             apercu: Apercu::nouveau(&gfx)?,
             recherche: Chercheur::nouveau(&gfx)?,
+            bascule: None,
             palette: Accord::default().palette(rgb(0x6fb1ea)),
             opti: c.opti.clone(),
             decor: Decor::nouveau(0.0),
@@ -1515,6 +1518,7 @@ impl Barre {
     /// La barre montre tout de suite ce que Windows va faire, puis le lui demande : le clic se voit sans attendre.
     fn passer_devant(&mut self, f: isize) -> Result<()> {
         self.devant = f;
+        self.c.passee_devant(f);
         self.alertes.remove(&f);
         if self.refaire_programmes(false)? {
             self.ranger(true)?;
@@ -1798,6 +1802,7 @@ impl Barre {
         } else if bouge {
             self.eclairer()?;
         }
+        self.suivre_bascule()?;
         self.suivre_apercu()
     }
     /// Les programmes épinglés ont changé.

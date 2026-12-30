@@ -68,6 +68,8 @@ pub struct Commun {
     pub eveil: RefCell<Option<crate::pilule::Eveil>>,
     /// « Modifier la barre » est ouvert.
     pub edition: Cell<bool>,
+    /// Les fenêtres passées devant, la dernière d'abord.
+    pub recentes: RefCell<Vec<isize>>,
     /// L'élément que la souris tient, les réglages gardés en dernier, et ceux d'avant, pour annuler.
     pub tire: RefCell<Option<crate::modifier::Tire>>,
     pub garde: RefCell<Option<crate::reglages::Reglages>>,
@@ -100,12 +102,21 @@ impl Commun {
             eteint: Cell::new(false),
             eveil: Default::default(),
             edition: Default::default(),
+            recentes: Default::default(),
             tire: Default::default(),
             garde: Default::default(),
             histoire: Default::default(),
         })
     }
 
+    /// Cette fenêtre vient de passer devant.
+    pub fn passee_devant(&self, f: isize) {
+        let mut r = self.recentes.borrow_mut();
+        if r.first() != Some(&f) {
+            r.retain(|x| *x != f && fenetres::existe(*x));
+            r.insert(0, f);
+        }
+    }
     /// L'icône d'un programme, ou rien tant qu'elle n'est pas arrivée : elle est alors demandée.
     pub fn icone(&self, cle: &str, chemin: &str) -> Option<Option<Rc<Bitmap>>> {
         let i = self.icones.borrow().get(cle).cloned();
