@@ -279,6 +279,121 @@ if ETAPE=='place':
     journal(8); commande('--rendre'); attendre(explorateur_la,15); time.sleep(5); photo('8-rendu'); verifier('rendue : la place de la barre de Windows est revenue',travail()==depart,(travail(),depart)); verifier('... et la fenêtre agrandie se remet au-dessus',rect(w)==avant,(rect(w),avant))
     titre('En gardant le bureau de Windows'); commande('--quitter'); propre(); u.ShowWindow(w,3); ecrire_ini(Remplacer=1,Explorateur=1,Fenetres=0); lancer(); time.sleep(10); dire(commande('--etat'),travail(),rect(w)); verifier("Explorateur gardé : aucune place réservée, la fenêtre descend jusqu'en bas",travail()[3]>=e[3]-2 and rect(w)[3]>=e[3]-2,(travail(),rect(w))); photo('9-garde')
     commande('--rendre'); time.sleep(4); verifier('... et tout est rendu',travail()==depart and rect(w)==avant,(travail(),rect(w))); commande('--quitter')
+# ------------------------------------------------ Les icônes du bureau, lues chez qui le tient, sans passer par notre code.
+k.VirtualAllocEx.restype=C.c_void_p; k.VirtualAllocEx.argtypes=[C.c_void_p,C.c_void_p,C.c_size_t,W.DWORD,W.DWORD]; k.VirtualFreeEx.argtypes=[C.c_void_p,C.c_void_p,C.c_size_t,W.DWORD]
+k.ReadProcessMemory.argtypes=k.WriteProcessMemory.argtypes=[C.c_void_p,C.c_void_p,C.c_void_p,C.c_size_t,C.c_void_p]
+class LVI(C.Structure): _fields_=[('mask',W.UINT),('i',C.c_int),('s',C.c_int),('state',W.UINT),('sm',W.UINT),('t',C.c_void_p),('n',C.c_int),('im',C.c_int),('lp',C.c_ssize_t),('ind',C.c_int),('g',C.c_int),('c',W.UINT),('p1',C.c_void_p),('p2',C.c_void_p),('gi',C.c_int)]
+def vue_icones():
+    """La liste des icônes : celle de notre bureau s'il tient la place, sinon celle de l'Explorateur."""
+    s=u.GetShellWindow(); haut=[s]+[f for f in fenetres(False) if classe(f)=='WorkerW'] if s else []
+    for f in haut:
+        d=u.FindWindowExW(f,None,'SHELLDLL_DefView',None); l=d and u.FindWindowExW(d,None,'SysListView32',None)
+        if l: return l
+def msg(f,m,w=0,l=0,t=3000): r=C.c_size_t(); return r.value if u.SendMessageTimeoutW(f,m,w,l,2,t,C.byref(r)) else None
+def lire_icones():
+    l=vue_icones()
+    if not l: return {}
+    h=k.OpenProcess(0x38,False,pid_de(l)); z=k.VirtualAllocEx(h,None,4096,0x3000,4); r={}; o_=W.POINT(); u.ClientToScreen(C.c_void_p(l),C.byref(o_))
+    for i in range(msg(l,0x1004) or 0):
+        v=LVI(mask=1,i=i,t=z+512,n=260); k.WriteProcessMemory(h,z,C.byref(v),C.sizeof(v),None); msg(l,0x1073,i,z); b=C.create_unicode_buffer(300); k.ReadProcessMemory(h,z+512,b,600,None)
+        msg(l,0x1010,i,z+256); p=W.POINT(); k.ReadProcessMemory(h,z+256,C.byref(p),8,None); r[b.value]=(p.x+o_.x,p.y+o_.y)
+    k.VirtualFreeEx(h,z,0,0x8000); k.CloseHandle(h); return r
+def pas_icones(): x=msg(vue_icones(),0x1033) or 0; return x&0xffff,x>>16&0xffff
+def poser_icone(nom,x,y):
+    """Comme une main : l'icône portant ce nom va là (en pixels de l'écran)."""
+    l=vue_icones(); h=k.OpenProcess(0x38,False,pid_de(l)); z=k.VirtualAllocEx(h,None,4096,0x3000,4); o_=W.POINT(); u.ClientToScreen(C.c_void_p(l),C.byref(o_))
+    for i in range(msg(l,0x1004) or 0):
+        v=LVI(mask=1,i=i,t=z+512,n=260); k.WriteProcessMemory(h,z,C.byref(v),C.sizeof(v),None); msg(l,0x1073,i,z); b=C.create_unicode_buffer(300); k.ReadProcessMemory(h,z+512,b,600,None)
+        if b.value==nom: p=W.POINT(x-o_.x,y-o_.y); k.WriteProcessMemory(h,z+256,C.byref(p),8,None); msg(l,0x1031,i,z+256); break
+    k.VirtualFreeEx(h,z,0,0x8000); k.CloseHandle(h)
+def ecart(quoi,voulu,tolere=2):
+    v=lire_icones(); d={n:(v[n][0]-p[0],v[n][1]-p[1]) for n,p in voulu.items() if n in v}; b={n:x for n,x in d.items() if max(map(abs,x))>tolere}; m=[n for n in voulu if n not in v]
+    verifier(f'{quoi} : aucune icône n\'a bougé',not b and not m and v,f"{len(b)} sur {len(voulu)} ont bougé, au plus {max([max(map(abs,x)) for x in b.values()] or [0])} px, {len(m)} absentes, {len([n for n in v if n not in voulu])} en plus {list(b.items())[:4]}"); return v
+def semer(ecrans_,combien=26):
+    """Un désordre voulu, toujours le même : des cases de la grille tirées au sort, sur tous les écrans, jusqu'en bas."""
+    import random; h=random.Random(7); b=os.path.join(os.environ['USERPROFILE'],'Desktop')
+    for n in range(combien): open(os.path.join(b,f'Icone {n:02}.txt'),'w').write('x')
+    time.sleep(5); px,py=pas_icones(); base=lire_icones(); dire('grille',(px,py),len(base),'icônes'); x0=min(p[0] for p in base.values()); y0=min(p[1] for p in base.values()); pe=ecrans_[0]
+    libres=[(e[0]-0+(x0-pe[0])+c*px,e[1]+(y0-pe[1])+l*py) for e in ecrans_ for c in range((e[2]-e[0]-20)//px) for l in range((e[3]-e[1]-60)//py)]
+    h.shuffle(libres); [poser_icone(n,*libres.pop()) for n in sorted(base)]; time.sleep(3); v=lire_icones(); dire('semées',sorted(v.values())[:6],'… en bas :',max(p[1] for p in v.values())); return v,libres
+if ETAPE=='icones' or ETAPE=='ecransicones':
+    appli=None
+    if ETAPE=='ecransicones':
+        class MI(C.Structure): _fields_=[('n',W.DWORD),('e',W.RECT),('t',W.RECT),('f',W.DWORD)]
+        def moniteurs():
+            v=[]; P=C.WINFUNCTYPE(C.c_int,C.c_void_p,C.c_void_p,C.POINTER(W.RECT),C.c_ssize_t)
+            def un(m,d,r,x): i=MI(); i.n=C.sizeof(MI); u.GetMonitorInfoW(C.c_void_p(m),C.byref(i)); v.append((i.f&1,(i.e.left,i.e.top,i.e.right,i.e.bottom),(i.t.left,i.t.top,i.t.right,i.t.bottom))); return 1
+            u.EnumDisplayMonitors(None,None,P(un),0); return [x[1:] for x in sorted(v,key=lambda x:(-x[0],x[1]))]
+        appli=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); attendre(lambda: len(moniteurs())>1,25); time.sleep(3)
+        if len(moniteurs())<2: silence('DisplaySwitch.exe /extend'); time.sleep(6)
+        dire('écrans',moniteurs())
+        # Le deuxième passe à gauche, en négatif, comme chez la personne.
+        class DM(C.Structure): _fields_=[('nom',C.c_wchar*32),('v1',W.WORD),('v2',W.WORD),('taille',W.WORD),('extra',W.WORD),('champs',W.DWORD),('x',C.c_long),('y',C.c_long),('or_',W.DWORD),('fix',W.DWORD),('r1',C.c_short*5),('form',C.c_wchar*32),('r2',W.WORD),('bpp',W.DWORD),('l',W.DWORD),('h',W.DWORD),('r3',W.DWORD*10)]
+        class DD(C.Structure): _fields_=[('cb',W.DWORD),('nom',C.c_wchar*32),('texte',C.c_wchar*128),('etat',W.DWORD),('id',C.c_wchar*128),('cle',C.c_wchar*128)]
+        n=0; x=0
+        while True:
+            d=DD(); d.cb=C.sizeof(d)
+            if not u.EnumDisplayDevicesW(None,n,C.byref(d),0): break
+            n+=1
+            if d.etat&1 and not d.etat&4: m_=DM(); m_.taille=C.sizeof(m_); u.EnumDisplaySettingsW(d.nom,-1,C.byref(m_)); x-=m_.l; m_.x=x; m_.y=0; m_.champs=0x20; dire('à gauche',d.nom,x,u.ChangeDisplaySettingsExW(d.nom,C.byref(m_),None,0x10000001,None))
+        u.ChangeDisplaySettingsExW(None,None,None,0,None); time.sleep(5); dire('écrans',moniteurs()); E=[x[0] for x in moniteurs()]
+    else: E=[(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))]
+    voulu,libres=semer(E); photo('icones-0-avant'); tours=10
+    def bouger(quoi):
+        n=sorted(x for x in voulu if x.startswith('Icone'))[len(libres)%26]; la=libres.pop(); libres.insert(0,voulu[n]); poser_icone(n,*la); time.sleep(1.5); voulu[n]=lire_icones().get(n,la); dire('la personne déplace',n,quoi,voulu[n])
+    for n in range(tours):
+        titre(f'Tour {n+1}'); os.startfile(os.environ['SystemDrive']+'\\'); attendre(lambda: fen('CabinetWClass'),10); time.sleep(2); ecrire_ini(Remplacer=1,Fenetres=n%2 and 1 or 0); lancer(); time.sleep(9); dire('Explorateur resté',explorateur_la() or not bureau_a_nous(),'travail',travail())
+        ecart(f'tour {n+1}, prise, l\'Explorateur resté',voulu); n<2 and photo(f'icones-{n+1}a')
+        voulu=lire_icones() if len(lire_icones())>=len(voulu) and n==99 else voulu
+        bouger('chez l\'Explorateur') if n%3==1 else None; time.sleep(2)
+        fermer(fen('CabinetWClass')); t=attendre(bureau_a_nous,40); dire('place prise',t); time.sleep(8); ecart(f'tour {n+1}, notre bureau',voulu); n<2 and photo(f'icones-{n+1}b')
+        if n%3==1: bouger('chez nous'); time.sleep(2)
+        if n%3==2:
+            touche(0x5B,0x49); attendre(parametres,25); time.sleep(6); ecart(f'tour {n+1}, Explorateur revenu pour les Paramètres',voulu); silence('taskkill /im SystemSettings.exe /f'); attendre(bureau_a_nous,60); time.sleep(8); ecart(f'tour {n+1}, reparti',voulu)
+        r=commande('--rendre'); attendre(explorateur_la,15); time.sleep(6); ecart(f'tour {n+1}, rendue',voulu); n<2 and photo(f'icones-{n+1}c'); n%2 and commande('--quitter')
+        if n==0: journal(10)
+    commande('--quitter')
+    if appli: appli.kill(); time.sleep(4)
+if ETAPE=='touchewin':
+    import threading
+    class Oeil(threading.Thread):
+        """Regarde sans arrêt si une barre de Windows se voit : là, pas découpée, sur un écran, pas masquée."""
+        def __init__(s): super().__init__(daemon=True); s.fini=False; s.vu=0; s.fois=0; s.tours=0; s.plus=0; s.start()
+        def run(s):
+            avant=time.perf_counter(); la=False; debut=0
+            while not s.fini:
+                f=barre_windows(); r=rect(f) if f else (0,0,0,0); v=bool(f and u.IsWindowVisible(f) and u.GetWindowRgnBox(f,C.byref(W.RECT()))!=1 and r[1]<u.GetSystemMetrics(1)-3 and not masquee(f)); t=time.perf_counter()
+                if v: s.vu+=t-avant
+                if v and not la: s.fois+=1; debut=t
+                if v: s.plus=max(s.plus,t-debut)
+                la=v; avant=t; s.tours+=1; time.sleep(.002)
+        def bilan(s): s.fini=True; s.join(); return dict(visible_ms=round(s.vu*1000),fois=s.fois,plus_long_ms=round(s.plus*1000),mesures=s.tours)
+    def coup(v=(0x5B,)):
+        for x in v: u.keybd_event(x,0,1 if x==0x5B else 0,0)
+        for x in reversed(v): u.keybd_event(x,0,3 if x==0x5B else 2,0)
+    def mesurer(quoi,faire,calme=4,limite=400):
+        c0=cpu(principale()[1]); o_=Oeil(); d=time.time(); faire(); pendant=time.time()-d; time.sleep(calme); b=o_.bilan(); p=Oeil(); time.sleep(1); reste=p.bilan()
+        verifier(f'{quoi} : la barre de Windows ne reste pas visible',reste['visible_ms']==0,f'après {calme} s de calme : {reste}'); verifier(f'{quoi} : elle ne se voit presque pas',b['visible_ms']<limite,f"{b} pendant {pendant:.1f} s, processeur {cpu(principale()[1])-c0:.2f} s"); return b
+    def cpu(pid):
+        h=k.OpenProcess(0x1000,False,pid); a=[C.c_ulonglong() for _ in range(4)]; k.GetProcessTimes(C.c_void_p(h),*[C.byref(x) for x in a]); h and k.CloseHandle(h); return (a[2].value+a[3].value)/1e7
+    def rafale(n,s): return lambda: [(coup(),time.sleep(s/n)) for _ in range(n)]
+    for mode in (0,1):
+        titre('Explorateur gardé, fenêtres '+('sous la barre' if mode==0 else 'arrêtées à la barre')); propre(); ecrire_ini(Remplacer=1,Explorateur=1,Fenetres=mode); lancer(); time.sleep(9); resume(); photo(f'touche-{mode}-0'); mesurer('au repos',lambda: time.sleep(3),1,50)
+        for n in range(10 if mode==0 else 4):
+            mesurer(f'trente appuis en cinq secondes, {n+1}',rafale(30,5)); n==0 and photo(f'touche-{mode}-1'); coup((0x1B,))
+        mesurer('rafale : douze en une demi-seconde, trois fois',lambda: [(rafale(12,.5)(),time.sleep(1)) for _ in range(3)]); coup((0x1B,)); photo(f'touche-{mode}-2'); mesurer('un seul appui',rafale(1,1)); coup((0x1B,)); time.sleep(1)
+        mesurer('Windows + B',lambda: coup((0x5B,0x42))); coup((0x1B,)); mesurer('Windows + T',lambda: coup((0x5B,0x54))); coup((0x1B,)); mesurer('Windows + T, dix fois',lambda: [(coup((0x5B,0x54)),time.sleep(.15)) for _ in range(10)]); coup((0x1B,))
+        S.Popen(['notepad.exe'],**RIEN); time.sleep(3); w=fen('Notepad'); S.Popen(['charmap.exe'],**RIEN); time.sleep(2)
+        class FI(C.Structure): _fields_=[('cb',W.UINT),('f',C.c_void_p),('q',W.DWORD),('n',W.UINT),('t',W.DWORD)]
+        def clignoter():
+            i=FI(C.sizeof(FI),w[0],15,8,200); w and u.FlashWindowEx(C.byref(i)); time.sleep(6)
+        mesurer('un programme demande l\'attention',clignoter)
+        toast="[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime]>$null;$x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent(1);$x.GetElementsByTagName('text')[0].AppendChild($x.CreateTextNode('Essai'))>$null;[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show([Windows.UI.Notifications.ToastNotification]::new($x))"
+        mesurer('une notification',lambda: dire('notification',ps1(toast))); photo(f'touche-{mode}-3')
+        def plein():
+            f=w[0]; st=u.GetWindowLongW(H(f),-16); u.SetWindowLongW(H(f),-16,C.c_long(st&~0xCF0000)); u.SetWindowPos(H(f),None,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0x20); u.SwitchToThisWindow(H(f),True); time.sleep(3); u.SetWindowLongW(H(f),-16,C.c_long(st)); u.SetWindowPos(H(f),None,80,80,500,300,0x20); time.sleep(1)
+        w and mesurer('sortie d\'un jeu en plein écran',plein); silence('taskkill /im notepad.exe /f'); silence('taskkill /im charmap.exe /f'); journal(10); touche(0x5B,0x52); time.sleep(1.5); verifier('Windows + R marche toujours',[f for f in fen('#32770') if 'run' in texte(f).lower() or 'cuter' in texte(f).lower()]); coup((0x1B,))
+    commande('--quitter')
 if ETAPE=='apercus':
     # Les aperçus de Windows 11, mesurés à 100 %.
     dire('résolution',ps1('Set-DisplayResolution -Width 1920 -Height 1080 -Force')); time.sleep(6)
