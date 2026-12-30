@@ -40,9 +40,6 @@ unsafe extern "system" fn nouvelle(_: HWINEVENTHOOK, quoi: u32, f: HWND, objet: 
     if objet != OBJID_WINDOW.0 || enfant != 0 || f.is_invalid() {
         return;
     }
-    if quoi == EVENT_SYSTEM_FOREGROUND {
-        crate::remplacer::jeter_un_oeil();
-    }
     match quoi {
         // Une fenêtre qu'on déplace en envoie des dizaines par seconde.
         EVENT_OBJECT_LOCATIONCHANGE if GetWindow(f, GW_OWNER).is_ok_and(|p| !p.is_invalid()) || GetAncestor(f, GA_ROOT) != f => {}

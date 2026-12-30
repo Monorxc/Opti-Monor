@@ -1,0 +1,43 @@
+# Essais jetables des raccourcis de la barre, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
+name: Essai des raccourcis
+on:
+  push:
+    branches: [essai-raccourcis]
+concurrency:
+  group: essai-raccourcis
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-11-arm, windows-2025]
+        lot: ['inventaire 1500','ouvertures 900']
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    env:
+      M: ${{ matrix.machine }}
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fabriquer
+        timeout-minutes: 12
+        run: |
+          mkdir -p prog sortie/commun
+          case '${{ matrix.lot }}' in inventaire*|ouvertures*) cp "$(command -v cmd.exe || echo /c/Windows/System32/cmd.exe)" prog/Barre.exe; exit 0;; esac
+          rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+          cd Rust/barre
+          case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; exit 0;; esac
+          cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
+          cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
+      - name: Essayer
+        if: always()
+        timeout-minutes: 28
+        run: |
+          set -- ${{ matrix.lot }}
+          while [ -n "$1" ]; do bash outils/etape.sh $1 $2; shift 2; done
