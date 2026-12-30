@@ -1,203 +1,203 @@
 début pannes
-21:51:05 OK     machine propre 
-21:51:09 photo pannes-0-avant
-21:51:09     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1896, 41)] | nos programmes [] | notes []
-21:51:09    explorateurs : [(1896, 'de', 'parti', 5688)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-21:51:12 OK     avant de figer : la place est prise 1.12 s
+22:07:41 OK     machine propre 
+22:07:46 photo pannes-0-avant
+22:07:46     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3016, 42)] | nos programmes [] | notes []
+22:07:46    explorateurs : [(3016, 'de', 'parti', 7324)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+22:07:48 OK     avant de figer : la place est prise 1.07 s
 
 ===== Panne : barre figée
-21:51:12     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(5056, 17, 848), (9208, 1, 7824), (5128, 9, 5056)] | notes ['coupe', 'interface\t1', 'place\t196752']
-21:51:12 panne faite, demandée à 21:51:12
-21:51:24 OK     barre figée : la barre et le bureau de Windows sont revenus 12.82 s
-21:51:24      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9156, 13)] | nos programmes [(9208, 1, 7824), (3132, 1, 9208)] | notes ['arret\t1798667484']
+22:07:48     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(1632, 16, 8700), (6912, 1, 6240), (6776, 9, 1632)] | notes ['coupe', 'interface\t1', 'place\t327802']
+22:07:48 panne faite, demandée à 22:07:48
+22:08:01 OK     barre figée : la barre et le bureau de Windows sont revenus 12.81 s
+22:08:01      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9084, 9)] | nos programmes [(7100, 0, 6912)] | notes ['arret\t1798668481']
    journal de la barre :
-       30/12 21:51:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:51:24 la barre ne répond plus : arrêtée par le secours
-       30/12 21:51:24 arrêt imprévu : barre de Windows remise, la barre se rouvre
-21:51:35 OK     avant de figer le bureau : la place est prise 6.55 s
-21:51:52 OK     bureau figé : un neuf le remplace 13.8 s
-21:51:55 OK     ... la barre tient toujours la place, sans Explorateur 
-21:51:55      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(5888, 16, 848), (2348, 1, 8564), (2328, 9, 5888)] | notes ['coupe', 'interface\t1', 'place\t393400']
-21:51:55 photo bureau-fige
+       30/12 22:07:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:00 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:01 arrêt imprévu : barre de Windows remise, la barre se rouvre
+22:08:13 OK     avant de figer le bureau : la place est prise 7.46 s
+22:08:28 OK     bureau figé : un neuf le remplace 12.89 s
+22:08:31 OK     ... la barre tient toujours la place, sans Explorateur 
+22:08:31      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(7288, 18, 8700), (8604, 1, 1444), (7280, 9, 7288)] | notes ['coupe', 'interface\t1', 'place\t328096']
+22:08:32 photo bureau-fige
 
 ===== Panne : barre et bureau figés ensemble
-21:51:55     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(5888, 16, 848), (2348, 1, 8564), (2328, 9, 5888)] | notes ['coupe', 'interface\t1', 'place\t393400']
-21:51:55 panne faite, demandée à 21:51:55
-21:52:13 OK     barre et bureau figés ensemble : la barre et le bureau de Windows sont revenus 17.4 s
-21:52:13      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6572, 9)] | nos programmes [(2348, 1, 8564), (7876, 0, 2348)] | notes ['arret\t1798667533']
+22:08:32     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(7288, 18, 8700), (8604, 1, 1444), (7280, 9, 7288)] | notes ['coupe', 'interface\t1', 'place\t328096']
+22:08:32 panne faite, demandée à 22:08:32
+22:08:49 OK     barre et bureau figés ensemble : la barre et le bureau de Windows sont revenus 17.44 s
+22:08:49      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8264, 13)] | nos programmes [(8604, 1, 1444), (3148, 1, 8604)] | notes ['arret\t1798668529']
    journal de la barre :
-       30/12 21:51:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:51:24 la barre ne répond plus : arrêtée par le secours
-       30/12 21:51:24 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:51:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:51:52 notre bureau ne répond plus : arrêté par le secours
-       30/12 21:51:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:51:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:10 la barre ne répond plus : arrêtée par le secours
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-21:52:34 retours : 0.2
-21:52:38 retours : 0.2
-21:52:40 OK     l'Explorateur plante deux fois : la barre renonce, Windows est là (1.23, '0', (1, 0.02))
-21:52:45      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3972, 56), (7468, 33)] | nos programmes [(1232, 26, 848)] | notes []
-21:52:45 photo renonce
+       30/12 22:07:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:00 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:01 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:08:12 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:28 notre bureau ne répond plus : arrêté par le secours
+       30/12 22:08:28 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:08:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:46 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+22:09:11 retours : 0.21
+22:09:15 retours : 0.0
+22:09:16 OK     l'Explorateur plante deux fois : la barre renonce, Windows est là (1.34, '0', (1, 0.01))
+22:09:21      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5364, 57), (6428, 36)] | nos programmes [(6284, 26, 8700)] | notes []
+22:09:21 photo renonce
    journal de la barre :
-       30/12 21:51:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:51:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:10 la barre ne répond plus : arrêtée par le secours
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:52:28 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:52:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 6572, code 0xc0000409)
-       30/12 21:52:38 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7956, code 0xc0000409)
-       30/12 21:52:40 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-21:52:50 OK     avant le secours tué : la place est prise 1.97 s
-21:52:54 OK     le secours tué se rouvre 
-21:52:54 OK     ... sans déranger 
-21:52:54      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(3972, 41)] | nos programmes [(1880, 14, 848), (3556, 9, 1880), (3524, 1, 1888)] | notes ['coupe', 'place\t131682', 'interface\t2']
+       30/12 22:08:28 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:08:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:46 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:05 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:09:10 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8264, code 0xc0000409)
+       30/12 22:09:15 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 2396, code 0xc0000409)
+       30/12 22:09:16 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+22:09:27 OK     avant le secours tué : la place est prise 3.13 s
+22:09:31 OK     le secours tué se rouvre 
+22:09:31 OK     ... sans déranger 
+22:09:31      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(5364, 42)] | nos programmes [(4572, 17, 8700), (8344, 9, 4572), (6024, 1, 8396)] | notes ['coupe', 'place\t393412', 'interface\t2']
 
 ===== Panne : barre arrêtée après ce secours neuf
-21:52:54     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(3972, 41)] | nos programmes [(1880, 14, 848), (3556, 9, 1880), (3524, 1, 1888)] | notes ['coupe', 'place\t131682', 'interface\t2']
-21:52:54 panne faite, demandée à 21:52:54
-21:52:55 OK     barre arrêtée après ce secours neuf : la barre et le bureau de Windows sont revenus 0.63 s
-21:52:55      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3972, 41), (8848, 13)] | nos programmes [(5476, 0, 3524)] | notes ['arret\t1798667575']
+22:09:31     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(5364, 42)] | nos programmes [(4572, 17, 8700), (8344, 9, 4572), (6024, 1, 8396)] | notes ['coupe', 'place\t393412', 'interface\t2']
+22:09:31 panne faite, demandée à 22:09:31
+22:09:32 OK     barre arrêtée après ce secours neuf : la barre et le bureau de Windows sont revenus 0.63 s
+22:09:32      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5364, 42), (3772, 13)] | nos programmes [(8092, 2, 6024)] | notes ['arret\t1798668572']
    journal de la barre :
-       30/12 21:51:24 la barre ne répond plus : arrêtée par le secours
-       30/12 21:51:24 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:51:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:51:52 notre bureau ne répond plus : arrêté par le secours
-       30/12 21:51:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:51:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:10 la barre ne répond plus : arrêtée par le secours
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:52:28 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:52:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 6572, code 0xc0000409)
-       30/12 21:52:38 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7956, code 0xc0000409)
-       30/12 21:52:40 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       30/12 21:52:49 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:55 arrêt imprévu : barre de Windows remise, la barre se rouvre
-21:53:05 OK     avant tout arrêter : la place est prise 6.6 s
+       30/12 22:08:00 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:01 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:08:12 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:28 notre bureau ne répond plus : arrêté par le secours
+       30/12 22:08:28 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:08:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:46 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:05 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:09:10 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8264, code 0xc0000409)
+       30/12 22:09:15 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 2396, code 0xc0000409)
+       30/12 22:09:16 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       30/12 22:09:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
+22:09:44 OK     avant tout arrêter : la place est prise 7.36 s
 
 ===== Panne : tous nos programmes arrêtés d'un coup
-21:53:05     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(3972, 41)] | nos programmes [(2264, 16, 848), (7016, 1, 1244), (8564, 9, 2264)] | notes ['coupe', 'interface\t1', 'place\t459020']
-21:53:05 panne faite, demandée à 21:53:05
-21:53:07 OK     tous nos programmes arrêtés d'un coup : la barre et le bureau de Windows sont revenus 1.56 s
-21:53:07      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3972, 41), (8956, 13)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t459020']
+22:09:44     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(5364, 42)] | nos programmes [(2404, 16, 8700), (5736, 1, 5656), (1392, 9, 2404)] | notes ['coupe', 'interface\t1', 'place\t786788']
+22:09:44 panne faite, demandée à 22:09:44
+22:09:45 OK     tous nos programmes arrêtés d'un coup : la barre et le bureau de Windows sont revenus 1.54 s
+22:09:45      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5364, 42), (3640, 13)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t786788']
    journal de la barre :
-       30/12 21:51:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:51:52 notre bureau ne répond plus : arrêté par le secours
-       30/12 21:51:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:51:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:10 la barre ne répond plus : arrêtée par le secours
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:52:28 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:52:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 6572, code 0xc0000409)
-       30/12 21:52:38 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7956, code 0xc0000409)
-       30/12 21:52:40 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       30/12 21:52:49 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:55 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:53:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:53:07 OK     plus aucun des nôtres 
-21:53:19 OK     avant de retirer le programme : la place est prise 8.41 s
+       30/12 22:08:12 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:28 notre bureau ne répond plus : arrêté par le secours
+       30/12 22:08:28 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:08:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:46 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:05 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:09:10 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8264, code 0xc0000409)
+       30/12 22:09:15 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 2396, code 0xc0000409)
+       30/12 22:09:16 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       30/12 22:09:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:09:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+22:09:45 OK     plus aucun des nôtres 
+22:09:57 OK     avant de retirer le programme : la place est prise 8.47 s
 
 ===== Panne : programme retiré du disque, puis tout arrêté
-21:53:19     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(3972, 41)] | nos programmes [(9108, 16, 848), (7140, 1, 2352), (4524, 9, 9108)] | notes ['coupe', 'interface\t1', 'place\t852458']
-21:53:19 panne faite, demandée à 21:53:19
-21:53:20 OK     programme retiré du disque, puis tout arrêté : la barre et le bureau de Windows sont revenus 1.6 s
-21:53:20      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3972, 41), (2848, 13)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t852458']
+22:09:57     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(5364, 42)] | nos programmes [(6448, 15, 8700), (1156, 1, 4408), (4120, 9, 6448)] | notes ['coupe', 'interface\t1', 'place\t1573376']
+22:09:57 panne faite, demandée à 22:09:57
+22:09:59 OK     programme retiré du disque, puis tout arrêté : la barre et le bureau de Windows sont revenus 1.57 s
+22:09:59      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5364, 42), (3228, 12)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t1573376']
    journal de la barre :
-       30/12 21:51:52 notre bureau ne répond plus : arrêté par le secours
-       30/12 21:51:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:51:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:10 la barre ne répond plus : arrêtée par le secours
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:52:28 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:52:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 6572, code 0xc0000409)
-       30/12 21:52:38 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7956, code 0xc0000409)
-       30/12 21:52:40 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       30/12 21:52:49 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:55 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:53:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:18 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:53:32 OK     avant de retirer le programme, bis : la place est prise 8.41 s
+       30/12 22:08:28 notre bureau ne répond plus : arrêté par le secours
+       30/12 22:08:28 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:08:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:46 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:05 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:09:10 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8264, code 0xc0000409)
+       30/12 22:09:15 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 2396, code 0xc0000409)
+       30/12 22:09:16 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       30/12 22:09:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:09:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+22:10:09 OK     avant de retirer le programme, bis : la place est prise 7.55 s
 
 ===== Panne : programme retiré, barre seule arrêtée
-21:53:32     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(3972, 41)] | nos programmes [(2372, 17, 848), (7904, 1, 6248), (8188, 9, 2372)] | notes ['coupe', 'interface\t1', 'place\t786450']
-21:53:32 panne faite, demandée à 21:53:32
-21:53:32 OK     programme retiré, barre seule arrêtée : la barre et le bureau de Windows sont revenus 0.62 s
-21:53:33      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3972, 41), (4300, 13)] | nos programmes [] | notes ['arret\t1798667612']
+22:10:09     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(5364, 42)] | nos programmes [(7328, 17, 8700), (3440, 1, 1220), (7656, 9, 7328)] | notes ['coupe', 'interface\t1', 'place\t721060']
+22:10:09 panne faite, demandée à 22:10:09
+22:10:10 OK     programme retiré, barre seule arrêtée : la barre et le bureau de Windows sont revenus 0.73 s
+22:10:10      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5364, 42), (380, 13)] | nos programmes [(3440, 1, 1220)] | notes ['coupe', 'place\t721060']
    journal de la barre :
-       30/12 21:52:10 la barre ne répond plus : arrêtée par le secours
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:52:28 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:52:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 6572, code 0xc0000409)
-       30/12 21:52:38 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7956, code 0xc0000409)
-       30/12 21:52:40 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       30/12 21:52:49 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:55 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:53:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:18 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:31 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:32 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
-21:53:44 OK     avant la main : la place est prise 5.45 s
+       30/12 22:08:28 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:08:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:46 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:05 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:09:10 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8264, code 0xc0000409)
+       30/12 22:09:15 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 2396, code 0xc0000409)
+       30/12 22:09:16 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       30/12 22:09:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:09:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:10:08 l'Explorateur a laissé sa place : sa mémoire est rendue
+22:10:22 OK     avant la main : la place est prise 5.43 s
 
 ===== Panne : à la main : arrêt des Barre.exe puis explorer.exe
-21:53:44     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(3972, 41)] | nos programmes [(7080, 17, 848), (2788, 1, 5656), (7932, 9, 7080)] | notes ['coupe', 'interface\t1', 'place\t655616']
-21:53:44 panne faite, demandée à 21:53:44
-21:53:44 OK     à la main : arrêt des Barre.exe puis explorer.exe : la barre et le bureau de Windows sont revenus 0.2 s
-21:53:44      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3972, 41), (7724, 10)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t655616']
+22:10:22     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(5364, 42)] | nos programmes [(5840, 17, 8700), (8400, 1, 2484), (2244, 9, 5840)] | notes ['coupe', 'interface\t1', 'place\t721278']
+22:10:22 panne faite, demandée à 22:10:22
+22:10:22 OK     à la main : arrêt des Barre.exe puis explorer.exe : la barre et le bureau de Windows sont revenus 0.19 s
+22:10:22      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5364, 42), (2688, 9)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t721278']
    journal de la barre :
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:52:28 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:52:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 6572, code 0xc0000409)
-       30/12 21:52:38 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7956, code 0xc0000409)
-       30/12 21:52:40 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       30/12 21:52:49 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:55 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:53:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:18 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:31 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:32 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
-       30/12 21:53:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:54:05 OK     un dossier ouvert le retient ['coupe', 'place\t66274']
-21:54:09 OK     fermé, il laisse la place 
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:05 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:09:10 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8264, code 0xc0000409)
+       30/12 22:09:15 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 2396, code 0xc0000409)
+       30/12 22:09:16 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       30/12 22:09:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:09:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:10:08 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:10:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:10:10 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+       30/12 22:10:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+22:10:43 OK     un dossier ouvert le retient ['coupe', 'place\t66294']
+22:10:47 OK     fermé, il laisse la place 
 
 ===== Fin
-21:54:15 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-21:54:15 réglages relus après 0.0 s
-21:54:15 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-21:54:15 photo pannes-99-fin
-21:54:15    explorateurs : [(3972, 'de', 'svchost.exe', 800), (6700, 'de', 'svchost.exe', 800), (5080, 'de', 'parti', 7532)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+22:10:53 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+22:10:53 réglages relus après 0.0 s
+22:10:53 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+22:10:53 photo pannes-99-fin
+22:10:53    explorateurs : [(5364, 'de', 'svchost.exe', 744), (3408, 'de', 'svchost.exe', 744), (7948, 'de', 'parti', 5280)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       30/12 21:51:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:51:24 la barre ne répond plus : arrêtée par le secours
-       30/12 21:51:24 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:51:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:51:52 notre bureau ne répond plus : arrêté par le secours
-       30/12 21:51:52 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:51:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:10 la barre ne répond plus : arrêtée par le secours
-       30/12 21:52:13 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:52:28 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:52:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 6572, code 0xc0000409)
-       30/12 21:52:38 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7956, code 0xc0000409)
-       30/12 21:52:40 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       30/12 21:52:49 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:52:55 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 21:53:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:18 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:31 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       30/12 21:53:32 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
-       30/12 21:53:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 21:53:54 l'Explorateur garde sa place pour l'instant : Dossiers
-       30/12 21:54:08 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:54:16 PLANTAGES 
+       30/12 22:07:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:00 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:01 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:08:12 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:28 notre bureau ne répond plus : arrêté par le secours
+       30/12 22:08:28 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:08:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:08:46 la barre ne répond plus : arrêtée par le secours
+       30/12 22:08:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:05 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:09:10 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8264, code 0xc0000409)
+       30/12 22:09:15 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 2396, code 0xc0000409)
+       30/12 22:09:16 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       30/12 22:09:26 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:32 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:09:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 22:09:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:09:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:10:08 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:10:10 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       30/12 22:10:10 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+       30/12 22:10:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:10:32 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 22:10:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+22:10:54 PLANTAGES 
 
 ===== BILAN pannes
 25 réussis, 0 ratés
