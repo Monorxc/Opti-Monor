@@ -1,4 +1,5 @@
 //! La barre : ses îlots, ce qu'ils contiennent, et ce que fait la souris dessus.
+use crate::widgets::Widget;
 use crate::apercu::Apercu;
 use crate::avis::{self, Avis, Clic};
 use crate::clavier::windows_et;
@@ -65,6 +66,9 @@ pub enum Cible {
     /// La flèche : les icônes que Windows range derrière la sienne.
     Caches,
     Rapides,
+    Cles,
+    Micro,
+    Langue,
     /// Le volume : notre propre panneau.
     Son,
     /// Lecture ou suivant, dans l'élément de la musique.
@@ -258,7 +262,7 @@ fn jour_mois(h: &SYSTEMTIME) -> String {
     format!("{a:02}/{b:02}")
 }
 /// Sous l'heure : « mer. 30 déc. », ou 30/12/2026.
-fn date_courte(h: &SYSTEMTIME, chiffres: bool) -> String {
+pub fn date_courte(h: &SYSTEMTIME, chiffres: bool) -> String {
     if chiffres {
         return format!("{}/{}", jour_mois(h), h.wYear);
     }
@@ -276,6 +280,7 @@ pub fn icone_batterie(genre: &str) -> char {
         "clavier" => '\u{E92E}',
         "casque" => '\u{E7F6}',
         "manette" => '\u{E7FC}',
+        "pc" => '\u{E7F8}',
         _ => '\u{E702}',
     }
 }
@@ -412,6 +417,13 @@ impl Barre {
     // ------------------------------------------------------------ Installer ------
 
     /// Relire tailles, mode et batteries chez Opti Monor et TrayCompact. Vrai si l'allure change.
+    /// La batterie d'un portable est une batterie comme les autres.
+    pub fn joindre_pile(&mut self) {
+        self.batteries.retain(|b| b.genre != "pc");
+        if let Some((pourcent, charge)) = self.etats.pile {
+            self.batteries.push(Batterie { nom: t("Ce PC").into(), genre: "pc".into(), pourcent: pourcent as i32, charge, mesure: maintenant() });
+        }
+    }
     pub fn relire(&mut self) -> bool {
         let (actuel, profils) = tailles(&crate::traycompact::reglages(&self.ini));
         let choisi = self.reglages.profil.as_ref().and_then(|n| profils.iter().find(|p| p.nom == *n)).cloned();
@@ -423,6 +435,7 @@ impl Barre {
         if let Some(t) = self.opti.as_ref().and_then(|d| lire(&d.join("Application\\Donnees\\batteries.tsv"))) {
             self.batteries = batteries(&t, maintenant());
         }
+        self.joindre_pile();
         let change = taille != self.taille || jeu != self.jeu || self.style.is_none();
         // Les deux couleurs d'Opti Monor : bleu en bureautique, orange en jeu.
         let accent = match COULEURS[self.reglages.de(Champ::Couleur) as usize].1 {
@@ -525,7 +538,7 @@ impl Barre {
         }
         let haut = self.reglages.oui(Champ::Haut);
         // Pendant qu'une réglette glisse, les autres fenêtres ne changent pas de taille à chaque image.
-        if !self.panneau.glisse() {
+        if !self.panneau.tient_quelque_chose() {
             let besoin = self.besoin();
             remplacer::reserver(self.s.f, self.ecran, haut, besoin, &mut self.prise);
         }
@@ -755,7 +768,7 @@ impl Barre {
                 v
             }
             Genre::Programmes => vec![],
-            Genre::Heure | Genre::Musique if self.deja(if g == Genre::Heure { Champ::PHeure } else { Champ::PMusique }) => vec![],
+            Genre::Heure | Genre::Musique if self.deja(if g == Genre::Heure { Widget::Heure } else { Widget::Musique }) => vec![],
             Genre::Pilule => self.contenu_pilule(),
             Genre::Musique => {
                 if let Some((v, _)) = self.volume {
@@ -784,8 +797,8 @@ impl Barre {
             Genre::Systeme => {
                 let m = self.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner());
                 let mut v = vec![];
-                for (c, n, i, x) in [(Champ::Processeur, "CPU", '\u{E950}', Some(m.cpu)), (Champ::Graphique, "GPU", '\u{E7F4}', m.gpu), (Champ::Memoire, "RAM", '\u{E964}', Some(m.ram))] {
-                    let Some(x) = x.filter(|_| r.oui(c) && !(c == Champ::Memoire && self.deja(Champ::PMemoire))) else { continue };
+                for (c, w, n, i, x) in [(Champ::Processeur, Widget::Processeur, "CPU", '\u{E950}', Some(m.cpu)), (Champ::Graphique, Widget::Graphique, "GPU", '\u{E7F4}', m.gpu), (Champ::Memoire, Widget::Memoire, "RAM", '\u{E964}', Some(m.ram))] {
+                    let Some(x) = x.filter(|_| r.oui(c) && !self.deja(w)) else { continue };
                     let (nombre, ton) = (format!("{}", (x * 100.0).round() as i32), Ton::charge(x));
                     let texte = Ton::Texte;
                     match r.de(Champ::Mesures) {
@@ -809,7 +822,7 @@ impl Barre {
                 }
                 v
             }
-            Genre::Batteries if self.deja(Champ::PBatteries) => vec![],
+            Genre::Batteries if self.deja(Widget::Batteries) => vec![],
             Genre::Batteries => self.piles(),
             Genre::Avis => {
                 let mut v = vec![];
@@ -824,22 +837,19 @@ impl Barre {
                     entre(&mut v, 8.0);
                     v.push(Icone(if r.oui(Champ::Haut) { '\u{E70D}' } else { '\u{E70E}' }, 11.0, Ton::Texte));
                 }
-                if r.oui(Champ::Rapides) {
-                    entre(&mut v, 8.0);
-                    if r.oui(Champ::Etats) {
-                        v.push(Icone(self.etats.dessin_reseau(), 14.0, Ton::Texte));
-                        if !self.deja(Champ::PVolume) {
-                            v.extend([Espace(8.0), Icone(self.etats.dessin_son(), 14.0, Ton::Texte)]);
-                        }
-                        if let Some(p) = self.etats.dessin_pile() {
-                            v.extend([Espace(8.0), Icone(p, 15.0, Ton::Texte)]);
-                        }
-                    } else {
-                        v.push(Icone('\u{E9E9}', 14.0, Ton::Texte));
-                    }
-                }
                 v
             }
+            Genre::Reseau if self.deja(Widget::Reseau) => vec![],
+            Genre::Micro if self.deja(Widget::Micro) => vec![],
+            Genre::Reseau => vec![Icone(self.etats.dessin_reseau(), 14.0, Ton::Texte)],
+            Genre::Son if self.deja(Widget::Volume) => vec![],
+            Genre::Son => vec![Icone(self.etats.dessin_son(), 14.0, Ton::Texte)],
+            // Ces trois-là ne se montrent que quand il y a quelque chose à en dire, comme dans Windows.
+            Genre::Cles if self.etats.cles.is_empty() => vec![],
+            Genre::Cles => vec![Icone('\u{E88E}', 14.0, Ton::Texte)],
+            Genre::Micro if self.etats.micro.is_empty() => vec![],
+            Genre::Micro => vec![Icone('\u{E720}', 14.0, Ton::Texte)],
+            Genre::Langue => crate::materiel::langue(self.devant).map(|l| vec![mot(&l, Ton::Texte)]).unwrap_or_default(),
             Genre::Heure => {
                 let h = unsafe { GetLocalTime() };
                 let heure = if r.oui(Champ::Secondes) { format!("{:02}:{:02}:{:02}", h.wHour, h.wMinute, h.wSecond) } else { format!("{:02}:{:02}", h.wHour, h.wMinute) };
@@ -866,8 +876,8 @@ impl Barre {
     }
 
     /// La pilule le montre déjà : inutile de le voir deux fois.
-    pub fn deja(&self, c: Champ) -> bool {
-        self.reglages.oui(Champ::PSeul) && self.reglages.oui(c) && self.reglages.pose(Genre::Pilule).montre
+    pub fn deja(&self, w: Widget) -> bool {
+        self.reglages.oui(Champ::PSeul) && self.reglages.pilule.a(false, w) && self.reglages.pose(Genre::Pilule).montre
     }
     pub fn nom_de(&mut self, e: &Entree) -> String {
         self.c.nom(&e.cle, &e.chemin)
@@ -879,13 +889,18 @@ impl Barre {
             c => rgb(c),
         })
     }
+    pub fn refaire_la_langue(&mut self) -> Result<()> {
+        if self.reglages.pose(Genre::Langue).montre && !self.dort() { self.refaire(true) } else { Ok(()) }
+    }
     pub fn image_avis(&self, id: &str) -> Option<Rc<Bitmap>> {
         self.images_avis.get(id).map(|i| i.1.clone())
     }
     /// Dit ce qui est à l'écran : rien d'autre n'est mesuré.
     pub fn dire_vue(&self) {
         let (r, pilule) = (&self.reglages, self.reglages.pose(Genre::Pilule).montre);
-        self.c.voir(self.numero, Some(Vue { cachee: self.dort(), jeu: self.cachee, chaleur: pilule && r.oui(Champ::PChaleur), systeme: r.pose(Genre::Systeme).montre || pilule && r.oui(Champ::PMemoire), detail: self.panneau.ouvert == Some(Detail::Ilot(Genre::Systeme)) }));
+        let ouverte = self.panneau.ouvert == Some(Detail::Ilot(Genre::Pilule));
+        let la = |w: Widget| pilule && r.pilule.a(false, w) || ouverte && r.pilule.a(true, w);
+        self.c.voir(self.numero, Some(Vue { cachee: self.dort(), jeu: self.cachee, chaleur: la(Widget::Chaleur), systeme: r.pose(Genre::Systeme).montre || la(Widget::Memoire) || la(Widget::Processeur) || la(Widget::Graphique), detail: self.panneau.ouvert == Some(Detail::Ilot(Genre::Systeme)) }));
     }
 
     /// Repeindre ce qui a changé, puis ranger les îlots. Rien ne bouge si rien n'a changé.
@@ -940,9 +955,8 @@ impl Barre {
         }
         match genre {
             Genre::Avis => {
-                let (nombre, fleche, etats) = (self.avis.len(), !self.caches.is_empty() as usize, self.reglages.oui(Champ::Etats) && !self.deja(Champ::PVolume));
-                // Le réseau et la batterie ouvrent les réglages rapides de Windows ; le son, entre les deux, notre panneau.
-                let cible = |c: usize| if c < nombre { Cible::Avis(c) } else if c < nombre + fleche { Cible::Caches } else if etats && c == nombre + fleche + 1 { Cible::Son } else { Cible::Rapides };
+                let nombre = self.avis.len();
+                let cible = |c: usize| if c < nombre { Cible::Avis(c) } else { Cible::Caches };
                 self.places_avis = places.iter().enumerate().map(|(c, p)| (p.0, p.1, cible(c))).collect();
             }
             Genre::Musique => {
@@ -1265,6 +1279,11 @@ impl Barre {
             Genre::Recherche => Cible::Rechercher,
             Genre::Taches => Cible::Taches,
             Genre::Bureau => Cible::Bureau,
+            Genre::Reseau => Cible::Rapides,
+            Genre::Son => Cible::Son,
+            Genre::Cles => Cible::Cles,
+            Genre::Micro => Cible::Micro,
+            Genre::Langue => Cible::Langue,
             Genre::Programmes => self.plan.cases.iter().position(|c| x >= c.0 && x < c.0 + c.1).map_or(Cible::Ilot(genre), Cible::Programme),
             Genre::Avis => self.places_avis.iter().min_by(|a, b| ((a.0 - x).abs() - a.1).total_cmp(&((b.0 - x).abs() - b.1))).map_or(Cible::Ilot(genre), |p| p.2),
             Genre::Musique => self.places_musique.iter().find(|p| (p.0 - x).abs() <= p.1 + 6.0).map_or(Cible::Ilot(genre), |p| p.2),
@@ -1281,12 +1300,17 @@ impl Barre {
         let r = match c {
             Cible::Programme(n) => self.plan.cases.get(n).map_or(self.ilot(Genre::Programmes).place, |c| dans(Genre::Programmes, c.0, c.1)),
             Cible::Ilot(g) => self.ilot(g).place,
-            Cible::Avis(_) | Cible::Caches | Cible::Rapides | Cible::Son => self.places_avis.iter().find(|p| p.2 == c).map_or(self.ilot(Genre::Avis).place, |p| dans(Genre::Avis, p.0 - p.1 - 4.0, 2.0 * p.1 + 8.0)),
+            Cible::Avis(_) | Cible::Caches => self.places_avis.iter().find(|p| p.2 == c).map_or(self.ilot(Genre::Avis).place, |p| dans(Genre::Avis, p.0 - p.1 - 4.0, 2.0 * p.1 + 8.0)),
             Cible::Musique(_) => self.places_musique.iter().find(|p| p.2 == c).map_or(self.ilot(Genre::Musique).place, |p| dans(Genre::Musique, p.0 - p.1 - 6.0, 2.0 * p.1 + 12.0)),
             Cible::Demarrer => self.ilot(Genre::Demarrer).place,
             Cible::Rechercher => self.ilot(Genre::Recherche).place,
             Cible::Taches => self.ilot(Genre::Taches).place,
             Cible::Bureau => self.ilot(Genre::Bureau).place,
+            Cible::Rapides => self.ilot(Genre::Reseau).place,
+            Cible::Son => self.ilot(Genre::Son).place,
+            Cible::Cles => self.ilot(Genre::Cles).place,
+            Cible::Micro => self.ilot(Genre::Micro).place,
+            Cible::Langue => self.ilot(Genre::Langue).place,
         };
         r.offset(self.coin.0 as f32, self.coin.1 as f32)
     }
@@ -1321,7 +1345,7 @@ impl Barre {
         self.appuye = self.appuye.filter(|a| Some(*a) == vise);
         self.grossir()?;
         self.peindre_programmes()?;
-        if vise != Some(Cible::Ilot(Genre::Pilule)) {
+        if !matches!((vise, self.panneau.ouvert), (Some(Cible::Ilot(g)), Some(Detail::Ilot(d))) if g == d) {
             self.quitter_pilule();
         }
         match vise {
@@ -1418,6 +1442,11 @@ impl Barre {
             Cible::Taches => windows_et(Some(VK_TAB)),
             Cible::Bureau => windows_et(Some(VK_D)),
             Cible::Rapides => windows_et(Some(VK_A)),
+            Cible::Micro => self.ouvrir_programme("ms-settings:privacy-microphone"),
+            // Leur menu attend une réponse : il s'ouvre une fois la barre libre.
+            Cible::Cles | Cible::Langue => {
+                let _ = unsafe { PostMessageW(Some(self.s.f), crate::M_MENU, WPARAM((c == Cible::Langue) as usize), LPARAM(self.devant)) };
+            }
             Cible::Avis(n) => {
                 if let Some(a) = self.avis.get(n) {
                     // Le second clic rapproché en est un double, comme dans Windows.
@@ -1456,7 +1485,7 @@ impl Barre {
             // La cloche est au bout de l'heure : les notifications de Windows.
             Cible::Ilot(Genre::Heure) if self.reglages.oui(Champ::Cloche) && self.curseur().0 > self.ilot(Genre::Heure).place.right() - 30.0 * self.k => {
                 self.fermer_panneau()?;
-                windows_et(Some(VK_N));
+                self.ouvrir_les_notifications();
             }
             Cible::Ilot(Genre::Programmes) => {}
             Cible::Ilot(g) => {
@@ -1465,6 +1494,10 @@ impl Barre {
             }
         }
         self.fermer_apercu()
+    }
+    /// Celles de Windows. Sans l'Explorateur, son volet n'existe plus : sa page de réglages le fait revenir un moment.
+    pub fn ouvrir_les_notifications(&self) {
+        if crate::interface::tenue() { self.ouvrir_programme(crate::pilule::DERANGER) } else { windows_et(Some(VK_N)) }
     }
     pub fn ouvrir_programme(&self, quoi: &str) {
         #[cfg(feature = "scenario")]

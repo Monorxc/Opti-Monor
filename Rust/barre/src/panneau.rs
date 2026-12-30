@@ -12,13 +12,16 @@ use crate::reglages::{Champ, Cote, Genre, CHAMPS, TAILLES};
 use crate::son::{Demande, Son, Table};
 use crate::surface::{Plaquette, MARGE};
 use crate::{interface, remplacer, T_FINIR, T_REGLAGE};
+use crate::widgets::Widget;
 use smooth_compose::*;
 use smooth_shapes::color::{rgb, Palette};
 use smooth_shapes::{rect, Rect};
 use std::rc::Rc;
 use windows::core::*;
 use windows::Win32::System::SystemInformation::GetLocalTime;
+use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, VK_A};
+use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Detail {
@@ -63,6 +66,17 @@ pub enum Action {
     OuvrirSon,
     /// Garder l'écran allumé, ou plus.
     Eveil,
+    /// Un élément de la pilule, ouverte ou fermée, se prend et se glisse ; sans bouger, un clic l'ajoute ou le retire.
+    Tenir(bool, Widget),
+    /// Sa tuile, simple ou large.
+    Elargir(Widget),
+    ModifierPilule,
+    PasserEnJeu(bool),
+    OuvrirCalendrier,
+    OuvrirBatteries,
+    /// Le mois d'avant ou d'après ; zéro : celui d'aujourd'hui.
+    Mois(i32),
+    Notifications,
     /// Ouvre autre chose, et se ferme.
     Aller(&'static str),
 }
@@ -87,17 +101,21 @@ pub struct Panneau {
     pub au_survol: bool,
     /// Le programme qui était devant quand il s'est ouvert.
     pub devant: isize,
+    /// Un élément de la pilule que la souris tient.
+    pub widget: Option<crate::pilule::Tenu>,
+    /// Le calendrier : de combien de mois on s'est éloigné.
+    pub mois: i32,
 }
 impl Panneau {
     pub fn nouveau(gfx: &Rc<Gfx>) -> Result<Panneau> {
-        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false, devant: 0 })
+        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false, devant: 0, widget: None, mois: 0 })
     }
 }
 
 impl Panneau {
     /// Une réglette est tenue.
-    pub fn glisse(&self) -> bool {
-        self.tenu.is_some()
+    pub fn tient_quelque_chose(&self) -> bool {
+        self.tenu.is_some() || self.widget.is_some()
     }
     pub fn tient(&self, a: Action) -> bool {
         self.tenu.is_some_and(|t| t.0 == a)
@@ -106,14 +124,19 @@ impl Panneau {
 
 /// Place de la fenêtre du panneau : le plus grand qu'il puisse être.
 const FENETRE: (f32, f32) = (460.0, 640.0);
+/// « Modifier la barre » : sa largeur, ses marges, et où commencent ses lignes.
+pub const REGLAGES: f32 = 440.0;
+pub const COTE: f32 = 18.0;
+pub const DEBUT: f32 = 58.0;
 /// Le premier est l'essentiel, sans bande d'onglets ; les autres, « Plus de réglages ».
 pub const ONGLETS: [&str; 7] = ["Modifier la barre", "Éléments", "Programmes", "Contenu", "Pilule", "Allure", "Écrans"];
 #[cfg(feature = "scenario")]
 pub const ALLURE: usize = 5;
+pub const PILULE: usize = 4;
 /// L'onglet « Écrans ».
 pub const ECRANS: usize = 6;
 /// Les éléments à glisser : une grille.
-const GRILLE: (usize, f32) = (3, 36.0);
+const GRILLE: (usize, f32) = (3, 33.0);
 const RANG: f32 = 32.0;
 /// Côté d'une case dans le panneau des icônes rangées, et combien par ligne.
 const CASE: f32 = 40.0;
@@ -124,7 +147,7 @@ const VOIX_MONTREES: usize = 6;
 pub const PILES: [(&str, i32); 3] = [("Dans l'anneau", 0), ("Sur l'icône", 1), ("Sans chiffre", 2)];
 /// À la place du numéro d'un programme : le micro.
 pub const MICRO: usize = usize::MAX;
-const RAPIDES: &str = "réglages rapides";
+pub const RAPIDES: &str = "réglages rapides";
 
 /// Un petit écran avec sa barre.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -154,6 +177,8 @@ pub enum Ligne {
     Tailles,
     /// Tous les éléments, à prendre.
     Elements,
+    /// Ce que montre la pilule, ouverte ou fermée, et la hauteur qu'il faut.
+    Pilule(bool, f32),
     /// Vers les autres onglets.
     Plus,
     /// Annuler, tout remettre, fermer.
@@ -161,7 +186,7 @@ pub enum Ligne {
     Reponses,
 }
 impl Ligne {
-    fn haut(&self) -> f32 {
+    pub fn haut(&self) -> f32 {
         match self {
             Ligne::Titre(_) => 25.0,
             Ligne::Note(m) => match t(m).chars().count() {
@@ -170,6 +195,8 @@ impl Ligne {
                 _ => 54.0,
             },
             Ligne::Elements => Genre::TOUS.len().div_ceil(GRILLE.0) as f32 * GRILLE.1 + 8.0,
+            Ligne::Pilule(_, h) => *h,
+            Ligne::Ilot(_) => 25.0,
             Ligne::Croquis(..) => 92.0,
             Ligne::Plus => 40.0,
             Ligne::Pied | Ligne::Reponses => 46.0,
@@ -236,24 +263,16 @@ impl Barre {
                 Bascule("Écrire « Jeu » ou « Bureautique »", Champ::Etat),
                 Choix("Date", Champ::Jourdate, vec![("Non", 0), ("Mer. 30 déc.", 1), ("30/12/2026", 2)]),
                 Bascule("Secondes", Champ::Secondes),
-                Bascule("Bouton des réglages rapides", Champ::Rapides),
-                Bascule("Son et réseau sur ce bouton", Champ::Etats),
                 Bascule("Notifications à côté de l'heure", Champ::Cloche),
                 Choix("Clic du milieu", Champ::Milieu, vec![("Rien", 0), ("Bureau", 1), ("Muet", 2), ("Tâches", 3)]),
             ],
             4 => vec![
-                Titre("Fermée, elle montre"),
-                Bascule("Musique", Champ::PMusique),
-                Bascule("Heure", Champ::PHeure),
-                Bascule("Température de la carte graphique", Champ::PChaleur),
-                Bascule("Mémoire", Champ::PMemoire),
-                Bascule("Batteries", Champ::PBatteries),
-                Appareils,
-                Bascule("Volume", Champ::PVolume),
-                Bascule("Ne pas le montrer aussi ailleurs", Champ::PSeul),
-                Note("Ce que montre la pilule quitte alors le reste de la barre : rien n'y est en double."),
-                Titre("Ouverte"),
-                Bascule("S'ouvre dès que la souris est dessus", Champ::PSurvol),
+                Titre("Fermée : glisse pour ranger, clique pour retirer ou ajouter"),
+                Ligne::Pilule(false, self.reglages.pilule.haut(false)),
+                Titre("Ouverte : pareil, et le petit bouton rend une tuile large"),
+                Ligne::Pilule(true, self.reglages.pilule.haut(true)),
+                Bascule("Ne pas montrer ailleurs ce que montre la pilule", Champ::PSeul),
+                Bascule("La pilule et l'heure s'ouvrent sous la souris", Champ::PSurvol),
             ],
             ECRANS if self.panneau.demande => vec![
                 Titre("Avant de remplacer la barre de Windows"),
@@ -321,22 +340,20 @@ impl Barre {
     }
     fn dim_detail(&self, d: Detail) -> (f32, f32) {
         let (l, h) = match d {
-            Detail::Reglages => (440.0, 66.0 + self.lignes(self.panneau.onglet).iter().map(Ligne::haut).sum::<f32>() + 12.0),
+            // Pendant qu'un élément de la pilule se glisse, le panneau ne change pas de taille sous la souris.
+            Detail::Reglages => (REGLAGES, self.panneau.widget.as_ref().map_or_else(|| DEBUT + self.lignes(self.panneau.onglet).iter().map(Ligne::haut).sum::<f32>() + 20.0, |u| u.haut)),
             Detail::Caches => {
                 let n = self.caches.len().max(1);
                 (24.0 + n.min(PAR_LIGNE) as f32 * CASE, 24.0 + n.div_ceil(PAR_LIGNE) as f32 * CASE)
             }
             Detail::Son => (340.0, self.haut_son()),
             Detail::Ilot(Genre::Pilule) => self.dim_pilule(),
-            Detail::Ilot(Genre::Mode) => (300.0, if self.opti.is_some() { 178.0 } else { 134.0 }),
+            Detail::Ilot(Genre::Mode) => (300.0, if self.opti.is_some() { 218.0 } else { 134.0 }),
             Detail::Ilot(Genre::Musique) => (320.0, 176.0),
             Detail::Ilot(Genre::Systeme) => (320.0, 226.0 + 26.0 * self.suivi.mesures.lock().map_or(1, |m| m.ecrans.len()) as f32),
             Detail::Ilot(Genre::Batteries) => (320.0, 62.0 + 46.0 * self.batteries.len().max(1) as f32),
-            Detail::Ilot(_) => {
-                let d = unsafe { GetLocalTime() };
-                let cases = jour_semaine(d.wYear as i32, d.wMonth as u32, 1) + jours_du_mois(d.wYear as i32, d.wMonth as u32) as usize;
-                (320.0, 86.0 + 36.0 * cases.div_ceil(7) as f32)
-            }
+            // Six semaines, toujours : changer de mois ne fait pas bouger le panneau.
+            Detail::Ilot(_) => (320.0, 410.0),
         };
         (l, h.min(FENETRE.1))
     }
@@ -349,7 +366,7 @@ impl Barre {
             }
             return self.fermer_panneau();
         }
-        (self.panneau.au_survol, self.panneau.devant) = (false, 0);
+        (self.panneau.au_survol, self.panneau.devant, self.panneau.mois, self.panneau.widget) = (false, 0, 0, None);
         self.revenir_au_bord(false)?;
         self.panneau.ouvert = Some(d);
         self.changer_d_edition(d == Detail::Reglages);
@@ -371,8 +388,10 @@ impl Barre {
         let ancre = match d {
             Detail::Ilot(g) if self.ilot(g).place.w > 0.0 => self.place_de(Cible::Ilot(g)),
             Detail::Caches if self.ilot(Genre::Avis).place.w > 0.0 && !self.caches.is_empty() => self.place_de(Cible::Caches),
-            Detail::Son if self.places_avis.iter().any(|p| p.2 == Cible::Son) && self.ilot(Genre::Avis).place.w > 0.0 => self.place_de(Cible::Son),
+            Detail::Son if self.ilot(Genre::Son).place.w > 0.0 => self.place_de(Cible::Son),
             Detail::Son if self.ilot(Genre::Pilule).place.w > 0.0 => self.place_de(Cible::Ilot(Genre::Pilule)),
+            // Ouverts depuis la pilule, sans avoir leur propre élément sur la barre.
+            Detail::Ilot(Genre::Heure | Genre::Batteries) if self.ilot(Genre::Pilule).place.w > 0.0 => self.place_de(Cible::Ilot(Genre::Pilule)),
             Detail::Caches | Detail::Son => return self.fermer_panneau(),
             Detail::Ilot(_) => return self.fermer_panneau(),
             // « Personnaliser » se met au bout de la barre, pour qu'on voie les îlots changer.
@@ -409,7 +428,7 @@ impl Barre {
     }
     pub fn fermer_panneau(&mut self) -> Result<()> {
         if self.panneau.ouvert.take().is_some() {
-            (self.panneau.tenu, self.panneau.table, self.panneau.demande, self.panneau.au_survol) = (None, None, false, false);
+            (self.panneau.tenu, self.panneau.table, self.panneau.demande, self.panneau.au_survol, self.panneau.widget) = (None, None, false, false, None);
             self.changer_d_edition(false);
             self.dire_vue();
             self.panneau.p.fermer(&self.mouvement)?;
@@ -419,7 +438,7 @@ impl Barre {
     }
     pub fn repeindre_panneau(&mut self) -> Result<()> {
         // Pendant qu'on fait glisser une réglette, elle se repeint déjà toute seule.
-        if let Some(d) = self.panneau.ouvert.filter(|_| self.panneau.tenu.is_none()) {
+        if let Some(d) = self.panneau.ouvert.filter(|_| !self.panneau.tient_quelque_chose()) {
             // La musique qui s'arrête retire sa tuile.
             let r = self.panneau.p.verre.target().rect;
             if d == Detail::Ilot(Genre::Pilule) && (self.dim_detail(d).1 * self.k - r.h).abs() > 2.0 {
@@ -434,6 +453,9 @@ impl Barre {
         let (x, y) = self.panneau.p.dedans(self.pointeur(), self.k);
         if let Some((c, r)) = self.panneau.tenu {
             return self.glisser(c, (x - r.x) / r.w);
+        }
+        if self.panneau.widget.is_some() {
+            return self.suivre_widget();
         }
         if dehors {
             self.quitter_pilule();
@@ -452,6 +474,11 @@ impl Barre {
             self.prendre(g, true);
             return Ok(());
         }
+        if let Some((_, Action::Tenir(ouverte, w))) = self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).copied() {
+            unsafe { SetCapture(self.panneau.p.s.saisie) };
+            self.tenir_widget(ouverte, w);
+            return Ok(());
+        }
         if let Some((r, a @ (Action::Glisser(_) | Action::GlisserSon(_)))) = self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).copied() {
             unsafe { SetCapture(self.panneau.p.s.saisie) };
             self.panneau.tenu = Some((a, r));
@@ -461,6 +488,10 @@ impl Barre {
     }
     pub fn relacher_panneau(&mut self) -> Result<()> {
         let appui = self.panneau.appui.take();
+        if self.panneau.widget.is_some() {
+            let _ = unsafe { ReleaseCapture() };
+            return self.lacher_widget();
+        }
         if let Some((a, _)) = self.panneau.tenu.take() {
             let _ = unsafe { ReleaseCapture() };
             if let Action::GlisserSon(_) = a {
@@ -475,9 +506,17 @@ impl Barre {
             None => Ok(()),
         }
     }
-    /// Un clic droit : seulement pour les icônes rangées, qui ouvrent alors leur menu.
+    /// Un clic droit : les icônes rangées et les tuiles de la pilule ont leur menu.
     pub fn droit_panneau(&mut self) -> Result<()> {
         self.souris_panneau(false)?;
+        if self.panneau.ouvert == Some(Detail::Ilot(Genre::Pilule)) {
+            let (x, y) = self.panneau.p.dedans(self.pointeur(), self.k);
+            if let Some((w, ..)) = self.tuiles().into_iter().find(|t| t.2.contains(x, y)) {
+                // Il attend une réponse : il s'ouvre une fois la barre libre.
+                let _ = unsafe { PostMessageW(Some(self.s.f), crate::M_MENU, WPARAM(2 + w as usize), LPARAM(0)) };
+            }
+            return Ok(());
+        }
         if let Some((_, Action::Avis(n))) = self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).copied() {
             if let Some(a) = self.caches.get(n) {
                 self.suivi_avis.cliquer(a, Clic::Droit, self.pointeur());
@@ -572,6 +611,29 @@ impl Barre {
             }
             Action::OuvrirSon => return self.ouvrir(Detail::Son),
             Action::Eveil => return self.basculer_eveil(),
+            Action::Tenir(ouverte, w) => {
+                self.reglages.pilule.basculer(ouverte, w);
+                return self.appliquer(true);
+            }
+            Action::Elargir(w) => {
+                self.reglages.pilule.elargir(w);
+                return self.appliquer(true);
+            }
+            Action::ModifierPilule => {
+                self.panneau.onglet = PILULE;
+                return self.ouvrir(Detail::Reglages);
+            }
+            Action::PasserEnJeu(jeu) => return self.passer_en_jeu(jeu),
+            Action::OuvrirCalendrier => return self.ouvrir(Detail::Ilot(Genre::Heure)),
+            Action::OuvrirBatteries => return self.ouvrir(Detail::Ilot(Genre::Batteries)),
+            Action::Mois(n) => {
+                self.panneau.mois = if n == 0 { 0 } else { (self.panneau.mois + n).clamp(-1200, 1200) };
+                return self.peindre_panneau();
+            }
+            Action::Notifications => {
+                self.fermer_panneau()?;
+                self.ouvrir_les_notifications();
+            }
             Action::Aller(quoi) => {
                 self.fermer_panneau()?;
                 if quoi == RAPIDES {
@@ -626,7 +688,7 @@ impl Barre {
         Ok(())
     }
 
-    fn peindre_panneau(&mut self) -> Result<()> {
+    pub fn peindre_panneau(&mut self) -> Result<()> {
         let Some(d) = self.panneau.ouvert else { return Ok(()) };
         let (l, h) = self.dim_detail(d);
         let mut zones = vec![];
@@ -823,7 +885,14 @@ impl Barre {
             zones.push((z, Action::Onglet(0)));
             p.fill(bande, 17.0, pal.well);
         }
-        for (n, (r, nom)) in bande.inset(3.0, 3.0).columns(ONGLETS.len() - 1, 2.0).into_iter().zip(&ONGLETS[1..]).take(suite).enumerate() {
+        // Chacun à la largeur de son mot : aucun n'est coupé, dans les deux langues.
+        let mots: Vec<f32> = ONGLETS[1..].iter().map(|m| p.measure(t(m), 11.0, 650)).collect();
+        let dans = bande.inset(3.0, 3.0);
+        let air = (dans.w - mots.iter().sum::<f32>()) / mots.len() as f32;
+        let mut x = dans.x;
+        for (n, nom) in ONGLETS[1..].iter().enumerate().take(suite) {
+            let r = rect(x, dans.y, mots[n] + air, dans.h);
+            x += r.w;
             let n = n + 1;
             let ici = n == self.panneau.onglet;
             if ici || vise(zones) {
@@ -832,7 +901,7 @@ impl Barre {
             p.text(t(nom), r, style(11.0, if ici { 650 } else { 500 }, if ici { pal.text } else { pal.dim }, Align::Center));
             zones.push((r, Action::Onglet(n)));
         }
-        let mut y = 58.0;
+        let mut y = DEBUT;
         for ligne in self.lignes(self.panneau.onglet) {
             let r = rect(b, y, l - 2.0 * b, ligne.haut());
             y += ligne.haut();
@@ -843,7 +912,7 @@ impl Barre {
                 Ligne::Ilot(g) => {
                     nom(g.nom(), r.w - 160.0);
                     // Sa couleur : un clic passe à la suivante. Un simple cercle : la même que la barre.
-                    let z = rect(r.right() - 132.0, r.y + 3.0, 26.0, 26.0);
+                    let z = rect(r.right() - 132.0, r.y, 24.0, 24.0);
                     if vise(zones) {
                         p.fill(z, 13.0, pal.track);
                     }
@@ -853,8 +922,8 @@ impl Barre {
                     }
                     zones.push((z, Action::Teinter(g)));
                     for (droite, x, i) in [(false, r.right() - 100.0, '\u{E76B}'), (true, r.right() - 70.0, '\u{E76C}')] {
-                        let z = rect(x, r.y + 3.0, 26.0, 26.0);
-                        p.fill(z, 13.0, if vise(zones) { pal.raised } else { pal.track });
+                        let z = rect(x, r.y, 24.0, 24.0);
+                        p.fill(z, 12.0, if vise(zones) { pal.raised } else { pal.track });
                         p.icon(i, z, 9.5, pal.text);
                         zones.push((z, Action::Deplacer(g, droite)));
                     }
@@ -892,6 +961,7 @@ impl Barre {
                         zones.push((z, Action::Prendre(g)));
                     }
                 }
+                Ligne::Pilule(ouverte, _) => self.peindre_liste(p, ouverte, r, zones),
                 Ligne::Plus => {
                     let z = rect(r.x, r.y + 6.0, r.w, 32.0);
                     p.fill(z, 16.0, if vise(zones) { pal.raised } else { pal.track });
@@ -1063,7 +1133,11 @@ impl Barre {
             Genre::Mode => {
                 titre(t(if self.jeu { "Mode Jeu en cours" } else { "Mode Bureautique en cours" }));
                 let boutons: &[(&str, Action)] = if self.opti.is_some() { &[("Ouvrir Opti Monor", Action::OuvrirOpti), ("Modifier la barre", Action::Personnaliser)] } else { &[("Modifier la barre", Action::Personnaliser)] };
-                p.text(t(if self.opti.is_some() { "Le mode se change dans Opti Monor." } else { "Opti Monor n'a pas été trouvé à côté de la barre." }), rect(b, 42.0, l - 2.0 * b, 20.0), texte(12.0, 400, pal.dim));
+                if self.opti.is_some() {
+                    self.peindre_tuile(p, Widget::Modes, rect(b, 46.0, l - 2.0 * b, crate::pilule::TUILE), zones);
+                } else {
+                    p.text(t("Opti Monor n'a pas été trouvé à côté de la barre."), rect(b, 42.0, l - 2.0 * b, 20.0), texte(12.0, 400, pal.dim));
+                }
                 for (n, (m, a)) in boutons.iter().rev().enumerate() {
                     let z = rect(b, h - 54.0 - n as f32 * 44.0, l - 2.0 * b, 36.0);
                     let premier = *a == Action::OuvrirOpti;
@@ -1133,24 +1207,62 @@ impl Barre {
                     p.text(t("Aucune batterie lue par Opti Monor."), rect(b, 48.0, l - 2.0 * b, 20.0), texte(12.0, 400, pal.dim));
                 }
             }
-            _ => {
-                let d = unsafe { GetLocalTime() };
-                let (a, m, j) = (d.wYear as i32, d.wMonth as u32, d.wDay as u32);
-                titre(&format!("{} {j} {} {a}", t(JOURS[jour_semaine(a, m, j)]), t(MOIS[m as usize - 1])));
-                let c = (l - 2.0 * b) / 7.0;
-                for (n, jour) in JOURS.iter().enumerate() {
-                    p.text(&t(jour)[..1].to_uppercase(), rect(b + n as f32 * c, 48.0, c, 20.0), style(11.0, 600, pal.dim, Align::Center));
-                }
-                let debut = jour_semaine(a, m, 1);
-                for n in 1..=jours_du_mois(a, m) {
-                    let q = debut + n as usize - 1;
-                    let z = rect(b + (q % 7) as f32 * c, 72.0 + (q / 7) as f32 * 36.0, c, 32.0);
-                    if n == j {
-                        p.fill(z.center(30.0, 30.0), 15.0, pal.accent);
-                    }
-                    p.text(&n.to_string(), z, style(12.5, if n == j { 700 } else { 500 }, if n == j { pal.on_accent } else { pal.text }, Align::Center));
-                }
+            _ => self.peindre_calendrier(p, l, zones),
+        }
+    }
+    fn peindre_calendrier(&self, p: &Painter, l: f32, zones: &mut Vec<(Rect, Action)>) {
+        let pal = &self.palette;
+        let b = 20.0;
+        let vise = |z: &[(Rect, Action)]| self.panneau.survol == Some(z.len());
+        let d = unsafe { GetLocalTime() };
+        let (a, m, j) = (d.wYear as i32, d.wMonth as u32, d.wDay as u32);
+        p.text(&format!("{:02}:{:02}", d.wHour, d.wMinute), rect(b, 12.0, 100.0, 30.0), style(22.0, 650, pal.text, Align::Left));
+        let jour = format!("{} {j} {}", t(JOURS[jour_semaine(a, m, j)]), t(MOIS[m as usize - 1]));
+        p.text(&jour, rect(b + 84.0, 14.0, l - 2.0 * b - 84.0, 28.0), style(12.5, 600, pal.dim, Align::Right));
+        // Le mois montré, et ses voisins.
+        let n = a * 12 + m as i32 - 1 + self.panneau.mois;
+        let (an, mois) = (n.div_euclid(12), n.rem_euclid(12) as u32 + 1);
+        for (x, i, pas) in [(b - 6.0, '\u{E76B}', -1), (l - b - 24.0, '\u{E76C}', 1)] {
+            let z = rect(x, 48.0, 30.0, 30.0);
+            p.fill(z, 15.0, if vise(zones) { pal.raised } else { pal.track });
+            p.icon(i, z, 10.5, pal.text);
+            zones.push((z, Action::Mois(pas)));
+        }
+        let titre = rect(b + 32.0, 48.0, l - 2.0 * b - 64.0, 30.0);
+        if self.panneau.mois != 0 {
+            // Un clic sur le nom revient à aujourd'hui.
+            if vise(zones) {
+                p.fill(titre, 15.0, pal.track);
             }
+            zones.push((titre, Action::Mois(0)));
+        }
+        p.text(&format!("{} {an}", t(MOIS[mois as usize - 1])), titre, style(14.0, 650, pal.text, Align::Center));
+        let c = (l - 2.0 * b) / 7.0;
+        for (n, jour) in JOURS.iter().enumerate() {
+            p.text(&t(jour)[..1].to_uppercase(), rect(b + n as f32 * c, 84.0, c, 18.0), style(11.0, 600, pal.dim, Align::Center));
+        }
+        let (debut, ce) = (jour_semaine(an, mois, 1) as i32, jours_du_mois(an, mois) as i32);
+        let avant = jours_du_mois(if mois == 1 { an - 1 } else { an }, if mois == 1 { 12 } else { mois - 1 }) as i32;
+        for q in 0..42 {
+            let n = q - debut + 1;
+            let z = rect(b + (q % 7) as f32 * c, 104.0 + (q / 7) as f32 * 32.0, c, 30.0);
+            let ici = self.panneau.mois == 0 && n == j as i32;
+            if ici {
+                p.fill(z.center(28.0, 28.0), 14.0, pal.accent);
+            }
+            let (n, dedans) = if n < 1 { (n + avant, false) } else if n > ce { (n - ce, false) } else { (n, true) };
+            p.text(&n.to_string(), z, style(12.5, if ici { 700 } else { 500 }, if ici { pal.on_accent } else if dedans { pal.text } else { pal.faint }, Align::Center));
+        }
+        let r = rect(b, 300.0, l - 2.0 * b, RANG);
+        p.text(t("Cloche à côté de l'heure"), rect(r.x, r.y, r.w - 44.0, r.h), style(12.5, 500, pal.text, Align::Left));
+        let oui = self.reglages.oui(Champ::Cloche);
+        interrupteur(p, pal, r, oui);
+        zones.push((r, Action::Regler(Champ::Cloche, !oui as i32)));
+        for (z, (m, i, a)) in rect(b, 340.0, l - 2.0 * b, 52.0).columns(2, 8.0).into_iter().zip([("Notifications", '\u{EA8F}', Action::Notifications), ("Ne pas déranger", '\u{E7ED}', Action::Aller(crate::pilule::DERANGER))]) {
+            p.fill(z, 15.0, if vise(zones) { pal.raised } else { pal.track });
+            p.icon(i, rect(z.x, z.y + 7.0, z.w, 20.0), 15.0, pal.text);
+            p.text(t(m), rect(z.x + 4.0, z.y + 28.0, z.w - 8.0, 17.0), style(11.5, 600, pal.text, Align::Center));
+            zones.push((z, a));
         }
     }
 
@@ -1159,7 +1271,7 @@ impl Barre {
         let o = match g {
             Genre::Demarrer | Genre::Recherche | Genre::Taches | Genre::Bureau => 0,
             Genre::Programmes => 2,
-            Genre::Pilule => 4,
+            Genre::Pilule => PILULE,
             _ => 3,
         };
         if self.panneau.ouvert == Some(Detail::Reglages) { self.agir(Action::Onglet(o)) } else { Ok(()) }

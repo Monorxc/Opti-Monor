@@ -1,7 +1,7 @@
 //! « Modifier la barre » : tant que ce panneau est ouvert, les éléments se glissent d'un îlot à l'autre, d'un écran à l'autre, ou dehors.
 use crate::barre::Barre;
 use crate::noter;
-use crate::langue::t;
+use crate::langue::{self, t};
 use crate::reglages::{Champ, Cote, Genre, Lieu, Reglages};
 use crate::surface::Surface;
 use smooth_compose::*;
@@ -14,7 +14,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// La souris a bougé de ça, en unités : on tire, ce n'est plus un clic.
-const SEUIL: f32 = 6.0;
+pub const SEUIL: f32 = 6.0;
 /// Combien de changements s'annulent.
 const HISTOIRE: usize = 40;
 const PASTILLE: (f32, f32) = (210.0, 40.0);
@@ -34,37 +34,43 @@ pub struct Tire {
 }
 
 /// Le nom de l'élément, sous la souris.
-struct Pastille {
+pub struct Pastille {
     s: Surface,
     calque: Layer,
     k: f32,
 }
 impl Pastille {
-    fn nouvelle(b: &Barre) -> Result<Pastille> {
+    pub fn nouvelle(b: &Barre) -> Result<Pastille> {
         let s = Surface::nouvelle(&b.gfx, w!("Barre Opti Monor - élément"), false)?;
         let calque = b.gfx.layer()?;
         s.racine.Children()?.InsertAtTop(&calque.visual)?;
         s.prendre(&[]);
         Ok(Pastille { s, calque, k: b.k })
     }
-    fn peindre(&self, g: Genre, retire: bool, pal: &Palette) -> Result<()> {
+    /// `g` : un élément de la barre ; sinon, `icone`.
+    pub fn peindre(&self, nom: &str, g: Option<Genre>, icone: char, retire: bool, pal: &Palette) -> Result<()> {
         self.calque.paint(PASTILLE.0, PASTILLE.1, self.k, |p| {
             let r = p.area().inset(1.0, 1.0);
             let clair = if pal.dark { smooth_shapes::color::rgb(0x3a3d46) } else { smooth_shapes::color::Color::WHITE };
             p.fill(r, 19.0, clair.alpha(0.96));
             p.stroke(r, 19.0, 1.0, pal.rim);
-            peindre_dessin(p, if retire { None } else { Some(g) }, rect(8.0, 0.0, 28.0, PASTILLE.1), 15.0, pal);
+            let d = rect(8.0, 0.0, 28.0, PASTILLE.1);
+            if g.is_none() && !retire {
+                p.icon(icone, d, 15.0, pal.text);
+            } else {
+                peindre_dessin(p, g.filter(|_| !retire), d, 15.0, pal);
+            }
             let st = |size, weight, color| TextStyle { size, weight, align: Align::Left, color, wrap: false };
             if retire {
-                p.text(t(g.nom()), rect(40.0, 4.0, PASTILLE.0 - 50.0, 17.0), st(12.0, 600, pal.text));
+                p.text(nom, rect(40.0, 4.0, PASTILLE.0 - 50.0, 17.0), st(12.0, 600, pal.text));
                 p.text(t("Relâcher pour retirer"), rect(40.0, 20.0, PASTILLE.0 - 50.0, 15.0), st(10.5, 450, pal.dim));
             } else {
-                p.text(t(g.nom()), rect(40.0, 0.0, PASTILLE.0 - 50.0, PASTILLE.1), st(12.5, 600, pal.text));
+                p.text(nom, rect(40.0, 0.0, PASTILLE.0 - 50.0, PASTILLE.1), st(12.5, 600, pal.text));
             }
         })
     }
     /// Près de la souris, sans sortir de l'écran où elle est.
-    fn suivre(&self, x: i32, y: i32) {
+    pub fn suivre(&self, x: i32, y: i32) {
         let (l, h) = ((PASTILLE.0 * self.k).ceil() as i32, (PASTILLE.1 * self.k).ceil() as i32);
         let e = crate::barre::infos(unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) }).rcMonitor;
         let (px, py) = place_du_nom((x, y), (l, h), e);
@@ -96,7 +102,12 @@ fn dessin(g: Genre) -> char {
         Genre::Musique => '\u{EC4F}',
         Genre::Systeme => '\u{E950}',
         Genre::Batteries => '\u{E83F}',
-        Genre::Avis => '\u{E701}',
+        Genre::Avis => '\u{E70E}',
+        Genre::Cles => '\u{E88E}',
+        Genre::Micro => '\u{E720}',
+        Genre::Langue => '\u{F2B7}',
+        Genre::Reseau => '\u{E701}',
+        Genre::Son => '\u{E995}',
         Genre::Heure => '\u{E823}',
         Genre::Pilule => '\u{E9E9}',
     }
@@ -217,7 +228,7 @@ fn suivre(b: &mut [Barre], t: &mut Tire) -> Result<()> {
         t.parti = true;
         t.vers = (!t.du_panneau).then(|| (t.de, Lieu::Contre(t.genre, false)));
         let pastille = Pastille::nouvelle(&b[source])?;
-        pastille.peindre(t.genre, false, &b[source].palette)?;
+        pastille.peindre(langue::t(t.genre.nom()), Some(t.genre), ' ', false, &b[source].palette)?;
         t.pastille = Some(pastille);
     }
     let avant = t.vers;
@@ -230,7 +241,7 @@ fn suivre(b: &mut [Barre], t: &mut Tire) -> Result<()> {
     }
     t.vers = vers;
     if let Some(s) = &t.pastille {
-        s.peindre(t.genre, vers.is_none() && !t.du_panneau, &b[source].palette)?;
+        s.peindre(langue::t(t.genre.nom()), Some(t.genre), ' ', vers.is_none() && !t.du_panneau, &b[source].palette)?;
     }
     let neuf = if vers.is_none() && t.du_panneau { t.avant.clone() } else { t.avant.glisser(t.genre, t.de, vers, b.len()) };
     donner(b, &neuf)

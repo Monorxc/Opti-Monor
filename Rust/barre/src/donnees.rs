@@ -1,4 +1,4 @@
-//! Ce que la barre lit chez Opti Monor et TrayCompact. Elle n'y écrit jamais.
+//! Ce que la barre lit chez Opti Monor et TrayCompact. Elle n'y écrit que la demande de changer de mode.
 use crate::langue::{t, tf};
 use std::path::{Path, PathBuf};
 
@@ -24,6 +24,24 @@ pub fn batteries(texte: &str, maintenant: i64) -> Vec<Batterie> {
             (maintenant - b.mesure < 7 * 86400 && (0..=100).contains(&b.pourcent)).then_some(b)
         })
         .collect()
+}
+
+/// Demande un mode à Opti Monor, par le même fichier que le menu de son icône : elle montre ce qui va changer, et attend la réponse.
+/// Rend le programme à ouvrir : l'application habituelle si elle est ouverte, sinon la dernière qui a tenu la fenêtre.
+#[cfg_attr(feature = "scenario", allow(dead_code))]
+pub fn demander_un_mode(opti: &Path, jeu: bool, ouverte: impl Fn(&Path) -> bool) -> std::io::Result<PathBuf> {
+    let (d, habituelle) = (opti.join("Application\\Donnees"), opti.join("Opti Monor.exe"));
+    let neuf = d.join(format!("raccourci.json.{}", std::process::id()));
+    let r = std::fs::write(&neuf, format!("{{\"Action\":\"{}\"}}", if jeu { "Jeu" } else { "Bureau" })).and_then(|_| std::fs::rename(&neuf, d.join("raccourci.json")));
+    if r.is_err() {
+        let _ = std::fs::remove_file(&neuf);
+    }
+    r?;
+    if ouverte(&habituelle) {
+        return Ok(habituelle);
+    }
+    let autre = lire(&d.join("fenetre.txt")).map(|t| PathBuf::from(t.trim_start_matches('\u{feff}').trim()));
+    Ok(autre.filter(|a| a.file_name().is_some_and(|n| n.eq_ignore_ascii_case("OptiMonorRust.exe")) && a.is_file()).unwrap_or(habituelle))
 }
 
 /// Un profil de TrayCompact, dans ses propres unités (pixels à 100 %).
@@ -119,6 +137,21 @@ pub fn age(secondes: i64) -> String {
 mod essais {
     use super::*;
 
+    #[test]
+    fn demande_de_mode() {
+        let d = std::env::temp_dir().join(format!("barre-mode-{}", std::process::id()));
+        let donnees = d.join("Application\\Donnees");
+        std::fs::create_dir_all(&donnees).unwrap();
+        assert_eq!(demander_un_mode(&d, true, |_| false).unwrap(), d.join("Opti Monor.exe"));
+        assert_eq!(std::fs::read_to_string(donnees.join("raccourci.json")).unwrap(), r#"{"Action":"Jeu"}"#);
+        let rust = d.join("OptiMonorRust.exe");
+        std::fs::write(&rust, "").unwrap();
+        std::fs::write(donnees.join("fenetre.txt"), rust.to_str().unwrap()).unwrap();
+        assert_eq!((demander_un_mode(&d, false, |_| false).unwrap(), demander_un_mode(&d, false, |_| true).unwrap()), (rust, d.join("Opti Monor.exe")));
+        assert_eq!(std::fs::read_to_string(donnees.join("raccourci.json")).unwrap(), r#"{"Action":"Bureau"}"#);
+        std::fs::remove_dir_all(&d).unwrap();
+        assert!(demander_un_mode(&d, true, |_| false).is_err(), "sans Opti Monor");
+    }
     #[test]
     fn batteries_du_vrai_fichier() {
         let t = "PRO X2\tsouris\t74\t0\t1000000\tG HUB\tL.\nManette\tmanette\t100\t1\t1000000\tOpti Monor\t.\nVieux\tcasque\t50\t0\t1000\tx\t.\nabîmée\tcasque\n";

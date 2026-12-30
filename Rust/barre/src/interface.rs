@@ -114,6 +114,14 @@ thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: 
 pub fn etat() -> Etat {
     ICI.with(|i| i.try_borrow().map_or(Etat::Non, |i| i.etat))
 }
+/// L'Explorateur est sur le point de laisser sa place : rien n'est à changer dans sa barre, il l'enregistrerait en partant.
+pub fn va_partir() -> bool {
+    ICI.with(|i| i.try_borrow().is_ok_and(|i| match i.etat {
+        Etat::Non | Etat::Prepare | Etat::Depart | Etat::Tenue => true,
+        Etat::Attend(None) => i.pas_avant.is_none_or(|t| Instant::now() >= t),
+        _ => false,
+    }))
+}
 /// Ce que la personne doit savoir, s'il y a quelque chose à dire.
 pub fn mot() -> Option<&'static str> {
     use ancien::Occupe;

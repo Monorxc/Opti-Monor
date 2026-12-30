@@ -18,13 +18,17 @@ pub enum Reseau {
     Cable,
     SansFil,
 }
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Etats {
     /// Volume de 0 à 1, et si le son est coupé.
     pub son: Option<(f32, bool)>,
     pub reseau: Reseau,
     /// Batterie d'un portable : pour cent, et si elle charge.
     pub pile: Option<(u8, bool)>,
+    /// Clés et disques USB : la lettre et le nom.
+    pub cles: Vec<(char, String)>,
+    /// Les programmes qui se servent du micro.
+    pub micro: Vec<String>,
 }
 impl Etats {
     pub fn dessin_son(&self) -> char {
@@ -43,9 +47,6 @@ impl Etats {
             Reseau::SansFil => '\u{E701}',
         }
     }
-    pub fn dessin_pile(&self) -> Option<char> {
-        self.pile.map(|(p, charge)| char::from_u32(if charge { 0xEBAB } else { 0xEBA0 } + (p.min(100) as u32 + 5) / 10).unwrap_or('\u{EBAA}'))
-    }
 }
 
 enum Nouvelle {
@@ -53,6 +54,8 @@ enum Nouvelle {
     Sortie,
     Reseau,
     Pile,
+    Cles,
+    Micro,
 }
 
 #[implement(IAudioEndpointVolumeCallback)]
@@ -110,10 +113,11 @@ impl Suivi {
             // Gardé jusqu'à la fin du programme : Windows peut encore s'en servir pendant la fermeture.
             let suite: &'static Sender<Nouvelle> = Box::leak(Box::new(v));
             let _ = NotifyIpInterfaceChange(AF_UNSPEC, Some(reseau_change), Some(suite as *const _ as _), false, &mut suivi_reseau);
+            crate::materiel::suivre_micro(|| _ = suite.send(Nouvelle::Micro));
             let mut son: Option<IAudioEndpointVolume> = None;
             let mut quoi = Some(Nouvelle::Sortie);
             loop {
-                let mut la = *e.lock().unwrap_or_else(|e| e.into_inner());
+                let mut la = e.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 match quoi {
                     Some(Nouvelle::Sortie) => {
                         if let Some(s) = son.take() {
@@ -124,10 +128,13 @@ impl Suivi {
                             let _ = s.RegisterControlChangeNotify(&ecoute);
                         }
                         (la.son, la.reseau, la.pile) = (lire_son(&son), lire_reseau(), lire_pile());
+                        (la.cles, la.micro) = (crate::materiel::cles(), crate::materiel::micro());
                     }
                     Some(Nouvelle::Son) => la.son = lire_son(&son),
                     Some(Nouvelle::Reseau) => la.reseau = lire_reseau(),
                     Some(Nouvelle::Pile) => la.pile = lire_pile(),
+                    Some(Nouvelle::Cles) => la.cles = crate::materiel::cles(),
+                    Some(Nouvelle::Micro) => la.micro = crate::materiel::micro(),
                     None => {}
                 }
                 let change = {
@@ -151,8 +158,12 @@ impl Suivi {
     pub fn pile(&self) {
         let _ = self.vers.send(Nouvelle::Pile);
     }
+    /// Un disque vient d'arriver ou de partir.
+    pub fn cles(&self) {
+        let _ = self.vers.send(Nouvelle::Cles);
+    }
     pub fn la(&self) -> Etats {
-        *self.etats.lock().unwrap_or_else(|e| e.into_inner())
+        self.etats.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 }
 
@@ -188,8 +199,6 @@ mod essais {
     fn dessins() {
         let e = |son| Etats { son, ..Default::default() }.dessin_son();
         assert_eq!([e(None), e(Some((0.5, true))), e(Some((0.0, false))), e(Some((0.2, false))), e(Some((1.0, false)))], ['\u{E74F}', '\u{E74F}', '\u{E992}', '\u{E993}', '\u{E995}']);
-        let p = |p, c| Etats { pile: Some((p, c)), ..Default::default() }.dessin_pile();
-        assert_eq!([p(0, false), p(100, false), p(100, true)], [Some('\u{EBA0}'), Some('\u{EBAA}'), Some('\u{EBB5}')]);
     }
     /// Lecture seule du vrai PC.
     #[test]

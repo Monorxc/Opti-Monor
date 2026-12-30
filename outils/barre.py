@@ -247,7 +247,7 @@ if ETAPE=='place':
         p=verre(); dire('panneau',p); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); photo('3-ecrans')
         carte(1,True); t=travail(); photo('4-arretee'); verifier('« Arrêtées à la barre » : la place est réservée tout de suite',ini('Fenetres')=='1' and t[3]<e[3]-30,(ini('Fenetres'),t)); verifier('... et la fenêtre déjà agrandie remonte',abs(rect(w)[3]-t[3])<=13,(rect(w),t))
         carte(2,False); photo('5-derriere'); verifier('« Devant la barre » : toute la place est rendue',ini('Fenetres')=='2' and travail()==e and pleine(),(ini('Fenetres'),travail(),rect(w))); verifier('... et la barre est derrière la fenêtre',ordre(barre,w)==w and u.IsWindowVisible(H(barre)))
-        refermer(B); u.ShowWindow(w,6); time.sleep(1.5); photo('6-derriere-bureau'); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre réduite : la barre est là, devant le bureau',pid_de(f)==pid_de(barre) and classe(f)=='OptiMonor.Barre',(f,classe(f),nom_de(pid_de(f)) if f else None,[(classe(x),texte(x),rect(x)) for x in fenetres_z() if u.IsWindowVisible(H(x)) and rect(x)[0]<=34<rect(x)[2] and rect(x)[1]<=y<rect(x)[3]][:4])); u.ShowWindow(w,3); time.sleep(1.5); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre agrandie : elle passe devant',pid_de(f)==pid_de(w),classe(f))
+        refermer(B); u.ShowWindow(w,6); time.sleep(1.5); photo('6-derriere-bureau'); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre réduite : la barre est là, devant le bureau',pid_de(f)==pid_de(barre) and classe(f)=='OptiMonor.Barre',(y,e,rect(barre),len(fenetres_z()),f,classe(f),nom_de(pid_de(f)) if f else None,[(classe(x),texte(x),rect(x)) for x in fenetres_z() if u.IsWindowVisible(H(x)) and rect(x)[0]<=34<rect(x)[2] and rect(x)[1]<=y<rect(x)[3]][:4])); u.ShowWindow(w,3); time.sleep(1.5); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre agrandie : elle passe devant',pid_de(f)==pid_de(w),classe(f))
         u.ShowWindow(w,6); time.sleep(1.5)
         if modifier(B):
             p=verre(); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); carte(0,False); refermer(B); u.ShowWindow(w,3); time.sleep(1.5); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w)))
@@ -286,14 +286,15 @@ if ETAPE=='gestes':
         for h in range(40,170,20):
             souris(x,y-h,3); vg=attendre(lambda: visible('vraie grandeur'),1.5)
             if vg: break
-        g=visible('vraie grandeur')
-        if g and note and all(abs(p-q)<=16 for p,q in zip(rect(g[0]),rect(note[0]))): break
+        gv=visible('vraie grandeur')
+        if gv and note and all(abs(p-q)<=16 for p,q in zip(rect(gv[0]),rect(note[0]))): break
         souris(e[0]+l//2,e[1]+30,4); time.sleep(1)
     verifier("un programme ouvert montre son aperçu",vu,vu)
     if vu:
         time.sleep(.6); photo('3-vraie-grandeur'); w=visible('vraie grandeur'); verifier("sur l'aperçu, la fenêtre se montre en vraie grandeur",vg is not None,(a,[rect(x) for x in w],[rect(x) for x in note]))
         verifier("... à sa place et à sa taille",w and note and all(abs(p-q)<=16 for p,q in zip(rect(w[0]),rect(note[0]))),([rect(x) for x in w],[rect(x) for x in note]))
         souris(e[0]+l//2,e[1]+30,6); t=attendre(lambda: not visible('vraie grandeur') and not visible('aperçu'),4); verifier('la souris partie, tout se referme',t is not None,t); photo('4-apres')
+    titre("L'heure, sous la souris"); souris(e[2]-50,y,6); t=attendre(lambda: visible('Barre Opti Monor - détail'),3); time.sleep(.6); verifier("l'heure s'ouvre sous la souris",t is not None,t); photo('4-heure'); souris(e[0]+l//2,e[1]+30,6); t=attendre(lambda: not visible('Barre Opti Monor - détail'),4); verifier("... et se referme quand elle s'en va",t is not None,t)
     titre('Modifier la barre'); d=ini_lignes()
     if modifier(e):
         photo('5-modifier'); x0=e[0]+34; tirer((x0,y),(e[2]-40,y),"d'un îlot à l'autre",'6-en-route'); n=ini_lignes(); verifier("la recherche est passée à droite, et c'est gardé",n and 'g:Recherche' not in n[0]+n[-1],(d,n)); photo('7-pose')
@@ -340,7 +341,7 @@ if ETAPE=='ecrans':
         r=ini_lignes(); i=[l for l in r if l.startswith('Ilots')]; dire(*r); n=[cherche(l) for l in i]; verifier(f"{quoi} : la recherche a quitté le premier écran pour l'autre, et c'est gardé",len(i)==len(v) and sum(n)==len(v)-1 and not n[0] and 'd:Recherche' in i[1],(avant,n))
         verifier(f'{quoi} : une barre sur chaque écran, toujours',all(len(barres_de(e))==1 for e,_ in ecrans())); photo(quoi.replace(' ','-')+'-pose'); refermer(a)
     if os.path.exists(APP):
-        brancher(); verifier('la machine a plusieurs écrans',len(ecrans())>1,len(ecrans())); time.sleep(5); depart=ecrans(); dire('barres de Windows',windows_de()); photo('0-windows')
+        ecrire_ini(Remplacer=0); brancher(); verifier('la machine a plusieurs écrans',len(ecrans())>1,len(ecrans())); time.sleep(5); depart=ecrans(); dire('barres de Windows',windows_de()); photo('0-windows')
         S.Popen(['notepad.exe'],**RIEN); choisir('plusieurs écrans'); tout_va('1 plusieurs'); maximiser('plusieurs'); dire(ini('Tous'),notes())
         d_un_ecran_a_l_autre('deux ecrans')
         debrancher(); tout_va('2 debranches'); brancher(); tout_va('3 rebranches'); maximiser('rebranchés')
@@ -559,7 +560,7 @@ if ETAPE=='traycompact':
     time.sleep(3); verifier('deux visites des Paramètres : tailles gardées',tcini()['Barre']=='56' and tcini()['Echecs'] in('0',None),tcini())
     a=travail()[3]; silence([EXE,'--leave']); time.sleep(3); etat_tc('TrayCompact fermé'); verifier('TrayCompact fermé : même taille',travail()[3]==a and not des('TrayCompact.exe'),travail())
     commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Version=5,Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
-titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); ETAPE=='ecrans' and [v.__setitem__(2,v[2] and v[2][:48]) for v in (avant_registre,r)]; verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
+titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); d=time.time(); attendre(lambda: reglages_windows()==avant_registre,25); dire(f'réglages relus après {time.time()-d:.1f} s'); r=reglages_windows(); ETAPE=='ecrans' and [v.__setitem__(2,v[2] and v[2][:48]) for v in (avant_registre,r)]; verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]
 
 if ETAPE=='servi':

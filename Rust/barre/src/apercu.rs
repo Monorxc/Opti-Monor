@@ -124,7 +124,14 @@ impl Barre {
             Cible::Rechercher => seul("Rechercher"),
             Cible::Taches => seul("Vue des tâches"),
             Cible::Bureau => seul("Afficher le bureau"),
-            Cible::Rapides => Some((t(if self.reglages.oui(Champ::Etats) { "Réglages rapides" } else { "Son, réseau et réglages rapides" }).into(), self.dire_etats())),
+            Cible::Rapides => Some((t("Réglages rapides").into(), vec![t(match self.etats.reseau {
+                crate::etats::Reseau::Aucun => "Pas de réseau",
+                crate::etats::Reseau::Cable => "Réseau par câble",
+                crate::etats::Reseau::SansFil => "Wi-Fi",
+            }).into()])),
+            Cible::Cles => Some((t("Clés USB").into(), self.etats.cles.iter().map(crate::dire_cle).collect())),
+            Cible::Micro => Some((t("Micro utilisé").into(), self.etats.micro.clone())),
+            Cible::Langue => Some((crate::materiel::en_entier(crate::materiel::clavier_de(self.devant)), vec![])),
             Cible::Son => Some((self.dire_son(), vec![])),
             Cible::Musique(crate::musique::Ordre::Suivant) => seul("Suivant"),
             Cible::Musique(_) => self.mots_de(Cible::Ilot(Genre::Musique)),
@@ -159,26 +166,14 @@ impl Barre {
         }
     }
 
-    /// Le son, le réseau et la batterie en toutes lettres.
-    fn dire_etats(&self) -> Vec<String> {
-        let e = self.etats;
-        // Quand le son a sa propre icône, elle le dit elle-même.
-        let mut v = if self.reglages.oui(Champ::Etats) { vec![] } else { vec![self.dire_son()] };
-        v.push(match e.reseau {
-            crate::etats::Reseau::Aucun => t("Pas de réseau"),
-            crate::etats::Reseau::Cable => t("Réseau par câble"),
-            crate::etats::Reseau::SansFil => "Wi-Fi",
-        }.into());
-        v.extend(e.pile.map(|(p, c)| tf("Batterie : %1", &[&pour_cent(p as f32 / 100.0)]) + &if c { format!(", {}", t("en charge")) } else { String::new() }));
-        v
-    }
-
     /// Montre ce qui va avec la cible survolée, ou se referme s'il n'y a rien à dire.
     pub fn apercevoir(&mut self) -> Result<()> {
         self.arreter(T_APERCU);
         let Some(c) = self.vise else { return Ok(()) };
-        if c == Cible::Ilot(Genre::Pilule) && self.pilule_au_survol() {
-            return self.survoler_pilule();
+        if let Cible::Ilot(g) = c {
+            if self.vivant(g) {
+                return self.survoler(g);
+            }
         }
         let large = self.dim.0 / self.k - 24.0;
         let fenetres: Vec<isize> = match c {

@@ -1,6 +1,7 @@
 //! La barre se met elle-même dans chaque situation et note ce qui se passe, sans toucher à la vraie souris, au vrai clavier,
 //! aux vraies fenêtres ni à la musique. Compilé seulement avec `--features scenario`.
 use super::*;
+use crate::widgets::Widget;
 use crate::avis::Avis;
 use crate::fenetres::Programme;
 use crate::musique::Piste;
@@ -398,7 +399,7 @@ pub fn allures(b: &mut Barre) -> Result<()> {
     b.lire_musique()?;
     b.etats.son = Some((0.45, false));
     b.refaire(true)?;
-    let noms = ["bas", "haut", "clair", "nuit", "damier", "fenetre", "reunis", "collee", "panneau", "apercu-1", "apercu-2", "apercu-9", "pilule", "pilule-haut", "pilule-nuit", "rien", "petite", "normale", "grande", "modifier", "modifier-nuit", "ecrans", "contenu", "anneau-petite", "anneau-normale", "anneau-grande", "icone-petite", "icone-normale", "icone-grande", "sur-claire", "sur-sombre"];
+    let noms = ["bas", "haut", "clair", "nuit", "damier", "fenetre", "reunis", "collee", "panneau", "apercu-1", "apercu-2", "apercu-9", "pilule", "pilule-haut", "pilule-nuit", "rien", "petite", "normale", "grande", "modifier", "modifier-nuit", "ecrans", "contenu", "anneau-petite", "anneau-normale", "anneau-grande", "icone-petite", "icone-normale", "icone-grande", "sur-claire", "sur-sombre", "editeur-pilule", "pilule-0.5.1", "pilule-mesures", "heure"];
     // Tout au plus haut : 100 %, 100°.
     if (23..=28).contains(&n) {
         b.etats.son = Some((1.0, false));
@@ -455,16 +456,16 @@ pub fn allures(b: &mut Barre) -> Result<()> {
             b.fermer_apercu()?;
             partir(b)?;
             b.panneau.ouvert = None;
-            b.survoler_pilule()?;
+            b.survoler(Genre::Pilule)?;
         }
         13 => {
             b.panneau.ouvert = None;
             b.panneau.p.disparaitre()?;
             regle(b, Champ::Haut, 1);
-            [Champ::PMusique, Champ::PHeure, Champ::PMemoire, Champ::PBatteries].iter().for_each(|c| regle(b, *c, 1));
+            b.reglages.pilule.fermee = vec![Widget::Musique, Widget::Heure, Widget::Chaleur, Widget::Memoire, Widget::Batteries, Widget::Volume, Widget::Micro, Widget::Eveil];
             b.relire();
             b.installer()?;
-            b.survoler_pilule()?;
+            b.survoler(Genre::Pilule)?;
         }
         14 => {
             b.panneau.ouvert = None;
@@ -476,15 +477,14 @@ pub fn allures(b: &mut Barre) -> Result<()> {
             b.relire();
             b.installer()?;
             b.basculer_eveil()?;
-            b.survoler_pilule()?;
+            b.survoler(Genre::Pilule)?;
         }
         15..=18 => {
             if n == 15 {
                 b.basculer_eveil()?;
                 b.panneau.ouvert = None;
                 b.panneau.p.disparaitre()?;
-                [Champ::PMusique, Champ::PHeure, Champ::PMemoire, Champ::PBatteries].iter().for_each(|c| regle(b, *c, 0));
-                regle(b, Champ::Piles, 2);
+                b.reglages.pilule = Default::default();
                 FOND.store(1, Ordering::Relaxed);
                 b.papier_vieux = true;
             }
@@ -512,7 +512,7 @@ pub fn allures(b: &mut Barre) -> Result<()> {
         23..=28 => {
             if n == 23 {
                 b.fermer_panneau()?;
-                regle(b, Champ::PMemoire, 1);
+                b.reglages.pilule.fermee.insert(1, Widget::Memoire);
                 regle(b, Champ::Jourdate, 2);
                 let mut v = b.batteries.clone();
                 v.push(crate::donnees::Batterie { nom: "Clavier".into(), genre: "clavier".into(), ..v[0].clone() });
@@ -532,6 +532,30 @@ pub fn allures(b: &mut Barre) -> Result<()> {
             b.faux.2 = Some(vec![b.ecran]);
         }
         31 => {
+            VITRINE.store(false, Ordering::Relaxed);
+            b.faux.2 = Some(vec![]);
+            b.reglages.mettre_taille(1);
+            b.agir(Action::ModifierPilule)?;
+        }
+        32 | 33 => {
+            b.fermer_panneau()?;
+            b.panneau.p.disparaitre()?;
+            if n == 33 {
+                b.reglages.pilule.ouverte = [Widget::Batteries, Widget::Processeur, Widget::Graphique, Widget::Memoire, Widget::Chaleur, Widget::Heure, Widget::Nuit, Widget::Reseau, Widget::Capture].map(|w| (w, w == Widget::Batteries)).to_vec();
+            }
+            b.survoler(Genre::Pilule)?;
+        }
+        34 => {
+            b.fermer_panneau()?;
+            b.panneau.p.disparaitre()?;
+            b.reglages.pilule = Default::default();
+            regle(b, Champ::PSeul, 0);
+            b.etats.cles = vec![('E', "Photos".into())];
+            b.etats.micro = vec!["Discord".into()];
+            b.refaire(true)?;
+            b.survoler(Genre::Heure)?;
+        }
+        35 => {
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
             return Ok(());
         }
@@ -851,25 +875,27 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             b.faux.3 = Some(base.clone());
             b.fenetres()?;
             // Des icônes près de l'heure ; le volume, que la pilule montre, n'y est pas deux fois.
-            dire(!b.places_avis.iter().any(|p| p.2 == Cible::Son) && b.deja(Champ::PVolume), "rien n'est en double au départ", String::new());
+            dire(b.ilot(Genre::Son).place.w == 0.0 && b.deja(Widget::Volume), "rien n'est en double au départ", String::new());
             b.reglages.mettre(Champ::PSeul, 0);
             b.avis = (0..12).map(|n| Avis { id: n.to_string(), chemin: systeme32("explorer.exe"), texte: format!("Icône {n}\nligne deux"), ..Default::default() }).collect();
             b.refaire(true)?;
-            let etats = 2 + b.etats.pile.is_some() as usize;
-            dire(b.places_avis.len() == 12 + etats, "douze icônes près de l'heure, le réseau et le son", format!("{}", b.places_avis.len()));
+            dire(b.places_avis.len() == 12 && b.ilot(Genre::Reseau).place.w > 0.0 && b.ilot(Genre::Son).place.w > 0.0, "douze icônes près de l'heure ; le réseau et le son sont à part", format!("{}", b.places_avis.len()));
             for n in [0, 7, 11] {
                 viser_cible(b, Cible::Avis(n))?;
                 b.apercevoir()?;
                 let m = b.apercu.mots();
                 if m.as_ref().is_none_or(|m| m.0 != format!("Icône {n}") || m.1.len() != 1) {
-                    dire(false, "chaque icône dit son nom", format!("{n} : {m:?}"));
+                    dire(false, "chaque icône dit son nom", format!("{n} : {m:?} {:?} {:?} {:?}", b.place_de(Cible::Avis(n)), b.vise, b.ilots.iter().map(|i| (i.genre, i.place.x as i32, i.place.w as i32)).collect::<Vec<_>>()));
                 }
             }
             dire(true, "chaque icône dit son nom", String::new());
+            essayer_les_icones_de_windows(b)?;
             faits();
             cliquer(b, Cible::Rapides)?;
             dire(faits() == ["touche 41"], "les réglages rapides", String::new());
             essayer_la_pilule(b)?;
+            essayer_les_widgets(b)?;
+            essayer_l_heure(b)?;
             essayer_le_son(b)?;
             for g in [Genre::Mode, Genre::Systeme, Genre::Batteries] {
                 viser_cible(b, Cible::Ilot(g))?;
@@ -896,7 +922,8 @@ pub fn etape(b: &mut Barre) -> Result<()> {
                 b.agir(Action::Onglet(o))?;
                 let p = b.panneau.p.a_l_ecran();
                 let (l, h) = (p.w / b.k, p.h / b.k);
-                let z = &b.panneau.zones;
+                // Le bouton « large » est exprès dans la case qu'il agrandit, visé avant elle.
+                let z: Vec<_> = b.panneau.zones.iter().filter(|z| !matches!(z.1, Action::Elargir(_))).collect();
                 let dedans = z.iter().all(|z| z.0.x >= 0.0 && z.0.right() <= l && z.0.y >= 0.0 && z.0.bottom() <= h);
                 let croise = z.iter().enumerate().any(|(i, a)| z[i + 1..].iter().any(|b| a.0.x + 0.5 < b.0.right() && b.0.x + 0.5 < a.0.right() && a.0.y + 0.5 < b.0.bottom() && b.0.y + 0.5 < a.0.bottom()));
                 dire(dedans && !croise, "tout tient dans l'onglet, rien ne se couvre", format!("{nom} : {} commandes, {l:.0} sur {h:.0}", z.len()));
@@ -960,13 +987,13 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             dire(b.ilot(Genre::Batteries).place.w > 0.0, "et revient", String::new());
             let z = zone(b, |a| *a == Action::Deplacer(Genre::Heure, false)).unwrap_or_default();
             cliquer_panneau(b, z)?;
-            dire(b.ilot(Genre::Heure).place.x < b.ilot(Genre::Avis).place.x, "les îlots changent de place", String::new());
+            dire(b.reglages.ilots[Genre::TOUS.len() - 1].genre != Genre::Heure, "les îlots changent de place", String::new());
             b.agir(Action::Regler(Champ::Haut, 1))?;
             dire(b.coin.1 <= b.ecran.top && b.panneau.p.a_l_ecran().y < 200.0, "en haut de l'écran, le panneau s'ouvre vers le bas", format!("{}", b.panneau.p.a_l_ecran().y));
             b.agir(Action::Onglet(panneau::ALLURE))?;
             let z = zone(b, |a| *a == Action::Remettre).unwrap_or_default();
             cliquer_panneau(b, z)?;
-            dire(!b.reglages.oui(Champ::Haut) && b.reglages.ilots[11].genre == Genre::Heure, "tout se remet comme au début", String::new());
+            dire(!b.reglages.oui(Champ::Haut) && b.reglages.ilots[Genre::TOUS.len() - 1].genre == Genre::Heure, "tout se remet comme au début", String::new());
             b.fermer_panneau()?;
             essayer_de_modifier(b)?;
         }
@@ -1320,7 +1347,7 @@ fn essayer_la_pilule(b: &mut Barre) -> Result<()> {
     let z = b.panneau.zones.clone();
     let tient = z.iter().all(|z| z.0.x >= 0.0 && z.0.right() <= l && z.0.bottom() <= h);
     let croise = z.iter().enumerate().any(|(i, a)| z[i + 1..].iter().any(|b| a.0.x + 0.5 < b.0.right() && b.0.x + 0.5 < a.0.right() && a.0.y + 0.5 < b.0.bottom() && b.0.y + 0.5 < a.0.bottom()));
-    dire(tient && !croise && z.len() == if b.piste.is_some() { 12 } else { 9 }, "ses commandes tiennent, rien ne se couvre", format!("{} commandes, {l:.0} sur {h:.0}", z.len()));
+    dire(tient && !croise && z.len() == 8 + b.opti.is_some() as usize * 2 + if b.piste.is_some() { 3 } else { 0 }, "ses commandes tiennent, rien ne se couvre", format!("{} commandes, {l:.0} sur {h:.0}", z.len()));
     // La souris passe de la pilule à son panneau : il reste.
     b.souris(true)?;
     let r = zone(b, |a| *a == Action::GlisserSon(Some(crate::panneau::MICRO))).unwrap_or_default();
@@ -1369,6 +1396,129 @@ fn essayer_la_pilule(b: &mut Barre) -> Result<()> {
     b.reglages.mettre(Champ::PSurvol, 1);
     b.fermer_apercu()?;
     faits();
+    partir(b)
+}
+/// Chaque icône de Windows est un élément à part.
+fn essayer_les_icones_de_windows(b: &mut Barre) -> Result<()> {
+    b.etats.cles = vec![];
+    b.etats.micro = vec![];
+    b.refaire(true)?;
+    dire(b.ilot(Genre::Cles).place.w == 0.0 && b.ilot(Genre::Micro).place.w == 0.0, "ni clé ni micro : leurs icônes ne sont pas là", String::new());
+    b.etats.cles = vec![('E', "Photos".into()), ('F', String::new())];
+    b.etats.micro = vec!["Discord".into()];
+    b.refaire(true)?;
+    for (g, c, mots) in [(Genre::Cles, Cible::Cles, vec!["Photos (E:)", "F:"]), (Genre::Micro, Cible::Micro, vec!["Discord"])] {
+        viser_cible(b, c)?;
+        b.apercevoir()?;
+        dire(b.ilot(g).place.w > 0.0 && b.apercu.mots().is_some_and(|m| m.1 == mots), "branchée ou utilisé : l'icône dit quoi", format!("{:?}", b.apercu.mots()));
+    }
+    faits();
+    cliquer(b, Cible::Micro)?;
+    dire(faits() == ["ms-settings:privacy-microphone"], "le micro ouvre ses réglages", String::new());
+    // Retirée, déplacée : seule, sans les autres.
+    let avant = b.reglages.ilots.clone();
+    b.agir(Action::Montrer(Genre::Reseau))?;
+    dire(b.ilot(Genre::Reseau).place.w == 0.0 && b.ilot(Genre::Cles).place.w > 0.0 && b.ilot(Genre::Son).place.w > 0.0, "le réseau se retire seul", String::new());
+    b.agir(Action::Montrer(Genre::Reseau))?;
+    b.reglages.ranger(Genre::Cles, Cote::Gauche);
+    b.installer()?;
+    dire(b.ilot(Genre::Cles).place.x < b.ilot(Genre::Programmes).place.x && b.ilot(Genre::Micro).place.x > b.ilot(Genre::Programmes).place.x, "la clé se déplace seule", String::new());
+    b.reglages.ilots = avant;
+    (b.etats.cles, b.etats.micro) = (vec![], vec![]);
+    b.installer()
+}
+/// Tirer un élément de la pilule, du milieu de sa case jusqu'à ce point du panneau, en unités.
+fn tirer_widget(b: &mut Barre, ouverte: bool, w: Widget, vers: (f32, f32)) -> Result<()> {
+    let r = zone(b, |a| *a == Action::Tenir(ouverte, w)).unwrap_or_default();
+    let p = b.panneau.p.a_l_ecran();
+    let mut a = |b: &mut Barre, x: f32, y: f32| b.faux.0 = Some((p.x + x * b.k, p.y + y * b.k));
+    a(b, r.x + 20.0, r.cy());
+    b.appuyer_panneau()?;
+    for n in 1..=8 {
+        let q = n as f32 / 8.0;
+        a(b, r.x + 20.0 + (vers.0 - r.x - 20.0) * q, r.cy() + (vers.1 - r.cy()) * q);
+        b.souris_panneau(false)?;
+    }
+    b.relacher_panneau()
+}
+fn essayer_les_widgets(b: &mut Barre) -> Result<()> {
+    let depart = b.reglages.pilule.clone();
+    b.reglages.mettre(Champ::PSeul, 1);
+    b.fermer_panneau()?;
+    b.agir(Action::ModifierPilule)?;
+    let p = b.panneau.p.a_l_ecran();
+    let (l, h) = (p.w / b.k, p.h / b.k);
+    let z = b.panneau.zones.clone();
+    dire(z.iter().all(|z| z.0.x >= 0.0 && z.0.right() <= l && z.0.bottom() <= h) && z.iter().filter(|z| matches!(z.1, Action::Tenir(..))).count() == 28, "tout ce que la pilule peut montrer est là, fermée et ouverte", format!("{} commandes, {l:.0} sur {h:.0}", z.len()));
+    let r = zone(b, |a| *a == Action::Tenir(true, Widget::Heure)).unwrap_or_default();
+    cliquer_panneau(b, r)?;
+    dire(b.reglages.pilule.a(true, Widget::Heure), "un clic ajoute une tuile", format!("{:?}", b.reglages.pilule.ouverte));
+    let c = zone(b, |a| *a == Action::Tenir(true, Widget::Volume)).unwrap_or_default();
+    tirer_widget(b, true, Widget::Heure, (c.x + 8.0, c.cy()))?;
+    dire(b.reglages.pilule.ouverte[0].0 == Widget::Heure, "tirée, elle se range à sa place", format!("{:?}", b.reglages.pilule.ouverte));
+    tirer_widget(b, true, Widget::Heure, (c.x + 8.0, -60.0))?;
+    dire(!b.reglages.pilule.a(true, Widget::Heure), "tirée dehors, elle s'en va", format!("{:?}", b.reglages.pilule.ouverte));
+    let r = zone(b, |a| *a == Action::Elargir(Widget::Volume)).unwrap_or_default();
+    cliquer_panneau(b, r)?;
+    dire(b.reglages.pilule.ouverte[0] == (Widget::Volume, true), "le petit bouton la rend large", format!("{:?}", b.reglages.pilule.ouverte[0]));
+    let c = zone(b, |a| *a == Action::Tenir(false, depart.fermee[0])).unwrap_or_default();
+    tirer_widget(b, false, Widget::Batteries, (c.x + 6.0, c.cy()))?;
+    dire(b.reglages.pilule.fermee[0] == Widget::Batteries && b.ilot(Genre::Batteries).place.w == 0.0, "fermée : pareil, et rien n'est montré deux fois", format!("{:?}", b.reglages.pilule.fermee));
+    b.annuler()?;
+    dire(b.reglages.pilule.fermee == depart.fermee, "et ça s'annule", format!("{:?}", b.reglages.pilule.fermee));
+    b.fermer_panneau()?;
+    b.reglages.pilule = depart;
+    b.reglages.mettre(Champ::PSeul, 0);
+    b.appliquer(true)?;
+    // Bureau ou Jeu : une demande à Opti Monor, une seule, et rien pour le mode en cours.
+    b.ouvrir(Detail::Ilot(Genre::Pilule))?;
+    if b.opti.is_some() {
+        faits();
+        let r = zone(b, |a| *a == Action::PasserEnJeu(false)).unwrap_or_default();
+        cliquer_panneau(b, r)?;
+        dire(faits().is_empty(), "déjà en mode Bureau : rien n'est demandé", String::new());
+        if b.panneau.ouvert.is_none() {
+            b.ouvrir(Detail::Ilot(Genre::Pilule))?;
+        }
+        let r = zone(b, |a| *a == Action::PasserEnJeu(true)).unwrap_or_default();
+        cliquer_panneau(b, r)?;
+        dire(faits() == ["mode Jeu"] && b.panneau.ouvert.is_none(), "« Jeu » le demande à Opti Monor", String::new());
+    }
+    b.fermer_panneau()?;
+    partir(b)
+}
+fn essayer_l_heure(b: &mut Barre) -> Result<()> {
+    let c = Cible::Ilot(Genre::Heure);
+    viser_cible(b, c)?;
+    b.apercevoir()?;
+    dire(b.panneau.ouvert == Some(Detail::Ilot(Genre::Heure)) && b.panneau.au_survol, "l'heure s'ouvre sous la souris", format!("{:?}", b.panneau.ouvert));
+    let h = b.panneau.p.verre.target().rect.h;
+    for (n, veut) in [(1, 1), (1, 2), (0, 0), (-1, -1)] {
+        let r = zone(b, |a| *a == Action::Mois(n)).unwrap_or_default();
+        cliquer_panneau(b, r)?;
+        dire(b.panneau.mois == veut && b.panneau.p.verre.target().rect.h == h, "mois suivant, précédent, aujourd'hui, sans bouger", format!("{}", b.panneau.mois));
+    }
+    let large = b.ilot(Genre::Heure).place.w;
+    let r = zone(b, |a| *a == Action::Regler(Champ::Cloche, 1)).unwrap_or_default();
+    cliquer_panneau(b, r)?;
+    dire(b.ilot(Genre::Heure).place.w > large && b.panneau.ouvert.is_some(), "la cloche s'ajoute d'ici", format!("{large} puis {}", b.ilot(Genre::Heure).place.w));
+    let r = zone(b, |a| *a == Action::Regler(Champ::Cloche, 0)).unwrap_or_default();
+    cliquer_panneau(b, r)?;
+    dire(b.ilot(Genre::Heure).place.w == large, "et s'en va d'ici", String::new());
+    // De l'heure à la pilule : l'une remplace l'autre.
+    viser_cible(b, Cible::Ilot(Genre::Pilule))?;
+    b.apercevoir()?;
+    dire(b.panneau.ouvert == Some(Detail::Ilot(Genre::Pilule)), "de l'heure à la pilule, sans attendre", format!("{:?}", b.panneau.ouvert));
+    viser_cible(b, c)?;
+    b.apercevoir()?;
+    cliquer(b, c)?;
+    partir(b)?;
+    b.refermer_pilule()?;
+    dire(b.panneau.ouvert == Some(Detail::Ilot(Genre::Heure)), "un clic la garde ouverte", format!("{:?}", b.panneau.ouvert));
+    faits();
+    let r = zone(b, |a| *a == Action::Notifications).unwrap_or_default();
+    cliquer_panneau(b, r)?;
+    dire(faits() == ["touche 4e"] && b.panneau.ouvert.is_none(), "les notifications de Windows sont à un clic", String::new());
     partir(b)
 }
 fn essayer_le_son(b: &mut Barre) -> Result<()> {

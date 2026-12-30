@@ -133,7 +133,7 @@ impl Morceau {
             }
             Dessus(c, n, ton, d, signe) => {
                 // L'icône s'efface derrière le nombre ; elle dit encore de quel appareil il s'agit.
-                p.icon(*c, a, d * 0.92, ton.couleur(pal).alpha(if *ton == Ton::Texte { 0.22 } else { 0.38 }));
+                p.icon(*c, a, d * 0.92, ton.couleur(pal).alpha(if *ton == Ton::Texte { 0.13 } else { 0.24 }));
                 nombre(p, a, *n, d + 1.0, pal);
                 coin(p, a.cx() + d * 0.40, a.cy() + d * 0.40, *signe, *ton, pal);
             }

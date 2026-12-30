@@ -20,11 +20,19 @@ pub enum Genre {
     Heure,
     /// Fermée, quelques valeurs ; ouverte, les commandes du PC.
     Pilule,
+    /// Ce que Windows montre près de l'heure, chacun à part.
+    Cles,
+    Micro,
+    Langue,
+    Reseau,
+    Son,
 }
 use Genre::*;
+/// Séparés des icônes des programmes en 0.5.1.
+const DISSOCIES: [Genre; 5] = [Cles, Micro, Langue, Reseau, Son];
 
 impl Genre {
-    pub const TOUS: [Genre; 12] = [Demarrer, Recherche, Taches, Bureau, Mode, Programmes, Musique, Systeme, Batteries, Avis, Heure, Pilule];
+    pub const TOUS: [Genre; 17] = [Demarrer, Recherche, Taches, Bureau, Mode, Programmes, Musique, Systeme, Batteries, Avis, Heure, Pilule, Cles, Micro, Langue, Reseau, Son];
     pub fn nom(self) -> &'static str {
         match self {
             Demarrer => "Logo Windows",
@@ -36,9 +44,14 @@ impl Genre {
             Musique => "Musique",
             Systeme => "Mesures du PC",
             Batteries => "Batteries",
-            Avis => "Icônes et réseau",
+            Avis => "Autres icônes",
             Heure => "Date et heure",
             Pilule => "Pilule",
+            Cles => "Clés USB",
+            Micro => "Micro utilisé",
+            Langue => "Langue du clavier",
+            Reseau => "Réseau",
+            Son => "Volume",
         }
     }
     fn cle(self) -> String {
@@ -100,10 +113,10 @@ champs! {
     Processeur 1 0 1, Graphique 1 0 1, Memoire 1 0 1, Hertz 0 0 1,
     Mesures 0 0 2, Piles 0 0 2, Morceau 1 0 2, Etat 0 0 1,
     // Date : non, « mer. 30 déc. » ou 30/12/2026.
-    Jourdate 1 0 2, Secondes 0 0 1, Rapides 1 0 1,
-    Etats 1 0 1, Cloche 0 0 1, Milieu 0 0 3,
+    Jourdate 1 0 2, Secondes 0 0 1,
+    Cloche 0 0 1, Milieu 0 0 3,
     // Pilule
-    PMusique 0 0 1, PHeure 0 0 1, PChaleur 1 0 1, PMemoire 0 0 1, PBatteries 0 0 1, PVolume 1 0 1, PSurvol 1 0 1, PSeul 1 0 1,
+    PSurvol 1 0 1, PSeul 1 0 1,
     // Recherche
     Recherche 0 0 1, Web 0 0 3, Raccourci 0 0 1,
 }
@@ -127,6 +140,8 @@ pub struct Reglages {
     pub dossiers: Option<String>,
     /// Les appareils dont la batterie n'est montrée nulle part, par leur nom. Un nouvel appareil est montré.
     pub batteries_retirees: Vec<String>,
+    /// La même sur toutes les barres.
+    pub pilule: crate::widgets::Pilule,
 }
 
 /// Ce qui vaut pour toutes les barres, même quand chacune a ses réglages.
@@ -136,7 +151,7 @@ pub const TAILLES: [(&str, [i32; 3]); 3] = [("Petite", [40, 20, 10]), ("Normale"
 const TAILLE: [Champ; 3] = [Champ::Hauteur, Champ::Cote, Champ::Serre];
 
 /// Des îlots séparés : à gauche la recherche et la musique, au milieu le logo de Windows et les programmes, à droite l'état du PC et l'heure.
-const DEPART: &str = "g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Heure";
+const DEPART: &str = "g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure";
 fn poses_de_depart() -> Vec<Pose> {
     DEPART.split(',').filter_map(lire_pose).collect()
 }
@@ -144,6 +159,21 @@ fn poses_de_depart() -> Vec<Pose> {
 const VERSION: i32 = 6;
 /// La disposition en îlots date de celle-ci.
 const ILOTS_DEPUIS: i32 = 5;
+const DISSOCIES_DEPUIS: i32 = 6;
+/// Le réseau, le son et le reste étaient dans l'élément des icônes : ils restent juste après, à part, montrés ou cachés comme avant.
+fn dissocier(v: &mut Vec<Pose>, rapides: bool, detail: bool) {
+    let Some(n) = v.iter().position(|p| p.genre == Avis).filter(|_| !v.iter().any(|p| DISSOCIES.contains(&p.genre))) else { return };
+    let a = v[n];
+    let groupe = a.colle || v.get(n + 1).is_some_and(|p| p.colle);
+    for (d, genre) in DISSOCIES.into_iter().enumerate() {
+        let montre = a.montre && match genre {
+            Reseau => rapides,
+            Son => rapides && detail,
+            _ => true,
+        };
+        v.insert(n + 1 + d, Pose { genre, montre, colle: groupe || d > 0, ..a });
+    }
+}
 /// Ce qui a changé de valeur de départ : depuis quelle version, et l'ancienne valeur.
 const AVANT: [(i32, Champ, i32); 4] = [(5, Champ::Hauteur, 0), (5, Champ::Jour, 8), (5, Champ::Rond, 100), (6, Champ::Cloche, 1)];
 const ORDRE_AVANT: [(Genre, Cote); 7] = [(Mode, Cote::Gauche), (Programmes, Cote::Gauche), (Musique, Cote::Milieu), (Systeme, Cote::Droite), (Batteries, Cote::Droite), (Avis, Cote::Droite), (Heure, Cote::Droite)];
@@ -187,6 +217,11 @@ impl Reglages {
                 ilots.insert(n + d, Pose { genre, colle: p.colle || d > 0, ..p });
             }
         }
+        let non = |c: &str| v(c).as_deref() == Some("0");
+        let (rapides, detail) = (!non("Rapides"), !non("Etats"));
+        if version < DISSOCIES_DEPUIS {
+            dissocier(&mut ilots, rapides, detail);
+        }
         // Un élément apparu dans une nouvelle version prend sa place de départ.
         let depart = poses_de_depart();
         for (n, p) in depart.iter().enumerate() {
@@ -207,8 +242,7 @@ impl Reglages {
         separer(&mut ilots);
         let profil = v("Profil").filter(|p| !p.is_empty());
         let lu = |c: &(Champ, &str, i32, i32, i32)| {
-            // « Batteries » remplace « Batterie du casque ».
-            let n = v(c.1).or_else(|| v("PCasque").filter(|_| c.0 == Champ::PBatteries)).and_then(|v| v.parse().ok())?;
+            let n = v(c.1).and_then(|v| v.parse().ok())?;
             // Une taille de TrayCompact choisie exprès reste. Les façons de montrer une batterie ne sont plus les mêmes.
             let depart = AVANT.iter().any(|a| version < a.0 && (a.1, a.2) == (c.0, n)) && !(c.0 == Champ::Hauteur && profil.is_some()) || c.0 == Champ::Piles && version < 6;
             (!depart).then_some(n)
@@ -228,6 +262,9 @@ impl Reglages {
                 let Some(i) = v(&format!("Ilots@{n}")) else { break };
                 let mut siens: Vec<Pose> = vec![];
                 i.split(',').filter_map(lire_pose).for_each(|p| if !siens.iter().any(|x| x.genre == p.genre) { siens.push(p) });
+                if version < DISSOCIES_DEPUIS {
+                    dissocier(&mut siens, rapides, detail);
+                }
                 // Un élément inconnu de cette barre y est retiré : il est quelque part sur une autre.
                 siens.extend(ilots.iter().filter(|p| !siens.iter().any(|x| x.genre == p.genre)).map(|p| Pose { montre: false, ..*p }).collect::<Vec<_>>());
                 siens.sort_by_key(|p| p.cote as u8);
@@ -245,6 +282,7 @@ impl Reglages {
             epingles: v("ProgrammesEpingles").map(|e| e.split('|').filter(|s| !s.is_empty()).map(str::to_string).collect()),
             dossiers: v("Dossiers").filter(|d| !d.is_empty()),
             batteries_retirees: v("BatteriesRetirees").map(|e| e.split('|').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default(),
+            pilule: crate::widgets::Pilule::depuis(&v),
             ilots,
             fichier,
         }
@@ -322,6 +360,7 @@ impl Reglages {
         if let Some(d) = &self.dossiers {
             t += &format!("Dossiers={d}\n");
         }
+        t += &self.pilule.texte();
         if !self.batteries_retirees.is_empty() {
             t += &format!("BatteriesRetirees={}\n", self.batteries_retirees.join("|"));
         }
@@ -361,6 +400,7 @@ impl Reglages {
         self.toutes = vec![];
         self.ilots = poses_de_depart();
         self.batteries_retirees = vec![];
+        self.pilule = Default::default();
     }
     /// La batterie de cet appareil est montrée, ou plus.
     pub fn basculer_batterie(&mut self, nom: &str) {
@@ -592,7 +632,7 @@ mod essais {
         assert_eq!(ou(&r, Mode), (0, Cote::Gauche), "rien au-delà du bord");
         assert!(!r.pose(Mode).colle && !r.pose(Recherche).colle, "chacun son îlot : {:?}", r.ilots);
         (0..30).for_each(|_| r.deplacer(Mode, true));
-        assert_eq!(ou(&r, Mode), (11, Cote::Droite));
+        assert_eq!(ou(&r, Mode), (Genre::TOUS.len() - 1, Cote::Droite));
         // Un élément qui traverse un îlot en fait partie, puis en ressort.
         let mut r = de("");
         (0..2).for_each(|_| r.deplacer(Avis, false));
@@ -612,7 +652,7 @@ mod essais {
         r.ranger(Programmes, Cote::Milieu);
         assert_eq!(r.ilots, de("").ilots, "et comme avant");
         r.ranger(Mode, Cote::Droite);
-        assert_eq!((r.ilots.len(), r.ilots[6].genre, r.pose(Mode).cote), (12, Mode, Cote::Droite));
+        assert_eq!((r.ilots.len(), r.ilots[6].genre, r.pose(Mode).cote), (Genre::TOUS.len(), Mode, Cote::Droite));
     }
     #[test]
     fn poser_un_element() {
@@ -656,10 +696,28 @@ mod essais {
         assert_eq!(seul.pour(1).ilots, seul.ilots);
         assert!(r.glisser(Heure, 0, None, 1).pour(1).pose(Heure).montre == false, "retiré partout quand elles sont pareilles");
     }
+    /// Un fichier de la 0.5.0 : ses choix restent, et les icônes de Windows deviennent des éléments à part.
+    #[test]
+    fn reprend_la_version_d_avant() {
+        let avant = |plus: &str| de(&format!("Version=5\nRond=70\nHauteur=36\nTous=1\nPareil=0\nIlots=g:Recherche,m:Demarrer,+m:Programmes,-d:Musique,d:Batteries,d:Pilule,d:Avis:3,d:Heure\nIlots@2=m:Programmes,d:Heure,-d:Avis\n{plus}"));
+        let r = avant("");
+        assert_eq!((r.de(Champ::Rond), r.de(Champ::Hauteur), r.oui(Champ::Tous), r.pose(Musique).montre), (70, 36, true, false));
+        let g: Vec<Genre> = r.ilots.iter().map(|p| p.genre).collect();
+        let n = g.iter().position(|g| *g == Avis).unwrap();
+        assert_eq!(g[n..], [Avis, Cles, Micro, Langue, Reseau, Son, Heure], "juste après");
+        assert!(DISSOCIES.iter().all(|g| r.pose(*g).montre && r.pose(*g).couleur == 3) && r.pose(Son).colle);
+        assert!(DISSOCIES.iter().all(|g| !r.pour(1).pose(*g).montre), "cachées sur l'autre écran : elles le restent");
+        assert_eq!((r.pilule.fermee.contains(&crate::widgets::Widget::Volume), r.de(Champ::Cloche), r.de(Champ::Piles)), (true, 0, 0));
+        // Ce qui était éteint le reste, et une seconde lecture ne change plus rien.
+        let r = avant("Rapides=0\n");
+        assert!(!r.pose(Reseau).montre && !r.pose(Son).montre && r.pose(Cles).montre);
+        assert_eq!(de(&r.texte()).ilots, r.ilots);
+        assert!(!avant("Etats=0\n").pose(Son).montre);
+    }
     #[test]
     fn fichier_abime() {
         let r = de("Ilots=x:Heure,g:Rien,,d:Heure:77,-g:Mode:4\nVerre=abc\nIcones=9999\n");
-        assert_eq!((r.de(Champ::Verre), r.de(Champ::Cote), r.ilots.len(), r.pose(Mode).montre), (20, 33, 12, false));
+        assert_eq!((r.de(Champ::Verre), r.de(Champ::Cote), r.ilots.len(), r.pose(Mode).montre), (20, 33, Genre::TOUS.len(), false));
         assert_eq!((r.pose(Mode).couleur, r.pose(Heure).couleur), (4, 0));
         assert!(r.ilots.windows(2).all(|p| p[0].cote as u8 <= p[1].cote as u8));
     }

@@ -36,6 +36,7 @@ mod index;
 mod interface;
 mod langue;
 mod lieux;
+mod materiel;
 mod modifier;
 mod musique;
 mod panneau;
@@ -53,6 +54,7 @@ mod surface;
 mod systeme;
 mod touches;
 mod traycompact;
+mod widgets;
 
 use aide::Demande;
 use avis::{Clic, Registre};
@@ -101,6 +103,8 @@ const M_REMPLACER: u32 = WM_APP + 11;
 pub const M_SON: u32 = WM_APP + 12;
 /// Notre bureau est prêt, il tient l'interface de Windows, ou il s'est arrêté (voir `bureau`).
 pub const M_BUREAU: u32 = WM_APP + 13;
+/// Le petit menu des clés USB (0) ou des claviers (1).
+pub const M_MENU: u32 = WM_APP + 14;
 /// La souris est-elle encore là ? Vérifié après un menu.
 pub const T_SOURIS_VIDE: usize = 1;
 /// Relire les fenêtres : posée par `evenements::bientot`, une seule fois pour toute une rafale.
@@ -708,10 +712,12 @@ const C_NOUVELLE: usize = 4;
 const C_EPINGLER: usize = 5;
 const C_FERMER_FENETRES: usize = 6;
 const C_RENDRE: usize = 7;
+const C_CLOCHE: usize = 8;
+const C_LARGE: usize = 9;
 
 /// Le menu du clic droit. La barre n'est pas empruntée pendant qu'il est ouvert : il fait tourner sa propre boucle.
 fn menu(ici: HWND) -> Result<()> {
-    let mut element = None;
+    let (mut element, mut cloche) = (None, false);
     let Some((f, programme)) = avec(ici, |b| {
         let p = match b.vise {
             Some(Cible::Programme(n)) => b.entrees.get(n).cloned().map(|e| {
@@ -722,6 +728,7 @@ fn menu(ici: HWND) -> Result<()> {
             _ => None,
         };
         let _ = b.fermer_apercu();
+        cloche = b.reglages.oui(Champ::Cloche);
         element = b.sous_la_souris().map(|g| (g, b.reglages.taille()));
         (b.s.saisie, p)
     }) else {
@@ -740,6 +747,9 @@ fn menu(ici: HWND) -> Result<()> {
             AppendMenuW(m, MF_SEPARATOR, 0, None)?;
         }
         if let Some((g, taille)) = element {
+            if g == Genre::Heure {
+                AppendMenuW(m, if cloche { MF_CHECKED } else { MF_STRING }, C_CLOCHE, &HSTRING::from(t("Cloche à côté de l'heure")))?;
+            }
             AppendMenuW(m, MF_STRING, C_RETIRER, &HSTRING::from(tf("Retirer « %1 »", &[t(g.nom())])))?;
             AppendMenuW(m, MF_STRING, C_PERSONNALISER, &HSTRING::from(t("Déplacer…")))?;
             let s = CreatePopupMenu()?;
@@ -777,6 +787,7 @@ fn menu(ici: HWND) -> Result<()> {
                 (C_PERSONNALISER, _) => b.agir(panneau::Action::Personnaliser),
                 (C_RETIRER, _) => element.map_or(Ok(()), |(g, _)| b.agir(panneau::Action::Montrer(g))),
                 (c, _) if (C_TAILLE..C_TAILLE + reglages::TAILLES.len()).contains(&c) => b.agir(panneau::Action::Taille(c - C_TAILLE)),
+                (C_CLOCHE, _) => b.agir(panneau::Action::Regler(Champ::Cloche, !cloche as i32)),
                 (C_RENDRE, _) => b.agir(panneau::Action::Regler(Champ::Remplacer, 0)),
                 (C_TACHES, _) => {
                     b.ouvrir_programme("taskmgr.exe");
@@ -796,6 +807,96 @@ fn menu(ici: HWND) -> Result<()> {
         })
         .unwrap_or(Ok(()))
     }
+}
+
+/// Le clic droit sur une tuile de la pilule ouverte.
+fn menu_tuile(ici: HWND, w: widgets::Widget) -> Result<()> {
+    let Some((f, large)) = avec(ici, |b| {
+        b.menu = true;
+        (b.s.saisie, b.reglages.pilule.ouverte.iter().any(|x| x.0 == w && x.1))
+    }) else {
+        return Ok(());
+    };
+    unsafe {
+        let m = CreatePopupMenu()?;
+        AppendMenuW(m, MF_STRING, C_RETIRER, &HSTRING::from(tf("Retirer « %1 »", &[t(w.nom())])))?;
+        AppendMenuW(m, if large { MF_CHECKED } else { MF_STRING }, C_LARGE, &HSTRING::from(t("Tuile large")))?;
+        AppendMenuW(m, MF_SEPARATOR, 0, None)?;
+        AppendMenuW(m, MF_STRING, C_PERSONNALISER, &HSTRING::from(t("Modifier la pilule…")))?;
+        let mut p = POINT::default();
+        GetCursorPos(&mut p)?;
+        let avant = GetForegroundWindow();
+        let _ = SetForegroundWindow(f);
+        let c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY, p.x, p.y, None, f, None).0 as usize;
+        DestroyMenu(m)?;
+        if GetForegroundWindow() == f {
+            let _ = SetForegroundWindow(avant);
+        }
+        avec(ici, |b| {
+            b.menu = false;
+            b.quitter_pilule();
+            match c {
+                C_RETIRER => b.agir(panneau::Action::Tenir(true, w)),
+                C_LARGE => b.agir(panneau::Action::Elargir(w)),
+                C_PERSONNALISER => b.agir(panneau::Action::ModifierPilule),
+                _ => Ok(()),
+            }
+        })
+        .unwrap_or(Ok(()))
+    }
+}
+/// « Photos (E:) ».
+pub fn dire_cle(c: &(char, String)) -> String {
+    if c.1.is_empty() { format!("{}:", c.0) } else { format!("{} ({}:)", c.1, c.0) }
+}
+/// Les clés USB, ou les claviers : quelques lignes, puis on repart.
+fn petit_menu(ici: HWND, langue: bool, devant: isize) -> Result<()> {
+    let Some((f, cles, place)) = avec(ici, |b| (b.s.saisie, b.etats.cles.clone(), b.place_de(if langue { Cible::Langue } else { Cible::Cles }))) else { return Ok(()) };
+    let claviers = materiel::claviers();
+    let noms: Vec<String> = if langue { claviers.iter().map(|c| materiel::en_entier(*c)).collect() } else { cles.iter().map(|c| tf("Ouvrir %1", &[&dire_cle(c)])).collect() };
+    unsafe {
+        let m = CreatePopupMenu()?;
+        let choisi = langue.then(|| materiel::clavier_de(devant));
+        for (n, nom) in noms.iter().enumerate() {
+            AppendMenuW(m, if claviers.get(n).copied() == choisi && langue { MF_CHECKED } else { MF_STRING }, n + 1, &HSTRING::from(nom.replace('&', "&&")))?;
+        }
+        if !langue {
+            AppendMenuW(m, MF_SEPARATOR, 0, None)?;
+            AppendMenuW(m, MF_STRING, C_RETIRER, &HSTRING::from(t("Retirer en toute sécurité…")))?;
+        }
+        let avant = GetForegroundWindow();
+        let _ = SetForegroundWindow(f);
+        avec(ici, |b| b.menu = true);
+        let c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_NONOTIFY | TPM_BOTTOMALIGN | TPM_CENTERALIGN, place.cx() as i32, place.y as i32 - 6, None, f, None).0 as usize;
+        DestroyMenu(m)?;
+        avec(ici, |b| b.menu = false);
+        if GetForegroundWindow() == f {
+            let _ = SetForegroundWindow(avant);
+        }
+        avec(ici, |b| {
+            b.compter(T_SOURIS_VIDE, 60);
+            match c {
+                0 => {}
+                // La fenêtre de Windows elle-même, qui marche aussi sans l'Explorateur.
+                C_RETIRER => {
+                    if let Err(e) = std::process::Command::new("rundll32.exe").args(["shell32.dll,Control_RunDLL", "hotplug.dll"]).spawn() {
+                        noter(&format!("retirer un disque : {e}"));
+                    }
+                }
+                n if langue => {
+                    if let Some(k) = claviers.get(n - 1) {
+                        materiel::changer_de_clavier(devant, *k);
+                    }
+                }
+                n => {
+                    if let Some(k) = cles.get(n - 1) {
+                        b.ouvrir_programme(&format!("{}:\\", k.0));
+                    }
+                }
+            }
+        });
+    }
+    Ok(())
 }
 
 /// Un élément suit la souris.
@@ -869,8 +970,14 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             return if interface::tenue() { fait("touche", touche_du_clavier(l.0 as u32 >> 16)) } else { LRESULT(0) };
         }
         toutes(|b| b.nouvelle_de_windows(quoi, l.0));
+        // Le clavier a changé de langue, ou la fenêtre devant a la sienne.
+        const LANGUE: u32 = 8;
+        if quoi == LANGUE {
+            return fait("langue", toutes(|b| b.refaire_la_langue()));
+        }
         if DEVANT.contains(&quoi) {
-            return fait("fenêtres", fenetres());
+            fait("fenêtres", fenetres());
+            return fait("langue", toutes(|b| b.refaire_la_langue()));
         }
         if quoi != FLASH {
             bientot(40);
@@ -1040,8 +1147,18 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         M_ETATS => {
             return fait("son et réseau", toutes(|b| {
                 b.etats = b.c.etats.la();
+                b.joindre_pile();
                 if b.dort() { Ok(()) } else { b.refaire(true) }
             }))
+        }
+        M_MENU => {
+            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
+            return LRESULT(0);
+        }
+        // Une clé USB arrive ou s'en va.
+        WM_DEVICECHANGE if premier && matches!(w.0, 0x8000 | 0x8004) => {
+            avec(f, |b| b.c.etats.cles());
+            return LRESULT(1);
         }
         M_SON => return fait("son", avec(f, |b| b.lire_son())),
         M_AVIS => {

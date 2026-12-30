@@ -148,7 +148,9 @@ impl Remplacement {
         // Pas de réponse : ce sera pour la prochaine minute. Surtout ne rien effacer de ce qui a été noté.
         let Some(bord) = bord_de_windows() else { return };
         (self.haut, self.libre) = (haut, libre);
-        if !libre && bord == if haut { ABE_TOP } else { ABE_BOTTOM } {
+        // S'il part, sa place s'en va avec lui : son réglage reste celui de la personne, même si tout s'arrête d'un coup.
+        let partira = self.seul && interface::va_partir();
+        if partira || !libre && bord == if haut { ABE_TOP } else { ABE_BOTTOM } {
             if self.auto_avant.is_some_and(mettre_etat) {
                 self.auto_avant = None;
                 secours::noter_etat(None);
