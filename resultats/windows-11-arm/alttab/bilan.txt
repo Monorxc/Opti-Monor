@@ -1,64 +1,66 @@
 début alttab
-06:03:02 OK     machine propre 
-06:03:24 photo alttab-0-avant
-06:03:24     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7580, 43)] | nos programmes [] | notes []
-06:03:24    explorateurs : [(7580, 'de', 'parti', 7552)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-06:03:34 OK     la place est prise 
-06:03:39 sans l'Explorateur, la barre là [('Alt+Tab', 1409), ('Alt+Échap', 'libre'), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Alt+gauche', 'libre'), ('Win+Alt+droite', 'libre'), ('Win+Alt+haut', 'libre'), ('Win+Alt+bas', 'libre'), ('Win+Ctrl+gauche', 'libre'), ('Win+Ctrl+droite', 'libre'), ('Win+Ctrl+haut', 'libre'), ('Win+Ctrl+bas', 'libre'), ('Win+Ctrl+Alt+gauche', 1409), ('Win+Ctrl+Alt+droite', 1409), ('Win+Ctrl+Alt+haut', 1409), ('Win+Ctrl+Alt+bas', 1409), ('Ctrl+Alt+gauche', 'libre'), ('Ctrl+Alt+droite', 'libre'), ('Ctrl+Alt+haut', 'libre'), ('Ctrl+Alt+bas', 'libre')]
-06:03:39 OK     Alt + Tab est à la barre 
+13:50:05 OK     machine propre 
+13:50:27 photo alttab-0-avant
+13:50:27     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7572, 44)] | nos programmes [] | notes []
+13:50:27    explorateurs : [(7572, 'de', 'parti', 7548)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+13:50:36 OK     la place est prise 
+13:50:41 sans l'Explorateur, la barre là [('Alt+Tab', 1409), ('Alt+Échap', 'libre'), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Alt+gauche', 'libre'), ('Win+Alt+droite', 'libre'), ('Win+Alt+haut', 'libre'), ('Win+Alt+bas', 'libre'), ('Win+Ctrl+gauche', 'libre'), ('Win+Ctrl+droite', 'libre'), ('Win+Ctrl+haut', 'libre'), ('Win+Ctrl+bas', 'libre'), ('Win+Ctrl+Alt+gauche', 1409), ('Win+Ctrl+Alt+droite', 1409), ('Win+Ctrl+Alt+haut', 1409), ('Win+Ctrl+Alt+bas', 1409), ('Ctrl+Alt+gauche', 'libre'), ('Ctrl+Alt+droite', 'libre'), ('Ctrl+Alt+haut', 'libre'), ('Ctrl+Alt+bas', 'libre')]
+13:50:41 OK     Alt + Tab est à la barre 
    journal de la barre :
-       30/12 06:03:32 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 06:03:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 13:50:34 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 13:50:35 l'Explorateur a laissé sa place : sa mémoire est rendue
 
 ===== Un coup bref
-06:03:41 ECHEC  la fenêtre d'avant est devant ('Character Map', 'Untitled - Notepad')
-06:03:42 OK     encore : on revient Character Map
+13:50:43 ECHEC  la fenêtre d'avant est devant ('', 'C:\\Windows\\system32\\wsl.exe')
+13:50:44 ECHEC  encore : on revient Untitled - Notepad
 
 ===== Alt tenu
-06:03:42 à l'écran en 12 ms, touches comprises
-06:03:42 OK     la liste est là 
-06:03:42 photo 1-liste
-06:03:42 OK     ... et elle a le clavier Barre Opti Monor - alt-tab - souris
-06:03:42 cadre [(42, 114, 983, 654)]
-06:03:43 photo 2-tab-tab
-06:03:43 photo 3-maj
-06:03:43 photo 4-bas
-06:03:43 mémoire, liste ouverte 3 Mo
-06:03:44 OK     Échap la ferme 
-06:03:44 OK     ... et rien ne change Character Map
+13:50:44 à l'écran en 11 ms, touches comprises
+13:50:44 OK     la liste est là 
+13:50:44 photo 1-liste
+13:50:44 OK     ... et elle a le clavier Barre Opti Monor - alt-tab - souris
+13:50:44 cadre [(42, 114, 983, 654)]
+13:50:45 photo 2-tab-tab
+13:50:45 photo 3-maj
+13:50:46 photo 4-bas
+13:50:46 mémoire, liste ouverte 2 Mo
+13:50:46 OK     Échap la ferme 
+13:50:46 ECHEC  ... et rien ne change Untitled - Notepad
 
 ===== Alt relâché après deux Tab
-06:03:45 OK     une autre fenêtre est devant C:\Windows\system32\wsl.exe
+13:50:48 OK     une autre fenêtre est devant Untitled - Notepad
 
 ===== À la souris
-06:03:46 photo 5-souris
-06:03:47 OK     un clic choisit et referme C:\Windows\system32\wsl.exe
+13:50:48 photo 5-souris
+13:50:50 OK     un clic choisit et referme Untitled - Notepad
 
 ===== Menu et touches
-06:03:50 OK     Alt ne reste pas appuyé 
-06:03:50 photo 6-apres
-06:04:04 OK     vingt fois : rien ne reste ouvert 
-06:04:04 OK     ... ni en mémoire 25 puis 22 Mo
+13:50:52 OK     Alt ne reste pas appuyé 
+13:50:52 photo 6-apres
+13:51:06 OK     vingt fois : rien ne reste ouvert 
+13:51:06 OK     ... ni en mémoire 26 puis 22 Mo
 
 ===== Le réglage coupé, puis la barre arrêtée net
-06:04:10 l'Explorateur revenu [('Alt+Tab', 1409), ('Alt+Échap', 'libre'), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Alt+gauche', 1409), ('Win+Alt+droite', 1409), ('Win+Alt+haut', 1409), ('Win+Alt+bas', 1409), ('Win+Ctrl+gauche', 1409), ('Win+Ctrl+droite', 1409), ('Win+Ctrl+haut', 'libre'), ('Win+Ctrl+bas', 'libre'), ('Win+Ctrl+Alt+gauche', 'libre'), ('Win+Ctrl+Alt+droite', 'libre'), ('Win+Ctrl+Alt+haut', 'libre'), ('Win+Ctrl+Alt+bas', 'libre'), ('Ctrl+Alt+gauche', 'libre'), ('Ctrl+Alt+droite', 'libre'), ('Ctrl+Alt+haut', 'libre'), ('Ctrl+Alt+bas', 'libre')]
-06:04:10 OK     Windows a repris son Alt + Tab 
-06:04:11 photo 7-windows
-06:04:11 OK     ... et il marche 
+13:51:12 l'Explorateur revenu [('Alt+Tab', 1409), ('Alt+Échap', 'libre'), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Alt+gauche', 1409), ('Win+Alt+droite', 1409), ('Win+Alt+haut', 1409), ('Win+Alt+bas', 1409), ('Win+Ctrl+gauche', 1409), ('Win+Ctrl+droite', 1409), ('Win+Ctrl+haut', 'libre'), ('Win+Ctrl+bas', 'libre'), ('Win+Ctrl+Alt+gauche', 'libre'), ('Win+Ctrl+Alt+droite', 'libre'), ('Win+Ctrl+Alt+haut', 'libre'), ('Win+Ctrl+Alt+bas', 'libre'), ('Ctrl+Alt+gauche', 'libre'), ('Ctrl+Alt+droite', 'libre'), ('Ctrl+Alt+haut', 'libre'), ('Ctrl+Alt+bas', 'libre')]
+13:51:12 OK     Windows a repris son Alt + Tab 
+13:51:13 photo 7-windows
+13:51:13 OK     ... et il marche 
 
 ===== Fin
-06:04:14 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-06:04:14 réglages relus après 0.0 s
-06:04:14 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-06:04:14 photo alttab-99-fin
-06:04:14    explorateurs : [(8428, 'de', 'parti', 10868)] | fenêtres [('ThumbnailDeviceHelperWnd', ''), ('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+13:51:16 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+13:51:16 réglages relus après 0.0 s
+13:51:16 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+13:51:16 photo alttab-99-fin
+13:51:16    explorateurs : [(11204, 'de', 'parti', 7840)] | fenêtres [('ThumbnailDeviceHelperWnd', ''), ('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
    journal de la barre :
-       30/12 06:03:32 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 06:03:33 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 06:04:05 arrêt imprévu : barre de Windows remise, la barre se rouvre
-06:04:43 PLANTAGES 
+       30/12 13:50:34 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 13:50:35 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 13:51:07 arrêt imprévu : barre de Windows remise, la barre se rouvre
+13:51:39 PLANTAGES 
 
 ===== BILAN alttab
-17 réussis, 1 ratés
+15 réussis, 3 ratés
    raté : la fenêtre d'avant est devant
+   raté : encore : on revient
+   raté : ... et rien ne change
 code de fin : 0
