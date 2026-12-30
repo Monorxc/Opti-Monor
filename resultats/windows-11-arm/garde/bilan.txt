@@ -1,448 +1,444 @@
 début garde
-17:41:12 OK     machine propre 
-17:41:35 photo garde-0-avant
-17:41:35     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7716, 43)] | nos programmes [] | notes []
-17:41:35    explorateurs : [(7716, 'de', 'parti', 7692)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-17:41:37 taskkill /f /fi "pid eq {0}" /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 8448 has been terminated.  encore là False
-17:41:39 taskkill /f /pid {0} /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 10036 has been terminated.  encore là False
-17:41:41 taskkill /f /pid {0} 0 SUCCESS: The process with PID 3400 has been terminated.  encore là False
+18:02:08 OK     machine propre 
+18:02:30 photo garde-0-avant
+18:02:30     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7584, 43)] | nos programmes [] | notes []
+18:02:30    explorateurs : [(7584, 'de', 'parti', 7560)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:02:32 taskkill /f /fi "pid eq {0}" /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 396 has been terminated.  encore là False
+18:02:34 taskkill /f /pid {0} /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 476 has been terminated.  encore là False
+18:02:37 taskkill /f /pid {0} 0 SUCCESS: The process with PID 3688 has been terminated.  encore là False
 
 ===== Refus 10
-17:41:47 ancien 7716 figé et vivant True | place prise 5.22
-17:41:48 OK     refus 10 : l'ancien refuse de partir et la place est prise 
-17:41:48 notes avant ['coupe', 'ancien\t7716\t134430678536712413', 'interface\t1', 'place\t721292'] code 259, disparaît False, gelé False (0), 48 fils [(7720, 259, 1), (7740, 259, 1), (7768, 259, 1), (7772, 259, 1), (804, 259, 1), (6372, 259, 1)]
-17:41:57 OK     refus 10, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.61 s, ancien vivant False, 1 explorateurs
-17:41:57    explorateurs : [(9784, 'de', 'parti', 1312)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:41:57 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:41:57 garde : b'SUCCESS: The process with PID 7716 has been terminated.\r\n'
+18:02:43 ancien 7584 figé et vivant True | place prise 5.27
+18:02:43 OK     refus 10 : l'ancien refuse de partir et la place est prise 
+18:02:43 notes avant ['coupe', 'ancien\t7584\t134430691181982001', 'interface\t1', 'place\t589976'] code 259, disparaît False, gelé False (0), 48 fils [(7588, 259, 1), (7608, 259, 1), (7648, 259, 1), (7652, 259, 1), (7656, 259, 1), (7908, 259, 1)]
+18:02:52 OK     refus 10, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.27 s, ancien vivant False, 1 explorateurs
+18:02:52    explorateurs : [(1036, 'de', 'parti', 5736)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:02:52 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:02:52 garde : b'SUCCESS: The process with PID 7584 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:41:41 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:41:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:41:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:41:57      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9784, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7716\t134430678536712413', 'interface\t1', 'place\t721292']
+       29/12 18:02:37 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:02:43 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:02:43 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:02:52      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1036, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7584\t134430691181982001', 'interface\t1', 'place\t589976']
 
 ===== Refus 11
-17:42:00     code 1, disparaît True, gelé False (0), 1 fils [(9364, 259, 1)]
-17:42:00    déjà parti, essai 0
-17:42:17 ancien 7920 figé et vivant True | place prise 5.31
-17:42:17 OK     refus 11 : l'ancien refuse de partir et la place est prise 
-17:42:17 notes avant ['coupe', 'ancien\t7920\t134430685211068204', 'interface\t1', 'place\t262686'] code 259, disparaît False, gelé False (0), 60 fils [(7916, 259, 1), (3496, 259, 1), (10812, 259, 1), (804, 259, 1), (7720, 259, 1), (880, 259, 1)]
-17:42:26 OK     refus 11, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.56 s, ancien vivant False, 1 explorateurs
-17:42:26    explorateurs : [(6260, 'de', 'parti', 6904)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:42:26 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:42:26 garde : b'SUCCESS: The process with PID 7920 has been terminated.\r\n'
+18:02:56     code 1, disparaît True, gelé False (0), 1 fils [(7316, 259, 1)]
+18:02:56    déjà parti, essai 0
+18:03:12 ancien 3596 figé et vivant True | place prise 5.31
+18:03:12 OK     refus 11 : l'ancien refuse de partir et la place est prise 
+18:03:12 notes avant ['coupe', 'ancien\t3596\t134430697766978222', 'interface\t1', 'place\t393558'] code 259, disparaît False, gelé False (0), 59 fils [(888, 259, 1), (7608, 259, 1), (7656, 259, 1), (7800, 259, 1), (7260, 259, 1), (7908, 259, 1)]
+18:03:21 OK     refus 11, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.53 s, ancien vivant False, 1 explorateurs
+18:03:21    explorateurs : [(2716, 'de', 'parti', 7396)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:03:21 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:03:21 garde : b'SUCCESS: The process with PID 3596 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:41:41 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:41:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:41:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:41:59 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:00 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:42:11 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:17 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:42:17 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:42:26      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6260, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7920\t134430685211068204', 'interface\t1', 'place\t262686']
+       29/12 18:02:37 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:02:43 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:02:43 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:02:55 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:02:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:03:06 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:12 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:03:12 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:03:21      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2716, 24)] | nos programmes [] | notes ['coupe', 'ancien\t3596\t134430697766978222', 'interface\t1', 'place\t393558']
 
 ===== Refus 12
-17:42:29     code 1, disparaît True, gelé False (0), 0 fils []
-17:42:29    déjà parti, essai 0
-17:42:47 ancien 3176 figé et vivant True | place prise 5.26
-17:42:47 OK     refus 12 : l'ancien refuse de partir et la place est prise 
-17:42:47 notes avant ['coupe', 'ancien\t3176\t134430685503088030', 'interface\t1', 'place\t1179670'] code 259, disparaît False, gelé False (0), 59 fils [(6000, 259, 1), (10484, 259, 1), (6200, 259, 1), (2176, 259, 1), (5440, 259, 1), (11100, 259, 1)]
-17:42:56 OK     refus 12, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.62 s, ancien vivant False, 1 explorateurs
-17:42:56    explorateurs : [(7284, 'de', 'parti', 10336)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:42:56 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:42:56 garde : b'SUCCESS: The process with PID 3176 has been terminated.\r\n'
+18:03:25     code 1, disparaît True, gelé False (0), 0 fils []
+18:03:25    déjà parti, essai 0
+18:03:42 ancien 1252 figé et vivant True | place prise 5.31
+18:03:42 OK     refus 12 : l'ancien refuse de partir et la place est prise 
+18:03:42 notes avant ['coupe', 'ancien\t1252\t134430698054714810', 'interface\t1', 'place\t328370'] code 259, disparaît False, gelé False (0), 60 fils [(2876, 259, 1), (4496, 259, 1), (4456, 259, 1), (3824, 259, 1), (7804, 259, 1), (6092, 259, 1)]
+18:03:50 OK     refus 12, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.24 s, ancien vivant False, 1 explorateurs
+18:03:50    explorateurs : [(9516, 'de', 'parti', 6308)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:03:50 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:03:50 garde : b'SUCCESS: The process with PID 1252 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:42:00 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:42:11 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:17 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:42:17 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:42:29 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:29 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:42:40 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:42:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:42:56      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7284, 24)] | nos programmes [] | notes ['coupe', 'ancien\t3176\t134430685503088030', 'interface\t1', 'place\t1179670']
+       29/12 18:02:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:03:06 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:12 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:03:12 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:03:24 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:24 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:03:35 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:42 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:03:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:03:50      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9516, 24)] | nos programmes [] | notes ['coupe', 'ancien\t1252\t134430698054714810', 'interface\t1', 'place\t328370']
 
 ===== Refus 13
-17:43:04 ancien 7284 figé et vivant True | place prise 5.36
-17:43:05 OK     refus 13 : l'ancien refuse de partir et la place est prise 
-17:43:05 notes avant ['coupe', 'ancien\t7284\t134430685689589661', 'interface\t1', 'place\t1311162'] code 259, disparaît False, gelé False (0), 56 fils [(396, 259, 1), (6608, 259, 1), (6300, 259, 1), (3880, 259, 1), (5868, 259, 1), (7016, 259, 1)]
-17:43:14 OK     refus 13, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.6 s, ancien vivant False, 1 explorateurs
-17:43:14    explorateurs : [(9368, 'de', 'parti', 8912)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:43:14 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:43:14 garde : b'SUCCESS: The process with PID 7284 has been terminated.\r\n'
+18:03:54     code 1, disparaît True, gelé False (0), 1 fils [(9964, 259, 1)]
+18:03:54    déjà parti, essai 0
+18:04:11 ancien 8324 figé et vivant True | place prise 5.32
+18:04:11 OK     refus 13 : l'ancien refuse de partir et la place est prise 
+18:04:11 notes avant ['coupe', 'ancien\t8324\t134430698345584887', 'interface\t1', 'place\t1114828'] code 259, disparaît False, gelé False (0), 59 fils [(8968, 259, 1), (6384, 259, 1), (10732, 259, 1), (6768, 259, 1), (9936, 259, 1), (3108, 259, 1)]
+18:04:20 OK     refus 13, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.54 s, ancien vivant False, 1 explorateurs
+18:04:20    explorateurs : [(7256, 'de', 'parti', 9520)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:04:20 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:04:20 garde : b'SUCCESS: The process with PID 8324 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:42:17 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:42:29 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:29 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:42:40 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:42:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:42:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:04 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:04 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:43:14      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9368, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7284\t134430685689589661', 'interface\t1', 'place\t1311162']
+       29/12 18:03:24 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:03:35 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:42 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:03:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:03:53 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:04:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:11 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:11 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:04:20      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7256, 24)] | nos programmes [] | notes ['coupe', 'ancien\t8324\t134430698345584887', 'interface\t1', 'place\t1114828']
 
 ===== Refus 14
-17:43:17     code 1, disparaît True, gelé False (0), 1 fils [(6292, 259, 1)]
-17:43:17    déjà parti, essai 0
-17:43:33 ancien 7688 figé et vivant True | place prise 5.37
-17:43:33 OK     refus 14 : l'ancien refuse de partir et la place est prise 
-17:43:33 notes avant ['coupe', 'ancien\t7688\t134430685977122888', 'interface\t1', 'place\t1180236'] code 259, disparaît False, gelé False (0), 60 fils [(1852, 259, 1), (1428, 259, 1), (10564, 259, 1), (8720, 259, 1), (7620, 259, 1), (6880, 259, 1)]
-17:43:42 OK     refus 14, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.61 s, ancien vivant False, 1 explorateurs
-17:43:42    explorateurs : [(2072, 'de', 'parti', 4208)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:43:42 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:43:42 garde : b'SUCCESS: The process with PID 7688 has been terminated.\r\n'
+18:04:28 ancien 7256 figé et vivant True | place prise 5.47
+18:04:28 OK     refus 14 : l'ancien refuse de partir et la place est prise 
+18:04:28 notes avant ['coupe', 'ancien\t7256\t134430698529498400', 'interface\t1', 'place\t590402'] code 259, disparaît False, gelé False (0), 59 fils [(8420, 259, 1), (4996, 259, 1), (8024, 259, 1), (2224, 259, 1), (7368, 259, 1), (4236, 259, 1)]
+18:04:37 OK     refus 14, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.52 s, ancien vivant False, 1 explorateurs
+18:04:37    explorateurs : [(7800, 'de', 'parti', 7816)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:04:37 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:04:37 garde : b'SUCCESS: The process with PID 7256 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:42:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:42:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:04 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:04 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:43:16 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:17 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:43:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:33 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:43:42      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2072, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7688\t134430685977122888', 'interface\t1', 'place\t1180236']
+       29/12 18:03:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:03:53 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:04:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:11 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:11 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:22 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:28 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:28 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:04:37      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7800, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7256\t134430698529498400', 'interface\t1', 'place\t590402']
 
 ===== Refus 15
-17:43:51 ancien 2072 figé et vivant True | place prise 5.26
-17:43:51 OK     refus 15 : l'ancien refuse de partir et la place est prise 
-17:43:51 notes avant ['coupe', 'ancien\t2072\t134430686153242863', 'interface\t1', 'place\t656148'] code 259, disparaît False, gelé False (0), 58 fils [(8836, 259, 1), (5612, 259, 1), (4636, 259, 1), (9376, 259, 1), (11088, 259, 1), (4192, 259, 1)]
-17:44:00 OK     refus 15, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.35 s, ancien vivant False, 1 explorateurs
-17:44:00    explorateurs : [(8364, 'de', 'parti', 4140)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-17:44:00 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:44:00 garde : b'SUCCESS: The process with PID 2072 has been terminated.\r\n'
+18:04:46 ancien 7800 figé et vivant True | place prise 5.26
+18:04:46 OK     refus 15 : l'ancien refuse de partir et la place est prise 
+18:04:46 notes avant ['coupe', 'ancien\t7800\t134430698704104860', 'interface\t1', 'place\t1573118'] code 259, disparaît False, gelé False (0), 58 fils [(6852, 259, 1), (1468, 259, 1), (10464, 259, 1), (10428, 259, 1), (9740, 259, 1), (11180, 259, 1)]
+18:04:55 OK     refus 15, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.54 s, ancien vivant False, 1 explorateurs
+18:04:55    explorateurs : [(5852, 'de', 'parti', 11024)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:04:55 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:04:55 garde : b'SUCCESS: The process with PID 7800 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:43:04 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:43:16 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:17 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:43:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:33 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:43:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:51 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:44:00      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8364, 24)] | nos programmes [] | notes ['coupe', 'ancien\t2072\t134430686153242863', 'interface\t1', 'place\t656148']
+       29/12 18:04:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:11 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:11 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:22 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:28 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:28 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:40 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:46 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:46 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:04:55      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5852, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7800\t134430698704104860', 'interface\t1', 'place\t1573118']
 
 ===== Refus 16
-17:44:04     code 1, disparaît True, gelé False (0), 1 fils [(9828, 259, 1)]
-17:44:04    déjà parti, essai 0
-17:44:21 ancien 5836 figé et vivant True | place prise 5.31
-17:44:22 OK     refus 16 : l'ancien refuse de partir et la place est prise 
-17:44:22 notes avant ['coupe', 'ancien\t5836\t134430686451348612', 'interface\t1', 'place\t1180142'] code 259, disparaît False, gelé False (0), 59 fils [(10364, 259, 1), (10012, 259, 1), (2720, 259, 1), (8876, 259, 1), (9168, 259, 1), (2392, 259, 1)]
-17:44:30 OK     refus 16, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.31 s, ancien vivant False, 1 explorateurs
-17:44:30    explorateurs : [(9728, 'de', 'parti', 1948)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:44:30 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:44:30 garde : b'SUCCESS: The process with PID 5836 has been terminated.\r\n'
+18:04:59     code 1, disparaît True, gelé False (0), 0 fils []
+18:04:59    déjà parti, essai 0
+18:05:15 ancien 7120 figé et vivant True | place prise 5.31
+18:05:15 OK     refus 16 : l'ancien refuse de partir et la place est prise 
+18:05:15 notes avant ['coupe', 'ancien\t7120\t134430698995588419', 'interface\t1', 'place\t1180444'] code 259, disparaît False, gelé False (0), 60 fils [(8848, 259, 1), (4492, 259, 1), (4116, 259, 1), (7564, 259, 1), (3108, 259, 1), (5168, 259, 1)]
+18:05:24 OK     refus 16, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.29 s, ancien vivant False, 1 explorateurs
+18:05:24    explorateurs : [(2960, 'de', 'parti', 10552)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:05:24 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:05:24 garde : b'SUCCESS: The process with PID 7120 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:43:33 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:43:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:51 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:03 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:44:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:21 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:21 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:44:30      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9728, 24)] | nos programmes [] | notes ['coupe', 'ancien\t5836\t134430686451348612', 'interface\t1', 'place\t1180142']
+       29/12 18:04:28 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:40 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:46 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:46 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:58 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:05:09 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:15 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:15 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:05:24      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2960, 24)] | nos programmes [] | notes ['coupe', 'ancien\t7120\t134430698995588419', 'interface\t1', 'place\t1180444']
 
 ===== Refus 17
-17:44:39 ancien 9728 figé et vivant True | place prise 5.51
-17:44:39 OK     refus 17 : l'ancien refuse de partir et la place est prise 
-17:44:39 notes avant ['coupe', 'ancien\t9728\t134430686637729814', 'interface\t1', 'place\t1245534'] code 259, disparaît False, gelé False (0), 58 fils [(1204, 259, 1), (4840, 259, 1), (10500, 259, 1), (6208, 259, 1), (4168, 259, 1), (1720, 259, 1)]
-17:44:48 OK     refus 17, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.33 s, ancien vivant False, 1 explorateurs
-17:44:48    explorateurs : [(11132, 'de', 'parti', 10076)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:44:48 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:44:48 garde : b'SUCCESS: The process with PID 9728 has been terminated.\r\n'
+18:05:33 ancien 2960 figé et vivant True | place prise 5.36
+18:05:33 OK     refus 17 : l'ancien refuse de partir et la place est prise 
+18:05:33 notes avant ['coupe', 'ancien\t2960\t134430699170624069', 'interface\t1', 'place\t1770122'] code 259, disparaît False, gelé False (0), 59 fils [(9308, 259, 1), (7216, 259, 1), (7652, 259, 1), (9284, 259, 1), (1984, 259, 1), (6180, 259, 1)]
+18:05:42 OK     refus 17, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.29 s, ancien vivant False, 1 explorateurs
+18:05:42    explorateurs : [(9740, 'de', 'parti', 9600)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:05:42 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:05:42 garde : b'SUCCESS: The process with PID 2960 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:43:51 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:03 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:44:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:21 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:21 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:33 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:39 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:39 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:44:48      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(11132, 24)] | nos programmes [] | notes ['coupe', 'ancien\t9728\t134430686637729814', 'interface\t1', 'place\t1245534']
+       29/12 18:04:46 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:58 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:05:09 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:15 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:15 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:05:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:33 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:05:42      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9740, 24)] | nos programmes [] | notes ['coupe', 'ancien\t2960\t134430699170624069', 'interface\t1', 'place\t1770122']
 
 ===== Refus 18
-17:44:57 ancien 11132 figé et vivant True | place prise 5.26
-17:44:57 OK     refus 18 : l'ancien refuse de partir et la place est prise 
-17:44:57 notes avant ['coupe', 'ancien\t11132\t134430686813128608', 'interface\t1', 'place\t1507680'] code 259, disparaît False, gelé False (0), 58 fils [(5164, 259, 1), (7900, 259, 1), (2032, 259, 1), (1396, 259, 1), (1936, 259, 1), (8420, 259, 1)]
-17:45:06 OK     refus 18, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.57 s, ancien vivant False, 1 explorateurs
-17:45:06    explorateurs : [(10012, 'de', 'parti', 8252)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:45:06 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:45:06 garde : b'SUCCESS: The process with PID 11132 has been terminated.\r\n'
+18:05:51 ancien 9740 figé et vivant True | place prise 5.31
+18:05:51 OK     refus 18 : l'ancien refuse de partir et la place est prise 
+18:05:51 notes avant ['coupe', 'ancien\t9740\t134430699354858285', 'interface\t1', 'place\t1114582'] code 259, disparaît False, gelé False (0), 58 fils [(8024, 259, 1), (6868, 259, 1), (8992, 259, 1), (9484, 259, 1), (3104, 259, 1), (4844, 259, 1)]
+18:06:00 OK     refus 18, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.29 s, ancien vivant False, 1 explorateurs
+18:06:00    explorateurs : [(8104, 'de', 'parti', 10144)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:06:00 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:06:00 garde : b'SUCCESS: The process with PID 9740 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:44:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:21 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:21 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:33 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:39 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:39 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:51 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:57 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:57 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:45:06      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10012, 24)] | nos programmes [] | notes ['coupe', 'ancien\t11132\t134430686813128608', 'interface\t1', 'place\t1507680']
+       29/12 18:05:09 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:15 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:15 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:05:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:33 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:05:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:51 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:06:00      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8104, 24)] | nos programmes [] | notes ['coupe', 'ancien\t9740\t134430699354858285', 'interface\t1', 'place\t1114582']
 
 ===== Refus 19
-17:45:09     code 1, disparaît True, gelé False (0), 1 fils [(8488, 259, 1)]
-17:45:09    déjà parti, essai 0
-17:45:26 ancien 6948 figé et vivant True | place prise 5.27
-17:45:26 OK     refus 19 : l'ancien refuse de partir et la place est prise 
-17:45:26 notes avant ['coupe', 'ancien\t6948\t134430687105321416', 'interface\t1', 'place\t2359752'] code 259, disparaît False, gelé False (0), 60 fils [(8612, 259, 1), (7836, 259, 1), (3608, 259, 1), (9404, 259, 1), (7392, 259, 1), (6832, 259, 1)]
-17:45:35 OK     refus 19, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.62 s, ancien vivant False, 1 explorateurs
-17:45:35    explorateurs : [(6808, 'de', 'parti', 5956)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:45:35 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:45:35 garde : b'SUCCESS: The process with PID 6948 has been terminated.\r\n'
+18:06:03     code 1, disparaît True, gelé False (0), 0 fils []
+18:06:03    déjà parti, essai 0
+18:06:20 ancien 6252 figé et vivant True | place prise 5.31
+18:06:21 OK     refus 19 : l'ancien refuse de partir et la place est prise 
+18:06:21 notes avant ['coupe', 'ancien\t6252\t134430699643732213', 'interface\t1', 'place\t1442480'] code 259, disparaît False, gelé False (0), 58 fils [(11064, 259, 1), (9868, 259, 1), (2052, 259, 1), (884, 259, 1), (2728, 259, 1), (8196, 259, 1)]
+18:06:29 OK     refus 19, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.52 s, ancien vivant False, 1 explorateurs
+18:06:29    explorateurs : [(8572, 'de', 'parti', 11056)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:06:29 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:06:29 garde : b'SUCCESS: The process with PID 6252 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:44:39 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:51 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:57 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:57 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:45:09 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:10 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:45:20 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:26 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:45:26 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:45:35      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6808, 24)] | nos programmes [] | notes ['coupe', 'ancien\t6948\t134430687105321416', 'interface\t1', 'place\t2359752']
+       29/12 18:05:33 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:05:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:51 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:06:03 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:06:14 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:20 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:06:20 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:06:29      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8572, 24)] | nos programmes [] | notes ['coupe', 'ancien\t6252\t134430699643732213', 'interface\t1', 'place\t1442480']
 
 ===== Refus 20
-17:45:38     code 1, disparaît True, gelé False (0), 1 fils [(3256, 259, 1)]
-17:45:38    déjà parti, essai 0
-17:45:55 ancien 10640 figé et vivant True | place prise 5.14
-17:45:55 OK     refus 20 : l'ancien refuse de partir et la place est prise 
-17:45:55 notes avant ['coupe', 'ancien\t10640\t134430687394659254', 'interface\t1', 'place\t2162878'] code 259, disparaît False, gelé False (0), 61 fils [(1348, 259, 1), (7008, 259, 1), (7964, 259, 1), (3284, 259, 1), (7872, 259, 1), (6720, 259, 1)]
-17:46:04 OK     refus 20, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.61 s, ancien vivant False, 1 explorateurs
-17:46:04    explorateurs : [(10104, 'de', 'parti', 6040)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:46:04 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:46:04 garde : b'SUCCESS: The process with PID 10640 has been terminated.\r\n'
+18:06:33     code 1, disparaît True, gelé False (0), 0 fils []
+18:06:33    déjà parti, essai 0
+18:06:49 ancien 2768 figé et vivant True | place prise 5.32
+18:06:49 OK     refus 20 : l'ancien refuse de partir et la place est prise 
+18:06:49 notes avant ['coupe', 'ancien\t2768\t134430699935860359', 'interface\t1', 'place\t6030026'] code 259, disparaît False, gelé False (0), 59 fils [(4696, 259, 1), (4476, 259, 1), (8708, 259, 1), (1080, 259, 1), (3124, 259, 1), (9080, 259, 1)]
+18:06:58 OK     refus 20, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.59 s, ancien vivant False, 1 explorateurs
+18:06:58    explorateurs : [(8672, 'de', 'parti', 5076)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:06:58 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:06:58 garde : b'SUCCESS: The process with PID 2768 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:45:10 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:45:20 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:26 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:45:26 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:45:38 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:45:49 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:55 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:45:55 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:46:04      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10104, 24)] | nos programmes [] | notes ['coupe', 'ancien\t10640\t134430687394659254', 'interface\t1', 'place\t2162878']
+       29/12 18:06:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:06:14 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:20 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:06:20 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:06:32 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:06:43 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:06:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:06:58      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8672, 24)] | nos programmes [] | notes ['coupe', 'ancien\t2768\t134430699935860359', 'interface\t1', 'place\t6030026']
 
 ===== Refus 21
-17:46:07     code 1, disparaît True, gelé False (0), 0 fils []
-17:46:07    déjà parti, essai 0
-17:46:25 ancien 400 figé et vivant True | place prise 5.32
-17:46:25 OK     refus 21 : l'ancien refuse de partir et la place est prise 
-17:46:25 notes avant ['coupe', 'ancien\t400\t134430687684297572', 'interface\t1', 'place\t2294046'] code 259, disparaît False, gelé False (0), 59 fils [(10696, 259, 1), (4480, 259, 1), (7392, 259, 1), (3272, 259, 1), (8612, 259, 1), (4564, 259, 1)]
-17:46:34 OK     refus 21, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.57 s, ancien vivant False, 1 explorateurs
-17:46:34    explorateurs : [(5580, 'de', 'parti', 3780)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-17:46:34 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:46:34 garde : b'SUCCESS: The process with PID 400 has been terminated.\r\n'
+18:07:02     code 1, disparaît True, gelé False (0), 1 fils [(7108, 259, 1)]
+18:07:02    déjà parti, essai 0
+18:07:19 ancien 1320 figé et vivant True | place prise 5.27
+18:07:19 OK     refus 21 : l'ancien refuse de partir et la place est prise 
+18:07:20 notes avant ['coupe', 'ancien\t1320\t134430700230694050', 'interface\t1', 'place\t2883970'] code 259, disparaît False, gelé False (0), 60 fils [(11068, 259, 1), (7544, 259, 1), (10048, 259, 1), (9704, 259, 1), (2936, 259, 1), (10160, 259, 1)]
+18:07:28 OK     refus 21, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.59 s, ancien vivant False, 1 explorateurs
+18:07:28    explorateurs : [(8120, 'de', 'parti', 4652)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:07:28 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:07:28 garde : b'SUCCESS: The process with PID 1320 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:45:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:45:49 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:55 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:45:55 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:46:07 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:07 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:46:18 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:25 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:46:25 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:46:34      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5580, 24)] | nos programmes [] | notes ['coupe', 'ancien\t400\t134430687684297572', 'interface\t1', 'place\t2294046']
+       29/12 18:06:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:06:43 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:06:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:07:01 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:02 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:07:13 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:19 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:07:19 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:07:28      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8120, 24)] | nos programmes [] | notes ['coupe', 'ancien\t1320\t134430700230694050', 'interface\t1', 'place\t2883970']
 
 ===== Refus 22
-17:46:38     code 1, disparaît True, gelé False (0), 0 fils []
-17:46:38    déjà parti, essai 0
-17:46:54 ancien 4952 figé et vivant True | place prise 5.32
-17:46:55 OK     refus 22 : l'ancien refuse de partir et la place est prise 
-17:46:55 notes avant ['coupe', 'ancien\t4952\t134430687988648023', 'interface\t1', 'place\t2359894'] code 259, disparaît False, gelé False (0), 59 fils [(8704, 259, 1), (9560, 259, 1), (3916, 259, 1), (7608, 259, 1), (8436, 259, 1), (8816, 259, 1)]
-17:47:04 OK     refus 22, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.55 s, ancien vivant False, 1 explorateurs
-17:47:04    explorateurs : [(7520, 'de', 'parti', 2032)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:47:04 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:47:04 garde : b'SUCCESS: The process with PID 4952 has been terminated.\r\n'
+18:07:32     code 1, disparaît True, gelé False (0), 0 fils []
+18:07:32    déjà parti, essai 0
+18:07:49 ancien 5152 figé et vivant True | place prise 5.31
+18:07:49 OK     refus 22 : l'ancien refuse de partir et la place est prise 
+18:07:49 notes avant ['coupe', 'ancien\t5152\t134430700525359250', 'interface\t1', 'place\t2621580'] code 259, disparaît False, gelé False (0), 58 fils [(9960, 259, 1), (8328, 259, 1), (7016, 259, 1), (4400, 259, 1), (7652, 259, 1), (10016, 259, 1)]
+18:07:58 OK     refus 22, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.52 s, ancien vivant False, 1 explorateurs
+18:07:58    explorateurs : [(7548, 'de', 'parti', 1492)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:07:58 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:07:58 garde : b'SUCCESS: The process with PID 5152 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:46:07 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:46:18 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:25 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:46:25 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:46:37 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:38 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:46:48 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:54 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:46:54 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:47:04      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7520, 24)] | nos programmes [] | notes ['coupe', 'ancien\t4952\t134430687988648023', 'interface\t1', 'place\t2359894']
+       29/12 18:07:02 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:07:13 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:19 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:07:19 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:07:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:07:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:07:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:07:58      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7548, 24)] | nos programmes [] | notes ['coupe', 'ancien\t5152\t134430700525359250', 'interface\t1', 'place\t2621580']
 
 ===== Refus 23
-17:47:07     code 1, disparaît True, gelé False (0), 1 fils [(1948, 259, 1)]
-17:47:07    déjà parti, essai 0
-17:47:23 ancien 2936 figé et vivant True | place prise 5.26
-17:47:23 OK     refus 23 : l'ancien refuse de partir et la place est prise 
-17:47:23 notes avant ['coupe', 'ancien\t2936\t134430688277578409', 'interface\t1', 'place\t2884242'] code 259, disparaît False, gelé False (0), 60 fils [(5784, 259, 1), (2780, 259, 1), (5152, 259, 1), (3796, 259, 1), (5292, 259, 1), (1848, 259, 1)]
-17:47:32 OK     refus 23, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.28 s, ancien vivant False, 1 explorateurs
-17:47:32    explorateurs : [(10580, 'de', 'parti', 416)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:47:32 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:47:32 garde : b'SUCCESS: The process with PID 2936 has been terminated.\r\n'
+18:08:01     code 1, disparaît True, gelé False (0), 0 fils []
+18:08:01    déjà parti, essai 0
+18:08:18 ancien 6424 figé et vivant True | place prise 5.27
+18:08:18 OK     refus 23 : l'ancien refuse de partir et la place est prise 
+18:08:18 notes avant ['coupe', 'ancien\t6424\t134430700815361450', 'interface\t1', 'place\t590392'] code 259, disparaît False, gelé False (0), 60 fils [(6016, 259, 1), (9960, 259, 1), (1324, 259, 1), (4984, 259, 1), (5704, 259, 1), (9396, 259, 1)]
+18:08:26 OK     refus 23, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.25 s, ancien vivant False, 1 explorateurs
+18:08:26    explorateurs : [(6788, 'de', 'parti', 1908)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:08:26 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:08:26 garde : b'SUCCESS: The process with PID 6424 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:46:38 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:46:48 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:54 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:46:54 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:47:06 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:07 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:47:17 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:23 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:47:23 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:47:32      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10580, 24)] | nos programmes [] | notes ['coupe', 'ancien\t2936\t134430688277578409', 'interface\t1', 'place\t2884242']
+       29/12 18:07:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:07:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:07:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:00 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:00 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:08:11 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:18 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:08:18 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:08:26      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6788, 24)] | nos programmes [] | notes ['coupe', 'ancien\t6424\t134430700815361450', 'interface\t1', 'place\t590392']
 
 ===== Refus 24
-17:47:36     code 1, disparaît True, gelé False (0), 0 fils []
-17:47:36    déjà parti, essai 0
-17:47:52 ancien 9432 figé et vivant True | place prise 5.27
-17:47:52 OK     refus 24 : l'ancien refuse de partir et la place est prise 
-17:47:52 notes avant ['coupe', 'ancien\t9432\t134430688568543545', 'interface\t1', 'place\t3408460'] code 259, disparaît False, gelé False (0), 59 fils [(10680, 259, 1), (8620, 259, 1), (1604, 259, 1), (5676, 259, 1), (2844, 259, 1), (5572, 259, 1)]
-17:48:01 OK     refus 24, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.53 s, ancien vivant False, 1 explorateurs
-17:48:01    explorateurs : [(8972, 'de', 'parti', 9000)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-17:48:01 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:48:01 garde : b'SUCCESS: The process with PID 9432 has been terminated.\r\n'
+18:08:35 ancien 6788 figé et vivant True | place prise 5.36
+18:08:35 OK     refus 24 : l'ancien refuse de partir et la place est prise 
+18:08:35 notes avant ['coupe', 'ancien\t6788\t134430700998916146', 'interface\t1', 'place\t1376552'] code 259, disparaît False, gelé False (0), 59 fils [(6280, 259, 1), (9612, 259, 1), (9504, 259, 1), (5828, 259, 1), (8996, 259, 1), (6688, 259, 1)]
+18:08:44 OK     refus 24, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.51 s, ancien vivant False, 1 explorateurs
+18:08:44    explorateurs : [(5776, 'de', 'parti', 888)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:08:44 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:08:44 garde : b'SUCCESS: The process with PID 6788 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:47:07 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:47:17 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:23 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:47:23 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:47:35 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:36 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:47:46 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:47:52 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:48:01      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8972, 24)] | nos programmes [] | notes ['coupe', 'ancien\t9432\t134430688568543545', 'interface\t1', 'place\t3408460']
+       29/12 18:07:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:00 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:00 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:08:11 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:18 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:08:18 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:29 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:35 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:08:35 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:08:44      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5776, 24)] | nos programmes [] | notes ['coupe', 'ancien\t6788\t134430700998916146', 'interface\t1', 'place\t1376552']
 
 ===== Refus 25
-17:48:04     code 1, disparaît True, gelé False (0), 0 fils []
-17:48:04    déjà parti, essai 0
-17:48:21 ancien 8496 figé et vivant True | place prise 5.27
-17:48:22 OK     refus 25 : l'ancien refuse de partir et la place est prise 
-17:48:22 notes avant ['coupe', 'ancien\t8496\t134430688852616632', 'interface\t1', 'place\t2883750'] code 259, disparaît False, gelé False (0), 58 fils [(2364, 259, 1), (8828, 259, 1), (7792, 259, 1), (2752, 259, 1), (5840, 259, 1), (9592, 259, 1)]
-17:48:30 OK     refus 25, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.59 s, ancien vivant False, 1 explorateurs
-17:48:30    explorateurs : [(7864, 'de', 'parti', 10924)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-17:48:30 ancien : code 1, disparaît True, gelé False (0), 0 fils []
-17:48:30 garde : b'SUCCESS: The process with PID 8496 has been terminated.\r\n'
+18:08:48     code 1, disparaît True, gelé False (0), 0 fils []
+18:08:48    déjà parti, essai 0
+18:09:04 ancien 2080 figé et vivant True | place prise 5.26
+18:09:05 OK     refus 25 : l'ancien refuse de partir et la place est prise 
+18:09:05 notes avant ['coupe', 'ancien\t2080\t134430701284801646', 'interface\t1', 'place\t4325810'] code 259, disparaît False, gelé False (0), 61 fils [(9100, 259, 1), (8612, 259, 1), (2816, 259, 1), (10532, 259, 1), (4492, 259, 1), (10664, 259, 1)]
+18:09:13 OK     refus 25, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 2.3 s, ancien vivant False, 1 explorateurs
+18:09:13    explorateurs : [(9628, 'de', 'parti', 3672)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+18:09:13 ancien : code 1, disparaît True, gelé False (0), 0 fils []
+18:09:13 garde : b'SUCCESS: The process with PID 2080 has been terminated.\r\n'
    journal de la barre :
-       29/12 17:47:36 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:47:46 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:47:52 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:48:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:48:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:21 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:48:21 l'Explorateur a laissé sa place, mais son programme tourne encore
-17:48:30      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7864, 24)] | nos programmes [] | notes ['coupe', 'ancien\t8496\t134430688852616632', 'interface\t1', 'place\t2883750']
+       29/12 18:08:18 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:29 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:35 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:08:35 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:47 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:08:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:09:04 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:09:04 l'Explorateur a laissé sa place, mais son programme tourne encore
+18:09:13      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9628, 24)] | nos programmes [] | notes ['coupe', 'ancien\t2080\t134430701284801646', 'interface\t1', 'place\t4325810']
 
 ===== Nouveau à côté de l'ancien
-17:48:34     code 1, disparaît True, gelé False (0), 0 fils []
-17:48:34    déjà parti, essai 0
-17:49:03 nouveau 2084 ancien vivant True répond False
-17:49:07 --rendre (0, 4.66)
-17:49:13 OK     sans rien de noté : la barre de Windows est revenue, répond, et l'ancien est parti 0.01 s, ancien vivant False, 1 explorateurs
+18:09:16     code 1, disparaît True, gelé False (0), 0 fils []
+18:09:16    déjà parti, essai 0
+18:09:45 nouveau 1644 ancien vivant True répond False
+18:09:50 --rendre (0, 4.74)
+18:09:56 OK     sans rien de noté : la barre de Windows est revenue, répond, et l'ancien est parti 0.0 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       29/12 17:48:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:21 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:48:21 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:48:33 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:33 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:48:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:48:51 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:49:07 la nouvelle barre de Windows était figée : un Explorateur plus ancien (5012) est arrêté
-17:49:13      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2084, 24)] | nos programmes [] | notes []
+       29/12 18:08:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:09:04 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:09:04 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:09:16 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:09:16 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:09:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:09:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:09:33 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:09:50 la nouvelle barre de Windows était figée : un Explorateur plus ancien (4492) est arrêté
+18:09:56      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1644, 24)] | nos programmes [] | notes []
 
 ===== Fin
-17:49:18 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-17:49:18 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-17:49:19 photo garde-99-fin
-17:49:19    explorateurs : [(2084, 'de', 'python.exe', 7404)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:10:01 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+18:10:01 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+18:10:01 photo garde-99-fin
+18:10:01    explorateurs : [(1644, 'de', 'python.exe', 2576)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       29/12 17:41:41 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:41:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:41:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:41:59 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:00 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:42:11 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:17 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:42:17 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:42:29 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:29 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:42:40 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:42:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:42:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:42:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:04 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:04 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:43:16 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:17 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:43:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:33 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:43:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:43:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:43:51 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:03 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:44:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:21 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:21 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:33 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:39 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:39 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:44:51 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:44:57 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:44:57 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:45:09 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:10 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:45:20 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:26 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:45:26 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:45:38 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:45:49 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:45:55 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:45:55 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:46:07 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:07 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:46:18 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:25 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:46:25 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:46:37 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:38 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:46:48 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:46:54 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:46:54 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:47:06 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:07 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:47:17 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:23 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:47:23 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:47:35 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:36 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:47:46 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:47:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:47:52 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:48:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:04 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:48:15 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:21 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:48:21 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:48:33 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:33 l'Explorateur a laissé sa place : sa mémoire est rendue
-       29/12 17:48:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       29/12 17:48:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       29/12 17:48:51 l'Explorateur a laissé sa place, mais son programme tourne encore
-       29/12 17:49:07 la nouvelle barre de Windows était figée : un Explorateur plus ancien (5012) est arrêté
-17:49:49 PLANTAGES 
+       29/12 18:02:37 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:02:43 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:02:43 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:02:55 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:02:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:03:06 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:12 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:03:12 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:03:24 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:24 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:03:35 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:42 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:03:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:03:53 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:03:54 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:04:04 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:11 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:11 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:22 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:28 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:28 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:40 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:46 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:04:46 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:04:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:04:58 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:05:09 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:15 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:15 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:05:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:33 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:05:45 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:05:51 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:05:51 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:06:03 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:06:14 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:20 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:06:20 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:06:32 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:06:43 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:06:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:06:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:07:01 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:02 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:07:13 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:19 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:07:19 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:07:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:07:42 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:07:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:07:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:00 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:00 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:08:11 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:18 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:08:18 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:29 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:35 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:08:35 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:08:47 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:08:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:08:58 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:09:04 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:09:04 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:09:16 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:09:16 l'Explorateur a laissé sa place : sa mémoire est rendue
+       29/12 18:09:27 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       29/12 18:09:33 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       29/12 18:09:33 l'Explorateur a laissé sa place, mais son programme tourne encore
+       29/12 18:09:50 la nouvelle barre de Windows était figée : un Explorateur plus ancien (4492) est arrêté
+18:10:30 PLANTAGES 
 
 ===== BILAN garde
 36 réussis, 0 ratés
