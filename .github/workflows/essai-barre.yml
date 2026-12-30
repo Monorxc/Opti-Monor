@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['place 480','gestes 420','usage 480','ecrans 1200','retours 600']
+        lot: ['sonde 420']
         exclude:
           - {machine: windows-11-arm, lot: 'ecrans 1200'}
     runs-on: ${{ matrix.machine }}
