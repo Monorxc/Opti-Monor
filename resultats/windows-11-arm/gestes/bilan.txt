@@ -1,0 +1,21 @@
+début gestes
+17:22:37 OK     machine propre 
+17:23:00 photo gestes-0-avant
+17:23:00     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7628, 43)] | nos programmes [] | notes []
+17:23:00    explorateurs : [(7628, 'de', 'parti', 7604)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+17:23:06 OK     la place est prise 
+17:23:10 photo 1-depart
+17:23:10 écran (0, 0, 1024, 768, 700)
+
+===== Un aperçu, puis la fenêtre en vraie grandeur
+17:23:20 OK     un programme ouvert montre son aperçu 451
+17:23:20 photo 2-apercu
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 220, in <module>
+    time.sleep(.6); photo('3-vraie-grandeur'); w=visible('vraie grandeur'); verifier("sur l'aperçu, la fenêtre se montre en vraie grandeur",g is not None,(a,[rect(x) for x in w],[rect(x) for x in note]))
+                    ~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 18, in photo
+    l,h=u.GetSystemMetrics(78),u.GetSystemMetrics(79); d=u.GetDC(None); V=C.c_void_p; m=V(g.CreateCompatibleDC(V(d))); b=V(g.CreateCompatibleBitmap(V(d),l,h)); g.SelectObject(m,b)
+                                                                                          ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'CreateCompatibleDC'
+code de fin : 1
