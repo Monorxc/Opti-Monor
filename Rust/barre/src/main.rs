@@ -624,6 +624,10 @@ fn oublier_la_recherche() {
 }
 /// Lire un fond d'écran ou des icônes demande un instant beaucoup de mémoire, que le programme garderait pour rien.
 fn menage() {
+    toutes(|b| {
+        b.iles.iter_mut().for_each(|i| i.bord.oublier_les_calculs());
+        Ok(())
+    });
     avec(chef(), |b| if !b.recherche.p.ouverte && b.panneau.ouvert.is_none() { b.gfx.trim() });
     // La version de cette demande, puis ses options : aucune.
     let quoi = [1u32, 0];

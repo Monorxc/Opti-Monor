@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [windows-2025]
-        lot: ['apercus 420']
+        machine: [windows-11-arm, windows-2025]
+        lot: ['place 480','gestes 420','usage 480']
         exclude:
           - {machine: windows-11-arm, lot: 'ecrans 1200'}
     runs-on: ${{ matrix.machine }}

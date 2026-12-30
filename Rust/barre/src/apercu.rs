@@ -16,11 +16,13 @@ use windows::core::*;
 
 /// Hauteur gardée pour la fenêtre des aperçus, en unités.
 const HAUT: f32 = 600.0;
-const BORDURE: f32 = 8.0;
+const BORDURE: f32 = 4.0;
+/// Sous l'image, dans sa carte.
+const BAS: f32 = 8.0;
 const TETE: f32 = 30.0;
-/// La place d'une image : hauteur, puis largeur au moins et au plus. Quand il y a plusieurs fenêtres, et quand il n'y en a qu'une.
-const IMAGE: (f32, f32, f32) = (238.0, 400.0, 423.0);
-const SEULE: (f32, f32, f32) = (349.0, 400.0, 620.0);
+/// La place d'une image : hauteur, puis largeur au moins et au plus. Les tailles de Windows 11, mesurées sur sa barre : une plaque de
+/// 216 sur 159 pour une fenêtre, 1080 sur 159 pour cinq, et des cartes de 100 pour des fenêtres hautes.
+const IMAGE: (f32, f32, f32) = (112.0, 84.0, 200.0);
 /// Avant de montrer une fenêtre en vraie grandeur, en millisecondes.
 const REGARD: u32 = 450;
 
@@ -79,13 +81,13 @@ impl Apercu {
 /// Range des fenêtres de ces dimensions sur une ou plusieurs lignes. Rend les places des cartes et la taille de la plaque.
 /// `taille` : celle choisie dans les réglages. Beaucoup de fenêtres : les images rapetissent, aucune n'est oubliée.
 pub fn disposer(dims: &[(f32, f32)], large: f32, haut: f32, taille: f32) -> (Vec<Rect>, (f32, f32)) {
-    let (h, mini, maxi) = if dims.len() == 1 { SEULE } else { IMAGE };
+    let (h, mini, maxi) = IMAGE;
     let mut part = taille;
     loop {
         let image = (h * part).round();
         let l = |d: &(f32, f32)| (h * d.0 / d.1).clamp(mini, maxi).min((large - 2.0 * BORDURE - 12.0) / part) * part;
         let l = |d: &(f32, f32)| l(d).round();
-        let hc = TETE + image + BORDURE;
+        let hc = TETE + image + BAS;
         let (mut v, mut x, mut y, mut bout) = (vec![], BORDURE, BORDURE, 0.0_f32);
         for d in dims {
             let lc = l(d) + 12.0;
@@ -196,7 +198,7 @@ impl Barre {
             let pris = if self.reglages.oui(Champ::Haut) { a.bottom() - e.y } else { e.bottom() - a.y } / self.k + 8.0;
             let haut = (e.h / self.k - 12.0).min(crate::decor::BANDE) - pris;
             let (places, dim) = disposer(&dims, large, haut.min(HAUT), self.reglages.de(Champ::Vue) as f32 / 100.0);
-            let cartes = fenetres.iter().zip(places).map(|(f, r)| Carte { f: *f, titre: fenetres::titre(*f), r, image: rect(r.x + 6.0, r.y + TETE + 2.0, r.w - 12.0, r.h - TETE - BORDURE), croix: rect(r.right() - 28.0, r.y + 4.0, 24.0, 24.0) }).collect();
+            let cartes = fenetres.iter().zip(places).map(|(f, r)| Carte { f: *f, titre: fenetres::titre(*f), r, image: rect(r.x + 6.0, r.y + TETE + 2.0, r.w - 12.0, r.h - TETE - BAS), croix: rect(r.right() - 28.0, r.y + 4.0, 24.0, 24.0) }).collect();
             let cle = match c {
                 Cible::Programme(n) => self.entrees[n].cle.clone(),
                 _ => String::new(),
@@ -283,7 +285,7 @@ impl Barre {
                         p.image_fit(i, rect(x, c.r.y + 7.0, 16.0, 16.0), 1.0);
                         x += 23.0;
                     }
-                    p.text(&c.titre, rect(x, c.r.y + 1.0, c.croix.x - x - 3.0, TETE - 1.0), style(12.5, 550, pal.text, Align::Left));
+                    p.text(&c.titre, rect(x, c.r.y + 1.0, if ici { c.croix.x } else { c.r.right() - 4.0 } - x - 3.0, TETE - 1.0), style(12.5, 550, pal.text, Align::Left));
                     // L'image se pose par-dessus ; ce fond se voit si Windows n'en a pas encore.
                     p.fill(c.image, 6.0, pal.card);
                     if ici {
@@ -430,11 +432,15 @@ mod essais {
         let (v, d) = disposer(&[(1920.0, 1080.0), (800.0, 1200.0)], 1500.0, HAUT, 1.0);
         assert_eq!(v.len(), 2);
         assert!(v[0].y == v[1].y && v[1].x > v[0].right() && v[0].w > v[1].w, "{v:?}");
-        assert!(d.0 >= v[1].right() && d.1 < 300.0, "{d:?}");
-        // La place de chaque image, comme promis.
-        assert!(v.iter().all(|r| r.w - 12.0 >= 400.0 && r.h - TETE - BORDURE >= 238.0), "{v:?}");
-        let (v, _) = disposer(&[(1920.0, 1080.0)], 1500.0, HAUT, 1.0);
-        assert!(v[0].w - 12.0 >= 620.0 && v[0].h - TETE - BORDURE >= 349.0, "{v:?}");
+        assert!(d.0 >= v[1].right(), "{d:?}");
+    }
+    #[test]
+    fn a_la_taille_de_windows() {
+        // Mesuré sur la barre de Windows 11 à 100 % : le nombre de fenêtres, leur taille, et celle de la plaque.
+        for (n, f, l, h) in [(1, (1600.0, 900.0), 216.0, 159.0), (2, (1600.0, 900.0), 432.0, 159.0), (3, (500.0, 900.0), 300.0, 159.0), (5, (1600.0, 900.0), 1080.0, 159.0)] {
+            let (_, d) = disposer(&vec![f; n], 1896.0, HAUT, 1.0);
+            assert!((d.0 - l).abs() <= 14.0 && (d.1 - h).abs() <= 3.0, "{n} : {d:?}");
+        }
     }
     #[test]
     fn beaucoup_de_fenetres() {

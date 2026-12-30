@@ -196,7 +196,7 @@ impl Barre {
                     Tailles,
                     Reglette("Hauteur", Champ::Hauteur, "px"),
                     Reglette("Icônes", Champ::Cote, "px"),
-                    Ligne::Croquis("Logo Windows et programmes", vec![(self::Croquis::Places(0.36, 0.52), "Au centre", Action::Disposer(0)), (self::Croquis::Places(0.0, 0.42), "Logo au début", Action::Disposer(1)), (self::Croquis::Places(0.0, 0.16), "À gauche", Action::Disposer(2)), (self::Croquis::Places(0.60, 0.76), "À droite", Action::Disposer(3))]),
+                    Ligne::Croquis("Logo Windows et programmes", vec![(self::Croquis::Places(0.36, 0.52), "Au centre", Action::Disposer(0)), (self::Croquis::Places(0.0, 0.42), "Logo au début", Action::Disposer(1)), (self::Croquis::Places(0.0, 0.16), "À gauche", Action::Disposer(2)), (self::Croquis::Places(0.52, 0.68), "À droite", Action::Disposer(3))]),
                     Choix("Batteries", Champ::Piles, PILES.to_vec()),
                 ];
                 if crate::barre::ecrans().len() > 1 && self.reglages.oui(Champ::Tous) {
@@ -296,6 +296,9 @@ impl Barre {
                 }
                 v.push(Ligne::Croquis("Les fenêtres agrandies", vec![(self::Croquis::Flotte, "Sous la barre", Action::Regler(Champ::Fenetres, 0)), (self::Croquis::Arretee, "Arrêtées à la barre", Action::Regler(Champ::Fenetres, crate::barre::ARRETEES)), (self::Croquis::Derriere, "Devant la barre", Action::Regler(Champ::Fenetres, crate::barre::DEVANT_ELLE))]));
                 v.push(Choix("Se cacher", Champ::Cacher, vec![("Non", 0), ("Toujours", 1), ("Si une fenêtre la touche", 2)]));
+                if self.reglages.de(Champ::Fenetres) == 0 && !self.se_cache() {
+                    v.push(Note("Elle peut couvrir le bas d'une fenêtre. « Si une fenêtre la touche » : elle s'efface, et revient quand la souris va au bord."));
+                }
                 v
             }
             _ => {
@@ -916,14 +919,14 @@ impl Barre {
                     }
                 }
                 Ligne::Appareils => {
-                    nom("Appareils", 90.0);
+                    nom("Batteries montrées", 130.0);
                     let n = self.batteries.len();
                     if n == 0 {
-                        p.text(t("Aucune batterie lue"), rect(r.x + 100.0, r.y, r.w - 100.0, r.h), style(11.5, 450, pal.dim, Align::Right));
+                        p.text(t("Aucune batterie lue"), rect(r.x + 130.0, r.y, r.w - 130.0, r.h), style(11.5, 450, pal.dim, Align::Right));
                     }
                     let mut x = r.right();
                     // Autant d'appareils qu'il en tient, dans l'ordre de la barre.
-                    let place = ((r.w - 90.0) / n.max(1) as f32 - 4.0).min(120.0);
+                    let place = ((r.w - 130.0) / n.max(1) as f32 - 4.0).min(120.0);
                     for (n, b) in self.batteries.iter().enumerate().rev() {
                         let l = (p.measure(&b.nom, 11.5, 600) + 36.0).min(place);
                         x -= l;

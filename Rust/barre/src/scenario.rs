@@ -178,6 +178,8 @@ fn portrait(f: HWND) -> Option<(RECT, Vec<u8>)> {
     }
 }
 /// La barre et ce qui est ouvert, posés sur le fond d'écran. `large` : de quel x à quel x, en part de l'écran.
+/// La clarté des fausses fenêtres sur les photos, plus un ; zéro : blanches, et seulement dans la vitrine.
+static TEINTE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
     let k = b.k;
     let tout = b.ecran.right - b.ecran.left;
@@ -194,8 +196,8 @@ fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
             let o = ((y * l + x) * 4) as usize;
             // Une fenêtre toute blanche, là où il y en a une.
             let (ex, ey) = (b.ecran.left + x0 + x, y0 + y);
-            let blanche = VITRINE.load(Ordering::Relaxed) && b.faux.2.iter().flatten().any(|f| (f.left..f.right).contains(&ex) && (f.top..f.bottom).contains(&ey));
-            (0..3).for_each(|i| px[o + i] = if blanche { 255 } else { c[i] as u8 });
+            let blanche = (VITRINE.load(Ordering::Relaxed) || TEINTE.load(Ordering::Relaxed) > 0) && b.faux.2.iter().flatten().any(|f| (f.left..f.right).contains(&ex) && (f.top..f.bottom).contains(&ey));
+            (0..3).for_each(|i| px[o + i] = if blanche { TEINTE.load(Ordering::Relaxed).wrapping_sub(1) } else { c[i] as u8 });
         }
     }
     for f in [b.s.f, b.panneau.p.s.f, b.apercu.p.s.f, b.recherche.p.s.f] {
@@ -396,7 +398,14 @@ pub fn allures(b: &mut Barre) -> Result<()> {
     b.lire_musique()?;
     b.etats.son = Some((0.45, false));
     b.refaire(true)?;
-    let noms = ["bas", "haut", "clair", "nuit", "damier", "fenetre", "reunis", "collee", "panneau", "apercu-1", "apercu-2", "apercu-9", "pilule", "pilule-haut", "pilule-nuit", "rien", "petite", "normale", "grande", "modifier", "modifier-nuit"];
+    let noms = ["bas", "haut", "clair", "nuit", "damier", "fenetre", "reunis", "collee", "panneau", "apercu-1", "apercu-2", "apercu-9", "pilule", "pilule-haut", "pilule-nuit", "rien", "petite", "normale", "grande", "modifier", "modifier-nuit", "ecrans", "contenu", "anneau-petite", "anneau-normale", "anneau-grande", "icone-petite", "icone-normale", "icone-grande", "sur-claire", "sur-sombre"];
+    // Tout au plus haut : 100 %, 100°.
+    if (23..=28).contains(&n) {
+        b.etats.son = Some((1.0, false));
+        b.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner()).chaleur = Some(100.0);
+        b.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner()).ram = 1.0;
+        b.refaire(true)?;
+    }
     if n > 0 {
         photo(b, &format!("ilots-{n}-{}", noms[n - 1]), (0.0, 1.0));
     }
@@ -498,7 +507,31 @@ pub fn allures(b: &mut Barre) -> Result<()> {
             }
             b.agir(Action::Personnaliser)?;
         }
-        21 => {
+        21 => b.agir(Action::Onglet(crate::panneau::ECRANS))?,
+        22 => b.agir(Action::Onglet(3))?,
+        23..=28 => {
+            if n == 23 {
+                b.fermer_panneau()?;
+                regle(b, Champ::PMemoire, 1);
+                regle(b, Champ::Jourdate, 2);
+                let mut v = b.batteries.clone();
+                v.push(crate::donnees::Batterie { nom: "Clavier".into(), genre: "clavier".into(), ..v[0].clone() });
+                v.iter_mut().zip([(100, false), (100, true), (8, false), (46, false)]).for_each(|(b, x)| (b.pourcent, b.charge) = x);
+                b.batteries = v;
+            }
+            regle(b, Champ::Piles, (n as i32 - 23) / 3);
+            b.reglages.mettre_taille((n as usize - 23) % 3);
+        }
+        29 | 30 => {
+            if n == 29 {
+                b.reglages.mettre_taille(0);
+                regle(b, Champ::Piles, 0);
+            }
+            TEINTE.store(if n == 29 { 0u8 } else { 30 }, Ordering::Relaxed);
+            VITRINE.store(true, Ordering::Relaxed);
+            b.faux.2 = Some(vec![b.ecran]);
+        }
+        31 => {
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
             return Ok(());
         }
@@ -545,6 +578,13 @@ pub fn memoire(b: &mut Barre) -> Result<()> {
             5 => b.ouvrir(Detail::Ilot(Genre::Heure)),
             6 => b.ouvrir(Detail::Son),
             7 => b.basculer_recherche(),
+            // Comme si la recherche était fermée depuis plus d'une minute et demie.
+            8 if t == 0 => {
+                b.recherche.fermee = std::time::Instant::now().checked_sub(Duration::from_secs(95));
+                crate::OREILLES.with(|o| o.borrow_mut().battue = None);
+                unsafe { SetTimer(Some(b.c.chef), crate::T_HEURE, 10, None) };
+                Ok(())
+            }
             _ => Ok(()),
         },
         1 | 3 | 5 | 7 => {
@@ -737,7 +777,7 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             b.faux.0 = Some(q);
             b.souris_apercu(false)?;
             dire(sous(q) == b.apercu.p.s.saisie.0 as isize, "l'aperçu reçoit les clics", fenetres::nom_classe(sous(q)));
-            dire(c.image.w >= 400.0 && c.image.h >= 238.0, "chaque image a sa place", format!("{:?}", c.image));
+            dire(c.image.w == 200.0 && c.image.h == 112.0, "chaque image a la taille de Windows", format!("{:?}", c.image));
             b.agrandir()?;
             let (vue, r) = b.apercu.grandeur.as_ref().map_or((false, RECT::default()), |g| g.a_l_ecran());
             dire(vue && r == fenetres::place(c.f) && b.apercu.grandeur.as_ref().is_some_and(|g| g.de == c.f), "la fenêtre survolée se montre en vraie grandeur, à sa place", format!("{r:?}"));

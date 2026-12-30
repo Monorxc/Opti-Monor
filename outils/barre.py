@@ -39,6 +39,7 @@ BILAN=[]
 def verifier(quoi,ok,detail=''):
     ok=ok is not None and ok is not False and ok!=[] and ok!=0 or isinstance(ok,float); BILAN.append((ok,quoi)); dire('OK    ' if ok else 'ECHEC ',quoi,detail); return ok
 def ecrire_ini(**k):
+    k={'Fenetres':1,**k} # sauf dans le lot « place », les fenêtres s'arrêtent à la barre
     t=''.join(f'{a}={b}\n' for a,b in k.items()); open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write(t)
 def ini(k):
     for l in open(os.path.join(D,'barre.ini'),encoding='utf-8'):
@@ -220,14 +221,39 @@ if ETAPE=='coupure':
     titre('Rouverte pour rester à côté'); une_prise('encore'); time.sleep(4); verifier('coupé encore',couper()); session(); ecrire_ini(Remplacer=0); lancer(); time.sleep(8); verifier('à côté : la barre de Windows reste',commande('--etat')[0]==1 and explorateur_la() and travail()==depart_travail,(travail(),notes())); verifier('plus aucune note de la coupure',not [x for x in notes() if not x.startswith(('arret','ancien','occupe'))],notes()); commande('--quitter')
     titre('Fichiers abîmés par la coupure : pleins de zéros')
     une_prise('avant les fichiers abîmés'); time.sleep(4); couper(); f=[os.path.join(D,'barre.ini')]+SEC(); [open(x,'r+b').write(b'\0'*max(os.path.getsize(x),64)) for x in f]; dire('abîmés :',[os.path.basename(x) for x in f]); session(); lancer(); time.sleep(8); verifier("elle s'ouvre quand même, à côté de celle de Windows",commande('--etat')[0]==1 and explorateur_la()); photo('3-abimes'); r=commande('--remplacer','oui'); verifier('et peut prendre la place',r[0]==0 and prise() is not None,r); commande('--quitter'); attendre(explorateur_la,10); time.sleep(3); normal('à la fin'); journal(30)
-if ETAPE=='zone':
-    # Que fait Windows d'une fenêtre déjà agrandie quand la zone de travail change sans annonce (fWinIni = 0), l'Explorateur fermé ?
-    une_prise('zone'); time.sleep(4); S.Popen(['notepad.exe'],**RIEN); time.sleep(4); w=fen('Notepad')[0]; u.SetWindowPos(H(w),None,60,60,500,300,0x14); u.ShowWindow(w,3); time.sleep(1.5); e=(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1)); dire('écran',e,'travail',travail(),'agrandie',rect(w))
-    def zone(b,drapeau):
-        r=W.RECT(e[0],e[1],e[2],b); d=time.time(); o=u.SystemParametersInfoW(0x2F,0,C.byref(r),drapeau); m=round((time.time()-d)*1000); time.sleep(.2); un=rect(w); time.sleep(1.5); dire('bas',b,'drapeau',drapeau,'rendu',o,m,'ms | travail',travail(),'| tout de suite',un,'| après',rect(w)); return rect(w)
-    for d in(0,0,2):
-        a=zone(e[3],d); b=zone(e[3]-120,d); verifier(f'drapeau {d} : la fenêtre agrandie suit',a!=b,(a,b)); photo(f'zone-{d}')
-    commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); dire('rendu : travail',travail(),'agrandie',rect(w))
+if ETAPE=='place':
+    # Les trois façons de vivre avec les fenêtres agrandies : au départ, elles passent sous la barre.
+    e=(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1)); depart=travail(); ordre=lambda f,g_: next((x for x in fenetres_z() if x in(f,g_)),None)
+    def fenetres_z():
+        v=[]; f=u.GetTopWindow(None)
+        while f: v.append(f); f=u.GetWindow(C.c_void_p(f),2)
+        return v
+    ecrire_ini(Remplacer=1,Fenetres=0); S.Popen(['notepad.exe'],**RIEN); time.sleep(4); w=fen('Notepad')[0]; u.SetWindowPos(H(w),None,60,60,500,300,0x14); u.ShowWindow(w,3); time.sleep(1); dire('avant : agrandie',rect(w),'travail',depart); avant=rect(w)
+    lancer(); verifier('la place est prise',prise()); time.sleep(4); barre=principale()[0]; pleine=lambda: rect(w)[3]>=e[3] and rect(w)[1]<=0
+    verifier('au départ, aucune place réservée',travail()==e,travail()); verifier("la fenêtre déjà agrandie descend jusqu'en bas",pleine(),rect(w)); photo('1-flotte')
+    u.SwitchToThisWindow(H(w),True); time.sleep(1.5); verifier('devant, elle ne passe pas pour un jeu : la barre reste visible',u.IsWindowVisible(H(barre)) and ordre(barre,w)==barre,(classe(u.GetForegroundWindow()),bool(u.IsWindowVisible(H(barre))))); photo('2-devant')
+    u.ShowWindow(w,9); time.sleep(.5); u.ShowWindow(w,3); time.sleep(1); verifier('agrandie de nouveau, pareil',pleine(),rect(w))
+    B=cadre(); y=milieu_barre(B); libre=None
+    for x in range(e[2]*30//100,e[2]*40//100,6):
+        f=u.WindowFromPoint(W.POINT(x,y)); 
+        if pid_de(u.GetAncestor(C.c_void_p(f),2))==pid_de(w): libre=x; break
+    verifier("entre les îlots, le clic va à la fenêtre dessous",libre,libre)
+    if libre: souris(libre,y,4); bouton(2); bouton(4); time.sleep(.5); verifier('... pour de bon',u.GetForegroundWindow()==w,classe(u.GetForegroundWindow()))
+    def verre():
+        s_=visible('détail - souris'); o=rect(s_[0]); r=W.RECT(); u.GetWindowRgnBox(C.c_void_p(s_[0]),C.byref(r)); return o[0]+r.left,o[1]+r.top,o[0]+r.right,o[1]+r.bottom
+    clic=lambda x,y: (souris(x,y,4),time.sleep(.3),bouton(2),bouton(4),time.sleep(1.2))
+    def carte(n,note): p=verre(); clic(p[0]+18+404*(2*n+1)//6,p[3]-58-(40 if note else 0)-32-37); time.sleep(2)
+    if modifier(B):
+        p=verre(); dire('panneau',p); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); photo('3-ecrans')
+        carte(1,True); t=travail(); photo('4-arretee'); verifier('« Arrêtées à la barre » : la place est réservée tout de suite',ini('Fenetres')=='1' and t[3]<e[3]-30,(ini('Fenetres'),t)); verifier('... et la fenêtre déjà agrandie remonte',abs(rect(w)[3]-t[3])<=13,(rect(w),t))
+        carte(2,False); photo('5-derriere'); verifier('« Devant la barre » : toute la place est rendue',ini('Fenetres')=='2' and travail()==e and pleine(),(ini('Fenetres'),travail(),rect(w))); verifier('... et la barre est derrière la fenêtre',ordre(barre,w)==w and u.IsWindowVisible(H(barre)))
+        refermer(B); u.ShowWindow(w,6); time.sleep(1.5); photo('6-derriere-bureau'); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre réduite : la barre est là, devant le bureau',pid_de(f)==pid_de(barre) and classe(f)=='OptiMonor.Barre',classe(f)); u.ShowWindow(w,3); time.sleep(1.5); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre agrandie : elle passe devant',pid_de(f)==pid_de(w),classe(f))
+        u.ShowWindow(w,6); time.sleep(1.5)
+        if modifier(B):
+            p=verre(); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); u.ShowWindow(w,8); u.ShowWindow(w,3); time.sleep(1.5); carte(0,False); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w))); refermer(B)
+    journal(8); commande('--rendre'); attendre(explorateur_la,15); time.sleep(5); photo('8-rendu'); verifier('rendue : la place de la barre de Windows est revenue',travail()==depart,(travail(),depart)); verifier('... et la fenêtre agrandie se remet au-dessus',rect(w)==avant,(rect(w),avant))
+    titre('En gardant le bureau de Windows'); commande('--quitter'); propre(); u.ShowWindow(w,3); ecrire_ini(Remplacer=1,Explorateur=1,Fenetres=0); lancer(); time.sleep(10); dire(commande('--etat'),travail(),rect(w)); verifier("Explorateur gardé : aucune place réservée, la fenêtre descend jusqu'en bas",travail()[3]>=e[3]-2 and rect(w)[3]>=e[3]-2,(travail(),rect(w))); photo('9-garde')
+    commande('--rendre'); time.sleep(4); verifier('... et tout est rendu',travail()==depart and rect(w)==avant,(travail(),rect(w))); commande('--quitter')
 if ETAPE=='apercus':
     # Les aperçus de Windows 11, mesurés à 100 %.
     dire('résolution',ps1('Set-DisplayResolution -Width 1920 -Height 1080 -Force')); time.sleep(6)

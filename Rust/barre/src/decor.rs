@@ -268,6 +268,10 @@ impl Bord {
     pub fn oublier(&mut self) {
         self.fait = None;
     }
+    /// Le dessin reste, ce qui a servi à le faire est rendu.
+    pub fn oublier_les_calculs(&mut self) {
+        self.plaque.oublier_les_calculs();
+    }
     /// Rien n'est montré : ses images sont rendues.
     pub fn alleger(&mut self) {
         self.oublier();
