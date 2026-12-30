@@ -236,7 +236,8 @@ impl Plaquette {
     }
     /// Range la fenêtre une fois la plaque effacée. Vrai s'il faut encore attendre.
     pub fn finir(&mut self) -> Result<bool> {
-        if self.ouverte || !self.verre.leaving() {
+        // Sans animations dans Windows, la plaque s'efface d'un coup, mais sa fenêtre reste à ranger.
+        if self.ouverte || !self.s.montree.get() {
             return Ok(false);
         }
         if self.ferme_depuis.elapsed() < Duration::from_millis(260) {

@@ -475,19 +475,19 @@ if ETAPE=='traycompact':
     x64=os.environ.get('PROCESSOR_ARCHITECTURE')!='ARM64' and 'arm' not in os.environ.get('M','')
     tc('--profil','3'); attendre(lambda: hotes(),25); time.sleep(3); etat_tc('profil à 40'); 
     if x64: verifier('TrayCompact règle la barre de Windows',hauteur()==40 and hotes(),hauteur())
-    d=time.time(); ecrire_ini(Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); verifier('la place est prise',t,f'{t} s'); verifier("l'Explorateur est resté assez longtemps pour TrayCompact",tcini()['Echecs'] in('0',None),tcini())
+    d=time.time(); ecrire_ini(Version=5,Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); verifier('la place est prise',t,f'{t} s'); verifier("l'Explorateur est resté assez longtemps pour TrayCompact",tcini()['Echecs'] in('0',None),tcini())
     vus,exp,d=0,0,time.time(); deja={x['pid'] for x in des('explorer.exe')}
     while time.time()-d<45: P=[x['nom'] for x in processus()]; vus=max(vus,P.count('TrayCompact.exe')); exp=max(exp,len([x for x in des('explorer.exe') if x['pid'] not in deja])); time.sleep(.15)
     etat_tc('pris'); verifier('il ne tente aucun branchement',vus==1,vus); verifier("il ne relance pas l'Explorateur",exp==0,exp); verifier('notre bureau lui répond',[h[0] for h in hotes()]==['Barre.exe'],hotes())
     a=travail()[3]; photo('tc-1-petite'); tc('--profil','4'); time.sleep(5); b=travail()[3]; etat_tc('profil à 56'); photo('tc-2-grande'); verifier('notre barre suit un profil changé',a-b==16,(a,b))
     r=commande('--rendre'); verifier('--rendre',r[0]==0,r); t=attendre(lambda: any(h[0]=='explorer.exe' for h in hotes()),40); time.sleep(4); etat_tc('rendu')
     if x64: verifier('la barre de Windows retrouve sa taille',hauteur()==56,(hauteur(),f'{t} s'))
-    commande('--quitter'); ecrire_ini(Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); verifier('la place est reprise',t,f'{t} s')
+    commande('--quitter'); ecrire_ini(Version=5,Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); verifier('la place est reprise',t,f'{t} s')
     for n in 1,2:
         touche(0x5B,0x49); t=attendre(parametres,30); dire('Paramètres',n,t,'s'); time.sleep(2); fermer(parametres()); time.sleep(2); ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force"); t=attendre(bureau_a_nous,130,.5); etat_tc(f'Paramètres {n}, reparti en {t} s')
     time.sleep(3); verifier('deux visites des Paramètres : tailles gardées',tcini()['Barre']=='56' and tcini()['Echecs'] in('0',None),tcini())
     a=travail()[3]; silence([EXE,'--leave']); time.sleep(3); etat_tc('TrayCompact fermé'); verifier('TrayCompact fermé : même taille',travail()[3]==a and not des('TrayCompact.exe'),travail())
-    commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
+    commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Version=5,Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
 titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); ETAPE=='ecrans' and [v.__setitem__(2,v[2] and v[2][:48]) for v in (avant_registre,r)]; verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]
 
