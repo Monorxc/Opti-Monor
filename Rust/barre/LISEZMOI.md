@@ -1,4 +1,4 @@
-# Barre Opti Monor (essai 0.5.1)
+# Barre Opti Monor (essai 0.5.2)
 
 Barre des tâches flottante en Rust. Elle se pose à côté de celle de Windows ou, si on le demande, à sa place.
 Fichier livré : `Application\Lanceur\Barre.exe`. Clic droit dessus : « Modifier la barre » ou « Fermer la barre ».
@@ -65,10 +65,13 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 
 ## Ce qu'elle fait
 
-- **Modifier la barre** : dix-sept éléments (logo Windows, recherche, vue des tâches, bureau, Opti Monor, programmes, musique, mesures, batteries,
-  pilule, clé USB, micro utilisé, langue du clavier, réseau, volume, autres icônes, date). Chacun se glisse d'un îlot à l'autre, d'un écran à l'autre, ou hors de la barre pour le retirer ; un îlot vide disparaît.
+- **Modifier la barre** : dix-huit éléments (logo Windows, recherche, vue des tâches, bureau, Opti Monor, programmes, musique, mesures, batteries,
+  pilule, clé USB, micro utilisé, langue du clavier, réseau, volume, autres icônes, date, fenêtre de devant). Chacun se glisse d'un îlot à l'autre, d'un écran à l'autre, ou hors de la barre pour le retirer ; un îlot vide disparaît.
   Trois tailles prêtes (40, 48 et 58 de haut), ou hauteur, icônes et écart au choix. Annuler, et retour au départ.
   Clic droit sur un élément : Retirer, Déplacer, Taille.
+- **Dispositions** (onglet Modèles) : Îlots, Windows 11, À gauche et Fil, en un clic, qu'« Annuler » défait. Les siennes : garder, nommer, reprendre, retirer,
+  exporter, importer (dix au plus). Un fichier `.disposition` est un petit texte, dans le dossier `dispositions` à côté de `barre.ini` : la place
+  des éléments, la pilule et l'allure. Jamais les programmes épinglés, les appareils ni un dossier. À l'importation, seul ce que la barre connaît est lu.
 - **Une barre par écran**, avec les mêmes réglages partout ou les siens (`Ilots@2=`, `Hauteur@2=` dans `barre.ini`).
 - **Pilule** : seize éléments, à choisir et à ranger en les glissant, pour la pilule fermée et pour son panneau ; tuiles simples ou larges.
   « Bureau | Jeu » demande le mode à Opti Monor, qui montre sa fenêtre de confirmation. Ce qu'elle montre n'est pas répété ailleurs.
@@ -80,6 +83,9 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - **Icônes de Windows** : chacune se retire et se déplace seule. Clé USB et micro ne se montrent que quand ils servent, la langue à partir de deux claviers. Molette : volume.
 - **Clic du milieu dans le vide** : rien, le bureau, couper le son ou le Gestionnaire des tâches.
 - **Verre clair** : le fond d'écran se voit à travers ; il s'assombrit quand une fenêtre passe dessous. Une couleur par îlot si on veut.
+- **Dossiers** : si `Dossiers.exe` est à côté d'Opti Monor, l'onglet Programmes propose de l'utiliser (`Dossiers=Opti Monor` dans `barre.ini`, ou le
+  chemin d'un autre programme). Rien n'est choisi à sa place : sans cela, c'est Windows qui décide, comme pour un double-clic. S'il disparaît, Windows reprend.
+  Il ouvre alors les dossiers lancés depuis la barre et son bureau, l'icône de l'Explorateur, et Windows + E pendant le remplacement.
 - **Jeux** : la barre s'efface sur l'écran d'un programme en plein écran, et lit moins souvent les mesures.
 - Lit sans y écrire : `Donnees\batteries.tsv` et `etat.json` d'Opti Monor, `TrayCompact.ini`.
 
@@ -89,7 +95,8 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - Une fenêtre ouverte en administrateur ne suit pas le changement de place quand on passe d'un choix à l'autre pour les fenêtres agrandies.
 - Sans l'Explorateur, Windows + flèches ne range plus les fenêtres : Windows garde ces touches pour lui, sans rien en faire.
   La barre répond à Ctrl + Alt + Windows + flèches (avec Maj : d'un écran à l'autre).
-- Un dossier ouvert avec l'Explorateur pendant le remplacement laisse parfois son programme ouvert après sa fermeture (environ 40 Mo).
+- Un dossier ouvert avec l'Explorateur pendant le remplacement laisse parfois son programme ouvert après sa fermeture (environ 40 Mo, vu sur
+  Windows Server 2025). La barre ne l'arrête pas de force : une copie de fichiers peut encore y tourner. Avec Dossiers, il ne s'ouvre pas.
 - Lire les notifications, « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
   la page ou le volet de Windows.
 - Une fenêtre réduite n'a pas toujours d'image à jour dans son aperçu : Windows garde la dernière.

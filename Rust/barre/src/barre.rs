@@ -118,7 +118,7 @@ pub struct Ilot {
     pub accord: Accord,
     boite: ContainerVisual,
     calque: Layer,
-    morceaux: Vec<Morceau>,
+    pub morceaux: Vec<Morceau>,
     /// En pixels, dans la fenêtre de la barre.
     pub place: Rect,
 }
@@ -745,6 +745,39 @@ impl Barre {
         v
     }
 
+    /// Le programme et le titre de la fenêtre de devant, sans le nom que le programme répète au bout.
+    pub fn titre_de_devant(&self) -> Option<(String, String)> {
+        let e = self.entrees.iter().find(|e| e.fenetres.contains(&self.devant))?;
+        let nom = self.c.nom(&e.cle, &e.chemin);
+        let titre = fenetres::titre(self.devant);
+        let court = [" - ", " \u{2013} ", " \u{2014} "].iter().find_map(|s| titre.strip_suffix(&nom)?.strip_suffix(s)).unwrap_or(&titre).trim().to_string();
+        Some((nom.clone(), if court == nom { String::new() } else { court }))
+    }
+    fn contenu_fenetre(&self) -> Vec<Morceau> {
+        let Some((nom, titre)) = self.titre_de_devant() else { return vec![] };
+        // À gauche, il s'arrête avant les programmes du milieu : un long titre ne les pousse jamais.
+        let r = &self.reglages;
+        let milieu = r.pose(Genre::Programmes);
+        let libre = if r.de(Champ::Centre) == 0 && r.pose(Genre::Fenetre).cote == Cote::Gauche && milieu.cote == Cote::Milieu {
+            let (jour, bord) = self.ecarts();
+            let a = |c: Cote| r.ilots.iter().filter(move |p| p.cote == c && !matches!(p.genre, Genre::Fenetre | Genre::Programmes)).map(|p| self.ilots[p.genre as usize].place.w / self.k).filter(|l| *l > 0.0).map(move |l| l + jour).sum::<f32>();
+            // Le groupe du milieu, au plus large qu'il puisse être de ce côté-ci.
+            self.dim.0 / self.k / 2.0 - self.plan.largeur / 2.0 - bord - a(Cote::Gauche) - a(Cote::Milieu) - 2.0 * jour - 2.0 * BOUT
+        } else {
+            260.0
+        }
+        .min(360.0);
+        let l = (self.gfx.shared.measure(&nom, 12.5, 650, None).0.ceil() + 1.0).min(150.0);
+        if libre < 48.0 {
+            return vec![];
+        }
+        let mut v = vec![Texte(nom, 12.5, 650, Ton::Texte, l.min(libre))];
+        let reste = libre - l - 10.0;
+        if !titre.is_empty() && reste >= 50.0 {
+            v.extend([Espace(10.0), Texte(titre, 12.5, 450, Ton::Texte, reste)]);
+        }
+        v
+    }
     fn contenu(&self, g: Genre) -> Vec<Morceau> {
         let r = &self.reglages;
         let mot = |m: &str, ton: Ton| Texte(m.into(), 12.0, 600, ton, 0.0);
@@ -778,8 +811,8 @@ impl Barre {
                     return vec![Icone(if v == 0.0 { '\u{E74F}' } else { '\u{E767}' }, 15.0, Ton::Accent), Espace(8.0), Anneau(v, Ton::Accent), Espace(8.0), Fixe(pour_cent(v), 12.0, 600, Ton::Texte, pour_cent(1.0))];
                 }
                 let Some(p) = &self.piste else { return vec![] };
-                let cote = (self.taille.barre - 14.0).min(40.0);
-                let deux = self.taille.barre >= DEUX_LIGNES;
+                let deux = self.taille.barre >= DEUX_LIGNES && !r.oui(Champ::Ligne);
+                let cote = (self.taille.barre - 14.0).min(if r.oui(Champ::Ligne) { 26.0 } else { 40.0 });
                 let mut m = match &self.pochette {
                     Some((_, b)) => vec![Image(Img(b.clone()), cote)],
                     None => vec![Icone('\u{EC4F}', 16.0, Ton::Accent)],
@@ -852,11 +885,22 @@ impl Barre {
             Genre::Cles => vec![Icone('\u{E88E}', 14.0, Ton::Texte)],
             Genre::Micro if self.etats.micro.is_empty() => vec![],
             Genre::Micro => vec![Icone('\u{E720}', 14.0, Ton::Texte)],
+            Genre::Fenetre => self.contenu_fenetre(),
             Genre::Langue => crate::materiel::langue(self.devant).map(|l| vec![mot(&l, Ton::Texte)]).unwrap_or_default(),
             Genre::Heure => {
                 let h = unsafe { GetLocalTime() };
                 let heure = if r.oui(Champ::Secondes) { format!("{:02}:{:02}:{:02}", h.wHour, h.wMinute, h.wSecond) } else { format!("{:02}:{:02}", h.wHour, h.wMinute) };
                 let mut v = vec![];
+                if r.oui(Champ::Ligne) {
+                    if r.oui(Champ::Jourdate) {
+                        v.extend([Texte(date_courte(&h, r.de(Champ::Jourdate) == 2), 12.5, 500, Ton::Texte, 0.0), Espace(12.0)]);
+                    }
+                    v.push(Texte(heure, 13.5, 700, Ton::Texte, 0.0));
+                    if r.oui(Champ::Cloche) {
+                        v.extend([Espace(10.0), Icone('\u{EA8F}', 14.0, Ton::Texte)]);
+                    }
+                    return v;
+                }
                 if r.oui(Champ::Jourdate) && self.taille.barre >= DEUX_LIGNES_HEURE {
                     v.push(Double(heure, date_courte(&h, r.de(Champ::Jourdate) == 2), true, 0.0));
                     if r.oui(Champ::Cloche) {
@@ -878,6 +922,11 @@ impl Barre {
         }
     }
 
+    /// La barre le montre elle-même, en élément ou dans la pilule : l'icône de Windows ferait double.
+    fn montre_deja(&self, g: Genre) -> bool {
+        let pilule = |w| self.reglages.pose(Genre::Pilule).montre && self.reglages.pilule.a(false, w);
+        self.reglages.pose(g).montre && (g != Genre::Cles || !self.etats.cles.is_empty()) || g == Genre::Son && pilule(Widget::Volume) || g == Genre::Reseau && pilule(Widget::Reseau)
+    }
     /// La pilule le montre déjà : inutile de le voir deux fois.
     pub fn deja(&self, w: Widget) -> bool {
         self.reglages.oui(Champ::PSeul) && self.reglages.pilule.a(false, w) && self.reglages.pose(Genre::Pilule).montre
@@ -908,30 +957,40 @@ impl Barre {
 
     /// Repeindre ce qui a changé, puis ranger les îlots. Rien ne bouge si rien n'a changé.
     pub fn refaire(&mut self, doux: bool) -> Result<()> {
-        let (k, h) = (self.k, self.taille.barre);
         let mut change = !doux;
         for n in 0..self.ilots.len() {
             let genre = self.ilots[n].genre;
             if genre == Genre::Programmes {
                 continue;
             }
-            let m = self.contenu(genre);
-            if m == self.ilots[n].morceaux && doux {
-                continue;
-            }
-            change = true;
-            let l = dessin::largeur(&m, &self.gfx.shared);
-            let i = &mut self.ilots[n];
-            i.morceaux = m;
-            // Un îlot n'est jamais plus étroit que haut : une seule icône donne un rond.
-            i.place.w = if i.morceaux.is_empty() || l == 0.0 { 0.0 } else { ((l + 2.0 * BOUT + 2.0).max(h.min(44.0)) * k).round() };
-            self.peindre_ilot(n)?;
+            change |= self.refaire_element(n, doux)?;
         }
         change |= self.refaire_programmes(!doux)?;
         if change {
             self.ranger(doux)?;
         }
         self.repeindre_panneau()
+    }
+
+    /// Relit un élément, et le repeint s'il a changé.
+    fn refaire_element(&mut self, n: usize, doux: bool) -> Result<bool> {
+        let (k, h) = (self.k, self.taille.barre);
+        let m = self.contenu(self.ilots[n].genre);
+        if m == self.ilots[n].morceaux && doux {
+            return Ok(false);
+        }
+        let l = dessin::largeur(&m, &self.gfx.shared);
+        let i = &mut self.ilots[n];
+        i.morceaux = m;
+        // Un îlot n'est jamais plus étroit que haut : une seule icône donne un rond.
+        i.place.w = if i.morceaux.is_empty() || l == 0.0 { 0.0 } else { ((l + 2.0 * BOUT + 2.0).max(h.min(44.0)) * k).round() };
+        self.peindre_ilot(n)?;
+        Ok(true)
+    }
+    /// Une autre fenêtre est devant, ou son titre a changé.
+    fn refaire_devant(&mut self) -> Result<bool> {
+        let p = self.refaire_programmes(false)?;
+        Ok(self.refaire_element(Genre::Fenetre as usize, true)? | p)
     }
 
     /// Peint un élément, et note où sont ses boutons.
@@ -1490,7 +1549,7 @@ impl Barre {
                 self.fermer_panneau()?;
                 self.ouvrir_les_notifications();
             }
-            Cible::Ilot(Genre::Programmes) => {}
+            Cible::Ilot(Genre::Programmes | Genre::Fenetre) => {}
             Cible::Ilot(g) => {
                 self.fermer_apercu()?;
                 return self.ouvrir(Detail::Ilot(g));
@@ -1509,8 +1568,8 @@ impl Barre {
         {
             // Un dossier passe toujours par le même endroit, avec le programme au choix.
             let choisi = crate::dossier::choisi(self.reglages.dossiers.as_deref());
-            match choisi.filter(|_| crate::dossier::en_est_un(quoi)) {
-                Some(p) => drop(crate::dossier::ouvrir(quoi, Some(p))),
+            match choisi.filter(|_| crate::dossier::en_est_un(quoi) || crate::dossier::est_l_explorateur(quoi)) {
+                Some(_) => drop(crate::dossier::ouvrir(quoi, self.reglages.dossiers.as_deref())),
                 None => self.c.ouvrir(quoi),
             }
         }
@@ -1520,7 +1579,7 @@ impl Barre {
         self.devant = f;
         self.c.passee_devant(f);
         self.alertes.remove(&f);
-        if self.refaire_programmes(false)? {
+        if self.refaire_devant()? {
             self.ranger(true)?;
         }
         Ok(())
@@ -1592,6 +1651,10 @@ impl Barre {
             }
             self.dire_vue();
             self.s.montrer(!cacher);
+            // Rien ne sera dessiné avant la fin du jeu : autant lui rendre la place.
+            if cacher {
+                unsafe { SetTimer(Some(self.c.chef), T_MENAGE, 3000, None) };
+            }
             if !cacher {
                 self.rattraper()?;
             }
@@ -1797,7 +1860,7 @@ impl Barre {
         if self.retiree {
             return Ok(());
         }
-        if self.refaire_programmes(false)? {
+        if self.refaire_devant()? {
             self.ranger(true)?;
         } else if bouge {
             self.eclairer()?;
@@ -1858,10 +1921,17 @@ impl Barre {
         let v = self.c.avis();
         self.ranger_avis(&v)
     }
+    /// Ce que la barre montre elle-même a changé : une icône de Windows peut devoir revenir, ou partir.
+    pub fn revoir_les_doubles(&mut self) -> Result<()> {
+        let v = self.c.avis();
+        if v.iter().any(|a| a.double.is_some_and(|g| self.montre_deja(g) == self.avis.iter().chain(&self.caches).any(|x| x.id == a.id))) { self.ranger_avis(&v) } else { Ok(()) }
+    }
     pub fn ranger_avis(&mut self, tous: &[Avis]) -> Result<()> {
         // Les logos de batterie d'Opti Monor : la barre a déjà son îlot de batteries.
-        let deja = self.reglages.pose(Genre::Batteries).montre;
-        let v: Vec<Avis> = tous.iter().filter(|a| !(deja && a.chemin.to_lowercase().ends_with("\\lanceur\\batteries.exe"))).cloned().collect();
+        let batteries = self.reglages.pose(Genre::Batteries).montre;
+        // Le son, le réseau et les clés de Windows : une seule fois aussi, tant que la barre les montre elle-même.
+        let en_double = |a: &Avis| batteries && a.chemin.to_lowercase().ends_with("\\lanceur\\batteries.exe") || a.double.is_some_and(|g| self.montre_deja(g));
+        let v: Vec<Avis> = tous.iter().filter(|a| !en_double(a)).cloned().collect();
         self.images_avis.retain(|id, _| v.iter().any(|a| a.id == *id));
         for a in &v {
             if let Some((c, px)) = &a.image {
@@ -1911,7 +1981,7 @@ impl Barre {
         if self.panneau.ouvert.is_some() {
             self.replacer_panneau()?;
         }
-        Ok(())
+        self.revoir_les_doubles()
     }
 
     /// Range ce qui a fini de s'effacer.

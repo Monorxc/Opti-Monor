@@ -350,6 +350,23 @@ fn raccourci(p: &std::path::Path) -> Option<Epingle> {
     }
 }
 /// Un raccourci vers « --rendre », à côté de la barre ou de ses données : il remet la barre de Windows même si plus rien ne marche.
+/// La fenêtre de Windows pour enregistrer ou ouvrir un fichier de disposition. Rien : la personne a renoncé.
+pub fn choisir_fichier(enregistrer: bool, nom: &str, sorte: &str) -> Option<String> {
+    use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
+    use windows::Win32::UI::Shell::{FileOpenDialog, FileSaveDialog, IFileDialog, FOS_DONTADDTORECENT, FOS_FORCEFILESYSTEM, SIGDN_FILESYSPATH};
+    unsafe {
+        let d: IFileDialog = CoCreateInstance(if enregistrer { &FileSaveDialog } else { &FileOpenDialog }, None, CLSCTX_INPROC_SERVER).ok()?;
+        let sorte = HSTRING::from(sorte);
+        d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(sorte.as_ptr()), pszSpec: w!("*.disposition") }]).ok()?;
+        d.SetDefaultExtension(w!("disposition")).ok()?;
+        d.SetOptions(d.GetOptions().ok()? | FOS_FORCEFILESYSTEM | FOS_DONTADDTORECENT).ok()?;
+        if enregistrer {
+            d.SetFileName(&HSTRING::from(nom)).ok()?;
+        }
+        d.Show(None).ok()?;
+        prendre(d.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?)
+    }
+}
 pub fn ecrire_raccourci(ou: &str) -> Result<()> {
     unsafe {
         let exe = HSTRING::from(std::env::current_exe().unwrap_or_default().as_os_str());

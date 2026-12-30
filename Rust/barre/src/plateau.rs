@@ -501,7 +501,7 @@ pub fn liste() -> Vec<Avis> {
             });
             // Une icône que Windows ne connaît pas encore se montre : mieux vaut la voir une fois de trop.
             let rangee = fiche.is_some_and(|f| !f.montree);
-            (fiche.map_or(usize::MAX, |f| f.rang), Avis { id: format!("{:x}:{}", i.f, i.numero), chemin: i.chemin, texte: i.texte, image: i.image, place: RECT::default(), source: Source::Programme { f: i.f, numero: i.numero, message: i.message, version: i.version }, rangee })
+            (fiche.map_or(usize::MAX, |f| f.rang), Avis { double: crate::avis::double(i.guid, &i.chemin, i.numero), id: format!("{:x}:{}", i.f, i.numero), chemin: i.chemin, texte: i.texte, image: i.image, place: RECT::default(), source: Source::Programme { f: i.f, numero: i.numero, message: i.message, version: i.version }, rangee })
         })
         .collect();
     v.sort_by_key(|x| x.0);

@@ -36,6 +36,8 @@ pub struct Arrive {
     pub icones: Vec<String>,
     pub epingles: bool,
     pub applications: bool,
+    /// La personne a choisi un fichier de disposition.
+    pub fichier: Option<(bool, String, PathBuf)>,
     pub images: bool,
 }
 
@@ -164,6 +166,7 @@ impl Commun {
                     self.index.borrow_mut().applications_lues(v);
                     a.applications = true;
                 }
+                Reponse::Fichier(e, nom, ou) => a.fichier = Some((e, nom, ou)),
                 // Les applications du Store ne s'ouvrent pas sans l'Explorateur : il revient un moment.
                 Reponse::Ouvert(q, false) if interface::tenue() => interface::faire_revenir_pour(&q),
                 Reponse::Ouvert(q, false) => noter(&format!("Windows n'a pas pu ouvrir {q}")),
@@ -189,6 +192,17 @@ impl Commun {
         // L'aide ouvre à notre place : elle doit pouvoir laisser le programme passer devant.
         let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
         self.aide.demander(Demande::Ouvrir(quoi.into()));
+    }
+
+    /// Demande où enregistrer cette disposition, ou laquelle ouvrir.
+    pub fn choisir_disposition(&self, enregistrer: bool, nom: &str) {
+        #[cfg(feature = "scenario")]
+        crate::scenario::noter_ouverture(&format!("choisir {enregistrer} {nom}"));
+        #[cfg(not(feature = "scenario"))]
+        {
+            let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+            self.aide.demander(Demande::Choisir(enregistrer, nom.into(), crate::langue::t("Disposition de la barre").into()));
+        }
     }
 
     /// Les programmes ouverts, lus une fois pour toutes les barres.

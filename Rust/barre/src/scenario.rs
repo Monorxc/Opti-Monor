@@ -22,6 +22,9 @@ pub const REMPLACE: usize = 53;
 pub const EXPOSER: usize = 54;
 pub const ALLURES: usize = 55;
 pub const MEMOIRE: usize = 56;
+pub const DUREE: usize = 57;
+pub const LENTE: usize = 58;
+pub const DISPOSITIONS: usize = 59;
 /// Tout reste sous les autres fenêtres.
 pub static SOUS: AtomicBool = AtomicBool::new(false);
 /// Alt est tenu, pour la liste d'Alt + Tab.
@@ -137,11 +140,11 @@ fn foule(n: usize) -> Vec<Programme> {
 /// Avant que la barre ne s'installe : elle ne verra jamais les vrais programmes.
 pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
     let sous = SOUS.load(Ordering::Relaxed);
-    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--memoire"].contains(&a.as_str())) {
+    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
         return Ok(());
     }
-    VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures"), Ordering::Relaxed);
-    FOND.store(args.iter().any(|a| a == "--allures") as usize, Ordering::Relaxed);
+    VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions"), Ordering::Relaxed);
+    FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions") as usize, Ordering::Relaxed);
     let p = if VITRINE.load(Ordering::Relaxed) { programmes_de_windows() } else { faux_programmes(sous) };
     FAUX.with(|f| *f.borrow_mut() = p.clone());
     b.faux.0 = Some((-5000.0, -5000.0));
@@ -388,6 +391,163 @@ pub fn exposer(b: &mut Barre) -> Result<()> {
 /// Pour ces photos, toujours le même morceau, inventé.
 pub fn morceau() -> Option<Piste> {
     (FOND.load(Ordering::Relaxed) > 0).then(|| Piste { titre: "Marée lente".into(), artiste: "Quai numéro 9".into(), joue: true, pochette: Some(POCHETTE.get_or_init(pochette).clone()) })
+}
+/// Les dispositions prêtes sur un fond coloré puis sur un fond sombre, et l'onglet qui les propose (`--dispositions`).
+pub fn dispositions(b: &mut Barre) -> Result<()> {
+    use crate::dispositions::{Geste, PRETES};
+    let n = PAS.replace(PAS.get() + 1);
+    b.musique.pauser(true);
+    b.suivi_avis.pauser(true);
+    if n == 0 {
+        b.suivi = Arc::new(systeme::Suivi::default());
+    }
+    *b.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner()) = systeme::Mesures { cpu: 0.18, gpu: Some(0.27), ram: 0.41, ram_go: (13.1, 32.0), ecrans: vec![("Écran".into(), 165)], chaleur: Some(52.0), ..Default::default() };
+    b.lire_musique()?;
+    b.etats.son = Some((0.45, false));
+    b.refaire(true)?;
+    const NOMS: [&str; 4] = ["ilots", "windows-11", "a-gauche", "fil"];
+    let suite = ["onglet", "les-tiennes", "un-nom", "retirer"];
+    if n > 0 {
+        let nom = if n <= 8 { format!("{}{}", NOMS[(n - 1) % 4], if n > 4 { "-nuit" } else { "" }) } else { suite[n - 9].into() };
+        photo(b, &format!("dispo-{n}-{nom}"), (0.0, 1.0));
+    }
+    match n {
+        0..=7 => {
+            if n == 0 {
+                let mut p = programmes_de_windows();
+                p[2].fenetres = vec![fausse_fenetre("Liste de courses - Bloc-notes", 900, 600, true)];
+                b.faux.1 = p[2].fenetres.first().copied();
+                b.faux.3 = Some(p);
+            }
+            if n == 4 {
+                b.papier_vieux = true;
+                FOND.store(3, Ordering::Relaxed);
+            }
+            b.reglages.prendre_disposition(PRETES[n % 4].1);
+            b.relire();
+            b.installer()?;
+            b.fenetres()?;
+            b.refaire(true)?;
+        }
+        8 => {
+            b.agir(Action::Personnaliser)?;
+            b.agir(Action::Onglet(panneau::MODELES))?;
+        }
+        9 => {
+            for nom in ["Bureau", "Soirée jeu"] {
+                b.agir(Action::Disposition(Geste::Garder))?;
+                nom.chars().try_for_each(|c| b.lettre_panneau(c))?;
+                b.touche_panneau(VK_RETURN)?;
+                b.agir(Action::Disposition(Geste::Prete(1)))?;
+            }
+            b.agir(Action::Disposition(Geste::Mienne(0)))?;
+        }
+        10 => b.agir(Action::Disposition(Geste::Garder))?,
+        11 => {
+            b.touche_panneau(VK_ESCAPE)?;
+            b.agir(Action::Disposition(Geste::Retirer(1)))?;
+        }
+        _ => unsafe {
+            SetTimer(Some(b.s.f), T_FIN, 10, None);
+        },
+    }
+    Ok(())
+}
+/// Dossiers, posé à côté de la barre, se propose sans s'imposer.
+fn essayer_dossiers(b: &mut Barre) -> Result<()> {
+    let propose = |b: &mut Barre| -> Result<Option<Rect>> {
+        b.agir(Action::Personnaliser)?;
+        b.agir(Action::Onglet(2))?;
+        Ok(zone(b, |a| matches!(a, Action::Dossiers(_))))
+    };
+    let rien = propose(b)?;
+    b.fermer_panneau()?;
+    let f = std::env::current_exe().unwrap_or_default().with_file_name("Dossiers.exe");
+    let _ = std::fs::write(&f, b"");
+    let la = propose(b)?;
+    let choisi = |b: &Barre| crate::dossier::choisi(b.reglages.dossiers.as_deref());
+    dire(rien.is_none() && la.is_some() && choisi(b).is_none(), "Dossiers se propose quand il est là, sans s'imposer", format!("{rien:?} {la:?}"));
+    cliquer_panneau(b, la.unwrap_or_default())?;
+    dire(choisi(b) == Some(f.clone()) && garde_texte().contains("Dossiers=Opti Monor\n"), "un clic le choisit", format!("{:?}", b.reglages.dossiers));
+    let _ = std::fs::remove_file(&f);
+    dire(choisi(b).is_none(), "s'il disparaît, Windows reprend la main", String::new());
+    let z = propose(b)?;
+    cliquer_panneau(b, z.unwrap_or_default())?;
+    dire(b.reglages.dossiers.is_none(), "et un clic l'enlève", String::new());
+    b.fermer_panneau()
+}
+/// Garder, nommer, reprendre, exporter, importer et retirer une disposition.
+fn essayer_les_dispositions(b: &mut Barre) -> Result<()> {
+    use crate::dispositions::{Geste, ILLISIBLE, PRETES};
+    b.agir(Action::Remettre)?;
+    b.agir(Action::Personnaliser)?;
+    b.agir(Action::Onglet(panneau::MODELES))?;
+    let clic = |b: &mut Barre, g: Geste| -> Result<bool> {
+        let Some(z) = zone(b, |a| *a == Action::Disposition(g)) else { return Ok(false) };
+        cliquer_panneau(b, z)?;
+        Ok(true)
+    };
+    let depart = b.reglages.texte();
+    for (n, (nom, t)) in PRETES.iter().enumerate() {
+        let fait = clic(b, Geste::Prete(n))?;
+        let (x0, x1, k) = (b.ecran.left as f32, b.ecran.right as f32, b.k);
+        // Dans un même îlot, deux voisins partagent leur marge.
+        let i: Vec<Rect> = b.ilots.iter().map(|i| i.place).filter(|p| p.w > 0.0).collect();
+        let croise = i.iter().enumerate().any(|(n, a)| i[n + 1..].iter().any(|b| a.x + 10.0 * k < b.right() && b.x + 10.0 * k < a.right()));
+        let tient = i.iter().all(|p| p.x >= 0.0 && p.right() <= x1 - x0);
+        dire(fait && b.reglages.a_la_disposition(t) && garde_texte() == b.reglages.texte() && !croise && tient, "une disposition prête se met en un clic et tient sur l'écran", format!("{nom} : {fait} {} {} {croise} {tient} {:?}", b.reglages.a_la_disposition(t), garde_texte() == b.reglages.texte(), b.ilots.iter().filter(|i| i.place.w > 0.0).map(|i| (i.genre, i.place.x as i32, i.place.right() as i32)).collect::<Vec<_>>()));
+    }
+    // Le nom de la fenêtre de devant, dans « Fil ».
+    let f = Genre::Fenetre as usize;
+    dire(b.ilots[f].place.w > 0.0 && b.titre_de_devant().is_some(), "« Fil » montre la fenêtre de devant", format!("{:?}", b.titre_de_devant()));
+    let (avant, devant) = (b.ilots[f].morceaux.clone(), b.faux.1);
+    b.faux.1 = b.faux.3.as_ref().and_then(|p| p[1].fenetres.first().copied());
+    b.fenetres()?;
+    dire(b.ilots[f].morceaux != avant, "et suit quand une autre passe devant", format!("{:?}", b.titre_de_devant()));
+    b.faux.1 = devant;
+    b.fenetres()?;
+    for _ in 0..PRETES.len() {
+        b.annuler()?;
+    }
+    dire(b.reglages.texte() == depart, "« Annuler » les défait une à une", String::new());
+    // La sienne.
+    b.agir(Action::Disposition(Geste::Prete(2)))?;
+    b.agir(Action::Regler(Champ::Verre, 61))?;
+    let mienne = b.reglages.disposition_ecrite();
+    clic(b, Geste::Garder)?;
+    dire(b.panneau.modeles.nom.as_ref().is_some_and(|n| n.2) && unsafe { GetFocus() } == b.panneau.p.s.saisie, "garder propose tout de suite d'écrire le nom", format!("{:?}", b.panneau.modeles.nom));
+    "Essai / un".chars().try_for_each(|c| b.lettre_panneau(c))?;
+    b.touche_panneau(VK_BACK)?;
+    b.touche_panneau(VK_RETURN)?;
+    let noms = |b: &Barre| b.panneau.modeles.miennes.liste.iter().map(|x| x.0.clone()).collect::<Vec<_>>();
+    dire(noms(b) == ["Essai u"], "le nom écrit est gardé, sans ce qu'un fichier refuse", format!("{:?}", noms(b)));
+    clic(b, Geste::Prete(0))?;
+    dire(!b.reglages.a_la_disposition(&mienne), "une autre prend sa place", String::new());
+    let fait = clic(b, Geste::Mienne(0))?;
+    dire(fait && b.reglages.a_la_disposition(&mienne) && b.reglages.de(Champ::Verre) == 61, "la sienne revient en un clic", String::new());
+    faits();
+    clic(b, Geste::Exporter(0))?;
+    clic(b, Geste::Importer)?;
+    dire(faits() == ["choisir true Essai u", "choisir false "], "exporter et importer demandent où", String::new());
+    let d = lieux::donnees().join("copie.disposition");
+    b.fichier_choisi(true, "Essai u", &d)?;
+    dire(std::fs::read_to_string(&d).is_ok_and(|t| t == mienne), "exportée, elle est écrite là où on l'a dit", String::new());
+    b.fermer_panneau()?;
+    b.fichier_choisi(false, "", &d)?;
+    dire(noms(b) == ["copie", "Essai u"] && b.panneau.ouvert == Some(Detail::Reglages) && b.panneau.onglet == panneau::MODELES, "importée, elle rejoint les autres et le panneau la montre", format!("{:?}", noms(b)));
+    let avant = b.reglages.texte();
+    let _ = std::fs::write(&d, b"PNG\0\xff\xfe pas une disposition\n");
+    b.fichier_choisi(false, "", &d)?;
+    dire(noms(b).len() == 2 && b.reglages.texte() == avant && b.panneau.modeles.ennui == Some(ILLISIBLE), "un autre fichier est refusé, et le panneau le dit", format!("{:?}", b.panneau.modeles.ennui));
+    clic(b, Geste::Retirer(0))?;
+    let encore = noms(b).len();
+    clic(b, Geste::Retirer(0))?;
+    dire(encore == 2 && noms(b) == ["Essai u"], "retirer demande un second clic", format!("{:?}", noms(b)));
+    clic(b, Geste::Retirer(0))?;
+    clic(b, Geste::Retirer(0))?;
+    let _ = std::fs::remove_file(&d);
+    b.agir(Action::Remettre)?;
+    b.fermer_panneau()
 }
 /// Les îlots sur des fonds très différents (`--allures`).
 pub fn allures(b: &mut Barre) -> Result<()> {
@@ -645,6 +805,237 @@ pub fn memoire(b: &mut Barre) -> Result<()> {
     }
 }
 
+/// Une longue journée en accéléré, sur toutes les barres : chaque chose est refaite des centaines de fois, puis le tout une seconde fois.
+/// Ce qui monte encore au second passage monterait sans fin (`--duree`).
+pub fn duree(v: &mut [Barre]) -> Result<()> {
+    const QUOI: [(&str, usize); 11] = [("rien", 1), ("titres et fenêtres", 400), ("programmes neufs", 200), ("icônes qui changent", 400), ("musique et pochettes", 300), ("aperçus", 160), ("plein écran", 60), ("mesures, son et heure", 500), ("panneaux", 60), ("fond d'écran", 12), ("recherche", 16)];
+    // Le ménage passe cinq secondes après.
+    const REPOS: usize = 270;
+    let n = PAS.replace(PAS.get() + 1);
+    let (mut q, mut t, mut passage) = (0, n, 0);
+    while t >= QUOI[q].1 + REPOS {
+        t -= QUOI[q].1 + REPOS;
+        q += 1;
+        if q == QUOI.len() {
+            (q, passage) = (1, passage + 1);
+        }
+    }
+    let (chef, combien) = (v[0].s.f, v.len());
+    if passage == 2 {
+        if q == 1 && t == 0 {
+            unsafe { SetTimer(Some(chef), T_FIN, 10, None) };
+        }
+        return Ok(());
+    }
+    let (quoi, tours) = QUOI[q];
+    if t >= tours {
+        if t == tours {
+            for b in v.iter_mut() {
+                partir(b)?;
+                b.fermer_apercu()?;
+                b.fermer_panneau()?;
+                b.fermer_recherche()?;
+            }
+        }
+        // Une première mesure telle quelle, une autre après un ménage demandé exprès : l'écart est ce que le programme gardait pour rien.
+        let fin = t == tours + REPOS - 1;
+        if fin || t == tours + REPOS - 50 {
+            let m = memoire_du_programme();
+            dire(true, &format!("passage {} : {quoi}{}", passage + 1, if fin { ", rangé" } else { "" }), {
+                let t = tas();
+                format!("{:.2} Mo privés, tas {:.1} sur {:.1}, {} GDI, {} USER, {} poignées, {combien} barres", m.0 as f64 / 1048576.0, t.0 as f64 / 1048576.0, t.1 as f64 / 1048576.0, m.1, m.2, m.3)
+            });
+            if !fin {
+                unsafe { SetTimer(Some(v[0].c.chef), crate::T_MENAGE, 10, None) };
+            }
+        }
+        return Ok(());
+    }
+    let couleur = |g: usize| ((g * 37) as u8, (g * 91) as u8, (g * 13) as u8);
+    let carre = |c: usize, g: usize| {
+        let (r, v, b) = couleur(g);
+        (c as u32, Arc::new([b, v, r, 255].repeat(c * c)))
+    };
+    let tour = |b: &mut Barre| -> Result<()> {
+        match quoi {
+            "titres et fenêtres" => {
+                let mut p = b.faux.3.take().unwrap_or_default();
+                if b.numero == 0 {
+                    // Une fenêtre s'en va, une autre arrive, un titre change.
+                    if t % 4 == 0 {
+                        let l = &mut p[2].fenetres;
+                        if l.len() > 1 {
+                            let _ = unsafe { DestroyWindow(fenetres::h(l.remove(0))) };
+                        }
+                        l.push(fausse_fenetre(&format!("Fenêtre {n}"), 1000, 600, true));
+                    }
+                    let _ = unsafe { SetWindowTextW(fenetres::h(p[1].fenetres[0]), &HSTRING::from(format!("Titre {n}"))) };
+                    FAUX.with(|f| *f.borrow_mut() = p);
+                }
+                b.faux.3 = Some(FAUX.with(|f| f.borrow().clone()));
+                let l = b.faux.3.as_ref().unwrap();
+                b.faux.1 = l[t % l.len()].fenetres.last().copied();
+                b.fenetres()
+            }
+            // Un programme jamais vu, avec son icône et son nom.
+            "programmes neufs" => {
+                let mut p = FAUX.with(|f| f.borrow().clone());
+                let f = p[0].fenetres[0];
+                p.push(Programme { cle: format!("neuf{n}"), chemin: systeme32("System32\\mspaint.exe"), fenetres: vec![f] });
+                b.faux.3 = Some(if t + 1 == tours { FAUX.with(|f| f.borrow().clone()) } else { p });
+                b.fenetres()
+            }
+            "icônes qui changent" => {
+                let l: Vec<Avis> = (0..8).map(|i| Avis { id: format!("a{i}"), chemin: systeme32("explorer.exe"), texte: format!("{n}"), image: Some(carre(32, if i < 3 { n + i } else { i })), rangee: i > 5, ..Default::default() }).collect();
+                b.ranger_avis(&l)
+            }
+            "musique et pochettes" => {
+                if b.numero == 0 {
+                    *b.musique.piste.lock().unwrap_or_else(|e| e.into_inner()) = Some(Piste { titre: format!("Morceau {n}"), artiste: "Quelqu'un".into(), joue: n % 3 > 0, pochette: Some(carre(144, n)) });
+                }
+                b.lire_musique()
+            }
+            "aperçus" if t % 8 == 0 => {
+                viser_cible(b, Cible::Programme(t / 8 % 3))?;
+                b.apercevoir()
+            }
+            "aperçus" if t % 8 == 5 => {
+                partir(b)?;
+                b.fermer_apercu()
+            }
+            "plein écran" => {
+                if t % 6 == 0 {
+                    b.faux.1 = Some(plein_ecran(b.ecran));
+                    JEU.set(b.faux.1.unwrap_or(0));
+                    b.ceder()
+                } else if t % 6 == 3 {
+                    let _ = unsafe { DestroyWindow(fenetres::h(b.faux.1.unwrap_or(0))) };
+                    b.faux.1 = FAUX.with(|f| f.borrow()[0].fenetres.last().copied());
+                    b.ceder()
+                } else {
+                    Ok(())
+                }
+            }
+            "mesures, son et heure" => {
+                b.etats.son = Some(((n % 100) as f32 / 100.0, n % 7 == 0));
+                b.etats.micro = if n % 5 == 0 { vec!["Un programme".into()] } else { vec![] };
+                {
+                    let mut m = b.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner());
+                    (m.cpu, m.ram, m.chaleur) = ((n % 90) as f32 / 100.0, (n % 80) as f32 / 100.0, Some((40 + n % 50) as f32));
+                }
+                b.refaire(true)
+            }
+            "panneaux" if t % 6 == 0 => b.ouvrir([Detail::Reglages, Detail::Ilot(Genre::Pilule), Detail::Ilot(Genre::Heure), Detail::Son, Detail::Ilot(Genre::Musique)][t / 6 % 5]),
+            "panneaux" if t % 6 == 4 => b.fermer_panneau(),
+            "fond d'écran" => {
+                b.papier_vieux = true;
+                b.installer()
+            }
+            "recherche" if b.numero == 0 && t % 8 == 0 => b.basculer_recherche(),
+            "recherche" if b.numero == 0 && t % 8 == 6 => b.fermer_recherche(),
+            _ => Ok(()),
+        }
+    };
+    v.iter_mut().try_for_each(tour)
+}
+/// Une matinée ordinaire, à son vrai rythme : une fenêtre passe devant, une icône change, un morceau commence, un aperçu s'ouvre,
+/// un jeu passe de temps en temps en plein écran. Les vraies lectures (son, réseau, musique, icônes) tournent aussi (`--duree-lente`).
+pub fn duree_lente(v: &mut [Barre]) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    let combien = v.len();
+    if n % 60 == 59 {
+        let (m, t) = (memoire_du_programme(), tas());
+        dire(true, &format!("minute {}", n / 60 + 1), format!("{:.2} Mo privés, tas {:.1}, {} GDI, {} USER, {} poignées, {combien} barres", m.0 as f64 / 1048576.0, t.0 as f64 / 1048576.0, m.1, m.2, m.3));
+    }
+    let carre = |c: usize| (c as u32, Arc::new([(n * 37) as u8, (n * 91) as u8, (n * 13) as u8, 255].repeat(c * c)));
+    v.iter_mut().try_for_each(|b| {
+        let l = FAUX.with(|f| f.borrow().clone());
+        if n % 3 == 0 && !b.cachee {
+            if b.numero == 0 {
+                let _ = unsafe { SetWindowTextW(fenetres::h(l[1].fenetres[0]), &HSTRING::from(format!("Titre {n}"))) };
+            }
+            b.faux.1 = l[n / 3 % l.len()].fenetres.last().copied();
+            b.fenetres()?;
+        }
+        if n % 5 == 1 {
+            let a: Vec<Avis> = (0..8).map(|i| Avis { id: format!("a{i}"), chemin: systeme32("explorer.exe"), image: Some(carre(32)), rangee: i > 5, ..Default::default() }).collect();
+            b.ranger_avis(&a)?;
+        }
+        if n % 90 == 2 {
+            if b.numero == 0 {
+                *b.musique.piste.lock().unwrap_or_else(|e| e.into_inner()) = Some(Piste { titre: format!("Morceau {n}"), artiste: "Quelqu'un".into(), joue: true, pochette: Some(carre(144)) });
+            }
+            b.lire_musique()?;
+        }
+        match n % 300 {
+            t @ (20 | 65 | 110) => {
+                viser_cible(b, Cible::Programme(t % 3))?;
+                b.apercevoir()
+            }
+            24 | 69 | 114 => {
+                partir(b)?;
+                b.fermer_apercu()
+            }
+            150 => b.ouvrir([Detail::Reglages, Detail::Ilot(Genre::Pilule), Detail::Ilot(Genre::Heure), Detail::Son][n / 300 % 4]),
+            158 => b.fermer_panneau(),
+            200 if n % 900 > 600 => {
+                b.faux.1 = Some(plein_ecran(b.ecran));
+                b.ceder()
+            }
+            240 if b.cachee => {
+                let _ = unsafe { DestroyWindow(fenetres::h(b.faux.1.unwrap_or(0))) };
+                b.faux.1 = l[0].fenetres.last().copied();
+                b.ceder()
+            }
+            _ => Ok(()),
+        }
+    })
+}
+fn plein_ecran(e: RECT) -> isize {
+    unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("faux jeu"), WS_POPUP | WS_VISIBLE, e.left, e.top, e.right - e.left, e.bottom - e.top, None, None, None, None) }.map_or(0, |f| f.0 as isize)
+}
+/// Octets privés, objets GDI et USER, poignées.
+/// Ce que tiennent les tas du programme : demandé, et engagé auprès de Windows.
+fn tas() -> (usize, usize) {
+    #[repr(C)]
+    #[derive(Default)]
+    struct Resume { cb: u32, alloue: usize, engage: usize, reserve: usize, max: usize }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetProcessHeaps(n: u32, l: *mut isize) -> u32;
+        fn HeapSummary(h: isize, f: u32, r: *mut Resume) -> i32;
+    }
+    let mut l = [0isize; 64];
+    let n = unsafe { GetProcessHeaps(64, l.as_mut_ptr()) }.min(64) as usize;
+    l[..n].iter().fold((0, 0), |a, h| {
+        let mut r = Resume { cb: size_of::<Resume>() as u32, ..Default::default() };
+        unsafe { HeapSummary(*h, 0, &mut r) };
+        (a.0 + r.alloue, a.1 + r.engage)
+    })
+}
+fn memoire_du_programme() -> (usize, u32, u32, u32) {
+    #[repr(C)]
+    #[derive(Default)]
+    struct Compteurs { cb: u32, fautes: u32, v: [usize; 9] }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn K32GetProcessMemoryInfo(p: HANDLE, c: *mut Compteurs, l: u32) -> i32;
+        fn GetProcessHandleCount(p: HANDLE, n: *mut u32) -> i32;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetGuiResources(p: HANDLE, quoi: u32) -> u32;
+    }
+    let mut c = Compteurs { cb: size_of::<Compteurs>() as u32, ..Default::default() };
+    let mut n = 0;
+    unsafe {
+        let p = GetCurrentProcess();
+        K32GetProcessMemoryInfo(p, &mut c, c.cb);
+        GetProcessHandleCount(p, &mut n);
+        (c.v[8], GetGuiResources(p, 0), GetGuiResources(p, 1), n)
+    }
+}
+
 /// Chaque allure, la barre restant sous toutes les fenêtres (`--photos`).
 pub fn poser(b: &mut Barre) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);
@@ -893,6 +1284,18 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             b.fenetres()?;
             // Des icônes près de l'heure ; le volume, que la pilule montre, n'y est pas deux fois.
             dire(b.ilot(Genre::Son).place.w == 0.0 && b.deja(Widget::Volume), "rien n'est en double au départ", String::new());
+            let de_windows = |id: &str, g| Avis { id: id.into(), chemin: systeme32("explorer.exe"), double: Some(g), ..Default::default() };
+            let quatre = [de_windows("son", Genre::Son), de_windows("reseau", Genre::Reseau), de_windows("cles", Genre::Cles), Avis { id: "autre".into(), ..Default::default() }];
+            let ids = |b: &Barre| b.avis.iter().map(|a| a.id.clone()).collect::<Vec<_>>();
+            b.etats.cles = vec![('E', "Photos".into())];
+            b.ranger_avis(&quatre)?;
+            let avec = ids(b);
+            b.etats.cles = vec![];
+            [Genre::Son, Genre::Reseau, Genre::Pilule].iter().for_each(|g| b.reglages.montrer(*g, false));
+            b.ranger_avis(&quatre)?;
+            let sans = ids(b);
+            [Genre::Son, Genre::Reseau, Genre::Pilule].iter().for_each(|g| b.reglages.montrer(*g, true));
+            dire(avec == ["autre"] && sans.len() == 4, "le son, le réseau et les clés de Windows ne doublent pas ceux de la barre", format!("{avec:?} puis {sans:?}"));
             b.reglages.mettre(Champ::PSeul, 0);
             b.avis = (0..12).map(|n| Avis { id: n.to_string(), chemin: systeme32("explorer.exe"), texte: format!("Icône {n}\nligne deux"), ..Default::default() }).collect();
             b.refaire(true)?;
@@ -934,6 +1337,11 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             dire(b.panneau.ouvert.is_none(), "un second clic le ferme", String::new());
         }
         8 => {
+            // Il lui faut un quart de seconde pour s'effacer.
+            if b.panneau.p.s.visible() {
+                std::thread::sleep(Duration::from_millis(270));
+                b.finir()?;
+            }
             dire(!b.panneau.p.s.visible(), "le panneau fermé n'est plus à l'écran", String::new());
             b.ouvrir(Detail::Reglages)?;
             for (o, nom) in ONGLETS.iter().enumerate() {
@@ -1014,6 +1422,8 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             dire(!b.reglages.oui(Champ::Haut) && b.reglages.ilots[Genre::TOUS.len() - 1].genre == Genre::Heure, "tout se remet comme au début", String::new());
             b.fermer_panneau()?;
             essayer_de_modifier(b)?;
+            essayer_les_dispositions(b)?;
+            essayer_dossiers(b)?;
         }
         10 => {
             cliquer(b, Cible::Rechercher)?;
@@ -1725,6 +2135,10 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
         0 => {
             dire(entieres() && !remplacer::actif() && !b.reglages.oui(Champ::Remplacer), "au départ, la barre de Windows est là et rien n'est demandé", format!("{} barres", explorateur::barres().len()));
             dire(b.coin.1 as f32 + b.dim.1 < b.ecran.bottom as f32 + 20.0 * b.k && b.prise.place.is_none(), "la nôtre se pose à côté, sans prendre de place", format!("{:?}", b.coin));
+            // Ce scénario suit la place demandée à Windows, et la cloche.
+            b.reglages.mettre(Champ::Fenetres, crate::barre::ARRETEES);
+            b.reglages.mettre(Champ::Cloche, 1);
+            b.appliquer(true)?;
             b.ouvrir(Detail::Reglages)?;
             b.agir(Action::Onglet(panneau::ECRANS))?;
             // Comme le secours quand un autre programme a déjà Ctrl + Alt + Maj + B.

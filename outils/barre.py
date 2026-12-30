@@ -1,6 +1,6 @@
 """La barre d'Opti Monor à la place de l'Explorateur : prise, usage, pannes, mémoire. Machines de GitHub seulement."""
 from commun import *
-import atexit, faulthandler, struct, zlib
+import atexit, faulthandler, shutil, struct, zlib
 # Argument 3 : l'étape, 4 : son délai. Passé ce délai, l'essai dit où il était et s'arrête ; le script du workflow remet alors l'Explorateur.
 ETAPE=sys.argv[3]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr)
 RIEN=dict(stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
@@ -142,7 +142,7 @@ if ETAPE=='relance':
         else: dire('départ',quitter_explorateur()); time.sleep(3); f()
         suivre(quoi,12); [u.PostMessageW(w,0x10,0,0) for w in fen('CabinetWClass')]; time.sleep(2)
 if ETAPE=='usage':
-    ecrire_ini(Remplacer=0); lancer(); time.sleep(6); verifier('ouverte à côté',commande('--etat')[0]==1)
+    ecrire_ini(Remplacer=0,Dossiers='Opti Monor'); lancer(); time.sleep(6); verifier('ouverte à côté',commande('--etat')[0]==1)
     d=time.time(); r=commande('--remplacer','oui'); verifier('--remplacer oui',r[0]==0,r)
     t=prise(); ok=verifier("l'Explorateur a laissé la place",t,f'{time.time()-d:.1f} s en tout'); time.sleep(5); resume('pris'); journal(); photo('1-pris'); montrer_fenetres('après la prise')
     if ok:
@@ -163,6 +163,15 @@ if ETAPE=='usage':
         fermer(note+fen('#32770')); ps1("Get-Process charmap,notepad -ErrorAction SilentlyContinue | Stop-Process -Force"); time.sleep(2)
         a=net('avant le dossier'); touche(0x5B,0x45); r=attendre(lambda: fen('CabinetWClass'),12); verifier('Windows + E ouvre un dossier',r); time.sleep(5); photo('9-dossier'); verifier("l'Explorateur n'a pas repris l'interface",bureau_a_nous() and not barre_windows()); b=net('dossier ouvert'); fermer(fen('CabinetWClass'))
         t=attendre(lambda: not des('explorer.exe'),150,1); verifier("son programme s'arrête après la fermeture",t is not None,f'{t} s'); c=net('dossier refermé'); dire(f'DOSSIER : ouvert {b[0]-a[0]:+.0f} Mo validés {b[1]-a[1]:+.0f} physiques, refermé {c[0]-a[0]:+.0f} et {c[1]-a[1]:+.0f}'); resume()
+        # Le programme de dossier resté ouvert : le même resservira-t-il, ou s'en ajoute-t-il un à chaque dossier ?
+        if des('explorer.exe'):
+            q=[x['pid'] for x in des('explorer.exe')]; dire('RESTE :',q,ps1("Get-CimInstance Win32_Process -Filter \"Name='explorer.exe'\" | ForEach-Object { $_.CommandLine }")); dire('ses fenêtres :',[(classe(f),texte(f)) for f in fenetres() if pid_de(f) in q][:12])
+            for _ in range(3): touche(0x5B,0x45); attendre(lambda: fen('CabinetWClass'),12); time.sleep(2); fermer(fen('CabinetWClass')); time.sleep(3)
+            z=des('explorer.exe'); verifier("trois dossiers de plus : aucun programme de plus",len(z)<=len(q),[(x['pid'],x['privee']//1024) for x in z]); r=attendre(lambda: not des('explorer.exe'),1,1)
+        # Un programme quelconque à la place de Dossiers, posé à côté de la barre : `Dossiers=Opti Monor` le trouve tout seul.
+        titre('Dossiers à la place de l\'Explorateur'); faux=os.path.join(os.path.dirname(BARRE),'Dossiers.exe'); shutil.copyfile(os.path.join(os.environ['SystemRoot'],'System32','charmap.exe'),faux); n=len(des('explorer.exe'))
+        touche(0x5B,0x45); r=attendre(lambda: des('Dossiers.exe'),12); time.sleep(2); verifier('Windows + E ouvre Dossiers',r); verifier("... sans ouvrir l'Explorateur",not fen('CabinetWClass') and len(des('explorer.exe'))<=n); photo('9-dossiers'); silence('taskkill /im Dossiers.exe /f'); time.sleep(1); os.remove(faux)
+        touche(0x5B,0x45); r=attendre(lambda: fen('CabinetWClass'),12); verifier('Dossiers enlevé : Windows + E ouvre celui de Windows',r); fermer(fen('CabinetWClass')); time.sleep(3)
         titre('Les Paramètres : l\'Explorateur revient un moment')
         touche(0x5B,0x49); t=attendre(parametres,25); verifier('Windows + I ouvre les Paramètres',t,f'{t} s'); time.sleep(3); photo('10-parametres'); resume(); b=barre_windows(); z=W.RECT(); verifier('sa barre est restée cachée',b and u.GetWindowRgnBox(b,C.byref(z))==1)
         fermer(parametres()); time.sleep(2); ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force"); t=attendre(bureau_a_nous,80,.5); verifier('puis il repart',t,f'{t} s'); time.sleep(3); resume(); journal(8); photo('11-reparti')
@@ -287,7 +296,7 @@ if ETAPE=='alttab':
     ecrire_ini(Remplacer=1); lancer(); verifier('la place est prise',prise()); time.sleep(5); t=tenues("sans l'Explorateur, la barre là"); verifier('Alt + Tab est à la barre',t['Alt+Tab']!='libre'); journal()
     note=[f for f in fenetres() if classe(f)=='Notepad']; cm=fen('#32770','Character Map')[0]; m=lambda: sum(x['privee'] for x in des('Barre.exe'))//1024
     u.SwitchToThisWindow(H(cm),True); time.sleep(.6); u.SwitchToThisWindow(H(note[0]),True); time.sleep(.8); a=devant(); m0=m()
-    titre('Un coup bref'); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier("la fenêtre d'avant est devant",devant()==cm and not liste(),(texte(a),texte(devant()))); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier('encore : on revient',devant()==a,texte(devant()))
+    titre('Un coup bref'); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier("la fenêtre d'avant est devant",devant()==(cm if a!=cm else note[0]) and not liste(),(texte(a),texte(devant()))); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier('encore : on revient',devant()==a,texte(devant()))
     titre('Alt tenu'); d=time.time(); bas(0x12); u.keybd_event(9,0,0,0); t=attendre(liste,2,.005); dire(f'à l\'écran en {(time.time()-d)*1000:.0f} ms, touches comprises'); haut(9); time.sleep(.5); verifier('la liste est là',t is not None); photo('1-liste'); verifier('... et elle a le clavier','alt-tab' in texte(devant()),texte(devant())); dire('cadre',[rect(x) for x in liste()])
     coup(9); coup(9); photo('2-tab-tab'); coup(0x10,9); photo('3-maj'); u.keybd_event(0x28,0,1,0); u.keybd_event(0x28,0,3,0); time.sleep(.3); photo('4-bas'); dire('mémoire, liste ouverte',m()-m0,'Mo')
     coup(0x1B); verifier('Échap la ferme',not liste()); haut(0x12); time.sleep(.5); verifier('... et rien ne change',devant()==a,texte(devant()))

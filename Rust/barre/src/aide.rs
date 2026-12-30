@@ -28,6 +28,8 @@ pub enum Demande {
     Epingles,
     Applications,
     Ouvrir(String),
+    /// La fenêtre de Windows pour choisir un fichier de disposition : enregistrer ou ouvrir, le nom proposé, et le nom de cette sorte de fichier.
+    Choisir(bool, String, String),
     /// Le raccourci qui rend la barre de Windows : où l'écrire, et son nom.
     Raccourci(String),
 }
@@ -39,6 +41,8 @@ pub enum Reponse {
     /// Nom, puis ce qui l'ouvre.
     Applications(Vec<(String, String)>),
     Ouvert(String, bool),
+    /// Le fichier choisi : pour enregistrer ou non, le nom proposé, où.
+    Fichier(bool, String, std::path::PathBuf),
     Rien,
 }
 
@@ -65,10 +69,19 @@ impl Aide {
         Aide { demandes, boite, prevenir: (prevenir, message) }
     }
     pub fn demander(&self, d: Demande) {
-        if matches!(d, Demande::Ouvrir(_)) {
+        if matches!(d, Demande::Ouvrir(_) | Demande::Choisir(..)) {
+            // Une seule fenêtre de choix à la fois.
+            static CHOIX: AtomicBool = AtomicBool::new(false);
+            let choix = matches!(d, Demande::Choisir(..));
+            if choix && CHOIX.swap(true, Ordering::AcqRel) {
+                return;
+            }
             let (b, (f, m)) = (self.boite.clone(), self.prevenir);
             let _ = std::thread::Builder::new().stack_size(256 << 10).spawn(move || {
-                let r = Ouverte::ouvrir().and_then(|mut o| o.demander(&d, INFINITE).ok()).unwrap_or_else(|| ici(&d));
+                let r = Ouverte::ouvrir().and_then(|mut o| o.demander(&d, INFINITE).ok()).unwrap_or_else(|| if choix { Reponse::Rien } else { ici(&d) });
+                if choix {
+                    CHOIX.store(false, Ordering::Release);
+                }
                 b.pretes.lock().unwrap_or_else(|e| e.into_inner()).0.push(r);
                 let _ = unsafe { PostMessageW(Some(HWND(f as _)), m, WPARAM(0), LPARAM(0)) };
             });
@@ -246,6 +259,7 @@ fn ecrire(d: &Demande) -> String {
         Demande::Epingles => "epingles\n".into(),
         Demande::Applications => "applications\n".into(),
         Demande::Ouvrir(q) => format!("ouvrir\t{}\n", net(q)),
+        Demande::Choisir(e, nom, sorte) => format!("choisir\t{}\t{}\t{}\n", *e as u8, net(nom), net(sorte)),
         Demande::Raccourci(q) => format!("raccourci\t{}\n", net(q)),
     }
 }
@@ -259,6 +273,7 @@ fn comprendre(l: &str) -> Option<Demande> {
         "epingles" => Demande::Epingles,
         "applications" => Demande::Applications,
         "ouvrir" => Demande::Ouvrir(suite()),
+        "choisir" => Demande::Choisir(suite() == "1", suite(), suite()),
         "raccourci" => Demande::Raccourci(suite()),
         _ => return None,
     })
@@ -286,6 +301,7 @@ fn repondre(d: &Demande) -> Vec<u8> {
         Demande::Epingles => fenetres::epingles_de_windows().iter().map(|e| format!("{}\t{}\t{}\n", e.cle, e.chemin, e.lancer)).collect::<String>().into_bytes(),
         Demande::Applications => crate::index::applications().iter().map(|(n, o)| format!("{n}\t{o}\n")).collect::<String>().into_bytes(),
         Demande::Ouvrir(q) => vec![fenetres::lancer(q) as u8],
+        Demande::Choisir(e, nom, sorte) => fenetres::choisir_fichier(*e, nom, sorte).map(String::into_bytes).unwrap_or_default(),
         Demande::Raccourci(q) => vec![fenetres::ecrire_raccourci(q).is_ok() as u8],
     }
 }
@@ -308,6 +324,7 @@ fn lire(d: &Demande, o: &[u8]) -> Option<Reponse> {
         ),
         Demande::Applications => Reponse::Applications(texte().lines().filter_map(|l| l.split_once('\t')).map(|(n, o)| (n.into(), o.into())).collect()),
         Demande::Ouvrir(q) => Reponse::Ouvert(q.clone(), o.first() == Some(&1)),
+        Demande::Choisir(e, nom, _) => if o.is_empty() { Reponse::Rien } else { Reponse::Fichier(*e, nom.clone(), texte().into()) },
         Demande::Raccourci(_) => Reponse::Rien,
     })
 }

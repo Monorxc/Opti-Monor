@@ -108,6 +108,7 @@ fn dessin(g: Genre) -> char {
         Genre::Langue => '\u{F2B7}',
         Genre::Reseau => '\u{E701}',
         Genre::Son => '\u{E995}',
+        Genre::Fenetre => '\u{E737}',
         Genre::Heure => '\u{E823}',
         Genre::Pilule => '\u{E9E9}',
     }

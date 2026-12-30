@@ -1,12 +1,36 @@
 //! « Ouvrir un dossier » : un seul endroit pour tout le programme, avec le programme au choix (`Dossiers=` dans `barre.ini`).
 //!
-//! Sans choix, c'est l'Explorateur de Windows. Quand nous tenons l'interface, il s'ouvre à la demande sans la reprendre : une fenêtre
+//! Sans choix, Windows décide : son Explorateur, ou Dossiers si la personne le lui a demandé dans Dossiers. `Dossiers=Opti Monor` prend celui
+//! d'Opti Monor, trouvé tout seul à côté ; sinon, le chemin d'un programme. Quand nous tenons l'interface, il s'ouvre à la demande sans la reprendre : une fenêtre
 //! d'interface existe déjà, la nôtre. Il se ferme, et rend sa mémoire, peu après sa dernière fenêtre.
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// « Ce PC », pour Windows + E.
 pub const CE_PC: &str = "shell:MyComputerFolder";
+
+/// Ce que dit `Dossiers=` pour prendre celui d'Opti Monor, où qu'il soit.
+pub const LE_NOTRE: &str = "Opti Monor";
+const NOM: &str = "Dossiers.exe";
+
+/// L'explorateur de fichiers d'Opti Monor : à côté de la barre, dans l'application, ou dans son propre dossier à côté d'elle.
+pub fn le_notre() -> Option<PathBuf> {
+    trouver(&std::env::current_exe().ok()?)
+}
+fn trouver(barre: &Path) -> Option<PathBuf> {
+    let ici = barre.parent()?;
+    let opti = crate::donnees::dossier_opti(barre);
+    let dedans = opti.iter().flat_map(|o| ["Application\\Dossiers", "Application\\Lanceur", "Application", ""].map(|d| o.join(d)));
+    let voisins = [ici.parent(), opti.as_deref().and_then(Path::parent)].into_iter().flatten().flat_map(|d| ["Dossiers", "Explorateur Opti Monor"].map(|n| d.join(n)));
+    let trouve = std::iter::once(ici.to_path_buf()).chain(dedans).chain(voisins).map(|d| d.join(NOM)).find(|f| f.is_file());
+    trouve
+}
+/// L'icône de l'Explorateur : avec un autre programme pour les dossiers, c'est lui qu'elle ouvre.
+#[cfg_attr(feature = "scenario", allow(dead_code))]
+pub fn est_l_explorateur(quoi: &str) -> bool {
+    let q = quoi.to_lowercase();
+    q.ends_with("\\explorer.exe") || q == "explorer.exe" || q.ends_with("microsoft.windows.explorer") || q.ends_with("\\file explorer.lnk")
+}
 
 /// Est-ce un dossier, et pas un programme ou une page de réglages ?
 #[cfg_attr(feature = "scenario", allow(dead_code))]
@@ -14,19 +38,22 @@ pub fn en_est_un(quoi: &str) -> bool {
     quoi == CE_PC || quoi.get(1..3) == Some(":\\") && Path::new(quoi).is_dir() || quoi.starts_with("\\\\") && Path::new(quoi).is_dir()
 }
 /// Le programme choisi, s'il existe encore.
-pub fn choisi(programme: Option<&str>) -> Option<&str> {
-    programme.filter(|p| !p.is_empty() && Path::new(p).is_file())
+pub fn choisi(programme: Option<&str>) -> Option<PathBuf> {
+    match programme? {
+        LE_NOTRE => le_notre(),
+        p => Some(PathBuf::from(p)).filter(|p| p.is_file()),
+    }
 }
 /// Ouvre ce dossier. Vrai si le programme choisi, ou Windows, a accepté.
 pub fn ouvrir(quoi: &str, programme: Option<&str>) -> bool {
     if let Some(p) = choisi(programme) {
-        let mut c = Command::new(p);
-        if quoi != CE_PC {
+        let mut c = Command::new(&p);
+        if quoi != CE_PC && !est_l_explorateur(quoi) {
             c.arg(quoi);
         }
         match c.spawn() {
             Ok(_) => return true,
-            Err(e) => crate::noter(&format!("{p} ne s'ouvre pas, l'Explorateur de Windows prend sa place : {e}")),
+            Err(e) => crate::noter(&format!("{} ne s'ouvre pas, l'Explorateur de Windows prend sa place : {e}", p.display())),
         }
     }
     crate::fenetres::lancer(quoi)
@@ -39,6 +66,30 @@ mod essais {
     fn dossier_ou_non() {
         assert!(en_est_un("C:\\Windows") && en_est_un(CE_PC));
         assert!(!en_est_un("C:\\Windows\\explorer.exe") && !en_est_un("ms-settings:") && !en_est_un("taskmgr.exe") && !en_est_un("é") && !en_est_un(""));
-        assert_eq!(choisi(Some("C:\\rien du tout.exe")), None);
+        assert_eq!((choisi(Some("C:\\rien du tout.exe")), choisi(Some("")), choisi(None)), (None, None, None));
+        for q in ["C:\\Windows\\explorer.exe", "shell:AppsFolder\\Microsoft.Windows.Explorer", "C:\\x\\TaskBar\\File Explorer.lnk"] {
+            assert!(est_l_explorateur(q), "{q}");
+        }
+        assert!(!est_l_explorateur("C:\\Jeux\\iexplorer.exe") && !est_l_explorateur("C:\\Windows"));
+    }
+    #[test]
+    fn trouve_celui_d_opti_monor() {
+        let d = std::env::temp_dir().join(format!("opti-dossiers-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let barre = d.join("Barre Opti Monor\\Barre.exe");
+        let poser = |f: &str| {
+            let f = d.join(f);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(&f, b"").unwrap();
+            f
+        };
+        assert_eq!(trouver(&barre), None, "rien à proposer");
+        let voisin = poser("Explorateur Opti Monor\\Dossiers.exe");
+        assert_eq!(trouver(&barre), Some(voisin));
+        poser("MODE JEU\\Opti Monor.exe");
+        let dedans = poser("MODE JEU\\Application\\Dossiers\\Dossiers.exe");
+        assert_eq!(trouver(&barre), Some(dedans.clone()), "celui de l'application d'abord");
+        assert_eq!(trouver(&d.join("MODE JEU\\Application\\Lanceur\\Barre.exe")), Some(dedans));
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

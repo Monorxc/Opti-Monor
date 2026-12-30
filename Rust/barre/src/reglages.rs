@@ -26,13 +26,15 @@ pub enum Genre {
     Langue,
     Reseau,
     Son,
+    /// Le nom du programme de devant, et le titre de sa fenêtre.
+    Fenetre,
 }
 use Genre::*;
 /// Séparés des icônes des programmes en 0.5.1.
 const DISSOCIES: [Genre; 5] = [Cles, Micro, Langue, Reseau, Son];
 
 impl Genre {
-    pub const TOUS: [Genre; 17] = [Demarrer, Recherche, Taches, Bureau, Mode, Programmes, Musique, Systeme, Batteries, Avis, Heure, Pilule, Cles, Micro, Langue, Reseau, Son];
+    pub const TOUS: [Genre; 18] = [Demarrer, Recherche, Taches, Bureau, Mode, Programmes, Musique, Systeme, Batteries, Avis, Heure, Pilule, Cles, Micro, Langue, Reseau, Son, Fenetre];
     pub fn nom(self) -> &'static str {
         match self {
             Demarrer => "Logo Windows",
@@ -52,6 +54,7 @@ impl Genre {
             Langue => "Langue du clavier",
             Reseau => "Réseau",
             Son => "Volume",
+            Fenetre => "Fenêtre de devant",
         }
     }
     fn cle(self) -> String {
@@ -115,6 +118,8 @@ champs! {
     // Date : non, « mer. 30 déc. » ou 30/12/2026.
     Jourdate 1 0 2, Secondes 0 0 1,
     Cloche 0 0 1, Milieu 0 0 3,
+    // La musique, la date et l'heure sur une seule ligne, même dans une barre haute.
+    Ligne 0 0 1,
     // Pilule
     AltTab 1 0 1,
     PSurvol 1 0 1, PSeul 1 0 1,
@@ -152,12 +157,12 @@ pub const TAILLES: [(&str, [i32; 3]); 3] = [("Petite", [40, 20, 10]), ("Normale"
 const TAILLE: [Champ; 3] = [Champ::Hauteur, Champ::Cote, Champ::Serre];
 
 /// Des îlots séparés : à gauche la recherche et la musique, au milieu le logo de Windows et les programmes, à droite l'état du PC et l'heure.
-const DEPART: &str = "g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure";
+const DEPART: &str = "g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure";
 fn poses_de_depart() -> Vec<Pose> {
     DEPART.split(',').filter_map(lire_pose).collect()
 }
 /// Change avec l'allure de départ : un fichier plus ancien garde ce que la personne a choisi, et prend la nouvelle allure pour le reste.
-const VERSION: i32 = 6;
+pub const VERSION: i32 = 7;
 /// La disposition en îlots date de celle-ci.
 const ILOTS_DEPUIS: i32 = 5;
 const DISSOCIES_DEPUIS: i32 = 6;
@@ -173,6 +178,16 @@ fn dissocier(v: &mut Vec<Pose>, rapides: bool, detail: bool) {
             _ => true,
         };
         v.insert(n + 1 + d, Pose { genre, montre, colle: groupe || d > 0, ..a });
+    }
+}
+/// La 0.5.1 montrait deux fois le son, le micro ou le réseau à qui reprenait d'anciens réglages : dans la pilule, et à côté.
+const SANS_DOUBLE_DEPUIS: i32 = 7;
+fn sans_double(v: &mut [Pose], p: &crate::widgets::Pilule) {
+    use crate::widgets::Widget;
+    if v.iter().any(|x| x.genre == Pilule && x.montre) {
+        for (g, w) in [(Son, Widget::Volume), (Micro, Widget::Micro), (Reseau, Widget::Reseau)] {
+            v.iter_mut().filter(|x| x.genre == g && p.a(false, w)).for_each(|x| x.montre = false);
+        }
     }
 }
 /// Ce qui a changé de valeur de départ : depuis quelle version, et l'ancienne valeur.
@@ -255,6 +270,12 @@ impl Reglages {
             let c = CHAMPS[Champ::Cote as usize];
             valeurs[Champ::Cote as usize] = (valeurs[Champ::Hauteur as usize].max(40) * part.clamp(70, 140) / 200).clamp(14, c.4);
         }
+        // « Ne pas montrer ailleurs » s'en charge quand il est allumé ; éteint, c'est à régler ici, une fois.
+        let pilule = crate::widgets::Pilule::depuis(&v);
+        let a_trier = |valeurs: &[i32]| version < SANS_DOUBLE_DEPUIS && valeurs[Champ::PSeul as usize] == 0;
+        if a_trier(&valeurs) {
+            sans_double(&mut ilots, &pilule);
+        }
         // Les autres barres : seulement ce qu'elles ont de différent.
         let mut toutes = vec![];
         if valeurs[Champ::Pareil as usize] == 0 {
@@ -270,7 +291,10 @@ impl Reglages {
                 siens.extend(ilots.iter().filter(|p| !siens.iter().any(|x| x.genre == p.genre)).map(|p| Pose { montre: false, ..*p }).collect::<Vec<_>>());
                 siens.sort_by_key(|p| p.cote as u8);
                 separer(&mut siens);
-                let siennes = CHAMPS.iter().zip(&valeurs).map(|(c, d)| v(&format!("{}@{n}", c.1)).and_then(|v| v.parse().ok()).filter(|_| !COMMUNS.contains(&c.0) && !(version < 6 && matches!(c.0, Champ::Piles | Champ::Cloche))).unwrap_or(*d).clamp(c.3, c.4)).collect();
+                let siennes: Vec<i32> = CHAMPS.iter().zip(&valeurs).map(|(c, d)| v(&format!("{}@{n}", c.1)).and_then(|v| v.parse().ok()).filter(|_| !COMMUNS.contains(&c.0) && !(version < 6 && matches!(c.0, Champ::Piles | Champ::Cloche))).unwrap_or(*d).clamp(c.3, c.4)).collect();
+                if a_trier(&siennes) {
+                    sans_double(&mut siens, &pilule);
+                }
                 toutes.push((siennes, siens));
             }
         }
@@ -283,7 +307,7 @@ impl Reglages {
             epingles: v("ProgrammesEpingles").map(|e| e.split('|').filter(|s| !s.is_empty()).map(str::to_string).collect()),
             dossiers: v("Dossiers").filter(|d| !d.is_empty()),
             batteries_retirees: v("BatteriesRetirees").map(|e| e.split('|').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default(),
-            pilule: crate::widgets::Pilule::depuis(&v),
+            pilule,
             ilots,
             fichier,
         }
@@ -366,6 +390,11 @@ impl Reglages {
             t += &format!("BatteriesRetirees={}\n", self.batteries_retirees.join("|"));
         }
         t
+    }
+    /// Comme s'il n'y avait que cette barre-ci.
+    pub fn une_seule_barre(&mut self) {
+        self.mettre(Champ::Pareil, 1);
+        (self.numero, self.toutes, self.accueil) = (0, vec![], vec![]);
     }
     pub fn garder(&self) -> std::io::Result<()> {
         // D'abord à côté, puis à sa place : une coupure au mauvais moment ne vide pas les réglages.
@@ -535,7 +564,12 @@ impl Reglages {
     pub fn deplacer(&mut self, g: Genre, droite: bool) {
         let Some(n) = self.ilots.iter().position(|p| p.genre == g) else { return };
         let cotes = [Cote::Gauche, Cote::Milieu, Cote::Droite];
-        let voisin = if droite { n + 1 } else { n.wrapping_sub(1) };
+        let pas = |i: usize| if droite { i + 1 } else { i.wrapping_sub(1) };
+        // Par-dessus ceux qui ne se voient pas : un clic le fait toujours bouger.
+        let mut voisin = pas(n);
+        while self.ilots.get(voisin).is_some_and(|v| v.cote == self.ilots[n].cote && !v.montre) {
+            voisin = pas(voisin);
+        }
         match self.ilots.get(voisin) {
             Some(v) if v.cote == self.ilots[n].cote => {
                 let p = self.detacher(n);
@@ -548,7 +582,7 @@ impl Reglages {
                 let vers = if droite { c + 1 } else { c.wrapping_sub(1) };
                 if let Some(c) = cotes.get(vers) {
                     let p = self.detacher(n);
-                    self.ilots.insert(n, Pose { cote: *c, ..p });
+                    self.ilots.insert(if droite { voisin - 1 } else { voisin.wrapping_add(1) }, Pose { cote: *c, ..p });
                 }
             }
         }
@@ -563,6 +597,9 @@ fn separer(ilots: &mut [Pose]) {
             ilots[n].colle = false;
         }
     }
+}
+pub fn est_une_pose(s: &str) -> bool {
+    lire_pose(s).is_some()
 }
 fn lire_pose(s: &str) -> Option<Pose> {
     let (montre, s) = s.trim().strip_prefix('-').map_or((true, s.trim()), |s| (false, s));
@@ -625,9 +662,9 @@ mod essais {
         let mut r = de("");
         let ou = |r: &Reglages, g| (r.ilots.iter().position(|p| p.genre == g).unwrap(), r.pose(g).cote);
         r.deplacer(Musique, true);
-        assert_eq!(ou(&r, Musique), (4, Cote::Milieu), "au bout de son groupe, il passe dans le suivant");
+        assert_eq!(ou(&r, Musique), (5, Cote::Milieu), "au bout de son groupe, il passe dans le suivant");
         r.deplacer(Musique, true);
-        assert_eq!(ou(&r, Musique), (5, Cote::Milieu));
+        assert_eq!(ou(&r, Musique), (6, Cote::Milieu));
         assert!(r.pose(Musique).colle && r.pose(Programmes).colle, "il entre dans l'îlot qu'il traverse");
         (0..9).for_each(|_| r.deplacer(Mode, false));
         assert_eq!(ou(&r, Mode), (0, Cote::Gauche), "rien au-delà du bord");
@@ -637,7 +674,7 @@ mod essais {
         // Un élément qui traverse un îlot en fait partie, puis en ressort.
         let mut r = de("");
         (0..2).for_each(|_| r.deplacer(Avis, false));
-        assert!(r.pose(Avis).colle && r.pose(Batteries).colle && ou(&r, Avis).0 == 8, "{:?}", r.ilots);
+        assert!(r.pose(Avis).colle && r.pose(Batteries).colle && ou(&r, Avis).0 == 9, "{:?}", r.ilots);
         r.deplacer(Avis, false);
         assert!(!r.pose(Avis).colle && !r.pose(Systeme).colle && r.pose(Batteries).colle, "{:?}", r.ilots);
         // Le premier d'un îlot s'en va : le suivant le remplace.
@@ -648,12 +685,12 @@ mod essais {
     fn programmes_au_centre() {
         let mut r = de("");
         r.ranger(Programmes, Cote::Gauche);
-        assert_eq!(r.ilots.iter().take(7).map(|p| p.genre).collect::<Vec<_>>(), [Recherche, Taches, Bureau, Mode, Musique, Demarrer, Programmes], "le logo suit");
+        assert_eq!(r.ilots.iter().take(8).map(|p| p.genre).collect::<Vec<_>>(), [Recherche, Taches, Bureau, Mode, Musique, Fenetre, Demarrer, Programmes], "le logo suit");
         assert!(r.logo_avec());
         r.ranger(Programmes, Cote::Milieu);
         assert_eq!(r.ilots, de("").ilots, "et comme avant");
         r.ranger(Mode, Cote::Droite);
-        assert_eq!((r.ilots.len(), r.ilots[6].genre, r.pose(Mode).cote), (Genre::TOUS.len(), Mode, Cote::Droite));
+        assert_eq!((r.ilots.len(), r.ilots[7].genre, r.pose(Mode).cote), (Genre::TOUS.len(), Mode, Cote::Droite));
     }
     #[test]
     fn poser_un_element() {
@@ -714,6 +751,16 @@ mod essais {
         assert!(!r.pose(Reseau).montre && !r.pose(Son).montre && r.pose(Cles).montre);
         assert_eq!(de(&r.texte()).ilots, r.ilots);
         assert!(!avant("Etats=0\n").pose(Son).montre);
+        // « Ne pas montrer ailleurs » éteint : ce que la pilule montre n'apparaît pas une seconde fois, même après un passage par la 0.5.1.
+        for version in ["Version=5\nIlots=d:Pilule,d:Avis,d:Heure\n", "Version=6\nIlots=d:Pilule,d:Avis,d:Micro,d:Reseau,d:Son,d:Heure\n"] {
+            let r = de(&format!("{version}PSeul=0\nPVolume=1\n"));
+            assert_eq!([Son, Micro, Reseau, Pilule].map(|g| r.pose(g).montre), [false, false, true, true]);
+            assert_eq!(de(&r.texte()).ilots, r.ilots);
+        }
+        // Choisi depuis, ça reste. Sans la pilule, ou sans le son dedans, l'élément est montré.
+        assert!(de("Version=7\nPSeul=0\nIlots=d:Pilule,d:Avis,d:Micro,d:Son,d:Heure\n").pose(Son).montre);
+        assert!(de("Version=5\nPSeul=0\nIlots=-d:Pilule,d:Avis,d:Heure\n").pose(Son).montre);
+        assert!(de("Version=5\nPSeul=0\nPVolume=0\nIlots=d:Pilule,d:Avis,d:Heure\n").pose(Son).montre);
     }
     #[test]
     fn fichier_abime() {

@@ -164,6 +164,7 @@ impl Barre {
                 Some((t("Batteries").into(), l))
             }
             Cible::Ilot(Genre::Musique) => self.piste.as_ref().map(|p| (p.titre.clone(), if p.artiste.is_empty() { vec![] } else { vec![p.artiste.clone()] })),
+            Cible::Ilot(Genre::Fenetre) => self.titre_de_devant().map(|(nom, titre)| (nom, if titre.is_empty() { vec![] } else { vec![titre] })),
             Cible::Ilot(Genre::Pilule) => Some((t("Commandes").into(), self.dire_pilule())),
             Cible::Ilot(_) => None,
         }

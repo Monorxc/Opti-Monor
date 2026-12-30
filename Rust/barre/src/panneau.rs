@@ -17,6 +17,7 @@ use smooth_compose::*;
 use smooth_shapes::color::{rgb, Palette};
 use smooth_shapes::{rect, Rect};
 use std::rc::Rc;
+use crate::dispositions::{Geste, Modeles, PRETES};
 use windows::core::*;
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -49,6 +50,8 @@ pub enum Action {
     Disposer(usize),
     /// Montrer la batterie de cet appareil, ou plus.
     Batterie(usize),
+    Disposition(Geste),
+    Dossiers(bool),
     Annuler,
     Fermer,
     /// Un élément se prend et se glisse ; sans bouger, un clic le montre ou le retire.
@@ -105,10 +108,13 @@ pub struct Panneau {
     pub widget: Option<crate::pilule::Tenu>,
     /// Le calendrier : de combien de mois on s'est éloigné.
     pub mois: i32,
+    pub modeles: Modeles,
+    /// Un autre programme que l'Explorateur peut ouvrir les dossiers.
+    pub dossiers: bool,
 }
 impl Panneau {
     pub fn nouveau(gfx: &Rc<Gfx>) -> Result<Panneau> {
-        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false, devant: 0, widget: None, mois: 0 })
+        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false, devant: 0, widget: None, mois: 0, modeles: Modeles::default(), dossiers: false })
     }
 }
 
@@ -129,12 +135,14 @@ pub const REGLAGES: f32 = 440.0;
 pub const COTE: f32 = 18.0;
 pub const DEBUT: f32 = 58.0;
 /// Le premier est l'essentiel, sans bande d'onglets ; les autres, « Plus de réglages ».
-pub const ONGLETS: [&str; 7] = ["Modifier la barre", "Éléments", "Programmes", "Contenu", "Pilule", "Allure", "Écrans"];
+pub const ONGLETS: [&str; 8] = ["Modifier la barre", "Éléments", "Programmes", "Contenu", "Pilule", "Allure", "Écrans", "Modèles"];
 #[cfg(feature = "scenario")]
 pub const ALLURE: usize = 5;
 pub const PILULE: usize = 4;
 /// L'onglet « Écrans ».
 pub const ECRANS: usize = 6;
+/// Les dispositions prêtes, et les siennes.
+pub const MODELES: usize = 7;
 /// Les éléments à glisser : une grille.
 const GRILLE: (usize, f32) = (3, 33.0);
 const RANG: f32 = 32.0;
@@ -158,6 +166,8 @@ pub enum Croquis {
     Derriere,
     /// Où sont le logo de Windows et les programmes, de 0 (gauche) à 1 (droite).
     Places(f32, f32),
+    /// Une disposition prête.
+    Prete(usize),
 }
 /// Une ligne de « Personnaliser ».
 #[derive(Clone, Debug, PartialEq)]
@@ -179,6 +189,12 @@ pub enum Ligne {
     Elements,
     /// Ce que montre la pilule, ouverte ou fermée, et la hauteur qu'il faut.
     Pilule(bool, f32),
+    /// Une des siennes : son nom, et de quoi la renommer, l'exporter ou la retirer.
+    Mienne(usize),
+    /// Garder celle-ci, en importer une.
+    Garder,
+    /// Les dossiers s'ouvrent dans celui d'Opti Monor. Montré seulement s'il est là.
+    Dossiers,
     /// Vers les autres onglets.
     Plus,
     /// Annuler, tout remettre, fermer.
@@ -199,6 +215,7 @@ impl Ligne {
             Ligne::Ilot(_) => 25.0,
             Ligne::Croquis(..) => 92.0,
             Ligne::Plus => 40.0,
+            Ligne::Garder => 40.0,
             Ligne::Pied | Ligne::Reponses => 46.0,
             _ => RANG,
         }
@@ -240,19 +257,25 @@ impl Barre {
                 }
                 v
             }
-            2 => vec![
-                Choix("Titres des fenêtres", Champ::Noms, vec![("Non", 0), ("Devant", 1), ("Toujours", 2)]),
-                Reglette("Longueur des titres", Champ::Large, "px"),
-                Bascule("Aperçu des fenêtres au survol", Champ::Apercus),
-                Reglette("Taille des aperçus", Champ::Vue, "%"),
-                Bascule("Fenêtre en vraie grandeur au survol", Champ::Grandeur),
-                Reglette("Attente avant l'aperçu", Champ::Delai, "ms"),
-                Bascule("Programmes épinglés", Champ::Epingles),
-                Choix("Rechercher ouvre", Champ::Recherche, vec![("La barre", 0), ("Windows", 1)]),
-                Choix("Sur le Web avec", Champ::Web, vec![("Google", 0), ("Duck", 1), ("Brave", 2), ("Bing", 3)]),
-                Bascule("Alt + Espace ouvre la recherche", Champ::Raccourci),
-                Bascule("Alt + Tab de la barre, sans l'Explorateur", Champ::AltTab),
-            ],
+            2 => {
+                let mut v = vec![
+                    Choix("Titres des fenêtres", Champ::Noms, vec![("Non", 0), ("Devant", 1), ("Toujours", 2)]),
+                    Reglette("Longueur des titres", Champ::Large, "px"),
+                    Bascule("Aperçu des fenêtres au survol", Champ::Apercus),
+                    Reglette("Taille des aperçus", Champ::Vue, "%"),
+                    Bascule("Fenêtre en vraie grandeur au survol", Champ::Grandeur),
+                    Reglette("Attente avant l'aperçu", Champ::Delai, "ms"),
+                    Bascule("Programmes épinglés", Champ::Epingles),
+                    Choix("Rechercher ouvre", Champ::Recherche, vec![("La barre", 0), ("Windows", 1)]),
+                    Choix("Sur le Web avec", Champ::Web, vec![("Google", 0), ("Duck", 1), ("Brave", 2), ("Bing", 3)]),
+                    Bascule("Alt + Espace ouvre la recherche", Champ::Raccourci),
+                    Bascule("Alt + Tab de la barre, sans l'Explorateur", Champ::AltTab),
+                ];
+                if self.panneau.dossiers {
+                    v.extend([Dossiers, Note("Dossiers, l'explorateur de fichiers d'Opti Monor, pour ce que la barre ouvre. Windows + E aussi, quand elle remplace celle de Windows.")]);
+                }
+                v
+            }
             3 => vec![
                 Bascule("Processeur", Champ::Processeur),
                 Bascule("Carte graphique", Champ::Graphique),
@@ -264,6 +287,7 @@ impl Barre {
                 Bascule("Écrire « Jeu » ou « Bureautique »", Champ::Etat),
                 Choix("Date", Champ::Jourdate, vec![("Non", 0), ("Mer. 30 déc.", 1), ("30/12/2026", 2)]),
                 Bascule("Secondes", Champ::Secondes),
+                Bascule("Musique et heure sur une ligne", Champ::Ligne),
                 Bascule("Notifications à côté de l'heure", Champ::Cloche),
                 Choix("Clic du milieu", Champ::Milieu, vec![("Rien", 0), ("Bureau", 1), ("Muet", 2), ("Tâches", 3)]),
             ],
@@ -275,6 +299,21 @@ impl Barre {
                 Bascule("Ne pas montrer ailleurs ce que montre la pilule", Champ::PSeul),
                 Bascule("La pilule et l'heure s'ouvrent sous la souris", Champ::PSurvol),
             ],
+            MODELES => {
+                let m = &self.panneau.modeles;
+                let mut v = vec![
+                    Ligne::Croquis("En un clic", (0..PRETES.len()).map(|n| (self::Croquis::Prete(n), PRETES[n].0, Action::Disposition(Geste::Prete(n)))).collect()),
+                    Note("Ta taille et tes couleurs restent. « Annuler » remet la barre comme avant."),
+                    Titre("Les tiennes"),
+                ];
+                if m.miennes.liste.is_empty() {
+                    v.push(Note("Garde la barre comme elle est maintenant, pour la retrouver plus tard ou sur un autre PC."));
+                }
+                v.extend((0..m.miennes.liste.len()).map(Mienne));
+                v.extend(m.ennui.map(Note));
+                if m.miennes.liste.len() < crate::dispositions::AU_PLUS { v.push(Garder) } else { v.push(Note(crate::dispositions::PLEIN)) }
+                v
+            }
             ECRANS if self.panneau.demande => vec![
                 Titre("Avant de remplacer la barre de Windows"),
                 Note("L'Explorateur de Windows se ferme et rend sa mémoire. Tes programmes ouverts et tes fichiers ne bougent pas."),
@@ -372,6 +411,10 @@ impl Barre {
         self.panneau.ouvert = Some(d);
         self.changer_d_edition(d == Detail::Reglages);
         self.panneau.survol = None;
+        if d == Detail::Reglages {
+            self.lire_les_dispositions();
+            self.panneau.dossiers = self.reglages.dossiers.is_some() || crate::dossier::le_notre().is_some();
+        }
         if matches!(d, Detail::Son | Detail::Ilot(Genre::Pilule)) {
             let t = Table::ouvrir(self.s.f.0 as isize, crate::M_SON);
             (self.panneau.son, self.panneau.table) = (t.lire(), Some(t));
@@ -429,6 +472,7 @@ impl Barre {
     }
     pub fn fermer_panneau(&mut self) -> Result<()> {
         if self.panneau.ouvert.take().is_some() {
+            self.finir_le_nom(true);
             (self.panneau.tenu, self.panneau.table, self.panneau.demande, self.panneau.au_survol, self.panneau.widget) = (None, None, false, false, None);
             self.changer_d_edition(false);
             self.dire_vue();
@@ -566,6 +610,11 @@ impl Barre {
                 return self.ouvrir(Detail::Reglages);
             }
             Action::Prendre(g) => return self.agir(Action::Montrer(g)),
+            Action::Disposition(g) => return self.disposition_choisie(g),
+            Action::Dossiers(oui) => {
+                self.reglages.dossiers = oui.then(|| crate::dossier::LE_NOTRE.to_string());
+                return self.appliquer(true);
+            }
             Action::Annuler => return self.annuler(),
             Action::Fermer => return self.fermer_panneau(),
             Action::Taille(n) => {
@@ -587,6 +636,8 @@ impl Barre {
                 return self.appliquer(true);
             }
             Action::Onglet(n) => {
+                self.finir_le_nom(true);
+                (self.panneau.modeles.a_retirer, self.panneau.modeles.ennui) = (None, None);
                 self.panneau.onglet = n;
                 self.panneau.demande = false;
                 self.panneau.survol = None;
@@ -938,6 +989,12 @@ impl Barre {
                     interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
                     zones.push((r, Action::Regler(c, !oui as i32)));
                 }
+                Ligne::Dossiers => {
+                    nom("Ouvrir les dossiers avec Dossiers", r.w - 44.0);
+                    let oui = self.reglages.dossiers.is_some();
+                    interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
+                    zones.push((r, Action::Dossiers(!oui)));
+                }
                 Ligne::Elements => {
                     for (n, g) in Genre::TOUS.into_iter().enumerate() {
                         let large = (r.w - 6.0 * (GRILLE.0 - 1) as f32) / GRILLE.0 as f32;
@@ -964,11 +1021,55 @@ impl Barre {
                 }
                 Ligne::Pilule(ouverte, _) => self.peindre_liste(p, ouverte, r, zones),
                 Ligne::Plus => {
-                    let z = rect(r.x, r.y + 6.0, r.w, 32.0);
-                    p.fill(z, 16.0, if vise(zones) { pal.raised } else { pal.track });
-                    p.text(t("Plus de réglages"), z, style(12.0, 600, pal.text, Align::Center));
-                    p.icon('\u{E76C}', rect(z.right() - 30.0, z.y, 20.0, z.h), 10.0, pal.text);
-                    zones.push((z, Action::Onglet(1)));
+                    for (z, (m, n)) in rect(r.x, r.y + 6.0, r.w, 32.0).columns(2, 8.0).into_iter().zip([("Dispositions prêtes", MODELES), ("Plus de réglages", 1)]) {
+                        p.fill(z, 16.0, if vise(zones) { pal.raised } else { pal.track });
+                        p.text(t(m), z, style(12.0, 600, pal.text, Align::Center));
+                        p.icon('\u{E76C}', rect(z.right() - 28.0, z.y, 20.0, z.h), 10.0, pal.text);
+                        zones.push((z, Action::Onglet(n)));
+                    }
+                }
+                Ligne::Garder => {
+                    for (z, (m, i, g)) in rect(r.x, r.y + 6.0, r.w, 30.0).columns(2, 8.0).into_iter().zip([("Garder celle-ci", '\u{E710}', Geste::Garder), ("Importer…", '\u{E8B5}', Geste::Importer)]) {
+                        p.fill(z, 15.0, if vise(zones) { pal.raised } else { pal.track });
+                        p.icon(i, rect(z.x + 12.0, z.y, 18.0, z.h), 12.0, pal.text);
+                        p.text(t(m), rect(z.x + 30.0, z.y, z.w - 42.0, z.h), style(12.0, 600, pal.text, Align::Center));
+                        zones.push((z, Action::Disposition(g)));
+                    }
+                }
+                Ligne::Mienne(n) => {
+                    let m = &self.panneau.modeles;
+                    let (nom, contenu) = &m.miennes.liste[n];
+                    let boutons = 3.0 * 30.0;
+                    let z = rect(r.x, r.y + 2.0, r.w - boutons - 4.0, 28.0);
+                    let dedans = z.inset(12.0, 0.0);
+                    match &m.nom {
+                        Some((e, ecrit, tout)) if *e == n => {
+                            p.fill(z, 14.0, pal.raised);
+                            p.stroke(z, 14.0, 1.5, pal.accent);
+                            let l = p.measure(ecrit, 12.5, 550).min(dedans.w - 4.0);
+                            if *tout {
+                                p.fill(rect(dedans.x - 2.0, z.y + 5.0, l + 4.0, 18.0), 4.0, pal.accent.alpha(0.30));
+                            }
+                            p.text(ecrit, dedans, style(12.5, 550, pal.text, Align::Left));
+                            p.fill(rect(dedans.x + l + 1.0, z.y + 6.0, 1.4, 16.0), 0.7, pal.accent);
+                        }
+                        _ => {
+                            let ici = self.reglages.a_la_disposition(contenu);
+                            p.fill(z, 14.0, if ici { pal.accent } else if vise(zones) { pal.raised } else { pal.track });
+                            p.text(nom, dedans, style(12.5, if ici { 650 } else { 550 }, if ici { pal.on_accent } else { pal.text }, Align::Left));
+                            zones.push((z, Action::Disposition(Geste::Mienne(n))));
+                        }
+                    }
+                    let sur = m.a_retirer == Some(n);
+                    for (k, (i, g)) in [('\u{E70F}', Geste::Nommer(n)), ('\u{EDE1}', Geste::Exporter(n)), (if sur { '\u{E73E}' } else { '\u{E74D}' }, Geste::Retirer(n))].into_iter().enumerate() {
+                        let z = rect(r.right() - boutons + 30.0 * k as f32 + 2.0, r.y + 2.0, 28.0, 28.0);
+                        let rouge = sur && k == 2;
+                        if rouge || vise(zones) {
+                            p.fill(z, 14.0, if rouge { pal.bad } else { pal.raised });
+                        }
+                        p.icon(i, z, 12.0, if rouge { smooth_shapes::color::Color::WHITE } else { pal.text });
+                        zones.push((z, Action::Disposition(g)));
+                    }
                 }
                 Ligne::Croquis(m, options) => {
                     p.text(t(m), rect(r.x, r.y + 2.0, r.w, 18.0), style(12.5, 500, pal.text, Align::Left));
@@ -977,6 +1078,7 @@ impl Barre {
                         let ici = match a {
                             Action::Regler(c, v) => self.reglages.de(c) == v,
                             Action::Disposer(n) => self.reglages.disposition() == Some(n),
+                            Action::Disposition(Geste::Prete(n)) => self.reglages.a_la_disposition(PRETES[n].1),
                             _ => false,
                         };
                         p.fill(z, 13.0, if ici { pal.raised } else { pal.track });
@@ -1271,7 +1373,7 @@ impl Barre {
     pub fn regler_element(&mut self, g: Genre) -> Result<()> {
         let o = match g {
             Genre::Demarrer | Genre::Recherche | Genre::Taches | Genre::Bureau => 0,
-            Genre::Programmes => 2,
+            Genre::Programmes | Genre::Fenetre => 2,
             Genre::Pilule => PILULE,
             _ => 3,
         };
@@ -1336,6 +1438,24 @@ fn dessiner(p: &Painter, c: Croquis, e: Rect, pal: &Palette) {
             // La fenêtre passe devant : la barre ne se voit plus que là où il n'y a rien.
             let f = rect(dedans.x + 15.0, dedans.y + 3.0, dedans.w - 15.0, dedans.h - 3.0);
             p.fill(f, 3.0, if pal.dark { rgb(0x8a8f9a) } else { rgb(0xb9bfca) });
+        }
+        Croquis::Prete(n) => {
+            let y = dedans.bottom() - 8.0;
+            let points = |x: f32, combien: usize| (0..combien).for_each(|n| p.circle(x + n as f32 * 4.6, y + 3.0, 1.5, pal.text));
+            let (debut, fin, milieu) = (dedans.x + 1.0, dedans.right() - 1.0, dedans.cx());
+            match n {
+                // Trois îlots ; sinon une bande d'un bord à l'autre, et un simple trait pour le « Fil ».
+                0 => [(debut, 11.0), (milieu - 10.0, 20.0), (fin - 11.0, 11.0)].into_iter().for_each(|(x, l)| p.fill(rect(x, y, l, 6.0), 3.0, fenetre)),
+                3 => p.fill(rect(dedans.x, y - 1.0, dedans.w, 1.0), 0.5, trait_),
+                _ => p.fill(rect(dedans.x, y - 0.5, dedans.w, 8.0), 2.0, fenetre),
+            }
+            match n {
+                2 => crate::dessin::logo(p, rect(debut + 1.0, y - 0.5, 6.0, 7.0), 5.5, pal.accent),
+                3 => p.fill(rect(debut + 1.0, y + 2.0, 12.0, 2.0), 1.0, pal.accent),
+                _ => crate::dessin::logo(p, rect(milieu - 9.0, y - 0.5, 6.0, 7.0), 5.5, pal.accent),
+            }
+            points(if n == 2 { debut + 12.0 } else { milieu + if n == 3 { -4.6 } else { 0.0 } }, 3);
+            p.fill(rect(fin - 9.0, y + 2.0, 7.0, 2.0), 1.0, trait_);
         }
         Croquis::Places(logo, programmes) => {
             let b = rect(dedans.x + 1.0, e.cy() - 6.0, dedans.w - 2.0, 12.0);

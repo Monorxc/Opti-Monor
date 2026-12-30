@@ -201,9 +201,11 @@ impl Decor {
     /// La matière d'un îlot. `voile` : 0 sur le bureau, 1 au-dessus d'une fenêtre.
     pub fn matiere(&self, voile: f32, panneau: bool, pal: &Palette) -> Matiere {
         let v = self.v;
-        let clair = if panneau { 0.66 + 0.26 * v } else { 0.30 + 0.5 * v };
+        // Tout en bas de la réglette, la barre n'est presque plus qu'un reflet ; le calcul du verre en remet là où le texte en a besoin.
+        let mini = |depart: f32| if v < 0.1 { 0.08 + (depart + 0.05 - 0.08) * v * 10.0 } else { depart + 0.5 * v };
+        let clair = if panneau { 0.66 + 0.26 * v } else { mini(0.30) };
         let mele = |a: f32, b: f32| a + (b - a) * voile;
-        Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(0.3 + 0.5 * v, 0.85), texte: pale(pal), contraste: if pal.dark { LISIBLE } else { LISIBLE + 0.5 }, reflet: if pal.dark { 0.72 } else { 1.0 } }
+        Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(if panneau { 0.3 + 0.5 * v } else { mini(0.3) }, 0.85), texte: pale(pal), contraste: if pal.dark { LISIBLE } else { LISIBLE + 0.5 }, reflet: if pal.dark { 0.72 } else { 1.0 } }
     }
 }
 /// Le texte le plus pâle de la barre, tel qu'on le voit.

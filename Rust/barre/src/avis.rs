@@ -1,6 +1,7 @@
 //! Les icônes que les programmes posent près de l'heure. Windows 11 ne donne plus leur liste ; on la retrouve sans rien modifier :
 //! il garde l'image et le numéro de chacune dans ses réglages, et il dit pour chacune où elle est affichée en ce moment.
 use crate::fenetres::chemin;
+use crate::reglages::Genre;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
@@ -38,6 +39,23 @@ pub struct Avis {
     pub source: Source,
     /// Windows la garde derrière sa flèche.
     pub rangee: bool,
+    /// Une icône de Windows que la barre a déjà, dessinée par elle.
+    pub double: Option<Genre>,
+}
+/// Le son, le réseau et les clés USB, quand c'est Windows qui les met près de l'heure.
+pub fn double(guid: Option<GUID>, chemin: &str, numero: u32) -> Option<Genre> {
+    const DE_WINDOWS: u128 = 0x7820ae00_23e3_4229_82c1_e41cb67d5b9c;
+    match guid.map(|g| g.to_u128()) {
+        Some(g) if g & !(0xff << 96) == DE_WINDOWS => match (g >> 96) as u8 {
+            0x73 => Some(Genre::Son),
+            0x74 => Some(Genre::Reseau),
+            0x78 => Some(Genre::Cles),
+            _ => None,
+        },
+        // « Retirer le périphérique », quand ce n'est pas l'Explorateur qui le montre.
+        None if numero == 1124 && chemin.to_lowercase().ends_with("\\rundll32.exe") => Some(Genre::Cles),
+        _ => None,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -197,7 +215,7 @@ impl Lecteur {
             if i.0 != empreinte(&f.image) {
                 *i = (empreinte(&f.image), crate::musique::reduire(&f.image, 32).ok());
             }
-            v.push(Avis { image: i.1.clone(), id: f.id, chemin: f.chemin, texte: f.texte, place, ..Default::default() });
+            v.push(Avis { image: i.1.clone(), double: double(f.guid, &f.chemin, f.numero), id: f.id, chemin: f.chemin, texte: f.texte, place, ..Default::default() });
         }
         // De gauche à droite, comme dans la barre de Windows.
         v.sort_by_key(|a| (a.place.left, a.id.clone()));
@@ -372,6 +390,14 @@ mod essais {
         assert!(v.to_lowercase().ends_with(r"\windows\explorer.exe"), "{v}");
         assert_eq!(vrai_chemin(r"C:\a.exe", &d), r"C:\a.exe");
         assert_eq!(vrai_chemin(r"{inconnu}\a.exe", &d), r"{inconnu}\a.exe");
+    }
+    #[test]
+    fn icones_deja_dans_la_barre() {
+        let g = |n: u128| Some(GUID::from_u128(0x7820ae00_23e3_4229_82c1_e41cb67d5b9c | n << 96));
+        let e = r"C:\Windows\explorer.exe";
+        assert_eq!([0x73, 0x74, 0x78, 0x75, 0x81].map(|n| double(g(n), e, 0)), [Some(Genre::Son), Some(Genre::Reseau), Some(Genre::Cles), None, None]);
+        assert_eq!(double(None, r"C:\Windows\System32\RUNDLL32.exe", 1124), Some(Genre::Cles));
+        assert_eq!((double(None, e, 0), double(None, r"C:\Son.exe", 1), double(Some(GUID::from_u128(0x73 << 96)), e, 0)), (None, None, None));
     }
     /// Lecture seule de la vraie barre : les icônes trouvées ont une place et une image.
     #[test]

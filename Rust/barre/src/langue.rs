@@ -141,7 +141,8 @@ mod essais {
         let deux = [include_str!("panneau.rs"), include_str!("barre.rs")].into_iter().flat_map(|c| c.split("t(if ").skip(1).flat_map(|v| v.split("})").next().unwrap().split('"').skip(1).step_by(2))).map(str::to_string);
         let listes = crate::panneau::ONGLETS.iter().chain(&crate::donnees::JOURS).chain(&crate::donnees::MOIS).copied();
         let listes = listes.chain(crate::index::REGLAGES.iter().chain(crate::index::OUTILS).map(|r| r.0)).chain(crate::reglages::Genre::TOUS.iter().map(|g| g.nom())).map(str::to_string);
-        manque.extend(listes.chain(options).chain(deux).filter(|m| !m.starts_with("ms-settings:") && !table().contains_key(m.as_str())));
+        let dispo = crate::dispositions::PRETES.iter().map(|p| p.0).chain([crate::dispositions::ILLISIBLE, crate::dispositions::PLEIN, crate::dispositions::REFUSE]).map(str::to_string);
+        manque.extend(listes.chain(dispo).chain(options).chain(deux).filter(|m| !m.starts_with("ms-settings:") && !table().contains_key(m.as_str())));
         manque.sort();
         manque.dedup();
         assert!(manque.is_empty(), "sans traduction :\n{}", manque.join("\n"));

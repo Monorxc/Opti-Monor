@@ -24,6 +24,7 @@ mod clavier;
 mod commun;
 mod decor;
 mod dessin;
+mod dispositions;
 mod donnees;
 mod dossier;
 mod droits;
@@ -192,6 +193,8 @@ struct Oreilles {
     reveils: usize,
     demandes: usize,
     battue: Option<Instant>,
+    /// Le dernier ménage de la mémoire.
+    range: Option<Instant>,
 }
 /// Le message par lequel Windows raconte la vie des fenêtres, et celui de la naissance d'une barre.
 static VIE: AtomicU32 = AtomicU32::new(0);
@@ -609,6 +612,10 @@ fn battre(tout: bool) -> Option<Result<()>> {
         })
         .unwrap_or(false);
         oublier_la_recherche();
+        // Une journée de petits dessins (l'heure, la musique, les icônes) laisse des restes que rien d'autre ne rendrait.
+        if OREILLES.with(|o| o.borrow().range.is_none_or(|r| r.elapsed() > Duration::from_secs(230))) {
+            unsafe { SetTimer(Some(chef()), T_MENAGE, 1500, None) };
+        }
         if remplacer::actif() {
             if interface::tenue() {
                 bords::verifier();
@@ -650,6 +657,7 @@ fn oublier_la_recherche() {
 }
 /// Lire un fond d'écran ou des icônes demande un instant beaucoup de mémoire, que le programme garderait pour rien.
 fn menage() {
+    OREILLES.with(|o| o.borrow_mut().range = Some(Instant::now()));
     toutes(|b| {
         b.iles.iter_mut().for_each(|i| i.bord.oublier_les_calculs());
         Ok(())
@@ -661,7 +669,15 @@ fn menage() {
 }
 /// L'aide a répondu.
 fn recevoir_aide() -> Option<Result<()>> {
-    let a = avec(chef(), |b| b.c.recevoir())?;
+    let mut a = avec(chef(), |b| b.c.recevoir())?;
+    if let Some((e, nom, ou)) = a.fichier.take() {
+        // Sur la barre qui montre les dispositions, sinon sur la première.
+        fait_ou_note("dispositions", BARRES.with(|b| {
+            let mut b = b.try_borrow_mut().ok()?;
+            let n = b.iter().position(|b| b.panneau.ouvert == Some(Detail::Reglages)).unwrap_or(0);
+            Some(b[n].fichier_choisi(e, &nom, &ou))
+        }));
+    }
     toutes(|b| {
         if a.epingles {
             b.relire_epingles();
@@ -1118,6 +1134,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             };
         }
         #[cfg(feature = "scenario")]
+        WM_TIMER if w.0 == scenario::DUREE => return fait("scénario", BARRES.with(|b| b.try_borrow_mut().ok().map(|mut b| scenario::duree(&mut b)))),
+        #[cfg(feature = "scenario")]
+        WM_TIMER if w.0 == scenario::LENTE => return fait("scénario", BARRES.with(|b| b.try_borrow_mut().ok().map(|mut b| scenario::duree_lente(&mut b)))),
+        #[cfg(feature = "scenario")]
         WM_TIMER if w.0 == scenario::REMPLACE => return fait("scénario", BARRES.with(|b| b.try_borrow_mut().ok().map(|mut b| scenario::remplace(&mut b)))),
         WM_TIMER => {
             return fait(
@@ -1153,6 +1173,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     #[cfg(feature = "scenario")]
                     scenario::ALLURES => scenario::allures(b),
                     #[cfg(feature = "scenario")]
+                    scenario::DISPOSITIONS => scenario::dispositions(b),
+                    #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
                     #[cfg(feature = "scenario")]
                     scenario::GLISSER => scenario::glisser(b),
@@ -1161,13 +1183,21 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             )
         }
         M_MESURES => return fait("mesures", toutes(|b| if b.dort() { Ok(()) } else { b.refaire(true) })),
-        M_PAPIER => return fait("fond d'écran", avec(f, |b| if b.decor.recevoir() { b.tapisser() } else { Ok(()) })),
+        M_PAPIER => return fait("fond d'écran", avec(f, |b| {
+            // L'image entière vient d'être lue et rétrécie : sa place est rendue un peu après.
+            unsafe { SetTimer(Some(chef()), T_MENAGE, 3000, None) };
+            if b.decor.recevoir() { b.tapisser() } else { Ok(()) }
+        })),
         M_MUSIQUE => return fait("musique", toutes(|b| b.lire_musique())),
         M_ETATS => {
             return fait("son et réseau", toutes(|b| {
                 b.etats = b.c.etats.la();
                 b.joindre_pile();
-                if b.dort() { Ok(()) } else { b.refaire(true) }
+                if b.dort() {
+                    return Ok(());
+                }
+                b.refaire(true)?;
+                b.revoir_les_doubles()
             }))
         }
         M_MENU => {
@@ -1351,6 +1381,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 n => b.molette_panneau(n),
             }));
         }
+        WM_KEYDOWN if ici == Some(Ou::Panneau) => return fait("clavier", avec(f, |b| b.touche_panneau(VIRTUAL_KEY(w.0 as u16)))),
+        WM_CHAR if ici == Some(Ou::Panneau) => return fait("clavier", avec(f, |b| char::from_u32(w.0 as u32).map_or(Ok(()), |c| b.lettre_panneau(c)))),
         WM_KEYDOWN if ici == Some(Ou::Recherche) => return fait("clavier", avec(f, |b| b.touche(VIRTUAL_KEY(w.0 as u16)))),
         WM_CHAR if ici == Some(Ou::Recherche) => {
             // Avec Ctrl, ce n'est pas une lettre ; un caractère hors du premier plan arrive en deux moitiés, on l'ignore.
@@ -1460,7 +1492,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
         let f = s.f;
@@ -1517,7 +1549,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--memoire", scenario::MEMOIRE, 800)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }
