@@ -174,7 +174,8 @@ pub fn relever(barres: &[Barre]) -> String {
     }
     l.extend([String::new(), t("Ce que nos images tiennent :").to_string()]);
     if let Some(b) = barres.first() {
-        let ligne = |quoi: &str, (n, octets): (usize, usize)| format!("- {} : {n}, {} {}", t(quoi), virgule(format!("{:.2}", octets as f64 / 1048576.0)), if crate::langue::anglais() { "MB" } else { "Mo" });
+        let deux = if crate::langue::anglais() { ": " } else { " : " };
+        let ligne = |quoi: &str, (n, octets): (usize, usize)| format!("- {}{deux}{n}, {} {}", t(quoi), virgule(format!("{:.2}", octets as f64 / 1048576.0)), if crate::langue::anglais() { "MB" } else { "Mo" });
         let des = |i: &crate::commun::Icones| (i.len(), i.values().flatten().map(|b| b.bgra.len()).sum::<usize>());
         let toutes = |f: &dyn Fn(&Barre) -> (usize, usize)| barres.iter().map(f).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
         l.extend([
@@ -183,8 +184,8 @@ pub fn relever(barres: &[Barre]) -> String {
             ligne("Images de la recherche", des(&b.c.images.borrow())),
             ligne("Pochettes", toutes(&|b| b.pochette.as_ref().map_or((0, 0), |p| (1, p.1.bgra.len())))),
             ligne("Fonds d'écran adoucis", toutes(&|b| (1, b.decor.octets()))),
-            format!("- {} : {}", t("Fichiers connus de la recherche"), b.c.index.borrow().fichiers().len()),
-            format!("- {} : {}", t("Aperçus ouverts (Windows tient leurs images)"), barres.iter().map(|b| b.apercu.cartes().len()).sum::<usize>()),
+            format!("- {}{deux}{}", t("Fichiers connus de la recherche"), b.c.index.borrow().fichiers().len()),
+            format!("- {}{deux}{}", t("Aperçus ouverts (Windows tient leurs images)"), barres.iter().map(|b| b.apercu.cartes().len()).sum::<usize>()),
         ]);
     }
     l.extend([

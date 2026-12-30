@@ -313,7 +313,7 @@ if ETAPE=='alttab':
     note=[f for f in fenetres() if classe(f)=='Notepad']; cm=fen('#32770','Character Map')[0]; m=lambda: sum(x['privee'] for x in des('Barre.exe'))//1024
     silence('taskkill /im wsl.exe /f') # une machine neuve ouvre parfois sa fenêtre d'installation, qui passe devant
     for _ in range(6):
-        u.SwitchToThisWindow(H(cm),True); time.sleep(.6); u.SwitchToThisWindow(H(note[0]),True); time.sleep(.8)
+        [(coup(0xE8),u.SetForegroundWindow(H(f)),u.SwitchToThisWindow(H(f),True),time.sleep(.8)) for f in (cm,note[0])] # une touche sans effet : Windows laisse passer devant qui vient d'être touché
         if devant()==note[0]: break
         dire('devant, sans le vouloir :',classe(devant()),texte(devant()),nom_de(pid_de(devant())) if devant() else ''); time.sleep(1)
     a=devant(); m0=m()
