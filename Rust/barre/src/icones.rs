@@ -96,9 +96,12 @@ impl Ecrans {
 #[derive(Clone, Debug, PartialEq)]
 struct Garde {
     ecrans: Ecrans,
-    /// Les icônes ont bien été vues à ces places depuis notre dernier changement.
-    sur: bool,
+    /// Le bon : là où la personne les a mises.
     releve: Releve,
+    /// Ce que montrait la vue la dernière fois, une fois remise. Une icône restée là n'a pas été touchée ; une autre l'a été par la personne.
+    vues: Option<Releve>,
+    /// Faux pendant une remise : ce que montre la vue ne veut encore rien dire.
+    sur: bool,
 }
 fn fichier() -> std::path::PathBuf {
     lieux::donnees().join("icones.tsv")
@@ -106,16 +109,17 @@ fn fichier() -> std::path::PathBuf {
 fn lire_gardes(t: &str) -> Vec<Garde> {
     if t.starts_with("vue\t") {
         // Celui d'avant la 0.5.3 : une seule disposition, sans dire laquelle.
-        return Releve::lire(t).map(|releve| Garde { ecrans: Ecrans::default(), sur: false, releve }).into_iter().collect();
+        return Releve::lire(t).map(|releve| Garde { ecrans: Ecrans::default(), releve, vues: None, sur: false }).into_iter().collect();
     }
     format!("\n{t}").split("\necrans\t").skip(1).filter_map(|p| {
         let (tete, reste) = p.split_once('\n')?;
         let (e, sur) = tete.split_once('\t')?;
-        Some(Garde { ecrans: Ecrans::lire(e), sur: sur.trim() == "1", releve: Releve::lire(reste)? })
+        let (bon, vues) = reste.split_once("\nvue\t").map_or((reste, None), |(a, b)| (a, Releve::lire(&format!("vue\t{b}"))));
+        Some(Garde { ecrans: Ecrans::lire(e), releve: Releve::lire(bon)?, vues, sur: sur.trim() == "1" })
     }).collect()
 }
 fn ecrire_gardes(v: &[Garde]) -> String {
-    v.iter().map(|g| format!("ecrans\t{}\t{}\n{}", g.ecrans.texte(), g.sur as u8, g.releve.texte())).collect()
+    v.iter().map(|g| format!("ecrans\t{}\t{}\n{}{}", g.ecrans.texte(), g.sur as u8, g.releve.texte(), g.vues.as_ref().map(Releve::texte).unwrap_or_default())).collect()
 }
 fn gardes() -> Vec<Garde> {
     let lire = |f: std::path::PathBuf| std::fs::read_to_string(f).ok().map(|t| lire_gardes(&t)).filter(|v| !v.is_empty());
@@ -144,21 +148,25 @@ fn garder(g: Garde) {
 
 // ------------------------------------------------------------------- Décider ------
 
-/// Le bon relevé, mis à jour par ce qu'on lit maintenant. Une grille changée sans que la taille des icônes le soit ne vient pas de la personne :
-/// ses places sont alors dérangées, et seules les icônes nouvelles y sont prises.
-fn fondre(bon: &Releve, lu: &Releve, sur: bool, existe: impl Fn(&str) -> bool) -> Releve {
+/// Le bon relevé, mis à jour par ce qu'on lit maintenant. `vues` : où elles étaient la dernière fois, si c'est sûr. Une grille changée depuis,
+/// sans que la taille des icônes le soit, ne vient pas de la personne : seules les icônes nouvelles sont alors prises.
+fn fondre(bon: &Releve, vues: Option<&Releve>, lu: &Releve, existe: impl Fn(&str) -> bool) -> Releve {
     // Rien de lu, ou un bureau pas encore rempli.
     if lu.taille <= 0 || lu.icones.is_empty() {
         return bon.clone();
     }
-    let intacte = lu.taille != bon.taille || lu.pas == bon.pas && sur;
-    let (mut r, autre) = if intacte { (lu.clone(), bon) } else { (Releve { drapeaux: lu.drapeaux, ..bon.clone() }, lu) };
-    // Une vue qui se remplit encore n'a pas tout : ce qui manque est gardé, sauf ce qui a été supprimé.
-    for i in &autre.icones {
-        if r.ou(&i.0).is_none() {
-            r.icones.push(i.clone());
+    // Elle a choisi des icônes plus grandes ou plus petites.
+    let mut r = if lu.taille != bon.taille { lu.clone() } else { Releve { drapeaux: lu.drapeaux, ..bon.clone() } };
+    for (n, x, y) in &lu.icones {
+        let ici = (*x, *y);
+        let touchee = vues.filter(|v| v.pas == lu.pas).is_some_and(|v| v.ou(n).is_none_or(|la| loin(la, ici)));
+        match r.icones.iter_mut().find(|i| i.0 == *n) {
+            Some(i) if touchee => (i.1, i.2) = ici,
+            Some(_) => {}
+            None => r.icones.push((n.clone(), *x, *y)),
         }
     }
+    // Une vue qui se remplit encore n'a pas tout : ce qui manque est gardé, sauf ce qui a été supprimé.
     r.icones.retain(|i| lu.ou(&i.0).is_some() || existe(&i.0));
     r
 }
@@ -257,7 +265,10 @@ unsafe fn relever(v: &IFolderView2) -> Result<Releve> {
 unsafe fn vue_de_l_explorateur() -> Result<IFolderView2> {
     let f: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_ALL)?;
     let (rien, mut h) = (VARIANT::default(), 0);
-    let d = f.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &rien, SWC_DESKTOP, &mut h, SWFO_NEEDDISPATCH)?;
+    let d = f.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &rien, SWC_DESKTOP, &mut h, SWFO_NEEDDISPATCH).map_err(|e| {
+        // Il répond « rien trouvé » sans erreur.
+        if e.code().is_ok() { Error::new(E_FAIL, format!("l'Explorateur n'annonce pas son bureau ({} fenêtres connues)", f.Count().unwrap_or(-1))) } else { e }
+    })?;
     let n: IShellBrowser = d.cast::<IServiceProvider>()?.QueryService(&SID_STopLevelBrowser)?;
     n.QueryActiveShellView()?.cast()
 }
@@ -314,29 +325,29 @@ pub unsafe fn poser(v: &IFolderView2, bon: &Releve, ecrans: &Ecrans) -> Result<(
 pub unsafe fn pour_notre_bureau(ecrans: &Ecrans) -> Releve {
     let bon = garde_pour(ecrans);
     // En train d'être remises : ce qu'on lirait serait à moitié dérangé.
-    let lu = if bon.is_some() && en_cours() {
-        None
-    } else {
-        vue_de_l_explorateur().and_then(|v| relever(&v)).map_err(|e| noter(&format!("icônes de l'Explorateur non lues, le dernier relevé sert : {e}"))).ok().filter(|l| l.taille > 0)
-    };
-    let r = match (bon, lu) {
-        (Some(b), Some(l)) => Garde { releve: fondre(&b.releve, &l, b.sur, existe), ..b },
-        (Some(b), None) => return b.releve,
-        (None, Some(l)) => Garde { ecrans: ecrans.clone(), sur: true, releve: l },
-        (None, None) => return pour_ces_ecrans(ecrans),
-    };
-    garder(r.clone());
-    r.releve
+    if let Some(b) = bon.as_ref().filter(|_| en_cours()) {
+        return b.releve.clone();
+    }
+    let lu = vue_de_l_explorateur().and_then(|v| relever(&v)).map_err(|e| noter(&format!("icônes de l'Explorateur non lues, le dernier relevé sert : {e}"))).ok().filter(|l| l.taille > 0);
+    let Some(lu) = lu else { return pour_ces_ecrans(ecrans) };
+    let releve = bon.map_or_else(|| lu.clone(), |b| fondre(&b.releve, b.vues.as_ref().filter(|_| b.sur), &lu, existe));
+    garder(Garde { ecrans: ecrans.clone(), releve: releve.clone(), vues: Some(lu), sur: true });
+    releve
 }
 /// Le relevé de ces écrans-là, ou le dernier, adapté.
 pub fn pour_ces_ecrans(ecrans: &Ecrans) -> Releve {
     garde_pour(ecrans).map(|g| g.releve).or_else(|| gardes().first().map(|g| adapter(g, ecrans))).unwrap_or_default()
 }
-/// Ce que la personne a déplacé dans notre bureau reste à sa place, et l'Explorateur le retrouvera à son retour.
-pub unsafe fn garder_la_notre(v: &IFolderView2, ecrans: &Ecrans, bon: &Releve) -> Option<Releve> {
-    let r = fondre(bon, &relever(v).ok()?, true, existe);
-    garder(Garde { ecrans: ecrans.clone(), sur: true, releve: r.clone() });
-    Some(r)
+/// Ce que montre notre bureau maintenant.
+pub unsafe fn voir(v: &IFolderView2) -> Option<Releve> {
+    relever(v).ok()
+}
+/// Ce que la personne a déplacé dans notre bureau reste à sa place, et l'Explorateur le retrouvera à son retour. Le bon relevé, et ce qui se voit.
+pub unsafe fn garder_la_notre(v: &IFolderView2, ecrans: &Ecrans, bon: &Releve, vues: &Releve) -> Option<(Releve, Releve)> {
+    let lu = relever(v).ok()?;
+    let r = fondre(bon, Some(vues), &lu, existe);
+    garder(Garde { ecrans: ecrans.clone(), releve: r.clone(), vues: Some(lu.clone()), sur: true });
+    Some((r, lu))
 }
 
 // ------------------------------------------------------- Le programme à part ------
@@ -346,7 +357,7 @@ fn nom(quoi: &str) -> HSTRING {
 }
 /// Des icônes sont en train d'être remises.
 fn en_cours() -> bool {
-    unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &nom("Seul")).map(|m| CloseHandle(m)).is_ok() }
+    unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &nom("seul")).map(|m| CloseHandle(m)).is_ok() }
 }
 /// Sur un bureau d'essai, la seule vue à trouver serait celle de la personne : elle n'est jamais touchée.
 fn permis() -> bool {
@@ -425,24 +436,37 @@ unsafe fn lire_avant() -> Result<bool> {
     let lu = relever(&vue_de_l_explorateur()?)?;
     // Rien de changé par nous : ce que montre l'Explorateur est ce que la personne a voulu.
     let propre = secours::etat_note().is_none() && !secours::interface_notee() && !explorateur::barres().iter().any(|f| explorateur::vide(*f));
-    garder(match garde_pour(&ecrans) {
-        Some(b) if !propre || !b.sur => Garde { releve: fondre(&b.releve, &lu, b.sur, existe), ..b },
-        _ => Garde { ecrans, sur: true, releve: lu },
-    });
+    let releve = match garde_pour(&ecrans) {
+        None => lu.clone(),
+        // Une remise coupée net, il y a peu : ces places-là peuvent être dérangées.
+        Some(b) if !b.sur && !ancien_de(Duration::from_secs(86400)) => fondre(&b.releve, None, &lu, existe),
+        // Sa grille a changé sans nous.
+        Some(b) if propre && b.vues.as_ref().is_none_or(|v| v.pas != lu.pas) => lu.clone(),
+        Some(b) => fondre(&b.releve, b.vues.as_ref(), &lu, existe),
+    };
+    garder(Garde { ecrans, releve, vues: Some(lu), sur: true });
     Ok(true)
+}
+fn ancien_de(d: Duration) -> bool {
+    std::fs::metadata(fichier()).and_then(|m| m.modified()).is_ok_and(|m| m.elapsed().is_ok_and(|e| e > d))
 }
 /// Un seul à la fois : un second dit au premier de recommencer.
 unsafe fn suivre() -> Result<bool> {
-    let encore = CreateEventW(None, false, false, &nom("Encore"))?;
-    let _seul = CreateMutexW(None, true, &nom("Seul"))?;
+    let encore = CreateEventW(None, false, false, &nom("encore"))?;
+    let _seul = CreateMutexW(None, true, &nom("seul"))?;
     if GetLastError() == ERROR_ALREADY_EXISTS {
         return SetEvent(encore).map(|_| true);
     }
     let debut = Instant::now();
     let (mut n, mut remises, mut calmes, mut dernier) = (0, 0, 0, None::<Garde>);
+    // Ce qui n'a pas voulu prendre sa place, et combien de fois de suite.
+    let (mut reste, mut refus): (Vec<(String, (i32, i32))>, u32) = (vec![], 0);
+    if let Some(g) = garde_pour(&Ecrans::ici()).filter(|g| g.sur) {
+        garder(Garde { sur: false, ..g });
+    }
     while n < REGARDS.len() {
         if WaitForSingleObject(encore, REGARDS[n]) == WAIT_OBJECT_0 {
-            (n, calmes) = (0, 0);
+            (n, calmes, refus) = (0, 0, 0);
             continue;
         }
         // Notre bureau tient les icônes : ce n'est plus à l'Explorateur.
@@ -451,7 +475,7 @@ unsafe fn suivre() -> Result<bool> {
             return Ok(true);
         }
         let ecrans = Ecrans::ici();
-        let vue = match vue_de_l_explorateur() {
+        let (vue, lu) = match vue_de_l_explorateur().and_then(|v| relever(&v).map(|l| (v, l))) {
             Ok(v) => v,
             // Il revient à peine : son bureau s'ouvre après sa barre.
             Err(_) if debut.elapsed() < Duration::from_secs(40) => continue,
@@ -459,28 +483,33 @@ unsafe fn suivre() -> Result<bool> {
         };
         n += 1;
         let Some(mut bon) = garde_pour(&ecrans) else { continue };
-        let lu = relever(&vue)?;
-        let ecart = plan(&bon.releve, &lu, &ecrans).len();
-        // Déjà vues à leur place, la grille n'a pas changé, et une ou deux sont ailleurs : c'est la personne.
-        if calmes > 0 && lu.pas == bon.releve.pas && (1..=2).contains(&ecart) {
-            bon.releve = fondre(&bon.releve, &lu, true, existe);
-            garder(bon.clone());
-        } else if ecart > 0 || lu.pas != bon.releve.pas || (lu.taille, lu.drapeaux) != (bon.releve.taille, bon.releve.drapeaux) {
-            remises += poser(&vue, &bon.releve, &ecrans)?.0;
-            calmes = 0;
+        let ecart = plan(&bon.releve, &lu, &ecrans);
+        let grille = lu.pas != bon.releve.pas || (lu.taille, lu.drapeaux) != (bon.releve.taille, bon.releve.drapeaux);
+        let bougees = dernier.as_ref().and_then(|d| d.vues.as_ref()).map_or(0, |v| lu.icones.iter().filter(|i| v.ou(&i.0).is_some_and(|la| loin(la, (i.1, i.2)))).count());
+        if calmes > 0 && !grille && (1..=2).contains(&bougees) {
+            // Plus rien ne bougeait, et une ou deux viennent d'aller ailleurs : c'est la personne.
+            bon.releve = fondre(&bon.releve, dernier.as_ref().and_then(|d| d.vues.as_ref()), &lu, existe);
+        } else if grille || !ecart.is_empty() && !(ecart == reste && refus >= 2) {
+            refus = if !grille && ecart == reste { refus + 1 } else { 0 };
+            remises += poser(&vue, &bon.releve, &ecrans).unwrap_or_default().0;
+            (reste, calmes) = (ecart, 0);
         } else {
             calmes += 1;
         }
+        bon.vues = Some(lu);
+        garder(bon.clone());
         dernier = Some(bon);
     }
     let Some(bon) = dernier else { return Ok(true) };
     if remises > 0 {
         noter(&format!("Windows avait déplacé des icônes du bureau : {remises} déplacements défaits"));
     }
-    if calmes == 0 {
-        noter("les icônes du bureau ne tiennent pas à leur place : le bon relevé est gardé pour le prochain essai");
+    if refus >= 2 && !reste.is_empty() {
+        noter(&format!("{} icônes du bureau ne tiennent pas exactement à leur place chez l'Explorateur : elle est gardée pour la suite", reste.len()));
+    } else if calmes == 0 {
+        noter("les icônes du bureau bougent encore : leurs places sont gardées pour le prochain essai");
     }
-    garder(Garde { sur: calmes > 0, ..bon });
+    garder(Garde { sur: true, ..bon });
     Ok(calmes > 0)
 }
 /// Remet les places gardées dans un fichier. Celles d'avant vont dans `icones-avant.tsv`, pour pouvoir revenir en arrière.
@@ -507,7 +536,7 @@ unsafe fn d_un_fichier(f: &str) -> Result<bool> {
             r.icones.push(i);
         }
     }
-    garder(Garde { ecrans, sur: true, releve: r });
+    garder(Garde { ecrans, releve: r, vues: None, sur: true });
     if la_notre {
         PostMessageW(Some(s), RELIRE, WPARAM(0), LPARAM(0))?;
         return Ok(true);
@@ -530,7 +559,7 @@ mod essais {
         assert_eq!(Releve::lire(&r.texte()), Some(r.clone()));
         assert_eq!(Releve::lire(""), None);
         assert_eq!(Releve::lire("vue\t1\t48"), None);
-        let g = [Garde { ecrans: e(&[(0, 0, 2560, 1440), (-1920, 100, 0, 1180)]), sur: true, releve: r.clone() }, Garde { ecrans: e(&[(0, 0, 2560, 1440)]), sur: false, releve: r.clone() }];
+        let g = [Garde { ecrans: e(&[(0, 0, 2560, 1440), (-1920, 100, 0, 1180)]), releve: r.clone(), vues: Some(Releve { taille: 32, ..r.clone() }), sur: true }, Garde { ecrans: e(&[(0, 0, 2560, 1440)]), releve: r.clone(), vues: None, sur: false }];
         assert_eq!(lire_gardes(&ecrire_gardes(&g)), g);
         assert_eq!(lire_gardes(&r.texte())[0].releve, r, "le fichier d'avant se lit aussi");
         assert!(lire_gardes("").is_empty() && lire_gardes("n'importe quoi\n").is_empty());
@@ -539,20 +568,24 @@ mod essais {
     fn un_releve_derange_n_efface_rien() {
         let bon = r((94, 85), &[("a", 0, 0), ("b", 0, 85), ("c", 94, 850)]);
         let derange = r((94, 83), &[("a", 0, 0), ("b", 0, 83), ("c", 94, 830), ("neuve", 188, 0)]);
-        let m = fondre(&bon, &derange, true, |_| true);
+        let m = fondre(&bon, Some(&bon), &derange, |_| true);
         assert_eq!((m.pas, m.ou("c"), m.ou("neuve")), ((94, 85), Some((94, 850)), Some((188, 0))));
         // La même grille : c'est la personne qui a déplacé, supprimé, ajouté.
         let elle = r((94, 85), &[("a", 470, 85), ("b", 0, 85)]);
-        let m = fondre(&bon, &elle, true, |n| n != "c");
+        let m = fondre(&bon, Some(&bon), &elle, |n| n != "c");
         assert_eq!((m.ou("a"), m.ou("c")), (Some((470, 85)), None));
-        assert_eq!(fondre(&bon, &elle, true, |_| true).ou("c"), Some((94, 850)), "la vue se remplit encore");
-        assert_eq!(fondre(&bon, &elle, false, |_| true).ou("a"), Some((0, 0)), "places jamais vérifiées : le bon reste");
+        assert_eq!(fondre(&bon, Some(&bon), &elle, |_| true).ou("c"), Some((94, 850)), "la vue se remplit encore");
+        assert_eq!(fondre(&bon, None, &elle, |_| true).ou("a"), Some((0, 0)), "rien de sûr : le bon reste");
+        // « b » n'avait pas pu prendre sa place chez l'Explorateur, et n'a pas été touchée depuis : sa bonne place reste la sienne.
+        let vues = r((94, 85), &[("a", 0, 0), ("b", 94, 0), ("c", 94, 850)]);
+        let m = fondre(&bon, Some(&vues), &r((94, 85), &[("a", 0, 0), ("b", 94, 0), ("c", 188, 850)]), |_| true);
+        assert_eq!((m.ou("b"), m.ou("c")), (Some((0, 85)), Some((188, 850))));
         // Elle a choisi de plus grandes icônes : la grille change avec.
         let grandes = Releve { taille: 96, ..r((150, 140), &[("a", 0, 0), ("b", 0, 140), ("c", 150, 0)]) };
-        assert_eq!(fondre(&bon, &grandes, true, |_| true), grandes);
-        assert_eq!(fondre(&bon, &Releve::default(), true, |_| true), bon, "rien de lu");
-        assert_eq!(fondre(&bon, &r((94, 85), &[]), true, |_| true), bon, "bureau pas encore rempli");
-        assert!(fondre(&r((94, 85), &[]), &r((94, 85), &[]), true, |_| true).icones.is_empty(), "bureau vide");
+        assert_eq!(fondre(&bon, Some(&bon), &grandes, |_| true), grandes);
+        assert_eq!(fondre(&bon, None, &Releve::default(), |_| true), bon, "rien de lu");
+        assert_eq!(fondre(&bon, Some(&bon), &r((94, 85), &[]), |_| true), bon, "bureau pas encore rempli");
+        assert!(fondre(&r((94, 85), &[]), None, &r((94, 85), &[]), |_| true).icones.is_empty(), "bureau vide");
     }
     #[test]
     fn ce_qu_il_faut_deplacer() {
@@ -569,7 +602,7 @@ mod essais {
         // Le deuxième est à gauche, en négatif : les places se comptent depuis son coin à lui.
         let deux = e(&[(0, 0, 2560, 1440), (-1920, 0, 0, 1080)]);
         let un = e(&[(0, 0, 2560, 1440)]);
-        let g = Garde { ecrans: deux.clone(), sur: true, releve: r((100, 100), &[("ici", 1920, 0), ("la", 100, 300)]) };
+        let g = Garde { ecrans: deux.clone(), vues: None, sur: true, releve: r((100, 100), &[("ici", 1920, 0), ("la", 100, 300)]) };
         let a = adapter(&g, &un);
         assert_eq!(a.ou("ici"), Some((0, 0)));
         let la = a.ou("la").unwrap();

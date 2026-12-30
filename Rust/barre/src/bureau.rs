@@ -214,8 +214,8 @@ struct Bureau {
     fenetre: HWND,
     ecrans: Ecrans,
     releve: Releve,
-    /// Vues à leur place depuis l'ouverture.
-    posees: bool,
+    /// Ce qui se voit une fois tout rangé. Rien : le rangement n'est pas fini.
+    vues: Option<Releve>,
     rangements: usize,
     papiers: Fonds,
     fond: Option<Fond>,
@@ -262,8 +262,9 @@ impl Bureau {
     }
     /// Ce que la personne a déplacé reste à sa place la prochaine fois. Pas avant de les avoir toutes vues rangées : ce serait un relevé dérangé.
     unsafe fn garder(&mut self) {
-        if let Some(r) = self.vue2().filter(|_| self.posees).and_then(|v| icones::garder_la_notre(&v, &self.ecrans, &self.releve)) {
-            self.releve = r;
+        let Some(vues) = &self.vues else { return };
+        if let Some((bon, vues)) = self.vue2().and_then(|v| icones::garder_la_notre(&v, &self.ecrans, &self.releve, vues)) {
+            (self.releve, self.vues) = (bon, Some(vues));
         }
     }
     unsafe fn etaler(&self) {
@@ -291,7 +292,7 @@ unsafe fn ouvrir_la_vue(f: HWND, r: &Releve) -> Result<(IShellView, HWND)> {
 }
 /// Une copie, sans le fond : agir sur la vue fait redessiner, donc rappeler cette fenêtre pendant ce temps.
 fn copie() -> Option<Bureau> {
-    ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| Bureau { f: b.f, chef: b.chef, vue: b.vue.clone(), fenetre: b.fenetre, ecrans: b.ecrans.clone(), releve: b.releve.clone(), posees: b.posees, rangements: b.rangements, papiers: Fonds::default(), fond: None })))
+    ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| Bureau { f: b.f, chef: b.chef, vue: b.vue.clone(), fenetre: b.fenetre, ecrans: b.ecrans.clone(), releve: b.releve.clone(), vues: b.vues.clone(), rangements: b.rangements, papiers: Fonds::default(), fond: None })))
 }
 fn dire(chef: HWND, quoi: usize, f: HWND) {
     let _ = unsafe { PostMessageW(Some(chef), M_BUREAU, WPARAM(quoi), LPARAM(f.0 as isize)) };
@@ -345,10 +346,13 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         noter(&format!("icônes du bureau : {e}"));
                         false
                     });
+                    let mut vues = b.vue2().and_then(|v| icones::voir(&v));
                     avec(&mut |b| {
                         b.rangements = n + 1;
                         // Une icône supprimée depuis ne reviendra pas : à la fin, ce qui est là suffit.
-                        b.posees |= bien || n + 1 >= RANGEMENTS.len();
+                        if bien || n + 1 >= RANGEMENTS.len() {
+                            b.vues = vues.take();
+                        }
                     });
                     if let Some(ms) = RANGEMENTS.get(n + 1) {
                         SetTimer(Some(f), T_RANGER, *ms, None);
@@ -363,12 +367,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     SetTimer(Some(f), T_GARDER, 2000, None);
                 } else if let Some(mut b) = copie() {
                     b.garder();
-                    avec(&mut |ici| if ici.posees && ici.ecrans == b.ecrans { ici.releve = b.releve.clone() });
+                    avec(&mut |ici| if ici.vues.is_some() && ici.ecrans == b.ecrans { (ici.releve, ici.vues) = (b.releve.clone(), b.vues.clone()) });
                 }
                 return LRESULT(0);
             }
             RELIRE => {
-                avec(&mut |b| (b.releve, b.posees, b.rangements) = (icones::pour_ces_ecrans(&b.ecrans), false, 0));
+                avec(&mut |b| (b.releve, b.vues, b.rangements) = (icones::pour_ces_ecrans(&b.ecrans), None, 0));
                 SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
                 return LRESULT(0);
             }
@@ -377,7 +381,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 let ici = Ecrans::ici();
                 if copie().is_some_and(|b| b.ecrans != ici) {
                     let r = icones::pour_ces_ecrans(&ici);
-                    avec(&mut |b| (b.releve, b.ecrans, b.posees, b.rangements) = (r.clone(), ici.clone(), false, 0));
+                    avec(&mut |b| (b.releve, b.ecrans, b.vues, b.rangements) = (r.clone(), ici.clone(), None, 0));
                     SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
                 }
                 let fond = m == WM_DISPLAYCHANGE || w.0 as u32 == SPI_SETDESKWALLPAPER.0;
@@ -434,7 +438,7 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         crate::traycompact::repondre(module.into());
         let papiers = fond::lire();
         let rel = releve.clone();
-        ICI.with(|i| *i.borrow_mut() = Some(Bureau { f, chef, vue: None, fenetre: HWND::default(), ecrans, releve, posees: false, rangements: 0, papiers, fond: None }));
+        ICI.with(|i| *i.borrow_mut() = Some(Bureau { f, chef, vue: None, fenetre: HWND::default(), ecrans, releve, vues: None, rangements: 0, papiers, fond: None }));
         match ouvrir_la_vue(f, &rel) {
             Ok((v, vf)) => ICI.with(|i| {
                 if let Some(b) = i.borrow_mut().as_mut() {

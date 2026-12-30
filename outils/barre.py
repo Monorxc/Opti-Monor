@@ -338,6 +338,11 @@ if ETAPE=='icones' or ETAPE=='ecransicones':
             if d.etat&1 and not d.etat&4: m_=DM(); m_.taille=C.sizeof(m_); u.EnumDisplaySettingsW(d.nom,-1,C.byref(m_)); x-=m_.l; m_.x=x; m_.y=0; m_.champs=0x20; dire('à gauche',d.nom,x,u.ChangeDisplaySettingsExW(d.nom,C.byref(m_),None,0x10000001,None))
         u.ChangeDisplaySettingsExW(None,None,None,0,None); time.sleep(5); dire('écrans',moniteurs()); E=[x[0] for x in moniteurs()]
     else: E=[(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))]
+    def niveau(pid):
+        a=C.windll.advapi32; h=k.OpenProcess(0x1000,False,pid); j=C.c_void_p(); a.OpenProcessToken(C.c_void_p(h),8,C.byref(j)); z=C.create_string_buffer(200); n_=W.DWORD(); a.GetTokenInformation(j,25,z,200,C.byref(n_)); s_=C.c_void_p.from_buffer(z).value
+        return hex(int.from_bytes(C.string_at(s_+8+4*(C.string_at(s_+1,1)[0]-1),4),'little')) if s_ else None
+    dire('niveaux : Explorateur',[(x['pid'],niveau(x['pid'])) for x in processus() if x['nom'].lower()=='explorer.exe'],'nous',niveau(os.getpid()))
+    dire('ShellWindows vu par PowerShell',S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split())
     voulu,libres=semer(E); photo('icones-0-avant'); tours=10
     def bouger(quoi):
         n=sorted(x for x in voulu if x.startswith('Icone'))[len(libres)%26]; la=libres.pop(); libres.insert(0,voulu[n]); poser_icone(n,*la); time.sleep(1.5); voulu[n]=lire_icones().get(n,la); dire('la personne déplace',n,quoi,voulu[n])
@@ -408,6 +413,66 @@ if ETAPE=='touchewin':
             f=w[0]; st=u.GetWindowLongW(H(f),-16); u.SetWindowLongW(H(f),-16,C.c_long(st&~0xCF0000)); u.SetWindowPos(H(f),None,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0x20); u.SwitchToThisWindow(H(f),True); time.sleep(3); u.SetWindowLongW(H(f),-16,C.c_long(st)); u.SetWindowPos(H(f),None,80,80,500,300,0x20); time.sleep(1)
         w and mesurer('sortie d\'un jeu en plein écran',plein); silence('taskkill /im notepad.exe /f'); silence('taskkill /im charmap.exe /f'); journal(10); touche(0x5B,0x52); time.sleep(1.5); verifier('Windows + R marche toujours',[f for f in fen('#32770') if 'run' in texte(f).lower() or 'cuter' in texte(f).lower()]); coup((0x1B,))
     commande('--quitter')
+if ETAPE in ('jeualt','jeutouche'):
+    bas=lambda *v: [u.keybd_event(x,0,1 if x==0x5B else 0,0) or time.sleep(.012) for x in v]
+    haut=lambda *v: [u.keybd_event(x,0,3 if x==0x5B else 2,0) or time.sleep(.012) for x in v]
+    devant=lambda: u.GetForegroundWindow(); liste=lambda: visible('alt-tab'); menu=lambda: visible('recherche')
+    def barre_visible(): return [f for f in fen('OptiMonor.Barre') if u.IsWindowVisible(f) and texte(f)=='Barre Opti Monor']
+    def jeu(mode):
+        silence('wmic process where "commandline like \'%faux_jeu%\' and name=\'python.exe\'" call terminate'); [u.PostMessageW(f,0x10,0,0) for f in fen('FauxJeu')]; time.sleep(1)
+        S.Popen([sys.executable,'outils/faux_jeu.py',mode],creationflags=0x08000000,**RIEN); attendre(lambda: fen('FauxJeu'),10); time.sleep(1); return fen('FauxJeu')[0]
+    def aller(f):
+        for _ in range(8):
+            if u.IsIconic(H(f)): u.ShowWindow(H(f),9)
+            u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(H(f)); time.sleep(.35)
+            if devant()==f: return True
+        dire('impossible de mettre devant',texte(f),'|',texte(devant())); return False
+    ESSAIS=[('avant',os.path.abspath('prog/avant.exe')),('après',BARRE)] if os.path.exists('prog/avant.exe') else [('après',BARRE)]
+    if ETAPE=='jeutouche': ESSAIS=ESSAIS[::-1]
+    S.Popen(['notepad.exe'],**RIEN); time.sleep(4); silence('taskkill /im wsl.exe /f'); note=fen('Notepad')[0]; vraie=verifier
+    for quel,exe in ESSAIS:
+        titre(f'Version : {quel}'); propre(); ecrire_ini(Remplacer=1); S.Popen([exe,'--donnees',D],creationflags=0x8,**RIEN); prise(50); time.sleep(8); dire('place prise',bool(bureau_a_nous()))
+        verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
+        for mode in (('bord','exclusif','brut') if ETAPE=='jeualt' else ('bord','exclusif')):
+            j=jeu(mode); aller(note); aller(j); time.sleep(1); dire(mode,'jeu devant',devant()==j,'barre visible',bool(barre_visible()))
+            if ETAPE=='jeualt':
+                import random; h=random.Random(3); rates=[]; temps=[]; combien={'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'bord':80,'exclusif':80,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
+                for n in range(combien):
+                    d0=devant()
+                    if d0 not in (j,note): perdus+=1; aller(j); d0=devant()
+                    but=note if d0==j else j; sorte=('court','long','double')[n%3]; t0=time.time()
+                    if sorte=='court': bas(0x12,9); haut(9,0x12)
+                    elif sorte=='long':
+                        longs+=1; bas(0x12,9); haut(9); time.sleep(h.choice((.25,.6,1.0))); o=liste(); ouvertes+=bool(o); haut(0x12)
+                    else: bas(0x12,9); haut(9,0x12); time.sleep(h.choice((.03,.12,.25))); bas(0x12,9); haut(9,0x12); but=d0
+                    t0=time.time(); t=attendre(lambda: devant()==but and not liste(),1.5,.01); time.sleep(.45)
+                    if t is None or devant()!=but: rates.append((n,sorte,'vers le jeu' if but==j else 'hors du jeu',texte(devant())[:24]))
+                    else: temps.append(t)
+                    if n==1: photo(f'{quel}-{mode}')
+                verifier(f'{quel}, {mode} : {combien} bascules Alt + Tab, aucune ratée',not rates or mode=='brut',f'{len(rates)} ratées, {perdus} fois ailleurs, liste vue {ouvertes} sur {longs} longues, délai médian {sorted(temps)[len(temps)//2]*1000 if temps else 0:.0f} ms, au plus {max(temps or [0])*1000:.0f} ; {rates[:10]}')
+                verifier(f'{quel}, {mode} : rien ne reste ouvert',not liste() and u.GetAsyncKeyState(0x12)&0x8000==0)
+            else:
+                def ouvrir(quoi,*v):
+                    aller(j); time.sleep(.5); u.GetClipCursor(C.byref(z:=W.RECT())); enfermee=z.right-z.left<u.GetSystemMetrics(0)-10
+                    bas(*v); haut(*reversed(v)); t=attendre(menu,2,.02); time.sleep(1); ok=bool(menu()) and 'recherche' in texte(devant()); u.GetClipCursor(C.byref(z)); verifier(f'{quel}, {mode} : {quoi} ouvre le menu, avec le clavier',ok,(t,texte(devant()))); verifier(f'{quel}, {mode} : {quoi}, la souris est libre et la barre revenue',z.right-z.left>=u.GetSystemMetrics(0)-10 and barre_visible(),(enfermee,z.right-z.left)); return ok
+                def referme(quoi,faire):
+                    faire(); t=attendre(lambda: not menu(),2,.02); time.sleep(1.2); red=bool(u.IsIconic(H(j))); verifier(f'{quel}, {mode} : {quoi} referme'+(', le jeu reprend le clavier et la barre s\'efface' if mode=='bord' else ''),t is not None and (red or devant()==j and not barre_visible()),(t,'réduit' if red else '',texte(devant()),bool(barre_visible())))
+                for quoi,v in (('la touche Windows',(0x5B,)),('Ctrl + Échap',(0x11,0x1B)),('Windows + S',(0x5B,0x53))):
+                    ouvrir(quoi,*v); n_=quoi=='la touche Windows' and photo(f'{quel}-{mode}-menu'); referme(quoi+' une deuxième fois',lambda: (bas(*v),haut(*reversed(v)))); ouvrir(quoi+' encore',*v); referme('Échap',lambda: (bas(0x1B),haut(0x1B)))
+                if mode=='bord': ouvrir('la touche Windows, puis un clic',0x5B); referme('un clic dans le jeu',lambda: (souris(u.GetSystemMetrics(0)-30,60,4),bouton(2),bouton(4)))
+                aller(j); [(bas(0x5B),haut(0x5B),time.sleep(.12)) for _ in range(31)]; time.sleep(2.5); verifier(f'{quel}, {mode} : trente et un appuis, le menu est ouvert ou fermé, jamais la barre seule sur le jeu',bool(menu()) or u.IsIconic(H(j)) or not barre_visible(),(bool(menu()),bool(barre_visible()),texte(devant()))); menu() and (bas(0x1B),haut(0x1B)); time.sleep(1)
+                aller(j); time.sleep(.5); bas(0x11,0x10,0x1B); haut(0x1B,0x10,0x11); t=attendre(lambda: fen(p='Taskmgr.exe',c='TaskManagerWindow') or fen(p='taskmgr.exe'),12,.1); time.sleep(1); verifier(f'{quel}, {mode} : Ctrl + Maj + Échap ouvre le Gestionnaire des tâches',t is not None,(t,texte(devant()))); photo(f'{quel}-{mode}-gestionnaire'); silence('taskkill /im taskmgr.exe /f'); time.sleep(1)
+                for quoi,v,la in (('Windows + E',(0x5B,0x45),lambda: fen('CabinetWClass')),('Windows + R',(0x5B,0x52),lambda: [f for f in fen('#32770') if nom_de(pid_de(f)).lower()=='rundll32.exe'])):
+                    aller(j); bas(*v); haut(*reversed(v)); t=attendre(la,25,.1); time.sleep(1); x=la(); verifier(f'{quel}, {mode} : {quoi}',x and (devant() in x),(t,texte(devant()))); [u.PostMessageW(f,0x10,0,0) for f in x]; time.sleep(1); attendre(bureau_a_nous,60)
+                aller(note); aller(j); bas(0x5B,0x44); haut(0x44,0x5B); time.sleep(1.5); verifier(f'{quel}, {mode} : Windows + D montre le bureau et la barre',u.IsIconic(H(j)) and barre_visible(),(bool(u.IsIconic(H(j))),bool(barre_visible())))
+            [u.PostMessageW(f,0x10,0,0) for f in fen('FauxJeu')]; time.sleep(1)
+        if ETAPE=='jeutouche':
+            aller(note)
+            for quoi,v in (('la touche Windows',(0x5B,)),('Ctrl + Échap',(0x11,0x1B))):
+                bas(*v); haut(*reversed(v)); time.sleep(1); a_=bool(menu()); bas(*v); haut(*reversed(v)); time.sleep(1); verifier(f'{quel}, sur le bureau : {quoi} ouvre puis referme le menu',a_ and not menu(),(a_,bool(menu()),texte(devant())))
+            bas(0x11,0x10,0x1B); haut(0x1B,0x10,0x11); t=attendre(lambda: fen(p='taskmgr.exe'),12,.1); verifier(f'{quel}, sur le bureau : Ctrl + Maj + Échap',t is not None,t); silence('taskkill /im taskmgr.exe /f')
+        journal(8); S.run([exe,'--quitter','--donnees',D],timeout=60); time.sleep(5)
+    verifier=vraie
 if ETAPE=='apercus':
     # Les aperçus de Windows 11, mesurés à 100 %.
     dire('résolution',ps1('Set-DisplayResolution -Width 1920 -Height 1080 -Force')); time.sleep(6)

@@ -204,6 +204,8 @@ pub struct Barre {
     pub recherche: Chercheur,
     /// Alt + Tab, seulement quand il est ouvert.
     pub bascule: Option<crate::alttab::Bascule>,
+    pub sortie: crate::jeu::Sortie,
+    pub demandee: Option<crate::jeu::Demandee>,
     pub reglages: Reglages,
     pub opti: Option<PathBuf>,
     ini: PathBuf,
@@ -352,6 +354,8 @@ impl Barre {
             apercu: Apercu::nouveau(&gfx)?,
             recherche: Chercheur::nouveau(&gfx)?,
             bascule: None,
+            sortie: Default::default(),
+            demandee: None,
             palette: Accord::default().palette(rgb(0x6fb1ea)),
             opti: c.opti.clone(),
             decor: Decor::nouveau(0.0),
@@ -1591,6 +1595,7 @@ impl Barre {
     pub fn mettre_devant(&mut self, f: isize) -> Result<()> {
         self.passer_devant(f)?;
         fenetres::montrer(f);
+        self.suivre_devant(f);
         Ok(())
     }
     /// Clic du milieu : une nouvelle fenêtre du programme, comme dans Windows.
@@ -1640,7 +1645,7 @@ impl Barre {
     /// Un jeu ou une vidéo en plein écran sur cet écran : la barre s'efface et ne mesure plus rien.
     pub fn ceder(&mut self) -> Result<()> {
         self.couverte = fenetres::couvrante(self.fenetre_devant(), self.ecran, self.moniteur, self.couverte);
-        let cacher = self.couverte != 0;
+        let cacher = self.couverte != 0 && !self.sortie.oui();
         if cacher != self.cachee {
             self.cachee = cacher;
             if cacher {

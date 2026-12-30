@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['unites 60','icones 1300','touchewin 900','ecransicones 1300']
+        lot: ['unites 60','icones 1300','touchewin 1100','ecransicones 1300','jeualt 1500','jeutouche 900']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -36,7 +36,7 @@ jobs:
           cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
       - name: La version d'avant, pour comparer
-        if: startsWith(matrix.lot, 'touchewin')
+        if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu')
         timeout-minutes: 8
         run: |
           git fetch -q --depth 1 origin 0e4878f7fcb43e26c975f438c67fe666aecddb34 && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
