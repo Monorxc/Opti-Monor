@@ -98,7 +98,8 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - Sans l'Explorateur, Windows + flèches ne range plus les fenêtres : Windows garde ces touches pour lui, sans rien en faire.
   La barre répond à Ctrl + Alt + Windows + flèches (avec Maj : d'un écran à l'autre).
 - Un dossier ouvert avec l'Explorateur pendant le remplacement laisse parfois son programme ouvert après sa fermeture (environ 40 Mo, vu sur
-  Windows Server 2025). La barre ne l'arrête pas de force : une copie de fichiers peut encore y tourner. Avec Dossiers, il ne s'ouvre pas.
+  Windows Server 2025). La barre ne l'arrête pas de force : une copie de fichiers peut encore y tourner. Avec Dossiers, il ne s'ouvre pas. La Corbeille ouvre toujours celui
+  de Windows (54 Mo ouverte, sans sa barre) : sous Windows 11 il s'arrête une demi-minute après la fermeture, sous Windows Server 2025 il reste.
 - Lire les notifications, « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
   la page ou le volet de Windows.
 - Une fenêtre réduite n'a pas toujours d'image à jour dans son aperçu : Windows garde la dernière.

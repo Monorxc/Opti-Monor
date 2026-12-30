@@ -10,7 +10,7 @@ envoyer() {
 }
 git config --global user.name essai; git config --global user.email essai@users.noreply.github.com
 echo "début $E" > "$S/bilan.txt"
-timeout -k 5 $((D + 20)) python -u outils/barre.py "$S" prog/Barre.exe "$E" "$D" >> "$S/bilan.txt" 2>&1 < /dev/null; echo "code de fin : $?" >> "$S/bilan.txt"
+timeout -k 5 $((D + 20)) python -u outils/$(case $E in filet*|liste*|depart*) echo ouverture;; *) echo barre;; esac).py "$S" prog/Barre.exe "$E" "$D" >> "$S/bilan.txt" 2>&1 < /dev/null; echo "code de fin : $?" >> "$S/bilan.txt"
 [ -f prog/Barre.exe ] || cp prog/copie.exe prog/Barre.exe
 # Remise garantie : plus aucun des nôtres, et un Explorateur.
 taskkill //im Barre.exe //f > /dev/null 2>&1 < /dev/null
