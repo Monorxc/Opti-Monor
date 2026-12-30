@@ -281,8 +281,10 @@ if ETAPE in('refus','refusb','garde'):
                 if b and not lent and fen('OptiMonor.Barre') and time.time()-d>3: k.SetProcessAffinityMask(h,1); k.SetPriorityClass(h,0x40); k.SetProcessAffinityMask(moi,1); k.SetPriorityClass(moi,0x80); lent=True
                 if not b and (not f or pid_de(f)!=p): nt.NtSuspendProcess(h); fige=True; break
                 time.sleep(.0005)
-            k.SetPriorityClass(moi,0x20); k.SetProcessAffinityMask(moi,3); k.SetProcessAffinityMask(h,3); k.CloseHandle(h); time.sleep(.2)
-            if fige and vit(p): return p,True
+            k.SetPriorityClass(moi,0x20); k.SetProcessAffinityMask(moi,3); k.SetProcessAffinityMask(h,3); time.sleep(.2); e=etat(p)
+            # Figé après sa propre fin, il n'a plus qu'un fil que rien ne peut arrêter : cela n'arrive que par notre gel, l'essai ne vaudrait rien.
+            if fige and vit(p) and 'code 259, disparaît False' in e: k.CloseHandle(h); return p,True
+            fige and nt.NtResumeProcess(h); k.CloseHandle(h); dire('   ',e)
             dire('   déjà parti, essai',essai); attendre(bureau_a_nous,20); propre()
         return p,False
     base=0 if ETAPE=='refus' else 10
