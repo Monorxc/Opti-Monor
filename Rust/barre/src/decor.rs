@@ -151,6 +151,11 @@ impl Decor {
     pub fn alleger(&mut self) {
         self.brut = Default::default();
     }
+    /// Ce que ses images tiennent en mémoire.
+    pub fn octets(&self) -> usize {
+        let cuits = self.papiers.iter().flat_map(|p| [&p.0, &p.1]).map(|c| c.image.px.len()).sum::<usize>();
+        (cuits + self.brut.lock().map_or(0, |b| b.as_ref().map_or(0, |b| b.1.px.len()))) * 4
+    }
     /// Ce qu'il y a derrière une fenêtre posée à ce coin : adouci pour le milieu du verre, net pour son bord.
     pub fn vue(&self, coin: (f32, f32)) -> (Derriere, Derriere) {
         let b = self.bande;

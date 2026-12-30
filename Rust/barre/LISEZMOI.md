@@ -57,7 +57,7 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 | `--quitter` | rend la barre de Windows, ferme | 0 quand plus aucun `Barre.exe` de ce dossier ne tourne, le secours compris ; 1 après 8 s |
 | `--remplacer oui` ou `non` | note le choix ; l'applique tout de suite, et ouvre la barre pour `oui` si besoin | 0 ; 1 si ça n'a pas pris ; 2 pour un autre mot |
 | `--rendre` | remet la barre de Windows, même sans barre ouverte ou si elle est figée | 0 quand elle est revenue ; 1 si l'Explorateur est absent ou n'a pas répondu en 8 s |
-| `--etat` | ne change rien | 0 fermée, 1 à côté ou en train de s'ouvrir, 2 à la place de celle de Windows, même figée |
+| `--etat` | ne change rien ; si la barre est ouverte, écrit `memoire.txt` à côté de `barre.ini` et le montre : sa mémoire, ce qui la tient, une mesure toutes les dix minutes depuis l'ouverture. Rien n'est envoyé, aucun nom de fenêtre ni de fichier n'y est | 0 fermée, 1 à côté ou en train de s'ouvrir, 2 à la place de celle de Windows, même figée |
 | `--langue fr` ou `en` | sinon celle d'Opti Monor, sinon celle de Windows | |
 | `--donnees <dossier>` | un autre dossier pour ses fichiers (essais) | |
 
@@ -86,6 +86,8 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - **Dossiers** : si `Dossiers.exe` est à côté d'Opti Monor, l'onglet Programmes propose de l'utiliser (`Dossiers=Opti Monor` dans `barre.ini`, ou le
   chemin d'un autre programme). Rien n'est choisi à sa place : sans cela, c'est Windows qui décide, comme pour un double-clic. S'il disparaît, Windows reprend.
   Il ouvre alors les dossiers lancés depuis la barre et son bureau, l'icône de l'Explorateur, et Windows + E pendant le remplacement.
+  Si la personne a allumé « Ouvrir mes dossiers ici » dans Dossiers, la barre lance `Dossiers.exe --par-defaut etat` à son ouverture : il remet son relais s'il manque.
+  La barre lit seulement si c'est allumé (`HKCU\Software\Classes\Directory\shell`), elle n'y écrit jamais.
 - **Jeux** : la barre s'efface sur l'écran d'un programme en plein écran, et lit moins souvent les mesures.
 - Lit sans y écrire : `Donnees\batteries.tsv` et `etat.json` d'Opti Monor, `TrayCompact.ini`.
 

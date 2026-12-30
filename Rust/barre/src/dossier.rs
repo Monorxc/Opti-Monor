@@ -25,6 +25,29 @@ fn trouver(barre: &Path) -> Option<PathBuf> {
     let trouve = std::iter::once(ici.to_path_buf()).chain(dedans).chain(voisins).map(|d| d.join(NOM)).find(|f| f.is_file());
     trouve
 }
+/// La personne a demandé à Dossiers d'ouvrir ses dossiers : Windows passe alors par un petit relais, et sans lui un double-clic ne donnerait
+/// qu'une erreur. Dossiers le vérifie et le remet lui-même. Ici, ces clés sont seulement lues, jamais écrites.
+pub fn veiller_sur_le_relais() {
+    const VERBE: &str = "OptiMonorDossiers";
+    const SHELL: &str = "Software\\Classes\\Directory\\shell";
+    if cfg!(feature = "scenario") || lire(SHELL, "").as_deref() != Some(VERBE) {
+        return;
+    }
+    // Celui qui tient la place d'abord : un autre exemplaire la prendrait pour lui.
+    let sien = lire(&format!("{SHELL}\\{VERBE}"), "Programme").map(PathBuf::from).filter(|p| p.is_file() && p.file_name().is_some_and(|n| n.eq_ignore_ascii_case(NOM)));
+    let Some(p) = sien.or_else(le_notre) else { return crate::noter("Dossiers ouvre les dossiers de Windows, mais son programme manque") };
+    if let Err(e) = Command::new(&p).args(["--par-defaut", "etat"]).spawn() {
+        crate::noter(&format!("Dossiers n'a pas pu vérifier son relais : {e}"));
+    }
+}
+fn lire(cle: &str, nom: &str) -> Option<String> {
+    use windows::core::HSTRING;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    let mut o = [0u16; 1024];
+    let mut n = size_of_val(&o) as u32;
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(cle), &HSTRING::from(nom), RRF_RT_REG_SZ, None, Some(o.as_mut_ptr() as _), Some(&mut n)) }.ok().ok()?;
+    Some(String::from_utf16_lossy(&o[..o.iter().position(|c| *c == 0).unwrap_or(o.len())]))
+}
 /// L'icône de l'Explorateur : avec un autre programme pour les dossiers, c'est lui qu'elle ouvre.
 #[cfg_attr(feature = "scenario", allow(dead_code))]
 pub fn est_l_explorateur(quoi: &str) -> bool {

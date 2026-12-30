@@ -59,6 +59,15 @@ def commande(*a,t=40):
     except S.TimeoutExpired: r='trop long'
     return r,round(time.time()-d,2)
 def lancer(): S.Popen([BARRE,'--donnees',D],creationflags=0x8,**RIEN)
+def faux_dossiers(ou):
+    """Un programme qui note comment on l'appelle, puis reste ouvert un moment."""
+    c="class P{static void Main(string[] a){System.IO.File.AppendAllText(System.Reflection.Assembly.GetExecutingAssembly().Location+\".txt\",\"[\"+string.Join(\"|\",a)+\"]\");System.Threading.Thread.Sleep(20000);}}"
+    f=ou+'.cs'; open(f,'w').write(c); r=os.path.join(os.environ['SystemRoot'],'Microsoft.NET')
+    k=[os.path.join(r,a,'v4.0.30319','csc.exe') for a in('Framework64','FrameworkArm64','Framework')]; k=[x for x in k if os.path.exists(x)]
+    return k and S.run([k[0],'/nologo','/target:winexe','/out:'+ou,f],stdout=S.PIPE,timeout=60).returncode==0 and os.path.exists(ou)
+def appels(ou):
+    try: return open(ou+'.txt').read()
+    except OSError: return ''
 def notre_bureau(): return bureau_a_nous() and pid_de(u.GetShellWindow())
 def bureau_a_nous(): f=u.GetShellWindow(); return bool(f and u.GetPropW(f,'OptiMonor.Bureau'))
 def barre_windows():
@@ -169,9 +178,12 @@ if ETAPE=='usage':
             for _ in range(3): touche(0x5B,0x45); attendre(lambda: fen('CabinetWClass'),12); time.sleep(2); fermer(fen('CabinetWClass')); time.sleep(3)
             z=des('explorer.exe'); verifier("trois dossiers de plus : aucun programme de plus",len(z)<=len(q),[(x['pid'],x['privee']//1024) for x in z]); r=attendre(lambda: not des('explorer.exe'),1,1)
         # Un programme quelconque à la place de Dossiers, posé à côté de la barre : `Dossiers=Opti Monor` le trouve tout seul.
-        titre('Dossiers à la place de l\'Explorateur'); faux=os.path.join(os.path.dirname(BARRE),'Dossiers.exe'); shutil.copyfile(os.path.join(os.environ['SystemRoot'],'System32','charmap.exe'),faux); n=len(des('explorer.exe'))
-        touche(0x5B,0x45); r=attendre(lambda: des('Dossiers.exe'),12); time.sleep(2); verifier('Windows + E ouvre Dossiers',r); verifier("... sans ouvrir l'Explorateur",not fen('CabinetWClass') and len(des('explorer.exe'))<=n); photo('9-dossiers'); silence('taskkill /im Dossiers.exe /f'); time.sleep(1); os.remove(faux)
+        titre('Dossiers à la place de l\'Explorateur'); faux=os.path.join(os.path.dirname(BARRE),'Dossiers.exe'); dire('faux Dossiers',faux_dossiers(faux)); n=len(des('explorer.exe'))
+        touche(0x5B,0x45); r=attendre(lambda: des('Dossiers.exe'),12); time.sleep(2); verifier('Windows + E ouvre Dossiers',r); verifier("... sans ouvrir l'Explorateur",not fen('CabinetWClass') and len(des('explorer.exe'))<=n); photo('9-dossiers'); dire('appelé avec',appels(faux)); silence('taskkill /im Dossiers.exe /f'); time.sleep(1); os.remove(faux)
         touche(0x5B,0x45); r=attendre(lambda: fen('CabinetWClass'),12); verifier('Dossiers enlevé : Windows + E ouvre celui de Windows',r); fermer(fen('CabinetWClass')); time.sleep(3)
+        titre('La Corbeille'); q=des('explorer.exe'); ps1("Start-Process 'shell:RecycleBinFolder'"); r=attendre(lambda: fen('CabinetWClass'),15); verifier("la Corbeille s'ouvre",r); time.sleep(6); photo('9-corbeille'); verifier("... sans que l'Explorateur reprenne l'interface",bureau_a_nous() and not barre_windows()); verifier('... et la barre garde sa place',travail()[3]<768-40,travail()); dire('CORBEILLE ouverte :',[(x['pid'],x['privee']//1024) for x in des('explorer.exe')])
+        fermer(fen('CabinetWClass')); t=attendre(lambda: len(des('explorer.exe'))<=len(q) and not des('explorer.exe'),150,1); dire('CORBEILLE refermée : son programme',f's\'arrête après {t:.0f} s' if t is not None else 'reste ouvert',[(x['pid'],x['privee']//1024) for x in des('explorer.exe')]); verifier("... la barre tient toujours la place",bureau_a_nous() and not barre_windows()); resume()
+        d=S.run([BARRE,'--etat','--donnees',D],stdout=S.PIPE,timeout=20); print(d.stdout.decode('utf-8','replace')); verifier('--etat montre la mémoire',d.returncode==2 and b'Mo' in d.stdout or b'MB' in d.stdout)
         titre('Les Paramètres : l\'Explorateur revient un moment')
         touche(0x5B,0x49); t=attendre(parametres,25); verifier('Windows + I ouvre les Paramètres',t,f'{t} s'); time.sleep(3); photo('10-parametres'); resume(); b=barre_windows(); z=W.RECT(); verifier('sa barre est restée cachée',b and u.GetWindowRgnBox(b,C.byref(z))==1)
         fermer(parametres()); time.sleep(2); ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force"); t=attendre(bureau_a_nous,80,.5); verifier('puis il repart',t,f'{t} s'); time.sleep(3); resume(); journal(8); photo('11-reparti')
@@ -190,6 +202,10 @@ if ETAPE=='commandes':
     # Les pannes. Entre deux, les notes sont effacées : deux arrêts en cinq minutes font renoncer la barre, c'est voulu.
     propre(); une_prise('avant l\'arrêt de force'); une_panne('barre arrêtée de force',lambda: tuer(principale()[1]),12); t=prise(60); verifier('elle se rouvre et reprend la place',t,f'{t} s')
     une_panne('second arrêt en cinq minutes',lambda: tuer(principale()[1]),12); time.sleep(6); verifier('elle renonce',ini('Remplacer')=='0' and explorateur_la()); propre()
+    titre('Le relais de Dossiers, vérifié à l\'ouverture'); K=r'HKCU\Software\Classes\Directory\shell'; ailleurs=os.path.join(D,'essai-relais'); os.makedirs(ailleurs,exist_ok=True); faux=os.path.join(ailleurs,'Dossiers.exe'); dire('faux Dossiers',faux_dossiers(faux))
+    lancer(); time.sleep(5); verifier('pas choisi : Dossiers n\'est pas appelé',appels(faux)=='',appels(faux)); commande('--quitter')
+    silence(['reg','add',K,'/ve','/d','OptiMonorDossiers','/f']); silence(['reg','add',K+r'\OptiMonorDossiers','/v','Programme','/d',faux,'/f']); lancer(); attendre(lambda: appels(faux),10); time.sleep(2); verifier('choisi : appelé une fois, comme prévu',appels(faux)=='[--par-defaut|etat]',appels(faux)); verifier('... et la barre est là',commande('--etat')[0]==1); commande('--quitter')
+    silence(['reg','delete',K+r'\OptiMonorDossiers','/f']); silence(['reg','delete',K,'/ve','/f']); silence('taskkill /im Dossiers.exe /f'); journal(6)
 # La vraie souris, sur la vraie barre.
 def souris(x,y,pas=1,d=.02):
     p=W.POINT(); u.GetCursorPos(C.byref(p))
@@ -253,13 +269,13 @@ if ETAPE=='place':
     clic=lambda x,y: (souris(x,y,4),time.sleep(.3),bouton(2),bouton(4),time.sleep(1.2))
     def carte(n,note): p=verre(); clic(p[0]+18+404*(2*n+1)//6,p[3]-58-(40 if note else 0)-32-37); time.sleep(2)
     if modifier(B):
-        p=verre(); dire('panneau',p); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); photo('3-ecrans')
+        p=verre(); dire('panneau',p); clic(p[2]-100,p[3]-76); p=verre(); clic(p[2]-97,p[1]+31); photo('3-ecrans')
         carte(1,True); t=travail(); photo('4-arretee'); verifier('« Arrêtées à la barre » : la place est réservée tout de suite',ini('Fenetres')=='1' and t[3]<e[3]-30,(ini('Fenetres'),t)); verifier('... et la fenêtre déjà agrandie remonte',abs(rect(w)[3]-t[3])<=13,(rect(w),t))
         carte(2,False); photo('5-derriere'); verifier('« Devant la barre » : toute la place est rendue',ini('Fenetres')=='2' and travail()==e and pleine(),(ini('Fenetres'),travail(),rect(w))); verifier('... et la barre est derrière la fenêtre',ordre(barre,w)==w and u.IsWindowVisible(H(barre)))
         refermer(B); u.ShowWindow(w,6); time.sleep(1.5); photo('6-derriere-bureau'); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre réduite : la barre est là, devant le bureau',pid_de(f)==pid_de(barre) and classe(f)=='OptiMonor.Barre',(y,e,rect(barre),len(fenetres_z()),f,classe(f),nom_de(pid_de(f)) if f else None,[(classe(x),texte(x),rect(x)) for x in fenetres_z() if u.IsWindowVisible(H(x)) and rect(x)[0]<=34<rect(x)[2] and rect(x)[1]<=y<rect(x)[3]][:4])); u.ShowWindow(w,3); time.sleep(1.5); f=u.WindowFromPoint(W.POINT(e[0]+34,y)); verifier('fenêtre agrandie : elle passe devant',pid_de(f)==pid_de(w),classe(f))
         u.ShowWindow(w,6); time.sleep(1.5)
         if modifier(B):
-            p=verre(); clic((p[0]+p[2])//2,p[3]-76); p=verre(); clic(p[2]-48,p[1]+31); carte(0,False); refermer(B); u.ShowWindow(w,3); time.sleep(1.5); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w)))
+            p=verre(); clic(p[2]-100,p[3]-76); p=verre(); clic(p[2]-97,p[1]+31); carte(0,False); refermer(B); u.ShowWindow(w,3); time.sleep(1.5); photo('7-retour-flotte'); verifier('« Sous la barre » : elle repasse devant',ini('Fenetres')=='0' and ordre(barre,w)==barre and pleine(),(ini('Fenetres'),rect(w)))
     journal(8); commande('--rendre'); attendre(explorateur_la,15); time.sleep(5); photo('8-rendu'); verifier('rendue : la place de la barre de Windows est revenue',travail()==depart,(travail(),depart)); verifier('... et la fenêtre agrandie se remet au-dessus',rect(w)==avant,(rect(w),avant))
     titre('En gardant le bureau de Windows'); commande('--quitter'); propre(); u.ShowWindow(w,3); ecrire_ini(Remplacer=1,Explorateur=1,Fenetres=0); lancer(); time.sleep(10); dire(commande('--etat'),travail(),rect(w)); verifier("Explorateur gardé : aucune place réservée, la fenêtre descend jusqu'en bas",travail()[3]>=e[3]-2 and rect(w)[3]>=e[3]-2,(travail(),rect(w))); photo('9-garde')
     commande('--rendre'); time.sleep(4); verifier('... et tout est rendu',travail()==depart and rect(w)==avant,(travail(),rect(w))); commande('--quitter')
@@ -295,7 +311,12 @@ if ETAPE=='alttab':
     [S.Popen([x],**RIEN) for x in ('notepad.exe','charmap.exe')]; time.sleep(4); S.Popen(['notepad.exe'],**RIEN); time.sleep(3)
     ecrire_ini(Remplacer=1); lancer(); verifier('la place est prise',prise()); time.sleep(5); t=tenues("sans l'Explorateur, la barre là"); verifier('Alt + Tab est à la barre',t['Alt+Tab']!='libre'); journal()
     note=[f for f in fenetres() if classe(f)=='Notepad']; cm=fen('#32770','Character Map')[0]; m=lambda: sum(x['privee'] for x in des('Barre.exe'))//1024
-    u.SwitchToThisWindow(H(cm),True); time.sleep(.6); u.SwitchToThisWindow(H(note[0]),True); time.sleep(.8); a=devant(); m0=m()
+    silence('taskkill /im wsl.exe /f') # une machine neuve ouvre parfois sa fenêtre d'installation, qui passe devant
+    for _ in range(6):
+        u.SwitchToThisWindow(H(cm),True); time.sleep(.6); u.SwitchToThisWindow(H(note[0]),True); time.sleep(.8)
+        if devant()==note[0]: break
+        dire('devant, sans le vouloir :',classe(devant()),texte(devant()),nom_de(pid_de(devant())) if devant() else ''); time.sleep(1)
+    a=devant(); m0=m()
     titre('Un coup bref'); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier("la fenêtre d'avant est devant",devant()==(cm if a!=cm else note[0]) and not liste(),(texte(a),texte(devant()))); bas(0x12,9); haut(9,0x12); time.sleep(.5); verifier('encore : on revient',devant()==a,texte(devant()))
     titre('Alt tenu'); d=time.time(); bas(0x12); u.keybd_event(9,0,0,0); t=attendre(liste,2,.005); dire(f'à l\'écran en {(time.time()-d)*1000:.0f} ms, touches comprises'); haut(9); time.sleep(.5); verifier('la liste est là',t is not None); photo('1-liste'); verifier('... et elle a le clavier','alt-tab' in texte(devant()),texte(devant())); dire('cadre',[rect(x) for x in liste()])
     coup(9); coup(9); photo('2-tab-tab'); coup(0x10,9); photo('3-maj'); u.keybd_event(0x28,0,1,0); u.keybd_event(0x28,0,3,0); time.sleep(.3); photo('4-bas'); dire('mémoire, liste ouverte',m()-m0,'Mo')

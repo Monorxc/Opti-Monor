@@ -840,10 +840,9 @@ pub fn duree(v: &mut [Barre]) -> Result<()> {
         // Une première mesure telle quelle, une autre après un ménage demandé exprès : l'écart est ce que le programme gardait pour rien.
         let fin = t == tours + REPOS - 1;
         if fin || t == tours + REPOS - 50 {
-            let m = memoire_du_programme();
+            let m = crate::memoire::mesurer();
             dire(true, &format!("passage {} : {quoi}{}", passage + 1, if fin { ", rangé" } else { "" }), {
-                let t = tas();
-                format!("{:.2} Mo privés, tas {:.1} sur {:.1}, {} GDI, {} USER, {} poignées, {combien} barres", m.0 as f64 / 1048576.0, t.0 as f64 / 1048576.0, t.1 as f64 / 1048576.0, m.1, m.2, m.3)
+                format!("{:.2} Mo privés, tas {:.1} sur {:.1}, {} GDI, {} USER, {} poignées, {combien} barres", m.prives as f64 / 1048576.0, m.tas.0 as f64 / 1048576.0, m.tas.1 as f64 / 1048576.0, m.gdi, m.user, m.poignees)
             });
             if !fin {
                 unsafe { SetTimer(Some(v[0].c.chef), crate::T_MENAGE, 10, None) };
@@ -944,8 +943,8 @@ pub fn duree_lente(v: &mut [Barre]) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);
     let combien = v.len();
     if n % 60 == 59 {
-        let (m, t) = (memoire_du_programme(), tas());
-        dire(true, &format!("minute {}", n / 60 + 1), format!("{:.2} Mo privés, tas {:.1}, {} GDI, {} USER, {} poignées, {combien} barres", m.0 as f64 / 1048576.0, t.0 as f64 / 1048576.0, m.1, m.2, m.3));
+        let m = crate::memoire::mesurer();
+        dire(true, &format!("minute {}", n / 60 + 1), format!("{:.2} Mo privés, tas {:.1}, {} GDI, {} USER, {} poignées, {combien} barres", m.prives as f64 / 1048576.0, m.tas.0 as f64 / 1048576.0, m.gdi, m.user, m.poignees));
     }
     let carre = |c: usize| (c as u32, Arc::new([(n * 37) as u8, (n * 91) as u8, (n * 13) as u8, 255].repeat(c * c)));
     v.iter_mut().try_for_each(|b| {
@@ -994,48 +993,6 @@ pub fn duree_lente(v: &mut [Barre]) -> Result<()> {
 fn plein_ecran(e: RECT) -> isize {
     unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("faux jeu"), WS_POPUP | WS_VISIBLE, e.left, e.top, e.right - e.left, e.bottom - e.top, None, None, None, None) }.map_or(0, |f| f.0 as isize)
 }
-/// Octets privés, objets GDI et USER, poignées.
-/// Ce que tiennent les tas du programme : demandé, et engagé auprès de Windows.
-fn tas() -> (usize, usize) {
-    #[repr(C)]
-    #[derive(Default)]
-    struct Resume { cb: u32, alloue: usize, engage: usize, reserve: usize, max: usize }
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn GetProcessHeaps(n: u32, l: *mut isize) -> u32;
-        fn HeapSummary(h: isize, f: u32, r: *mut Resume) -> i32;
-    }
-    let mut l = [0isize; 64];
-    let n = unsafe { GetProcessHeaps(64, l.as_mut_ptr()) }.min(64) as usize;
-    l[..n].iter().fold((0, 0), |a, h| {
-        let mut r = Resume { cb: size_of::<Resume>() as u32, ..Default::default() };
-        unsafe { HeapSummary(*h, 0, &mut r) };
-        (a.0 + r.alloue, a.1 + r.engage)
-    })
-}
-fn memoire_du_programme() -> (usize, u32, u32, u32) {
-    #[repr(C)]
-    #[derive(Default)]
-    struct Compteurs { cb: u32, fautes: u32, v: [usize; 9] }
-    #[link(name = "kernel32")]
-    extern "system" {
-        fn K32GetProcessMemoryInfo(p: HANDLE, c: *mut Compteurs, l: u32) -> i32;
-        fn GetProcessHandleCount(p: HANDLE, n: *mut u32) -> i32;
-    }
-    #[link(name = "user32")]
-    extern "system" {
-        fn GetGuiResources(p: HANDLE, quoi: u32) -> u32;
-    }
-    let mut c = Compteurs { cb: size_of::<Compteurs>() as u32, ..Default::default() };
-    let mut n = 0;
-    unsafe {
-        let p = GetCurrentProcess();
-        K32GetProcessMemoryInfo(p, &mut c, c.cb);
-        GetProcessHandleCount(p, &mut n);
-        (c.v[8], GetGuiResources(p, 0), GetGuiResources(p, 1), n)
-    }
-}
-
 /// Chaque allure, la barre restant sous toutes les fenêtres (`--photos`).
 pub fn poser(b: &mut Barre) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);

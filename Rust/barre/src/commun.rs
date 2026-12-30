@@ -41,7 +41,7 @@ pub struct Arrive {
     pub images: bool,
 }
 
-type Icones = HashMap<String, Option<Rc<Bitmap>>>;
+pub type Icones = HashMap<String, Option<Rc<Bitmap>>>;
 pub struct Commun {
     /// La fenêtre de la première barre : elle reçoit les nouvelles pour toutes.
     pub chef: HWND,

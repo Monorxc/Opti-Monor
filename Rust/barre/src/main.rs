@@ -39,6 +39,7 @@ mod interface;
 mod langue;
 mod lieux;
 mod materiel;
+mod memoire;
 mod modifier;
 mod musique;
 mod panneau;
@@ -612,6 +613,7 @@ fn battre(tout: bool) -> Option<Result<()>> {
         })
         .unwrap_or(false);
         oublier_la_recherche();
+        memoire::suivre();
         // Une journée de petits dessins (l'heure, la musique, les icônes) laisse des restes que rien d'autre ne rendrait.
         if OREILLES.with(|o| o.borrow().range.is_none_or(|r| r.elapsed() > Duration::from_secs(230))) {
             unsafe { SetTimer(Some(chef()), T_MENAGE, 1500, None) };
@@ -1266,6 +1268,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             return fait("menu", chercher_ici());
         }
         M_REMPLACER if premier => {
+            if w.0 == 3 {
+                // Où en est la mémoire : relevé dans un fichier, pour la commande qui le demande.
+                return LRESULT(BARRES.with(|b| b.try_borrow().is_ok_and(|b| memoire::ecrire(&b))) as isize);
+            }
             if w.0 < 2 {
                 avec(f, |b| {
                     b.reglages.mettre(Champ::Remplacer, w.0 as i32);
@@ -1529,6 +1535,8 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
         drop((c, gfx));
         verifier("ouverture", accorder().unwrap_or(Ok(())));
         prochaine_heure();
+        memoire::suivre();
+        dossier::veiller_sur_le_relais();
         SetTimer(Some(f), T_MENAGE, 5000, None);
         if reste {
             SetTimer(Some(f), T_RENDRE, 2000, None);
@@ -1589,7 +1597,7 @@ fn ouverte() -> Option<(HWND, u32)> {
     unsafe { GetWindowThreadProcessId(f, Some(&mut pid)) };
     (pid != 0 && pid != std::process::id()).then_some((f, pid))
 }
-/// Demande à la barre ouverte : 0 rendre, 1 remplacer, 2 où en est-elle ? Réponse : 1 à côté, 2 à la place de celle de Windows.
+/// Demande à la barre ouverte : 0 rendre, 1 remplacer, 2 où en est-elle, 3 écrire où en est sa mémoire ? Réponse : 1 à côté, 2 à la place de celle de Windows.
 fn demander(f: HWND, quoi: usize, ms: u32) -> Option<usize> {
     let mut r = 0usize;
     let ok = unsafe { SendMessageTimeoutW(f, M_REMPLACER, WPARAM(quoi), LPARAM(0), SMTO_ABORTIFHUNG, ms, Some(&mut r)) };
@@ -1686,7 +1694,15 @@ fn remplacer_ou_non(oui: bool) -> i32 {
 fn ou_en_est_elle() -> i32 {
     match ouverte() {
         // Figée, elle ne répond pas : sa fenêtre d'icônes dit quand même si elle tient la place.
-        Some((f, _)) => demander(f, 2, 2000).map_or_else(|| 1 + remplacer::tenue() as i32, |r| r as i32),
+        Some((f, _)) => match demander(f, 2, 2000) {
+            Some(r) => {
+                if demander(f, 3, 3000).is_some() {
+                    memoire::montrer();
+                }
+                r as i32
+            }
+            None => 1 + remplacer::tenue() as i32,
+        },
         // Pas encore de fenêtre, mais elle arrive.
         None => unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &nom_de_la_seule()).map(|m| CloseHandle(m)).is_ok() as i32 },
     }

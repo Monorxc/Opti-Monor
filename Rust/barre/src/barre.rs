@@ -745,6 +745,10 @@ impl Barre {
         v
     }
 
+    /// Les images des icônes près de l'heure : combien, et leur place en mémoire (les nôtres et celles reçues).
+    pub fn octets_des_avis(&self) -> (usize, usize) {
+        (self.images_avis.len(), self.images_avis.values().map(|i| i.0.len() + i.1.bgra.len()).sum())
+    }
     /// Le programme et le titre de la fenêtre de devant, sans le nom que le programme répète au bout.
     pub fn titre_de_devant(&self) -> Option<(String, String)> {
         let e = self.entrees.iter().find(|e| e.fenetres.contains(&self.devant))?;
