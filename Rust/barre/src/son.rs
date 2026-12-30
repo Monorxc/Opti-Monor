@@ -26,6 +26,8 @@ pub struct Voix {
 pub struct Son {
     /// De 0 à 1, et s'il est coupé. Rien sans sortie audio.
     pub volume: Option<(f32, bool)>,
+    /// Le micro, pareil.
+    pub micro: Option<(f32, bool)>,
     pub sorties: Vec<Sortie>,
     pub voix: Vec<Voix>,
 }
@@ -33,6 +35,8 @@ pub struct Son {
 pub enum Demande {
     Volume(f32),
     Couper,
+    Micro(f32),
+    CouperMicro,
     Sortie(String),
     Voix(String, f32),
     CouperVoix(String),
@@ -49,6 +53,16 @@ impl Son {
             }
             Demande::Couper => {
                 if let Some(s) = &mut self.volume {
+                    s.1 = !s.1;
+                }
+            }
+            Demande::Micro(v) => {
+                if let Some(s) = &mut self.micro {
+                    *s = (*v, s.1 && *v == 0.0);
+                }
+            }
+            Demande::CouperMicro => {
+                if let Some(s) = &mut self.micro {
                     s.1 = !s.1;
                 }
             }
@@ -162,7 +176,7 @@ mod vrai {
             let mut suite = vec![d];
             while let Ok(d) = recues.try_recv() {
                 let pareille = match (suite.last(), &d) {
-                    (Some(Demande::Volume(_)), Demande::Volume(_)) => true,
+                    (Some(Demande::Volume(_)), Demande::Volume(_)) | (Some(Demande::Micro(_)), Demande::Micro(_)) => true,
                     (Some(Demande::Voix(a, _)), Demande::Voix(b, _)) => a == b,
                     _ => false,
                 };
@@ -178,17 +192,20 @@ mod vrai {
             }
         }
     }
-    fn general(usine: &IMMDeviceEnumerator) -> Result<IAudioEndpointVolume> {
-        unsafe { usine.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None) }
+    /// Le volume de la sortie choisie, ou du micro choisi. Régler un micro ne l'écoute pas.
+    fn general(usine: &IMMDeviceEnumerator, sens: EDataFlow) -> Result<IAudioEndpointVolume> {
+        unsafe { usine.GetDefaultAudioEndpoint(sens, eConsole)?.Activate(CLSCTX_ALL, None) }
+    }
+    fn niveau(usine: &IMMDeviceEnumerator, sens: EDataFlow) -> Option<(f32, bool)> {
+        let g = general(usine, sens).ok()?;
+        unsafe { g.GetMasterVolumeLevelScalar().ok().map(|v| ((v * 100.0).round() / 100.0, g.GetMute().is_ok_and(|m| m.as_bool()))) }
     }
     type Voies = Vec<(String, ISimpleAudioVolume)>;
 
     pub fn lire(usine: &IMMDeviceEnumerator, avant: &[Voix]) -> (Son, Voies) {
         let (mut son, mut voies) = (Son::default(), vec![]);
         unsafe {
-            if let Ok(g) = general(usine) {
-                son.volume = g.GetMasterVolumeLevelScalar().ok().map(|v| ((v * 100.0).round() / 100.0, g.GetMute().is_ok_and(|m| m.as_bool())));
-            }
+            (son.volume, son.micro) = (niveau(usine, eRender), niveau(usine, eCapture));
             let choisie = usine.GetDefaultAudioEndpoint(eRender, eConsole).and_then(|d| id(&d)).unwrap_or_default();
             let Ok(toutes) = usine.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE) else { return (son, voies) };
             let mut voix: Vec<Voix> = vec![];
@@ -244,15 +261,15 @@ mod vrai {
         let rien = std::ptr::null();
         unsafe {
             match d {
-                Demande::Volume(v) => {
-                    let g = general(usine)?;
+                Demande::Volume(v) | Demande::Micro(v) => {
+                    let g = general(usine, if matches!(d, Demande::Micro(_)) { eCapture } else { eRender })?;
                     g.SetMasterVolumeLevelScalar(v.clamp(0.0, 1.0), rien)?;
                     if *v > 0.0 && g.GetMute()?.as_bool() {
                         g.SetMute(false, rien)?;
                     }
                 }
-                Demande::Couper => {
-                    let g = general(usine)?;
+                Demande::Couper | Demande::CouperMicro => {
+                    let g = general(usine, if matches!(d, Demande::CouperMicro) { eCapture } else { eRender })?;
                     g.SetMute(!g.GetMute()?.as_bool(), rien)?;
                 }
                 Demande::Sortie(i) => choisir(usine, i)?,
@@ -350,7 +367,7 @@ mod essais {
     }
     #[test]
     fn montre_tout_de_suite() {
-        let mut s = Son { volume: Some((0.4, true)), voix: vec![v("a"), v("b")], sorties: vec![Sortie { id: "1".into(), choisie: true, ..Default::default() }, Sortie { id: "2".into(), ..Default::default() }] };
+        let mut s = Son { volume: Some((0.4, true)), micro: Some((0.5, false)), voix: vec![v("a"), v("b")], sorties: vec![Sortie { id: "1".into(), choisie: true, ..Default::default() }, Sortie { id: "2".into(), ..Default::default() }] };
         s.prevoir(&Demande::Volume(0.7));
         assert_eq!(s.volume, Some((0.7, false)), "monter le volume rend le son");
         s.prevoir(&Demande::Couper);

@@ -5,7 +5,8 @@ use crate::panneau::{style, Leger};
 use crate::reglages::{Champ, Genre};
 use crate::surface::{Plaquette, MARGE};
 use crate::langue::{t, tf, virgule};
-use crate::{donnees::age, evenements, maintenant, T_APERCU, T_FERMER, T_FINIR};
+use crate::grandeur::Grandeur;
+use crate::{donnees::age, evenements, maintenant, T_APERCU, T_FERMER, T_FINIR, T_GRANDEUR};
 use smooth_compose::thumbs::Thumbs;
 use smooth_compose::*;
 use smooth_shapes::{rect, Rect};
@@ -14,9 +15,14 @@ use std::time::Duration;
 use windows::core::*;
 
 /// Hauteur gardée pour la fenêtre des aperçus, en unités.
-const HAUT: f32 = 372.0;
+const HAUT: f32 = 600.0;
 const BORDURE: f32 = 8.0;
-const TETE: f32 = 26.0;
+const TETE: f32 = 30.0;
+/// La place d'une image : hauteur, puis largeur au moins et au plus. Quand il y a plusieurs fenêtres, et quand il n'y en a qu'une.
+const IMAGE: (f32, f32, f32) = (238.0, 400.0, 423.0);
+const SEULE: (f32, f32, f32) = (349.0, 400.0, 620.0);
+/// Avant de montrer une fenêtre en vraie grandeur, en millisecondes.
+const REGARD: u32 = 450;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Carte {
@@ -42,15 +48,17 @@ pub struct Apercu {
     survol: Option<(usize, bool)>,
     appui: Option<(usize, bool)>,
     pub miniatures: Thumbs,
+    /// La fenêtre survolée, en vraie grandeur.
+    pub grandeur: Option<Grandeur>,
 }
 impl Apercu {
     pub fn nouveau(gfx: &Rc<Gfx>) -> Result<Apercu> {
         let p = Plaquette::nouvelle(gfx, w!("Barre Opti Monor - aperçu"), false)?;
-        Ok(Apercu { miniatures: Thumbs::new(p.s.f.0 as isize), p, de: None, contenu: None, survol: None, appui: None })
+        Ok(Apercu { miniatures: Thumbs::new(p.s.f.0 as isize), p, de: None, contenu: None, survol: None, appui: None, grandeur: None })
     }
     pub fn vider(&mut self) {
         self.miniatures.clear();
-        (self.de, self.contenu, self.survol) = (None, None, None);
+        (self.de, self.contenu, self.survol, self.grandeur) = (None, None, None, None);
     }
     /// Les fenêtres montrées, avec leur place dans la plaque.
     pub fn cartes(&self) -> &[Carte] {
@@ -69,11 +77,14 @@ impl Apercu {
 }
 
 /// Range des fenêtres de ces dimensions sur une ou plusieurs lignes. Rend les places des cartes et la taille de la plaque.
-/// Beaucoup de fenêtres : les images rapetissent, aucune n'est oubliée.
-pub fn disposer(dims: &[(f32, f32)], large: f32, haut: f32) -> (Vec<Rect>, (f32, f32)) {
-    let mut image = 126.0;
+/// `taille` : celle choisie dans les réglages. Beaucoup de fenêtres : les images rapetissent, aucune n'est oubliée.
+pub fn disposer(dims: &[(f32, f32)], large: f32, haut: f32, taille: f32) -> (Vec<Rect>, (f32, f32)) {
+    let (h, mini, maxi) = if dims.len() == 1 { SEULE } else { IMAGE };
+    let mut part = taille;
     loop {
-        let l = |d: &(f32, f32)| (image * d.0 / d.1).clamp(image * 0.9, image * 1.78).round().max(96.0);
+        let image = (h * part).round();
+        let l = |d: &(f32, f32)| (h * d.0 / d.1).clamp(mini, maxi).min((large - 2.0 * BORDURE - 12.0) / part) * part;
+        let l = |d: &(f32, f32)| l(d).round();
         let hc = TETE + image + BORDURE;
         let (mut v, mut x, mut y, mut bout) = (vec![], BORDURE, BORDURE, 0.0_f32);
         for d in dims {
@@ -86,7 +97,7 @@ pub fn disposer(dims: &[(f32, f32)], large: f32, haut: f32) -> (Vec<Rect>, (f32,
             bout = bout.max(x - 4.0);
         }
         let dim = (bout + BORDURE, y + hc + BORDURE);
-        if dim.1 <= haut || image <= 34.0 {
+        if (dim.1 <= haut && dim.0 <= large) || image <= 20.0 {
             // Chaque ligne au milieu.
             let mut debut = 0;
             for n in 1..=v.len() {
@@ -98,7 +109,7 @@ pub fn disposer(dims: &[(f32, f32)], large: f32, haut: f32) -> (Vec<Rect>, (f32,
             }
             return (v, dim);
         }
-        image -= 6.0;
+        part -= 0.02;
     }
 }
 
@@ -113,6 +124,8 @@ impl Barre {
             Cible::Bureau => seul("Afficher le bureau"),
             Cible::Rapides => Some((t(if self.reglages.oui(Champ::Etats) { "Réglages rapides" } else { "Son, réseau et réglages rapides" }).into(), self.dire_etats())),
             Cible::Son => Some((self.dire_son(), vec![])),
+            Cible::Musique(crate::musique::Ordre::Suivant) => seul("Suivant"),
+            Cible::Musique(_) => self.mots_de(Cible::Ilot(Genre::Musique)),
             Cible::Caches => seul("Autres icônes"),
             Cible::Programme(n) => {
                 let e = self.entrees.get(n)?.clone();
@@ -139,6 +152,7 @@ impl Barre {
                 Some((t("Batteries").into(), l))
             }
             Cible::Ilot(Genre::Musique) => self.piste.as_ref().map(|p| (p.titre.clone(), if p.artiste.is_empty() { vec![] } else { vec![p.artiste.clone()] })),
+            Cible::Ilot(Genre::Pilule) => Some((t("Commandes").into(), self.dire_pilule())),
             Cible::Ilot(_) => None,
         }
     }
@@ -161,7 +175,10 @@ impl Barre {
     pub fn apercevoir(&mut self) -> Result<()> {
         self.arreter(T_APERCU);
         let Some(c) = self.vise else { return Ok(()) };
-        let large = (self.dim.0 / self.k - 24.0).min(1500.0);
+        if c == Cible::Ilot(Genre::Pilule) && self.pilule_au_survol() {
+            return self.survoler_pilule();
+        }
+        let large = self.dim.0 / self.k - 24.0;
         let fenetres: Vec<isize> = match c {
             Cible::Programme(n) if self.reglages.oui(Champ::Apercus) => self.entrees.get(n).map(|e| e.fenetres.clone()).unwrap_or_default(),
             _ => vec![],
@@ -174,8 +191,12 @@ impl Barre {
             (Contenu::Mots(titre, lignes), (l, h))
         } else {
             let dims: Vec<_> = fenetres.iter().map(|f| fenetres::dimensions(*f)).collect();
-            let (places, dim) = disposer(&dims, large, HAUT);
-            let cartes = fenetres.iter().zip(places).map(|(f, r)| Carte { f: *f, titre: fenetres::titre(*f), r, image: rect(r.x + 6.0, r.y + TETE + 2.0, r.w - 12.0, r.h - TETE - BORDURE), croix: rect(r.right() - 24.0, r.y + 3.0, 21.0, 21.0) }).collect();
+            // Entre la barre et le bout de l'écran, sans dépasser le fond d'écran préparé.
+            let (a, e) = (self.place_de(c), en_rect(self.ecran));
+            let pris = if self.reglages.oui(Champ::Haut) { a.bottom() - e.y } else { e.bottom() - a.y } / self.k + 8.0;
+            let haut = (e.h / self.k - 12.0).min(crate::decor::BANDE) - pris;
+            let (places, dim) = disposer(&dims, large, haut.min(HAUT), self.reglages.de(Champ::Vue) as f32 / 100.0);
+            let cartes = fenetres.iter().zip(places).map(|(f, r)| Carte { f: *f, titre: fenetres::titre(*f), r, image: rect(r.x + 6.0, r.y + TETE + 2.0, r.w - 12.0, r.h - TETE - BORDURE), croix: rect(r.right() - 28.0, r.y + 4.0, 24.0, 24.0) }).collect();
             let cle = match c {
                 Cible::Programme(n) => self.entrees[n].cle.clone(),
                 _ => String::new(),
@@ -188,6 +209,10 @@ impl Barre {
         self.apercu.contenu = Some(contenu);
         self.apercu.de = Some(c);
         self.apercu.survol = None;
+        // Celle qu'on montre en grand reste si elle est encore là.
+        if self.apercu.grandeur.as_ref().is_some_and(|g| !self.apercu.cartes().iter().any(|c| c.f == g.de)) {
+            self.apercu.grandeur = None;
+        }
         self.poser_apercu(c, dim)
     }
 
@@ -255,17 +280,17 @@ impl Barre {
                     }
                     let mut x = c.r.x + 8.0;
                     if let Some(i) = &icone {
-                        p.image_fit(i, rect(x, c.r.y + 6.0, 15.0, 15.0), 1.0);
-                        x += 21.0;
+                        p.image_fit(i, rect(x, c.r.y + 7.0, 16.0, 16.0), 1.0);
+                        x += 23.0;
                     }
-                    p.text(&c.titre, rect(x, c.r.y + 1.0, c.croix.x - x - 3.0, TETE - 1.0), style(11.5, 550, pal.text, Align::Left));
+                    p.text(&c.titre, rect(x, c.r.y + 1.0, c.croix.x - x - 3.0, TETE - 1.0), style(12.5, 550, pal.text, Align::Left));
                     // L'image se pose par-dessus ; ce fond se voit si Windows n'en a pas encore.
                     p.fill(c.image, 6.0, pal.card);
                     if ici {
                         if survol == Some((n, true)) {
                             p.fill(c.croix, 7.0, pal.bad);
                         }
-                        p.icon('\u{E8BB}', c.croix, 9.0, if survol == Some((n, true)) { smooth_shapes::color::rgb(0x101014) } else { pal.text });
+                        p.icon('\u{E8BB}', c.croix, 10.0, if survol == Some((n, true)) { smooth_shapes::color::rgb(0x101014) } else { pal.text });
                     }
                 }
             }
@@ -276,6 +301,7 @@ impl Barre {
     pub fn fermer_apercu(&mut self) -> Result<()> {
         self.arreter(T_APERCU);
         self.arreter(T_FERMER);
+        self.arreter(T_GRANDEUR);
         if self.apercu.p.ouverte {
             self.apercu.vider();
             self.apercu.p.fermer(&self.mouvement)?;
@@ -302,12 +328,13 @@ impl Barre {
                     self.apercu.survol = survol;
                     self.repeindre_apercu()?;
                 }
+                self.suivre_survol();
                 r
             }
             None => self.fermer_apercu(),
         }
     }
-    fn repeindre_apercu(&mut self) -> Result<()> {
+    pub fn repeindre_apercu(&mut self) -> Result<()> {
         let r = self.apercu.p.verre.target().rect;
         self.peindre_apercu((r.w / self.k, r.h / self.k))
     }
@@ -323,6 +350,40 @@ impl Barre {
         if s != self.apercu.survol {
             self.apercu.survol = s;
             self.repeindre_apercu()?;
+            self.suivre_survol();
+        }
+        Ok(())
+    }
+    /// La souris a changé d'aperçu : sa fenêtre en vraie grandeur, après un instant, ou tout de suite si une autre se montrait déjà.
+    fn suivre_survol(&mut self) {
+        let vue = self.apercu.survol.and_then(|s| self.apercu.cartes().get(s.0)).map(|c| c.f).filter(|_| self.reglages.oui(Champ::Grandeur));
+        if self.apercu.grandeur.as_ref().map(|g| g.de) == vue {
+            return;
+        }
+        match vue {
+            Some(_) => self.compter(T_GRANDEUR, if self.apercu.grandeur.is_some() { 60 } else { REGARD }),
+            None => {
+                self.arreter(T_GRANDEUR);
+                self.apercu.grandeur = None;
+            }
+        }
+    }
+    /// Montre en vraie grandeur la fenêtre survolée, puis la fait apparaître en un dixième de seconde.
+    pub fn agrandir(&mut self) -> Result<()> {
+        self.arreter(T_GRANDEUR);
+        let Some(f) = self.apercu.survol.and_then(|s| self.apercu.cartes().get(s.0)).map(|c| c.f) else { return Ok(()) };
+        let encore = match &mut self.apercu.grandeur {
+            Some(g) if g.de == f => g.apparaitre(),
+            g => {
+                let suite = g.is_some() || self.mouvement.reduced;
+                let nous = [self.s.f, self.apercu.p.s.f];
+                // La nouvelle arrive avant que l'autre ne parte : rien ne clignote.
+                *g = Some(Grandeur::nouvelle(f, &nous, suite)?);
+                !suite
+            }
+        };
+        if encore {
+            self.compter(T_GRANDEUR, 16);
         }
         Ok(())
     }
@@ -339,6 +400,8 @@ impl Barre {
             self.fermer_fenetre(f);
             return Ok(());
         }
+        // Montrée en grand jusqu'à ce que la vraie soit devant.
+        let _grande = self.apercu.grandeur.take();
         self.fermer_apercu()?;
         self.mettre_devant(f)
     }
@@ -364,17 +427,21 @@ mod essais {
     use super::*;
     #[test]
     fn une_ligne() {
-        let (v, d) = disposer(&[(1920.0, 1080.0), (800.0, 1200.0)], 1500.0, HAUT);
+        let (v, d) = disposer(&[(1920.0, 1080.0), (800.0, 1200.0)], 1500.0, HAUT, 1.0);
         assert_eq!(v.len(), 2);
         assert!(v[0].y == v[1].y && v[1].x > v[0].right() && v[0].w > v[1].w, "{v:?}");
-        assert!(d.0 >= v[1].right() && d.1 < 190.0, "{d:?}");
+        assert!(d.0 >= v[1].right() && d.1 < 300.0, "{d:?}");
+        // La place de chaque image, comme promis.
+        assert!(v.iter().all(|r| r.w - 12.0 >= 400.0 && r.h - TETE - BORDURE >= 238.0), "{v:?}");
+        let (v, _) = disposer(&[(1920.0, 1080.0)], 1500.0, HAUT, 1.0);
+        assert!(v[0].w - 12.0 >= 620.0 && v[0].h - TETE - BORDURE >= 349.0, "{v:?}");
     }
     #[test]
     fn beaucoup_de_fenetres() {
-        for n in [7, 12, 30, 60] {
-            let (v, d) = disposer(&vec![(1920.0, 1080.0); n], 1500.0, HAUT);
+        for (n, large, haut, taille) in [1, 2, 7, 12, 30, 60].into_iter().flat_map(|n| [(n, 1500.0, HAUT, 1.0), (n, 1056.0, 500.0, 1.6), (n, 2536.0, HAUT, 0.6), (n, 700.0, 420.0, 1.0)]) {
+            let (v, d) = disposer(&vec![(1920.0, 1080.0); n], large, haut, taille);
             assert_eq!(v.len(), n, "aucune oubliée");
-            assert!(d.0 <= 1500.0 && d.1 <= HAUT, "{n} fenêtres : {d:?}");
+            assert!(d.0 <= large && d.1 <= haut, "{n} fenêtres : {d:?}");
             for (i, a) in v.iter().enumerate() {
                 assert!(a.x >= 0.0 && a.right() <= d.0 + 0.5 && a.bottom() <= d.1);
                 assert!(v[i + 1..].iter().all(|b| a.right() <= b.x || b.right() <= a.x || a.bottom() <= b.y || b.bottom() <= a.y), "deux cartes se couvrent");

@@ -6,7 +6,7 @@ use crate::index::{ailleurs, chercher, garder_usages, Sorte, Trouve};
 use crate::langue::t;
 use crate::noter;
 use crate::panneau::{style, Leger};
-use crate::reglages::Champ;
+use crate::reglages::{Champ, Genre};
 use crate::surface::{Plaquette, MARGE};
 use crate::{M_INDEX, T_CONFIRME, T_FINIR};
 use smooth_compose::parts::Caret;
@@ -125,7 +125,7 @@ impl Barre {
     fn replacer_recherche(&mut self) -> Result<()> {
         let Some(style) = self.style.clone_leger() else { return Ok(()) };
         let k = self.k;
-        let ancre = if self.reglages.oui(Champ::Rechercher) { self.place_de(Cible::Rechercher) } else { let b = self.place_barre(); rect(b.cx() - 20.0 * k, b.y, 40.0 * k, b.h) };
+        let ancre = if self.ilot(Genre::Recherche).place.w > 0.0 { self.place_de(Cible::Rechercher) } else { let b = self.place_barre(); rect(b.cx() - 20.0 * k, b.y, 40.0 * k, b.h) };
         let haut = self.reglages.oui(Champ::Haut);
         let (l, h) = ((DIM.0 * k).round(), (DIM.1 * k).round());
         let (fl, fh) = (l + (2.0 * MARGE * k).round(), h + (2.0 * MARGE * k).round());
@@ -406,7 +406,7 @@ impl Barre {
 
     // --------------------------------------------------------------- Dessin ------
 
-    fn peindre_recherche(&mut self) -> Result<()> {
+    pub fn peindre_recherche(&mut self) -> Result<()> {
         let pal = self.palette;
         let mut zones: Vec<(Rect, Bouton)> = vec![];
         let r = &self.recherche;
@@ -455,7 +455,7 @@ impl Barre {
                 // En bas : Opti Monor, les réglages, puis les boutons du PC.
                 let y = DIM.1 - 52.0;
                 let mut x = B;
-                for (nom, b) in [("Opti Monor", Bouton::Opti), (t("Paramètres"), Bouton::Reglages), (t("Personnaliser"), Bouton::Personnaliser)] {
+                for (nom, b) in [("Opti Monor", Bouton::Opti), (t("Paramètres"), Bouton::Reglages), (t("Modifier la barre"), Bouton::Personnaliser)] {
                     if b == Bouton::Opti && !opti {
                         continue;
                     }

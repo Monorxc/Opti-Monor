@@ -27,6 +27,8 @@ pub struct Vue {
     pub systeme: bool,
     /// Ses courbes sont ouvertes.
     pub detail: bool,
+    /// Une température est à l'écran.
+    pub chaleur: bool,
 }
 /// Ce que l'aide vient d'apporter.
 #[derive(Default)]
@@ -62,6 +64,14 @@ pub struct Commun {
     vues: RefCell<HashMap<usize, Vue>>,
     /// Les écrans sont éteints : personne ne regarde.
     pub eteint: Cell<bool>,
+    /// La personne a demandé que l'écran reste allumé.
+    pub eveil: RefCell<Option<crate::pilule::Eveil>>,
+    /// « Modifier la barre » est ouvert.
+    pub edition: Cell<bool>,
+    /// L'élément que la souris tient, les réglages gardés en dernier, et ceux d'avant, pour annuler.
+    pub tire: RefCell<Option<crate::modifier::Tire>>,
+    pub garde: RefCell<Option<crate::reglages::Reglages>>,
+    pub histoire: RefCell<Vec<crate::reglages::Reglages>>,
 }
 
 impl Commun {
@@ -88,6 +98,11 @@ impl Commun {
             lues: Default::default(),
             vues: Default::default(),
             eteint: Cell::new(false),
+            eveil: Default::default(),
+            edition: Default::default(),
+            tire: Default::default(),
+            garde: Default::default(),
+            histoire: Default::default(),
         })
     }
 
@@ -198,7 +213,8 @@ impl Commun {
     fn accorder_les_lectures(&self) {
         let vues = self.vues.borrow();
         let aucune = self.eteint.get() || vues.values().all(|v| v.cachee);
-        let utile = !self.eteint.get() && vues.values().any(|v| !v.cachee && (v.systeme || v.detail));
+        let utile = !self.eteint.get() && vues.values().any(|v| !v.cachee && (v.systeme || v.detail || v.chaleur));
+        self.suivi.chaud.store(vues.values().any(|v| !v.cachee && v.chaleur), Ordering::Relaxed);
         self.suivi.detail.store(vues.values().any(|v| !v.cachee && v.detail), Ordering::Relaxed);
         self.suivi.regler(if !utile {
             Rythme::Rien

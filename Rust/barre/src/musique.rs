@@ -23,7 +23,7 @@ pub struct Piste {
     pub pochette: Option<(u32, Arc<Vec<u8>>)>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ordre {
     Precedent,
     LecturePause,

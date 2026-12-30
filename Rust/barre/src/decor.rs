@@ -1,5 +1,6 @@
 //! Le verre clair de la barre : le fond d'écran, dévié sur le bord de chaque îlot, avec un peu de fumée pour que le texte se lise.
-//! Quand une fenêtre passe dessous, la fumée s'épaissit : montrer le fond d'écran à travers une fenêtre n'aurait pas de sens.
+//! Quand une fenêtre passe dessous, le verre s'épaissit : montrer le fond d'écran à travers une fenêtre n'aurait pas de sens.
+//! Chaque verre prend la couleur de ce qu'il a derrière lui, en plus clair ; son écriture est foncée, ou pâle sur un fond très sombre.
 use smooth_compose::glass::fade;
 use smooth_compose::*;
 use smooth_shapes::color::{rgb, Color, Palette};
@@ -17,6 +18,67 @@ use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 pub const BANDE: f32 = 680.0;
 const BLEU: u32 = 0x4aa3ff;
 const ORANGE: u32 = 0xff7a45;
+/// Sans fond d'écran lisible.
+const UNI: u32 = 0x3a4150;
+/// Ce qu'il faut entre l'écriture la plus pâle et son verre.
+const LISIBLE: f32 = 5.1;
+
+/// La couleur d'un verre, et celle de son écriture.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Accord {
+    /// Écriture pâle, sur un fond très sombre.
+    pub nuit: bool,
+    pub ton: Color,
+}
+impl Default for Accord {
+    fn default() -> Accord {
+        Accord { nuit: false, ton: rgb(0xe9edf5) }
+    }
+}
+impl Accord {
+    /// Pour un fond de cette couleur, en moyenne. `avant` : ce qu'il était, pour ne pas hésiter entre les deux.
+    pub fn sur(moyenne: Color, avant: Option<bool>) -> Accord {
+        let nuit = Accord { nuit: true, ton: moyenne.mix(Color::WHITE, 0.14) };
+        let marge = match avant {
+            Some(true) => 0.0,
+            Some(false) => 0.9,
+            None => 0.4,
+        };
+        if pale(&nuit.palette(rgb(BLEU))).contrast(nuit.ton) >= LISIBLE + marge {
+            return nuit;
+        }
+        let mut ton = moyenne.mix(Color::WHITE, 0.70);
+        while ton.luminance() < 0.66 {
+            ton = ton.mix(Color::WHITE, 0.08);
+        }
+        Accord { nuit: false, ton }
+    }
+    /// Un verre teinté de cette couleur, toujours aussi lisible.
+    pub fn teinter(mut self, c: Color) -> Accord {
+        let but = if self.nuit { c.mix(Color::BLACK, 0.55) } else { c };
+        self.ton = self.ton.mix(but, if self.nuit { 0.5 } else { 0.55 });
+        while !self.nuit && self.ton.luminance() < 0.60 {
+            self.ton = self.ton.mix(Color::WHITE, 0.06);
+        }
+        while self.nuit && pale(&self.palette(c)).contrast(self.ton) < LISIBLE + 0.2 {
+            self.ton = self.ton.mix(Color::BLACK, 0.06);
+        }
+        self
+    }
+    pub fn palette(&self, accent: Color) -> Palette {
+        let t = self.ton;
+        let mut p = Palette { solid: t, tint: (t.alpha(0.6), t.alpha(0.6)), ..Palette::new(self.nuit, accent, 0.62) };
+        if self.nuit {
+            p.dim = Color::WHITE.alpha(0.80);
+        } else {
+            p.dim = Color::BLACK.alpha(0.70);
+            p.raised = Color::WHITE.alpha(0.60);
+            p.track = Color::BLACK.alpha(0.09);
+            p.rim = Color::WHITE.alpha(0.75);
+        }
+        p
+    }
+}
 
 type Cuits = Option<(Couche, Couche)>;
 
@@ -90,19 +152,19 @@ impl Decor {
         self.brut = Default::default();
     }
     /// Ce qu'il y a derrière une fenêtre posée à ce coin : adouci pour le milieu du verre, net pour son bord.
-    pub fn vue(&self, coin: (f32, f32), pal: &Palette) -> (Derriere, Derriere) {
+    pub fn vue(&self, coin: (f32, f32)) -> (Derriere, Derriere) {
         let b = self.bande;
         let place = rect(b.left as f32 - coin.0, b.top as f32 - coin.1, (b.right - b.left) as f32, (b.bottom - b.top) as f32);
         let y = if self.haut { 0.0 } else { 1.0 };
         // Les deux couleurs d'Opti Monor, une à chaque bout : même sur un fond noir, le verre a quelque chose à dévier.
         let lumieres = |a: f32| [(BLEU, 0.0), (ORANGE, 1.0)].map(|(c, x)| Lumiere { couleur: rgb(c).alpha(a), centre: (x, y), taille: (0.62, 1.15), place }).to_vec();
         let (d, n) = self.papiers.clone().unzip();
-        let faire = |p: Option<Couche>, a: f32| Derriere { uni: verre::bvr(pal.solid), papiers: p.into_iter().collect(), coin, lumieres: lumieres(a) };
-        (faire(d, 0.20), faire(n, 0.42))
+        let faire = |p: Option<Couche>, a: f32| Derriere { uni: verre::bvr(rgb(UNI)), papiers: p.into_iter().collect(), coin, lumieres: lumieres(a) };
+        (faire(d, 0.05), faire(n, 0.20))
     }
     /// Une image de ce qu'on voit au milieu du verre, à étirer sur toute la fenêtre.
-    pub fn fond(&self, gfx: &Rc<Gfx>, coin: (f32, f32), dim: (f32, f32), pal: &Palette) -> Result<Layer> {
-        let d = self.vue(coin, pal).0;
+    pub fn fond(&self, gfx: &Rc<Gfx>, coin: (f32, f32), dim: (f32, f32)) -> Result<Layer> {
+        let d = self.vue(coin).0;
         // Déjà adouci : une grande fenêtre se contente d'une image quatre fois plus petite.
         let pas = if dim.0 * dim.1 > 400_000.0 { 4.0 } else { 2.0 };
         let (l, h) = ((dim.0 / pas).ceil().max(1.0) as u32, (dim.1 / pas).ceil().max(1.0) as u32);
@@ -121,17 +183,28 @@ impl Decor {
         c.stretch()?;
         Ok(c)
     }
+    /// Les couleurs d'un verre posé là, `r` en pixels dans la fenêtre dont le coin est `coin`.
+    pub fn accorder(&self, coin: (f32, f32), r: Rect, avant: Option<bool>) -> Accord {
+        const N: i32 = 16;
+        let d = self.vue(coin).0;
+        let mut s = [0.0; 3];
+        for i in 0..N * N {
+            let c = d.voir(r.x + r.w * ((i % N) as f32 + 0.5) / N as f32, r.y + r.h * ((i / N) as f32 + 0.5) / N as f32);
+            (0..3).for_each(|n| s[n] += c[n] / (N * N) as f32 / 255.0);
+        }
+        Accord::sur(Color { r: s[2], g: s[1], b: s[0], a: 1.0 }, avant)
+    }
     /// La matière d'un îlot. `voile` : 0 sur le bureau, 1 au-dessus d'une fenêtre.
     pub fn matiere(&self, voile: f32, panneau: bool, pal: &Palette) -> Matiere {
         let v = self.v;
-        let clair = if panneau { 0.42 + 0.42 * v } else { 0.16 + 0.56 * v };
+        let clair = if panneau { 0.66 + 0.26 * v } else { 0.30 + 0.5 * v };
         let mele = |a: f32, b: f32| a + (b - a) * voile;
-        Matiere { teinte: pal.solid, mini: mele(clair, 0.86), bord: mele(0.22 + 0.5 * v, 0.75), texte: pale(pal), contraste: 4.7, reflet: 0.72 }
+        Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(0.3 + 0.5 * v, 0.85), texte: pale(pal), contraste: if pal.dark { LISIBLE } else { LISIBLE + 0.5 }, reflet: if pal.dark { 0.72 } else { 1.0 } }
     }
 }
 /// Le texte le plus pâle de la barre, tel qu'on le voit.
 pub fn pale(pal: &Palette) -> Color {
-    pal.solid.mix(Color::WHITE, pal.dim.a)
+    pal.solid.mix(pal.dim.alpha(1.0), pal.dim.a)
 }
 
 fn cuire(bande: RECT, v: f32, brut: &Mutex<Option<(RECT, Image)>>) -> Cuits {
@@ -253,23 +326,40 @@ mod essais {
         let c = couper(&i, (2, 5), (4, 9));
         assert_eq!((c.l, c.h, c.px[0][0], c.px[11][0]), (4, 3, 52, 75));
     }
-    /// Le texte pâle se lit sur n'importe quel fond d'écran, clair ou sombre, avec ou sans fenêtre dessous.
+    fn de(c: [f32; 3]) -> Color {
+        Color { r: c[2] / 255.0, g: c[1] / 255.0, b: c[0] / 255.0, a: 1.0 }
+    }
+    const FONDS: [[f32; 3]; 9] = [[0.0; 3], [24.0, 16.0, 14.0], [60.0; 3], [128.0; 3], [255.0; 3], [40.0, 200.0, 250.0], [200.0, 90.0, 20.0], [255.0, 0.0, 0.0], [0.0, 0.0, 255.0]];
+    /// L'écriture se lit sur n'importe quel fond, clair, sombre ou très coloré, même à moitié d'une autre couleur, avec ou sans fenêtre dessous.
     #[test]
     fn texte_toujours_lisible() {
-        for accent in [0x6fb1ea, 0xff8a5b] {
-            let pal = Palette::new(true, rgb(accent), 0.62);
-            for v in [0.0, 0.5, 1.0] {
-                let d = Decor::nouveau(v);
-                for fond in [[0.0; 3], [255.0; 3], [40.0, 200.0, 250.0], [200.0, 90.0, 20.0]] {
-                    for (voile, panneau) in [(0.0, false), (1.0, false), (0.0, true)] {
-                        let m = d.matiere(voile, panneau, &pal);
-                        let t = verre::bvr(m.teinte);
-                        let f = teinte(genant(|_, _| fond, (0.0, 0.0, 9.0, 9.0), true), t, verre::bvr(m.texte), m.contraste, m.mini);
-                        let vu = [0, 1, 2].map(|i| fond[i] * (1.0 - f) + t[i] * f);
-                        assert!(contraste(vu, verre::bvr(m.texte)) >= 4.5, "{fond:?} {v} {voile} : {}", contraste(vu, verre::bvr(m.texte)));
+        for (fond, autre) in FONDS.iter().flat_map(|a| FONDS.iter().map(move |b| (*a, *b))) {
+            // Un quart de l'îlot est d'une autre couleur que le reste.
+            let voir = |x: f32, _: f32| if x < 2.25 { autre } else { fond };
+            let a = Accord::sur(de([0, 1, 2].map(|i| fond[i] * 0.75 + autre[i] * 0.25)), None);
+            for a in [a, a.teinter(rgb(0x6fb1ea)), a.teinter(rgb(0xf58a8a)), a.teinter(rgb(0xf2cc60))] {
+                let pal = a.palette(rgb(0xff8a5b));
+                for (v, voile, panneau) in [0.0, 0.2, 0.5, 1.0].into_iter().flat_map(|v| [(v, 0.0, false), (v, 0.5, false), (v, 1.0, false), (v, 0.0, true)]) {
+                    let m = Decor::nouveau(v).matiere(voile, panneau, &pal);
+                    let t = verre::bvr(m.teinte);
+                    let f = teinte(genant(voir, (0.0, 0.0, 9.0, 9.0), a.nuit), t, verre::bvr(m.texte), m.contraste, m.mini);
+                    for c in [fond, autre] {
+                        let vu = [0, 1, 2].map(|i| c[i] * (1.0 - f) + t[i] * f);
+                        let pire = contraste(vu, verre::bvr(m.texte));
+                        assert!(pire >= 4.5, "{fond:?} {autre:?} {a:?} verre {v} voile {voile} : {pire}");
                     }
                 }
             }
+        }
+    }
+    /// Jamais de boîte sombre : le verre est toujours plus clair que ce qu'il a derrière lui, sauf sur du blanc.
+    #[test]
+    fn verre_plus_clair_que_le_fond() {
+        for f in FONDS {
+            let a = Accord::sur(de(f), None);
+            assert!(a.ton.luminance() >= de(f).luminance() * 0.98, "{f:?} {a:?}");
+            assert!(a.nuit || verre::optique::clarte(f) > 0.02, "{f:?} {a:?}");
+            assert!(!a.nuit || verre::optique::clarte(f) < 0.08, "{f:?} {a:?}");
         }
     }
 }

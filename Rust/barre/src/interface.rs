@@ -125,7 +125,7 @@ pub fn mot() -> Option<&'static str> {
     }
     Some(match etat() {
         Etat::Attend(Some(Pourquoi::Demarrage)) => "Windows finit de démarrer. L'Explorateur laissera sa place ensuite.",
-        Etat::Attend(Some(Pourquoi::Dossiers)) => "Fermez vos dossiers ouverts : l'Explorateur laissera alors sa place, et sa mémoire.",
+        Etat::Attend(Some(Pourquoi::Dossiers)) => "Ferme tes dossiers ouverts : l'Explorateur laissera alors sa place, et sa mémoire.",
         Etat::Attend(Some(Pourquoi::Copie)) => "Une copie de fichiers est en cours. L'Explorateur laissera sa place quand elle sera finie.",
         Etat::Attend(Some(Pourquoi::Magasin)) => "Une application du Store ou les Paramètres sont ouverts. L'Explorateur laissera sa place ensuite.",
         Etat::Garde => "L'Explorateur n'a pas pu laisser sa place : sa barre est seulement cachée, sa mémoire n'est pas rendue.",

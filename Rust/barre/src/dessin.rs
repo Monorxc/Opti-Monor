@@ -36,6 +36,10 @@ impl Ton {
             Ton::Accent
         }
     }
+    /// Le même, sans couleur quand tout va bien.
+    pub fn calme(self) -> Ton {
+        if self == Ton::Accent { Ton::Texte } else { self }
+    }
     pub fn batterie(pourcent: i32, en_charge: bool) -> Ton {
         match pourcent {
             _ if en_charge => Ton::Bon,
@@ -62,11 +66,17 @@ pub enum Morceau {
     Fixe(String, f32, u16, Ton, f32),
     Icone(char, f32, Ton),
     Anneau(f32, Ton),
+    /// Le logo de Windows.
+    Logo(f32),
+    /// Une icône avec un petit signe dans son coin, qui se lit sans la couleur : elle ne change pas la largeur.
+    Marque(char, f32, Ton, Option<char>),
     /// Un nom tout petit au-dessus d'un nombre, dans une largeur fixe.
     Pile(String, String, Ton, f32),
-    /// Un anneau avec une icône dedans : icône, part remplie, ton de l'anneau, diamètre.
-    Rond(char, f32, Ton, f32),
+    /// Un anneau avec une icône dedans : icône, part remplie, ton de l'anneau, diamètre, signe dans le coin.
+    Rond(char, f32, Ton, f32, Option<char>),
     Image(Img, f32),
+    /// Deux lignes : celle du haut, celle du bas, contre le bord droit ou non, largeur au plus (0 : libre).
+    Double(String, String, bool, f32),
     Espace(f32),
 }
 use Morceau::*;
@@ -82,8 +92,12 @@ impl Morceau {
                     l
                 }
             }
-            Fixe(_, _, _, _, l) | Image(_, l) | Espace(l) | Pile(_, _, _, l) | Rond(_, _, _, l) => *l,
-            Icone(_, t, _) => *t + 2.0,
+            Double(haut, bas, _, max) => {
+                let l = s.measure(haut, 13.5, 650, None).0.max(s.measure(bas, 11.5, 400, None).0).ceil() + 1.0;
+                if *max > 0.0 { l.min(*max) } else { l }
+            }
+            Fixe(_, _, _, _, l) | Image(_, l) | Espace(l) | Pile(_, _, _, l) | Rond(_, _, _, l, _) => *l,
+            Icone(_, t, _) | Logo(t) | Marque(_, t, ..) => *t + 2.0,
             Anneau(..) => 16.0,
         }
     }
@@ -96,19 +110,50 @@ impl Morceau {
             Pile(haut, bas, ton, _) => {
                 let c = |size, weight, ton: Ton| TextStyle { size, weight, align: Align::Center, color: ton.couleur(pal), wrap: false };
                 let m = a.cy();
-                p.text(haut, rect(a.x - 4.0, m - 13.5, a.w + 8.0, 11.0), c(8.5, 600, Ton::Pale));
-                p.text(bas, rect(a.x - 4.0, m - 3.5, a.w + 8.0, 16.0), c(12.5, 650, *ton));
+                // Dans une barre haute, un peu plus grand.
+                let plus = if a.h >= 46.0 { 1.0 } else { 0.0 };
+                p.text(haut, rect(a.x - 4.0, m - 13.5 - 2.0 * plus, a.w + 8.0, 12.0), c(8.5 + plus, 600, Ton::Pale));
+                p.text(bas, rect(a.x - 4.0, m - 3.5 - plus, a.w + 8.0, 18.0), c(12.5 + plus, 650, *ton));
             }
-            Rond(c, v, ton, d) => {
+            Logo(t) => logo(p, a, *t, pal.text),
+            Marque(c, t, ton, signe) => {
+                p.icon(*c, a, *t, ton.couleur(pal));
+                coin(p, a.cx() + t * 0.5, a.cy() + t * 0.42, *signe, *ton, pal);
+            }
+            Rond(c, v, ton, d, signe) => {
                 p.ring(a.cx(), a.cy(), d / 2.0 - 1.4, 2.4, *v, ton.couleur(pal), pal.track);
                 p.icon(*c, a, d * 0.44, pal.text);
+                coin(p, a.cx() + d * 0.36, a.cy() + d * 0.36, *signe, *ton, pal);
             }
-            Image(i, l) => p.image(&i.0, a.center(*l, *l), 5.0, 1.0),
+            Double(haut, bas, droite, _) => {
+                let c = |size, weight, ton: Ton| TextStyle { size, weight, align: if *droite { Align::Right } else { Align::Left }, color: ton.couleur(pal), wrap: false };
+                let m = a.cy();
+                if bas.is_empty() {
+                    return p.text(haut, a, c(13.5, 650, Ton::Texte));
+                }
+                p.text(haut, rect(a.x, m - 17.5, a.w, 19.0), c(13.5, 650, Ton::Texte));
+                p.text(bas, rect(a.x, m + 0.5, a.w, 16.0), c(11.5, 450, Ton::Pale));
+            }
+            Image(i, l) => p.image(&i.0, a.center(*l, *l), if *l > 30.0 { 9.0 } else { 5.0 }, 1.0),
             Espace(_) => {}
         }
     }
 }
 
+/// Le logo de Windows : quatre petits carrés.
+pub fn logo(p: &Painter, a: Rect, t: f32, c: Color) {
+    let q = t * 0.46;
+    for (x, y) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
+        p.fill(rect(a.cx() - q - 0.6 + x * (q + 1.2), a.cy() - q - 0.6 + y * (q + 1.2), q, q), 1.6, c);
+    }
+}
+/// Un petit signe dans un rond plein, au coin d'une icône.
+fn coin(p: &Painter, x: f32, y: f32, signe: Option<char>, ton: Ton, pal: &Palette) {
+    if let Some(s) = signe {
+        p.circle(x, y, 5.5, ton.couleur(pal));
+        p.icon(s, rect(x - 5.5, y - 5.5, 11.0, 11.0), 7.5, if pal.dark { Color::BLACK } else { Color::WHITE });
+    }
+}
 pub fn largeur(m: &[Morceau], s: &Shared) -> f32 {
     m.iter().map(|m| m.largeur(s)).sum()
 }

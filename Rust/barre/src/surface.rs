@@ -184,17 +184,18 @@ impl Plaquette {
     }
     pub fn tapisser(&mut self, gfx: &Rc<Gfx>, decor: &Decor, style: &GlassStyle, pal: &Palette) -> Result<()> {
         let f = self.fenetre;
-        let fond = decor.fond(gfx, (f.x, f.y), (f.w, f.h), pal)?;
+        let fond = decor.fond(gfx, (f.x, f.y), (f.w, f.h))?;
         let style = GlassStyle { backdrop: Backdrop::Wallpaper(fond.brush().cast::<CompositionBrush>()?), shadow: style.shadow.clone(), shadow_reach: style.shadow_reach };
         self.verre.style(&style, pal)?;
         self.fond = Some((decor.serie, fond));
         self.bord.oublier();
         Ok(())
     }
-    /// Une fenêtre fermée ne garde pas ses images.
+    /// Une fenêtre fermée ne garde pas ses images : tout est repeint à l'ouverture.
     pub fn alleger(&mut self) {
         if !self.ouverte && !self.verre.leaving() {
             self.fond = None;
+            let _ = self.calque.paint(1.0, 1.0, 1.0, |_| {});
         }
     }
     /// S'ouvre, ou glisse vers sa nouvelle forme si elle est déjà là. `depuis` : ce dont elle sort.

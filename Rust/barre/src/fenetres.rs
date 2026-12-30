@@ -276,11 +276,21 @@ pub fn titre(f: isize) -> String {
 }
 /// Où est cette fenêtre, réduite ou non, pour connaître la forme de son aperçu.
 pub fn dimensions(f: isize) -> (f32, f32) {
+    let r = place(f);
+    ((r.right - r.left).max(1) as f32, (r.bottom - r.top).max(1) as f32)
+}
+/// Où elle est à l'écran ; réduite, où elle reviendra.
+pub fn place(f: isize) -> RECT {
     unsafe {
         let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
         let mut r = RECT::default();
         if IsIconic(h(f)).as_bool() && GetWindowPlacement(h(f), &mut p).is_ok() && !p.flags.contains(WPF_RESTORETOMAXIMIZED) {
-            r = p.rcNormalPosition;
+            // Windows la compte depuis le coin de la place libre, pas de l'écran.
+            let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+            let _ = GetMonitorInfoW(MonitorFromRect(&p.rcNormalPosition, MONITOR_DEFAULTTONEAREST), &mut i);
+            let (x, y) = (i.rcWork.left - i.rcMonitor.left, i.rcWork.top - i.rcMonitor.top);
+            let n = p.rcNormalPosition;
+            r = RECT { left: n.left + x, top: n.top + y, right: n.right + x, bottom: n.bottom + y };
         } else if IsIconic(h(f)).as_bool() {
             let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
             let _ = GetMonitorInfoW(MonitorFromRect(&p.rcNormalPosition, MONITOR_DEFAULTTONEAREST), &mut i);
@@ -288,7 +298,7 @@ pub fn dimensions(f: isize) -> (f32, f32) {
         } else if DwmGetWindowAttribute(h(f), DWMWA_EXTENDED_FRAME_BOUNDS, &mut r as *mut _ as _, size_of::<RECT>() as u32).is_err() {
             let _ = GetWindowRect(h(f), &mut r);
         }
-        ((r.right - r.left).max(1) as f32, (r.bottom - r.top).max(1) as f32)
+        r
     }
 }
 

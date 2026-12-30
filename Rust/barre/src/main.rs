@@ -31,12 +31,15 @@ mod evenements;
 mod explorateur;
 mod fenetres;
 mod fond;
+mod grandeur;
 mod index;
 mod interface;
 mod langue;
 mod lieux;
+mod modifier;
 mod musique;
 mod panneau;
+mod pilule;
 mod plateau;
 mod recherche;
 mod reglages;
@@ -55,7 +58,7 @@ use avis::{Clic, Registre};
 use barre::{Barre, Cible, DEVANT, FLASH};
 use commun::Commun;
 use evenements::{bientot, Crochets, Dossiers};
-use langue::t;
+use langue::{t, tf};
 use panneau::Detail;
 use reglages::{Champ, Genre};
 use std::cell::RefCell;
@@ -106,6 +109,10 @@ pub const T_HEURE: usize = 3;
 const T_FIN: usize = 4;
 pub const T_VERRE: usize = 5;
 pub const T_APERCU: usize = 6;
+/// La souris reste sur un aperçu : montrer la fenêtre en vraie grandeur, puis la faire apparaître peu à peu.
+pub const T_GRANDEUR: usize = 35;
+/// La souris a quitté la pilule ouverte au survol.
+pub const T_PILULE: usize = 36;
 pub const T_FERMER: usize = 7;
 pub const T_FINIR: usize = 8;
 pub const T_REGLAGE: usize = 9;
@@ -244,7 +251,7 @@ fn ajouter(b: &mut Vec<Barre>) -> Result<()> {
     let titre = HSTRING::from(format!("Barre Opti Monor - {}", n + 1));
     let s = Surface::nouvelle(&c.gfx, PCWSTR(titre.as_ptr()), false)?;
     let mut x = Barre::nouvelle(&c, s, n)?;
-    x.reglages = b[0].reglages.clone();
+    x.reglages = b[0].reglages.pour(n);
     #[cfg(feature = "scenario")]
     {
         x.faux = b[0].faux.clone();
@@ -481,7 +488,7 @@ fn suivre_les_reglages() {
         b[n].change = false;
         let r = b[n].reglages.clone();
         for (_, b) in b.iter_mut().enumerate().filter(|x| x.0 != n) {
-            b.reglages = r.clone();
+            b.reglages = r.pour(b.numero);
             verifier("réglage", b.appliquer(false));
         }
         Some(r)
@@ -679,6 +686,8 @@ fn dossiers(c: &Commun) -> Vec<PathBuf> {
 
 const C_PERSONNALISER: usize = 1;
 const C_TACHES: usize = 2;
+const C_RETIRER: usize = 20;
+const C_TAILLE: usize = 21;
 const C_FERMER: usize = 3;
 const C_NOUVELLE: usize = 4;
 const C_EPINGLER: usize = 5;
@@ -687,6 +696,7 @@ const C_RENDRE: usize = 7;
 
 /// Le menu du clic droit. La barre n'est pas empruntée pendant qu'il est ouvert : il fait tourner sa propre boucle.
 fn menu(ici: HWND) -> Result<()> {
+    let mut element = None;
     let Some((f, programme)) = avec(ici, |b| {
         let p = match b.vise {
             Some(Cible::Programme(n)) => b.entrees.get(n).cloned().map(|e| {
@@ -697,6 +707,7 @@ fn menu(ici: HWND) -> Result<()> {
             _ => None,
         };
         let _ = b.fermer_apercu();
+        element = b.sous_la_souris().map(|g| (g, b.reglages.taille()));
         (b.s.saisie, p)
     }) else {
         return Ok(());
@@ -713,7 +724,17 @@ fn menu(ici: HWND) -> Result<()> {
             }
             AppendMenuW(m, MF_SEPARATOR, 0, None)?;
         }
-        AppendMenuW(m, MF_STRING, C_PERSONNALISER, &HSTRING::from(t("Personnaliser la barre…")))?;
+        if let Some((g, taille)) = element {
+            AppendMenuW(m, MF_STRING, C_RETIRER, &HSTRING::from(tf("Retirer « %1 »", &[t(g.nom())])))?;
+            AppendMenuW(m, MF_STRING, C_PERSONNALISER, &HSTRING::from(t("Déplacer…")))?;
+            let s = CreatePopupMenu()?;
+            for (n, (nom, _)) in reglages::TAILLES.iter().enumerate() {
+                AppendMenuW(s, if taille == Some(n) { MF_CHECKED } else { MF_STRING }, C_TAILLE + n, &HSTRING::from(t(nom)))?;
+            }
+            AppendMenuW(m, MF_POPUP, s.0 as usize, &HSTRING::from(t("Taille")))?;
+            AppendMenuW(m, MF_SEPARATOR, 0, None)?;
+        }
+        AppendMenuW(m, MF_STRING, C_PERSONNALISER, &HSTRING::from(t("Modifier la barre…")))?;
         AppendMenuW(m, MF_STRING, C_TACHES, &HSTRING::from(t("Gestionnaire des tâches")))?;
         AppendMenuW(m, MF_SEPARATOR, 0, None)?;
         if remplacer::actif() {
@@ -737,7 +758,10 @@ fn menu(ici: HWND) -> Result<()> {
         avec(ici, |b| {
             b.compter(T_SOURIS_VIDE, 60);
             match (c, &programme) {
-                (C_PERSONNALISER, _) => b.ouvrir(Detail::Reglages),
+                (C_PERSONNALISER, _) if b.panneau.ouvert == Some(Detail::Reglages) => Ok(()),
+                (C_PERSONNALISER, _) => b.agir(panneau::Action::Personnaliser),
+                (C_RETIRER, _) => element.map_or(Ok(()), |(g, _)| b.agir(panneau::Action::Montrer(g))),
+                (c, _) if (C_TAILLE..C_TAILLE + reglages::TAILLES.len()).contains(&c) => b.agir(panneau::Action::Taille(c - C_TAILLE)),
                 (C_RENDRE, _) => b.agir(panneau::Action::Regler(Champ::Remplacer, 0)),
                 (C_TACHES, _) => {
                     b.ouvrir_programme("taskmgr.exe");
@@ -759,6 +783,31 @@ fn menu(ici: HWND) -> Result<()> {
     }
 }
 
+/// Un élément suit la souris.
+fn tirer() -> Option<Result<()>> {
+    BARRES.with(|b| modifier::tirer(&mut b.try_borrow_mut().ok()?))
+}
+/// La souris l'a lâché. `clic` : sans avoir bougé, c'était un clic.
+fn lacher(clic: bool) -> Option<Result<()>> {
+    BARRES.with(|b| {
+        let mut b = b.try_borrow_mut().ok()?;
+        let (de, genre, du_panneau, parti) = modifier::lacher(&mut b)?;
+        Some((|| {
+            if parti {
+                let n = b.len();
+                b[0].reglages.accueillir(n);
+                return b.iter_mut().try_for_each(|b| {
+                    b.lire_avis()?;
+                    b.bouger()?;
+                    b.replacer_panneau()
+                });
+            }
+            let b = b.iter_mut().find(|b| b.numero == de).filter(|_| clic);
+            b.map_or(Ok(()), |b| if du_panneau { b.agir(panneau::Action::Montrer(genre)) } else { b.regler_element(genre) })
+        })())
+    })
+}
+
 /// Un clic en dehors de la barre et de ses panneaux les ferme.
 fn clic_ailleurs(b: &mut Barre) -> Result<()> {
     let ouvert = b.panneau.ouvert.is_some();
@@ -766,8 +815,14 @@ fn clic_ailleurs(b: &mut Barre) -> Result<()> {
         b.arreter(T_AILLEURS);
         return Ok(());
     }
+    if b.c.tire.borrow().is_some() {
+        return Ok(());
+    }
     let appuye = [VK_LBUTTON, VK_RBUTTON].iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0);
-    if appuye && ou(b, unsafe { WindowFromPoint(b.pointeur()) }).is_none() {
+    let f = unsafe { WindowFromPoint(b.pointeur()) };
+    // Pendant qu'on modifie, un clic sur la barre d'un autre écran compte aussi.
+    let a_nous = b.modifiable() && unsafe { GetWindowThreadProcessId(f, None) == GetCurrentThreadId() };
+    if appuye && !a_nous && ou(b, f).is_none() {
         return b.fermer_panneau();
     }
     Ok(())
@@ -826,7 +881,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         },
         WM_MOUSEACTIVATE => return LRESULT(if ici == Some(Ou::Recherche) { MA_ACTIVATE } else { MA_NOACTIVATE } as isize),
         WM_SETCURSOR => {
-            let _ = unsafe { LoadCursorW(None, IDC_ARROW).map(|c| SetCursor(Some(c))) };
+            let quoi = avec(f, |b| modifier::curseur(b, barre)).unwrap_or(IDC_ARROW);
+            let _ = unsafe { LoadCursorW(None, quoi).map(|c| SetCursor(Some(c))) };
             return LRESULT(1);
         }
         WM_TIMER if w.0 == T_FIN => {
@@ -927,6 +983,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     T_VERRE => b.eclairer(),
                     T_APERCU => b.apercevoir(),
                     T_FERMER => b.fermer_apercu(),
+                    T_GRANDEUR => b.agrandir(),
+                    T_PILULE => b.refermer_pilule(),
                     T_FINIR => b.finir(),
                     T_VOLUME => b.oublier_volume(),
                     T_REGLAGE => {
@@ -947,6 +1005,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     scenario::PHOTOS => scenario::poser(b),
                     #[cfg(feature = "scenario")]
                     scenario::EXPOSER => scenario::exposer(b),
+                    #[cfg(feature = "scenario")]
+                    scenario::ALLURES => scenario::allures(b),
                     #[cfg(feature = "scenario")]
                     scenario::GLISSER => scenario::glisser(b),
                     _ => Ok(()),
@@ -1034,6 +1094,9 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 let _ = unsafe { TrackMouseEvent(&mut t) };
             }
             let dehors = m == WM_MOUSELEAVE;
+            if let Some(r) = tirer() {
+                return fait("glisser", Some(r));
+            }
             return fait(
                 "souris",
                 avec(f, |b| match ici {
@@ -1057,7 +1120,12 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 }),
             )
         }
+        // La souris est prise par autre chose : l'élément reste où il est.
+        WM_CAPTURECHANGED if l.0 != f.0 as isize => return fait("glisser", lacher(false)),
         WM_LBUTTONUP => {
+            if let Some(r) = lacher(true) {
+                return fait("glisser", Some(r));
+            }
             return fait(
                 "clic",
                 avec(f, |b| {
@@ -1224,7 +1292,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
         let f = s.f;
@@ -1276,11 +1344,12 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             "batteries" => Some(Detail::Ilot(Genre::Batteries)),
             "heure" => Some(Detail::Ilot(Genre::Heure)),
             "reglages" => Some(Detail::Reglages),
+            "pilule" => Some(Detail::Ilot(Genre::Pilule)),
             "son" => Some(Detail::Son),
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }

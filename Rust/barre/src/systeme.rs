@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use windows::core::*;
+use windows::Wdk::Graphics::Direct3D::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::Performance::*;
@@ -26,6 +27,8 @@ pub struct Mesures {
     pub suite_cpu: Vec<f32>,
     pub suite_gpu: Vec<f32>,
     pub suite_ram: Vec<f32>,
+    /// La carte graphique, en degrés. Rien si Windows ne la connaît pas.
+    pub chaleur: Option<f32>,
 }
 
 /// À quelle allure lire.
@@ -45,6 +48,8 @@ pub struct Suivi {
     change: Condvar,
     /// Une courbe ou le détail est à l'écran : chaque lecture compte, même si les nombres arrondis sont les mêmes.
     pub detail: AtomicBool,
+    /// Une température est montrée : la lire aussi.
+    pub chaud: AtomicBool,
 }
 impl Suivi {
     pub fn regler(&self, r: Rythme) {
@@ -86,6 +91,7 @@ pub fn suivre(prevenir: isize, message: u32) -> Arc<Suivi> {
         let gpu = Gpu::ouvrir();
         let mut avant = temps();
         let mut dit = None;
+        let mut carte = None;
         for tour in 0u64.. {
             if suivi.dormir(tour == 0) {
                 avant = temps();
@@ -97,12 +103,13 @@ pub fn suivre(prevenir: isize, message: u32) -> Arc<Suivi> {
             avant = la;
             let gpu = gpu.as_ref().and_then(Gpu::lire);
             let (ram, ram_go) = memoire();
+            let chaleur = suivi.chaud.load(Ordering::Relaxed).then(|| chaleur(&mut carte)).flatten();
             let ecrans = (tour % 5 == 0).then(ecrans);
             let rond = |x: f32| (x * 100.0).round() as i32;
-            let mut a_dire = (rond(cpu), gpu.map(rond), rond(ram), 0);
+            let mut a_dire = (rond(cpu), gpu.map(rond), rond(ram), 0, chaleur.map(|c| c.round() as i32));
             {
                 let mut m = suivi.mesures.lock().unwrap_or_else(|e| e.into_inner());
-                (m.cpu, m.gpu, m.ram, m.ram_go) = (cpu, gpu, ram, ram_go);
+                (m.cpu, m.gpu, m.ram, m.ram_go, m.chaleur) = (cpu, gpu, ram, ram_go, chaleur);
                 if let Some(e) = ecrans {
                     m.ecrans = e;
                 }
@@ -122,6 +129,45 @@ pub fn suivre(prevenir: isize, message: u32) -> Arc<Suivi> {
         }
     });
     s
+}
+
+/// La température de la carte graphique qui porte les écrans, celle du Gestionnaire des tâches : ni pilote à nous, ni droits
+/// d'administrateur. Les autres cartes ne sont pas interrogées : cela les réveillerait. Zéro : la carte ne la dit pas.
+fn chaleur(carte: &mut Option<Carte>) -> Option<f32> {
+    if carte.is_none() {
+        *carte = Carte::trouver();
+    }
+    let lu = carte.as_ref()?.lire();
+    if lu.is_none() {
+        // Un pilote mis à jour : on la cherchera de nouveau.
+        *carte = None;
+    }
+    lu
+}
+struct Carte(u32);
+impl Carte {
+    fn trouver() -> Option<Carte> {
+        let mut v = [D3DKMT_ADAPTERINFO::default(); 16];
+        let mut e = D3DKMT_ENUMADAPTERS2 { NumAdapters: v.len() as u32, pAdapters: v.as_mut_ptr() };
+        if unsafe { D3DKMTEnumAdapters2(&mut e) }.is_err() {
+            return None;
+        }
+        // Chacune nous a été ouverte : celles qu'on ne garde pas se referment ici.
+        let toutes: Vec<(Carte, u32)> = v[..e.NumAdapters as usize].iter().map(|a| (Carte(a.hAdapter), a.NumOfSources)).collect();
+        toutes.into_iter().filter(|c| c.1 > 0).map(|c| c.0).find(|c| c.lire().is_some())
+    }
+    fn lire(&self) -> Option<f32> {
+        let mut d = D3DKMT_ADAPTER_PERFDATA::default();
+        let mut q = D3DKMT_QUERYADAPTERINFO { hAdapter: self.0, Type: KMTQAITYPE_ADAPTERPERFDATA, pPrivateDriverData: &mut d as *mut _ as _, PrivateDriverDataSize: size_of::<D3DKMT_ADAPTER_PERFDATA>() as u32 };
+        let lu = unsafe { D3DKMTQueryAdapterInfo(&mut q) }.is_ok();
+        // En dixièmes de degré.
+        Some(d.Temperature as f32 / 10.0).filter(|t| lu && (1.0..150.0).contains(t))
+    }
+}
+impl Drop for Carte {
+    fn drop(&mut self) {
+        let _ = unsafe { D3DKMTCloseAdapter(&D3DKMT_CLOSEADAPTER { hAdapter: self.0 }) };
+    }
 }
 
 fn temps() -> (u64, u64) {
@@ -289,6 +335,14 @@ mod essais {
         let x = g.lire();
         println!("{x:?}, {} lignes", g.avant.borrow().1.len());
         assert!(x.is_some_and(|x| (0.0..=1.0).contains(&x)));
+    }
+    /// Lecture seule : une valeur possible, ou rien du tout.
+    #[test]
+    fn vraie_chaleur() {
+        let mut c = None;
+        let t = chaleur(&mut c);
+        println!("{t:?}");
+        assert!(t.is_none_or(|t| (1.0..150.0).contains(&t)));
     }
     #[test]
     fn historique_limite() {

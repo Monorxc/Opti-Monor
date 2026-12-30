@@ -8,7 +8,7 @@ use crate::langue::{anglais, t, tf, virgule};
 use crate::maintenant;
 use crate::clavier::windows_et;
 use crate::musique::Ordre;
-use crate::reglages::{Champ, Cote, Genre, CHAMPS};
+use crate::reglages::{Champ, Cote, Genre, CHAMPS, TAILLES};
 use crate::son::{Demande, Son, Table};
 use crate::surface::{Plaquette, MARGE};
 use crate::{interface, remplacer, T_FINIR, T_REGLAGE};
@@ -40,6 +40,14 @@ pub enum Action {
     Regler(Champ, i32),
     Glisser(Champ),
     Montrer(Genre),
+    /// Une taille prête.
+    Taille(usize),
+    /// Le logo de Windows avec les programmes, ou au début.
+    Logo(bool),
+    Annuler,
+    Fermer,
+    /// Un élément se prend et se glisse ; sans bouger, un clic le montre ou le retire.
+    Prendre(Genre),
     Deplacer(Genre, bool),
     Profil(usize),
     Remettre,
@@ -50,6 +58,10 @@ pub enum Action {
     GlisserSon(Option<usize>),
     CouperSon(Option<usize>),
     Sortie(usize),
+    /// Le détail du son, depuis la pilule.
+    OuvrirSon,
+    /// Garder l'écran allumé, ou plus.
+    Eveil,
     /// Ouvre autre chose, et se ferme.
     Aller(&'static str),
 }
@@ -70,10 +82,12 @@ pub struct Panneau {
     pub raccourci_pris: bool,
     /// Le panneau explique ce qui va changer, et attend la réponse.
     pub demande: bool,
+    /// La pilule s'est ouverte sous la souris : elle se referme quand la souris s'en va.
+    pub au_survol: bool,
 }
 impl Panneau {
     pub fn nouveau(gfx: &Rc<Gfx>) -> Result<Panneau> {
-        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false })
+        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false })
     }
 }
 
@@ -82,19 +96,29 @@ impl Panneau {
     pub fn glisse(&self) -> bool {
         self.tenu.is_some()
     }
+    pub fn tient(&self, a: Action) -> bool {
+        self.tenu.is_some_and(|t| t.0 == a)
+    }
 }
 
 /// Place de la fenêtre du panneau : le plus grand qu'il puisse être.
-const FENETRE: (f32, f32) = (420.0, 560.0);
-pub const ONGLETS: [&str; 5] = ["Îlots", "Programmes", "Contenu", "Allure", "Écrans"];
+const FENETRE: (f32, f32) = (460.0, 640.0);
+/// Le premier est l'essentiel, sans bande d'onglets ; les autres, « Plus de réglages ».
+pub const ONGLETS: [&str; 7] = ["Modifier la barre", "Éléments", "Programmes", "Contenu", "Pilule", "Allure", "Écrans"];
+#[cfg(feature = "scenario")]
+pub const ALLURE: usize = 5;
 /// L'onglet « Écrans ».
-pub const ECRANS: usize = 4;
+pub const ECRANS: usize = 6;
+/// Les éléments à glisser : une grille.
+const GRILLE: (usize, f32) = (3, 36.0);
 const RANG: f32 = 32.0;
 /// Côté d'une case dans le panneau des icônes rangées, et combien par ligne.
 const CASE: f32 = 40.0;
 const PAR_LIGNE: usize = 5;
 /// Autant de programmes qu'il en tient dans le panneau du son ; le mélangeur de Windows montre le reste.
 const VOIX_MONTREES: usize = 6;
+/// À la place du numéro d'un programme : le micro.
+pub const MICRO: usize = usize::MAX;
 const RAPIDES: &str = "réglages rapides";
 
 /// Une ligne de « Personnaliser ».
@@ -108,9 +132,16 @@ pub enum Ligne {
     Reglette(&'static str, Champ, &'static str),
     Couleurs,
     Profils,
-    /// Les programmes à gauche ou au centre.
+    /// Les programmes à gauche, au centre ou à droite.
     Place,
-    Remettre,
+    Tailles,
+    Logo,
+    /// Tous les éléments, à prendre.
+    Elements,
+    /// Vers les autres onglets.
+    Plus,
+    /// Annuler, tout remettre, fermer.
+    Pied,
     Reponses,
 }
 impl Ligne {
@@ -118,11 +149,13 @@ impl Ligne {
         match self {
             Ligne::Titre(_) => 25.0,
             Ligne::Note(m) => match t(m).chars().count() {
-                0..=60 => 26.0,
-                61..=125 => 40.0,
+                0..=66 => 26.0,
+                67..=135 => 40.0,
                 _ => 54.0,
             },
-            Ligne::Remettre | Ligne::Reponses => 46.0,
+            Ligne::Elements => Genre::TOUS.len().div_ceil(GRILLE.0) as f32 * GRILLE.1 + 8.0,
+            Ligne::Plus => 40.0,
+            Ligne::Pied | Ligne::Reponses => 46.0,
             _ => RANG,
         }
     }
@@ -130,9 +163,32 @@ impl Ligne {
 
 impl Barre {
     pub fn lignes(&self, onglet: usize) -> Vec<Ligne> {
+        let mut v = self.lignes_de(onglet);
+        if !self.panneau.demande {
+            v.push(Ligne::Pied);
+        }
+        v
+    }
+    fn lignes_de(&self, onglet: usize) -> Vec<Ligne> {
         use Ligne::*;
         match onglet {
             0 => {
+                let mut v = vec![
+                    Note("Glisse un élément sur la barre pour le déplacer, ou hors d'elle pour le retirer. Ici, un clic le retire ou le remet."),
+                    Elements,
+                    Tailles,
+                    Logo,
+                    Place,
+                    Choix("Batteries", Champ::Piles, vec![("Anneau", 0), ("Pourcentage", 1), ("Les deux", 2)]),
+                    Choix("Bord de l'écran", Champ::Haut, vec![("En bas", 0), ("En haut", 1)]),
+                ];
+                if crate::barre::ecrans().len() > 1 && self.reglages.oui(Champ::Tous) {
+                    v.push(Bascule("Les mêmes réglages sur chaque écran", Champ::Pareil));
+                }
+                v.push(Plus);
+                v
+            }
+            1 => {
                 let mut v = vec![];
                 for (c, t) in [(Cote::Gauche, "À gauche"), (Cote::Milieu, "Au milieu"), (Cote::Droite, "À droite")] {
                     v.push(Titre(t));
@@ -140,28 +196,24 @@ impl Barre {
                 }
                 v
             }
-            1 => vec![
-                Place,
+            2 => vec![
                 Choix("Titres des fenêtres", Champ::Noms, vec![("Non", 0), ("Devant", 1), ("Toujours", 2)]),
                 Reglette("Longueur des titres", Champ::Large, "px"),
                 Bascule("Aperçu des fenêtres au survol", Champ::Apercus),
+                Reglette("Taille des aperçus", Champ::Vue, "%"),
+                Bascule("Fenêtre en vraie grandeur au survol", Champ::Grandeur),
                 Reglette("Attente avant l'aperçu", Champ::Delai, "ms"),
                 Bascule("Programmes épinglés", Champ::Epingles),
-                Bascule("Bouton Démarrer", Champ::Demarrer),
-                Bascule("Bouton Rechercher", Champ::Rechercher),
-                Bascule("Bouton Vue des tâches", Champ::Taches),
-                Bascule("Bouton Afficher le bureau", Champ::Bureau),
                 Choix("Rechercher ouvre", Champ::Recherche, vec![("La barre", 0), ("Windows", 1)]),
                 Choix("Sur le Web avec", Champ::Web, vec![("Google", 0), ("Duck", 1), ("Brave", 2), ("Bing", 3)]),
                 Bascule("Alt + Espace ouvre la recherche", Champ::Raccourci),
             ],
-            2 => vec![
+            3 => vec![
                 Bascule("Processeur", Champ::Processeur),
                 Bascule("Carte graphique", Champ::Graphique),
                 Bascule("Mémoire", Champ::Memoire),
                 Bascule("Fréquence de l'écran", Champ::Hertz),
                 Choix("Mesures", Champ::Mesures, vec![("Chiffres", 0), ("Anneaux", 1), ("Complet", 2)]),
-                Choix("Batteries", Champ::Piles, vec![("Anneaux", 0), ("Chiffres", 1), ("Complet", 2)]),
                 Choix("Musique", Champ::Morceau, vec![("Pochette", 0), ("Titre", 1), ("Tout", 2)]),
                 Bascule("Écrire « Jeu » ou « Bureautique »", Champ::Etat),
                 Bascule("Date", Champ::Jourdate),
@@ -171,23 +223,36 @@ impl Barre {
                 Bascule("Notifications à côté de l'heure", Champ::Cloche),
                 Choix("Clic du milieu", Champ::Milieu, vec![("Rien", 0), ("Bureau", 1), ("Muet", 2), ("Tâches", 3)]),
             ],
-            4 if self.panneau.demande => vec![
+            4 => vec![
+                Titre("Fermée, elle montre"),
+                Bascule("Musique", Champ::PMusique),
+                Bascule("Heure", Champ::PHeure),
+                Bascule("Température de la carte graphique", Champ::PChaleur),
+                Bascule("Mémoire", Champ::PMemoire),
+                Bascule("Batterie du casque", Champ::PCasque),
+                Bascule("Volume", Champ::PVolume),
+                Bascule("Ne pas le montrer aussi ailleurs", Champ::PSeul),
+                Note("Ce que montre la pilule quitte alors le reste de la barre : rien n'y est en double."),
+                Titre("Ouverte"),
+                Bascule("S'ouvre dès que la souris est dessus", Champ::PSurvol),
+            ],
+            ECRANS if self.panneau.demande => vec![
                 Titre("Avant de remplacer la barre de Windows"),
-                Note("L'Explorateur de Windows se ferme et rend sa mémoire. Vos programmes ouverts et vos fichiers ne bougent pas."),
+                Note("L'Explorateur de Windows se ferme et rend sa mémoire. Tes programmes ouverts et tes fichiers ne bougent pas."),
                 Titre("Ce qui change"),
                 Note("Windows + flèches ne range plus les fenêtres sur les côtés."),
                 Note("Les bulles de notification de Windows ne s'affichent plus, et un fond d'écran en diaporama s'arrête sur son image."),
                 Note("Ouvrir les Paramètres ou une application du Store fait revenir l'Explorateur, le temps de s'en servir."),
-                Note("Avec Wallpaper Engine, ou s'il vous manque quelque chose, gardez le bureau de Windows : sa mémoire n'est alors pas rendue."),
+                Note("Avec Wallpaper Engine, ou s'il te manque quelque chose, garde le bureau de Windows : sa mémoire n'est alors pas rendue."),
                 Titre("Pour revenir"),
                 Note(if self.panneau.raccourci_pris { "Le même interrupteur. Ctrl + Alt + Maj + B est déjà pris par un autre programme. Aucun réglage de Windows n'est changé." } else { "Ctrl + Alt + Maj + B à tout moment, ou le même interrupteur. Aucun réglage de Windows n'est changé." }),
                 Reponses,
             ],
-            4 => {
+            ECRANS => {
                 let mut v = vec![Bascule("Remplacer la barre de Windows", Champ::Remplacer)];
                 v.push(Note(if self.panneau.raccourci_pris { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B est déjà pris par un autre programme." } else { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B la rend à tout moment." }));
                 if interface::renonce() && !self.reglages.oui(Champ::Remplacer) {
-                    v.push(Note("L'Explorateur s'est arrêté deux fois de suite : la barre de Windows est revenue. Vous pouvez réessayer, ou garder le bureau de Windows."));
+                    v.push(Note("L'Explorateur s'est arrêté deux fois de suite : la barre de Windows est revenue. Tu peux réessayer, ou garder le bureau de Windows."));
                 }
                 if self.reglages.oui(Champ::Remplacer) {
                     v.push(Bascule("Garder le bureau de Windows", Champ::Explorateur));
@@ -210,35 +275,37 @@ impl Barre {
                         v.push(Note(if self.reglages.oui(Champ::Explorateur) { "Les autres écrans gardent la barre de Windows." } else { "Sans l'Explorateur, les autres écrans n'ont pas de barre." }));
                     }
                 }
-                v.push(Bascule("En haut de l'écran", Champ::Haut));
                 v.push(Choix("Se cacher", Champ::Cacher, vec![("Non", 0), ("Toujours", 1), ("Si une fenêtre la touche", 2)]));
                 v
             }
             _ => {
-                let mut v = vec![Choix("Forme", Champ::Colle, vec![("Îlots", 0), ("Collée au bord", 1)]), Reglette("Hauteur", Champ::Hauteur, "px")];
+                let mut v = vec![Choix("Forme", Champ::Colle, vec![("Îlots", 0), ("Collée au bord", 1)]), Tailles, Reglette("Hauteur", Champ::Hauteur, "px")];
                 if !self.profils.is_empty() {
                     v.push(Profils);
                 }
-                v.push(Reglette("Icônes", Champ::Icones, "%"));
+                v.extend([Reglette("Icônes", Champ::Cote, "px"), Reglette("Écart entre les icônes", Champ::Serre, "px")]);
                 // Collée au bord, il n'y a plus d'îlots à arrondir ni à écarter.
                 if !self.collee() {
                     v.extend([Reglette("Arrondi", Champ::Rond, "%"), Reglette("Écart entre les îlots", Champ::Jour, "px")]);
                 }
                 v.extend([Reglette("Verre teinté", Champ::Verre, "%"), Couleurs]);
-                v.push(Bascule("Tout regrouper au milieu", Champ::Centre));
-                v.push(Remettre);
+                v.push(Choix("Position", Champ::Centre, vec![("Étalée", 0), ("À gauche", 2), ("Au centre", 1), ("À droite", 3)]));
+                if !self.collee() {
+                    v.push(Bascule("Réunir les îlots", Champ::Reunis));
+                }
                 v
             }
         }
     }
     fn dim_detail(&self, d: Detail) -> (f32, f32) {
         let (l, h) = match d {
-            Detail::Reglages => (400.0, 66.0 + self.lignes(self.panneau.onglet).iter().map(Ligne::haut).sum::<f32>() + 12.0),
+            Detail::Reglages => (440.0, 66.0 + self.lignes(self.panneau.onglet).iter().map(Ligne::haut).sum::<f32>() + 12.0),
             Detail::Caches => {
                 let n = self.caches.len().max(1);
                 (24.0 + n.min(PAR_LIGNE) as f32 * CASE, 24.0 + n.div_ceil(PAR_LIGNE) as f32 * CASE)
             }
             Detail::Son => (340.0, self.haut_son()),
+            Detail::Ilot(Genre::Pilule) => self.dim_pilule(),
             Detail::Ilot(Genre::Mode) => (300.0, if self.opti.is_some() { 178.0 } else { 134.0 }),
             Detail::Ilot(Genre::Musique) => (320.0, 176.0),
             Detail::Ilot(Genre::Systeme) => (320.0, 226.0 + 26.0 * self.suivi.mesures.lock().map_or(1, |m| m.ecrans.len()) as f32),
@@ -254,12 +321,18 @@ impl Barre {
 
     pub fn ouvrir(&mut self, d: Detail) -> Result<()> {
         if self.panneau.ouvert == Some(d) {
+            // Un clic sur la pilule déjà ouverte par la souris la garde ouverte.
+            if std::mem::take(&mut self.panneau.au_survol) {
+                return Ok(());
+            }
             return self.fermer_panneau();
         }
+        self.panneau.au_survol = false;
         self.revenir_au_bord(false)?;
         self.panneau.ouvert = Some(d);
+        self.changer_d_edition(d == Detail::Reglages);
         self.panneau.survol = None;
-        if d == Detail::Son {
+        if matches!(d, Detail::Son | Detail::Ilot(Genre::Pilule)) {
             let t = Table::ouvrir(self.s.f.0 as isize, crate::M_SON);
             (self.panneau.son, self.panneau.table) = (t.lire(), Some(t));
         } else {
@@ -277,6 +350,7 @@ impl Barre {
             Detail::Ilot(g) if self.ilot(g).place.w > 0.0 => self.place_de(Cible::Ilot(g)),
             Detail::Caches if self.ilot(Genre::Avis).place.w > 0.0 && !self.caches.is_empty() => self.place_de(Cible::Caches),
             Detail::Son if self.places_avis.iter().any(|p| p.2 == Cible::Son) && self.ilot(Genre::Avis).place.w > 0.0 => self.place_de(Cible::Son),
+            Detail::Son if self.ilot(Genre::Pilule).place.w > 0.0 => self.place_de(Cible::Ilot(Genre::Pilule)),
             Detail::Caches | Detail::Son => return self.fermer_panneau(),
             Detail::Ilot(_) => return self.fermer_panneau(),
             // « Personnaliser » se met au bout de la barre, pour qu'on voie les îlots changer.
@@ -313,7 +387,8 @@ impl Barre {
     }
     pub fn fermer_panneau(&mut self) -> Result<()> {
         if self.panneau.ouvert.take().is_some() {
-            (self.panneau.tenu, self.panneau.table, self.panneau.demande) = (None, None, false);
+            (self.panneau.tenu, self.panneau.table, self.panneau.demande, self.panneau.au_survol) = (None, None, false, false);
+            self.changer_d_edition(false);
             self.dire_vue();
             self.panneau.p.fermer(&self.mouvement)?;
             self.compter(T_FINIR, 100);
@@ -322,7 +397,12 @@ impl Barre {
     }
     pub fn repeindre_panneau(&mut self) -> Result<()> {
         // Pendant qu'on fait glisser une réglette, elle se repeint déjà toute seule.
-        if self.panneau.ouvert.is_some() && self.panneau.tenu.is_none() {
+        if let Some(d) = self.panneau.ouvert.filter(|_| self.panneau.tenu.is_none()) {
+            // La musique qui s'arrête retire sa tuile.
+            let r = self.panneau.p.verre.target().rect;
+            if d == Detail::Ilot(Genre::Pilule) && (self.dim_detail(d).1 * self.k - r.h).abs() > 2.0 {
+                return self.replacer_panneau();
+            }
             self.peindre_panneau()?;
         }
         Ok(())
@@ -332,6 +412,9 @@ impl Barre {
         let (x, y) = self.panneau.p.dedans(self.pointeur(), self.k);
         if let Some((c, r)) = self.panneau.tenu {
             return self.glisser(c, (x - r.x) / r.w);
+        }
+        if dehors {
+            self.quitter_pilule();
         }
         let s = if dehors { None } else { self.panneau.zones.iter().position(|z| z.0.contains(x, y)) };
         if s != self.panneau.survol {
@@ -343,6 +426,10 @@ impl Barre {
     pub fn appuyer_panneau(&mut self) -> Result<()> {
         self.souris_panneau(false)?;
         self.panneau.appui = self.panneau.survol;
+        if let Some((_, Action::Prendre(g))) = self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).copied() {
+            self.prendre(g, true);
+            return Ok(());
+        }
         if let Some((r, a @ (Action::Glisser(_) | Action::GlisserSon(_)))) = self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).copied() {
             unsafe { SetCapture(self.panneau.p.s.saisie) };
             self.panneau.tenu = Some((a, r));
@@ -412,7 +499,25 @@ impl Barre {
                 }
                 return self.fermer_panneau();
             }
-            Action::Personnaliser => return self.ouvrir(Detail::Reglages),
+            Action::Personnaliser => {
+                self.panneau.onglet = 0;
+                return self.ouvrir(Detail::Reglages);
+            }
+            Action::Prendre(g) => return self.agir(Action::Montrer(g)),
+            Action::Annuler => return self.annuler(),
+            Action::Fermer => return self.fermer_panneau(),
+            Action::Taille(n) => {
+                self.reglages.mettre_taille(n);
+                return self.appliquer(true);
+            }
+            Action::Logo(avec) => {
+                self.reglages.placer_logo(avec);
+                return self.appliquer(true);
+            }
+            Action::Regler(Champ::Pareil, v) => {
+                self.reglages.separer_les_barres(v == 0, crate::barre::ecrans().len());
+                return self.appliquer(true);
+            }
             Action::Onglet(n) => {
                 self.panneau.onglet = n;
                 self.panneau.demande = false;
@@ -423,6 +528,7 @@ impl Barre {
             Action::CouperSon(qui) => {
                 let d = match qui {
                     None => Demande::Couper,
+                    Some(MICRO) => Demande::CouperMicro,
                     Some(n) => match self.panneau.son.voix.get(n) {
                         Some(v) => Demande::CouperVoix(v.cle.clone()),
                         None => return Ok(()),
@@ -436,6 +542,8 @@ impl Barre {
                     return self.demander_au_son(d);
                 }
             }
+            Action::OuvrirSon => return self.ouvrir(Detail::Son),
+            Action::Eveil => return self.basculer_eveil(),
             Action::Aller(quoi) => {
                 self.fermer_panneau()?;
                 if quoi == RAPIDES {
@@ -466,7 +574,7 @@ impl Barre {
             Action::Montrer(g) => {
                 let oui = self.reglages.pose(g).montre;
                 // Il en faut un pour rouvrir le menu.
-                if !oui || self.reglages.ilots.iter().filter(|p| p.montre).count() > 1 {
+                if !oui || Genre::TOUS.iter().filter(|g| self.reglages.pose(**g).montre).count() > 1 {
                     self.reglages.montrer(g, !oui);
                 }
                 self.appliquer(true)?;
@@ -479,6 +587,7 @@ impl Barre {
             Action::Profil(n) => {
                 self.reglages.profil = n.checked_sub(1).and_then(|n| self.profils.get(n)).map(|p| p.nom.clone());
                 self.reglages.mettre(Champ::Hauteur, 0);
+                self.reglages.mettre(Champ::Cote, 0);
                 return self.appliquer(true);
             }
             Action::Ranger(c) => {
@@ -503,6 +612,7 @@ impl Barre {
             Detail::Reglages => self.peindre_reglages(p, l, &mut zones),
             Detail::Caches => self.peindre_caches(p, &mut zones),
             Detail::Son => self.peindre_son(p, l, h, &images, &mut zones),
+            Detail::Ilot(Genre::Pilule) => self.peindre_pilule(p, &mut zones),
             Detail::Ilot(g) => self.peindre_detail(p, g, l, h, &mut zones),
         })?;
         self.panneau.zones = zones;
@@ -555,7 +665,7 @@ impl Barre {
         }
         let avant = self.haut_son();
         self.panneau.son = s;
-        if self.haut_son() == avant { self.peindre_panneau() } else { self.replacer_panneau() }
+        if self.panneau.ouvert != Some(Detail::Son) || self.haut_son() == avant { self.peindre_panneau() } else { self.replacer_panneau() }
     }
     fn demander_au_son(&mut self, d: Demande) -> Result<()> {
         if let Some(t) = &self.panneau.table {
@@ -568,6 +678,7 @@ impl Barre {
         let son = &self.panneau.son;
         let d = match qui {
             None if son.volume.is_some_and(|s| s != (v, false)) => Demande::Volume(v),
+            Some(MICRO) if son.micro.is_some_and(|s| s != (v, false)) => Demande::Micro(v),
             Some(n) => match son.voix.get(n) {
                 Some(x) if x.volume != v || x.muette => Demande::Voix(x.cle.clone(), v),
                 _ => return Ok(()),
@@ -578,7 +689,7 @@ impl Barre {
     }
     /// La molette dans le panneau : le programme sous la souris, sinon le volume.
     pub fn molette_panneau(&mut self, crans: i32) -> Result<()> {
-        if self.panneau.ouvert != Some(Detail::Son) {
+        if !matches!(self.panneau.ouvert, Some(Detail::Son | Detail::Ilot(Genre::Pilule))) {
             return Ok(());
         }
         let qui = match self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).map(|z| z.1) {
@@ -587,6 +698,7 @@ impl Barre {
         };
         let v = match qui {
             None => self.panneau.son.volume.map(|v| v.0),
+            Some(MICRO) => self.panneau.son.micro.map(|v| v.0),
             Some(n) => self.panneau.son.voix.get(n).map(|v| v.volume),
         };
         v.map_or(Ok(()), |v| self.mettre_le_son(qui, ((v * 100.0).round() + 2.0 * crans as f32).clamp(0.0, 100.0) / 100.0))
@@ -675,15 +787,26 @@ impl Barre {
         let pal = &self.palette;
         let b = 18.0;
         let vise = |z: &[(Rect, Action)]| self.panneau.survol == Some(z.len());
-        // Les onglets.
-        let bande = rect(b - 4.0, 14.0, l - 2.0 * b + 8.0, 34.0);
-        p.fill(bande, 17.0, pal.well);
-        for (n, (r, nom)) in bande.inset(3.0, 3.0).columns(ONGLETS.len(), 2.0).into_iter().zip(ONGLETS).enumerate() {
+        if self.panneau.onglet == 0 {
+            p.text(t(ONGLETS[0]), rect(b, 16.0, l - 2.0 * b, 26.0), style(16.0, 650, pal.text, Align::Left));
+        }
+        // Les onglets, et de quoi revenir à l'essentiel.
+        let suite = if self.panneau.onglet == 0 { 0 } else { ONGLETS.len() - 1 };
+        let bande = rect(b + 28.0, 14.0, l - 2.0 * b - 24.0, 34.0);
+        if suite > 0 {
+            let z = rect(b - 6.0, 16.0, 30.0, 30.0);
+            p.fill(z, 15.0, if vise(zones) { pal.raised } else { pal.track });
+            p.icon('\u{E76B}', z, 11.0, pal.text);
+            zones.push((z, Action::Onglet(0)));
+            p.fill(bande, 17.0, pal.well);
+        }
+        for (n, (r, nom)) in bande.inset(3.0, 3.0).columns(ONGLETS.len() - 1, 2.0).into_iter().zip(&ONGLETS[1..]).take(suite).enumerate() {
+            let n = n + 1;
             let ici = n == self.panneau.onglet;
             if ici || vise(zones) {
                 p.fill(r, 14.0, if ici { pal.raised } else { pal.glow });
             }
-            p.text(t(nom), r, style(11.5, if ici { 650 } else { 500 }, if ici { pal.text } else { pal.dim }, Align::Center));
+            p.text(t(nom), r, style(11.0, if ici { 650 } else { 500 }, if ici { pal.text } else { pal.dim }, Align::Center));
             zones.push((r, Action::Onglet(n)));
         }
         let mut y = 58.0;
@@ -722,13 +845,52 @@ impl Barre {
                     interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
                     zones.push((r, Action::Regler(c, !oui as i32)));
                 }
-                Ligne::Choix(..) | Ligne::Place => {
+                Ligne::Elements => {
+                    for (n, g) in Genre::TOUS.into_iter().enumerate() {
+                        let large = (r.w - 6.0 * (GRILLE.0 - 1) as f32) / GRILLE.0 as f32;
+                        let z = rect(r.x + (n % GRILLE.0) as f32 * (large + 6.0), r.y + (n / GRILLE.0) as f32 * GRILLE.1, large, GRILLE.1 - 6.0);
+                        let la = self.reglages.pose(g).montre;
+                        if la {
+                            p.fill(z, 15.0, pal.raised);
+                        } else {
+                            p.stroke(z, 15.0, 1.0, pal.track);
+                        }
+                        if vise(zones) {
+                            p.stroke(z, 15.0, 1.5, pal.accent);
+                        }
+                        // Retiré : un plus à la place de son dessin.
+                        let d = rect(z.x + 6.0, z.y, 20.0, z.h);
+                        if la {
+                            crate::modifier::peindre_dessin(p, Some(g), d, 13.0, pal);
+                        } else {
+                            p.icon('\u{E710}', d, 10.0, pal.dim);
+                        }
+                        p.text(t(g.nom()), rect(z.x + 30.0, z.y, z.w - 36.0, z.h), style(11.5, if la { 600 } else { 450 }, if la { pal.text } else { pal.dim }, Align::Left));
+                        zones.push((z, Action::Prendre(g)));
+                    }
+                }
+                Ligne::Plus => {
+                    let z = rect(r.x, r.y + 6.0, r.w, 32.0);
+                    p.fill(z, 16.0, if vise(zones) { pal.raised } else { pal.track });
+                    p.text(t("Plus de réglages"), z, style(12.0, 600, pal.text, Align::Center));
+                    p.icon('\u{E76C}', rect(z.right() - 30.0, z.y, 20.0, z.h), 10.0, pal.text);
+                    zones.push((z, Action::Onglet(1)));
+                }
+                Ligne::Choix(..) | Ligne::Place | Ligne::Tailles | Ligne::Logo => {
                     // Nom, puis pour chaque choix son nom, ce qu'il fait, et si c'est celui-là.
                     let (m, options): (_, Vec<(&str, Action, bool)>) = match ligne {
                         Ligne::Choix(m, c, o) => (m, o.into_iter().map(|(n, v)| (n, Action::Regler(c, v), self.reglages.de(c) == v)).collect()),
+                        Ligne::Tailles => {
+                            let la = self.reglages.taille();
+                            ("Taille", TAILLES.iter().enumerate().map(|(n, x)| (x.0, Action::Taille(n), la == Some(n))).collect())
+                        }
+                        Ligne::Logo => {
+                            let (pose, avec) = (self.reglages.pose(Genre::Demarrer).montre, self.reglages.logo_avec());
+                            ("Logo Windows", vec![("Avec les programmes", Action::Logo(true), pose && avec), ("Au début", Action::Logo(false), pose && self.reglages.ilots.first().is_some_and(|p| p.genre == Genre::Demarrer))])
+                        }
                         _ => {
                             let la = (!self.reglages.oui(Champ::Centre)).then(|| self.reglages.pose(Genre::Programmes).cote);
-                            ("Place des programmes", [("À gauche", Cote::Gauche), ("Au centre", Cote::Milieu)].map(|(n, c)| (n, Action::Ranger(c), la == Some(c))).to_vec())
+                            ("Programmes", [("À gauche", Cote::Gauche), ("Au centre", Cote::Milieu), ("À droite", Cote::Droite)].map(|(n, c)| (n, Action::Ranger(c), la == Some(c))).to_vec())
                         }
                     };
                     let larges: Vec<f32> = options.iter().map(|o| p.measure(t(o.0), 11.5, 600) + 18.0).collect();
@@ -750,7 +912,7 @@ impl Barre {
                     let z = rect(r.x + 156.0, r.y, r.w - 156.0 - 52.0, r.h);
                     let (mini, maxi) = bornes(c);
                     // La hauteur suit TrayCompact tant qu'on n'y a pas touché.
-                    let v = if c == Champ::Hauteur && self.reglages.de(c) < mini { self.taille.barre as i32 } else { self.reglages.de(c) };
+                    let v = if self.reglages.de(c) >= mini { self.reglages.de(c) } else if c == Champ::Cote { self.taille.programme().round() as i32 } else { self.taille.barre as i32 };
                     let part = (v - mini) as f32 / (maxi - mini) as f32;
                     let rail = rect(z.x, z.cy() - 2.0, z.w, 4.0);
                     p.fill(rail, 2.0, pal.raised);
@@ -820,11 +982,15 @@ impl Barre {
                         zones.push((z, Action::Repondre(quoi)));
                     }
                 }
-                Ligne::Remettre => {
-                    let z = rect(r.x, r.y + 10.0, r.w, 32.0);
-                    p.fill(z, 16.0, if vise(zones) { pal.raised } else { pal.track });
-                    p.text(t("Tout remettre comme au début"), z, style(12.0, 600, pal.text, Align::Center));
-                    zones.push((z, Action::Remettre));
+                Ligne::Pied => {
+                    let large = (r.w - 16.0) / 3.0;
+                    for (n, (m, a, actif)) in [("Annuler", Action::Annuler, self.annulable()), ("Comme au début", Action::Remettre, true), ("Terminé", Action::Fermer, true)].into_iter().enumerate() {
+                        let z = rect(r.x + n as f32 * (large + 8.0), r.y + 10.0, large, 32.0);
+                        let fin = a == Action::Fermer;
+                        p.fill(z, 16.0, if fin { pal.accent } else if vise(zones) && actif { pal.raised } else { pal.track });
+                        p.text(t(m), z, style(12.0, 600, if fin { pal.on_accent } else if actif { pal.text } else { pal.dim }, Align::Center));
+                        zones.push((z, a));
+                    }
                 }
             }
         }
@@ -839,7 +1005,7 @@ impl Barre {
         match g {
             Genre::Mode => {
                 titre(t(if self.jeu { "Mode Jeu en cours" } else { "Mode Bureautique en cours" }));
-                let boutons: &[(&str, Action)] = if self.opti.is_some() { &[("Ouvrir Opti Monor", Action::OuvrirOpti), ("Personnaliser la barre", Action::Personnaliser)] } else { &[("Personnaliser la barre", Action::Personnaliser)] };
+                let boutons: &[(&str, Action)] = if self.opti.is_some() { &[("Ouvrir Opti Monor", Action::OuvrirOpti), ("Modifier la barre", Action::Personnaliser)] } else { &[("Modifier la barre", Action::Personnaliser)] };
                 p.text(t(if self.opti.is_some() { "Le mode se change dans Opti Monor." } else { "Opti Monor n'a pas été trouvé à côté de la barre." }), rect(b, 42.0, l - 2.0 * b, 20.0), texte(12.0, 400, pal.dim));
                 for (n, (m, a)) in boutons.iter().rev().enumerate() {
                     let z = rect(b, h - 54.0 - n as f32 * 44.0, l - 2.0 * b, 36.0);
@@ -910,7 +1076,7 @@ impl Barre {
                     p.text(t("Aucune batterie lue par Opti Monor."), rect(b, 48.0, l - 2.0 * b, 20.0), texte(12.0, 400, pal.dim));
                 }
             }
-            Genre::Heure | Genre::Programmes | Genre::Avis => {
+            _ => {
                 let d = unsafe { GetLocalTime() };
                 let (a, m, j) = (d.wYear as i32, d.wMonth as u32, d.wDay as u32);
                 titre(&format!("{} {j} {} {a}", t(JOURS[jour_semaine(a, m, j)]), t(MOIS[m as usize - 1])));
@@ -929,6 +1095,17 @@ impl Barre {
                 }
             }
         }
+    }
+
+    /// Un clic sur un élément pendant qu'on modifie : ses réglages.
+    pub fn regler_element(&mut self, g: Genre) -> Result<()> {
+        let o = match g {
+            Genre::Demarrer | Genre::Recherche | Genre::Taches | Genre::Bureau => 0,
+            Genre::Programmes => 2,
+            Genre::Pilule => 4,
+            _ => 3,
+        };
+        if self.panneau.ouvert == Some(Detail::Reglages) { self.agir(Action::Onglet(o)) } else { Ok(()) }
     }
 
     /// Épingle ou désépingle. La première fois, on part de ce que Windows a épinglé.
@@ -963,7 +1140,7 @@ pub fn entre(v: f32, a: f32, b: f32) -> f32 {
 /// Les bornes que montre une réglette.
 fn bornes(c: Champ) -> (i32, i32) {
     let b = CHAMPS[c as usize];
-    (if c == Champ::Hauteur { 32 } else { b.3 }, b.4)
+    (match c { Champ::Hauteur => 32, Champ::Cote => 14, _ => b.3 }, b.4)
 }
 pub fn style(size: f32, weight: u16, color: smooth_shapes::color::Color, align: Align) -> TextStyle {
     TextStyle { size, weight, align, color, wrap: false }

@@ -2,7 +2,7 @@
 use crate::apercu::Apercu;
 use crate::avis::{self, Avis, Clic};
 use crate::clavier::windows_et;
-use crate::decor::{Bord, Decor, BANDE};
+use crate::decor::{Accord, Bord, Decor, BANDE};
 use crate::dessin::{self, Img, Morceau, Morceau::*, Ton};
 use crate::donnees::*;
 use crate::commun::{Commun, Vue};
@@ -41,10 +41,8 @@ const BOUT: f32 = 10.0;
 /// Ce que Windows raconte : une fenêtre clignote, une autre passe devant.
 pub const FLASH: u32 = 0x8006;
 pub const DEVANT: [u32; 2] = [4, 0x8004];
-/// Une case de bouton (Démarrer, recherche…), en unités.
-const BOUTON: f32 = 30.0;
-/// Place du trait entre les boutons et les programmes.
-const TRAIT: f32 = 11.0;
+/// À partir de cette hauteur, deux lignes de texte tiennent dans un îlot.
+const DEUX_LIGNES: f32 = 46.0;
 /// Entre la barre et les bords gauche et droit de l'écran.
 const BORD: f32 = 12.0;
 
@@ -64,6 +62,8 @@ pub enum Cible {
     Rapides,
     /// Le volume : notre propre panneau.
     Son,
+    /// Lecture ou suivant, dans l'élément de la musique.
+    Musique(Ordre),
     Ilot(Genre),
 }
 
@@ -75,13 +75,12 @@ pub struct Plan {
     pub pas: f32,
     /// Position, largeur.
     pub cases: Vec<(f32, f32)>,
-    pub trait_: Option<f32>,
 }
 /// `noms` : largeur du titre de chaque programme, 0 pour aucun. Ce qui manque de place raccourcit d'abord les titres, puis serre les icônes.
-pub fn planifier(boutons: usize, noms: &[f32], cote: f32, large: f32, dispo: f32) -> Plan {
+pub fn planifier(noms: &[f32], cote: f32, serre: f32, large: f32, dispo: f32) -> Plan {
     let n = noms.len();
-    let debut = BOUT + boutons as f32 * BOUTON + if boutons > 0 && n > 0 { TRAIT } else { 0.0 };
-    let pas = cote + 10.0;
+    let debut = BOUT;
+    let pas = cote + serre;
     let titre = |l: f32, max: f32| if l > 0.0 && max >= 28.0 { l.min(max) + 9.0 } else { 0.0 };
     let somme = |max: f32, pas: f32| debut + BOUT + noms.iter().map(|l| pas + titre(*l, max)).sum::<f32>();
     let mut max = large;
@@ -98,14 +97,16 @@ pub fn planifier(boutons: usize, noms: &[f32], cote: f32, large: f32, dispo: f32
             c
         })
         .collect();
-    let largeur = if n + boutons == 0 { 0.0 } else { x + BOUT };
-    Plan { largeur, cote: cote.min(pas - 4.0), pas, cases, trait_: (boutons > 0 && n > 0).then(|| debut - TRAIT / 2.0) }
+    let largeur = if n == 0 { 0.0 } else { x + BOUT };
+    Plan { largeur, cote: cote.min(pas - 2.0), pas, cases }
 }
 
+/// Un élément de la barre. Sa plaque est transparente : le verre est celui de son îlot.
 pub struct Ilot {
     pub genre: Genre,
     pub verre: Glass,
-    pub bord: Bord,
+    /// Les couleurs de l'îlot où il est.
+    pub accord: Accord,
     boite: ContainerVisual,
     calque: Layer,
     morceaux: Vec<Morceau>,
@@ -113,22 +114,24 @@ pub struct Ilot {
     pub place: Rect,
 }
 
-/// Collée au bord : un seul verre porte tous les îlots, qui n'ont alors plus le leur.
-pub struct Socle {
+/// Un îlot : le verre qui porte un élément ou plusieurs ; toute la barre quand elle est collée au bord.
+pub struct Ile {
     pub verre: Glass,
-    bord: Bord,
-    /// De quoi rendre un îlot transparent, à cette échelle.
-    clair: GlassStyle,
-    k: f32,
+    pub bord: Bord,
+    pub genres: Vec<Genre>,
+    pub place: Rect,
+    pub accord: Accord,
 }
-impl Socle {
-    fn nouveau(gfx: &Rc<Gfx>, s: &Surface, k: f32) -> Result<Socle> {
-        let verre = Glass::new(gfx, (1.0, 1.0))?;
+impl Ile {
+    fn nouvelle(gfx: &Rc<Gfx>, s: &Surface, dim: (f32, f32), style: Option<&GlassStyle>) -> Result<Ile> {
+        let verre = Glass::new(gfx, dim)?;
         let bord = Bord::nouveau(gfx, &verre)?;
+        let accord = Accord::default();
+        if let Some(style) = style {
+            verre.style(style, &accord.palette(Color::WHITE))?;
+        }
         s.racine.Children()?.InsertAtBottom(&verre.root)?;
-        let rien = gfx.compositor.CreateColorBrushWithColor(glass::ui_color(RIEN))?;
-        let clair = GlassStyle::new(gfx, Backdrop::Wallpaper(rien.cast()?), k, 0.0)?;
-        Ok(Socle { verre, bord, clair, k })
+        Ok(Ile { verre, bord, genres: vec![], place: Rect::default(), accord })
     }
 }
 const RIEN: Color = Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
@@ -138,6 +141,8 @@ pub struct Vignette {
     calque: Layer,
     cote: f32,
     pub taille: f32,
+    /// Son icône n'est pas encore là, ou n'existe pas : elle est peinte avec les couleurs de l'îlot.
+    vide: bool,
 }
 
 /// Ce que montre une case de programme.
@@ -171,7 +176,7 @@ pub struct Barre {
     pub papier_vieux: bool,
     fond: Option<Layer>,
     /// De quoi ce fond a été fait.
-    fond_fait: Option<(u32, (i32, i32), (f32, f32), Color)>,
+    fond_fait: Option<(u32, (i32, i32), (f32, f32))>,
     k_fait: f32,
     /// Les fenêtres des programmes, à l'écran.
     pub dessous: Vec<RECT>,
@@ -179,10 +184,10 @@ pub struct Barre {
     pub mouvement: Motion,
     pub ilots: Vec<Ilot>,
     pub plan: Plan,
-    pub boutons: Vec<Cible>,
     pub cases: Vec<Case>,
-    /// Milieu et demi-largeur des cases près de l'heure dans leur îlot, en unités.
+    /// Milieu et demi-largeur des cases près de l'heure, puis des boutons de la musique, dans leur élément, en unités.
     pub places_avis: Vec<(f32, f32, Cible)>,
+    pub places_musique: Vec<(f32, f32, Cible)>,
     pub vignettes: HashMap<String, Vignette>,
     boite_icones: ContainerVisual,
     pub panneau: Panneau,
@@ -231,8 +236,12 @@ pub struct Barre {
     au_bord: u32,
     /// Son menu est ouvert.
     pub menu: bool,
-    /// La plaque de toute la largeur, quand la barre est collée au bord.
-    socle: Option<Socle>,
+    pub iles: Vec<Ile>,
+    /// De quoi rendre transparente la plaque d'un élément, et l'échelle où il a été fait.
+    clair: Option<(GlassStyle, f32)>,
+    /// La couleur vive de la barre.
+    accent: Color,
+    accord: Accord,
     /// Remplacent la vraie souris, la vraie fenêtre de devant, ce qui est dessous et les programmes pendant un scénario.
     #[cfg(feature = "scenario")]
     pub faux: (Option<(f32, f32)>, Option<isize>, Option<Vec<RECT>>, Option<Vec<fenetres::Programme>>),
@@ -292,9 +301,8 @@ impl Barre {
             let calque = gfx.layer()?;
             boite.Children()?.InsertAtTop(&calque.visual)?;
             verre.content.Children()?.InsertAtTop(&boite)?;
-            let bord = Bord::nouveau(&gfx, &verre)?;
             s.racine.Children()?.InsertAtTop(&verre.root)?;
-            ilots.push(Ilot { genre, verre, bord, boite, calque, morceaux: vec![], place: Rect::default() });
+            ilots.push(Ilot { genre, verre, accord: Accord::default(), boite, calque, morceaux: vec![], place: Rect::default() });
         }
         let boite_icones = gfx.compositor.CreateContainerVisual()?;
         ilots[Genre::Programmes as usize].verre.above.Children()?.InsertAtTop(&boite_icones)?;
@@ -316,7 +324,7 @@ impl Barre {
             panneau: Panneau::nouveau(&gfx)?,
             apercu: Apercu::nouveau(&gfx)?,
             recherche: Chercheur::nouveau(&gfx)?,
-            palette: Palette::new(true, rgb(0x6fb1ea), 0.62),
+            palette: Accord::default().palette(rgb(0x6fb1ea)),
             opti: c.opti.clone(),
             decor: Decor::nouveau(0.0),
             papier_vieux: true,
@@ -330,9 +338,9 @@ impl Barre {
             profils: vec![],
             style: None,
             plan: Plan::default(),
-            boutons: vec![],
             cases: vec![],
             places_avis: vec![],
+            places_musique: vec![],
             vignettes: HashMap::new(),
             k: 1.0,
             ecran: RECT::default(),
@@ -358,7 +366,10 @@ impl Barre {
             retrait_compte: false,
             au_bord: 0,
             menu: false,
-            socle: None,
+            iles: vec![],
+            clair: None,
+            accent: rgb(0x6fb1ea),
+            accord: Accord::default(),
             #[cfg(feature = "scenario")]
             faux: (None, None, None, None),
             gfx,
@@ -404,7 +415,8 @@ impl Barre {
             }
             c => c,
         };
-        self.palette = Palette::new(true, rgb(accent), 0.62);
+        self.accent = rgb(accent);
+        self.palette = self.accord.palette(self.accent);
         (self.taille, self.profils, self.jeu) = (taille, profils, jeu);
         change
     }
@@ -497,19 +509,17 @@ impl Barre {
             i.verre.resize_overlay(self.dim.0, self.dim.1)?;
             i.morceaux.clear();
         }
-        if self.collee() && self.socle.as_ref().is_none_or(|s| s.k != self.k) {
-            if let Some(s) = self.socle.take() {
-                self.s.racine.Children()?.Remove(&s.verre.root)?;
-            }
-            self.socle = Some(Socle::nouveau(&self.gfx, &self.s, self.k)?);
+        for i in &self.iles {
+            i.verre.resize_overlay(self.dim.0, self.dim.1)?;
         }
-        if !self.collee() {
-            if let Some(s) = self.socle.take() {
-                self.s.racine.Children()?.Remove(&s.verre.root)?;
+        if self.clair.as_ref().is_none_or(|c| c.1 != self.k) {
+            let rien = self.gfx.compositor.CreateColorBrushWithColor(glass::ui_color(RIEN))?;
+            let clair = GlassStyle::new(&self.gfx, Backdrop::Wallpaper(rien.cast()?), self.k, 0.0)?;
+            let pal = Palette { rim: RIEN, tint: (RIEN, RIEN), ..self.palette };
+            for i in &self.ilots {
+                i.verre.style(&clair, &pal)?;
             }
-        }
-        if let Some(s) = &self.socle {
-            s.verre.resize_overlay(self.dim.0, self.dim.1)?;
+            self.clair = Some((clair, self.k));
         }
         self.cases.clear();
         // Ce qui dépend seulement de l'échelle de l'écran sert encore : une réglette qu'on fait glisser ne refabrique pas tout.
@@ -530,29 +540,19 @@ impl Barre {
     /// Met le fond d'écran préparé derrière les îlots, et derrière ce qui est ouvert.
     pub fn tapisser(&mut self) -> Result<()> {
         let Some(style) = &mut self.style else { return Ok(()) };
-        let cle = (self.decor.serie, self.coin, self.dim, self.palette.solid);
+        let cle = (self.decor.serie, self.coin, self.dim);
         let fond = match self.fond.take().filter(|_| self.fond_fait == Some(cle)) {
             Some(f) => f,
-            None => self.decor.fond(&self.gfx, (self.coin.0 as f32, self.coin.1 as f32), self.dim, &self.palette)?,
+            None => self.decor.fond(&self.gfx, (self.coin.0 as f32, self.coin.1 as f32), self.dim)?,
         };
         self.fond_fait = Some(cle);
+        // Les panneaux s'accordent à tout ce bord de l'écran ; chaque îlot, à ce qu'il a derrière lui.
+        self.accord = self.decor.accorder((self.coin.0 as f32, self.coin.1 as f32), rect(0.0, 0.0, self.dim.0, self.dim.1), Some(self.accord.nuit));
+        self.palette = self.accord.palette(self.accent);
         style.backdrop = Backdrop::Wallpaper(fond.brush().cast::<CompositionBrush>()?);
-        if let Some(s) = &mut self.socle {
-            s.verre.style(style, &self.palette)?;
-            s.bord.oublier();
-            let pal = Palette { rim: RIEN, tint: (RIEN, RIEN), ..self.palette };
-            for i in &mut self.ilots {
-                i.verre.style(&s.clair, &pal)?;
-                i.bord.effacer()?;
-            }
-            for n in 0..self.ilots.len() {
-                self.fumer(n)?;
-            }
-        } else {
-            for i in &mut self.ilots {
-                i.verre.style(style, &self.palette)?;
-                i.bord.oublier();
-            }
+        for i in &mut self.iles {
+            i.verre.style(style, &i.accord.palette(self.accent))?;
+            i.bord.oublier();
         }
         let Some(style) = &self.style else { return Ok(()) };
         self.fond = Some(fond);
@@ -561,20 +561,55 @@ impl Barre {
                 p.tapisser(&self.gfx, &self.decor, style, &self.palette)?;
             }
         }
+        self.accorder()?;
+        // L'écriture de ce qui est ouvert suit aussi : claire sur un fond devenu sombre.
+        self.repeindre_panneau()?;
+        if self.recherche.p.ouverte {
+            self.peindre_recherche()?;
+        }
+        if self.apercu.p.ouverte {
+            self.repeindre_apercu()?;
+        }
         self.eclairer()
     }
 
-    /// Collée au bord, un îlot n'est qu'une lueur sous la souris, ou une teinte s'il a sa couleur.
+    /// Chaque îlot prend les couleurs de ce qu'il a derrière lui, et son écriture est repeinte si elle change.
+    fn accorder(&mut self) -> Result<()> {
+        let coin = (self.coin.0 as f32, self.coin.1 as f32);
+        let mut a_repeindre = vec![];
+        for i in self.iles.iter_mut().filter(|i| !i.genres.is_empty()) {
+            let mut a = self.decor.accorder(coin, i.place, Some(i.accord.nuit));
+            // Sa couleur à lui : celle de son premier élément qui en a une.
+            if let Some(c) = i.genres.iter().map(|g| self.reglages.pose(*g).couleur).find(|c| *c > 0) {
+                a = a.teinter(rgb(COULEURS[c as usize].1));
+            }
+            i.accord = a;
+            for g in &i.genres {
+                let e = &mut self.ilots[*g as usize];
+                if e.accord.nuit != a.nuit || (e.accord != a && e.morceaux.is_empty()) {
+                    a_repeindre.push(*g);
+                }
+                e.accord = a;
+            }
+        }
+        for g in a_repeindre {
+            match g {
+                Genre::Programmes => {
+                    self.vignettes.retain(|_, v| !v.vide);
+                    self.peindre_programmes()?;
+                }
+                g => self.peindre_ilot(g as usize)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// Dans un îlot à plusieurs, l'élément sous la souris s'éclaire.
     fn fumer(&self, n: usize) -> Result<()> {
         let g = self.ilots[n].genre;
-        let sienne = self.reglages.pose(g).couleur > 0;
-        let accent = self.palette_de(g).accent;
-        let dessus = self.dessus == Some(n) && g != Genre::Programmes;
-        self.ilots[n].verre.smoke(match (sienne, dessus) {
-            (true, _) => accent.alpha(if dessus { 0.34 } else { 0.22 }),
-            (_, true) => self.palette.track,
-            _ => RIEN,
-        })
+        let seul = !self.collee() && self.iles.iter().any(|i| i.genres == [g]);
+        let dessus = self.dessus == Some(n) && !matches!(g, Genre::Programmes | Genre::Avis) && !seul;
+        self.ilots[n].verre.smoke(if dessus { self.palette_de(g).track } else { RIEN })
     }
     /// Une fenêtre passe-t-elle sous cet endroit ?
     fn couvert(dessous: &[RECT], r: Rect, coin: (f32, f32)) -> bool {
@@ -588,47 +623,32 @@ impl Barre {
         }
         let anime = !self.mouvement.reduced;
         let (k, serie, pal) = (self.k, self.decor.serie, self.palette);
-        let rond = self.reglages.de(Champ::Rond) as f32 / 100.0;
         let mut encore = false;
         let coin = (self.coin.0 as f32, self.coin.1 as f32);
-        let (doux, net) = self.decor.vue(coin, &pal);
-        // Un îlot qui a sa couleur la porte aussi dans son verre.
-        let propres: Vec<Option<Palette>> = self.ilots.iter().map(|i| (self.reglages.pose(i.genre).couleur > 0).then(|| self.palette_de(i.genre))).collect();
+        let (doux, net) = self.decor.vue(coin);
         let mut travaux = vec![];
         let mut neufs = vec![];
-        let collee = self.socle.is_some();
-        for (n, i) in self.ilots.iter_mut().enumerate().filter(|(_, i)| !collee && i.place.w > 0.0) {
+        for (n, i) in self.iles.iter_mut().enumerate().filter(|(_, i)| !i.genres.is_empty()) {
+            let r = i.verre.target();
             i.bord.couvert = Self::couvert(&self.dessous, i.place, coin);
             encore |= i.bord.voiler(anime);
-            let mut m = self.decor.matiere(i.bord.voile, false, propres[n].as_ref().unwrap_or(&pal));
-            if let Some(p) = &propres[n] {
-                (m.teinte, m.mini) = (p.solid.mix(p.accent, 0.3), m.mini.max(0.36));
-            }
-            if let Some(t) = i.bord.travail(i.place, i.place.h / 2.0 * rond, k, serie, m) {
-                neufs.push((n, m));
+            let m = self.decor.matiere(i.bord.voile, false, &i.accord.palette(self.accent));
+            if let Some(t) = i.bord.travail(r.rect, r.radius, k, serie, m) {
+                neufs.push((n, r.rect, m));
                 travaux.push(t);
             }
         }
         verre::eclairer(travaux, &doux, &net);
-        for (n, m) in neufs {
-            let i = &self.ilots[n];
-            i.bord.poser(&i.verre, i.place, &m)?;
+        for (n, r, m) in neufs {
+            let i = &self.iles[n];
+            i.bord.poser(&i.verre, r, &m)?;
         }
-        if let Some(s) = &mut self.socle {
-            let r = s.verre.target();
-            s.bord.couvert = Self::couvert(&self.dessous, r.rect, coin);
-            encore |= s.bord.voiler(anime);
-            let m = self.decor.matiere(s.bord.voile, false, &pal);
-            if let Some(t) = s.bord.travail(r.rect, r.radius, k, serie, m) {
-                verre::eclairer(vec![t], &doux, &net);
-                s.bord.poser(&s.verre, r.rect, &m)?;
-            }
-            encore |= s.bord.suivre(&s.verre, anime)?;
-        }
-        for i in self.ilots.iter_mut().filter(|i| !collee && i.place.w > 0.0) {
+        for i in self.iles.iter_mut().filter(|i| !i.genres.is_empty()) {
             encore |= i.bord.suivre(&i.verre, anime)?;
         }
-        for p in [&mut self.panneau.p, &mut self.apercu.p, &mut self.recherche.p] {
+        // Sous les images des fenêtres, un fond uni.
+        let images = !self.apercu.cartes().is_empty();
+        for (p, uni) in [(&mut self.panneau.p, false), (&mut self.apercu.p, images), (&mut self.recherche.p, false)] {
             if !p.ouverte {
                 continue;
             }
@@ -636,9 +656,9 @@ impl Barre {
             let r = p.verre.target();
             p.bord.couvert = Self::couvert(&self.dessous, r.rect, coin);
             encore |= p.bord.voiler(anime);
-            let m = self.decor.matiere(p.bord.voile, true, &pal);
+            let m = self.decor.matiere(if uni { 1.0 } else { p.bord.voile }, true, &pal);
             if let Some(t) = p.bord.travail(r.rect, r.radius, k, serie, m) {
-                let (doux, net) = self.decor.vue(coin, &pal);
+                let (doux, net) = self.decor.vue(coin);
                 verre::eclairer(vec![t], &doux, &net);
                 p.bord.poser(&p.verre, r.rect, &m)?;
             }
@@ -665,7 +685,13 @@ impl Barre {
         if !r.pose(g).montre {
             return vec![];
         }
+        // Une barre haute a des icônes un peu plus grandes.
+        let bouton = if self.taille.barre >= 56.0 { 17.0 } else { 15.0 };
         match g {
+            Genre::Demarrer => vec![Logo(bouton)],
+            Genre::Recherche => vec![Icone('\u{E721}', bouton, Ton::Texte)],
+            Genre::Taches => vec![Icone('\u{E7C4}', bouton, Ton::Texte)],
+            Genre::Bureau => vec![Icone('\u{E7F4}', bouton, Ton::Texte)],
             Genre::Mode => {
                 let mut v = vec![Icone(if self.jeu { '\u{E7FC}' } else { '\u{E821}' }, 15.0, Ton::Accent)];
                 if r.oui(Champ::Etat) {
@@ -674,16 +700,23 @@ impl Barre {
                 v
             }
             Genre::Programmes => vec![],
+            Genre::Heure | Genre::Musique if self.deja(if g == Genre::Heure { Champ::PHeure } else { Champ::PMusique }) => vec![],
+            Genre::Pilule => self.contenu_pilule(),
             Genre::Musique => {
                 if let Some((v, _)) = self.volume {
                     return vec![Icone(if v == 0.0 { '\u{E74F}' } else { '\u{E767}' }, 15.0, Ton::Accent), Espace(8.0), Anneau(v, Ton::Accent), Espace(8.0), Fixe(pour_cent(v), 12.0, 600, Ton::Texte, 40.0)];
                 }
                 let Some(p) = &self.piste else { return vec![] };
-                let cote = (self.taille.barre - 14.0).min(34.0);
+                let cote = (self.taille.barre - 14.0).min(40.0);
+                let deux = self.taille.barre >= DEUX_LIGNES;
                 let mut m = match &self.pochette {
                     Some((_, b)) => vec![Image(Img(b.clone()), cote)],
                     None => vec![Icone('\u{EC4F}', 16.0, Ton::Accent)],
                 };
+                if deux && r.de(Champ::Morceau) > 0 {
+                    m.extend([Espace(10.0), Double(p.titre.clone(), p.artiste.clone(), false, 170.0), Espace(12.0), Icone(if p.joue { '\u{E769}' } else { '\u{E768}' }, 14.0, Ton::Texte), Espace(12.0), Icone('\u{E893}', 14.0, Ton::Texte)]);
+                    return m;
+                }
                 if r.de(Champ::Morceau) > 0 {
                     m.extend([Espace(8.0), Texte(p.titre.clone(), 12.0, 600, Ton::Texte, 150.0)]);
                 }
@@ -697,9 +730,9 @@ impl Barre {
                 let m = self.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner());
                 let mut v = vec![];
                 for (c, n, i, x) in [(Champ::Processeur, "CPU", '\u{E950}', Some(m.cpu)), (Champ::Graphique, "GPU", '\u{E7F4}', m.gpu), (Champ::Memoire, "RAM", '\u{E964}', Some(m.ram))] {
-                    let Some(x) = x.filter(|_| r.oui(c)) else { continue };
+                    let Some(x) = x.filter(|_| r.oui(c) && !(c == Champ::Memoire && self.deja(Champ::PMemoire))) else { continue };
                     let (nombre, ton) = (format!("{}", (x * 100.0).round() as i32), Ton::charge(x));
-                    let texte = if ton == Ton::Accent { Ton::Texte } else { ton };
+                    let texte = Ton::Texte;
                     match r.de(Champ::Mesures) {
                         0 => {
                             entre(&mut v, 5.0);
@@ -707,7 +740,7 @@ impl Barre {
                         }
                         1 => {
                             entre(&mut v, 6.0);
-                            v.push(Rond(i, x, ton, 25.0));
+                            v.push(Rond(i, x, ton, 25.0, None));
                         }
                         _ => {
                             entre(&mut v, 8.0);
@@ -723,21 +756,25 @@ impl Barre {
             }
             Genre::Batteries => {
                 let mut v = vec![];
-                for b in &self.batteries {
+                for b in self.batteries.iter().filter(|b| !(b.genre == "casque" && self.deja(Champ::PCasque))) {
                     let ton = Ton::batterie(b.pourcent, b.charge);
+                    // La couleur seule ne suffit pas : un éclair en charge, un point d'exclamation quand elle est basse.
+                    let signe = if b.charge { Some('\u{E945}') } else { matches!(ton, Ton::Mauvais | Ton::Attention).then_some('\u{E8C9}') };
+                    // La place de « 100 % » est toujours gardée : la barre ne bouge pas.
+                    let nombre = Fixe(pour_cent(b.pourcent as f32 / 100.0), 12.5, 600, Ton::Texte, 36.0);
                     let i = icone_batterie(&b.genre);
                     match r.de(Champ::Piles) {
                         0 => {
                             entre(&mut v, 6.0);
-                            v.push(Rond(i, b.pourcent as f32 / 100.0, if ton == Ton::Texte { Ton::Accent } else { ton }, 25.0));
+                            v.push(Rond(i, b.pourcent as f32 / 100.0, if ton == Ton::Texte { Ton::Accent } else { ton }, 25.0, signe));
                         }
                         1 => {
-                            entre(&mut v, 9.0);
-                            v.extend([Icone(i, 14.0, if b.charge { Ton::Bon } else { Ton::Pale }), Espace(3.0), mot(&b.pourcent.to_string(), ton)]);
+                            entre(&mut v, 6.0);
+                            v.extend([Marque(i, 15.0, ton, signe), Espace(6.0), nombre]);
                         }
                         _ => {
-                            entre(&mut v, 11.0);
-                            v.extend([Icone(i, 15.0, if b.charge { Ton::Bon } else { Ton::Pale }), Espace(5.0), mot(&pour_cent(b.pourcent as f32 / 100.0), ton)]);
+                            entre(&mut v, 6.0);
+                            v.extend([Rond(i, b.pourcent as f32 / 100.0, if ton == Ton::Texte { Ton::Accent } else { ton }, 25.0, signe), Espace(6.0), nombre]);
                         }
                     }
                 }
@@ -759,7 +796,10 @@ impl Barre {
                 if r.oui(Champ::Rapides) {
                     entre(&mut v, 8.0);
                     if r.oui(Champ::Etats) {
-                        v.extend([Icone(self.etats.dessin_reseau(), 14.0, Ton::Texte), Espace(8.0), Icone(self.etats.dessin_son(), 14.0, Ton::Texte)]);
+                        v.push(Icone(self.etats.dessin_reseau(), 14.0, Ton::Texte));
+                        if !self.deja(Champ::PVolume) {
+                            v.extend([Espace(8.0), Icone(self.etats.dessin_son(), 14.0, Ton::Texte)]);
+                        }
                         if let Some(p) = self.etats.dessin_pile() {
                             v.extend([Espace(8.0), Icone(p, 15.0, Ton::Texte)]);
                         }
@@ -773,6 +813,16 @@ impl Barre {
                 let h = unsafe { GetLocalTime() };
                 let heure = if r.oui(Champ::Secondes) { format!("{:02}:{:02}:{:02}", h.wHour, h.wMinute, h.wSecond) } else { format!("{:02}:{:02}", h.wHour, h.wMinute) };
                 let mut v = vec![];
+                if r.oui(Champ::Jourdate) && self.taille.barre >= DEUX_LIGNES {
+                    let court = |m: &str, n: usize| t(m).chars().take(n).collect::<String>();
+                    let (j, m) = (court(JOURS[jour_semaine(h.wYear as i32, h.wMonth as u32, h.wDay as u32)], 3), MOIS[(h.wMonth as usize).clamp(1, 12) - 1]);
+                    let m = if anglais() { court(m, 3) } else { MOIS_COURTS[(h.wMonth as usize).clamp(1, 12) - 1].to_string() };
+                    v.push(Double(heure, if anglais() { format!("{j}, {m} {}", h.wDay) } else { format!("{j}. {} {m}", h.wDay) }, true, 0.0));
+                    if r.oui(Champ::Cloche) {
+                        v.extend([Espace(10.0), Icone('\u{EA8F}', 14.0, Ton::Texte)]);
+                    }
+                    return v;
+                }
                 if r.oui(Champ::Jourdate) {
                     let j: String = t(JOURS[jour_semaine(h.wYear as i32, h.wMonth as u32, h.wDay as u32)]).chars().take(3).collect();
                     v.extend([Texte(format!("{j}{} {}", if anglais() { "" } else { "." }, h.wDay), 11.5, 400, Ton::Pale, 0.0), Espace(7.0)]);
@@ -786,22 +836,27 @@ impl Barre {
         }
     }
 
+    /// La pilule le montre déjà : inutile de le voir deux fois.
+    pub fn deja(&self, c: Champ) -> bool {
+        self.reglages.oui(Champ::PSeul) && self.reglages.oui(c) && self.reglages.pose(Genre::Pilule).montre
+    }
     pub fn nom_de(&mut self, e: &Entree) -> String {
         self.c.nom(&e.cle, &e.chemin)
     }
     /// Les couleurs d'un îlot : celles de la barre, sauf s'il en a une à lui.
     pub fn palette_de(&self, g: Genre) -> Palette {
-        match COULEURS[self.reglages.pose(g).couleur as usize].1 {
-            0 => self.palette,
-            c => Palette::new(true, rgb(c), 0.62),
-        }
+        self.ilot(g).accord.palette(match COULEURS[self.reglages.pose(g).couleur as usize].1 {
+            0 => self.accent,
+            c => rgb(c),
+        })
     }
     pub fn image_avis(&self, id: &str) -> Option<Rc<Bitmap>> {
         self.images_avis.get(id).map(|i| i.1.clone())
     }
     /// Dit ce qui est à l'écran : rien d'autre n'est mesuré.
     pub fn dire_vue(&self) {
-        self.c.voir(self.numero, Some(Vue { cachee: self.dort(), jeu: self.cachee, systeme: self.reglages.pose(Genre::Systeme).montre, detail: self.panneau.ouvert == Some(Detail::Ilot(Genre::Systeme)) }));
+        let (r, pilule) = (&self.reglages, self.reglages.pose(Genre::Pilule).montre);
+        self.c.voir(self.numero, Some(Vue { cachee: self.dort(), jeu: self.cachee, chaleur: pilule && r.oui(Champ::PChaleur), systeme: r.pose(Genre::Systeme).montre || pilule && r.oui(Champ::PMemoire), detail: self.panneau.ouvert == Some(Detail::Ilot(Genre::Systeme)) }));
     }
 
     /// Repeindre ce qui a changé, puis ranger les îlots. Rien ne bouge si rien n'a changé.
@@ -819,31 +874,11 @@ impl Barre {
             }
             change = true;
             let l = dessin::largeur(&m, &self.gfx.shared);
-            let pal = self.palette_de(genre);
             let i = &mut self.ilots[n];
             i.morceaux = m;
             // Un îlot n'est jamais plus étroit que haut : une seule icône donne un rond.
-            i.place.w = if i.morceaux.is_empty() || l == 0.0 { 0.0 } else { ((l + 2.0 * BOUT + 2.0).max(h) * k).round() };
-            if i.place.w > 0.0 {
-                i.verre.pin(&i.boite, i.place.w, h * k)?;
-                let (morceaux, pal, marge) = (&i.morceaux, &pal, (i.place.w / k - l) / 2.0);
-                i.calque.paint(i.place.w / k, h, k, |p| dessin::peindre(morceaux, p, marge, pal))?;
-                if genre == Genre::Avis {
-                    let mut x = marge;
-                    self.places_avis.clear();
-                    let (nombre, fleche, etats) = (self.avis.len(), !self.caches.is_empty() as usize, self.reglages.oui(Champ::Etats));
-                    for m in i.morceaux.iter() {
-                        let l = m.largeur(&self.gfx.shared);
-                        if !matches!(m, Espace(_)) {
-                            // Le réseau et la batterie ouvrent les réglages rapides de Windows ; le son, entre les deux, notre panneau.
-                            let c = self.places_avis.len();
-                            let cible = if c < nombre { Cible::Avis(c) } else if c < nombre + fleche { Cible::Caches } else if etats && c == nombre + fleche + 1 { Cible::Son } else { Cible::Rapides };
-                            self.places_avis.push((x + l / 2.0, l / 2.0, cible));
-                        }
-                        x += l;
-                    }
-                }
-            }
+            i.place.w = if i.morceaux.is_empty() || l == 0.0 { 0.0 } else { ((l + 2.0 * BOUT + 2.0).max(h.min(44.0)) * k).round() };
+            self.peindre_ilot(n)?;
         }
         change |= self.refaire_programmes(!doux)?;
         if change {
@@ -852,11 +887,49 @@ impl Barre {
         self.repeindre_panneau()
     }
 
+    /// Peint un élément, et note où sont ses boutons.
+    fn peindre_ilot(&mut self, n: usize) -> Result<()> {
+        let (k, h) = (self.k, self.taille.barre);
+        let genre = self.ilots[n].genre;
+        let pal = self.palette_de(genre);
+        let i = &self.ilots[n];
+        if i.place.w == 0.0 {
+            return Ok(());
+        }
+        let marge = (i.place.w / k - dessin::largeur(&i.morceaux, &self.gfx.shared)) / 2.0;
+        i.verre.pin(&i.boite, i.place.w, h * k)?;
+        i.calque.paint(i.place.w / k, h, k, |p| dessin::peindre(&i.morceaux, p, marge, &pal))?;
+        let mut x = marge;
+        // Milieu et demi-largeur de ce qui se clique, dans l'ordre.
+        let mut places = vec![];
+        for m in &i.morceaux {
+            let l = m.largeur(&self.gfx.shared);
+            if !matches!(m, Espace(_)) {
+                places.push((x + l / 2.0, l / 2.0, matches!(m, Icone(..))));
+            }
+            x += l;
+        }
+        match genre {
+            Genre::Avis => {
+                let (nombre, fleche, etats) = (self.avis.len(), !self.caches.is_empty() as usize, self.reglages.oui(Champ::Etats) && !self.deja(Champ::PVolume));
+                // Le réseau et la batterie ouvrent les réglages rapides de Windows ; le son, entre les deux, notre panneau.
+                let cible = |c: usize| if c < nombre { Cible::Avis(c) } else if c < nombre + fleche { Cible::Caches } else if etats && c == nombre + fleche + 1 { Cible::Son } else { Cible::Rapides };
+                self.places_avis = places.iter().enumerate().map(|(c, p)| (p.0, p.1, cible(c))).collect();
+            }
+            Genre::Musique => {
+                // Sans la pochette ni le volume : les icônes du bout, lecture puis suivant.
+                let debut = places.iter().rposition(|p| !p.2).map_or(places.len(), |d| d + 1);
+                let ordres = [Ordre::LecturePause, Ordre::Suivant];
+                self.places_musique = if self.volume.is_some() { vec![] } else { places[debut..].iter().zip(ordres).map(|(p, o)| (p.0, p.1, Cible::Musique(o))).collect() };
+            }
+            _ => {}
+        }
+        Ok(())
+    }
     /// Les programmes prennent la place que les autres îlots laissent. Vrai si leur largeur a changé.
     fn refaire_programmes(&mut self, tout: bool) -> Result<bool> {
         let r = &self.reglages;
         let montre = r.pose(Genre::Programmes).montre;
-        self.boutons = [(Champ::Demarrer, Cible::Demarrer), (Champ::Rechercher, Cible::Rechercher), (Champ::Taches, Cible::Taches), (Champ::Bureau, Cible::Bureau)].into_iter().filter(|b| r.oui(b.0)).map(|b| b.1).collect();
         let mode = r.de(Champ::Noms);
         let cases: Vec<Case> = self
             .entrees
@@ -870,8 +943,10 @@ impl Barre {
         let (jour, bord) = self.ecarts();
         let autres: f32 = self.ilots.iter().filter(|i| i.genre != Genre::Programmes && i.place.w > 0.0).map(|i| i.place.w / self.k + jour).sum();
         let noms: Vec<f32> = cases.iter().map(|c| if c.titre.is_empty() { 0.0 } else { self.gfx.shared.measure(&c.titre, 11.5, 500, None).0.ceil() + 2.0 }).collect();
-        let cote = (self.taille.programme() * r.de(Champ::Icones) as f32 / 100.0).min(self.taille.barre - 10.0);
-        let mut plan = planifier(self.boutons.len(), &noms, cote.round(), r.de(Champ::Large) as f32, self.dim.0 / self.k - 2.0 * bord - autres);
+        let voulu = r.de(Champ::Cote) as f32;
+        // Les points sous les programmes ouverts gardent leur place.
+        let cote = if voulu >= 14.0 { voulu } else { self.taille.programme() }.min(self.taille.barre - 14.0);
+        let mut plan = planifier(&noms, cote.round(), r.de(Champ::Serre) as f32, r.de(Champ::Large) as f32, self.dim.0 / self.k - 2.0 * bord - autres);
         if !montre {
             plan.largeur = 0.0;
         }
@@ -892,32 +967,11 @@ impl Barre {
             return Ok(());
         }
         let (k, h, pal) = (self.k, self.taille.barre, &self.palette_de(Genre::Programmes));
-        let (plan, cases, boutons, vise) = (&self.plan, &self.cases, &self.boutons, self.vise);
-        let en_bas = !self.reglages.oui(Champ::Haut);
+        let (plan, cases, vise) = (&self.plan, &self.cases, self.vise);
         i.verre.pin(&i.boite, i.place.w, h * k)?;
         i.calque.paint(i.place.w / k, h, k, |p| {
             let plein = |x: f32, l: f32| rect(x + 1.0, 4.0, l - 2.0, h - 8.0);
             let rond = 9.0_f32.min((h - 8.0) / 2.0);
-            for (n, b) in boutons.iter().enumerate() {
-                let c = rect(BOUT + n as f32 * BOUTON, 0.0, BOUTON, h);
-                if vise == Some(*b) {
-                    p.fill(plein(c.x, c.w), rond, pal.track);
-                }
-                match b {
-                    Cible::Demarrer => {
-                        // Quatre petits carrés : le logo de Windows.
-                        for (x, y) in [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)] {
-                            p.fill(rect(c.cx() - 7.0 + x * 7.6, c.cy() - 7.0 + y * 7.6, 6.6, 6.6), 1.2, pal.accent);
-                        }
-                    }
-                    Cible::Rechercher => p.icon('\u{E721}', c, 14.0, pal.text),
-                    Cible::Taches => p.icon('\u{E7C4}', c, 14.0, pal.text),
-                    _ => p.icon('\u{E7F4}', c, 14.0, pal.text),
-                }
-            }
-            if let Some(x) = plan.trait_ {
-                p.fill(rect(x - 0.5, h * 0.28, 1.0, h * 0.44), 0.5, pal.track);
-            }
             for (n, (c, (x, l))) in cases.iter().zip(&plan.cases).enumerate() {
                 let r = plein(*x, *l);
                 if c.actif {
@@ -930,13 +984,13 @@ impl Barre {
                     p.text(&c.titre, t, TextStyle { size: 11.5, weight: 500, align: Align::Left, color: if c.actif { pal.text } else { pal.text.alpha(0.82) }, wrap: false });
                 }
                 // Les points restent sous l'icône, même quand le titre est montré.
-                let (milieu, y) = (x + plan.pas / 2.0, if en_bas { h - 6.0 } else { 6.0 });
+                let (milieu, y) = (x + plan.pas / 2.0, h - 5.5);
                 if c.actif || c.alerte {
-                    p.fill(rect(milieu - 5.5, y - 1.25, 11.0, 2.5), 1.25, if c.alerte && !c.actif { pal.warn } else { pal.accent });
+                    p.fill(rect(milieu - 7.0, y - 1.5, 14.0, 3.0), 1.5, if c.alerte && !c.actif { pal.warn } else { pal.text });
                 } else {
                     let points = c.fenetres.min(3);
                     for f in 0..points {
-                        p.circle(milieu + (f as f32 - (points as f32 - 1.0) / 2.0) * 4.6, y, 1.3, pal.dim);
+                        p.circle(milieu + (f as f32 - (points as f32 - 1.0) / 2.0) * 5.0, y, 1.6, pal.dim);
                     }
                 }
             }
@@ -964,7 +1018,7 @@ impl Barre {
             calque.stretch()?;
             calque.visual.SetSize(Vector2 { X: cote * k, Y: cote * k })?;
             calque.visual.SetCenterPoint(Vector3 { X: cote * k / 2.0, Y: cote * k / 2.0, Z: 0.0 })?;
-            self.vignettes.insert(a.id.clone(), Vignette { calque, cote, taille: 1.0 });
+            self.vignettes.insert(a.id.clone(), Vignette { calque, cote, taille: 1.0, vide: !matches!(img, Some(Some(_))) });
         }
         if neuf {
             enfants.RemoveAll()?;
@@ -979,63 +1033,140 @@ impl Barre {
         Ok(())
     }
 
+    /// Les éléments ont changé de place, pas leur taille.
+    pub fn bouger(&mut self) -> Result<()> {
+        self.dire_vue();
+        self.refaire(true)?;
+        self.ranger(true)
+    }
     fn ranger(&mut self, doux: bool) -> Result<()> {
         let (k, h) = (self.k, (self.taille.barre * self.k).round());
         let (jour, bord) = (self.ecarts().0 * k, self.ecarts().1 * k);
         let haut = self.reglages.oui(Champ::Haut);
         let y = if haut { self.dim.1 - h - (MARGE * k).round() } else { (MARGE * k).round() };
         let rayon = h / 2.0 * self.reglages.de(Champ::Rond) as f32 / 100.0;
-        let de = |c: Option<Cote>| -> Vec<Genre> { self.reglages.ilots.iter().filter(|p| c.is_none_or(|c| p.cote == c) && self.ilots[p.genre as usize].place.w > 0.0).map(|p| p.genre).collect() };
-        let somme = |g: &[Genre]| g.iter().map(|g| self.ilots[*g as usize].place.w).sum::<f32>() + jour * g.len().saturating_sub(1) as f32;
+        // Les îlots d'un côté : ce qui est collé à celui d'avant va dans le même.
+        let (uni, collee) = (self.reglages.oui(Champ::Reunis), self.collee());
+        let iles = |c: Option<Cote>| -> Vec<Vec<Genre>> {
+            let mut v: Vec<Vec<Genre>> = vec![];
+            let mut coupe = true;
+            for p in self.reglages.ilots.iter().filter(|p| c.is_none_or(|c| p.cote == c)) {
+                coupe |= !p.colle;
+                if self.ilots[p.genre as usize].place.w == 0.0 {
+                    continue;
+                }
+                match v.last_mut() {
+                    Some(i) if uni || !coupe => i.push(p.genre),
+                    _ => v.push(vec![p.genre]),
+                }
+                coupe = false;
+            }
+            v
+        };
+        // Deux éléments du même îlot ont chacun leur marge : ils se rapprochent un peu.
+        let serre = (if collee { 0.0 } else { -7.0 * k }).round();
+        let large = |i: &[Genre]| i.iter().map(|g| self.ilots[*g as usize].place.w).sum::<f32>() + serre * i.len().saturating_sub(1) as f32;
+        let somme = |g: &[Vec<Genre>]| g.iter().map(|i| large(i)).sum::<f32>() + jour * g.len().saturating_sub(1) as f32;
         // Un groupe part d'un point, et garde ce point quand sa largeur change.
-        let groupes: Vec<(Vec<Genre>, f32, f32)> = if self.reglages.oui(Champ::Centre) {
-            let tous = de(None);
-            let x = ((self.dim.0 - somme(&tous)) / 2.0).max(bord);
-            vec![(tous, x, 0.5)]
-        } else {
-            let (g, m, d) = (de(Some(Cote::Gauche)), de(Some(Cote::Milieu)), de(Some(Cote::Droite)));
-            let droite = self.dim.0 - bord - somme(&d);
-            let gauche = bord + somme(&g);
-            let l = somme(&m);
-            // Le groupe du milieu est au milieu de l'écran, sauf si un autre y arrive déjà.
-            // Les programmes, eux, sont juste au milieu : la musique qui arrive à côté ne les pousse pas.
-            let avant: f32 = m.iter().take_while(|g| **g != Genre::Programmes).map(|g| self.ilots[*g as usize].place.w + jour).sum();
-            let centre = if m.contains(&Genre::Programmes) { avant + self.ilot(Genre::Programmes).place.w / 2.0 } else { l / 2.0 };
-            let milieu = (self.dim.0 / 2.0 - centre).min(droite - l - jour).max(gauche + jour);
-            vec![(g, bord, 0.0), (m, milieu, 0.5), (d, droite, 1.0)]
+        let groupes: Vec<(Vec<Vec<Genre>>, f32, f32)> = match self.reglages.de(Champ::Centre) {
+            0 => {
+                let (g, m, d) = (iles(Some(Cote::Gauche)), iles(Some(Cote::Milieu)), iles(Some(Cote::Droite)));
+                let droite = self.dim.0 - bord - somme(&d);
+                let gauche = bord + somme(&g);
+                let l = somme(&m);
+                // Le groupe du milieu est au milieu de l'écran, sauf si un autre y arrive déjà.
+                // L'îlot des programmes, lui, est juste au milieu : la musique qui arrive à côté ne le pousse pas.
+                let mut centre = l / 2.0;
+                let mut x = 0.0;
+                for i in &m {
+                    if i.contains(&Genre::Programmes) {
+                        centre = x + large(i) / 2.0;
+                    }
+                    x += large(i) + jour;
+                }
+                let milieu = (self.dim.0 / 2.0 - centre).min(droite - l - jour).max(gauche + jour);
+                vec![(g, bord, 0.0), (m, milieu, 0.5), (d, droite, 1.0)]
+            }
+            c => {
+                let tous = iles(None);
+                let libre = self.dim.0 - somme(&tous);
+                let (x, ancre) = [(libre / 2.0, 0.5), (bord, 0.0), (libre - bord, 1.0)][c as usize - 1];
+                vec![(tous, x.max(bord), ancre)]
+            }
         };
         for i in self.ilots.iter().filter(|i| i.place.w == 0.0 && i.verre.visible()) {
             i.verre.pop_out(self.mouvement.popover())?;
         }
-        let collee = self.socle.is_some();
-        if let Some(s) = &self.socle {
+        // Chaque verre garde son îlot tant qu'un élément y reste : il glisse au lieu de réapparaître.
+        let mut libres: Vec<Ile> = std::mem::take(&mut self.iles);
+        let mut prendre = |barre: &Barre, genres: &[Genre]| -> Result<Ile> {
+            match libres.iter().position(|i| i.genres.iter().any(|g| genres.contains(g))).or(libres.iter().position(|i| i.genres.is_empty())) {
+                Some(n) => Ok(libres.remove(n)),
+                None => Ile::nouvelle(&barre.gfx, &barre.s, barre.dim, barre.style.as_ref()),
+            }
+        };
+        let mut iles = vec![];
+        if collee {
+            let genres: Vec<Genre> = groupes.iter().flat_map(|g| g.0.iter().flatten().copied()).collect();
+            let mut i = prendre(self, &genres)?;
             // Il dépasse des deux côtés et au bord de l'écran : sa lumière ne se voit que là où il y a le bureau.
             let d = (6.0 * k).round();
-            let but = Shape { rect: rect(-d, if haut { y - d } else { y }, self.dim.0 + 2.0 * d, h + d), radius: 0.0 };
-            s.verre.move_to(but, None)?;
-            if !s.verre.visible() {
-                s.verre.show()?;
+            (i.genres, i.place) = (genres, rect(0.0, y, self.dim.0, h));
+            i.verre.lift(0.0, None)?;
+            i.verre.move_to(Shape { rect: rect(-d, if haut { y - d } else { y }, self.dim.0 + 2.0 * d, h + d), radius: 0.0 }, None)?;
+            if !i.verre.visible() {
+                i.verre.show()?;
             }
+            iles.push(i);
         }
         for (g, mut x, ancre) in groupes {
-            for g in g {
-                let i = &mut self.ilots[g as usize];
-                i.place = rect(x.round(), y, i.place.w, h);
-                // Sur le socle, il ne touche pas les bords.
-                i.verre.set_anchor(if collee { 0.5 } else { ancre }, if collee { 0.5 } else { 1.0 })?;
-                let but = if collee { Shape { rect: i.place.inset(0.0, (4.0 * k).round()), radius: 9.0 * k } } else { Shape { rect: i.place, radius: rayon } };
-                if i.verre.visible() {
-                    // Un chiffre de plus ou de moins : inutile de faire glisser l'îlot pour si peu.
-                    let avant = i.verre.target().rect;
-                    let loin = (avant.w - but.rect.w).abs() + (avant.x - but.rect.x).abs() > 26.0 * k;
-                    i.verre.move_to(but, if doux && loin { self.mouvement.panel() } else { None })?;
-                } else {
-                    i.verre.move_to(but, None)?;
-                    i.verre.pop_in((i.place.cx(), i.place.bottom()), self.mouvement.popover())?;
+            for genres in g {
+                let debut = x;
+                let seul = genres.len() == 1 && !collee;
+                let largeur = genres.iter().map(|g| self.ilots[*g as usize].place.w).sum::<f32>() + serre * (genres.len() - 1) as f32;
+                // Un chiffre de plus ou de moins : inutile de faire glisser l'îlot pour si peu.
+                let ressort = |avant: Rect, but: Rect| if doux && (avant.w - but.w).abs() + (avant.x - but.x).abs() > 26.0 * k { self.mouvement.panel() } else { None };
+                if !collee {
+                    let mut i = prendre(self, &genres)?;
+                    let but = Shape { rect: rect(debut.round(), y, largeur.round(), h), radius: rayon };
+                    i.verre.set_anchor(ancre, 1.0)?;
+                    if !i.genres.is_empty() {
+                        i.verre.move_to(but, ressort(i.verre.target().rect, but.rect))?;
+                    } else {
+                        i.verre.move_to(but, None)?;
+                        i.verre.pop_in((but.rect.cx(), but.rect.bottom()), self.mouvement.popover())?;
+                    }
+                    (i.genres, i.place) = (genres.clone(), but.rect);
+                    iles.push(i);
                 }
-                x += i.place.w + jour;
+                for g in genres {
+                    let i = &mut self.ilots[g as usize];
+                    i.place = rect(x.round(), y, i.place.w, h);
+                    i.verre.set_anchor(if seul { ancre } else { 0.5 }, if seul { 1.0 } else { 0.5 })?;
+                    // Dans un îlot à plusieurs, sa lueur ne touche pas les bords.
+                    let cotes = if collee { 0.0 } else { (4.0 * k).round() };
+                    let but = if seul { Shape { rect: i.place, radius: rayon } } else { Shape { rect: i.place.inset(cotes, (5.0 * k).round()), radius: 11.0 * k } };
+                    if i.verre.visible() {
+                        i.verre.move_to(but, ressort(i.verre.target().rect, but.rect))?;
+                    } else {
+                        i.verre.move_to(but, None)?;
+                        i.verre.pop_in((i.place.cx(), i.place.bottom()), self.mouvement.popover())?;
+                    }
+                    x += i.place.w + serre;
+                }
+                x += jour - serre;
             }
         }
+        for mut i in libres {
+            if !std::mem::take(&mut i.genres).is_empty() {
+                i.bord.effacer()?;
+                i.verre.pop_out(self.mouvement.popover())?;
+            }
+            iles.push(i);
+        }
+        self.iles = iles;
+        self.accorder()?;
+        (0..self.ilots.len()).try_for_each(|n| self.fumer(n))?;
         self.prendre_la_souris();
         if remplacer::actif() && self.numero == 0 {
             self.placer_avis();
@@ -1047,11 +1178,8 @@ impl Barre {
         if self.retiree {
             return self.s.prendre(&[]);
         }
-        if let Some(i) = self.ilots.iter().find(|i| self.socle.is_some() && i.place.w > 0.0) {
-            return self.s.prendre(&[(self.prise_de(rect(0.0, i.place.y, self.dim.0, i.place.h)), 0.0)]);
-        }
-        let rayon = self.taille.barre * self.k / 2.0 * self.reglages.de(Champ::Rond) as f32 / 100.0;
-        let prises: Vec<(Rect, f32)> = self.ilots.iter().filter(|i| i.place.w > 0.0).map(|i| (self.prise_de(i.place), rayon)).collect();
+        let rayon = if self.collee() { 0.0 } else { self.taille.barre * self.k / 2.0 * self.reglages.de(Champ::Rond) as f32 / 100.0 };
+        let prises: Vec<(Rect, f32)> = self.iles.iter().filter(|i| !i.genres.is_empty()).map(|i| (self.prise_de(i.place), rayon)).collect();
         self.s.prendre(&prises);
     }
     /// Où sont les icônes à l'écran : certains programmes ouvrent leur fenêtre juste au-dessus.
@@ -1089,7 +1217,7 @@ impl Barre {
     }
     /// Là où un îlot prend la souris. À la place de la barre de Windows, il la prend jusqu'au bord de l'écran, comme elle :
     /// on peut y jeter la souris sans viser.
-    fn prise_de(&self, r: Rect) -> Rect {
+    pub fn prise_de(&self, r: Rect) -> Rect {
         match (remplacer::actif() || self.collee() || self.se_cache(), self.reglages.oui(Champ::Haut)) {
             (false, _) => r,
             (_, true) => rect(r.x, 0.0, r.w, r.bottom()),
@@ -1104,14 +1232,13 @@ impl Barre {
     fn cible_dans(&self, n: usize, x: f32) -> Cible {
         let genre = self.ilots[n].genre;
         match genre {
-            Genre::Programmes => {
-                let b = (x - BOUT) / BOUTON;
-                if b < self.boutons.len() as f32 && !self.boutons.is_empty() {
-                    return self.boutons[(b.max(0.0)) as usize];
-                }
-                self.plan.cases.iter().position(|c| x >= c.0 && x < c.0 + c.1).map_or(Cible::Ilot(genre), Cible::Programme)
-            }
+            Genre::Demarrer => Cible::Demarrer,
+            Genre::Recherche => Cible::Rechercher,
+            Genre::Taches => Cible::Taches,
+            Genre::Bureau => Cible::Bureau,
+            Genre::Programmes => self.plan.cases.iter().position(|c| x >= c.0 && x < c.0 + c.1).map_or(Cible::Ilot(genre), Cible::Programme),
             Genre::Avis => self.places_avis.iter().min_by(|a, b| ((a.0 - x).abs() - a.1).total_cmp(&((b.0 - x).abs() - b.1))).map_or(Cible::Ilot(genre), |p| p.2),
+            Genre::Musique => self.places_musique.iter().find(|p| (p.0 - x).abs() <= p.1 + 6.0).map_or(Cible::Ilot(genre), |p| p.2),
             g => Cible::Ilot(g),
         }
     }
@@ -1126,7 +1253,11 @@ impl Barre {
             Cible::Programme(n) => self.plan.cases.get(n).map_or(self.ilot(Genre::Programmes).place, |c| dans(Genre::Programmes, c.0, c.1)),
             Cible::Ilot(g) => self.ilot(g).place,
             Cible::Avis(_) | Cible::Caches | Cible::Rapides | Cible::Son => self.places_avis.iter().find(|p| p.2 == c).map_or(self.ilot(Genre::Avis).place, |p| dans(Genre::Avis, p.0 - p.1 - 4.0, 2.0 * p.1 + 8.0)),
-            b => dans(Genre::Programmes, BOUT + self.boutons.iter().position(|x| *x == b).unwrap_or(0) as f32 * BOUTON, BOUTON),
+            Cible::Musique(_) => self.places_musique.iter().find(|p| p.2 == c).map_or(self.ilot(Genre::Musique).place, |p| dans(Genre::Musique, p.0 - p.1 - 6.0, 2.0 * p.1 + 12.0)),
+            Cible::Demarrer => self.ilot(Genre::Demarrer).place,
+            Cible::Rechercher => self.ilot(Genre::Recherche).place,
+            Cible::Taches => self.ilot(Genre::Taches).place,
+            Cible::Bureau => self.ilot(Genre::Bureau).place,
         };
         r.offset(self.coin.0 as f32, self.coin.1 as f32)
     }
@@ -1137,20 +1268,23 @@ impl Barre {
         let dessus = if dehors { None } else { self.ilots.iter().position(|i| i.place.w > 0.0 && self.prise_de(i.place).contains(x, y)) };
         if dessus != self.dessus {
             let sens = if self.collee() { 0.0 } else if self.reglages.oui(Champ::Haut) { 2.0 } else { -2.0 };
-            let avant = self.dessus;
+            // L'îlot se soulève avec tout ce qu'il porte.
+            let ile = |n: Option<usize>| n.and_then(|n| self.iles.iter().position(|i| i.genres.contains(&self.ilots[n].genre)));
+            let (de, vers) = (ile(self.dessus), ile(dessus));
+            for (i, y, ressort) in [(de, 0.0, self.mouvement.retreat()), (vers, sens * self.k, self.mouvement.follow())] {
+                if let Some(i) = i.filter(|_| de != vers).map(|i| &self.iles[i]) {
+                    i.verre.lift(y, ressort)?;
+                    i.genres.iter().try_for_each(|g| self.ilots[*g as usize].verre.lift(y, ressort))?;
+                }
+            }
             if let Some(n) = self.dessus {
-                self.ilots[n].verre.lift(0.0, self.mouvement.retreat())?;
                 self.ilots[n].verre.press(false, self.mouvement.bounce())?;
             }
-            if let Some(n) = dessus {
-                self.ilots[n].verre.lift(sens * self.k, self.mouvement.follow())?;
-            }
-            self.dessus = dessus;
-            if self.socle.is_some() {
-                avant.into_iter().chain(dessus).try_for_each(|n| self.fumer(n))?;
-            }
+            let avant = std::mem::replace(&mut self.dessus, dessus);
+            avant.into_iter().chain(dessus).try_for_each(|n| self.fumer(n))?;
         }
-        let vise = dessus.map(|n| self.cible_dans(n, (x - self.ilots[n].place.x) / self.k));
+        // Pendant qu'on la modifie, ses éléments se glissent : ils ne font plus rien d'autre.
+        let vise = dessus.filter(|_| !self.modifiable()).map(|n| self.cible_dans(n, (x - self.ilots[n].place.x) / self.k));
         if vise == self.vise {
             return Ok(());
         }
@@ -1158,6 +1292,9 @@ impl Barre {
         self.appuye = self.appuye.filter(|a| Some(*a) == vise);
         self.grossir()?;
         self.peindre_programmes()?;
+        if vise != Some(Cible::Ilot(Genre::Pilule)) {
+            self.quitter_pilule();
+        }
         match vise {
             Some(c) if self.a_montrer(c) => {
                 self.arreter(T_FERMER);
@@ -1214,6 +1351,10 @@ impl Barre {
     }
     pub fn appuyer(&mut self) -> Result<()> {
         self.souris(false)?;
+        if let Some(g) = self.sous_la_souris().filter(|_| self.modifiable()) {
+            self.prendre(g, false);
+            return Ok(());
+        }
         self.appuye = self.vise;
         self.arreter(T_APERCU);
         self.grossir()?;
@@ -1282,8 +1423,7 @@ impl Barre {
                     }
                 };
             }
-            // Le bouton lecture est au bout de l'îlot : il répond sans ouvrir le panneau.
-            Cible::Ilot(Genre::Musique) if self.curseur().0 > self.ilot(Genre::Musique).place.right() - 32.0 * self.k => return self.agir(Action::Musique(Ordre::LecturePause)),
+            Cible::Musique(o) => return self.agir(Action::Musique(o)),
             // La cloche est au bout de l'heure : les notifications de Windows.
             Cible::Ilot(Genre::Heure) if self.reglages.oui(Champ::Cloche) && self.curseur().0 > self.ilot(Genre::Heure).place.right() - 30.0 * self.k => {
                 self.fermer_panneau()?;
@@ -1378,6 +1518,7 @@ impl Barre {
                 self.oublier_le_retrait()?;
                 self.arreter(T_APERCU);
                 self.panneau.ouvert = None;
+                self.changer_d_edition(false);
                 self.apercu.vider();
                 for p in [&mut self.panneau.p, &mut self.apercu.p, &mut self.recherche.p] {
                     p.disparaitre()?;
@@ -1437,7 +1578,7 @@ impl Barre {
     /// On s'en sert : la souris est dessus, ou quelque chose est ouvert.
     fn occupee(&self) -> bool {
         let p = self.pointeur();
-        self.menu || self.appuye.is_some() || self.panneau.ouvert.is_some() || self.recherche.p.ouverte || self.apercu.p.ouverte || self.bande().contains(p.x as f32, p.y as f32)
+        self.menu || self.modifiable() || self.appuye.is_some() || self.panneau.ouvert.is_some() || self.recherche.p.ouverte || self.apercu.p.ouverte || self.bande().contains(p.x as f32, p.y as f32)
     }
     /// Appelée dès que quelque chose a pu changer. Le départ attend un peu, et ne repart pas de zéro à chaque nouvelle.
     pub fn songer_a_se_retirer(&mut self) -> Result<()> {
@@ -1635,6 +1776,8 @@ impl Barre {
 
     pub fn lire_musique(&mut self) -> Result<()> {
         let p = self.musique.piste.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        #[cfg(feature = "scenario")]
+        let p = crate::scenario::morceau().or(p);
         let img = p.as_ref().and_then(|p| p.pochette.clone());
         let pareille = matches!((&img, &self.pochette), (Some((_, a)), Some((b, _))) if Arc::ptr_eq(a, b));
         if !pareille {
@@ -1685,6 +1828,7 @@ impl Barre {
     pub fn appliquer(&mut self, garder: bool) -> Result<()> {
         self.change |= garder;
         if garder {
+            self.retenir();
             if let Err(e) = self.reglages.garder() {
                 noter(&format!("réglages non gardés : {e}"));
             }
@@ -1741,26 +1885,23 @@ mod essais {
     #[test]
     fn toutes_les_icones_tiennent() {
         // Quarante programmes sur un écran de 2560 : les icônes se serrent, aucune ne disparaît.
-        let p = planifier(3, &[0.0; 40], 20.0, 150.0, 900.0);
+        let p = planifier(&[0.0; 40], 20.0, 10.0, 150.0, 800.0);
         assert_eq!(p.cases.len(), 40);
-        assert!(p.largeur <= 900.5 && p.cote >= 12.0, "{p:?}");
+        assert!(p.largeur <= 800.5 && p.cote >= 12.0, "{p:?}");
         assert!(p.cases.windows(2).all(|c| (c[0].0 + c[0].1 - c[1].0).abs() < 0.01), "les cases se touchent sans se couvrir");
     }
     #[test]
     fn titres_raccourcis_avant_les_icones() {
         let noms = [200.0, 40.0, 0.0, 300.0];
-        let large = planifier(3, &noms, 20.0, 150.0, 2000.0);
+        let large = planifier(&noms, 20.0, 10.0, 150.0, 2000.0);
         assert_eq!(large.cases.iter().map(|c| c.1).collect::<Vec<_>>(), [189.0, 79.0, 30.0, 189.0]);
-        let serre = planifier(3, &noms, 20.0, 150.0, 420.0);
-        assert!(serre.largeur <= 420.0 && serre.cases[0].1 > 60.0 && serre.cote == 20.0, "{serre:?}");
-        let rien = planifier(3, &noms, 20.0, 150.0, 260.0);
+        let serre = planifier(&noms, 20.0, 10.0, 150.0, 320.0);
+        assert!(serre.largeur <= 320.0 && serre.cases[0].1 > 60.0 && serre.cote == 20.0, "{serre:?}");
+        let rien = planifier(&noms, 20.0, 10.0, 150.0, 160.0);
         assert!(rien.cases.iter().all(|c| c.1 == 30.0), "plus de place pour les titres : {rien:?}");
     }
     #[test]
     fn plan_vide() {
-        assert_eq!(planifier(0, &[], 20.0, 150.0, 500.0).largeur, 0.0);
-        let p = planifier(2, &[], 20.0, 150.0, 500.0);
-        assert_eq!((p.largeur, p.trait_), (80.0, None));
-        assert_eq!(planifier(0, &[0.0], 20.0, 150.0, 500.0).trait_, None);
+        assert_eq!(planifier(&[], 20.0, 10.0, 150.0, 500.0).largeur, 0.0);
     }
 }
