@@ -452,7 +452,7 @@ pub fn allures(b: &mut Barre) -> Result<()> {
             b.panneau.ouvert = None;
             b.panneau.p.disparaitre()?;
             regle(b, Champ::Haut, 1);
-            [Champ::PMusique, Champ::PHeure, Champ::PMemoire, Champ::PCasque].iter().for_each(|c| regle(b, *c, 1));
+            [Champ::PMusique, Champ::PHeure, Champ::PMemoire, Champ::PBatteries].iter().for_each(|c| regle(b, *c, 1));
             b.relire();
             b.installer()?;
             b.survoler_pilule()?;
@@ -474,7 +474,7 @@ pub fn allures(b: &mut Barre) -> Result<()> {
                 b.basculer_eveil()?;
                 b.panneau.ouvert = None;
                 b.panneau.p.disparaitre()?;
-                [Champ::PMusique, Champ::PHeure, Champ::PMemoire, Champ::PCasque].iter().for_each(|c| regle(b, *c, 0));
+                [Champ::PMusique, Champ::PHeure, Champ::PMemoire, Champ::PBatteries].iter().for_each(|c| regle(b, *c, 0));
                 regle(b, Champ::Piles, 2);
                 FOND.store(1, Ordering::Relaxed);
                 b.papier_vieux = true;
@@ -1119,7 +1119,9 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             partir(b)?;
             for (c, colle) in [(Cote::Milieu, true), (Cote::Milieu, false), (Cote::Gauche, false)] {
                 b.reglages.mettre(Champ::Colle, colle as i32);
-                b.agir(Action::Ranger(c))?;
+                b.reglages.mettre(Champ::Centre, 0);
+                b.reglages.ranger(Genre::Programmes, c);
+                b.appliquer(true)?;
                 // Avec le logo de Windows, dans le même îlot.
                 let (l, p) = (b.ilot(Genre::Demarrer).place, b.ilot(Genre::Programmes).place);
                 let i = smooth_shapes::rect(l.x, l.y, p.right() - l.x, l.h);
@@ -1247,7 +1249,7 @@ fn essayer_de_modifier(b: &mut Barre) -> Result<()> {
         cliquer_panneau(b, z)?;
         dire(b.taille.barre == x[0] as f32 && b.plan.cote == x[1] as f32 && b.reglages.taille() == Some(n), "une taille prête en un clic", format!("{nom} : {} et {}", b.taille.barre, b.plan.cote));
     }
-    b.agir(Action::Logo(false))?;
+    b.agir(Action::Disposer(1))?;
     dire(b.ilots.iter().filter(|i| i.place.w > 0.0).all(|i| i.place.x >= b.ilot(Genre::Demarrer).place.x), "le logo tout au début", String::new());
     // Le chiffre des batteries change, pas la largeur.
     b.agir(Action::Regler(Champ::Piles, 2))?;

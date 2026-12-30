@@ -1,5 +1,5 @@
 //! La pilule : fermée, elle montre ce qu'on a choisi ; ouverte, les commandes du PC. Son panneau ne lit rien tant qu'il est fermé.
-use crate::barre::{icone_batterie, pour_cent, Barre, Cible};
+use crate::barre::{pour_cent, Barre, Cible};
 use crate::dessin::{Morceau, Ton};
 use crate::langue::{t, tf};
 use crate::musique::Ordre;
@@ -69,7 +69,7 @@ impl Barre {
             v.extend(m);
         };
         // La couleur va à l'icône : le nombre garde celle de l'écriture, qui se lit toujours.
-        let valeur = |i: char, m: String, ton: Ton, l: f32| vec![Icone(i, 14.0, ton), Espace(5.0), Fixe(m, 12.5, 600, Ton::Texte, l)];
+        let valeur = |i: char, m: String, ton: Ton, long: String| vec![Icone(i, 14.0, ton), Espace(5.0), Fixe(m, 12.5, 600, Ton::Texte, long)];
         if r.oui(Champ::PMusique) {
             if let Some(p) = &self.piste {
                 ajouter(match &self.pochette {
@@ -84,18 +84,19 @@ impl Barre {
         }
         let m = self.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(c) = m.chaleur.filter(|_| r.oui(Champ::PChaleur)) {
-            ajouter(valeur('\u{E9CA}', degres(c), if c >= 90.0 { Ton::Mauvais } else if c >= 80.0 { Ton::Attention } else { Ton::Texte }, 26.0));
+            ajouter(valeur('\u{E9CA}', degres(c), if c >= 90.0 { Ton::Mauvais } else if c >= 80.0 { Ton::Attention } else { Ton::Texte }, degres(100.0)));
         }
         if r.oui(Champ::PMemoire) {
-            ajouter(valeur('\u{E964}', pour_cent(m.ram), Ton::charge(m.ram).calme(), 34.0));
+            ajouter(valeur('\u{E964}', pour_cent(m.ram), Ton::charge(m.ram).calme(), pour_cent(1.0)));
         }
         drop(m);
-        if let Some(b) = self.batteries.iter().find(|b| b.genre == "casque").filter(|_| r.oui(Champ::PCasque)) {
-            ajouter(valeur(icone_batterie("casque"), pour_cent(b.pourcent as f32 / 100.0), Ton::batterie(b.pourcent, b.charge), 34.0));
+        let piles = if r.oui(Champ::PBatteries) { self.piles() } else { vec![] };
+        if !piles.is_empty() {
+            ajouter(piles);
         }
         if r.oui(Champ::PVolume) {
             ajouter(match self.etats.son {
-                Some((v, false)) => valeur(self.etats.dessin_son(), pour_cent(v), Ton::Texte, 34.0),
+                Some((v, false)) => valeur(self.etats.dessin_son(), pour_cent(v), Ton::Texte, pour_cent(1.0)),
                 _ => vec![Icone(self.etats.dessin_son(), 14.0, Ton::Texte)],
             });
         }

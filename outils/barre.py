@@ -240,11 +240,12 @@ if ETAPE=='apercus':
         while len(fen('Notepad'))<n: S.Popen(['notepad.exe'],**RIEN); time.sleep(2.5)
         w=fen('Notepad')
         [ (u.ShowWindow(f,9),u.SetWindowPos(H(f),None,80+i*30,40+i*30,min(l,L-200),min(h,A-200),0x14)) for i,f in enumerate(w)]; time.sleep(1); bouge(L//2,A//3); time.sleep(1.5); base=siennes(); trouve=None
-        for x in range(L//2+380,L//2-60,-22):
-            bouge(x,A-24); time.sleep(1.1); t=[z for z in siennes()-base if z[2][3]-z[2][1]>90]
-            if t: trouve=x; break
-        dire(n,'fenêtres de',(l,h),'survol',trouve,'|',[(z[1],z[2],(z[2][2]-z[2][0],z[2][3]-z[2][1])) for z in siennes()-base]); time.sleep(.8); photo(f'windows-{n}'); verifier(f'{n} : un aperçu de Windows',trouve)
-        if n==1 and trouve:
+        for x in(1183,1181,1185):
+            bouge(x,A-24); time.sleep(3); t=[z for z in siennes()-base if z[2][3]-z[2][1]>90]; photo(f'windows-{n}'); trouve=x
+            dire(n,x,sorted((classe(f),rect(f),bool(u.IsWindowVisible(f)),bool(masquee(f)),nom_de(pid_de(f))) for f in fenetres() if nom_de(pid_de(f)).lower() in('explorer.exe','shellexperiencehost.exe','shellhost.exe') and rect(f)[3]-rect(f)[1]>60))
+            if t: break
+        dire(n,'fenêtres de',(l,h),'survol',trouve,'|',[(z[1],z[2],(z[2][2]-z[2][0],z[2][3]-z[2][1])) for z in siennes()-base]); verifier(f'{n} : un aperçu de Windows',t)
+        if n==1 and t:
             z=max(siennes()-base,key=lambda z:z[2][3]-z[2][1])[2]; bouge((z[0]+z[2])//2,(z[1]+z[3])//2); time.sleep(1.5); photo('windows-1-survol'); bouge(L//2,A//3); time.sleep(1)
 if ETAPE=='gestes':
     ecrire_ini(Remplacer=1); S.Popen(['notepad.exe'],**RIEN); time.sleep(4); lancer(); verifier('la place est prise',prise()); time.sleep(4); photo('1-depart'); e=cadre(); dire('écran',e)

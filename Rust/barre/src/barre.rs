@@ -43,6 +43,11 @@ pub const FLASH: u32 = 0x8006;
 pub const DEVANT: [u32; 2] = [4, 0x8004];
 /// À partir de cette hauteur, deux lignes de texte tiennent dans un îlot.
 const DEUX_LIGNES: f32 = 46.0;
+/// Pareil pour l'heure et la date, plus serrées.
+const DEUX_LIGNES_HEURE: f32 = 38.0;
+/// `Champ::Fenetres` : les fenêtres s'arrêtent à la barre, ou passent devant elle. Zéro : la barre flotte par-dessus elles.
+pub const ARRETEES: i32 = 1;
+pub const DEVANT_ELLE: i32 = 2;
 /// Entre la barre et les bords gauche et droit de l'écran.
 const BORD: f32 = 12.0;
 
@@ -247,6 +252,21 @@ pub struct Barre {
     pub faux: (Option<(f32, f32)>, Option<isize>, Option<Vec<RECT>>, Option<Vec<fenetres::Programme>>),
 }
 
+/// 30/12, ou 12/30 en anglais.
+fn jour_mois(h: &SYSTEMTIME) -> String {
+    let (a, b) = if anglais() { (h.wMonth, h.wDay) } else { (h.wDay, h.wMonth) };
+    format!("{a:02}/{b:02}")
+}
+/// Sous l'heure : « mer. 30 déc. », ou 30/12/2026.
+fn date_courte(h: &SYSTEMTIME, chiffres: bool) -> String {
+    if chiffres {
+        return format!("{}/{}", jour_mois(h), h.wYear);
+    }
+    let court = |m: &str, n: usize| t(m).chars().take(n).collect::<String>();
+    let mois = (h.wMonth as usize).clamp(1, 12) - 1;
+    let j = court(JOURS[jour_semaine(h.wYear as i32, h.wMonth as u32, h.wDay as u32)], 3);
+    if anglais() { format!("{j}, {} {}", court(MOIS[mois], 3), h.wDay) } else { format!("{j}. {} {}", h.wDay, MOIS_COURTS[mois]) }
+}
 pub fn pour_cent(v: f32) -> String {
     format!("{}{}", (v * 100.0).round() as i32, if anglais() { "%" } else { " %" })
 }
@@ -443,7 +463,7 @@ impl Barre {
     }
     /// La place à réserver au bord de l'écran, en pixels.
     fn besoin(&self) -> i32 {
-        if self.se_cache() {
+        if self.sans_place() {
             return 0;
         }
         ((self.taille.barre + 2.0 * self.jour_au_bord()) * self.k).round() as i32
@@ -453,6 +473,14 @@ impl Barre {
     }
     pub fn se_cache(&self) -> bool {
         self.reglages.oui(Champ::Cacher)
+    }
+    /// Les fenêtres agrandies vont jusqu'au bord de l'écran : elle ne leur prend rien.
+    pub fn sans_place(&self) -> bool {
+        self.se_cache() || self.reglages.de(Champ::Fenetres) != ARRETEES
+    }
+    /// Les fenêtres passent devant elle.
+    pub fn derriere(&self) -> bool {
+        self.reglages.de(Champ::Fenetres) == DEVANT_ELLE
     }
     /// Entre la barre et le bord de l'écran, en unités.
     fn jour_au_bord(&self) -> f32 {
@@ -468,7 +496,7 @@ impl Barre {
     }
     /// Chaque minute, pendant qu'elle remplace celle de Windows : les fenêtres s'arrêtent-elles bien à elle ?
     pub fn tenir_la_place(&mut self) {
-        if self.se_cache() {
+        if self.sans_place() {
             return;
         }
         let (haut, besoin) = (self.reglages.oui(Champ::Haut), self.besoin());
@@ -479,6 +507,7 @@ impl Barre {
         let m = self.mon_ecran();
         let i = infos(m);
         self.moniteur = m.0 as isize;
+        self.s.passer_derriere(self.derriere());
         // À la place de celle de Windows, la barre va jusqu'au bord. À côté, elle se pose sur elle.
         let libre = if remplacer::actif() { i.rcMonitor } else { i.rcWork };
         let jour = self.jour_au_bord();
@@ -674,6 +703,32 @@ impl Barre {
 
     // -------------------------------------------------------------- Contenu ------
 
+    /// Les batteries choisies par la personne : les mêmes partout.
+    pub fn batteries_choisies(&self) -> impl Iterator<Item = &Batterie> {
+        self.batteries.iter().filter(|b| !self.reglages.batteries_retirees.contains(&b.nom))
+    }
+    /// Leurs dessins, pour la barre comme pour la pilule.
+    pub fn piles(&self) -> Vec<Morceau> {
+        let mut v = vec![];
+        // Dans une barre petite, l'anneau garde de l'air au-dessus et en dessous.
+        let d = (self.taille.barre - 11.0).clamp(24.0, 32.0);
+        for b in self.batteries_choisies() {
+            let ton = Ton::batterie(b.pourcent, b.charge);
+            // La couleur seule ne suffit pas : un éclair en charge, un point d'exclamation quand elle est basse.
+            let signe = if b.charge { Some('\u{E945}') } else { matches!(ton, Ton::Mauvais | Ton::Attention).then_some('\u{E8C9}') };
+            if !v.is_empty() {
+                v.push(Espace(7.0));
+            }
+            let i = icone_batterie(&b.genre);
+            v.push(match self.reglages.de(Champ::Piles) {
+                0 => Jauge(b.pourcent, ton, d, signe),
+                1 => Dessus(i, b.pourcent, ton, d, signe),
+                _ => Rond(i, b.pourcent as f32 / 100.0, if ton == Ton::Texte { Ton::Accent } else { ton }, d - 3.0, signe),
+            });
+        }
+        v
+    }
+
     fn contenu(&self, g: Genre) -> Vec<Morceau> {
         let r = &self.reglages;
         let mot = |m: &str, ton: Ton| Texte(m.into(), 12.0, 600, ton, 0.0);
@@ -704,7 +759,7 @@ impl Barre {
             Genre::Pilule => self.contenu_pilule(),
             Genre::Musique => {
                 if let Some((v, _)) = self.volume {
-                    return vec![Icone(if v == 0.0 { '\u{E74F}' } else { '\u{E767}' }, 15.0, Ton::Accent), Espace(8.0), Anneau(v, Ton::Accent), Espace(8.0), Fixe(pour_cent(v), 12.0, 600, Ton::Texte, 40.0)];
+                    return vec![Icone(if v == 0.0 { '\u{E74F}' } else { '\u{E767}' }, 15.0, Ton::Accent), Espace(8.0), Anneau(v, Ton::Accent), Espace(8.0), Fixe(pour_cent(v), 12.0, 600, Ton::Texte, pour_cent(1.0))];
                 }
                 let Some(p) = &self.piste else { return vec![] };
                 let cote = (self.taille.barre - 14.0).min(40.0);
@@ -744,7 +799,7 @@ impl Barre {
                         }
                         _ => {
                             entre(&mut v, 8.0);
-                            v.extend([Anneau(x, ton), Espace(6.0), Texte(n.into(), 10.5, 500, Ton::Pale, 0.0), Espace(4.0), Fixe(pour_cent(x), 12.0, 600, Ton::Texte, 36.0)]);
+                            v.extend([Anneau(x, ton), Espace(6.0), Texte(n.into(), 10.5, 500, Ton::Pale, 0.0), Espace(4.0), Fixe(pour_cent(x), 12.0, 600, Ton::Texte, pour_cent(1.0))]);
                         }
                     }
                 }
@@ -754,32 +809,8 @@ impl Barre {
                 }
                 v
             }
-            Genre::Batteries => {
-                let mut v = vec![];
-                for b in self.batteries.iter().filter(|b| !(b.genre == "casque" && self.deja(Champ::PCasque))) {
-                    let ton = Ton::batterie(b.pourcent, b.charge);
-                    // La couleur seule ne suffit pas : un éclair en charge, un point d'exclamation quand elle est basse.
-                    let signe = if b.charge { Some('\u{E945}') } else { matches!(ton, Ton::Mauvais | Ton::Attention).then_some('\u{E8C9}') };
-                    // La place de « 100 % » est toujours gardée : la barre ne bouge pas.
-                    let nombre = Fixe(pour_cent(b.pourcent as f32 / 100.0), 12.5, 600, Ton::Texte, 36.0);
-                    let i = icone_batterie(&b.genre);
-                    match r.de(Champ::Piles) {
-                        0 => {
-                            entre(&mut v, 6.0);
-                            v.push(Rond(i, b.pourcent as f32 / 100.0, if ton == Ton::Texte { Ton::Accent } else { ton }, 25.0, signe));
-                        }
-                        1 => {
-                            entre(&mut v, 6.0);
-                            v.extend([Marque(i, 15.0, ton, signe), Espace(6.0), nombre]);
-                        }
-                        _ => {
-                            entre(&mut v, 6.0);
-                            v.extend([Rond(i, b.pourcent as f32 / 100.0, if ton == Ton::Texte { Ton::Accent } else { ton }, 25.0, signe), Espace(6.0), nombre]);
-                        }
-                    }
-                }
-                v
-            }
+            Genre::Batteries if self.deja(Champ::PBatteries) => vec![],
+            Genre::Batteries => self.piles(),
             Genre::Avis => {
                 let mut v = vec![];
                 for a in &self.avis {
@@ -813,11 +844,8 @@ impl Barre {
                 let h = unsafe { GetLocalTime() };
                 let heure = if r.oui(Champ::Secondes) { format!("{:02}:{:02}:{:02}", h.wHour, h.wMinute, h.wSecond) } else { format!("{:02}:{:02}", h.wHour, h.wMinute) };
                 let mut v = vec![];
-                if r.oui(Champ::Jourdate) && self.taille.barre >= DEUX_LIGNES {
-                    let court = |m: &str, n: usize| t(m).chars().take(n).collect::<String>();
-                    let (j, m) = (court(JOURS[jour_semaine(h.wYear as i32, h.wMonth as u32, h.wDay as u32)], 3), MOIS[(h.wMonth as usize).clamp(1, 12) - 1]);
-                    let m = if anglais() { court(m, 3) } else { MOIS_COURTS[(h.wMonth as usize).clamp(1, 12) - 1].to_string() };
-                    v.push(Double(heure, if anglais() { format!("{j}, {m} {}", h.wDay) } else { format!("{j}. {} {m}", h.wDay) }, true, 0.0));
+                if r.oui(Champ::Jourdate) && self.taille.barre >= DEUX_LIGNES_HEURE {
+                    v.push(Double(heure, date_courte(&h, r.de(Champ::Jourdate) == 2), true, 0.0));
                     if r.oui(Champ::Cloche) {
                         v.extend([Espace(10.0), Icone('\u{EA8F}', 14.0, Ton::Texte)]);
                     }
@@ -825,7 +853,8 @@ impl Barre {
                 }
                 if r.oui(Champ::Jourdate) {
                     let j: String = t(JOURS[jour_semaine(h.wYear as i32, h.wMonth as u32, h.wDay as u32)]).chars().take(3).collect();
-                    v.extend([Texte(format!("{j}{} {}", if anglais() { "" } else { "." }, h.wDay), 11.5, 400, Ton::Pale, 0.0), Espace(7.0)]);
+                    let court = if r.de(Champ::Jourdate) == 2 { jour_mois(&h) } else { format!("{j}{} {}", if anglais() { "" } else { "." }, h.wDay) };
+                    v.extend([Texte(court, 11.5, 400, Ton::Pale, 0.0), Espace(7.0)]);
                 }
                 v.push(Texte(heure, 13.0, 650, Ton::Texte, 0.0));
                 if r.oui(Champ::Cloche) {
@@ -1721,7 +1750,8 @@ impl Barre {
             self.ranger_entrees();
             self.c.oublier_icones(|c| self.entrees.iter().any(|e| e.cle == c));
         }
-        let dessous = fenetres::places(&self.programmes);
+        // Quand les fenêtres passent devant elle, il n'y a que le bureau dessous.
+        let dessous = if self.derriere() { vec![] } else { fenetres::places(&self.programmes) };
         #[cfg(feature = "scenario")]
         let dessous = self.faux.2.clone().unwrap_or(dessous);
         let bouge = dessous != self.dessous;

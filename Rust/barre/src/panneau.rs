@@ -42,8 +42,10 @@ pub enum Action {
     Montrer(Genre),
     /// Une taille prête.
     Taille(usize),
-    /// Le logo de Windows avec les programmes, ou au début.
-    Logo(bool),
+    /// Où vont le logo de Windows et les programmes : au centre, logo au début, à gauche, à droite.
+    Disposer(usize),
+    /// Montrer la batterie de cet appareil, ou plus.
+    Batterie(usize),
     Annuler,
     Fermer,
     /// Un élément se prend et se glisse ; sans bouger, un clic le montre ou le retire.
@@ -53,7 +55,6 @@ pub enum Action {
     Remettre,
     /// Remplacer la barre de Windows ? Rien : non ; sinon, en gardant son bureau ou pas.
     Repondre(Option<bool>),
-    Ranger(Cote),
     /// La réglette du volume, ou celle d'un programme.
     GlisserSon(Option<usize>),
     CouperSon(Option<usize>),
@@ -119,10 +120,22 @@ const CASE: f32 = 40.0;
 const PAR_LIGNE: usize = 5;
 /// Autant de programmes qu'il en tient dans le panneau du son ; le mélangeur de Windows montre le reste.
 const VOIX_MONTREES: usize = 6;
+/// Les façons de montrer une batterie.
+pub const PILES: [(&str, i32); 3] = [("Dans l'anneau", 0), ("Sur l'icône", 1), ("Sans chiffre", 2)];
 /// À la place du numéro d'un programme : le micro.
 pub const MICRO: usize = usize::MAX;
 const RAPIDES: &str = "réglages rapides";
 
+/// Un petit écran avec sa barre.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Croquis {
+    /// La barre par-dessus la fenêtre agrandie, la fenêtre arrêtée à la barre, la fenêtre devant la barre.
+    Flotte,
+    Arretee,
+    Derriere,
+    /// Où sont le logo de Windows et les programmes, de 0 (gauche) à 1 (droite).
+    Places(f32, f32),
+}
 /// Une ligne de « Personnaliser ».
 #[derive(Clone, Debug, PartialEq)]
 pub enum Ligne {
@@ -134,10 +147,11 @@ pub enum Ligne {
     Reglette(&'static str, Champ, &'static str),
     Couleurs,
     Profils,
-    /// Les programmes à gauche, au centre ou à droite.
-    Place,
+    /// Des choix qu'un petit dessin explique mieux qu'un mot.
+    Croquis(&'static str, Vec<(Croquis, &'static str, Action)>),
+    /// Les appareils dont la batterie est montrée.
+    Appareils,
     Tailles,
-    Logo,
     /// Tous les éléments, à prendre.
     Elements,
     /// Vers les autres onglets.
@@ -156,6 +170,7 @@ impl Ligne {
                 _ => 54.0,
             },
             Ligne::Elements => Genre::TOUS.len().div_ceil(GRILLE.0) as f32 * GRILLE.1 + 8.0,
+            Ligne::Croquis(..) => 92.0,
             Ligne::Plus => 40.0,
             Ligne::Pied | Ligne::Reponses => 46.0,
             _ => RANG,
@@ -179,10 +194,10 @@ impl Barre {
                     Note("Glisse un élément sur la barre pour le déplacer, ou hors d'elle pour le retirer. Ici, un clic le retire ou le remet."),
                     Elements,
                     Tailles,
-                    Logo,
-                    Place,
-                    Choix("Batteries", Champ::Piles, vec![("Anneau", 0), ("Pourcentage", 1), ("Les deux", 2)]),
-                    Choix("Bord de l'écran", Champ::Haut, vec![("En bas", 0), ("En haut", 1)]),
+                    Reglette("Hauteur", Champ::Hauteur, "px"),
+                    Reglette("Icônes", Champ::Cote, "px"),
+                    Ligne::Croquis("Logo Windows et programmes", vec![(self::Croquis::Places(0.36, 0.52), "Au centre", Action::Disposer(0)), (self::Croquis::Places(0.0, 0.42), "Logo au début", Action::Disposer(1)), (self::Croquis::Places(0.0, 0.16), "À gauche", Action::Disposer(2)), (self::Croquis::Places(0.60, 0.76), "À droite", Action::Disposer(3))]),
+                    Choix("Batteries", Champ::Piles, PILES.to_vec()),
                 ];
                 if crate::barre::ecrans().len() > 1 && self.reglages.oui(Champ::Tous) {
                     v.push(Bascule("Les mêmes réglages sur chaque écran", Champ::Pareil));
@@ -215,10 +230,11 @@ impl Barre {
                 Bascule("Carte graphique", Champ::Graphique),
                 Bascule("Mémoire", Champ::Memoire),
                 Bascule("Fréquence de l'écran", Champ::Hertz),
+                Appareils,
                 Choix("Mesures", Champ::Mesures, vec![("Chiffres", 0), ("Anneaux", 1), ("Complet", 2)]),
                 Choix("Musique", Champ::Morceau, vec![("Pochette", 0), ("Titre", 1), ("Tout", 2)]),
                 Bascule("Écrire « Jeu » ou « Bureautique »", Champ::Etat),
-                Bascule("Date", Champ::Jourdate),
+                Choix("Date", Champ::Jourdate, vec![("Non", 0), ("Mer. 30 déc.", 1), ("30/12/2026", 2)]),
                 Bascule("Secondes", Champ::Secondes),
                 Bascule("Bouton des réglages rapides", Champ::Rapides),
                 Bascule("Son et réseau sur ce bouton", Champ::Etats),
@@ -231,7 +247,8 @@ impl Barre {
                 Bascule("Heure", Champ::PHeure),
                 Bascule("Température de la carte graphique", Champ::PChaleur),
                 Bascule("Mémoire", Champ::PMemoire),
-                Bascule("Batterie du casque", Champ::PCasque),
+                Bascule("Batteries", Champ::PBatteries),
+                Appareils,
                 Bascule("Volume", Champ::PVolume),
                 Bascule("Ne pas le montrer aussi ailleurs", Champ::PSeul),
                 Note("Ce que montre la pilule quitte alors le reste de la barre : rien n'y est en double."),
@@ -277,11 +294,12 @@ impl Barre {
                         v.push(Note(if self.reglages.oui(Champ::Explorateur) { "Les autres écrans gardent la barre de Windows." } else { "Sans l'Explorateur, les autres écrans n'ont pas de barre." }));
                     }
                 }
+                v.push(Ligne::Croquis("Les fenêtres agrandies", vec![(self::Croquis::Flotte, "Sous la barre", Action::Regler(Champ::Fenetres, 0)), (self::Croquis::Arretee, "Arrêtées à la barre", Action::Regler(Champ::Fenetres, crate::barre::ARRETEES)), (self::Croquis::Derriere, "Devant la barre", Action::Regler(Champ::Fenetres, crate::barre::DEVANT_ELLE))]));
                 v.push(Choix("Se cacher", Champ::Cacher, vec![("Non", 0), ("Toujours", 1), ("Si une fenêtre la touche", 2)]));
                 v
             }
             _ => {
-                let mut v = vec![Choix("Forme", Champ::Colle, vec![("Îlots", 0), ("Collée au bord", 1)]), Tailles, Reglette("Hauteur", Champ::Hauteur, "px")];
+                let mut v = vec![Choix("Forme", Champ::Colle, vec![("Îlots", 0), ("Collée au bord", 1)]), Choix("Bord de l'écran", Champ::Haut, vec![("En bas", 0), ("En haut", 1)]), Tailles, Reglette("Hauteur", Champ::Hauteur, "px")];
                 if !self.profils.is_empty() {
                     v.push(Profils);
                 }
@@ -512,9 +530,15 @@ impl Barre {
                 self.reglages.mettre_taille(n);
                 return self.appliquer(true);
             }
-            Action::Logo(avec) => {
-                self.reglages.placer_logo(avec);
+            Action::Disposer(n) => {
+                self.reglages.disposer(n);
                 return self.appliquer(true);
+            }
+            Action::Batterie(n) => {
+                if let Some(b) = self.batteries.get(n) {
+                    self.reglages.basculer_batterie(&b.nom);
+                    return self.appliquer(true);
+                }
             }
             Action::Regler(Champ::Pareil, v) => {
                 self.reglages.separer_les_barres(v == 0, crate::barre::ecrans().len());
@@ -590,11 +614,6 @@ impl Barre {
                 self.reglages.profil = n.checked_sub(1).and_then(|n| self.profils.get(n)).map(|p| p.nom.clone());
                 self.reglages.mettre(Champ::Hauteur, 0);
                 self.reglages.mettre(Champ::Cote, 0);
-                return self.appliquer(true);
-            }
-            Action::Ranger(c) => {
-                self.reglages.ranger(Genre::Programmes, c);
-                self.reglages.mettre(Champ::Centre, 0);
                 return self.appliquer(true);
             }
             Action::Remettre => {
@@ -878,21 +897,53 @@ impl Barre {
                     p.icon('\u{E76C}', rect(z.right() - 30.0, z.y, 20.0, z.h), 10.0, pal.text);
                     zones.push((z, Action::Onglet(1)));
                 }
-                Ligne::Choix(..) | Ligne::Place | Ligne::Tailles | Ligne::Logo => {
+                Ligne::Croquis(m, options) => {
+                    p.text(t(m), rect(r.x, r.y + 2.0, r.w, 18.0), style(12.5, 500, pal.text, Align::Left));
+                    let cartes = rect(r.x, r.y + 24.0, r.w, 62.0).columns(options.len(), 6.0);
+                    for (z, (c, nom, a)) in cartes.into_iter().zip(options) {
+                        let ici = match a {
+                            Action::Regler(c, v) => self.reglages.de(c) == v,
+                            Action::Disposer(n) => self.reglages.disposition() == Some(n),
+                            _ => false,
+                        };
+                        p.fill(z, 13.0, if ici { pal.raised } else { pal.track });
+                        if ici || vise(zones) {
+                            p.stroke(z, 13.0, if ici { 2.0 } else { 1.0 }, pal.accent);
+                        }
+                        dessiner(p, c, rect(z.x, z.y + 5.0, z.w, 36.0).center(58.0, 34.0), pal);
+                        p.text(t(nom), rect(z.x + 2.0, z.bottom() - 19.0, z.w - 4.0, 15.0), style(10.5, if ici { 650 } else { 500 }, pal.text, Align::Center));
+                        zones.push((z, a));
+                    }
+                }
+                Ligne::Appareils => {
+                    nom("Appareils", 90.0);
+                    let n = self.batteries.len();
+                    if n == 0 {
+                        p.text(t("Aucune batterie lue"), rect(r.x + 100.0, r.y, r.w - 100.0, r.h), style(11.5, 450, pal.dim, Align::Right));
+                    }
+                    let mut x = r.right();
+                    // Autant d'appareils qu'il en tient, dans l'ordre de la barre.
+                    let place = ((r.w - 90.0) / n.max(1) as f32 - 4.0).min(120.0);
+                    for (n, b) in self.batteries.iter().enumerate().rev() {
+                        let l = (p.measure(&b.nom, 11.5, 600) + 36.0).min(place);
+                        x -= l;
+                        let z = rect(x, r.y + 4.0, l, 24.0);
+                        let la = !self.reglages.batteries_retirees.contains(&b.nom);
+                        p.fill(z, 12.0, if la { pal.accent } else if vise(zones) { pal.raised } else { pal.track });
+                        let c = if la { pal.on_accent } else { pal.dim };
+                        p.icon(icone_batterie(&b.genre), rect(z.x + 6.0, z.y, 18.0, z.h), 12.0, c);
+                        p.text(&b.nom, rect(z.x + 27.0, z.y, z.w - 33.0, z.h), style(11.5, if la { 650 } else { 500 }, c, Align::Left));
+                        zones.push((z, Action::Batterie(n)));
+                        x -= 4.0;
+                    }
+                }
+                Ligne::Choix(..) | Ligne::Tailles => {
                     // Nom, puis pour chaque choix son nom, ce qu'il fait, et si c'est celui-là.
                     let (m, options): (_, Vec<(&str, Action, bool)>) = match ligne {
                         Ligne::Choix(m, c, o) => (m, o.into_iter().map(|(n, v)| (n, Action::Regler(c, v), self.reglages.de(c) == v)).collect()),
-                        Ligne::Tailles => {
+                        _ => {
                             let la = self.reglages.taille();
                             ("Taille", TAILLES.iter().enumerate().map(|(n, x)| (x.0, Action::Taille(n), la == Some(n))).collect())
-                        }
-                        Ligne::Logo => {
-                            let (pose, avec) = (self.reglages.pose(Genre::Demarrer).montre, self.reglages.logo_avec());
-                            ("Logo Windows", vec![("Avec les programmes", Action::Logo(true), pose && avec), ("Au début", Action::Logo(false), pose && self.reglages.ilots.first().is_some_and(|p| p.genre == Genre::Demarrer))])
-                        }
-                        _ => {
-                            let la = (!self.reglages.oui(Champ::Centre)).then(|| self.reglages.pose(Genre::Programmes).cote);
-                            ("Programmes", [("À gauche", Cote::Gauche), ("Au centre", Cote::Milieu), ("À droite", Cote::Droite)].map(|(n, c)| (n, Action::Ranger(c), la == Some(c))).to_vec())
                         }
                     };
                     let larges: Vec<f32> = options.iter().map(|o| p.measure(t(o.0), 11.5, 600) + 18.0).collect();
@@ -1148,6 +1199,37 @@ fn bornes(c: Champ) -> (i32, i32) {
 }
 pub fn style(size: f32, weight: u16, color: smooth_shapes::color::Color, align: Align) -> TextStyle {
     TextStyle { size, weight, align, color, wrap: false }
+}
+/// Un petit écran, sa barre en couleur, et ce qu'il y a autour.
+fn dessiner(p: &Painter, c: Croquis, e: Rect, pal: &Palette) {
+    let (fenetre, trait_) = (pal.text.alpha(0.30), pal.text.alpha(0.55));
+    p.stroke(e, 5.0, 1.2, trait_);
+    let dedans = e.inset(2.5, 2.5);
+    let barre = rect(dedans.x + 5.0, dedans.bottom() - 7.0, dedans.w - 10.0, 5.0);
+    let en_barre = |p: &Painter| p.fill(barre, 2.5, pal.accent);
+    match c {
+        Croquis::Flotte => {
+            p.fill(dedans, 3.0, fenetre);
+            en_barre(p);
+        }
+        Croquis::Arretee => {
+            p.fill(rect(dedans.x, dedans.y, dedans.w, dedans.h - 9.5), 3.0, fenetre);
+            en_barre(p);
+        }
+        Croquis::Derriere => {
+            en_barre(p);
+            // La fenêtre passe devant : la barre ne se voit plus que là où il n'y a rien.
+            let f = rect(dedans.x + 15.0, dedans.y + 3.0, dedans.w - 15.0, dedans.h - 3.0);
+            p.fill(f, 3.0, if pal.dark { rgb(0x8a8f9a) } else { rgb(0xb9bfca) });
+        }
+        Croquis::Places(logo, programmes) => {
+            let b = rect(dedans.x + 1.0, e.cy() - 6.0, dedans.w - 2.0, 12.0);
+            p.fill(b, 6.0, fenetre);
+            let x = |part: f32| b.x + 3.0 + part * (b.w - 6.0);
+            crate::dessin::logo(p, rect(x(logo), b.y, 8.0, b.h), 7.0, pal.accent);
+            (0..3).for_each(|n| p.circle(x(programmes) + 3.0 + n as f32 * 5.0, b.cy(), 1.8, pal.text));
+        }
+    }
 }
 fn interrupteur(p: &Painter, pal: &Palette, r: Rect, oui: bool) {
     let z = rect(r.right() - 36.0, r.cy() - 10.0, 36.0, 20.0);

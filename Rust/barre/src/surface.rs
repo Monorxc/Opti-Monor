@@ -31,6 +31,31 @@ pub struct Surface {
     pub racine: ContainerVisual,
     /// Elle doit être à l'écran.
     montree: Cell<bool>,
+    /// Juste au-dessus du bureau : les autres fenêtres passent devant elle.
+    derriere: Cell<bool>,
+}
+
+/// Depuis le fond : la fenêtre ordinaire la plus basse (rien s'il n'y en a pas), et si le bureau est levé devant des fenêtres (Windows + D).
+/// `sauf` : les nôtres, qui ne comptent pas.
+fn sur_le_bureau(sauf: [HWND; 2]) -> (Option<HWND>, bool) {
+    let mut basse = None;
+    unsafe {
+        let mut f = GetTopWindow(None).and_then(|f| GetWindow(f, GW_HWNDLAST)).unwrap_or_default();
+        for _ in 0..2000 {
+            if f.is_invalid() {
+                break;
+            }
+            if !sauf.contains(&f) && IsWindowVisible(f).as_bool() {
+                match (crate::fenetres::est_le_bureau(f), basse) {
+                    (true, Some(_)) => return (basse, true),
+                    (false, None) if !IsIconic(f).as_bool() => basse = Some(f),
+                    _ => {}
+                }
+            }
+            f = GetWindow(f, GW_HWNDPREV).unwrap_or_default();
+        }
+    }
+    (basse, false)
 }
 
 impl Surface {
@@ -50,7 +75,7 @@ impl Surface {
             let saisie = CreateWindowExW(ex, CLASSE, &nom, WS_POPUP, 0, 0, 1, 1, Some(f), None, module, None)?;
             // Un deux-cent-cinquante-cinquième d'opacité : invisible, mais la souris la trouve.
             SetLayeredWindowAttributes(saisie, COLORREF(0), 1, LWA_ALPHA)?;
-            Ok(Surface { f, saisie, cible, racine, montree: Cell::new(false) })
+            Ok(Surface { f, saisie, cible, racine, montree: Cell::new(false), derriere: Cell::new(false) })
         }
     }
     pub fn placer(&self, x: i32, y: i32, l: i32, h: i32) {
@@ -86,6 +111,9 @@ impl Surface {
         for f in [self.f, self.saisie] {
             let _ = unsafe { ShowWindow(f, if oui { SW_SHOWNOACTIVATE } else { SW_HIDE }) };
         }
+        if oui && self.derriere.get() {
+            self.revenir();
+        }
     }
     /// Elle devrait se voir, et ne se voit plus : cachée ou réduite par un autre programme, ou passée sous le bureau (Windows + D).
     pub fn perdue(&self) -> bool {
@@ -98,7 +126,9 @@ impl Surface {
         }
         unsafe {
             let devant = |f| WINDOW_EX_STYLE(GetWindowLongPtrW(f, GWL_EXSTYLE) as u32).contains(WS_EX_TOPMOST);
-            if [self.f, self.saisie].iter().any(|f| !IsWindowVisible(*f).as_bool() || IsIconic(*f).as_bool() || !devant(*f)) {
+            // Derrière les fenêtres, elle ne passe devant que pour suivre le bureau.
+            let voulu = !self.derriere.get() || sur_le_bureau([self.f, self.saisie]).1;
+            if [self.f, self.saisie].iter().any(|f| !IsWindowVisible(*f).as_bool() || IsIconic(*f).as_bool() || devant(*f) != voulu) {
                 return true;
             }
             // Ce qui est au-dessus : quelques fenêtres « toujours devant », et parfois le bureau, que Windows vient de lever.
@@ -117,13 +147,31 @@ impl Surface {
     }
     /// La remet devant, sans prendre le clavier. Jamais pendant un plein écran : c'est ce qui ferait sortir d'un jeu.
     pub fn revenir(&self) {
-        for f in [self.f, self.saisie] {
+        let (basse, leve) = if self.derriere.get() { sur_le_bureau([self.f, self.saisie]) } else { (None, true) };
+        // Celle de la souris d'abord : elle reste juste au-dessus de l'autre.
+        for (f, apres) in [(self.saisie, basse), (self.f, Some(self.saisie))] {
             unsafe {
                 if !IsWindowVisible(f).as_bool() || IsIconic(f).as_bool() {
                     let _ = ShowWindow(f, SW_SHOWNOACTIVATE);
                 }
-                let _ = SetWindowPos(f, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER);
+                let poser = |apres| {
+                    let _ = SetWindowPos(f, Some(apres), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER);
+                };
+                poser(if leve { HWND_TOPMOST } else { HWND_NOTOPMOST });
+                if let Some(a) = apres.filter(|_| !leve) {
+                    poser(a);
+                }
             }
+        }
+    }
+    /// Les fenêtres passent devant elle, ou elle devant les fenêtres.
+    pub fn passer_derriere(&self, oui: bool) {
+        #[cfg(feature = "scenario")]
+        if crate::scenario::SOUS.load(std::sync::atomic::Ordering::Relaxed) {
+            return;
+        }
+        if self.derriere.replace(oui) != oui && self.montree.get() {
+            self.revenir();
         }
     }
     #[cfg(feature = "scenario")]

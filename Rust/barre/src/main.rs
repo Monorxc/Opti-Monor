@@ -289,7 +289,7 @@ fn accorder() -> Option<Result<()>> {
     BARRES.with(|b| {
         let mut b = b.try_borrow_mut().ok()?;
         let premiere = b.first()?;
-        let (voulu, haut, libre) = (premiere.reglages.oui(Champ::Remplacer), premiere.reglages.oui(Champ::Haut), premiere.se_cache());
+        let (voulu, haut, libre) = (premiere.reglages.oui(Champ::Remplacer), premiere.reglages.oui(Champ::Haut), b.iter().any(|b| b.sans_place()));
         // Sur un bureau d'essai, l'Explorateur n'est jamais touché.
         let seul = !premiere.reglages.oui(Champ::Explorateur) && interface::le_vrai_bureau();
         // Un écran a pu être branché ou débranché depuis.
@@ -618,6 +618,8 @@ fn oublier_la_recherche() {
             b.c.index.borrow_mut().alleger();
             b.c.oublier_images();
         });
+        // Ce qui vient d'être lâché est rendu à Windows un peu après.
+        unsafe { SetTimer(Some(chef()), T_MENAGE, 1500, None) };
     }
 }
 /// Lire un fond d'écran ou des icônes demande un instant beaucoup de mémoire, que le programme garderait pour rien.

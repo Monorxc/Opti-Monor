@@ -119,19 +119,22 @@ pub fn repondre(quoi: u32, q: &mut Question, nous: RECT) -> usize {
 }
 /// Dit à Windows la place qui reste, puis aux autres barres que quelque chose a bougé.
 fn ranger(v: &[Bord], sauf: isize) {
-    let a_faire: Vec<RECT> = crate::barre::ecrans()
+    let a_faire: Vec<(RECT, RECT)> = crate::barre::ecrans()
         .into_iter()
         .filter_map(|m| {
             let i = infos(m);
             let t = reste(i.rcMonitor, v.iter().filter_map(|b| b.place.map(|p| (b.cote, p))).filter(|(_, p)| ecran_de(p) == m));
-            (t != i.rcWork && t.right > t.left && t.bottom > t.top).then_some(t)
+            (t != i.rcWork && t.right > t.left && t.bottom > t.top).then_some((i.rcWork, t))
         })
         .collect();
     if !a_faire.is_empty() && crate::interface::tenue() {
-        // À part : Windows prévient toutes les fenêtres, et l'une d'elles peut être figée.
+        // À part : une des fenêtres à étirer peut être figée.
         std::thread::spawn(move || {
-            for mut t in a_faire {
-                let _ = unsafe { SystemParametersInfoW(SPI_SETWORKAREA, 0, Some(&mut t as *mut _ as _), SPIF_SENDCHANGE) };
+            for (avant, mut t) in a_faire {
+                // Sans annonce à tous les programmes : les fenêtres qu'on agrandira s'y tiennent d'elles-mêmes, et celles qui le sont déjà sont étirées ici.
+                if unsafe { SystemParametersInfoW(SPI_SETWORKAREA, 0, Some(&mut t as *mut _ as _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) }.is_ok() {
+                    etirer(avant, t);
+                }
             }
         });
     }
@@ -139,6 +142,30 @@ fn ranger(v: &[Bord], sauf: isize) {
         const PLACES_CHANGEES: usize = 1;
         let _ = unsafe { PostMessageW(Some(HWND(b.f as _)), b.message, WPARAM(PLACES_CHANGEES), LPARAM(0)) };
     }
+}
+/// Les fenêtres déjà agrandies sur cet écran suivent la place qui a changé. Sans l'Explorateur, Windows ne le fait pas.
+fn etirer(avant: RECT, apres: RECT) {
+    unsafe extern "system" fn une(f: HWND, l: LPARAM) -> windows::core::BOOL {
+        let (avant, apres) = &*(l.0 as *const (RECT, RECT));
+        let mut r = RECT::default();
+        if IsWindowVisible(f).as_bool() && IsZoomed(f).as_bool() && !IsIconic(f).as_bool() && GetWindowRect(f, &mut r).is_ok() {
+            if let Some(n) = etiree(r, *avant, *apres) {
+                let _ = SetWindowPos(f, None, n.left, n.top, n.right - n.left, n.bottom - n.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+            }
+        }
+        true.into()
+    }
+    let _ = unsafe { EnumWindows(Some(une), LPARAM(&(avant, apres) as *const _ as _)) };
+}
+/// Sa nouvelle place, si elle remplissait l'ancienne : ses bords invisibles débordent d'autant qu'avant.
+fn etiree(r: RECT, avant: RECT, apres: RECT) -> Option<RECT> {
+    let d = |a: i32, b: i32| (a - b).abs() <= 20;
+    (d(r.left, avant.left) && d(r.top, avant.top) && d(r.right, avant.right) && d(r.bottom, avant.bottom)).then(|| RECT {
+        left: r.left + apres.left - avant.left,
+        top: r.top + apres.top - avant.top,
+        right: r.right + apres.right - avant.right,
+        bottom: r.bottom + apres.bottom - avant.bottom,
+    })
 }
 /// Une barre arrêtée de force ne rend pas sa place ; les écrans changent. À revoir de temps en temps.
 pub fn verifier() {
@@ -172,6 +199,14 @@ mod essais {
     fn ce_qui_reste() {
         let p = [(ABE_BOTTOM, RECT { top: 740, ..E }), (ABE_TOP, RECT { bottom: 30, ..E }), (ABE_BOTTOM, RECT { top: 760, ..E })];
         assert_eq!(reste(E, p.into_iter()), RECT { top: 30, bottom: 740, ..E });
+    }
+    #[test]
+    fn les_agrandies_suivent() {
+        let (avant, apres) = (RECT { bottom: 740, ..E }, E);
+        let r = RECT { left: -8, top: -8, right: 1008, bottom: 748 };
+        assert_eq!(etiree(r, avant, apres), Some(RECT { bottom: 808, ..r }));
+        assert_eq!(etiree(RECT { bottom: 808, ..r }, apres, avant), Some(r), "et retour");
+        assert_eq!(etiree(RECT { left: 1000, right: 2000, ..r }, avant, apres), None, "un autre écran");
     }
     #[test]
     fn aller_retour_des_octets() {

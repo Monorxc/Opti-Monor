@@ -91,7 +91,7 @@ champs! {
     // Écrans
     Remplacer 0 0 1, Explorateur 0 0 1, Tous 0 0 1, Siennes 0 0 1, Pareil 1 0 1,
     // Allure
-    Centre 0 0 3, Haut 0 0 1, Ecran 0 0 3, Verre 20 0 100, Couleur 0 0 8, Colle 0 0 1, Reunis 0 0 1, Cacher 0 0 2,
+    Centre 0 0 3, Haut 0 0 1, Ecran 0 0 3, Verre 20 0 100, Couleur 0 0 8, Colle 0 0 1, Reunis 0 0 1, Cacher 0 0 2, Fenetres 0 0 2,
     // Hauteur et icônes à zéro : celles de TrayCompact.
     Hauteur 48 0 72, Cote 24 0 44, Serre 12 2 30, Jour 10 2 24, Rond 70 0 100,
     // Programmes
@@ -99,10 +99,11 @@ champs! {
     // Mesures
     Processeur 1 0 1, Graphique 1 0 1, Memoire 1 0 1, Hertz 0 0 1,
     Mesures 0 0 2, Piles 0 0 2, Morceau 1 0 2, Etat 0 0 1,
-    Jourdate 1 0 1, Secondes 0 0 1, Rapides 1 0 1,
-    Etats 1 0 1, Cloche 1 0 1, Milieu 0 0 3,
+    // Date : non, « mer. 30 déc. » ou 30/12/2026.
+    Jourdate 1 0 2, Secondes 0 0 1, Rapides 1 0 1,
+    Etats 1 0 1, Cloche 0 0 1, Milieu 0 0 3,
     // Pilule
-    PMusique 0 0 1, PHeure 0 0 1, PChaleur 1 0 1, PMemoire 0 0 1, PCasque 0 0 1, PVolume 1 0 1, PSurvol 1 0 1, PSeul 1 0 1,
+    PMusique 0 0 1, PHeure 0 0 1, PChaleur 1 0 1, PMemoire 0 0 1, PBatteries 0 0 1, PVolume 1 0 1, PSurvol 1 0 1, PSeul 1 0 1,
     // Recherche
     Recherche 0 0 1, Web 0 0 3, Raccourci 0 0 1,
 }
@@ -124,6 +125,8 @@ pub struct Reglages {
     pub epingles: Option<Vec<String>>,
     /// Le programme qui ouvre les dossiers. Rien : l'Explorateur de Windows.
     pub dossiers: Option<String>,
+    /// Les appareils dont la batterie n'est montrée nulle part, par leur nom. Un nouvel appareil est montré.
+    pub batteries_retirees: Vec<String>,
 }
 
 /// Ce qui vaut pour toutes les barres, même quand chacune a ses réglages.
@@ -138,9 +141,11 @@ fn poses_de_depart() -> Vec<Pose> {
     DEPART.split(',').filter_map(lire_pose).collect()
 }
 /// Change avec l'allure de départ : un fichier plus ancien garde ce que la personne a choisi, et prend la nouvelle allure pour le reste.
-const VERSION: i32 = 5;
-/// Ce qui a changé de valeur de départ, avec l'ancienne.
-const AVANT: [(Champ, i32); 3] = [(Champ::Hauteur, 0), (Champ::Jour, 8), (Champ::Rond, 100)];
+const VERSION: i32 = 6;
+/// La disposition en îlots date de celle-ci.
+const ILOTS_DEPUIS: i32 = 5;
+/// Ce qui a changé de valeur de départ : depuis quelle version, et l'ancienne valeur.
+const AVANT: [(i32, Champ, i32); 4] = [(5, Champ::Hauteur, 0), (5, Champ::Jour, 8), (5, Champ::Rond, 100), (6, Champ::Cloche, 1)];
 const ORDRE_AVANT: [(Genre, Cote); 7] = [(Mode, Cote::Gauche), (Programmes, Cote::Gauche), (Musique, Cote::Milieu), (Systeme, Cote::Droite), (Batteries, Cote::Droite), (Avis, Cote::Droite), (Heure, Cote::Droite)];
 
 /// Change seulement « remplacer la barre de Windows », sans toucher au reste : pour le secours et les commandes.
@@ -168,7 +173,8 @@ impl Reglages {
                 ilots.push(p);
             }
         }
-        let ancien = v("Version").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0) < VERSION;
+        let version = v("Version").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
+        let ancien = version < ILOTS_DEPUIS;
         if ancien && ilots.len() == 7 && ilots.iter().zip(ORDRE_AVANT).all(|(p, o)| (p.genre, p.cote) == o) {
             // Rien n'avait été déplacé : la nouvelle disposition, avec ce qui était caché ou coloré.
             let siens = std::mem::replace(&mut ilots, poses_de_depart());
@@ -201,9 +207,10 @@ impl Reglages {
         separer(&mut ilots);
         let profil = v("Profil").filter(|p| !p.is_empty());
         let lu = |c: &(Champ, &str, i32, i32, i32)| {
-            let n = v(c.1).and_then(|v| v.parse().ok())?;
-            // Une taille de TrayCompact choisie exprès reste.
-            let depart = ancien && AVANT.contains(&(c.0, n)) && !(c.0 == Champ::Hauteur && profil.is_some());
+            // « Batteries » remplace « Batterie du casque ».
+            let n = v(c.1).or_else(|| v("PCasque").filter(|_| c.0 == Champ::PBatteries)).and_then(|v| v.parse().ok())?;
+            // Une taille de TrayCompact choisie exprès reste. Les façons de montrer une batterie ne sont plus les mêmes.
+            let depart = AVANT.iter().any(|a| version < a.0 && (a.1, a.2) == (c.0, n)) && !(c.0 == Champ::Hauteur && profil.is_some()) || c.0 == Champ::Piles && version < 6;
             (!depart).then_some(n)
         };
         let v0 = |c: &(Champ, &str, i32, i32, i32)| if ancien && matches!(c.0, Champ::Hauteur | Champ::Cote) && profil.is_some() { 0 } else { c.2 };
@@ -225,7 +232,7 @@ impl Reglages {
                 siens.extend(ilots.iter().filter(|p| !siens.iter().any(|x| x.genre == p.genre)).map(|p| Pose { montre: false, ..*p }).collect::<Vec<_>>());
                 siens.sort_by_key(|p| p.cote as u8);
                 separer(&mut siens);
-                let siennes = CHAMPS.iter().zip(&valeurs).map(|(c, d)| v(&format!("{}@{n}", c.1)).and_then(|v| v.parse().ok()).filter(|_| !COMMUNS.contains(&c.0)).unwrap_or(*d).clamp(c.3, c.4)).collect();
+                let siennes = CHAMPS.iter().zip(&valeurs).map(|(c, d)| v(&format!("{}@{n}", c.1)).and_then(|v| v.parse().ok()).filter(|_| !COMMUNS.contains(&c.0) && !(version < 6 && matches!(c.0, Champ::Piles | Champ::Cloche))).unwrap_or(*d).clamp(c.3, c.4)).collect();
                 toutes.push((siennes, siens));
             }
         }
@@ -237,6 +244,7 @@ impl Reglages {
             profil: profil.clone(),
             epingles: v("ProgrammesEpingles").map(|e| e.split('|').filter(|s| !s.is_empty()).map(str::to_string).collect()),
             dossiers: v("Dossiers").filter(|d| !d.is_empty()),
+            batteries_retirees: v("BatteriesRetirees").map(|e| e.split('|').filter(|s| !s.is_empty()).map(str::to_string).collect()).unwrap_or_default(),
             ilots,
             fichier,
         }
@@ -314,6 +322,9 @@ impl Reglages {
         if let Some(d) = &self.dossiers {
             t += &format!("Dossiers={d}\n");
         }
+        if !self.batteries_retirees.is_empty() {
+            t += &format!("BatteriesRetirees={}\n", self.batteries_retirees.join("|"));
+        }
         t
     }
     pub fn garder(&self) -> std::io::Result<()> {
@@ -349,6 +360,14 @@ impl Reglages {
         self.profil = None;
         self.toutes = vec![];
         self.ilots = poses_de_depart();
+        self.batteries_retirees = vec![];
+    }
+    /// La batterie de cet appareil est montrée, ou plus.
+    pub fn basculer_batterie(&mut self, nom: &str) {
+        match self.batteries_retirees.iter().position(|b| b == nom) {
+            Some(n) => drop(self.batteries_retirees.remove(n)),
+            None => self.batteries_retirees.push(nom.replace(['|', '\n', '\r'], " ")),
+        }
     }
     /// La taille prête en place, si c'en est une.
     pub fn taille(&self) -> Option<usize> {
@@ -424,6 +443,27 @@ impl Reglages {
         self.ilots.iter_mut().filter(|p| p.genre == g).for_each(|p| p.montre = oui);
     }
     /// Un îlot change de côté. Au milieu, il passe devant les autres ; à gauche, derrière.
+    /// Une disposition toute faite du logo de Windows et des programmes : au centre, logo au début, à gauche, à droite.
+    pub fn disposer(&mut self, n: usize) {
+        self.mettre(Champ::Centre, 0);
+        self.ranger(Programmes, [Cote::Milieu, Cote::Milieu, Cote::Gauche, Cote::Droite][n.min(3)]);
+        self.placer_logo(n != 1);
+        self.montrer(Programmes, true);
+    }
+    /// Celle qui est en place, si c'en est une.
+    pub fn disposition(&self) -> Option<usize> {
+        let p = self.pose(Programmes);
+        if self.oui(Champ::Centre) || !p.montre || !self.pose(Demarrer).montre {
+            return None;
+        }
+        match (self.logo_avec(), p.cote) {
+            (true, Cote::Milieu) => Some(0),
+            (true, Cote::Gauche) => Some(2),
+            (true, Cote::Droite) => Some(3),
+            (false, Cote::Milieu) if self.ilots.first().is_some_and(|p| p.genre == Demarrer) => Some(1),
+            _ => None,
+        }
+    }
     pub fn ranger(&mut self, g: Genre, cote: Cote) {
         // Le logo de Windows suit les programmes quand il est avec eux.
         let logo = g == Programmes && self.logo_avec();
