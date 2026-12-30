@@ -1,22 +1,22 @@
     Updating crates.io index
  Downloading crates ...
   Downloaded proc-macro2 v1.0.112
-  Downloaded windows-future v0.3.2
-  Downloaded quote v1.0.47
-  Downloaded windows-collections v0.3.2
-  Downloaded windows-numerics v0.3.1
-  Downloaded windows-threading v0.2.1
-  Downloaded windows-interface v0.59.3
-  Downloaded unicode-ident v1.0.27
-  Downloaded serde_core v1.0.230
+  Downloaded serde v1.0.230
   Downloaded windows-implement v0.60.2
   Downloaded windows-link v0.2.1
-  Downloaded serde v1.0.230
-  Downloaded serde_derive v1.0.230
-  Downloaded syn v2.0.119
+  Downloaded windows-numerics v0.3.1
   Downloaded windows-result v0.4.1
+  Downloaded windows-collections v0.3.2
+  Downloaded windows-threading v0.2.1
+  Downloaded windows-interface v0.59.3
+  Downloaded windows-future v0.3.2
   Downloaded windows-strings v0.5.1
+  Downloaded quote v1.0.47
   Downloaded windows-core v0.62.2
+  Downloaded serde_derive v1.0.230
+  Downloaded unicode-ident v1.0.27
+  Downloaded serde_core v1.0.230
+  Downloaded syn v2.0.119
   Downloaded syn v3.0.11
   Downloaded windows v0.62.2
    Compiling proc-macro2 v1.0.112
@@ -26,3 +26,154 @@
    Compiling windows-result v0.4.1
    Compiling windows-strings v0.5.1
    Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling windows-threading v0.2.1
+   Compiling smooth-motion v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\motion)
+   Compiling opti-barre v0.5.2 (D:\a\Opti-Monor\Opti-Monor\Rust\barre)
+   Compiling syn v2.0.119
+   Compiling syn v3.0.11
+   Compiling serde_derive v1.0.230
+   Compiling windows-implement v0.60.2
+   Compiling windows-interface v0.59.3
+   Compiling windows-core v0.62.2
+   Compiling windows-collections v0.3.2
+   Compiling windows-future v0.3.2
+   Compiling windows-numerics v0.3.1
+   Compiling windows v0.62.2
+   Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
+   Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
+   Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
+    Finished `essai` profile [optimized] target(s) in 56.35s
+     Running unittests src\main.rs (target\essai\build\opti-barre/b4db3f1e3f3a4b8a\out\Barre-b4db3f1e3f3a4b8a.exe)
+
+running 112 tests
+test aide::essais::dessins ... ok
+test aide::essais::aller_retour ... ok
+test alttab::essais::fait_le_tour ... ok
+test alttab::essais::haut_et_bas ... ok
+test alttab::essais::la_derniere_utilisee_d_abord ... ok
+test apercu::essais::a_la_taille_de_windows ... ok
+test apercu::essais::beaucoup_de_fenetres ... ok
+test apercu::essais::une_ligne ... ok
+test avis::essais::vrai_bouton ... ignored, demande la vraie barre des tâches
+test avis::essais::icones_deja_dans_la_barre ... ok
+test barre::essais::plan_vide ... ok
+test barre::essais::titres_raccourcis_avant_les_icones ... ok
+test avis::essais::chemins_de_windows ... ok
+test barre::essais::toutes_les_icones_tiennent ... ok
+test bords::essais::aller_retour_des_octets ... ok
+test bords::essais::ce_qui_reste ... ok
+test bords::essais::chacun_contre_le_precedent ... ok
+test bords::essais::les_agrandies_suivent ... ok
+test bureau::essais::seulement_le_bureau ... ok
+test decor::essais::bande_coupee ... ok
+test decor::essais::verre_plus_clair_que_le_fond ... ok
+test avis::essais::vraies_icones ... ok
+test dessin::essais::tons ... ok
+test dessin::essais::largeurs ... ok
+test dispositions::essais::les_pretes_se_prennent ... ok
+test dispositions::essais::noms_de_fichiers ... ok
+test dispositions::essais::rien_de_personnel_et_rien_de_casse ... ok
+test donnees::essais::ages ... ok
+test donnees::essais::batteries_du_vrai_fichier ... ok
+test donnees::essais::calendrier ... ok
+test donnees::essais::profils_de_traycompact ... ok
+test donnees::essais::demande_de_mode ... ok
+test dossier::essais::dossier_ou_non ... ok
+test droits::essais::se_rouvrir_une_seule_fois ... ok
+test etats::essais::dessins ... ok
+test etats::essais::vrais_etats ... ok
+test dossier::essais::trouve_celui_d_opti_monor ... ok
+test explorateur::essais::a_cheval_sur_deux_ecrans ... ok
+test fenetres::essais::epingles_et_ouverts ... ok
+test fenetres::essais::jeu_ou_fenetre_agrandie ... ok
+test fenetres::essais::noms_et_raccourcis ... ok
+test fenetres::essais::tout_l_ecran ... ok
+test fenetres::essais::un_clic ... ok
+test fenetres::essais::une_autre_fenetre ... ok
+test fenetres::essais::vraies_fenetres ... ok
+test fond::essais::chaque_ecran_garde_le_sien ... ok
+test fond::essais::comme_l_explorateur ... ignored
+test icones::essais::ce_qu_il_faut_deplacer ... ok
+test icones::essais::releve_du_vrai_bureau ... ignored, demande le vrai bureau de Windows
+test icones::essais::releve_garde ... ok
+test icones::essais::un_ecran_s_eteint ... ok
+test icones::essais::un_releve_derange_n_efface_rien ... ok
+test index::essais::adresses ... ok
+test index::essais::calculs ... ok
+test index::essais::les_habitudes_comptent ... ok
+test index::essais::trouver ... ok
+test index::essais::usages_gardes ... ok
+test explorateur::essais::rien_n_attend_sans_fin ... ok
+test decor::essais::texte_toujours_lisible ... ok
+test langue::essais::table_en_ordre ... ok
+test langue::essais::textes_trouves ... ok
+test lieux::essais::a_sa_place ... ok
+test materiel::essais::noms_des_programmes ... ok
+test materiel::essais::vrai_materiel ... ok
+test memoire::essais::mesure_plausible ... ok
+test modifier::essais::le_nom_reste_sur_l_ecran ... ok
+test modifier::essais::viser_un_ilot ... ok
+test panneau::essais::entre_deux_bords ... ok
+test plateau::essais::budget_commun ... ok
+test plateau::essais::clics ... ok
+test plateau::essais::deja_recus ... ok
+test plateau::essais::icones_sans_transparence ... ok
+test plateau::essais::lire_une_demande ... ok
+test plateau::essais::par_la_meme_voie ... ok
+test langue::essais::rien_d_oublie ... FAILED
+test plateau::essais::suivre_une_icone ... ok
+test plateau::essais::vraie_icone_de_windows ... ok
+test ranger::essais::comme_windows ... ok
+test ranger::essais::ecran_d_a_cote ... ok
+test ranger::essais::moities_et_coins ... ok
+test reglages::essais::aller_retour ... ok
+test reglages::essais::ancien_fichier ... ok
+test reglages::essais::deplacer_un_ilot ... ok
+test reglages::essais::fichier_abime ... ok
+test reglages::essais::poser_un_element ... ok
+test reglages::essais::programmes_au_centre ... ok
+test reglages::essais::une_barre_par_ecran ... ok
+test reglages::essais::reprend_la_version_d_avant ... ok
+test remplacer::essais::jamais_d_abandon ... ok
+test remplacer::essais::place_tenue ... ok
+test secours::essais::liste_des_logos ... ok
+test secours::essais::seuls_les_arrets_recents_comptent ... ok
+test son::essais::montre_tout_de_suite ... ok
+test son::essais::ordre_des_programmes ... ok
+test systeme::essais::carte_graphique ... ok
+test systeme::essais::historique_limite ... ok
+test systeme::essais::processeur ... ok
+test son::vrai::essais::vrai_son ... ok
+test systeme::essais::vraie_chaleur ... ok
+test systeme::essais::vrais_ecrans ... ok
+test touches::essais::numeros ... ok
+test traycompact::essais::age_de_ce_programme ... ok
+test traycompact::essais::tailles_gardees_sans_lui ... ok
+test traycompact::essais::titre_lisible ... ok
+test widgets::essais::aller_et_retour ... ok
+test widgets::essais::jamais_de_trou ... ok
+test widgets::essais::ranger_retirer_remettre ... ok
+test widgets::essais::reprend_les_choix_d_avant ... ok
+test widgets::essais::viser_une_place ... ok
+test index::essais::vraies_applications ... ok
+test systeme::essais::vraie_carte_graphique ... ok
+test aide::essais::une_aide_muette_est_arretee ... ok
+
+failures:
+
+---- langue::essais::rien_d_oublie stdout ----
+
+thread 'langue::essais::rien_d_oublie' (8832) panicked at src\langue.rs:148:9:
+sans traduction :
+icones.rs : Encore
+icones.rs : Seul
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    langue::essais::rien_d_oublie
+
+test result: FAILED. 108 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.82s
+
+error: test failed, to rerun pass `--bin Barre`
