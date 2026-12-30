@@ -84,10 +84,12 @@ pub struct Panneau {
     pub demande: bool,
     /// La pilule s'est ouverte sous la souris : elle se referme quand la souris s'en va.
     pub au_survol: bool,
+    /// Le programme qui était devant quand il s'est ouvert.
+    pub devant: isize,
 }
 impl Panneau {
     pub fn nouveau(gfx: &Rc<Gfx>) -> Result<Panneau> {
-        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false })
+        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false, devant: 0 })
     }
 }
 
@@ -327,7 +329,7 @@ impl Barre {
             }
             return self.fermer_panneau();
         }
-        self.panneau.au_survol = false;
+        (self.panneau.au_survol, self.panneau.devant) = (false, 0);
         self.revenir_au_bord(false)?;
         self.panneau.ouvert = Some(d);
         self.changer_d_edition(d == Detail::Reglages);
@@ -988,7 +990,9 @@ impl Barre {
                         let z = rect(r.x + n as f32 * (large + 8.0), r.y + 10.0, large, 32.0);
                         let fin = a == Action::Fermer;
                         p.fill(z, 16.0, if fin { pal.accent } else if vise(zones) && actif { pal.raised } else { pal.track });
-                        p.text(t(m), z, style(12.0, 600, if fin { pal.on_accent } else if actif { pal.text } else { pal.dim }, Align::Center));
+                        // « Annuler » veut dire deux choses, que l'anglais distingue.
+                        let m = if a == Action::Annuler && anglais() { "Undo" } else { t(m) };
+                        p.text(m, z, style(12.0, 600, if fin { pal.on_accent } else if actif { pal.text } else { pal.dim }, Align::Center));
                         zones.push((z, a));
                     }
                 }

@@ -277,7 +277,7 @@ pub fn ecrans() -> Vec<HMONITOR> {
     });
     v
 }
-fn infos(m: HMONITOR) -> MONITORINFO {
+pub fn infos(m: HMONITOR) -> MONITORINFO {
     let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
     let _ = unsafe { GetMonitorInfoW(m, &mut i) };
     i

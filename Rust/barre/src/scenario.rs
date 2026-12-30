@@ -231,7 +231,7 @@ pub fn glisser(b: &mut Barre) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);
     if n == 0 {
         b.ouvrir(Detail::Reglages)?;
-        b.agir(Action::Onglet(3))?;
+        b.agir(Action::Onglet(panneau::ALLURE))?;
     } else if n < 200 {
         let x = (n as i32 * 3) % 100;
         let (c, v) = [(Champ::Verre, x), (Champ::Cote, 14 + x / 4), (Champ::Hauteur, 34 + x / 4), (Champ::Rond, 20 + x / 2)][n / 50];
@@ -1396,7 +1396,7 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             dire(entieres() && !remplacer::actif() && !b.reglages.oui(Champ::Remplacer), "au départ, la barre de Windows est là et rien n'est demandé", format!("{} barres", explorateur::barres().len()));
             dire(b.coin.1 as f32 + b.dim.1 < b.ecran.bottom as f32 + 20.0 * b.k && b.prise.place.is_none(), "la nôtre se pose à côté, sans prendre de place", format!("{:?}", b.coin));
             b.ouvrir(Detail::Reglages)?;
-            b.agir(Action::Onglet(4))?;
+            b.agir(Action::Onglet(panneau::ECRANS))?;
             // Comme le secours quand un autre programme a déjà Ctrl + Alt + Maj + B.
             let _ = unsafe { PostMessageW(Some(b.s.f), crate::M_SECOURS, WPARAM(crate::secours::RACCOURCI_PRIS), LPARAM(0)) };
         }

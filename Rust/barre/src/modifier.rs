@@ -9,6 +9,7 @@ use smooth_shapes::color::Palette;
 use smooth_shapes::{rect, Rect};
 use windows::core::*;
 use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -62,10 +63,19 @@ impl Pastille {
             }
         })
     }
+    /// Près de la souris, sans sortir de l'écran où elle est.
     fn suivre(&self, x: i32, y: i32) {
-        self.s.placer(x + 14, y + 14, (PASTILLE.0 * self.k).ceil() as i32, (PASTILLE.1 * self.k).ceil() as i32);
+        let (l, h) = ((PASTILLE.0 * self.k).ceil() as i32, (PASTILLE.1 * self.k).ceil() as i32);
+        let e = crate::barre::infos(unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) }).rcMonitor;
+        let (px, py) = place_du_nom((x, y), (l, h), e);
+        self.s.placer(px, py, l, h);
         self.s.montrer(true);
     }
+}
+/// À droite et en dessous de la souris ; de l'autre côté quand l'écran s'arrête là.
+fn place_du_nom(p: (i32, i32), dim: (i32, i32), e: RECT) -> (i32, i32) {
+    let cote = |p: i32, d: i32, fin: i32| if p + 14 + d <= fin { p + 14 } else { p - 14 - d };
+    (cote(p.0, dim.0, e.right).max(e.left), cote(p.1, dim.1, e.bottom).max(e.top))
 }
 /// Le dessin d'un élément ; rien : une corbeille.
 pub fn peindre_dessin(p: &Painter, g: Option<Genre>, r: Rect, taille: f32, pal: &Palette) {
@@ -258,6 +268,13 @@ pub fn curseur(b: &Barre, sur_la_barre: bool) -> PCWSTR {
 #[cfg(test)]
 mod essais {
     use super::*;
+    #[test]
+    fn le_nom_reste_sur_l_ecran() {
+        let e = RECT { left: -1920, top: 0, right: 0, bottom: 1080 };
+        assert_eq!(place_du_nom((-900, 500), (210, 40), e), (-886, 514));
+        assert_eq!(place_du_nom((-20, 1060), (210, 40), e), (-244, 1006), "au coin : de l'autre côté de la souris");
+        assert_eq!(place_du_nom((-1919, 3), (210, 40), e), (-1905, 17));
+    }
     #[test]
     fn viser_un_ilot() {
         use Genre::*;

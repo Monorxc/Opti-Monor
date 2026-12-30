@@ -822,7 +822,11 @@ fn clic_ailleurs(b: &mut Barre) -> Result<()> {
     let f = unsafe { WindowFromPoint(b.pointeur()) };
     // Pendant qu'on modifie, un clic sur la barre d'un autre écran compte aussi.
     let a_nous = b.modifiable() && unsafe { GetWindowThreadProcessId(f, None) == GetCurrentThreadId() };
-    if appuye && !a_nous && ou(b, f).is_none() {
+    // Windows nous cache le bouton de la souris au-dessus d'un programme administrateur : il vient alors devant, sous la souris.
+    let devant = unsafe { GetForegroundWindow() }.0 as isize;
+    let passe = std::mem::replace(&mut b.panneau.devant, devant);
+    let venu = passe != 0 && devant != passe && devant == unsafe { GetAncestor(f, GA_ROOT) }.0 as isize;
+    if (appuye || venu) && !a_nous && ou(b, f).is_none() {
         return b.fermer_panneau();
     }
     Ok(())

@@ -201,23 +201,26 @@ def modifier(e):
     touche(0x28); touche(0x28); touche(0x0D); r=attendre(lambda: visible('détail'),4); time.sleep(.8); return verifier('« Déplacer » ouvre « Modifier la barre »',r)
 def tirer(a,b,quoi,photo_en_route=None):
     souris(*a,6); time.sleep(.3); bouton(2); souris(*b,40); time.sleep(.6); r=visible('élément'); photo_en_route and photo(photo_en_route); bouton(4); time.sleep(1.2); verifier(f'{quoi} : le nom suit la souris, puis disparaît',r and not visible('élément'),(len(r),len(visible('élément'))))
-def refermer(e): souris((e[0]+e[2])//2,e[1]+(e[3]-e[1])//3,6); bouton(2); bouton(4); verifier('un clic ailleurs referme « Modifier la barre »',attendre(lambda: not visible('détail'),4) is not None)
+def refermer(e):
+    souris((e[0]+e[2])//2,e[1]+(e[3]-e[1])//3,6); d=u.GetForegroundWindow(); bouton(2); bouton(4); f=u.GetForegroundWindow(); dire('devant avant et après le clic :',classe(d),nom_de(pid_de(d)),'puis',classe(f),nom_de(pid_de(f))); verifier('un clic ailleurs referme « Modifier la barre »',attendre(lambda: not visible('détail'),4) is not None)
 if ETAPE=='gestes':
     ecrire_ini(Remplacer=1); S.Popen(['notepad.exe'],**RIEN); time.sleep(4); lancer(); verifier('la place est prise',prise()); time.sleep(4); photo('1-depart'); e=cadre(); dire('écran',e)
     titre('Un aperçu, puis la fenêtre en vraie grandeur')
     note=[f for f in fenetres() if nom_de(pid_de(f)).lower()=='notepad.exe' and classe(f)=='Notepad']; note and (u.ShowWindow(note[0],9),u.SetWindowPos(H(note[0]),None,e[0]+140,e[1]+60,620,380,0x14)); time.sleep(1)
-    y=milieu_barre(e); vu=None; l=e[2]-e[0]
-    for x in range(e[0]+l*3//10,e[0]+l*7//10,18):
+    y=milieu_barre(e); vu=vg=None; l=e[2]-e[0]; a=None
+    # De droite à gauche : le dernier programme ouvert est au bout de l'îlot.
+    for x in range(e[0]+l*66//100,e[0]+l*35//100,-18):
         souris(x,y,2); time.sleep(.9)
-        if visible('aperçu'): vu=x; break
-    verifier("un programme ouvert montre son aperçu",vu,vu); photo('2-apercu')
-    if vu:
-        a=rect(visible('aperçu')[0]); g=None
+        if not visible('aperçu'): continue
+        vu=x; a=rect(visible('aperçu')[0]); photo('2-apercu')
         for h in range(40,170,20):
-            souris(vu,y-h,3); time.sleep(.2)
-            g=attendre(lambda: visible('vraie grandeur'),1.5)
-            if g: break
-        time.sleep(.6); photo('3-vraie-grandeur'); w=visible('vraie grandeur'); verifier("sur l'aperçu, la fenêtre se montre en vraie grandeur",g is not None,(a,[rect(x) for x in w],[rect(x) for x in note]))
+            souris(x,y-h,3); vg=attendre(lambda: visible('vraie grandeur'),1.5)
+            if vg: break
+        if vg: break
+        souris(e[0]+l//2,e[1]+30,4); time.sleep(1)
+    verifier("un programme ouvert montre son aperçu",vu,vu)
+    if vu:
+        time.sleep(.6); photo('3-vraie-grandeur'); w=visible('vraie grandeur'); verifier("sur l'aperçu, la fenêtre se montre en vraie grandeur",vg is not None,(a,[rect(x) for x in w],[rect(x) for x in note]))
         verifier("... à sa place et à sa taille",w and note and all(abs(p-q)<=16 for p,q in zip(rect(w[0]),rect(note[0]))),([rect(x) for x in w],[rect(x) for x in note]))
         souris(e[0]+l//2,e[1]+30,6); t=attendre(lambda: not visible('vraie grandeur') and not visible('aperçu'),4); verifier('la souris partie, tout se referme',t is not None,t); photo('4-apres')
     titre('Modifier la barre'); d=ini_lignes()
@@ -263,7 +266,7 @@ if ETAPE=='ecrans':
         titre("Glisser d'un écran à l'autre : "+quoi); v=[cadre(n) for n in range(len(ecrans()))]; dire(v); a=v[0]; avant=ini_lignes()
         if not modifier(a): return
         for b in v[1:2]: tirer((a[0]+34,milieu_barre(a)),(b[2]-40,milieu_barre(b)),quoi,quoi.replace(' ','-')+'-en-route')
-        r=ini_lignes(); i=[l for l in r if l.startswith('Ilots@')]; dire(*r); n=[cherche(l) for l in i]; verifier(f"{quoi} : la recherche a quitté le premier écran pour l'autre, et c'est gardé",len(i)==len(v) and sum(n)==len(v)-1 and not n[0] and 'd:Recherche' in i[1],(avant,n))
+        r=ini_lignes(); i=[l for l in r if l.startswith('Ilots')]; dire(*r); n=[cherche(l) for l in i]; verifier(f"{quoi} : la recherche a quitté le premier écran pour l'autre, et c'est gardé",len(i)==len(v) and sum(n)==len(v)-1 and not n[0] and 'd:Recherche' in i[1],(avant,n))
         verifier(f'{quoi} : une barre sur chaque écran, toujours',all(len(barres_de(e))==1 for e,_ in ecrans())); photo(quoi.replace(' ','-')+'-pose'); refermer(a)
     if os.path.exists(APP):
         brancher(); verifier('la machine a plusieurs écrans',len(ecrans())>1,len(ecrans())); time.sleep(5); depart=ecrans(); dire('barres de Windows',windows_de()); photo('0-windows')
@@ -472,19 +475,19 @@ if ETAPE=='traycompact':
     x64=os.environ.get('PROCESSOR_ARCHITECTURE')!='ARM64' and 'arm' not in os.environ.get('M','')
     tc('--profil','3'); attendre(lambda: hotes(),25); time.sleep(3); etat_tc('profil à 40'); 
     if x64: verifier('TrayCompact règle la barre de Windows',hauteur()==40 and hotes(),hauteur())
-    d=time.time(); ecrire_ini(Remplacer=1); lancer(); t=prise(100); verifier('la place est prise',t,f'{t} s'); verifier("l'Explorateur est resté assez longtemps pour TrayCompact",tcini()['Echecs'] in('0',None),tcini())
+    d=time.time(); ecrire_ini(Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); verifier('la place est prise',t,f'{t} s'); verifier("l'Explorateur est resté assez longtemps pour TrayCompact",tcini()['Echecs'] in('0',None),tcini())
     vus,exp,d=0,0,time.time(); deja={x['pid'] for x in des('explorer.exe')}
     while time.time()-d<45: P=[x['nom'] for x in processus()]; vus=max(vus,P.count('TrayCompact.exe')); exp=max(exp,len([x for x in des('explorer.exe') if x['pid'] not in deja])); time.sleep(.15)
     etat_tc('pris'); verifier('il ne tente aucun branchement',vus==1,vus); verifier("il ne relance pas l'Explorateur",exp==0,exp); verifier('notre bureau lui répond',[h[0] for h in hotes()]==['Barre.exe'],hotes())
     a=travail()[3]; photo('tc-1-petite'); tc('--profil','4'); time.sleep(5); b=travail()[3]; etat_tc('profil à 56'); photo('tc-2-grande'); verifier('notre barre suit un profil changé',a-b==16,(a,b))
     r=commande('--rendre'); verifier('--rendre',r[0]==0,r); t=attendre(lambda: any(h[0]=='explorer.exe' for h in hotes()),40); time.sleep(4); etat_tc('rendu')
     if x64: verifier('la barre de Windows retrouve sa taille',hauteur()==56,(hauteur(),f'{t} s'))
-    commande('--quitter'); ecrire_ini(Remplacer=1); lancer(); t=prise(100); verifier('la place est reprise',t,f'{t} s')
+    commande('--quitter'); ecrire_ini(Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); verifier('la place est reprise',t,f'{t} s')
     for n in 1,2:
         touche(0x5B,0x49); t=attendre(parametres,30); dire('Paramètres',n,t,'s'); time.sleep(2); fermer(parametres()); time.sleep(2); ps1("Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force"); t=attendre(bureau_a_nous,130,.5); etat_tc(f'Paramètres {n}, reparti en {t} s')
     time.sleep(3); verifier('deux visites des Paramètres : tailles gardées',tcini()['Barre']=='56' and tcini()['Echecs'] in('0',None),tcini())
     a=travail()[3]; silence([EXE,'--leave']); time.sleep(3); etat_tc('TrayCompact fermé'); verifier('TrayCompact fermé : même taille',travail()[3]==a and not des('TrayCompact.exe'),travail())
-    commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Remplacer=1); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
+    commande('--quitter'); attendre(explorateur_la,10); shutil.rmtree(TC,ignore_errors=True); dire('retiré :',not os.path.exists(EXE)); ecrire_ini(Remplacer=1,Hauteur=0,Cote=0); lancer(); t=prise(100); time.sleep(2); verifier('TrayCompact retiré : même taille',t is not None and travail()[3]==a,(a,travail())); photo('tc-3-sans'); journal(20); propre()
 titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); r=reglages_windows(); ETAPE=='ecrans' and [v.__setitem__(2,v[2] and v[2][:48]) for v in (avant_registre,r)]; verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]
 
