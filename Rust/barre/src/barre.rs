@@ -173,7 +173,7 @@ pub struct Barre {
     /// La place obtenue au bord de l'écran, pendant qu'elle remplace celle de Windows.
     pub prise: remplacer::Prise,
     /// Le jeu qui a fait disparaître la barre.
-    couverte: isize,
+    pub couverte: isize,
     /// Fractions de cran de la molette pas encore comptées.
     molette: i32,
     pub moniteur: isize,
