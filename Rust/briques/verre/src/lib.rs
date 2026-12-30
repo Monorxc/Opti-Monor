@@ -293,6 +293,15 @@ impl Plaque {
         self.ombre.SetOffset(Vector3 { X: -o.portee, Y: -o.portee, Z: 0.0 })?;
         self.ombre.SetSize(Vector2 { X: l + 2.0 * o.portee, Y: h + 2.0 * o.portee })
     }
+    /// Rend ses images et ses calculs. La prochaine fois, tout est refait.
+    pub fn alleger(&mut self) {
+        self.calque.drop_pixels();
+        self.oublier_les_calculs();
+    }
+    /// Garde l'image à l'écran, et rend ce qui a servi à la calculer.
+    pub fn oublier_les_calculs(&mut self) {
+        self.calcul = Calcul { fumee: self.calcul.fumee, creux: self.calcul.creux, ..Default::default() };
+    }
     /// Montre ce qui vient d'être calculé.
     pub fn montrer(&self) -> Result<()> {
         let Some(f) = self.calcul.lentille.as_ref().map(|l| l.forme) else { return Ok(()) };

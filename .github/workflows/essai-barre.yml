@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['coupure 600']
+        lot: ['zone 300','apercus 420']
         exclude:
           - {machine: windows-11-arm, lot: 'ecrans 1200'}
     runs-on: ${{ matrix.machine }}
@@ -34,7 +34,7 @@ jobs:
           cd Rust/barre && cargo build --release 2>&1 | tail -30
           mkdir -p ../../prog && cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
       - name: Écrans virtuels
-        if: startsWith(matrix.lot, 'ecrans')
+        if: (startsWith(matrix.lot, 'ecrans') || startsWith(matrix.lot, 'apercus')) && matrix.machine == 'windows-2025'
         timeout-minutes: 8
         run: mkdir -p sortie/ecrans && bash outils/ecrans.sh > sortie/ecrans/fabrication.txt 2>&1 || true
       - name: Essayer

@@ -174,6 +174,15 @@ impl Layer {
             Ok(())
         }
     }
+    /// Give the pixels back; `paint` makes new ones.
+    pub fn drop_pixels(&self) {
+        if let Some(s) = self.surface.borrow_mut().take() {
+            let _ = self.visual.SetBrush(None);
+            let _ = self.brush.SetSurface(None);
+            drop(s);
+            self.size.set((0, 0));
+        }
+    }
     /// Pixels that scale with the visual, for things that get magnified.
     pub fn stretch(&self) -> Result<()> {
         self.brush.SetStretch(CompositionStretch::Fill)

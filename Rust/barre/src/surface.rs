@@ -194,8 +194,11 @@ impl Plaquette {
     /// Une fenêtre fermée ne garde pas ses images : tout est repeint à l'ouverture.
     pub fn alleger(&mut self) {
         if !self.ouverte && !self.verre.leaving() {
+            // Le verre tenait encore ce fond : sans ça, l'image restait en mémoire.
+            let _ = self.verre.forget_backdrop();
             self.fond = None;
-            let _ = self.calque.paint(1.0, 1.0, 1.0, |_| {});
+            self.calque.drop_pixels();
+            self.bord.alleger();
         }
     }
     /// S'ouvre, ou glisse vers sa nouvelle forme si elle est déjà là. `depuis` : ce dont elle sort.

@@ -260,6 +260,10 @@ impl Glass {
         self.shadow.StartAnimation(h!("Size"), &expr(&HSTRING::from(format!("Vector2(g.w + {}, g.h + {})", r * 2.0, r * 2.0)))?)
     }
 
+    /// Let go of the wallpaper: a hidden glass must not keep it alive. `style` puts one back.
+    pub fn forget_backdrop(&self) -> Result<()> {
+        self.backdrop.SetBrush(None)
+    }
     /// One colour of smoke in place of the palette's tint.
     pub fn smoke(&self, c: Color) -> Result<()> {
         self.tint.SetBrush(&self.gfx.compositor.CreateColorBrushWithColor(ui_color(c))?)

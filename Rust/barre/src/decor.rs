@@ -268,6 +268,11 @@ impl Bord {
     pub fn oublier(&mut self) {
         self.fait = None;
     }
+    /// Rien n'est montré : ses images sont rendues.
+    pub fn alleger(&mut self) {
+        self.oublier();
+        self.plaque.alleger();
+    }
     /// Plus de bord à cette plaque, jusqu'à ce qu'elle soit calculée de nouveau.
     pub fn effacer(&mut self) -> Result<()> {
         self.fait = None;

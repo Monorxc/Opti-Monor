@@ -20,6 +20,7 @@ pub const GLISSER: usize = 52;
 pub const REMPLACE: usize = 53;
 pub const EXPOSER: usize = 54;
 pub const ALLURES: usize = 55;
+pub const MEMOIRE: usize = 56;
 /// Tout reste sous les autres fenêtres.
 pub static SOUS: AtomicBool = AtomicBool::new(false);
 thread_local! {
@@ -133,7 +134,7 @@ fn foule(n: usize) -> Vec<Programme> {
 /// Avant que la barre ne s'installe : elle ne verra jamais les vrais programmes.
 pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
     let sous = SOUS.load(Ordering::Relaxed);
-    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures"].contains(&a.as_str())) {
+    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--memoire"].contains(&a.as_str())) {
         return Ok(());
     }
     VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures"), Ordering::Relaxed);
@@ -507,6 +508,60 @@ pub fn allures(b: &mut Barre) -> Result<()> {
     b.relire();
     b.installer()?;
     b.fenetres()
+}
+
+/// Ouvre et ferme chaque chose quatre fois, puis note la mémoire gardée (`--memoire`).
+pub fn memoire(b: &mut Barre) -> Result<()> {
+    #[repr(C)]
+    #[derive(Default)]
+    struct Compteurs { cb: u32, fautes: u32, v: [usize; 9] }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn K32GetProcessMemoryInfo(p: HANDLE, c: *mut Compteurs, l: u32) -> i32;
+    }
+    const QUOI: [&str; 9] = ["rien", "un aperçu", "neuf aperçus", "la pilule", "les réglages", "l'heure", "le son", "la recherche", "rien"];
+    const TOURS: usize = 14;
+    let n = PAS.replace(PAS.get() + 1);
+    let (q, t) = (n / TOURS, n % TOURS);
+    if q >= QUOI.len() {
+        unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
+        return Ok(());
+    }
+    if n == 0 {
+        let mut p = programmes_de_windows();
+        p[1].fenetres = vec![fausse_fenetre("Seule", 1600, 900, true)];
+        p[2].fenetres = (0..9).map(|_| fausse_fenetre("Une parmi neuf", 1600, 900, true)).collect();
+        b.faux.3 = Some(p);
+        b.fenetres()?;
+    }
+    match t {
+        0 | 2 | 4 | 6 => match q {
+            1 | 2 => {
+                viser_cible(b, Cible::Programme(q))?;
+                b.apercevoir()
+            }
+            3 => b.ouvrir(Detail::Ilot(Genre::Pilule)),
+            4 => b.ouvrir(Detail::Reglages),
+            5 => b.ouvrir(Detail::Ilot(Genre::Heure)),
+            6 => b.ouvrir(Detail::Son),
+            7 => b.basculer_recherche(),
+            _ => Ok(()),
+        },
+        1 | 3 | 5 | 7 => {
+            partir(b)?;
+            b.fermer_apercu()?;
+            b.fermer_panneau()?;
+            b.fermer_recherche()
+        }
+        // Le ménage passe cinq secondes après.
+        13 => {
+            let mut c = Compteurs { cb: size_of::<Compteurs>() as u32, ..Default::default() };
+            unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut c, c.cb) };
+            dire(true, &format!("après {}", QUOI[q]), format!("{:.2} Mo privés, {:.1} présents", c.v[8] as f64 / 1048576.0, c.v[1] as f64 / 1048576.0));
+            Ok(())
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Chaque allure, la barre restant sous toutes les fenêtres (`--photos`).
