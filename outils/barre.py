@@ -203,6 +203,23 @@ def tirer(a,b,quoi,photo_en_route=None):
     souris(*a,6); time.sleep(.3); bouton(2); souris(*b,40); time.sleep(.6); r=visible('élément'); photo_en_route and photo(photo_en_route); bouton(4); time.sleep(1.2); verifier(f'{quoi} : le nom suit la souris, puis disparaît',r and not visible('élément'),(len(r),len(visible('élément'))))
 def refermer(e):
     souris((e[0]+e[2])//2,e[1]+(e[3]-e[1])//3,6); d=u.GetForegroundWindow(); bouton(2); bouton(4); f=u.GetForegroundWindow(); dire('devant avant et après le clic :',classe(d),nom_de(pid_de(d)),'puis',classe(f),nom_de(pid_de(f))); verifier('un clic ailleurs referme « Modifier la barre »',attendre(lambda: not visible('détail'),4) is not None)
+if ETAPE=='coupure':
+    # Au plus près d'une coupure de courant, sans pouvoir redémarrer la machine : tout s'arrête d'un coup, rien n'est rendu, puis l'Explorateur s'ouvre seul, comme à l'ouverture de session.
+    SEC=lambda: [os.path.join(D,x) for x in os.listdir(D) if x.startswith('secours-')]
+    def couper():
+        n=nos(); h=[k.OpenProcess(1,False,x[0]) for x in n]; e=[k.OpenProcess(1,False,x['pid']) for x in des('explorer.exe')]
+        for x in h+e: k.TerminateProcess(x,1)
+        time.sleep(1.5); dire('coupé :',len(h),'des nôtres,',len(e),'explorateurs ; restent',nos(),'| notes',notes()); return bool(h) and not nos()
+    def session():
+        if not des('explorer.exe'): S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN)
+        t=attendre(explorateur_la,30); time.sleep(5); fermer(fen('CabinetWClass')); return t
+    def normal(quoi):
+        r=reglages_windows(); verifier(f'{quoi} : la barre et le bureau de Windows sont là, sans rien de nous',explorateur_la() and not nos()); verifier(f'{quoi} : toute la place est rendue',travail()==depart_travail,(travail(),depart_travail)); verifier(f'{quoi} : réglages de Windows inchangés',r==avant_registre,(r,avant_registre))
+    une_prise('avant la coupure'); time.sleep(5); verifier("tout est arrêté d'un coup, sans rien rendre",couper() and notes(),notes()); t=session(); dire('session ouverte en',t); normal('après la coupure'); photo('1-apres')
+    titre('Notre barre rouverte avec les notes de la coupure'); lancer(); t=prise(); verifier('elle reprend la place, comme choisi',t,f'{t} s'); time.sleep(3); photo('2-reprise'); r=commande('--quitter'); verifier('fermée : tout est rendu',r[0]==0 and attendre(explorateur_la,10) is not None and not notes(),(r,notes())); time.sleep(3); normal('après la fermeture')
+    titre('Rouverte pour rester à côté'); une_prise('encore'); time.sleep(4); verifier('coupé encore',couper()); session(); ecrire_ini(Remplacer=0); lancer(); time.sleep(8); verifier('à côté : la barre de Windows reste',commande('--etat')[0]==1 and explorateur_la() and travail()==depart_travail,(travail(),notes())); verifier('plus aucune note de la coupure',not [x for x in notes() if not x.startswith(('arret','ancien','occupe'))],notes()); commande('--quitter')
+    titre('Fichiers abîmés par la coupure : pleins de zéros')
+    une_prise('avant les fichiers abîmés'); time.sleep(4); couper(); f=[os.path.join(D,'barre.ini')]+SEC(); [open(x,'r+b').write(b'\0'*max(os.path.getsize(x),64)) for x in f]; dire('abîmés :',[os.path.basename(x) for x in f]); session(); lancer(); time.sleep(8); verifier("elle s'ouvre quand même, à côté de celle de Windows",commande('--etat')[0]==1 and explorateur_la()); photo('3-abimes'); r=commande('--remplacer','oui'); verifier('et peut prendre la place',r[0]==0 and prise() is not None,r); commande('--quitter'); attendre(explorateur_la,10); time.sleep(3); normal('à la fin'); journal(30)
 if ETAPE=='gestes':
     ecrire_ini(Remplacer=1); S.Popen(['notepad.exe'],**RIEN); time.sleep(4); lancer(); verifier('la place est prise',prise()); time.sleep(4); photo('1-depart'); e=cadre(); dire('écran',e)
     titre('Un aperçu, puis la fenêtre en vraie grandeur')
