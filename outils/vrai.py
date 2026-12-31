@@ -1,7 +1,7 @@
 """La vraie barre, sans l'Explorateur, devant de vraies notifications d'essai."""
 from notif import *
 reg(r'SOFTWARE\Policies\Microsoft\Windows\OOBE','DisablePrivacyExperience',1,racine=winreg.HKEY_LOCAL_MACHINE); silence('taskkill /im WWAHost.exe /f'); remise(); fond(); time.sleep(2); dire('WINDOWS',version_windows()); inscrire(); preparer_le_son()
-MARGE_BAS=66; CARTE,LISTE='Barre Opti Monor - notification','Barre Opti Monor - liste des notifications'; S_=r'Software\Microsoft\Windows\CurrentVersion\Notifications\Settings'
+MARGE_BAS=96; CARTE,LISTE='Barre Opti Monor - notification','Barre Opti Monor - liste des notifications'; S_=r'Software\Microsoft\Windows\CurrentVersion\Notifications\Settings'
 def la(t): f=u.FindWindowExW(None,None,None,t); return f if f and u.IsWindowVisible(f) else None
 def bannieres():
     r=[]; f=None
@@ -18,10 +18,15 @@ def recu():
     try: r=open(REC).read(); os.remove(REC); return r
     except OSError: return ''
 def ou(x,y): return int(x)&0xffff|int(y)<<16
+def ecart():
+    """Du bas de la fenêtre des cartes à la carte du bas : 66 au-dessus de la barre, 12 quand elle est repliée."""
+    g=C.windll.gdi32; g.CreateRectRgn.restype=C.c_void_p; g.GetRgnBox.argtypes=[C.c_void_p,C.c_void_p]; g.DeleteObject.argtypes=[C.c_void_p]; u.GetWindowRgn.argtypes=[C.c_void_p,C.c_void_p]; f=u.FindWindowExW(None,None,None,CARTE+' - souris')
+    if not f: return 66
+    h=g.CreateRectRgn(0,0,0,0); n=u.GetWindowRgn(f,h); b=W.RECT(); g.GetRgnBox(h,C.byref(b)); g.DeleteObject(h); x=rect(f); return (x[3]-x[1])-b.bottom if n else 66
 def cliquer(m=0x202):
     f=la(CARTE)
     if not f: return False
-    r=rect(f); u.PostMessageW(f,m,0,ou((r[2]-r[0])-200,(r[3]-r[1])-90)); return True
+    r=rect(f); u.PostMessageW(f,m,0,ou((r[2]-r[0])-200,(r[3]-r[1])-ecart()-54)); return True
 def une(quoi,x,attendue,s=2.2,aid=AID,son=None,garder=False,**k):
     titre(quoi); t=time.time(); toast(x,aid,**k); d=attendre(lambda:la(CARTE),s,.02); verifier(f'{quoi} : '+('la carte arrive' if attendue else 'pas de carte'),bool(d)==attendue,f'{d} s'); time.sleep(.9)
     photo(quoi.replace(' ','-').replace(',','')[:40]); b=bannieres(); verifier(f'{quoi} : pas de bannière de Windows',not b,b)

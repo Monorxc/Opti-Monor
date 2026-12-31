@@ -29,7 +29,7 @@ def forme(titre):
     h=g.CreateRectRgn(0,0,0,0); n=u.GetWindowRgn(f,h); b=W.RECT(); g.GetRgnBox(h,C.byref(b)); x=rect(f)
     return dict(place=x,sorte=n,boite=(b.left,b.top,b.right,b.bottom),style=hex(u.GetWindowLongW(f,-20)&0xffffffff),marge=g.PtInRegion(h,x[2]-x[0]-15,x[3]-x[1]-80),visible=bool(u.IsWindowVisible(f)))
 def une(x,aid=AID):
-    souris(100,100); toast(xml(*x[:1],**x[1]),aid); attendre(lambda:la(CARTE),4); time.sleep(.8); f=la(CARTE); return rect(f) if f else (0,0,0,0)
+    souris(100,100); toast(xml(*x[:1],**x[1]),aid); attendre(lambda:la(CARTE),4); time.sleep(.8); f=la(CARTE); r=rect(f) if f else (0,0,0,30); return (r[0],r[1],r[2],r[3]-30) # la fenêtre va jusqu'au bord, la carte s'arrête au-dessus de la barre
 os.makedirs(r'C:\essai',exist_ok=True); essai('témoin',temoin); Calme().mettre('Unrestricted'); time.sleep(1); une_prise('départ'); time.sleep(5)
 devant=u.GetForegroundWindow()
 titre('tenue'); r=une(('Sous la souris',{})); D,B=r[2],r[3]; dire('   place',r); souris(D-200,B-80); photo('souris'); dire('   sous la souris',dessous(D-200,B-80)); time.sleep(9); verifier('la souris la retient',la(CARTE)); souris(100,100); t=time.time(); verifier('sans elle, la carte part',attendre(lambda:not la(CARTE),8),f'{time.time()-t:.1f} s')

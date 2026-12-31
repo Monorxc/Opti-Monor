@@ -184,6 +184,8 @@ struct Pile {
     /// La barre au-dessus de laquelle elles sont.
     chez: HWND,
     fenetre: Rect,
+    /// Du bord de l'écran à la première carte.
+    ecart: f32,
     haut: bool,
     k: f32,
     cartes: Vec<Carte>,
@@ -221,7 +223,7 @@ thread_local! {
     /// Nos fenêtres visibles, à part : Windows peut nous appeler pendant qu'on travaille.
     static FENETRES: RefCell<Vec<isize>> = const { RefCell::new(vec![]) };
     static VIT: Cell<bool> = const { Cell::new(false) };
-    static TEINT: Cell<Option<Teint>> = const { Cell::new(None) };
+    static TEINT: Cell<Option<(Teint, u32)>> = const { Cell::new(None) };
 }
 pub fn inscrire(s: &Surface, oui: bool) {
     let _ = FENETRES.try_with(|v| {
@@ -258,9 +260,9 @@ pub fn arrivee() {
 pub fn suivre() {
     let vit = interface::tenue() || fausse_base().is_some();
     if VIT.replace(vit) == vit {
-        // Le fond ou les couleurs de la barre ont changé pendant que quelque chose est ouvert.
+        // Le fond, les couleurs ou la place d'une barre ont changé pendant que quelque chose est ouvert.
         if vit && FENETRES.with(|v| v.try_borrow().is_ok_and(|v| !v.is_empty())) {
-            let la = crate::BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().map(teint).next()));
+            let la = crate::BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().map(teint).next().map(|t| (t, b.iter().fold(0, |m, b| m << 2 | (b.retiree as u32) << 1 | b.cachee as u32)))));
             if la.is_some() && TEINT.replace(la) != la {
                 poster(M_ICONES, 0);
             }
@@ -300,12 +302,16 @@ pub fn bulle(b: Bulle, chemin: &str, titre: String, texte: String, drapeaux: u32
     PARLEES.lock().unwrap_or_else(|e| e.into_inner()).push(Parlee { bulle: b, chemin: chemin.into(), dit });
     poster(M_BULLES, 0);
 }
+/// Un jeu ou une vidéo couvre l'écran de cette barre, qu'il ait le clavier ou non, et même si le menu est ouvert par-dessus.
+fn plein(b: &Barre) -> bool {
+    b.cachee || b.couverte != 0 || fenetres::tout_en_haut(b.ecran, b.moniteur) != 0
+}
 /// Ce que répond la barre de Windows quand un programme demande s'il peut montrer une notification (`SHQueryUserNotificationState`).
 pub const QUESTION: u32 = 0x4EF;
 pub fn reponse() -> isize {
     const OCCUPEE: isize = 2;
     const OUI: isize = 5;
-    if crate::BARRES.with(|b| b.try_borrow().is_ok_and(|b| b.iter().any(|b| b.cachee))) { OCCUPEE } else { OUI }
+    if crate::BARRES.with(|b| b.try_borrow().is_ok_and(|b| b.iter().any(plein))) { OCCUPEE } else { OUI }
 }
 
 /// Les messages de nos fenêtres : elles ont la même forme que celles de la barre, sans en être.
@@ -398,6 +404,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         M_LUES => dans(|e| e.ranger_les_lues()),
         M_BULLES => dans(|e| e.ranger_les_bulles()),
         M_ICONES => dans(|e| e.repeindre()),
+        WM_HOTKEY => dans(|e| e.fermer_le_centre()),
         M_BASCULER => dans(|e| e.basculer(HWND(w.0 as _))),
         M_RENDUE => dans(|e| e.ramener()),
         WM_TIMER => {
@@ -599,6 +606,13 @@ impl Etat {
     fn compter(&self, t: usize, ms: u32) {
         unsafe { SetTimer(Some(self.f), t, ms, None) };
     }
+    /// Échap, tant que la liste est ouverte : Windows ne lui donne pas toujours le clavier.
+    pub fn ecouter_echap(&self, oui: bool) {
+        #[cfg(not(feature = "scenario"))]
+        let _ = unsafe { if oui { RegisterHotKey(Some(self.f), 1, MOD_NOREPEAT, VK_ESCAPE.0 as u32) } else { UnregisterHotKey(Some(self.f), 1) } };
+        #[cfg(feature = "scenario")]
+        let _ = oui;
+    }
     pub fn regarder_bientot(&self, ms: u32) {
         self.compter(T_AILLEURS, ms);
     }
@@ -629,6 +643,7 @@ impl Etat {
             inscrire(&c.p.s, false);
         }
         self.taire();
+        self.ecouter_echap(false);
         for t in 1..=T_DOUBLE {
             let _ = unsafe { KillTimer(Some(self.f), t) };
         }
@@ -764,7 +779,7 @@ impl Etat {
             return Ok(());
         }
         let chez = principale();
-        let cache = crate::avec(chez, |b| b.cachee).unwrap_or(true);
+        let cache = crate::avec(chez, |b| plein(b)).unwrap_or(true);
         if self.windows || cache || occupe() || verrouille() || calme() {
             return Ok(());
         }
@@ -797,7 +812,7 @@ impl Etat {
             inscrire(&s, true);
             s.placer(place.x as i32, place.y as i32, place.w as i32, place.h as i32);
             let fond = b.decor.fond(&b.gfx, (place.x, place.y), (place.w, place.h))?;
-            self.pile = Some(Pile { s, fond, teint: teint(b), chez: b.s.f, fenetre: place, haut: b.reglages.oui(Champ::Haut), k: b.k, cartes: vec![], survol: None, depuis: Instant::now() });
+            self.pile = Some(Pile { s, fond, teint: teint(b), chez: b.s.f, fenetre: place, ecart: ecart(b), haut: b.reglages.oui(Champ::Haut), k: b.k, cartes: vec![], survol: None, depuis: Instant::now() });
         }
         let Some(p) = &mut self.pile else { return Ok(()) };
         let mise = Mise::de(&n, &b.gfx.shared, LARGE, false);
@@ -815,6 +830,7 @@ impl Etat {
             p.s.racine.Children()?.InsertAtTop(&verre.root)?;
             p.cartes.push(Carte { note: n, mise, verre, bord, boite, calque, fin, part: None });
         }
+        p.ecart = p.ecart.max(ecart(b));
         p.trop()?;
         p.ranger(b)?;
         p.peindre(b)?;
@@ -889,8 +905,11 @@ impl Etat {
         v.into_iter().try_for_each(|n| self.fermer(n))
     }
     fn repeindre(&mut self) -> Result<()> {
+        if self.pile.as_ref().is_some_and(|p| crate::avec(p.chez, |b| b.cachee).unwrap_or(false)) {
+            self.fermer_les_cartes()?;
+        }
         if let Some(p) = &mut self.pile {
-            crate::avec(p.chez, |b| p.accorder(b).and_then(|_| p.peindre(b))).unwrap_or(Ok(()))?;
+            crate::avec(p.chez, |b| p.accorder(b).and_then(|_| p.laisser_la_place(b)).and_then(|_| p.peindre(b))).unwrap_or(Ok(()))?;
             self.compter(T_VERRE, 1);
         }
         self.repeindre_le_centre()
@@ -1155,20 +1174,23 @@ pub fn eclairer(b: &Barre, verre: &Glass, bord: &mut Bord, coin: (f32, f32)) -> 
     encore |= bord.suivre(verre, anime)?;
     Ok(encore)
 }
-/// La colonne des cartes : au bord droit de l'écran, du côté de la barre, dans la part du fond d'écran déjà prête.
+/// Du bord de l'écran à la première carte : au-dessus de la barre, ou près du bord quand elle est repliée ou cachée.
+pub fn ecart(b: &Barre) -> f32 {
+    let (e, barre) = (en_rect(b.ecran), b.place_barre());
+    let prise = match (b.retiree, b.reglages.oui(Champ::Haut)) {
+        (true, _) => return (BORD * b.k).round(),
+        (_, true) => barre.bottom() - e.y,
+        _ => e.bottom() - barre.y,
+    };
+    (prise.max(0.0) + JOUR * b.k).round()
+}
+/// La colonne des cartes : au bord droit de l'écran, du côté de la barre et jusqu'au bord, dans la part du fond d'écran déjà prête.
 pub fn place_des_cartes(b: &Barre) -> Rect {
-    let (e, barre, k) = (en_rect(b.ecran), b.place_barre(), b.k);
+    let (e, k) = (en_rect(b.ecran), b.k);
     let bande = b.decor.bande();
     let l = ((LARGE + MARGE + BORD) * k).round();
-    let marge = (MARGE * k).round();
-    let jour = (JOUR * k).round();
-    let (y, bas) = if b.reglages.oui(Champ::Haut) {
-        let y = barre.bottom().max(e.y) + jour;
-        (y - marge, bande.bottom().min(e.bottom()))
-    } else {
-        (bande.y.max(e.y), barre.y.min(e.bottom()) - jour + marge)
-    };
-    rect((e.right() - l).round(), y.round(), l, (bas - y).max(marge * 2.0 + 120.0 * k).round())
+    let (y, bas) = if b.reglages.oui(Champ::Haut) { (e.y, bande.bottom().min(e.bottom())) } else { (bande.y.max(e.y), e.bottom()) };
+    rect((e.right() - l).round(), y.round(), l, (bas - y).round())
 }
 
 /// Un fond d'écran, une allure ou un thème qui change : ce qui est ouvert suit, et reste lisible.
@@ -1190,11 +1212,21 @@ impl Pile {
         }
         Ok(())
     }
+    /// La barre revient dessous : les cartes se poussent. Elles ne redescendent pas tant qu'elles sont là.
+    fn laisser_la_place(&mut self, b: &Barre) -> Result<()> {
+        let e = ecart(b);
+        if e <= self.ecart {
+            return Ok(());
+        }
+        self.ecart = e;
+        self.trop()?;
+        self.ranger(b)
+    }
     /// Au-delà de la limite, ou de la hauteur, la plus vieille qui peut s'en aller s'en va.
     fn trop(&mut self) -> Result<()> {
         loop {
             let la: Vec<&Carte> = self.cartes.iter().filter(|c| c.part.is_none()).collect();
-            let haut: f32 = la.iter().map(|c| c.mise.h + JOUR).sum::<f32>() * self.k + 2.0 * MARGE * self.k;
+            let haut: f32 = la.iter().map(|c| c.mise.h + JOUR).sum::<f32>() * self.k + self.ecart + MARGE * self.k;
             if la.len() <= 1 || la.len() <= AU_PLUS && haut <= self.fenetre.h {
                 return Ok(());
             }
@@ -1212,7 +1244,7 @@ impl Pile {
     fn ranger(&self, b: &Barre) -> Result<()> {
         let k = self.k;
         let (marge, l) = ((MARGE * k).round(), (LARGE * k).round());
-        let mut y = if self.haut { marge } else { self.fenetre.h - marge };
+        let mut y = if self.haut { self.ecart } else { self.fenetre.h - self.ecart };
         let mut zones = vec![];
         for c in self.cartes.iter().rev().filter(|c| c.part.is_none()) {
             let h = (c.mise.h * k).round();

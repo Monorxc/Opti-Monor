@@ -84,6 +84,10 @@ pub struct Forme {
 }
 
 impl Forme {
+    /// À combien de pixels du bord est ce point, vers l'intérieur.
+    pub fn dedans(&self, x: f32, y: f32) -> f32 {
+        -self.distance(x, y).0
+    }
     /// La distance au bord (négative dedans) et la direction du dehors.
     fn distance(&self, x: f32, y: f32) -> (f32, f32, f32) {
         let (ml, mh) = (self.l as f32 / 2.0, self.h as f32 / 2.0);
@@ -148,6 +152,10 @@ impl Lentille {
             }
         }
         Lentille { forme, points }
+    }
+    /// À partir de combien de pixels du bord le milieu commence, sans rien laisser entre les deux.
+    pub fn debut(&self) -> usize {
+        self.forme.bord.max(1.0) as usize
     }
     /// Ce qu'on voit à travers le bord. `voir` donne la couleur du fond en un point de la plaque.
     pub fn rendre(&self, voir: impl Fn(f32, f32) -> [f32; 3], mut poser: impl FnMut(&Point, [f32; 3])) {

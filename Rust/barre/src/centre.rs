@@ -3,7 +3,7 @@
 use crate::barre::{en_rect, Barre};
 use crate::jeu::donner_le_clavier;
 use crate::langue::t;
-use crate::notifications::{calme, eclairer, inscrire, place_des_cartes, teint, tuile, Etat, Mise, Teint, Zone, LARGE};
+use crate::notifications::{calme, ecart, eclairer, inscrire, place_des_cartes, teint, tuile, Etat, Mise, Teint, Zone, LARGE};
 use crate::panneau::{entre, style, Leger};
 use crate::reglages::Champ;
 use crate::surface::{Plaquette, MARGE};
@@ -41,6 +41,8 @@ pub struct Centre {
     calme: bool,
     active: bool,
     teint: Teint,
+    /// Du bord de l'écran à la plaque.
+    ecart: f32,
 }
 impl Centre {
     fn tete(&self) -> f32 {
@@ -78,6 +80,7 @@ impl Etat {
         // Demandée par la personne : elle a le clavier, pour Échap et les flèches.
         c.active = donner_le_clavier(c.p.s.saisie);
         let _ = unsafe { SetFocus(Some(c.p.s.saisie)) };
+        self.ecouter_echap(true);
         self.regarder_bientot(150);
         self.eclairer_bientot();
         Ok(())
@@ -91,11 +94,13 @@ impl Etat {
             None => {
                 let p = Plaquette::nouvelle(&b.gfx, w!("Barre Opti Monor - liste des notifications"), true)?;
                 inscrire(&p.s, true);
-                Centre { p, chez: b.s.f, mises: vec![], long: 0.0, cache: 0.0, dim: (LARGE, TETE), sur: None, choisie: None, calme, active: false, teint: teint(b) }
+                Centre { p, chez: b.s.f, mises: vec![], long: 0.0, cache: 0.0, dim: (LARGE, TETE), sur: None, choisie: None, calme, active: false, teint: teint(b), ecart: 0.0 }
             }
         };
         let recolore = c.teint.1 != b.palette;
         (c.calme, c.teint) = (calme, teint(b));
+        // Ouverte, elle se pousse si la barre revient dessous, et ne redescend pas.
+        c.ecart = if c.p.ouverte { c.ecart.max(ecart(b)) } else { ecart(b) };
         let mut y = 0.0;
         c.mises = self
             .liste
@@ -108,7 +113,7 @@ impl Etat {
             })
             .collect();
         c.long = if c.mises.is_empty() { VIDE } else { y - JOUR };
-        let au_plus = (place.h / k - 2.0 * MARGE).min(en_rect(b.ecran).h / k * 0.75);
+        let au_plus = ((place.h - c.ecart) / k - MARGE).min(en_rect(b.ecran).h / k * 0.75);
         c.dim = (LARGE, (c.tete() + c.long + PIED).min(au_plus).round());
         c.cache = entre(c.cache, 0.0, (c.tete() + c.long + PIED - c.dim.1).max(0.0));
         c.choisie = c.choisie.filter(|_| !c.mises.is_empty()).map(|n| n.min(c.mises.len() - 1));
@@ -118,7 +123,7 @@ impl Etat {
         }
         let haut = b.reglages.oui(Champ::Haut);
         let (l, h, marge) = ((c.dim.0 * k).round(), (c.dim.1 * k).round(), (MARGE * k).round());
-        let but = rect(marge, if haut { marge } else { place.h - marge - h }, l, h);
+        let but = rect(marge, if haut { c.ecart } else { place.h - c.ecart - h }, l, h);
         let depart = rect(but.x, if haut { but.y } else { but.bottom() - 60.0 * k }, l, 60.0 * k);
         c.p.aller(depart, Shape { rect: but, radius: 20.0 * k }, (0.5, if haut { 0.0 } else { 1.0 }), &b.mouvement)?;
         self.centre = Some(c);
@@ -133,8 +138,11 @@ impl Etat {
         Ok(())
     }
     pub fn repeindre_le_centre(&mut self) -> Result<()> {
-        let Some((f, avant)) = self.centre.as_ref().filter(|c| c.p.ouverte).map(|c| (c.chez, c.teint)) else { return Ok(()) };
-        if crate::avec(f, |b| teint(b) != avant).unwrap_or(false) {
+        let Some((f, avant)) = self.centre.as_ref().filter(|c| c.p.ouverte).map(|c| (c.chez, (c.teint, c.ecart))) else { return Ok(()) };
+        if crate::avec(f, |b| b.cachee).unwrap_or(false) {
+            return self.fermer_le_centre();
+        }
+        if crate::avec(f, |b| teint(b) != avant.0 || ecart(b) > avant.1).unwrap_or(false) {
             return self.refaire_le_centre();
         }
         crate::avec(f, |b| self.peindre_le_centre(b)).unwrap_or(Ok(()))
@@ -197,6 +205,7 @@ impl Etat {
         if let Some(c) = self.centre.as_mut().filter(|c| c.p.ouverte) {
             crate::avec(c.chez, |b| c.p.fermer(&b.mouvement)).unwrap_or(Ok(()))?;
             self.fermee = Some(Instant::now());
+            self.ecouter_echap(false);
             self.eclairer_bientot();
         }
         Ok(())

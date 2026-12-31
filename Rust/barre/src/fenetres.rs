@@ -521,13 +521,18 @@ pub fn couvrante(devant: HWND, ecran: RECT, moniteur: isize, avant: isize) -> is
         return avant;
     }
     let ici = !devant.is_invalid() && unsafe { MonitorFromWindow(devant, MONITOR_DEFAULTTONULL) }.0 as isize == moniteur;
-    if ici && !est_le_bureau(devant) && !a_nous(devant) {
+    // Sans l'Explorateur, la recherche de Windows prend parfois le clavier sans se montrer : elle ne dit rien de l'écran.
+    let muette = c == "Windows.UI.Core.CoreWindow" && crate::interface::tenue();
+    if ici && !est_le_bureau(devant) && !a_nous(devant) && !muette {
         // Une petite fenêtre du lecteur ou du jeu lui-même ne le fait pas quitter ; une autre fenêtre du même navigateur, si.
         let titre = WINDOW_STYLE(unsafe { GetWindowLongPtrW(devant, GWL_STYLE) } as u32).contains(WS_CAPTION);
         let a_lui = || unsafe { GetAncestor(devant, GA_ROOTOWNER) } == h(avant) || !titre && programme(devant) == programme(h(avant));
         return if avant != 0 && a_lui() { avant } else { 0 };
     }
-    // Le clavier est ailleurs : ce qui est tout en haut de cet écran décide.
+    tout_en_haut(ecran, moniteur)
+}
+/// Ce qui couvre tout cet écran, vu d'en haut, sans regarder qui a le clavier. Rien si une fenêtre ordinaire est devant.
+pub fn tout_en_haut(ecran: RECT, moniteur: isize) -> isize {
     struct Cherche(RECT, isize, isize);
     unsafe extern "system" fn une(f: HWND, l: LPARAM) -> BOOL {
         let c = &mut *(l.0 as *mut Cherche);

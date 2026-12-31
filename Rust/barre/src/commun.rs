@@ -175,7 +175,8 @@ impl Commun {
                 }
                 Reponse::Fichier(e, nom, ou) => a.fichier = Some((e, nom, ou)),
                 // Les applications du Store ne s'ouvrent pas sans l'Explorateur : il revient un moment.
-                Reponse::Ouvert(q, false) if interface::tenue() => interface::faire_revenir_pour(&q),
+                // Un programme sur le disque n'a pas besoin de l'Explorateur : le redemander poserait la question de Windows une deuxième fois.
+                Reponse::Ouvert(q, false) if interface::tenue() && !q.to_lowercase().ends_with(".exe") => interface::faire_revenir_pour(&q),
                 Reponse::Ouvert(q, false) => noter(&format!("Windows n'a pas pu ouvrir {q}")),
                 Reponse::Ouvert(..) | Reponse::Rien => {}
             }

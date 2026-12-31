@@ -25,11 +25,13 @@ mod centre;
 mod clavier;
 mod commun;
 mod decor;
+mod depot;
 mod dessin;
 mod dispositions;
 mod donnees;
 mod dossier;
 mod droits;
+mod encre;
 mod etats;
 mod evenements;
 mod explorateur;
@@ -37,6 +39,7 @@ mod fenetres;
 mod fond;
 mod grandeur;
 mod hdr;
+mod icones;
 mod index;
 mod interface;
 mod epingles;
@@ -51,12 +54,14 @@ mod musique;
 mod notifications;
 mod panneau;
 mod pilule;
+mod place;
 mod plateau;
 mod raccourcis;
 mod ranger;
 mod recherche;
 mod reglages;
 mod remplacer;
+mod repli;
 #[cfg(feature = "scenario")]
 mod scenario;
 mod secours;
@@ -117,8 +122,12 @@ const M_REMPLACER: u32 = WM_APP + 11;
 pub const M_SON: u32 = WM_APP + 12;
 /// Notre bureau est prêt, il tient l'interface de Windows, ou il s'est arrêté (voir `bureau`).
 pub const M_BUREAU: u32 = WM_APP + 13;
-/// Le petit menu des clés USB (0) ou des claviers (1).
+/// Le petit menu des clés USB (0) ou des claviers (1) ; à partir de deux, celui d'une tuile ; à partir de `DU_RESTE`, celui d'un programme.
 pub const M_MENU: u32 = WM_APP + 14;
+/// Un fichier est tiré au-dessus de la barre.
+pub const M_DEPOT: u32 = WM_APP + 15;
+/// Un programme derrière « … » a le même menu que sur la barre.
+pub const DU_RESTE: usize = 1000;
 /// La souris est-elle encore là ? Vérifié après un menu.
 pub const T_SOURIS_VIDE: usize = 1;
 /// Relire les fenêtres : posée par `evenements::bientot`, une seule fois pour toute une rafale.
@@ -173,6 +182,8 @@ pub const T_GUET: usize = 26;
 pub const T_PARTIE: usize = 27;
 /// L'Explorateur s'en va ou revient : le pas suivant (voir `interface`).
 pub const T_INTERFACE: usize = 28;
+/// Un fichier attend au-dessus d'un programme : sa fenêtre va venir devant.
+pub const T_DEPOT: usize = 45;
 /// La barre a renoncé à remplacer celle de Windows : le panneau s'ouvre pour le dire.
 const T_DIRE: usize = 31;
 const T_ALLUMES: usize = 32;
@@ -276,11 +287,18 @@ fn ou(b: &Barre, f: HWND) -> Option<Ou> {
 
 // ------------------------------------------------------------ Toutes les barres ------
 
+/// Un fichier tiré vers la barre l'ouvre. Sans ça, elle marche quand même.
+fn ecouter_les_fichiers(s: &Surface) {
+    if let Err(e) = depot::ecouter(s.saisie) {
+        noter(&format!("fichiers tirés vers la barre : {e}"));
+    }
+}
 /// Une barre de plus, pour l'écran suivant.
 fn ajouter(b: &mut Vec<Barre>) -> Result<()> {
     let (c, n) = (b[0].c.clone(), b.len());
     let titre = HSTRING::from(format!("Barre Opti Monor - {}", n + 1));
     let s = Surface::nouvelle(&c.gfx, PCWSTR(titre.as_ptr()), false)?;
+    ecouter_les_fichiers(&s);
     let mut x = Barre::nouvelle(&c, s, n)?;
     x.reglages = b[0].reglages.pour(n);
     #[cfg(feature = "scenario")]
@@ -566,13 +584,17 @@ fn fenetres() -> Option<Result<()>> {
             }
             // Une liste ouverte finit chez nous, même si un jeu passe devant entre-temps.
             let ouverte = b.iter().any(|b| b.bascule.is_some());
-            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab() && (ouverte || !b.iter().any(|b| b.jeu_devant())));
+            let jeu = b.iter().find(|b| b.jeu_devant()).map(|b| b.couverte);
+            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab() && (ouverte || jeu.is_none()));
+            if let Some(j) = jeu {
+                b.iter_mut().for_each(|b| b.arrivee_devant(j));
+            }
             let devant = unsafe { GetForegroundWindow() };
             if fenetres::compte(devant) && !fenetres::a_nous(devant) {
                 b[0].c.passee_devant(devant.0 as isize);
             }
             // Toujours retirée, elle n'a que faire des fenêtres ; si elle attend qu'une fenêtre s'écarte, si.
-            if b.iter().all(|b| b.cachee || b.retiree && b.reglages.de(Champ::Cacher) == 1) {
+            if b.iter().all(|b| b.cachee || b.retiree && b.facon() == repli::TOUJOURS_CACHEE) {
                 return Ok(());
             }
             let p = b[0].c.programmes();
@@ -864,6 +886,13 @@ fn menu(ici: HWND) -> Result<()> {
         })
         .unwrap_or(Ok(()))
     }
+}
+
+fn menu_du_reste(ici: HWND, n: usize) -> Result<()> {
+    avec(ici, |b| b.vise = Some(Cible::Programme(n)));
+    let r = menu(ici);
+    avec(ici, |b| b.vise = None);
+    r
 }
 
 /// Le clic droit sur une tuile de la pilule ouverte.
@@ -1199,6 +1228,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     T_AILLEURS => clic_ailleurs(b),
                     T_RETRAIT => b.se_retirer(),
                     T_GUET => b.guetter(),
+                    T_DEPOT => b.devant_pour_deposer(),
                     T_PARTIE => {
                         b.partie();
                         Ok(())
@@ -1213,6 +1243,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     scenario::ALLURES => scenario::allures(b),
                     #[cfg(feature = "scenario")]
                     scenario::DISPOSITIONS => scenario::dispositions(b),
+                    #[cfg(feature = "scenario")]
+                    scenario::LARGEURS => scenario::largeurs(b),
+                    #[cfg(feature = "scenario")]
+                    scenario::REPLI => scenario::replier(b),
                     #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
                     #[cfg(feature = "scenario")]
@@ -1242,7 +1276,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }))
         }
         M_MENU => {
-            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
+            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else if w.0 >= DU_RESTE { menu_du_reste(f, w.0 - DU_RESTE) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
             return LRESULT(0);
         }
         // Une clé USB arrive ou s'en va.
@@ -1321,6 +1355,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             return LRESULT(if remplacer::actif() { 2 } else { 1 });
         }
+        M_DEPOT => return fait("fichier tiré", avec(f, |b| b.tiree(depot::point(w, l)))),
         WM_MOUSEMOVE | WM_MOUSELEAVE => {
             if m == WM_MOUSEMOVE {
                 let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: f, dwHoverTime: 0 };
@@ -1436,6 +1471,13 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 n => b.molette_panneau(n),
             }));
         }
+        WM_MOUSEWHEEL if ici == Some(Ou::Recherche) => {
+            let delta = (w.0 >> 16) as i16 as i32;
+            return fait("molette", avec(f, |b| match b.crans(delta) {
+                0 => Ok(()),
+                n => b.molette_recherche(n),
+            }));
+        }
         WM_KEYDOWN if ici == Some(Ou::Panneau) => return fait("clavier", avec(f, |b| b.touche_panneau(VIRTUAL_KEY(w.0 as u16)))),
         WM_CHAR if ici == Some(Ou::Panneau) => return fait("clavier", avec(f, |b| char::from_u32(w.0 as u32).map_or(Ok(()), |c| b.lettre_panneau(c)))),
         WM_KEYDOWN if ici == Some(Ou::Recherche) => return fait("clavier", avec(f, |b| b.touche(VIRTUAL_KEY(w.0 as u16)))),
@@ -1461,6 +1503,9 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_DISPLAYCHANGE | WM_SETTINGCHANGE | WM_DPICHANGED if premier || barre && m == WM_DPICHANGED => {
             // Les écrans mettent un instant à se ranger.
             let place = m == WM_SETTINGCHANGE && w.0 as u32 == SPI_SETWORKAREA.0;
+            if remplacer::actif() {
+                icones::remettre();
+            }
             if place && remplacer::actif() {
                 return LRESULT(0); // c'est nous qui venons de la réserver
             }
@@ -1547,9 +1592,10 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--cartes"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs" || a == "--cartes"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
+        ecouter_les_fichiers(&s);
         let f = s.f;
         CHEF.store(f.0 as isize, Ordering::Relaxed);
         VIE.store(RegisterWindowMessageW(w!("SHELLHOOK")), Ordering::Relaxed);
@@ -1606,7 +1652,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--cartes", scenario::CARTES, 100), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--repli", scenario::REPLI, 900), ("--memoire", scenario::MEMOIRE, 800), ("--cartes", scenario::CARTES, 100), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }
@@ -1655,9 +1701,17 @@ fn demander(f: HWND, quoi: usize, ms: u32) -> Option<usize> {
 }
 /// Au plus, pour chaque commande.
 const DELAI: Duration = Duration::from_secs(8);
+/// Rouverte juste après une fermeture : l'ancienne n'a plus de fenêtre, mais rend encore l'interface à Windows. Faux : une autre est déjà là.
+fn attendre_la_precedente(seule: HANDLE) -> bool {
+    (0..100).any(|_| ouverte().is_none() && matches!(unsafe { WaitForSingleObject(seule, 100) }, WAIT_OBJECT_0 | WAIT_ABANDONED)) && ouverte().is_none()
+}
 fn quitter() -> i32 {
     let debut = Instant::now();
     let mut dit: Option<(u32, Instant)> = None;
+    let icones = icones::Presse::nouveau().ok();
+    if let Some(i) = &icones {
+        i.presser();
+    }
     loop {
         // Une barre en train de s'ouvrir n'a pas encore sa fenêtre : elle est cherchée à chaque tour.
         if let Some((f, pid)) = ouverte() {
@@ -1670,6 +1724,9 @@ fn quitter() -> i32 {
         // Le secours et l'aide aussi : à zéro, le fichier est libre, une mise à jour peut le remplacer.
         if !fenetres::autres_exemplaires(COMMANDE) {
             return 0;
+        }
+        if let Some(i) = icones.as_ref().filter(|_| debut.elapsed() + Duration::from_millis(700) > DELAI) {
+            i.finir();
         }
         if debut.elapsed() > DELAI {
             return 1;
@@ -1788,6 +1845,9 @@ fn main() {
         }
         std::process::exit(bureau::FIN_VOULUE);
     }
+    if let Some(f) = apres(&args, "--icones") {
+        std::process::exit(icones::commande(f));
+    }
     if let Some(n) = args.iter().position(|a| a == "--secours") {
         let lire = |i: usize| args.get(n + i).and_then(|a| a.parse::<isize>().ok()).unwrap_or(0);
         return secours::garder(lire(1) as u32, lire(2), lire(3) as u32);
@@ -1814,8 +1874,8 @@ fn main() {
         return;
     }
     unsafe {
-        let Ok(_seule) = CreateMutexW(None, true, &nom_de_la_seule()) else { return };
-        if GetLastError() == ERROR_ALREADY_EXISTS && cfg!(not(feature = "scenario")) {
+        let Ok(seule) = CreateMutexW(None, true, &nom_de_la_seule()) else { return };
+        if GetLastError() == ERROR_ALREADY_EXISTS && cfg!(not(feature = "scenario")) && !attendre_la_precedente(seule) {
             return;
         }
         // Une barre arrêtée avec la session, ou en même temps que son secours, n'a pas pu tout remettre : c'est fait maintenant.

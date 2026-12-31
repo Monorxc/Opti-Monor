@@ -14,8 +14,9 @@ use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
-/// Hauteur d'écran préparée : la barre et son panneau.
-pub const BANDE: f32 = 680.0;
+/// Hauteur d'écran préparée : la barre la plus haute, ce qui l'entoure, et le plus grand panneau. Au-delà, le verre n'a que sa couleur unie.
+pub const BANDE: f32 = 744.0;
+const _: () = assert!(BANDE >= crate::panneau::FENETRE.1 + 72.0 + 24.0 + 8.0);
 const BLEU: u32 = 0x4aa3ff;
 const ORANGE: u32 = 0xff7a45;
 /// Sans fond d'écran lisible.
@@ -182,7 +183,7 @@ impl Decor {
             for x in 0..l {
                 let c = d.voir((x as f32 + 0.5) / l as f32 * dim.0, (y as f32 + 0.5) / h as f32 * dim.1);
                 // Un grain d'un ton : sinon un dégradé sombre fait des marches.
-                let grain = ((x * 7 + y * 13 + (x * y) % 11) % 16) as f32 / 16.0;
+                let grain = verre::grain(x as usize, y as usize);
                 px.extend(c.map(|v| (v + grain).clamp(0.0, 255.0) as u8));
                 px.push(255);
             }
@@ -210,7 +211,21 @@ impl Decor {
         let mini = |depart: f32| if v < 0.1 { 0.08 + (depart + 0.05 - 0.08) * v * 10.0 } else { depart + 0.5 * v };
         let clair = if panneau { 0.66 + 0.26 * v } else { mini(0.30) };
         let mele = |a: f32, b: f32| a + (b - a) * voile;
-        Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(if panneau { 0.3 + 0.5 * v } else { mini(0.3) }, 0.85), texte: pale(pal), contraste: if pal.dark { LISIBLE } else { LISIBLE + 0.5 }, reflet: if pal.dark { 0.72 } else { 1.0 } }
+        Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(if panneau { 0.3 + 0.5 * v } else { mini(0.3) }, 0.85), texte: pale(pal), contraste: if pal.dark { LISIBLE } else { LISIBLE + 0.5 }, reflet: if pal.dark { 0.72 } else { 1.0 }, filet: Color::BLACK.alpha(0.0) }
+    }
+    /// Celle du trait qui reste d'une barre repliée. Dessous, c'est une fenêtre dont on ne sait rien : il est toujours clair, avec un fin
+    /// cerne, et se voit sur une page blanche comme sur une page noire.
+    pub fn matiere_du_trait(accord: &Accord, appel: Option<Color>) -> Matiere {
+        let mut a = Accord { nuit: false, ton: accord.ton };
+        let eclaircir = |mut c: Color, jusque: f32| {
+            while c.luminance() < jusque {
+                c = c.mix(Color::WHITE, 0.08);
+            }
+            c
+        };
+        a.ton = eclaircir(a.ton, 0.82);
+        let ton = appel.map_or(a.ton, |c| eclaircir(a.teinter(c).ton, 0.80));
+        Matiere { teinte: ton, mini: 0.97, bord: 1.0, texte: ton, contraste: 1.0, reflet: 0.0, filet: Color::BLACK.alpha(0.52) }
     }
 }
 /// Le texte le plus pâle de la barre, tel qu'on le voit.
@@ -268,9 +283,8 @@ pub struct Bord {
 
 impl Bord {
     pub fn nouveau(gfx: &Rc<Gfx>, g: &Glass) -> Result<Bord> {
-        let mut plaque = Plaque::nouvelle(gfx)?;
-        // La fumée du milieu est peinte par la plaque de Smooth, qui sait bouger ; ici, rien que le bord.
-        plaque.calcul.creux = true;
+        // Posée, elle cache la plaque de Smooth, qui ne se voit que pendant un mouvement.
+        let plaque = Plaque::nouvelle(gfx)?;
         g.under(&plaque.racine)?;
         fade(&plaque.racine, None, 0.0, Duration::ZERO, Duration::ZERO)?;
         Ok(Bord { plaque, voile: 0.0, couvert: false, fait: None, montre: false })
@@ -380,6 +394,48 @@ mod essais {
             assert!(a.ton.luminance() >= de(f).luminance() * 0.98, "{f:?} {a:?}");
             assert!(a.nuit || verre::optique::clarte(f) > 0.02, "{f:?} {a:?}");
             assert!(!a.nuit || verre::optique::clarte(f) < 0.08, "{f:?} {a:?}");
+        }
+    }
+    /// Le trait d'une barre repliée se voit sur n'importe quelle fenêtre : son milieu ou son cerne s'en détache. Avec `TRAIT=<fichier.bmp>`,
+    /// il est dessiné sur une page blanche, grise, bleue et noire, puis pendant qu'un programme appelle.
+    #[test]
+    fn trait_toujours_visible() {
+        const PAGES: [[f32; 3]; 6] = [[255.0; 3], [246.0; 3], [128.0; 3], [200.0, 110.0, 40.0], [31.0; 3], [0.0; 3]];
+        let (l, h) = (400usize, 40usize);
+        let mut planche: Vec<u8> = vec![];
+        for (fond, appel) in [[24.0, 16.0, 14.0], [190.0, 110.0, 214.0], [250.0; 3]].into_iter().flat_map(|f| [None, Some(rgb(BLEU)), Some(rgb(ORANGE))].map(|a| (f, a))) {
+            let m = Decor::matiere_du_trait(&Accord::sur(de(fond), None), appel);
+            for k in [1.0f32, 1.5, 2.0] {
+                let (tl, th) = ((132.0 * k) as u32, ((6.0 * k).round() as u32).max(5));
+                let bord = th as f32 * 0.34;
+                let mut c = verre::Calcul::default();
+                let d = Derriere { uni: fond, ..Default::default() };
+                verre::eclairer(vec![Travail { calcul: &mut c, forme: Forme { l: tl, h: th, rayon: th as f32 / 2.0, bord, force: bord * 2.3 }, coin: (0.0, 0.0), matiere: m }], &d, &d);
+                for page in PAGES {
+                    let vu = |x: u32, y: u32| {
+                        let p = &c.image()[((y * tl + x) * 4) as usize..][..4];
+                        [0, 1, 2].map(|i| p[i] as f32 + page[i] * (1.0 - p[3] as f32 / 255.0))
+                    };
+                    let (milieu, cerne) = (de(vu(tl / 2, th / 2)), de(vu(tl / 2, 0)));
+                    let net = milieu.contrast(de(page)).max(cerne.contrast(de(page)));
+                    assert!(net >= 3.0, "{page:?} fond {fond:?} appel {appel:?} : {net}");
+                    if k == 1.0 && fond[0] == 190.0 {
+                        for y in 0..h {
+                            for x in 0..l {
+                                let (x, y) = (x as i32 - 134, y as i32 - 24);
+                                let p = if (0..tl as i32).contains(&x) && (0..th as i32).contains(&y) { vu(x as u32, y as u32) } else { page };
+                                planche.extend(p.map(|v| v as u8).into_iter().chain([255]));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if let Ok(f) = std::env::var("TRAIT") {
+            let mut o = b"BM".to_vec();
+            [54 + planche.len() as u32, 0, 54, 40, l as u32, (planche.len() / 4 / l) as u32 as i32 as u32, 1 | 32 << 16, 0, 0, 0, 0, 0, 0].iter().for_each(|v| o.extend(v.to_le_bytes()));
+            o.extend(planche);
+            std::fs::write(f, o).unwrap();
         }
     }
 }
