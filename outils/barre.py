@@ -1037,7 +1037,7 @@ if ETAPE=='jeumoitie':
                     fait=couper(True,cas=='au départ')
                 else: ecrire_ini(Remplacer=1,Explorateur=1); lancer(); attendre(lambda: principale()[0],20); time.sleep(9); fait=couper('figée' in cas)
                 if not fait: dire('pas provoqué'); continue
-                d=time.time(); '--quitter' in cas and dire('--quitter',commande('--quitter')); t=attendre(lambda: bureau_a_nous() or entier(),60,.05); time.sleep(4); verifier(f'{quel}, {tour+1}, {cas} : un bureau et une barre reviennent seuls',t is not None and (bureau_a_nous() or entier()),(t,'notre bureau' if bureau_a_nous() else 'Windows' if entier() else 'rien')); photo(f'{quel}-{tour+1}-{cas[:9]}-{len(BILAN)}'); [print('      ',x) for x in lignes_j()[n0:]]
+                d=time.time(); '--quitter' in cas and dire('--quitter',commande('--quitter')); t=attendre(lambda: bureau_a_nous() or entier() and (cas!='au départ, bureau encore là' or not u.IsHungAppWindow(H(barre_windows() or 0)) and time.time()-d>8),60,.05); time.sleep(4); verifier(f'{quel}, {tour+1}, {cas} : un bureau et une barre reviennent seuls',t is not None and (bureau_a_nous() or entier()),(t,'notre bureau' if bureau_a_nous() else 'Windows' if entier() else 'rien')); photo(f'{quel}-{tour+1}-{cas[:9]}-{len(BILAN)}'); [print('      ',x) for x in lignes_j()[n0:]]
     BARRE=NEUVE; verifier=vraie; propre()
 if ETAPE=='jeutard':
     import shutil,winreg
