@@ -254,6 +254,11 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
         if libre && depuis.elapsed() < TROP {
             return;
         }
+        const CALME: Duration = Duration::from_millis(0);
+        static PRETE: Mutex<Option<Instant>> = Mutex::new(None);
+        if PRETE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Instant::now).elapsed() < CALME {
+            return;
+        }
         // En revenant, l'Explorateur met son bureau devant. Un tour de plus, pour que l'autre fenêtre ait repris le clavier.
         let avant = ECRIVAIT.swap(0, Ordering::Relaxed);
         if avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
@@ -262,6 +267,7 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
             let _ = SetForegroundWindow(fenetres::h(avant));
             return;
         }
+        *PRETE.lock().unwrap_or_else(|e| e.into_inner()) = None;
         if libre {
             noter(&format!("{} : Windows n'a rien pour cette touche sur ce PC", nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k))));
         } else {

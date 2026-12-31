@@ -348,7 +348,27 @@ def essai_memoire():
         for nom,quoi in ('avant',os.path.abspath('prog/avant.exe')),('maintenant',ici):
             BARRE=quoi; ecrire_ini(Remplacer=1); S.Popen([quoi,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); t=prise(60); time.sleep(25); v=[x for x in processus() if x['nom'].lower() in('barre.exe','avant.exe')]; dire('MEMOIRE',nom,'privée',sum(x['privee'] for x in v),'présente',sum(x['presente'] for x in v),[(x['privee'],x['presente']) for x in v]); S.run([quoi,'--quitter','--donnees',D],timeout=40,**RIEN); attendre(explorateur_la,20); time.sleep(5)
     BARRE=ici
-f_={'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+def essai_panneau():
+    # Combien de fois sur dix le panneau des émojis s'ouvre et écrit dans le Bloc-notes : rejoué par la barre, puis avec l'Explorateur seul.
+    def ecarter():
+        while True: silence('taskkill /f /im wsl.exe'); time.sleep(.7)
+    import threading; threading.Thread(target=ecarter,daemon=True).start()
+    def vider():
+        f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None) if f else None
+        if h: u.SendMessageW(H(h),0x0C,0,C.c_wchar_p(''))
+    def ecrit():
+        [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); presser(0,0x0D); time.sleep(1.2); presser(0,0x1B); time.sleep(.4); t=texte_note(); return any(ord(c)>0x2000 for c in t),ascii(t)
+    place(); bons=0
+    for n in range(10):
+        devant_note(); vider(); a=vue(); presser(WIN,0xBE); attendre(barre_windows,25); time.sleep(7); photo(f'panneau-{n}'); ok,t=ecrit(); bons+=ok; dire('rejouée',n,ok,t); presser(0,0x1B); en_attente(90)
+    dire('PANNEAU rejoué par la barre',bons,'sur 10'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(8); bons=0
+    for n in range(10):
+        devant_note(); vider(); presser(WIN,0xBE); time.sleep(5); ok,t=ecrit(); bons+=ok; dire('Explorateur',n,ok,t); presser(0,0x1B); time.sleep(2)
+    dire('PANNEAU avec l\'Explorateur seul',bons,'sur 10'); bons=0
+    for n in range(5):
+        silence('taskkill /f /im TextInputHost.exe'); time.sleep(2); devant_note(); vider(); presser(WIN,0xBE); time.sleep(5); ok,t=ecrit(); bons+=ok; dire('Explorateur, panneau à froid',n,ok,t); presser(0,0x1B); time.sleep(2)
+    dire('PANNEAU Explorateur seul, à froid',bons,'sur 5')
+f_={'panneau0':essai_panneau,'panneau1200':essai_panneau,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:
