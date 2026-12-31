@@ -1,0 +1,499 @@
+début vrai traces-nous-a, essai 9
+
+===== Préparer la machine
+15:30:37 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+15:30:37 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+15:30:37 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+15:31:11 service (0, 'Running') identité 0
+15:31:11 SYSTEM 0 0
+15:31:11    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+15:31:26 session 1 sur la console, en 15.7 s
+15:31:26 OK     une vraie session s'ouvre 
+15:31:51 droits 0
+15:31:52 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+15:32:32 OK     refus tant que la barre ne tient pas la place 6
+15:32:58 OK     la barre remplace l'Explorateur, comme aujourd'hui 26.2
+15:32:59 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+
+===== 1-traces
+15:33:00 session fermée 0.0
+15:33:03    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+15:33:04 session 4 sur la console, en 1.2 s
+15:33:12 ÉTAT 1-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:60 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 SearchProtocolHost.exe<SearchIndexer.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 2-traces
+15:33:17 session fermée 0.0
+15:33:20 session 6 sur la console, en 1.1 s
+15:33:28 ÉTAT 2-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 ctfmon.exe<svchost.exe:4 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 3-traces
+15:33:32 session fermée 0.0
+15:33:36 session 3 sur la console, en 1.1 s
+15:33:45 ÉTAT 3-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:48 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 SystemPropertiesPerformance.exe<userinit.exe:3 svchost.exe<services.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 4-traces
+15:33:49 session fermée 0.0
+15:33:53 session 8 sur la console, en 1.1 s
+15:34:01 ÉTAT 4-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 5-traces
+15:34:05 session fermée 0.0
+15:34:09 session 7 sur la console, en 1.0 s
+15:34:17 ÉTAT 5-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:5 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 6-traces
+15:34:21 session fermée 0.0
+15:34:24 session 10 sur la console, en 1.0 s
+15:34:33 ÉTAT 6-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:56 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 7-traces
+15:34:37 session fermée 0.0
+15:34:40 session 11 sur la console, en 1.0 s
+15:34:49 ÉTAT 7-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 taskhostw.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:34 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 8-traces
+15:34:53 session fermée 0.0
+15:34:56 session 13 sur la console, en 1.0 s
+15:35:05 ÉTAT 8-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<conhost.exe:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<TrustedInstaller.exe:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<conhost.exe:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 9-traces
+15:35:09 session fermée 0.0
+15:35:12 session 12 sur la console, en 1.0 s
+15:35:21 ÉTAT 9-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 10-traces
+15:35:25 session fermée 0.0
+15:35:28 session 15 sur la console, en 1.1 s
+15:35:37 ÉTAT 10-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:34 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<python.exe:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 ctfmon.exe<svchost.exe:4 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 11-traces
+15:35:41 session fermée 0.0
+15:35:44 session 14 sur la console, en 1.0 s
+15:35:53 ÉTAT 11-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:34 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 12-traces
+15:35:57 session fermée 0.0
+15:36:00 session 17 sur la console, en 1.0 s
+15:36:08 ÉTAT 12-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 13-traces
+15:36:13 session fermée 0.0
+15:36:16 session 16 sur la console, en 1.0 s
+15:36:24 ÉTAT 13-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:3 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 14-traces
+15:36:29 session fermée 0.0
+15:36:32 session 19 sur la console, en 1.0 s
+15:36:40 ÉTAT 14-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:3 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 ctfmon.exe<svchost.exe:4 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 15-traces
+15:36:45 session fermée 0.0
+15:36:48 session 18 sur la console, en 1.0 s
+15:36:56 ÉTAT 15-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:34 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 16-traces
+15:37:00 session fermée 0.0
+15:37:04 session 21 sur la console, en 1.1 s
+15:37:12 ÉTAT 16-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 17-traces
+15:37:17 session fermée 0.0
+15:37:20 session 22 sur la console, en 1.0 s
+15:37:28 ÉTAT 17-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 18-traces
+15:37:33 session fermée 0.0
+15:37:36 session 9 sur la console, en 1.1 s
+15:37:44 ÉTAT 18-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 taskhostw.exe<svchost.exe:4 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:14 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 19-traces
+15:37:49 session fermée 0.0
+15:37:52 session 25 sur la console, en 0.9 s
+15:38:00 ÉTAT 19-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 20-traces
+15:38:04 session fermée 0.0
+15:38:08 session 20 sur la console, en 1.0 s
+15:38:16 ÉTAT 20-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 SystemPropertiesPerformance.exe<userinit.exe:3 svchost.exe<services.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 21-traces
+15:38:20 session fermée 0.0
+15:38:24 session 24 sur la console, en 1.0 s
+15:38:32 ÉTAT 21-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:3 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 22-traces
+15:38:36 session fermée 0.0
+15:38:39 session 26 sur la console, en 1.0 s
+15:38:48 ÉTAT 22-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:63 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:5 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 SystemPropertiesPerformance.exe<userinit.exe:2 svchost.exe<services.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 ctfmon.exe<svchost.exe:4 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 23-traces
+15:38:52 session fermée 0.0
+15:38:55 session 28 sur la console, en 1.0 s
+15:39:04 ÉTAT 23-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:56 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:10 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 24-traces
+15:39:08 session fermée 0.0
+15:39:11 session 27 sur la console, en 1.2 s
+15:39:20 ÉTAT 24-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:55 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 taskhostw.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:20 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 25-traces
+15:39:24 session fermée 0.0
+15:39:27 session 30 sur la console, en 1.0 s
+15:39:36 ÉTAT 25-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 26-traces
+15:39:40 session fermée 0.0
+15:39:43 session 29 sur la console, en 1.0 s
+15:39:51 ÉTAT 26-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:59 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 ctfmon.exe<svchost.exe:4 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:14 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 27-traces
+15:39:56 session fermée 0.0
+15:39:59 session 32 sur la console, en 1.0 s
+15:40:07 ÉTAT 27-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:48 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:3 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 28-traces
+15:40:12 session fermée 0.0
+15:40:15 session 33 sur la console, en 1.0 s
+15:40:23 ÉTAT 28-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:48 sihost.exe<svchost.exe:8 DefenderSessionHelper.exe<MsMpEng.exe:1 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 29-traces
+15:40:28 session fermée 0.0
+15:40:31 session 34 sur la console, en 1.1 s
+15:40:39 ÉTAT 29-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:3 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 30-traces
+15:40:44 session fermée 0.0
+15:40:47 session 31 sur la console, en 1.0 s
+15:40:55 ÉTAT 30-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:20 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 31-traces
+15:41:00 session fermée 0.0
+15:41:03 session 36 sur la console, en 1.0 s
+15:41:11 ÉTAT 31-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:62 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:3 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 ctfmon.exe<svchost.exe:4 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 32-traces
+15:41:16 session fermée 0.0
+15:41:19 session 37 sur la console, en 1.0 s
+15:41:27 ÉTAT 32-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:47 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 33-traces
+15:41:32 session fermée 0.0
+15:41:35 session 23 sur la console, en 1.0 s
+15:41:43 ÉTAT 33-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:46 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:3 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 34-traces
+15:41:48 session fermée 0.0
+15:41:51 session 40 sur la console, en 1.0 s
+15:41:59 ÉTAT 34-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:55 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:35 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:3 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 ctfmon.exe<svchost.exe:4 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 35-traces
+15:42:04 session fermée 0.0
+15:42:07 session 35 sur la console, en 1.0 s
+15:42:15 ÉTAT 35-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:59 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:20 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 36-traces
+15:42:20 session fermée 0.0
+15:42:23 session 39 sur la console, en 1.0 s
+15:42:31 ÉTAT 36-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 taskhostw.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:14 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:3 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 37-traces
+15:42:36 session fermée 0.0
+15:42:39 session 41 sur la console, en 1.1 s
+15:42:47 ÉTAT 37-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:56 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 38-traces
+15:42:52 session fermée 0.0
+15:42:55 session 43 sur la console, en 1.0 s
+15:43:03 ÉTAT 38-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 39-traces
+15:43:07 session fermée 0.0
+15:43:11 session 42 sur la console, en 1.0 s
+15:43:19 ÉTAT 39-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 ctfmon.exe<svchost.exe:4 CrossDeviceResume.exe<sihost.exe:10 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:14 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 40-traces
+15:43:23 session fermée 0.0
+15:43:27 session 45 sur la console, en 1.0 s
+15:43:35 ÉTAT 40-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:2 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 41-traces
+15:43:40 session fermée 0.0
+15:43:43 session 44 sur la console, en 1.0 s
+15:43:51 ÉTAT 41-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:3 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:20 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 42-traces
+15:43:55 session fermée 0.0
+15:43:59 session 47 sur la console, en 1.0 s
+15:44:07 ÉTAT 42-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:58 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:5 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:21 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:3 OneDrive.exe<Depart.exe:26 FileCoAuth.exe<svchost.exe:9 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+
+===== 43-traces
+15:44:11 session fermée 0.0
+15:44:14 session 48 sur la console, en 1.0 s
+15:44:23 ÉTAT 43-traces
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 userinit.exe<winlogon.exe:3 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:34 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:20 Depart.exe<parti:15 SecurityHealthSystray.exe<Depart.exe:2 smartscreen.exe<svchost.exe:2 rundll32.exe<svchost.exe:3 OneDrive.exe<Depart.exe:25 FileCoAuth.exe<svchost.exe:10 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 674, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+15:44:26 traces-nous-a 43 ouvertures, 387 programmes ouverts, 0 pas ouverts une fois, 0 sans trace, 0 redemandés ; codes de fin {'0x0': 387}
+
+15:44:26 OK     chacun ouvert une fois (387, 0)
+15:44:26 OK     chacun va au bout (387, 0)
+
+===== BILAN
+6 réussis, 0 ratés
+15:44:27 session fermée 0.0
+code de fin : 0
