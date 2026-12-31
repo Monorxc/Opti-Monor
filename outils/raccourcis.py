@@ -409,7 +409,29 @@ def essai_remedes():
             if remede=='deux': presser(WIN,0xBE); time.sleep(3)
             ok,t=essayer(); bons+=ok; dire('REMEDE',remede,n,ok,t,'avant',a,'ensuite',b); presser(0,0x1B); en_attente(90); dire('   parti',hote())
         dire('PANNEAU remède',remede,bons,'sur 6'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(6)
-f_={'remedesC':essai_remedes,'remedesA':essai_remedes,'remedesB':essai_remedes,'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+def essai_final():
+    def ecarter():
+        while True: silence('taskkill /f /im wsl.exe'); time.sleep(.7)
+    import threading; threading.Thread(target=ecarter,daemon=True).start()
+    silence('reg add "HKCU\\Software\\Microsoft\\Clipboard" /v EnableClipboardHistory /t REG_DWORD /d 1 /f')
+    def vider():
+        f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None); u.SendMessageW(H(h),0x0C,0,C.c_wchar_p(''))
+    def copier(t):
+        S.run(['powershell','-NoProfile','-Command',f"Set-Clipboard '{t}'"],timeout=30,creationflags=0x08000000,**RIEN); time.sleep(1)
+    place()
+    for nom,vk in ('point',0xBE),('V',0x56),('H',0x48):
+        bons=0; fois=2 if nom=='H' else 8
+        for n in range(fois):
+            devant_note(); vider(); mot=f'colle{n}'
+            if nom=='V': copier(mot); copier('autre'); devant_note()
+            presser(WIN,vk); attendre(barre_windows,25); time.sleep(9); photo(f'final-{nom}-{n}')
+            if nom=='point': [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2)
+            if nom=='V': presser(0,0x28); time.sleep(.4)
+            if nom!='H': presser(0,0x0D); time.sleep(1.5)
+            presser(0,0x1B); time.sleep(.4); t=texte_note(); ok=any(ord(c)>0x2000 for c in t) if nom=='point' else mot in t or 'autre' in t; bons+=ok; dire('FINAL',nom,n,ok,ascii(t),classe(u.GetForegroundWindow() or 0)); en_attente(90)
+        if nom!='H': verifier(f'PANNEAU {nom} : écrit dans le Bloc-notes, {fois} fois',bons>=fois-1,bons)
+    journal(30)
+f_={'final':essai_final,'remedesC':essai_remedes,'remedesA':essai_remedes,'remedesB':essai_remedes,'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:

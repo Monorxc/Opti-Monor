@@ -231,7 +231,7 @@ fn rendre_et_rejouer(m: u32, k: u16) {
 pub fn detourner(quoi: &str) -> Option<&str> {
     if let Some((m, k)) = quoi.strip_prefix(TOUCHE).and_then(|q| q.split_once(':')) {
         if let (Ok(m), Ok(k)) = (m.parse(), k.parse()) {
-            *A_REJOUER.lock().unwrap_or_else(|e| e.into_inner()) = Some((m, k, Instant::now()));
+            *A_REJOUER.lock().unwrap_or_else(|e| e.into_inner()) = Some((m, k, Instant::now(), None));
             unsafe { SetTimer(None, 0, 150, Some(rejouer)) };
         }
         return None;
@@ -243,41 +243,39 @@ pub fn detourner(quoi: &str) -> Option<&str> {
     }
     Some(quoi)
 }
-static A_REJOUER: Mutex<Option<(u32, u16, Instant)>> = Mutex::new(None);
+/// Le dernier : quand appuyer une seconde fois.
+static A_REJOUER: Mutex<Option<(u32, u16, Instant, Option<Instant>)>> = Mutex::new(None);
 /// L'Explorateur reprend ses touches quelques secondes après son retour : rejouée trop tôt, la nôtre se perdrait.
 unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
     const ESSAI: i32 = 99;
     const TROP: Duration = Duration::from_secs(8);
     let mut g = A_REJOUER.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((m, k, depuis)) = *g {
+    let encore = g.and_then(|q| q.3);
+    if encore.is_some_and(|t| Instant::now() < t) {
+        return;
+    }
+    if let Some((m, k, depuis, _)) = *g {
         let libre = RegisterHotKey(None, ESSAI, HOT_KEY_MODIFIERS(m) | MOD_NOREPEAT, k as u32).map(|_| UnregisterHotKey(None, ESSAI)).is_ok();
         if libre && depuis.elapsed() < TROP {
             return;
         }
-        let calme = Duration::from_millis(essai_de("OM_REPOS", 0));
-        static PRETE: Mutex<Option<Instant>> = Mutex::new(None);
-        if PRETE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Instant::now).elapsed() < calme {
-            return;
-        }
         // En revenant, l'Explorateur met son bureau devant. Un tour de plus, pour que l'autre fenêtre ait repris le clavier.
         let avant = ECRIVAIT.swap(0, Ordering::Relaxed);
-        if essai_de("OM_RENDRE", 1) == 1 && avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
+        if avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
             #[cfg(not(feature = "scenario"))]
             taper(&[une(PERSONNE, false), une(PERSONNE, true)]); // Windows laisse passer devant qui vient d'appuyer
             let _ = SetForegroundWindow(fenetres::h(avant));
-            *PRETE.lock().unwrap_or_else(|e| e.into_inner()) = None;
             return;
         }
-        *PRETE.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        noter(&format!("rejouée, devant {:?}", GetForegroundWindow()));
         if libre {
             noter(&format!("{} : Windows n'a rien pour cette touche sur ce PC", nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k))));
         } else {
             appuyer(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k));
-            static FOIS: AtomicIsize = AtomicIsize::new(0);
-            let ecart = essai_de("OM_DEUX", 0);
-            if ecart > 0 && FOIS.fetch_xor(1, Ordering::Relaxed) == 0 {
-                *PRETE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + Duration::from_millis(ecart) - calme);
+            // Émojis et presse-papiers : tout juste relancé, leur panneau ne s'ouvre presque jamais au premier appui. Essayé sur Windows 11 et
+            // Server : 1 fois sur 40 avec un seul, 12 sur 12 avec un second à cet écart-là, et il ne referme pas un panneau ouvert.
+            const ECART: Duration = Duration::from_millis(1500);
+            if encore.is_none() && m == MOD_WIN.0 && [VK_V, VK_OEM_PERIOD, VK_OEM_1].contains(&VIRTUAL_KEY(k)) {
+                *g = Some((m, k, depuis, Some(Instant::now() + ECART)));
                 return;
             }
         }
@@ -292,9 +290,6 @@ fn au_bureau(f: HWND) -> bool {
         let l = unsafe { GetClassNameW(f, &mut n) } as usize;
         matches!(String::from_utf16_lossy(&n[..l]).as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd")
     }
-}
-fn essai_de(nom: &str, sinon: u64) -> u64 {
-    std::env::var(nom).ok().and_then(|v| v.parse().ok()).unwrap_or(sinon)
 }
 /// Une touche qui n'existe pas.
 #[cfg(not(feature = "scenario"))]
@@ -315,7 +310,7 @@ fn appuyer(avec: HOT_KEY_MODIFIERS, k: VIRTUAL_KEY) {
     {
         let tenues: Vec<_> = [(MOD_WIN, VK_LWIN), (MOD_CONTROL, VK_CONTROL), (MOD_ALT, VK_MENU), (MOD_SHIFT, VK_SHIFT)].into_iter().filter(|m| avec.contains(m.0)).map(|m| m.1).chain([k]).collect();
         // `PERSONNE` avant de relâcher Windows : sinon, son menu Démarrer s'ouvre parfois en plus.
-        let monter = tenues.iter().rev().enumerate().flat_map(|(n, k)| [(n == 1 && essai_de("OM_FAUX", 1) == 1).then(|| une(PERSONNE, false)), (n == 1 && essai_de("OM_FAUX", 1) == 1).then(|| une(PERSONNE, true)), Some(une(*k, true))]).flatten();
+        let monter = tenues.iter().rev().enumerate().flat_map(|(n, k)| [(n == 1).then(|| une(PERSONNE, false)), (n == 1).then(|| une(PERSONNE, true)), Some(une(*k, true))]).flatten();
         let v: Vec<INPUT> = tenues.iter().map(|k| une(*k, false)).chain(monter).collect();
         taper(&v);
     }
