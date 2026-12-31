@@ -39,7 +39,7 @@ jobs:
         if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu') || contains(matrix.lot, '-avant')
         timeout-minutes: 8
         run: |
-          case '${{ matrix.lot }}' in stagne-avant*) A=;; *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          case '${{ matrix.lot }}' in stagne-avant*) A=5beaf918ded979d2eac6b1e3006a5c83ef73e403;; *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
           case '${{ matrix.lot }}' in *-avant*) cp "$GITHUB_WORKSPACE/prog/avant.exe" "$GITHUB_WORKSPACE/prog/Barre.exe";; esac
       - name: Outils des notifications et du contrôle
