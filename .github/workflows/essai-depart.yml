@@ -1,0 +1,31 @@
+# Essais jetables : ouvrir une session de Windows sans l'Explorateur, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
+name: Essai du départ
+on:
+  push:
+    branches: [essai-depart]
+concurrency:
+  group: essai-depart
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        machine: [windows-11-arm, windows-2025]
+        lot: ['reco a 1000']
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    env:
+      M: ${{ matrix.machine }}
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Essayer
+        timeout-minutes: 18
+        run: bash outils/etape.sh ${{ matrix.lot }}
