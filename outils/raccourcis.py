@@ -215,11 +215,20 @@ def essai_autres():
     devant_note(); presser(WIN|CT,0x44); time.sleep(.9); photo('barre-bureaux-virtuels')
     devant_note(); n=fen('Notepad')[0]; ke(0x5B,0); time.sleep(.05); ke(0xBC,0); time.sleep(.05); ke(0xBC,1); time.sleep(.8); a=bool(u.IsIconic(H(n))); photo('barre-virgule'); ke(0x5B,1); time.sleep(.8); verifier('Windows + virgule : le bureau tant que la touche est tenue',a and not u.IsIconic(H(n)),(a,bool(u.IsIconic(H(n))))); verifier('et le menu ne s\'ouvre pas en relâchant',not [f for f in fenetres() if 'recherche' in texte(f) and classe(f)=='OptiMonor.Barre'])
     verifier("l'Explorateur n'est jamais revenu",bureau_a_nous(),des('explorer.exe')); time.sleep(8); memoire('après'); journal(20)
+def texte_note():
+    f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None) if f else None
+    t=C.create_unicode_buffer(500)
+    if h: u.SendMessageW(H(h),0x0D,500,t)
+    return t.value
 def essai_revient():
     place(); choisis=[x for x in L if x[0] in('Win+V','Win+.','Win+H','Win+G','Win+I','Win+W','Win+Maj+R','Win+Pause','Win+F1','Touche Calculatrice')]
     for nom,m,vk,_ in choisis:
-        devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom)); nettoyer(a); t=en_attente(90); dire('      reparti',t)
-    commande('--quitter'); t=attendre(explorateur_la,15); time.sleep(8); r=table('barre fermée'); verifier('toutes les touches sont rendues à Windows',[n for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R') if r[n]=='prise']==['Win+X','Win+D','Win+E','Win+Tab','Win+R'],{n:r[n] for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R','Impr')}); journal(30)
+        devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom))
+        if nom in('Win+V','Win+.','Win+H'): verifier(nom+' : la fenêtre où on écrit a gardé le clavier',classe(u.GetForegroundWindow() or 0)=='Notepad',classe(u.GetForegroundWindow() or 0))
+        if nom=='Win+.': [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); photo('revient-emoji-cherche'); presser(0,0x0D); time.sleep(1.5); presser(0,0x1B); time.sleep(.5); verifier('un émoji arrive dans le Bloc-notes',any(ord(c)>0x2000 for c in texte_note()),ascii(texte_note())); photo('revient-emoji-mis')
+        nettoyer(a); t=en_attente(90); dire('      reparti',t)
+    commande('--quitter'); t=attendre(explorateur_la,15); time.sleep(8); r=table('barre fermée'); verifier('toutes les touches sont rendues à Windows',[n for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R') if r[n]=='prise']==['Win+X','Win+D','Win+E','Win+Tab','Win+R'],{n:r[n] for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R','Impr')})
+    devant_note(); presser(WIN,0xBE); time.sleep(5); photo('avec-explorateur-point'); [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); presser(0,0x0D); time.sleep(1.5); dire('avec l\'Explorateur, le Bloc-notes reçoit',ascii(texte_note())); presser(0,0x1B); journal(30)
 class DM(C.Structure): _fields_=[('nom',W.WCHAR*32),('v',W.WORD),('dv',W.WORD),('taille',W.WORD),('plus',W.WORD),('champs',W.DWORD),('x',W.LONG),('y',W.LONG),('sens',W.DWORD),('fixe',W.DWORD),('c',C.c_short),('d',C.c_short),('yr',C.c_short),('tt',C.c_short),('co',C.c_short),('f',W.WCHAR*32),('lp',W.WORD),('bits',W.DWORD),('l',W.DWORD),('h',W.DWORD),('drap',W.DWORD),('hz',W.DWORD),('reste',W.DWORD*8)]
 class MIX(C.Structure): _fields_=[('n',W.DWORD),('e',W.RECT),('t',W.RECT),('f',W.DWORD),('nom',W.WCHAR*32)]
 sc=C.WinDLL('shcore'); g32=C.WinDLL('gdi32')

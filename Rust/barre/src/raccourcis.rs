@@ -11,6 +11,7 @@ use crate::ranger::Fleche;
 use crate::reglages::Genre;
 use crate::touches::{self, Touche};
 use crate::{alttab, avec, capture, fenetres, interface, materiel, menu_x, noter, ranger, sous_la_souris, T_AILLEURS, T_BASCULE};
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::core::*;
@@ -217,7 +218,10 @@ fn reduite(f: isize) -> bool {
 // ------------------------------------------------------------ La touche rejouée ------
 
 const TOUCHE: &str = "touche:";
+/// La fenêtre où la personne écrivait en appuyant : c'est là que l'émoji ou le texte collé doit aller.
+static ECRIVAIT: AtomicIsize = AtomicIsize::new(0);
 fn rendre_et_rejouer(m: u32, k: u16) {
+    ECRIVAIT.store(unsafe { GetForegroundWindow() }.0 as isize, Ordering::Relaxed);
     interface::faire_revenir_pour(&format!("{TOUCHE}{m}:{k}"));
 }
 /// Ce que `Commun::ouvrir` va ouvrir, ou rien si c'est déjà fait autrement.
@@ -250,27 +254,50 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
         if libre {
             noter(&format!("{} : Windows n'a rien pour cette touche sur ce PC", nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k))));
         } else {
+            // En revenant, l'Explorateur met son bureau devant. Un tour de plus, pour que l'autre fenêtre ait repris le clavier.
+            let avant = ECRIVAIT.swap(0, Ordering::Relaxed);
+            if avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
+                #[cfg(not(feature = "scenario"))]
+                taper(&[une(PERSONNE, false), une(PERSONNE, true)]); // Windows laisse passer devant qui vient d'appuyer
+                let _ = SetForegroundWindow(fenetres::h(avant));
+                return;
+            }
             appuyer(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k));
         }
     }
     *g = None;
     let _ = KillTimer(None, moi);
 }
+/// Rien devant, ou une fenêtre de l'Explorateur qui n'est pas un dossier.
+fn au_bureau(f: HWND) -> bool {
+    f.is_invalid() || {
+        let mut n = [0u16; 32];
+        let l = unsafe { GetClassNameW(f, &mut n) } as usize;
+        matches!(String::from_utf16_lossy(&n[..l]).as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd")
+    }
+}
+/// Une touche qui n'existe pas.
+#[cfg(not(feature = "scenario"))]
+const PERSONNE: VIRTUAL_KEY = VIRTUAL_KEY(0xe8);
+#[cfg(not(feature = "scenario"))]
+fn une(k: VIRTUAL_KEY, monte: bool) -> INPUT {
+    let plus = if k == VK_LWIN { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) };
+    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if monte { plus | KEYEVENTF_KEYUP } else { plus }, ..Default::default() } } }
+}
+#[cfg(not(feature = "scenario"))]
+fn taper(v: &[INPUT]) {
+    unsafe { SendInput(v, size_of::<INPUT>() as i32) };
+}
 fn appuyer(avec: HOT_KEY_MODIFIERS, k: VIRTUAL_KEY) {
     #[cfg(feature = "scenario")]
     crate::scenario::noter_ouverture(&nom(avec, k));
     #[cfg(not(feature = "scenario"))]
     {
-        let une = |k: VIRTUAL_KEY, monte: bool| {
-            let plus = if k == VK_LWIN { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) };
-            INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if monte { plus | KEYEVENTF_KEYUP } else { plus }, ..Default::default() } } }
-        };
         let tenues: Vec<_> = [(MOD_WIN, VK_LWIN), (MOD_CONTROL, VK_CONTROL), (MOD_ALT, VK_MENU), (MOD_SHIFT, VK_SHIFT)].into_iter().filter(|m| avec.contains(m.0)).map(|m| m.1).chain([k]).collect();
-        // Une touche qui n'existe pas, avant de relâcher Windows : sinon, son menu Démarrer s'ouvre parfois en plus.
-        const PERSONNE: VIRTUAL_KEY = VIRTUAL_KEY(0xe8);
+        // `PERSONNE` avant de relâcher Windows : sinon, son menu Démarrer s'ouvre parfois en plus.
         let monter = tenues.iter().rev().enumerate().flat_map(|(n, k)| [(n == 1).then(|| une(PERSONNE, false)), (n == 1).then(|| une(PERSONNE, true)), Some(une(*k, true))]).flatten();
         let v: Vec<INPUT> = tenues.iter().map(|k| une(*k, false)).chain(monter).collect();
-        unsafe { SendInput(&v, size_of::<INPUT>() as i32) };
+        taper(&v);
     }
 }
 
