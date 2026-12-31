@@ -205,7 +205,7 @@ Un second appui, Échap ou un clic ailleurs les referme.
   réunir plusieurs, Tab pour changer de catégorie, Ctrl + T pour la teinte de peau. Ils sont dessinés avec la police de Windows : ceux qu'elle ne
   connaît pas ne sont pas montrés, dont les drapeaux de pays. Les derniers choisis et la teinte sont gardés dans `saisie.tsv`.
 - **Presse-papiers** (Windows + V) : flèches et Entrée pour coller, Espace pour épingler, Suppr pour effacer, Maj + Suppr pour tout effacer sauf les
-  épinglés. Un texte est recollé sans sa mise en forme. Les fichiers copiés n'y sont pas.
+  épinglés. Un texte est recollé sans sa mise en forme, sauf la toute dernière copie. Les fichiers copiés n'y sont pas.
 
 Ce que tu copies reste à toi :
 

@@ -119,7 +119,7 @@ def essai_emojis():
     lu=os.path.abspath('terminal.txt'); T=S.Popen(['conhost.exe',sys.executable,'-X','utf8','-c',f"import sys;open(r'{lu}','w',encoding='utf-8').write(ascii(input('ici> ')))"],creationflags=0x10); time.sleep(4); photo('terminal-avant'); f=u.GetForegroundWindow(); dire('terminal',devant_classe()); t=ouvrir_panneau(0xBE,EMO); photo('emojis-terminal'); ecrire('fusee'); presser(0,0x0D); time.sleep(1); photo('emojis-terminal-ecrit'); presser(0,0x0D); time.sleep(1); v=open(lu).read() if os.path.exists(lu) else None; verifier('dans un terminal',v and '1f680' in v.lower(),v); T.kill(); silence('taskkill /f /im conhost.exe') if 0 else None
     time.sleep(20); m1=mem('à la fin, fermé'); devant_note(); ouvrir_panneau(0xBE,EMO); time.sleep(1); mem('à la fin, ouvert'); presser(0,0x1B); time.sleep(8); mem('à la fin, refermé'); verifier('saisie.tsv',os.path.exists(os.path.join(D,'saisie.tsv')),ascii(open(os.path.join(D,'saisie.tsv'),encoding='utf-8').read()))
     verifier("l'Explorateur n'est jamais revenu",bureau_a_nous() and not barre_windows()); journal(20); commande('--quitter'); attendre(explorateur_la,20); time.sleep(3)
-    ecrire_ini(Remplacer=1); S.Popen([BARRE,'--langue','en','--donnees',D],creationflags=0x8,**RIEN); prise(60); time.sleep(4); devant_note(); ouvrir_panneau(0xBE,EMO); ecrire('smile'); time.sleep(.3); photo('emojis-anglais'); presser(0,0x1B)
+    theme(True); ecrire_ini(Remplacer=1); S.Popen([BARRE,'--langue','en','--donnees',D],creationflags=0x8,**RIEN); prise(60); time.sleep(4); devant_note(); ouvrir_panneau(0xBE,EMO); ecrire('smile'); time.sleep(.3); photo('emojis-anglais-sombre'); presser(0,0x1B); presser(0,0x1B); time.sleep(.3); presser(WIN,0x56); time.sleep(.5); photo('presse-anglais-sombre-eteint'); presser(0,0x0D); time.sleep(.6); presser(0,0x1B); [copier(x) for x in ('One','Two','Three')]; devant_note(); ouvrir_panneau(0x56,PRE); time.sleep(.3); photo('presse-anglais-sombre'); presser(0,0x1B); theme(False)
 def coller_n(n):
     """Windows + V, descend de n, Entrée ; ce qui est arrivé dans le Bloc-notes."""
     devant_note(); vider(); t=ouvrir_panneau(0x56,PRE); [presser(0,0x28) for _ in range(n)]; presser(0,0x0D); attendre(lambda: texte_note(),2); return texte_note(),t
@@ -130,9 +130,10 @@ def essai_presse():
     ouvrir_panneau(0x56,PRE); presser(0,0x0D); time.sleep(.8); photo('presse-2-allume'); verifier('Entrée allume, le panneau reste',panneau(PRE)); presser(0,0x0D); time.sleep(.8); verifier('ce qui était copié y est',texte_note()=='INVISIBLEDEUX',texte_note()); verifier("mais pas ce qui l'était avant",not dans_la_memoire(['INVISIBLEUN']))
     time.sleep(6); mem('allumé, une entrée')
     bons=0; temps=[]
-    for i in range(20):
+    for i in range(80):
         copier(f'premier{i}'); copier(f'second{i}'); a,t=coller_n(1); bons+=a==f'premier{i}'; temps.append(t); a!=f'premier{i}' and (dire('raté',i,a,devant_classe(),'à l\'appui',AVANT_,'une fois ouvert',DEVANT_,t,'copié',(texte_copie() or '')[:20]),photo(f'rate-presse-{i}'))
-    verifier('vingt fois : la deuxième entrée est collée',bons==20,(bons,'ouverture en ms',sorted(temps,key=lambda x:x or 9999)))
+    verifier('quatre-vingts fois : la deuxième entrée est collée',bons==80,(bons,'ouverture en ms',sorted(temps,key=lambda x:x or 9999)[::8]))
+    copier('en gras',HTML_Format=b'Version:0.9 <b>en gras</b>'); n0=u.GetClipboardSequenceNumber(); a,_=coller_n(0); time.sleep(.3); fmt=formats(); verifier('la dernière copie garde sa mise en forme',a=='en gras' and u.GetClipboardSequenceNumber()==n0 and any('HTML' in str(x) for x in fmt),(a,fmt))
     # Ce qui ne doit jamais entrer.
     copier('SECRETEXCLU',ExcludeClipboardContentFromMonitorProcessing=b'\0'); copier('SECRETZERO',CanIncludeInClipboardHistory=b'\0\0\0\0'); copier('SECRETVIEUX',Clipboard_Viewer_Ignore=b'\0'); copier('PERMISUN',CanIncludeInClipboardHistory=b'\1\0\0\0')
     faux=os.path.abspath('Bitwarden.exe'); open('faux.cs','w').write('class P{[System.STAThread]static void Main(){System.Windows.Forms.Clipboard.SetText("SECRETCOFFRE");System.Windows.Forms.Application.Run();}}'); r=S.run([os.path.join(os.environ['SystemRoot'],'Microsoft.NET','Framework64','v4.0.30319','csc.exe'),'/nologo','/target:winexe','/r:System.Windows.Forms.dll','/out:'+faux,'faux.cs'],stdin=S.DEVNULL,stdout=S.PIPE,stderr=S.STDOUT); dire('faux coffre',r.returncode,r.stdout[-200:])
@@ -168,13 +169,19 @@ def essai_presse():
 def niveau(pid):
     """8192 : ordinaire, 12288 : administrateur."""
     a=C.WinDLL('advapi32'); k.OpenProcess.restype=C.c_void_p; h=k.OpenProcess(0x1000,False,pid); j=C.c_void_p(); a.OpenProcessToken(C.c_void_p(h),8,C.byref(j)); n=W.DWORD(); b=C.create_string_buffer(200); a.GetTokenInformation(j,25,b,200,C.byref(n)); a.GetSidSubAuthority.restype=C.POINTER(W.DWORD); a.GetSidSubAuthority.argtypes=[C.c_void_p,W.DWORD]; v=a.GetSidSubAuthority(C.c_void_p(struct.unpack('<Q',b.raw[:8])[0]),0)[0]; k.CloseHandle(j); k.CloseHandle(C.c_void_p(h)); return v
+def lancer_ordinaire(ligne):
+    """Avec les droits d'un programme ordinaire, depuis notre console d'administrateur."""
+    a=C.WinDLL('advapi32',use_last_error=True); V=C.c_void_p; k.GetCurrentProcess.restype=V; j,d=V(),V(); a.OpenProcessToken.argtypes=[V,W.DWORD,V]; a.OpenProcessToken(k.GetCurrentProcess(),0xF01FF,C.byref(j)); a.DuplicateTokenEx.argtypes=[V,W.DWORD,V,C.c_int,C.c_int,V]; a.DuplicateTokenEx(j,0xF01FF,None,2,1,C.byref(d))
+    sid=V(); a.ConvertStringSidToSidW(C.c_wchar_p('S-1-16-8192'),C.byref(sid)); a.SetTokenInformation.argtypes=[V,C.c_int,V,W.DWORD]; t=C.create_string_buffer(struct.pack('<QI4x',sid.value,0x20)); r1=a.SetTokenInformation(d,25,t,16+12)
+    si=C.create_string_buffer(104); si[0:4]=struct.pack('<I',104); bureau=C.create_unicode_buffer('winsta0\\default'); si[16:24]=struct.pack('<Q',C.addressof(bureau)); pi=C.create_string_buffer(24); a.CreateProcessWithTokenW.argtypes=[V,W.DWORD,W.LPCWSTR,C.c_wchar_p,W.DWORD,V,W.LPCWSTR,V,V]
+    r2=a.CreateProcessWithTokenW(d,1,None,ligne,0,None,None,si,pi); dire('ordinaire',r1,r2,C.get_last_error(),ligne[:60]); return struct.unpack('<QQII',pi.raw)[2]
 def essai_admin():
-    """La barre ordinaire, le Bloc-notes administrateur : Windows doit refuser nos touches, et la barre le dire."""
-    global BARRE
-    ecarter_wsl(); historique_windows(1); ecrire_ini(Remplacer=1); d=os.path.abspath('ordinaire'); os.makedirs(d,exist_ok=True); import shutil; shutil.copy(BARRE,os.path.join(d,'Barre.exe')); BARRE=os.path.join(d,'Barre.exe')
-    print(S.run(['icacls',BARRE,'/setintegritylevel','Medium'],stdin=S.DEVNULL,stdout=S.PIPE,stderr=S.STDOUT).stdout[-200:]); S.run(['icacls',D,'/setintegritylevel','(OI)(CI)Medium','/T'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
-    lancer_fr(); dire('prise',prise(60)); time.sleep(4); devant_note(); n=pid_de(fen('Notepad')[0]); dire('niveaux : barre',[niveau(p) for p,*_ in nos()],'Bloc-notes',niveau(n)); verifier('la barre a moins de droits que le Bloc-notes',max(niveau(p) for p,*_ in nos())<niveau(n))
-    vider(); t=ouvrir_panneau(0xBE,EMO); dire('ouvert',t,devant_classe()); ecrire('fusee'); presser(0,0x0D); time.sleep(1); photo('admin-emoji'); verifier('émoji : rien d\'écrit',texte_note()=='',ascii(texte_note())); time.sleep(2.5); copier('pour admin'); copier('autre'); ouvrir_panneau(0x56,PRE); presser(0,0x28); presser(0,0x0D); time.sleep(1); photo('admin-presse'); verifier('texte : copié seulement',texte_note()=='' and texte_copie()=='pour admin',(texte_note(),texte_copie())); journal(20)
+    """L'Explorateur et la barre ordinaires, le Bloc-notes administrateur : Windows doit refuser nos touches, et la barre le dire."""
+    ecarter_wsl(); historique_windows(1); ecrire_ini(Remplacer=1); silence('reg add "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon" /v AutoRestartShell /t REG_DWORD /d 0 /f'); S.run(['icacls',os.path.abspath(D),'/setintegritylevel','(OI)(CI)Medium','/T'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
+    devant_note(); silence('taskkill /f /im explorer.exe'); time.sleep(3); lancer_ordinaire(os.path.join(os.environ['SystemRoot'],'explorer.exe')); attendre(barre_windows,30); time.sleep(8); dire('Explorateur',[niveau(x['pid']) for x in des('explorer.exe')])
+    lancer_ordinaire(f'"{os.path.abspath(BARRE)}" --langue fr --donnees "{os.path.abspath(D)}"'); p=prise(60); time.sleep(4); devant_note(); n=pid_de(fen('Notepad')[0]); dire('niveaux : barre',[niveau(p) for p,*_ in nos()],'Bloc-notes',niveau(n))
+    if not verifier('la barre a pris la place, avec moins de droits que le Bloc-notes',p is not None and nos() and max(niveau(p) for p,*_ in nos())<niveau(n),p): photo('admin-pas-prise'); return journal(20)
+    vider(); t=ouvrir_panneau(0xBE,EMO); verifier('le panneau s\'ouvre',t,(t,devant_classe())); photo('admin-ouvert'); ecrire('fusee'); presser(0,0x0D); time.sleep(1); photo('admin-emoji'); verifier('émoji : rien d\'écrit',texte_note()=='',ascii(texte_note())); time.sleep(2.5); copier('pour admin'); copier('autre'); devant_note(); ouvrir_panneau(0x56,PRE); presser(0,0x28); presser(0,0x0D); time.sleep(1); photo('admin-presse'); verifier('texte : copié seulement',texte_note()=='' and texte_copie()=='pour admin',(texte_note(),texte_copie())); journal(20)
 def essai_ecrans_saisie():
     app=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); attendre(lambda: len(ecrans())>1,25); time.sleep(3)
     if len(ecrans())<2: silence('DisplaySwitch.exe /extend'); time.sleep(6)

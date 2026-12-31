@@ -14,7 +14,7 @@ use smooth_compose::*;
 use smooth_shapes::color::Palette;
 use smooth_shapes::{rect, Rect};
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use windows::core::*;
@@ -74,16 +74,20 @@ struct Histoire {
     /// La plus récente d'abord.
     v: Vec<Entree>,
     n: u64,
+    /// L'entrée qui est en ce moment dans le presse-papiers, et le numéro que Windows lui a donné.
+    actuelle: (u64, u32),
 }
 impl Histoire {
-    fn ajouter(&mut self, quoi: Contenu, mini: Option<Mini>) {
+    /// Le numéro de l'entrée, si elle est gardée.
+    fn ajouter(&mut self, quoi: Contenu, mini: Option<Mini>) -> Option<u64> {
         if !self.allume {
-            return;
+            return None;
         }
         // Déjà là : elle remonte, et reste épinglée.
         if let Some(n) = self.v.iter().position(|e| e.quoi == quoi) {
             let e = self.v.remove(n);
-            return self.v.insert(0, e);
+            self.v.insert(0, e);
+            return Some(self.v[0].n);
         }
         self.n += 1;
         self.v.insert(0, Entree { n: self.n, quoi, mini, epingle: false });
@@ -94,12 +98,13 @@ impl Histoire {
                 None => break,
             }
         }
+        self.v.iter().any(|e| e.n == self.n).then_some(self.n)
     }
     fn epingler(&mut self, n: u64) {
         self.v.iter_mut().filter(|e| e.n == n).for_each(|e| e.epingle = !e.epingle);
     }
 }
-static HISTOIRE: Mutex<Histoire> = Mutex::new(Histoire { allume: false, v: vec![], n: 0 });
+static HISTOIRE: Mutex<Histoire> = Mutex::new(Histoire { allume: false, v: vec![], n: 0, actuelle: (0, 0) });
 fn histoire() -> MutexGuard<'static, Histoire> {
     HISTOIRE.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -155,8 +160,6 @@ pub fn oublier() {
 
 // ---------------------------------------------------------------- Lire ce qui est copié ------
 
-/// Le numéro que Windows a donné à ce que nous avons remis nous-mêmes : déjà connu.
-static A_NOUS: AtomicU32 = AtomicU32::new(0);
 /// Ce qui était déjà copié en ouvrant l'historique a été regardé.
 static LUE: AtomicBool = AtomicBool::new(false);
 /// Certains programmes copient en plusieurs fois, et d'autres le relisent aussitôt : nous passons après.
@@ -204,29 +207,31 @@ unsafe extern "system" fn oreille(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
     LRESULT(0)
 }
 fn lire(f: HWND) {
-    if unsafe { GetClipboardSequenceNumber() } == A_NOUS.load(Ordering::Relaxed) {
+    let numero = unsafe { GetClipboardSequenceNumber() };
+    // Ce que nous avons remis nous-mêmes est déjà connu : le tenir maintenant gênerait la fenêtre qui le colle.
+    if numero == histoire().actuelle.1 {
         return;
     }
     // Une erreur est dite sans rien de ce qui a été copié.
-    match pris(f) {
-        Some(Brut::Texte(t)) => histoire().ajouter(Contenu::Texte(t.into()), None),
-        Some(Brut::Png(p)) => garder_image(p),
-        Some(Brut::Points(l, h, v)) => match capture::en_png(l, h, &v) {
-            Ok(p) => {
-                drop(v);
-                garder_image(p)
+    let image = |png: Vec<u8>| if png.len() > POIDS { Ok(None) } else { reduire(&png).map(|m| Some((Contenu::Image(png.into()), Some(m)))) };
+    let lu = match pris(f) {
+        Some(Brut::Texte(t)) => Ok(Some((Contenu::Texte(t.into()), None))),
+        Some(Brut::Png(p)) => image(p),
+        Some(Brut::Points(l, h, v)) => {
+            let png = capture::en_png(l, h, &v);
+            drop(v);
+            png.and_then(image)
+        }
+        None => Ok(None),
+    };
+    match lu {
+        Ok(Some((quoi, mini))) => {
+            let mut h = histoire();
+            if let Some(n) = h.ajouter(quoi, mini) {
+                h.actuelle = (n, numero);
             }
-            Err(e) => noter(&format!("image copiée non lue : {e}")),
-        },
-        None => {}
-    }
-}
-fn garder_image(png: Vec<u8>) {
-    if png.len() > POIDS {
-        return;
-    }
-    match reduire(&png) {
-        Ok(m) => histoire().ajouter(Contenu::Image(png.into()), Some(m)),
+        }
+        Ok(None) => {}
         Err(e) => noter(&format!("image copiée non lue : {e}")),
     }
 }
@@ -364,6 +369,10 @@ fn reduire(png: &[u8]) -> Result<Mini> {
 
 /// Remet cette entrée dans le presse-papiers. Faux : un autre programme le tient. D'un fil à part.
 pub fn remettre(n: u64) -> bool {
+    // Elle y est encore : la laisser garde sa mise en forme.
+    if histoire().actuelle == (n, unsafe { GetClipboardSequenceNumber() }) {
+        return true;
+    }
     let Some(quoi) = histoire().v.iter().find(|e| e.n == n).map(|e| e.quoi.clone()) else { return false };
     let r = match &quoi {
         Contenu::Texte(t) => donner(t),
@@ -379,9 +388,26 @@ pub fn remettre(n: u64) -> bool {
         noter(&format!("le presse-papiers est refusé : {e}"));
         return false;
     }
-    A_NOUS.store(unsafe { GetClipboardSequenceNumber() }, Ordering::Relaxed);
-    histoire().ajouter(quoi, None);
+    let mut h = histoire();
+    if h.ajouter(quoi, None) == Some(n) {
+        h.actuelle = (n, unsafe { GetClipboardSequenceNumber() });
+    }
+    drop(h);
+    laisser_libre();
     true
+}
+/// Un service de Windows, et d'autres programmes, lisent aussitôt ce qui vient d'être copié. Une fenêtre qui colle pendant ce temps le trouve occupé
+/// et ne colle rien, sans le dire : c'est arrivé une fois sur quarante. Attend donc qu'il soit resté libre un moment.
+fn laisser_libre() {
+    let mut de_suite = 0;
+    for _ in 0..40 {
+        std::thread::sleep(Duration::from_millis(20));
+        // Ouvert puis rendu, sans rien y lire.
+        de_suite = if unsafe { OpenClipboard(None) }.is_ok() { drop(Tenu); de_suite + 1 } else { 0 };
+        if de_suite == 5 {
+            return;
+        }
+    }
 }
 fn donner(t: &str) -> Result<()> {
     const TEXTE: u32 = 13;
@@ -658,7 +684,7 @@ mod essais {
     //! Le presse-papiers de ce PC n'est jamais lu ni changé ici : il l'est par les essais sur des machines neuves.
     use super::*;
     fn neuve() -> Histoire {
-        Histoire { allume: true, v: vec![], n: 0 }
+        Histoire { allume: true, v: vec![], n: 0, actuelle: (0, 0) }
     }
     fn texte(t: &str) -> Contenu {
         Contenu::Texte(t.into())
@@ -669,10 +695,10 @@ mod essais {
     #[test]
     fn la_plus_recente_d_abord() {
         let mut h = neuve();
-        ["a", "b", "c", "a"].iter().for_each(|t| h.ajouter(texte(t), None));
+        assert_eq!(["a", "b", "c", "a"].map(|t| h.ajouter(texte(t), None)), [Some(1), Some(2), Some(3), Some(1)]);
         assert_eq!(noms(&h), ["a", "c", "b"]);
         h.allume = false;
-        h.ajouter(texte("d"), None);
+        assert_eq!(h.ajouter(texte("d"), None), None);
         assert_eq!(h.v.len(), 3, "éteint, rien n'entre");
     }
     #[test]
@@ -680,15 +706,15 @@ mod essais {
         let mut h = neuve();
         h.ajouter(texte("garde"), None);
         h.epingler(1);
-        (0..60).for_each(|n| h.ajouter(texte(&format!("n{n}")), None));
+        (0..60).for_each(|n| _ = h.ajouter(texte(&format!("n{n}")), None));
         assert_eq!(h.v.len(), AU_PLUS);
         assert_eq!((noms(&h)[0].as_str(), noms(&h)[AU_PLUS - 1].as_str()), ("n59", "garde"), "l'épinglée reste");
         let gros = |c: &str| c.repeat(6 << 20);
-        ["x", "y", "z", "w"].iter().for_each(|c| h.ajouter(texte(&gros(c)), None));
+        ["x", "y", "z", "w"].iter().for_each(|c| _ = h.ajouter(texte(&gros(c)), None));
         assert!(h.v.iter().map(Entree::poids).sum::<usize>() <= POIDS);
         assert!(noms(&h).contains(&"garde".to_string()));
         // Plus gros que tout : lui seul ne reste pas, et l'épinglée ne s'en va pas.
-        h.ajouter(texte(&"q".repeat(POIDS + 1)), None);
+        assert_eq!(h.ajouter(texte(&"q".repeat(POIDS + 1)), None), None);
         assert_eq!(noms(&h), ["garde"]);
     }
     #[test]
