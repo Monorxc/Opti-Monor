@@ -1,0 +1,84 @@
+début suite
+21:27:34 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
+21:28:34 son : trop long
+21:28:34    réglage du calme : 0x0
+21:28:38 OK     départ : la place est prise 1.77 s
+21:28:43    écran (1024, 768) devant Search
+
+===== 1. plein écran, le clavier ailleurs
+21:28:49    devant Search Windows.UI.Core.CoreWindow
+21:28:49 ECHEC  le clavier est bien à une autre fenêtre Search
+
+===== sous un plein écran
+21:28:51 OK     sous un plein écran : pas de carte None s
+21:28:52 photo sous-un-plein-écran
+21:28:52 OK     sous un plein écran : pas de bannière de Windows []
+21:29:28 OK     sous un plein écran : son coupé personne
+21:29:32 OK     rien après coup 
+21:29:35    fenêtres de Windows []
+21:29:35    devant Search Windows.UI.Core.CoreWindow
+
+===== plein écran devant
+21:29:37 OK     plein écran devant : pas de carte None s
+21:29:38 photo plein-écran-devant
+21:29:38 OK     plein écran devant : pas de bannière de Windows []
+21:30:02 OK     plein écran devant : son coupé personne
+
+===== 2. le plein écran arrive après la carte
+21:30:06 OK     la carte est là 
+21:30:10 OK     elle laisse la place 
+21:30:10 photo plein-écran-après
+21:30:13    après None
+
+===== 3. Échap
+21:30:17 ECHEC  liste fermée, Échap va au programme 
+21:30:18 OK     la liste s'ouvre, le clavier repris par un autre (0.0, 'Search')
+21:30:19 OK     Échap la ferme ouverte juste avant : True
+21:30:19    reçu par l'autre 
+21:30:20 ECHEC  Échap revient au programme 
+21:30:23 OK     liste, Échap, 1 0.0
+21:30:24 OK     liste, Échap, 2 0.0
+21:30:25 OK     liste, Échap, 3 0.0
+
+===== 4. la barre repliée
+21:30:35       évènement Dismissed +106.10 2
+21:30:38 OK     la place est prise 
+21:30:43    ouverte (0, 754, 1024, 768)
+21:30:44 photo barre-ouverte
+21:30:44 OK     la carte est au-dessus de la barre ((648, 627, 1012, 756), (0, 754, 1024, 768))
+21:30:53    grande (112, 36, 912, 720) repliée (0, 754, 1024, 768)
+21:30:53 photo repliee
+21:30:53 ECHEC  elle se replie (0, 754, 1024, 768)
+21:30:56 photo repliee-carte
+21:30:56 OK     la carte arrive 0.08
+21:30:56 OK     la barre reste repliée []
+21:30:56 OK     la carte est au bord de l'écran ((648, 627, 1012, 756), 768)
+21:30:59 photo repliee-puis-ouverte
+21:30:59 OK     la barre rouverte, la carte se pousse ((648, 573, 1012, 702), (12, 710, 1012, 768))
+21:31:06 photo repliee-liste
+21:31:06    barre avant, pendant la liste (0, 754, 1024, 768) (0, 754, 1024, 768)
+21:31:06 OK     la liste ouverte, barre repliée ((648, 180, 1012, 756), 768)
+21:31:06 OK     Échap la ferme 
+
+===== 5. « Son des notifications »
+21:31:35 ECHEC  allumé : une fois, avec la carte carte 0.06 s, fichier lu []
+21:32:01 OK     muette : rien carte 0.08 s, fichier lu []
+21:32:28    trois d'un coup []
+21:32:44       évènement Dismissed +189.38 2
+21:32:48 OK     la place est reprise 
+21:32:53    Tinte 0
+21:33:19 OK     coupé : la carte vient, sans son carte 0.08 s, fichier lu []
+21:33:46 OK     coupé : encore carte 0.08 s, fichier lu []
+21:33:55       évènement Dismissed +165.76 2
+21:33:58 OK     la place est reprise encore 
+21:34:29 ECHEC  rallumé : une fois carte 0.08 s, fichier lu []
+   journal de la barre :
+       30/12 21:28:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 21:29:17 icônes près de l'heure : les 1 de Windows sont là
+       30/12 21:30:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 21:31:17 icônes près de l'heure : les 2 de Windows sont là
+       30/12 21:32:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 21:33:27 icônes près de l'heure : les 2 de Windows sont là
+       30/12 21:33:57 l'Explorateur a laissé sa place : sa mémoire est rendue
+21:34:34 RÉSUMÉ 28 bons sur 34 ratés : ['le clavier est bien à une autre fenêtre', 'liste fermée, Échap va au programme', 'Échap revient au programme', 'elle se replie', 'allumé : une fois, avec la carte', 'rallumé : une fois']
+code de fin : 0
