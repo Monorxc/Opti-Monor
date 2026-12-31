@@ -411,13 +411,13 @@ if ETAPE=='vite':
     # La barre se ferme pendant que les icônes se remettent encore : rouverte aussitôt, ou pressée par --quitter, l'Explorateur rapide ou non.
     annonce(); voulu,libres=semer([(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))])
     une_prise('au départ'); time.sleep(8); ecart('au départ, notre bureau',voulu)
-    for n,d_ in enumerate((0,.5,1.5,3,5,7,9,12)):
+    for n,d_ in enumerate((0,.1,.3,.5,0,1.5,3,7,12)):
         titre(f'Rouverte {d_} s après sa fermeture'); f,p=principale(); u.PostMessageW(H(f),0x10,0,0); t=attendre(lambda: principale()[1]!=p,20,.05); time.sleep(d_); dire('fermée en',t,'encore là :',len(nos())); lancer(); r=attendre(bureau_a_nous,40); verifier(f'rouverte après {d_} s : elle prend la place',r is not None and principale()[1]!=p,f'{r} s'); time.sleep(14); ecart(f'rouverte après {d_} s',voulu); verifier('une seule barre',u.FindWindowExW(None,H(principale()[0]),'OptiMonor.Barre','Barre Opti Monor') in (None,0),nos())
     for n,d_ in enumerate((0,1,2.5,4,5.2,6)):
         titre(f"--quitter, l'Explorateur se fige {d_} s après la fin de la barre"); f,p=principale(); d0=time.time(); q=S.Popen([BARRE,'--quitter','--donnees',D],**RIEN); t=attendre(lambda: not principale()[0],20,.05); time.sleep(d_); x=pid_de(barre_windows() or 0); h=k.OpenProcess(0x1F0FFF,False,x); encore=len(nos()); nt.NtSuspendProcess(h); dire('barre partie en',t,'figé :',x,'encore là :',encore,'réponse déjà donnée :',q.poll())
         try: r=q.wait(25)
         except S.TimeoutExpired: r='trop long'
-        t=round(time.time()-d0,2); verifier(f'--quitter, figé {d_} s après : réponse 0, plus rien de nous',r==0 and not nos(),(r,t,nos())); g=os.path.join(D,'icones.tsv'); dire('relevé',[l for l in open(g,encoding='utf-8').read().splitlines() if l.startswith('ecrans')]); time.sleep(5); nt.NtResumeProcess(h); attendre(explorateur_la,20); time.sleep(6); v=lire_icones(); dire('Explorateur dégelé :',sum(max(abs(v[i][0]-p[0]),abs(v[i][1]-p[1]))>2 for i,p in voulu.items() if i in v),'icônes déplacées en attendant')
+        t=round(time.time()-d0,2); verifier(f'--quitter, figé {d_} s après : réponse 0, plus rien de nous',r==0 and not nos(),(r,t,nos())); g_=os.path.join(D,'icones.tsv'); dire('relevé',[l for l in open(g_,encoding='utf-8').read().splitlines() if l.startswith('ecrans')]); time.sleep(5); nt.NtResumeProcess(h); attendre(explorateur_la,20); time.sleep(6); v=lire_icones(); dire('Explorateur dégelé :',sum(max(abs(v[i][0]-p[0]),abs(v[i][1]-p[1]))>2 for i,p in voulu.items() if i in v),'icônes déplacées en attendant')
         lancer(); r=attendre(bureau_a_nous,40); verifier('rouverte ensuite : elle prend la place',r is not None,f'{r} s'); time.sleep(12); ecart(f'ensuite, après un Explorateur figé {d_} s',voulu); reprise=ini('Remplacer')
         if reprise=='0': dire('elle a renoncé'); ecrire_ini(Remplacer=1,Fenetres=0)
     r=commande('--quitter'); verifier('--quitter, sans rien de spécial',r[0]==0 and not nos(),(r,nos())); time.sleep(12); ecart('à la fin, douze secondes après',voulu); journal(30)

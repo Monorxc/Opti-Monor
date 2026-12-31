@@ -1670,6 +1670,10 @@ fn demander(f: HWND, quoi: usize, ms: u32) -> Option<usize> {
 }
 /// Au plus, pour chaque commande.
 const DELAI: Duration = Duration::from_secs(8);
+/// Rouverte juste après une fermeture : l'ancienne n'a plus de fenêtre, mais rend encore l'interface à Windows. Faux : une autre est déjà là.
+fn attendre_la_precedente(seule: HANDLE) -> bool {
+    (0..100).any(|_| ouverte().is_none() && matches!(unsafe { WaitForSingleObject(seule, 100) }, WAIT_OBJECT_0 | WAIT_ABANDONED)) && ouverte().is_none()
+}
 fn quitter() -> i32 {
     let debut = Instant::now();
     let mut dit: Option<(u32, Instant)> = None;
@@ -1839,8 +1843,8 @@ fn main() {
         return;
     }
     unsafe {
-        let Ok(_seule) = CreateMutexW(None, true, &nom_de_la_seule()) else { return };
-        if GetLastError() == ERROR_ALREADY_EXISTS && cfg!(not(feature = "scenario")) {
+        let Ok(seule) = CreateMutexW(None, true, &nom_de_la_seule()) else { return };
+        if GetLastError() == ERROR_ALREADY_EXISTS && cfg!(not(feature = "scenario")) && !attendre_la_precedente(seule) {
             return;
         }
         // Une barre arrêtée avec la session, ou en même temps que son secours, n'a pas pu tout remettre : c'est fait maintenant.
