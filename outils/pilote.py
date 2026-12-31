@@ -67,7 +67,8 @@ CARTE, LISTE = 'Barre Opti Monor - notification', 'Barre Opti Monor - liste des 
 
 
 def dedans(langue='fr'):
-    shutil.rmtree(D, ignore_errors=True); os.makedirs(D); b = Base(); ratés = [0]
+    global D
+    D = os.path.join(ICI, 'd-' + langue); shutil.rmtree(D, ignore_errors=True); os.makedirs(D, exist_ok=True); b = Base(); ratés = [0]
     def verifier(ok, quoi, vu=''): dire('OK    ' if ok else 'ECHEC ', quoi, f'[{vu}]'); ratés[0] += not ok
     rond = os.path.join(D, 'rond.png'); png(rond, 96, 96, lambda x, y: (240 - y, 150 + x // 3, 90 + y))
     large = os.path.join(D, 'large.png'); png(large, 364, 180, lambda x, y: (60 + x // 3, 140 + y // 3, 230 - x // 4) if (x - 260) ** 2 + (y - 70) ** 2 > 900 else (255, 226, 150))
@@ -98,8 +99,9 @@ def dedans(langue='fr'):
         dire('   ', faits())
         b.mettre(PAINT, t('Courte', 'Cinq secondes')); ordre('lire'); time.sleep(3); la = bool(fen(CARTE)); time.sleep(4); verifier(la and not fen(CARTE), 'elle part toute seule', la)
         b.mettre(PAINT, t('Rappel', 'Elle attend', a='scenario="reminder"', fin='<actions><action content="Fermer" activationType="system" arguments="dismiss"/></actions>')); ordre('lire'); time.sleep(9); f = fen(CARTE); verifier(f, 'un rappel reste')
+        photo('11-rappel')
         if f:
-            u.GetWindowRect(f, C.byref(r)); u.PostMessageW(f, 0x202, 0, ou((r.right - r.left) - 12 * k_ - 21 * k_, r.bottom - r.top - 20 * k_ - 76 * k_)); time.sleep(.6); photo('11-rappel'); u.PostMessageW(f, 0x208, 0, ou(200 * k_, r.bottom - r.top - 40 * k_)); time.sleep(.8); verifier(not fen(CARTE), 'le clic du milieu la ferme')
+            u.GetWindowRect(f, C.byref(r)); u.PostMessageW(f, 0x208, 0, ou(200 * k_, r.bottom - r.top - 90 * k_)); time.sleep(.8); verifier(not fen(CARTE), 'le clic du milieu la ferme')
         for i in range(5): b.mettre(PAINT, t(f'Numéro {i + 1}', 'Plusieurs à la fois'))
         ordre('lire'); time.sleep(1); photo('12-cinq-d-un-coup'); time.sleep(1.5); photo('12b-apres')
         f = fen(CARTE); u.GetWindowRect(f, C.byref(r)); faits(); u.PostMessageW(f, 0x202, 0, ou(200 * k_, r.bottom - r.top - 45 * k_)); time.sleep(2); dire('    un clic :', faits())

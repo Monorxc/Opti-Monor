@@ -318,7 +318,7 @@ impl Barre {
                 Titre("Avant de remplacer la barre de Windows"),
                 Note("L'Explorateur de Windows se ferme et rend sa mémoire. Tes programmes ouverts et tes fichiers ne bougent pas."),
                 Titre("Ce qui change"),
-                Note("Les bulles de notification de Windows ne s'affichent plus, et un fond d'écran en diaporama s'arrête sur son image."),
+                Note("Un fond d'écran en diaporama s'arrête sur son image."),
                 Note("Ouvrir les Paramètres ou une application du Store fait revenir l'Explorateur, le temps de s'en servir."),
                 Note("Avec Wallpaper Engine, ou s'il te manque quelque chose, garde le bureau de Windows : sa mémoire n'est alors pas rendue."),
                 Titre("Pour revenir"),

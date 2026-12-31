@@ -91,6 +91,22 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - **Jeux** : la barre s'efface sur l'écran d'un programme en plein écran, et lit moins souvent les mesures.
 - Lit sans y écrire : `Donnees\batteries.tsv` et `etat.json` d'Opti Monor, `TrayCompact.ini`.
 
+## Notifications pendant le remplacement
+
+Sans l'Explorateur, Windows reçoit et range toujours les notifications, mais plus rien ne les dessine ni ne joue leur son. La barre prend le relais,
+et seulement pendant ce temps : avec l'Explorateur, rien de tout cela ne tourne.
+
+- **Une carte par notification**, du côté de la barre, trois à la fois ; les autres vont dans la liste. Elle part au bout du temps de Windows
+  (cinq secondes d'ordinaire), attend sous la souris, et reste si c'est un rappel, une alarme ou un appel. Croix, clic droit ou clic du milieu : fermer.
+  Elle ne prend jamais le clavier.
+- **Le clic** est rendu au programme comme le fait Windows ; s'il n'écoute pas, il passe devant. Les boutons ne sont là que si le programme peut les entendre.
+- **La liste** : la cloche ou Windows + N. « Tout effacer » vide la nôtre, pas celle de Windows. Elle part à la fermeture de la barre.
+- **Les réglages de Windows valent ici** : notifications ou bannières coupées, en tout ou par programme, « Ne pas déranger », son.
+  Rien par-dessus un jeu ou une présentation en plein écran : elles attendent dans la liste.
+- **Le son** est celui que la notification demande. « Son des notifications » (panneau, sous le remplacement) le coupe (`Tinte=0` dans `barre.ini`).
+- **Vie privée** : la barre lit la base de Windows (`wpndatabase.db`) sans jamais y écrire. Les textes restent en mémoire : aucun fichier, aucun journal,
+  aucun envoi.
+
 ## Raccourcis de Windows pendant le remplacement
 
 Sans l'Explorateur, une bonne partie des raccourcis de Windows ne répond plus. La barre les demande à Windows un par un (`RegisterHotKey`, jamais
@@ -128,7 +144,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + L** | verrouille, par Windows |
 | **Windows + M** | tout réduire |
 | **Windows + Maj + M** | remettre les fenêtres réduites |
-| **Windows + N** | calendrier de la barre, avec un bouton vers les notifications |
+| **Windows + N** | liste des notifications de la barre (rien pendant un jeu) |
 | **Windows + Ctrl + N** | réglages du Narrateur : l'Explorateur revient un moment |
 | **Windows + O** | gardée par Windows (tablettes) |
 | **Windows + Ctrl + O** | clavier à l'écran |
@@ -147,7 +163,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + U** | morte : Windows garde la touche, mais sa page ne s'ouvre plus. Chercher « accessibilité » dans le menu |
 | **Windows + V** | historique du presse-papiers : l'Explorateur revient un moment |
 | **Windows + Ctrl + V** | sorties audio, par Windows |
-| **Windows + Maj + V** | passer d'une notification à l'autre : sans objet, elles sont dans l'Explorateur |
+| **Windows + Maj + V** | passer d'une notification à l'autre : morte, ouvrir la liste avec Windows + N |
 | **Windows + W** | widgets : l'Explorateur revient un moment |
 | **Windows + X** | menu du bouton Démarrer ; le clic droit sur le logo Windows aussi (Maj + clic droit : menu de la barre) |
 | **Windows + Y** | seulement avec un casque de réalité mixte |
@@ -203,8 +219,12 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 - Un dossier ouvert avec l'Explorateur pendant le remplacement laisse parfois son programme ouvert après sa fermeture (environ 40 Mo, vu sur
   Windows Server 2025). La barre ne l'arrête pas de force : une copie de fichiers peut encore y tourner. Avec Dossiers, il ne s'ouvre pas. La Corbeille ouvre toujours celui
   de Windows (54 Mo ouverte, sans sa barre) : sous Windows 11 il s'arrête une demi-minute après la fermeture, sous Windows Server 2025 il reste.
-- Lire les notifications, « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
+- Changer « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
   la page ou le volet de Windows.
+- Notifications : pas de réponse rapide ni de « Rappeler plus tard ». Une application du Store passe devant au clic, sans aller au bon endroit.
+  « Ne pas déranger » les retient toutes, même les alarmes et les programmes que Windows laisserait passer.
+- Quand l'Explorateur revient, il montre lui-même, l'une après l'autre, les notifications arrivées en son absence, même déjà vues ici :
+  Windows ne donne aucun moyen de lui dire qu'elles l'ont été.
 - Une fenêtre réduite n'a pas toujours d'image à jour dans son aperçu : Windows garde la dernière.
 - Sans remplacement, seules les icônes que la barre de Windows montre sont reprises.
 - Barre en haut et celle de Windows en bas : celle-ci passe en « se cacher toute seule » le temps du remplacement, puis retrouve son réglage.
