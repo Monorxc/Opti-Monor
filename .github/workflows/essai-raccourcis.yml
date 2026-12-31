@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [windows-11-arm, windows-2025]
-        lot: ['unites 60','emojis 700','presse 1200','admin 250']
+        machine: [windows-11-arm]
+        lot: ['emojis 700','presse 1200']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

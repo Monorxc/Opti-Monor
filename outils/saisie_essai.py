@@ -15,6 +15,8 @@ def vider():
 def edit(): f=fen('Notepad'); return u.FindWindowExW(H(f[0]),None,'Edit',None) if f else None
 def devant_classe(): return classe(u.GetForegroundWindow() or 0)
 def ecarter_wsl():
+    # Sur cette machine neuve, elle s'ouvre toute seule devant, au milieu d'un geste : un programme muet s'ouvre à sa place.
+    silence('reg add "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\wsl.exe" /v Debugger /t REG_SZ /d systray.exe /f'); silence('taskkill /f /im wsl.exe'); time.sleep(1)
     def f():
         while True: silence('taskkill /f /im wsl.exe'); time.sleep(.7)
     threading.Thread(target=f,daemon=True).start()
