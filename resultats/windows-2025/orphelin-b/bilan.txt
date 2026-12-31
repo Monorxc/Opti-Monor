@@ -1,0 +1,29 @@
+début orphelin-b
+15:54:10 OK     machine propre 
+15:54:14 photo orphelin-0-avant
+15:54:14     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7528, 41)] | nos programmes [] | notes []
+15:54:14    explorateurs : [(7528, 'de', 'parti', 7504)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Orphelin 4
+15:54:15 son bureau arrêté net 7528 7532 0
+15:54:15 sa barre enlevée 1 True Progman
+15:55:30 [(0.0, 'Windows', False, 1, 0), (9.0, 'aucun', False, 1, 0), (9.2, 'nôtre', False, 1, 0)]
+15:55:30     au bout bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(2748, 19, 1296), (8664, 1, 3368), (2568, 6, 2748)] | notes ['coupe', 'interface\t1', 'place\t196958']
+15:55:30 OK     orphelin 4 : un bureau et une barre (2, 0.02)
+15:55:30 OK     orphelin 4 : aucun dossier ouvert 0
+15:55:30 OK     orphelin 4 : pas de second bureau à nous []
+15:55:30 OK     orphelin 4 : pas d'Explorateurs à la chaîne 1
+   journal de la barre :
+       31/12 15:54:24 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 15:54:24 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 15:54:25 annonces de fichiers : elles circulent
+       31/12 15:55:04 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 1286, in <module>
+    dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la() or n in(2,3) and u.GetShellWindow() and commande('--etat')[0] in(1,2),commande('--etat')); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 18, in photo
+    l,h=u.GetSystemMetrics(78),u.GetSystemMetrics(79); d=u.GetDC(None); V=C.c_void_p; m=V(g.CreateCompatibleDC(V(d))); b=V(g.CreateCompatibleBitmap(V(d),l,h)); g.SelectObject(m,b)
+                                                                                          ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'int' object has no attribute 'CreateCompatibleDC'
+code de fin : 1
