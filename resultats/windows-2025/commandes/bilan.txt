@@ -1,22 +1,106 @@
 début commandes
-03:33:10 OK     machine propre 
-03:33:14 photo commandes-0-avant
-03:33:14     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5236, 41)] | nos programmes [] | notes []
-03:33:14    explorateurs : [(5236, 'de', 'parti', 3888)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-03:33:16 OK     avant --rendre : la place est prise 0.81 s
-03:33:21 photo 11-bureau
-03:33:22 OK     --rendre (0, 1.38)
-03:33:22 OK     le choix est retenu 
-03:33:22 OK     les mêmes icônes que chez l'Explorateur (9, 9, [])
-Traceback (most recent call last):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 198, in <module>
-    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n[-40:],avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)]); time.sleep(3); resume(); photo('12-rendu')
-                                                                                                                                                                                                                                                                                                                                                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 198, in <genexpr>
-    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n[-40:],avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)]); time.sleep(3); resume(); photo('12-rendu')
-                                                                                                                                                                                                                                                                                                                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 198, in <genexpr>
-    r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n[-40:],avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)]); time.sleep(3); resume(); photo('12-rendu')
-                                                                                                                                                                                                                                                                                                                                                                                                   ^^^^^^
-ValueError: invalid literal for int() with base 10: 'vue'
-code de fin : 1
+04:31:14 OK     machine propre 
+04:31:19 photo commandes-0-avant
+04:31:19     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7696, 42)] | nos programmes [] | notes []
+04:31:19    explorateurs : [(7696, 'de', 'parti', 7668)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+04:31:21 OK     avant --rendre : la place est prise 0.91 s
+04:31:26 photo 11-bureau
+04:31:28 OK     --rendre (0, 1.77)
+04:31:28 OK     le choix est retenu 
+04:31:28 OK     les mêmes icônes que chez l'Explorateur (8, 8, [])
+04:31:28 OK     ... à la même place, à quatre points près []
+04:31:31      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8152, 38)] | nos programmes [(8876, 20, 8332), (2880, 1, 8876)] | notes []
+04:31:31 photo 12-rendu
+04:31:38 OK     de nouveau pris (0, 0.13)
+04:31:43 OK     --quitter (0, 5.3)
+04:31:45      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5908, 35)] | nos programmes [] | notes []
+04:31:49 OK     bureau tué : la place est prise 2.92 s
+04:31:50 OK     le bureau tué se rouvre 0.0 s
+04:31:53 photo 13-bureau-rouvert
+
+===== Panne : Ctrl + Alt + Maj + B
+04:31:53     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(8364, 17, 8332), (5900, 1, 4560), (4688, 9, 8364)] | notes ['coupe', 'interface\t1', 'place\t393630']
+04:31:53 panne faite, demandée à 04:31:53
+04:31:54 OK     Ctrl + Alt + Maj + B : la barre et le bureau de Windows sont revenus 0.2 s
+04:31:54      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8284, 13)] | nos programmes [(8364, 17, 8332), (5900, 1, 4560), (2560, 2, 8364), (5136, 1, 8364)] | notes ['coupe', 'interface\t1', 'place\t393630', 'relance\t1798691513']
+   journal de la barre :
+       31/12 04:31:20 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:26 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:31:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:48 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:49 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 04:31:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+04:31:55 OK     la barre reste ouverte à côté 
+04:32:05 OK     avant l'arrêt de force : la place est prise 3.17 s
+
+===== Panne : barre arrêtée de force
+04:32:05     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(7552, 18, 8332), (8720, 1, 3448), (6740, 9, 7552)] | notes ['coupe', 'interface\t1', 'place\t458912']
+04:32:05 panne faite, demandée à 04:32:05
+04:32:05 OK     barre arrêtée de force : la barre et le bureau de Windows sont revenus 0.61 s
+04:32:05      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8184, 9)] | nos programmes [(8720, 1, 3448), (1888, 1, 8720)] | notes ['coupe', 'place\t458912']
+   journal de la barre :
+       31/12 04:31:20 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:26 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:31:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:48 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:49 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 04:31:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:32:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+04:32:17 OK     elle se rouvre et reprend la place 10.53 s
+
+===== Panne : second arrêt en cinq minutes
+04:32:17     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(1888, 1, 8720), (7636, 17, 8720), (3504, 1, 2432), (8908, 9, 7636)] | notes ['arret\t1798691525', 'coupe', 'interface\t1', 'place\t459292']
+04:32:17 panne faite, demandée à 04:32:17
+04:32:17 OK     second arrêt en cinq minutes : la barre et le bureau de Windows sont revenus 0.63 s
+04:32:17      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5740, 13)] | nos programmes [(1888, 1, 8720), (3504, 1, 2432)] | notes ['arret\t1798691525', 'coupe', 'place\t459292']
+   journal de la barre :
+       31/12 04:31:20 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:26 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:31:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:48 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:49 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 04:31:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:32:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:32:05 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 04:32:16 l'Explorateur a laissé sa place : sa mémoire est rendue
+04:32:23 OK     elle renonce 
+
+===== Le relais de Dossiers, vérifié à l'ouverture
+04:32:29 faux Dossiers True
+04:32:34 OK     pas choisi : Dossiers n'est pas appelé 
+04:32:36 OK     choisi : appelé une fois, comme prévu [--par-defaut|etat]
+04:32:36 OK     ... et la barre est là 
+   journal de la barre :
+       31/12 04:31:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:32:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:32:05 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 04:32:16 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:32:18 deux arrêts imprévus en cinq minutes : la barre ne remplace plus celle de Windows
+
+===== Fin
+04:32:39 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+04:32:39 réglages relus après 0.0 s
+04:32:39 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+04:32:39 photo commandes-99-fin
+04:32:39    explorateurs : [(5740, 'de', 'parti', 3504)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 04:31:20 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:26 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:31:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:48 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:49 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 04:31:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:31:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:32:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:32:05 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 04:32:16 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:32:18 deux arrêts imprévus en cinq minutes : la barre ne remplace plus celle de Windows
+04:32:40 PLANTAGES 
+
+===== BILAN commandes
+22 réussis, 0 ratés
+code de fin : 0
