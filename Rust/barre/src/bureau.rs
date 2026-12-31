@@ -533,10 +533,11 @@ unsafe fn mettre_a_part(vue: HWND) -> bool {
 
 /// Notre bureau ne répond plus : a-t-il déjà copié depuis le geste qu'il traite ? Un disque lent peut rester plusieurs secondes sans rien
 /// écrire, et une copie prise dans une simple liste de fichiers n'a pas toujours sa fenêtre : regarder un instant ne suffit pas.
+/// Le disque peut s'arrêter dès le début : peu d'octets suffisent. Se tromper ne fait qu'attendre, l'inverse coupe une copie.
 pub fn copie_figee(f: HWND, p: HANDLE) -> bool {
     let avant = unsafe { GetWindowLongPtrW(f, GWLP_USERDATA) } as u64;
     let la = crate::ancien::mesure(p).0;
-    avant != 0 && la.saturating_sub(avant) > 4 << 20 && encore_utile(&mut SUIVI.lock().unwrap_or_else(|e| e.into_inner()), (f.0 as isize, la), Instant::now())
+    avant != 0 && la.saturating_sub(avant) > 1 << 18 && encore_utile(&mut SUIVI.lock().unwrap_or_else(|e| e.into_inner()), (f.0 as isize, la), Instant::now())
 }
 /// Ce qu'il avait lu et écrit la dernière fois que ce nombre a changé.
 static SUIVI: std::sync::Mutex<Option<((isize, u64), Instant)>> = std::sync::Mutex::new(None);

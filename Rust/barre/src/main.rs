@@ -1779,6 +1779,8 @@ fn demander(f: HWND, quoi: usize, ms: u32) -> Option<usize> {
 }
 /// Au plus, pour chaque commande.
 const DELAI: Duration = Duration::from_secs(8);
+/// Le temps laissé à ceux qui finissent après la barre : le secours, les icônes, une copie du bureau.
+const FINIR: Duration = Duration::from_secs(20);
 /// Rouverte juste après une fermeture : l'ancienne n'a plus de fenêtre, mais rend encore l'interface à Windows. Faux : une autre est déjà là.
 fn attendre_la_precedente(seule: HANDLE) -> bool {
     (0..100).any(|_| ouverte().is_none() && matches!(unsafe { WaitForSingleObject(seule, 100) }, WAIT_OBJECT_0 | WAIT_ABANDONED)) && ouverte().is_none()
@@ -1806,7 +1808,8 @@ fn quitter() -> i32 {
         if let Some(i) = icones.as_ref().filter(|_| debut.elapsed() + Duration::from_millis(700) > DELAI) {
             i.finir();
         }
-        if debut.elapsed() > DELAI {
+        // La barre est fermée, et le reste finit : sur un PC très occupé, c'est seulement plus long. Une barre figée, elle, ne se fermera pas.
+        if debut.elapsed() > if ouverte().is_none() { FINIR } else { DELAI } {
             return 1;
         }
         std::thread::sleep(Duration::from_millis(40));
