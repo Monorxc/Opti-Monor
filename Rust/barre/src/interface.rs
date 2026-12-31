@@ -309,7 +309,9 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
             "CabinetWClass" | "ExploreWClass" => r = Some(Pourquoi::Dossiers),
             // Les propriétés d'un fichier, une question posée par l'Explorateur.
             "#32770" if programme(h) == lui => r = Some(Pourquoi::Dossiers),
-            "ApplicationFrameWindow" if !crate::magasin::capable() => r = r.or(Some(Pourquoi::Magasin)),
+            // Masquée, elle est sur un autre bureau de Windows, et ne se laisse pas ramener (mesuré) : l'Explorateur reste jusqu'à ce qu'elle soit
+            // fermée ou de retour.
+            "ApplicationFrameWindow" if !crate::magasin::capable() || fenetres::masquee(h) => r = r.or(Some(Pourquoi::Magasin)),
             _ => {}
         }
     }
@@ -788,29 +790,6 @@ fn dire_au_bureau(quoi: u32) {
 /// Notre bureau fait son travail, sans être celui de Windows.
 pub fn accompagner() {
     dire_au_bureau(bureau::ACCOMPAGNER);
-}
-/// Le programme `pid` ouvre son propre bureau, noir le temps qu'il s'installe : le nôtre reste devant. Zéro : c'est fini.
-pub fn couvrir(pid: u32) {
-    let Some(notre) = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.bureau.as_ref().map(|b| b.f))).filter(|f| !f.is_invalid()) else { return };
-    let mut lui = HWND::default();
-    if pid != 0 {
-        // Du plus haut au plus bas : si le nôtre vient d'abord, il est déjà devant.
-        let mut f = HWND::default();
-        while let Ok(x) = unsafe { FindWindowExW(None, Some(f), w!("Progman"), None) } {
-            if x == notre {
-                return;
-            }
-            if programme(x) == pid && unsafe { IsWindowVisible(x) }.as_bool() {
-                lui = x;
-                break;
-            }
-            f = x;
-        }
-        if lui.is_invalid() {
-            return;
-        }
-    }
-    let _ = unsafe { PostMessageW(Some(notre), bureau::COUVRIR, WPARAM(0), LPARAM(lui.0 as isize)) };
 }
 /// Le programme des applications du Store s'est mal arrêté : Windows relance déjà l'Explorateur de lui-même, qui repartira juste après.
 pub fn revient_seul() {

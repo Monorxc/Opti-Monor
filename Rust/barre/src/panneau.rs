@@ -340,7 +340,7 @@ impl Barre {
                 Titre("Avant de remplacer la barre de Windows"),
                 Note("L'Explorateur de Windows se ferme et rend sa mémoire. Tes programmes ouverts et tes fichiers ne bougent pas."),
                 Titre("Ce qui change"),
-                Note("Ouvrir les Paramètres ou une application du Store fait revenir l'Explorateur, le temps de s'en servir."),
+                Note("Les Paramètres et les applications du Store s'ouvrent sans l'Explorateur. La première prend deux secondes environ."),
                 Note("Avec Wallpaper Engine, ou s'il te manque quelque chose, garde le bureau de Windows : sa mémoire n'est alors pas rendue."),
                 Titre("Pour revenir"),
                 Note(if self.panneau.raccourci_pris { "Le même interrupteur. Ctrl + Alt + Maj + B est déjà pris par un autre programme. Aucun réglage de Windows n'est changé." } else { "Ctrl + Alt + Maj + B à tout moment, ou le même interrupteur. Aucun réglage de Windows n'est changé." }),
@@ -360,7 +360,7 @@ impl Barre {
                     v.push(Note(interface::mot().filter(|_| remplacer::actif()).unwrap_or(if self.reglages.oui(Champ::Explorateur) {
                         "La barre de Windows est seulement cachée : l'Explorateur garde sa mémoire."
                     } else {
-                        "L'Explorateur est fermé et sa mémoire rendue. Il revient un moment pour les Paramètres et les applications du Store."
+                        "L'Explorateur est fermé et sa mémoire rendue. Les Paramètres et les applications du Store s'ouvrent sans lui."
                     })));
                     if !self.reglages.oui(Champ::Explorateur) {
                         v.push(Bascule("Son des notifications", Champ::Tinte));

@@ -13,8 +13,13 @@ Elle ne s'inscrit pas au démarrage de Windows : c'est l'application qui s'en ch
 Modifier la barre, « Plus de réglages », onglet Écrans, « Remplacer la barre de Windows ». Avec plusieurs écrans, la barre s'ouvre alors sur chacun.
 Si on éteint ensuite « Une barre sur chaque écran », les autres écrans retrouvent celle de Windows.
 
-- Au départ, l'Explorateur se ferme et rend sa mémoire ; la barre dessine le bureau et ses icônes. Il revient un moment pour les Paramètres et
-  les applications du Store. Rien n'est changé dans son démarrage : Windows l'ouvre comme d'habitude.
+- Au départ, l'Explorateur se ferme et rend sa mémoire ; la barre dessine le bureau et ses icônes. Rien n'est changé dans son démarrage :
+  Windows l'ouvre comme d'habitude.
+- **Paramètres et applications du Store** : sans l'Explorateur, elles ne se montrent pas. La barre ouvre alors `ShellAppRuntime.exe`, un programme
+  de Windows que Microsoft ne documente pas, et lui prête la place du bureau (`magasin.rs`) ; elle la reprend trente secondes après la dernière.
+  Il prend environ 100 Mo pendant ce temps, et la touche Windows seule ouvre alors le menu Démarrer de Windows. Une copie en cours sur le bureau se
+  finit d'abord. S'il ne s'ouvre pas, l'Explorateur revient un moment, comme avant.
+  Limite : quand un autre programme les demande lui-même et qu'aucune n'est ouverte, rien ne s'affiche.
 - « Garder le bureau de Windows » : il reste, et sa barre est découpée jusqu'au vide (`SetWindowRgn`), comme le font déjà les logos des batteries.
 - Quand une fenêtre va jusqu'en bas (Paramètres, Écrans), un croquis par possibilité :
   - **Se replie** (au départ, quand la barre remplace celle de Windows) : les îlots se rejoignent en un petit trait au milieu du bord, et la
@@ -198,7 +203,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + Alt + T** | durée de l'enregistrement : pareil |
 | **Windows + Alt + Impr. écran** | la fenêtre de devant, copiée et gardée dans Captures d'écran |
 | **Windows + H** | dictée : l'Explorateur revient un moment |
-| **Windows + I** | Paramètres : l'Explorateur revient un moment |
+| **Windows + I** | Paramètres, sans l'Explorateur |
 | **Windows + J** | seulement sur les PC Copilot+ |
 | **Windows + K** | écrans sans fil, par Windows |
 | **Windows + Alt + K** | couper le micro d'un appel : l'Explorateur revient un moment |
@@ -206,7 +211,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + M** | tout réduire |
 | **Windows + Maj + M** | remettre les fenêtres réduites |
 | **Windows + N** | liste des notifications de la barre (rien pendant un jeu) |
-| **Windows + Ctrl + N** | réglages du Narrateur : l'Explorateur revient un moment |
+| **Windows + Ctrl + N** | réglages du Narrateur, sans l'Explorateur |
 | **Windows + O** | gardée par Windows (tablettes) |
 | **Windows + Ctrl + O** | clavier à l'écran |
 | **Windows + P** | choix des écrans, par Windows |
@@ -218,7 +223,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + Maj + S** | capture de la barre : une zone, une fenêtre ou un écran, copié et gardé dans Captures d'écran |
 | **Windows + Ctrl + S** | accès vocal |
 | **Windows + Ctrl + L** | sous-titres en direct |
-| **Windows + Ctrl + M** | réglages de la loupe : l'Explorateur revient un moment |
+| **Windows + Ctrl + M** | réglages de la loupe, sans l'Explorateur |
 | **Windows + T** | liste des programmes de la barre |
 | **Windows + Maj + T** | texte d'une image : l'Explorateur revient un moment |
 | **Windows + U** | morte : Windows garde la touche, mais sa page ne s'ouvre plus. Chercher « accessibilité » dans le menu |
@@ -232,7 +237,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + point** | émojis, à la barre : voir plus bas |
 | **Windows + point-virgule** | pareil |
 | **Windows + virgule** | bureau, tant que la touche Windows est tenue |
-| **Windows + Pause** | page « Système » : l'Explorateur revient un moment |
+| **Windows + Pause** | page « Système », sans l'Explorateur |
 | **Windows + Impr. écran** | tous les écrans, copiés et gardés dans Captures d'écran |
 | **Impr. écran** | la même capture que Windows + Maj + S, si le réglage de Windows est allumé ; sinon Windows copie l'écran |
 | **Alt + Impr. écran** | copie la fenêtre de devant, par Windows |

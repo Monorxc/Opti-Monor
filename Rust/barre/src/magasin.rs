@@ -24,7 +24,6 @@ use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::Threading::*;
-use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const NOM: &str = "ShellAppRuntime.exe";
@@ -32,8 +31,8 @@ const NOM: &str = "ShellAppRuntime.exe";
 const BUREAU: Duration = Duration::from_secs(8);
 const PLACE: Duration = Duration::from_secs(4);
 const NAISSANCE: Duration = Duration::from_secs(8);
-/// Notre second bureau est ouvert : le temps que le fond et les icônes se dessinent, avant que l'ancien ne s'en aille.
-const SE_DESSINER: Duration = Duration::from_millis(250);
+/// Notre second bureau est ouvert, son fond dessiné : le temps que les icônes le soient aussi, avant que l'ancien ne s'en aille.
+const SE_DESSINER: Duration = Duration::from_millis(150);
 /// Il tient la place, mais n'a pas fini de s'installer : une application demandée à cet instant démarre et ne se montre pas, une fois sur
 /// deux (mesuré ; jamais une seconde plus tard). Le temps laissé après ses deux dernières fenêtres, et au plus si elles ne viennent pas.
 const S_INSTALLER: Duration = Duration::from_millis(600);
@@ -62,27 +61,7 @@ enum Etape {
     Installation,
     La,
 }
-/// Windows prévient dès que ce programme montre une fenêtre.
-struct Guet(HWINEVENTHOOK);
-impl Guet {
-    fn nouveau(pid: u32) -> Option<Guet> {
-        let h = unsafe { SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, None, Some(il_se_montre), pid, 0, WINEVENT_OUTOFCONTEXT) };
-        (!h.is_invalid()).then_some(Guet(h))
-    }
-}
-impl Drop for Guet {
-    fn drop(&mut self) {
-        let _ = unsafe { UnhookWinEvent(self.0) };
-    }
-}
-unsafe extern "system" fn il_se_montre(_: HWINEVENTHOOK, _: u32, f: HWND, objet: i32, _: i32, _: u32, _: u32) {
-    if objet == OBJID_WINDOW.0 && !f.is_invalid() && fenetres::classe(f) == "Progman" {
-        interface::couvrir(interface::programme(f));
-    }
-}
 struct Hote {
-    /// Ses fenêtres, dès qu'elles se montrent.
-    guet: Option<Guet>,
     /// Les applications déjà ouvertes quand l'Explorateur est parti : leur fenêtre, leur identité, et si elle a été redemandée.
     deja: Vec<(isize, String, bool)>,
     etape: Etape,
@@ -98,7 +77,7 @@ struct Hote {
     a_revoir: Option<(Vec<String>, Instant, u8, Vec<isize>)>,
     minuterie: usize,
 }
-thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { guet: None, deja: vec![], etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
+thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { deja: vec![], etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
 /// Ce qui attend qu'il soit là.
 static A_OUVRIR: Mutex<Vec<String>> = Mutex::new(vec![]);
 /// Notre bureau vient de reprendre sa place : l'Explorateur n'y est pour rien.
@@ -168,7 +147,6 @@ impl Hote {
         self.minuterie = unsafe { SetTimer(None, self.minuterie, ms, Some(un_pas)) };
     }
     fn arreter(&mut self) -> bool {
-        self.guet = None;
         self.deja.clear();
         let Some((mut p, veille)) = self.lui.take() else { return true };
         drop(veille);
@@ -186,7 +164,6 @@ impl Hote {
         let n = RATES.fetch_add(1, Ordering::Relaxed) + 1;
         noter(&format!("applications du Store : {pourquoi}, l'Explorateur revient les ouvrir ({n} sur {ECHECS})"));
         self.arreter();
-        interface::couvrir(0);
         self.passer(Etape::Rien);
         std::mem::take(&mut A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()))
     }
@@ -232,10 +209,9 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     match Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
                         Ok(p) => {
                             secours::noter_hote(Some((p.id(), crate::ancien::ne_le(p.id()))));
-                            h.guet = Guet::nouveau(p.id());
                             h.lui = Some((p, None));
                             h.passer(Etape::Naissance);
-                            h.revenir(10);
+                            h.revenir(15);
                         }
                         Err(e) => rates = Some(h.abandonner(&format!("{NOM} ne s'ouvre pas ({e})"))),
                     }
@@ -257,9 +233,6 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                 if let Some(c) = fini {
                     rates = Some(h.abandonner(&format!("{NOM} s'est arrêté aussitôt (code {:#x})", c.code().unwrap_or(0))));
                 } else if pid != 0 && a_la_place() == pid {
-                    // Tenant la place, il est de lui-même derrière tout le reste.
-                    h.guet = None;
-                    interface::couvrir(0);
                     interface::accompagner();
                     h.entier = None;
                     h.passer(Etape::Installation);
@@ -267,8 +240,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                 } else if depuis > NAISSANCE {
                     rates = Some(h.abandonner(&format!("{NOM} ne prend pas la place")));
                 } else {
-                    interface::couvrir(pid);
-                    h.revenir(10);
+                    h.revenir(15);
                 }
             }
             Etape::Installation => {

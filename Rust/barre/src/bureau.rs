@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Dwm::{DwmFlush, DwmSetWindowAttribute, DWMWA_CLOAK};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_HIDDEN;
@@ -49,8 +50,6 @@ pub const PRENDRE: u32 = WM_APP + 1;
 pub const ACCOMPAGNER: u32 = WM_APP + 3;
 /// La barre : un autre bureau s'ouvre, note tout de suite où sont les icônes.
 pub const GARDER: u32 = WM_APP + 4;
-/// La barre : la fenêtre de ce programme-là s'ouvre, encore noire. Passe juste au-dessus d'elle ; zéro : reviens tout au fond.
-pub const COUVRIR: u32 = WM_APP + 5;
 /// Ce qui le distingue de celui de l'Explorateur, vu d'un autre programme. Le nom de sa fenêtre est le même : beaucoup de programmes
 /// reconnaissent le bureau à ce nom, les jeux en plein écran surtout.
 pub const MARQUE: PCWSTR = w!("OptiMonor.Bureau");
@@ -344,7 +343,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(1);
             }
             // Toujours tout au fond, quoi qu'on demande.
-            WM_WINDOWPOSCHANGING if !COUVRE.with(|c| c.get()) => {
+            WM_WINDOWPOSCHANGING => {
                 let p = &mut *(l.0 as *mut WINDOWPOS);
                 p.hwndInsertAfter = HWND_BOTTOM;
                 p.flags &= !SWP_NOZORDER;
@@ -372,14 +371,6 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             ACCOMPAGNER => {
                 crate::annonces::tenir(f);
                 crate::guichet::tenir(f);
-                return LRESULT(0);
-            }
-            COUVRIR => {
-                let autre = HWND(l.0 as _);
-                let place = if autre.is_invalid() { HWND_BOTTOM } else { GetWindow(autre, GW_HWNDPREV).ok().filter(|p| GetWindowLongPtrW(*p, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 == 0).unwrap_or(HWND_TOP) };
-                COUVRE.with(|c| c.set(true));
-                let _ = SetWindowPos(f, Some(place), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-                COUVRE.with(|c| c.set(false));
                 return LRESULT(0);
             }
             GARDER => {
@@ -543,8 +534,6 @@ fn reperer(r: Option<Reperes>, t: Instant, la: u64) -> Reperes {
     }
 }
 thread_local! {
-    /// Il change de place exprès : le temps que le programme des applications du Store se dessine.
-    static COUVRE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static REPERES: std::cell::Cell<Option<Reperes>> = const { std::cell::Cell::new(None) };
     /// Un message est en train d'être traité : Windows y fait parfois toute une copie, avec sa propre boucle.
     static DEDANS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -650,6 +639,11 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         r
     }
 }
+/// Windows garde la fenêtre et son dessin, mais ne la montre pas.
+unsafe fn masquer(f: HWND, oui: bool) {
+    let oui = BOOL::from(oui);
+    let _ = DwmSetWindowAttribute(f, DWMWA_CLOAK, &oui as *const _ as _, size_of::<BOOL>() as u32);
+}
 fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
     unsafe {
         let barre = OpenProcess(PROCESS_SYNCHRONIZE, false, pid)?;
@@ -679,9 +673,14 @@ fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
             // Sans icônes, le bureau reste utile : le fond, et la place de l'interface.
             Err(e) => noter(&format!("les icônes du bureau ne s'affichent pas : {e}")),
         }
-        // Montré dès maintenant, juste au-dessus de celui de l'Explorateur : quand il s'en va, rien ne clignote.
+        // Montré dès maintenant, juste au-dessus de celui de l'Explorateur : quand il s'en va, rien ne clignote. Masqué jusqu'à ce que le fond
+        // soit peint : lire l'image prend un dixième de seconde ou deux, et l'écran serait noir pendant ce temps (mesuré).
+        masquer(f, true);
         let _ = ShowWindow(f, SW_SHOWNA);
         let _ = SetWindowPos(f, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        let _ = RedrawWindow(Some(f), None, None, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+        let _ = DwmFlush();
+        masquer(f, false);
         SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
         DOSSIERS.with(|d| *d.borrow_mut() = Some(Dossiers::suivre(f, &les_deux())));
         dire(chef, PRET, f);

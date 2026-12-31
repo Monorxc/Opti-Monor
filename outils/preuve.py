@@ -55,10 +55,12 @@ if OUVERTE: r=lancer('execute','ms-settings:',20,garder=True); OUV=r['f']; dire(
 open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\nNoms=0\nProgrammesEpingles='+'|'.join(a['id'] for _,a in V)+'\n')
 dire('épinglées',[n for n,_ in V])
 S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
+if CROISE:
+    time.sleep(30); dire('trente secondes après',ou_en_sont(),etat()); verifier('application du Store sur un autre bureau de Windows : l\'Explorateur reste, rien ne bouge',explorateur_la() and masquee(tem()['t3'])==2 and OUV and masquee(OUV)==2,(OUV and masquee(OUV),)); journal(8); fermer([OUV]); dire('fermée')
 if attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),200) is None: dire('la barre n\'a pas pris la place',etat()); journal(); sys.exit(1)
 time.sleep(5); ecarter(); time.sleep(1); NOIR=noirs(); dire('la barre tient la place',etat(),bureaux()); photo(PARTIE+'-debut')
 if CROISE:
-    time.sleep(6); f=OUV; verifier('Paramètres, laissés sur un autre bureau de Windows, se voient',f and u.IsWindow(f) and u.IsWindowVisible(f) and not masquee(f),(f and u.IsWindow(f),f and masquee(f),etat())); photo('croise-depart'); bien_rangees('bureaux repris de Windows, application du Store comprise'); aller(True); bien_rangees('le second'); aller(False); bien_rangees('et retour'); fermer(cadre_ouvert()); dire('repos',repos())
+    time.sleep(3); photo('croise-depart'); bien_rangees('elle fermée, la barre prend la place : bureaux repris de Windows'); aller(True); bien_rangees('le second'); aller(False); bien_rangees('et retour'); journal(8)
 if OUVERTE: dire('déjà ouverte :',u.IsWindow(OUV),'masque',masquee(OUV),'visible',u.IsWindowVisible(OUV)); time.sleep(5); dire('puis :',u.IsWindow(OUV),'masque',masquee(OUV),decrire(cadre_ouvert())); verifier('une application déjà ouverte continue',OUV and u.IsWindow(OUV) and not masquee(OUV) and des('ShellAppRuntime.exe'),(etat(),'touche Windows à',nom_de(pid_de(u.GetTaskmanWindow() or 0)))); u.SetForegroundWindow(OUV); time.sleep(.5); photo('deja'); fermer([OUV]); verifier('et se ferme',attendre(lambda: not u.IsWindow(OUV) or masquee(OUV) or not u.IsWindowVisible(OUV),6) is not None)
 def ouvrir(nom,geste,s=25,garder=False):
     """Une vraie touche, et le temps jusqu'à la fenêtre. Pendant ce temps : l'Explorateur est-il venu, l'écran a-t-il noirci ?"""
