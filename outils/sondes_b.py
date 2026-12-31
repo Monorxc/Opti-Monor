@@ -117,6 +117,7 @@ def s_ancrage_coins(plein=True):
     """Moitié, coin, puis tirée ailleurs : elle reprend sa taille. Échap : elle revient. Étirée au bord : rien. Au milieu : rien."""
     glisser_plein(plein); p=S.Popen([sys.executable,'-c',"import tkinter as t;r=t.Tk();r.title('essai coins');r.geometry('400x240+300+200');r.mainloop()"]); attendre(lambda: fen(t='essai coins'),15); time.sleep(1); f=fen(t='essai coins')[0]; u.SetForegroundWindow(f); L_,HA=u.GetSystemMetrics(0),u.GetSystemMetrics(1); v={}
     lacher=lambda: (u.mouse_event(4,0,0,0,0),time.sleep(.9)); prendre_=lambda b: (lambda r: tirer((r[0]+200,r[1]+14),b))(rect(f)); taille=lambda r:(r[2]-r[0],r[3]-r[1]); d=taille(rect(f)); cadres=lambda: len(fen('OptiMonor.Ancrage')); pres=lambda a,b,e=30: abs(a-b)<e
+    x=rect(f); u.WindowFromPoint.restype=C.c_void_p; w=H(u.WindowFromPoint(W.POINT(x[0]+200,x[1]+14)) or 0); g=H(u.GetAncestor(w,2) or 0) if w else w; v['dessus']=[classe(g),texte(g)[:40],qui(g),rect(g)]
     prendre_((0,2)); time.sleep(.5); photo_ici('coin'); v['cadre']=cadres(); lacher(); v['coin']=rect(f); v['cadre_apres']=cadres()
     prendre_((L_//2,HA//2)); lacher(); v['reprise']=taille(rect(f)); a=rect(f); prendre_((L_-1,HA//2)); time.sleep(.4); touche_(0x1B); time.sleep(.3); lacher(); v['echap']=rect(f)==a or [a,rect(f)]
     r=rect(f); tirer((r[0]+4,r[1]+150),(0,r[1]+150),20); time.sleep(.4); v['cadre_etiree']=cadres(); lacher(); v['etiree']=rect(f); u.MoveWindow(f,300,200,d[0],d[1],True); time.sleep(.3)
