@@ -1,43 +1,64 @@
 début jeualt
-16:02:29 OK     machine propre 
-16:02:52 photo jeualt-0-avant
-16:02:52     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7596, 43)] | nos programmes [] | notes []
-16:02:52    explorateurs : [(7596, 'de', 'parti', 7572)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+16:21:02 OK     machine propre 
+16:21:25 photo jeualt-0-avant
+16:21:25     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7536, 42)] | nos programmes [] | notes []
+16:21:25    explorateurs : [(7536, 'de', 'parti', 7512)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
 
 ===== Version : avant
-16:03:09 place prise True
-Traceback (most recent call last):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 437, in <module>
-    j=jeu(mode); aller(note); aller(j); time.sleep(1); dire(mode,'jeu devant',devant()==j,'barre visible',bool(barre_visible()))
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 422, in jeu
-    silence('wmic process where "commandline like \'%faux_jeu%\' and name=\'python.exe\'" call terminate'); [u.PostMessageW(f,0x10,0,0) for f in fen('FauxJeu')]; time.sleep(1)
-    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 9, in silence
-    try: return S.run(c,timeout=t,**RIEN,**k).returncode
-                ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.13.17\arm64\Lib\subprocess.py", line 555, in run
-    with Popen(*popenargs, **kwargs) as process:
-         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.13.17\arm64\Lib\subprocess.py", line 1040, in __init__
-    self._execute_child(args, executable, preexec_fn, close_fds,
-    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                        pass_fds, cwd, env,
-                        ^^^^^^^^^^^^^^^^^^^
-    ...<5 lines>...
-                        gid, gids, uid, umask,
-                        ^^^^^^^^^^^^^^^^^^^^^^
-                        start_new_session, process_group)
-                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.13.17\arm64\Lib\subprocess.py", line 1555, in _execute_child
-    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
-                       ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
-                             # no special security
-                             ^^^^^^^^^^^^^^^^^^^^^
-    ...<4 lines>...
-                             cwd,
-                             ^^^^
-                             startupinfo)
-                             ^^^^^^^^^^^^
-FileNotFoundError: [WinError 2] The system cannot find the file specified
-code de fin : 1
-REMISE : l'Explorateur manquait encore
+16:21:41 place prise True
+16:21:45 bord jeu devant True barre visible False
+16:21:46 photo avant-bord
+16:23:22 AVANT RATÉ avant, bord : 80 bascules Alt + Tab, aucune ratée 22 ratées, 21 fois ailleurs, liste vue 27 sur 27 longues, délai médian 10 ms, au plus 10 ; [(14, 'double', 'vers le jeu', 'C:\\Windows\\system32\\wsl.'), (15, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (16, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (18, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (19, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (21, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (22, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (24, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (25, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (27, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.')]
+16:23:22 AVANT bon avant, bord : rien ne reste ouvert 
+16:23:28 exclusif jeu devant True barre visible False
+16:23:29 photo avant-exclusif
+16:24:26 AVANT bon avant, exclusif : 80 bascules Alt + Tab, aucune ratée 0 ratées, 0 fois ailleurs, liste vue 27 sur 27 longues, délai médian 10 ms, au plus 10 ; []
+16:24:26 AVANT bon avant, exclusif : rien ne reste ouvert 
+16:24:31 brut jeu devant True barre visible False
+16:24:32 photo avant-brut
+16:24:40 AVANT bon avant, brut : 12 bascules Alt + Tab, aucune ratée 0 ratées, 0 fois ailleurs, liste vue 4 sur 4 longues, délai médian 10 ms, au plus 10 ; []
+16:24:40 AVANT bon avant, brut : rien ne reste ouvert 
+   journal de la barre :
+       30/12 16:21:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 16:21:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+
+===== Version : après
+16:25:00 place prise True
+16:25:04 bord jeu devant True barre visible False
+16:25:05 photo après-bord
+16:28:25 ECHEC  après, bord : 200 bascules Alt + Tab, aucune ratée 31 ratées, 29 fois ailleurs, liste vue 67 sur 67 longues, délai médian 10 ms, au plus 10 ; [(111, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (112, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (114, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (115, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (117, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (118, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (120, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (121, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (123, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (124, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.')]
+16:28:25 OK     après, bord : rien ne reste ouvert 
+16:28:30 exclusif jeu devant True barre visible False
+16:28:31 photo après-exclusif
+16:32:11 ECHEC  après, exclusif : 200 bascules Alt + Tab, aucune ratée 40 ratées, 40 fois ailleurs, liste vue 67 sur 67 longues, délai médian 10 ms, au plus 850 ; [(78, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (79, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (81, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (82, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (84, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (85, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (87, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (88, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (90, 'court', 'hors du jeu', 'C:\\Windows\\system32\\wsl.'), (91, 'long', 'hors du jeu', 'C:\\Windows\\system32\\wsl.')]
+16:32:11 OK     après, exclusif : rien ne reste ouvert 
+16:32:15 brut jeu devant True barre visible False
+16:32:17 photo après-brut
+16:32:24 OK     après, brut : 12 bascules Alt + Tab, aucune ratée 0 ratées, 0 fois ailleurs, liste vue 4 sur 4 longues, délai médian 10 ms, au plus 10 ; []
+16:32:24 OK     après, brut : rien ne reste ouvert 
+   journal de la barre :
+       30/12 16:21:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 16:21:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 16:24:49 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       30/12 16:24:51 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       30/12 16:24:51 l'Explorateur a laissé sa place : sa mémoire est rendue
+
+===== Fin
+16:32:49 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+16:32:49 réglages relus après 0.0 s
+16:32:49 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+16:32:49 photo jeualt-99-fin
+16:32:49    explorateurs : [(11020, 'de', 'parti', 4016)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+   journal de la barre :
+       30/12 16:21:31 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 16:21:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 16:24:49 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       30/12 16:24:51 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       30/12 16:24:51 l'Explorateur a laissé sa place : sa mémoire est rendue
+16:33:17 PLANTAGES 
+
+===== BILAN jeualt
+7 réussis, 2 ratés
+   raté : après, bord : 200 bascules Alt + Tab, aucune ratée
+   raté : après, exclusif : 200 bascules Alt + Tab, aucune ratée
+code de fin : 0
