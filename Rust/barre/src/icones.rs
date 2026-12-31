@@ -506,6 +506,14 @@ impl Drop for Presse {
 unsafe fn suivre() -> Result<bool> {
     let encore = CreateEventW(None, false, false, &partage("encore"))?;
     let presse = Presse::nouveau()?;
+    // Un Explorateur occupé ne répond pas, et nous resterions à l'attendre.
+    std::thread::spawn(|| {
+        if let Ok(p) = Presse::nouveau() {
+            unsafe { WaitForSingleObject(p.fini, INFINITE) };
+            std::thread::sleep(Duration::from_millis(250));
+            std::process::exit(1);
+        }
+    });
     let _seul = CreateMutexW(None, true, &partage("seul"))?;
     if GetLastError() == ERROR_ALREADY_EXISTS {
         return SetEvent(encore).map(|_| true);
