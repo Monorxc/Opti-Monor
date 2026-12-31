@@ -1,106 +1,12 @@
-début cas, essai 11
-14:09:13 Paramètres ouverts avec l'Explorateur 0.22 marques True
-14:09:13 épinglées ['Calculatrice', 'Horloge', 'Store', 'Bloc-notes', 'Terminal', 'Paint']
-14:09:38 OK     application déjà ouverte : l'Explorateur attend, elle reste (1, {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0})
-14:09:46 la barre tient la place {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0} [('nous', 'visible', (0, 0, 1024, 768))]
-
-===== Deux d'un coup, rien d'ouvert avant
-14:09:51 OK     les deux sont là (4.75, [('ApplicationFrameWindow', 'Calculator', 'ApplicationFrameHost.exe'), ('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')], {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.01})
-
-===== Une grosse copie vers le Bureau, faite par notre bureau
-14:10:46 collé : fichier visible en 0.45 fenêtre de copie []
-14:11:35 pendant la copie {"nom": "Paramètres", "t": 47.14, "devant": true, "explorer": 0, "noir": 0, "sans_barre": 0, "vu": [["ApplicationFrameWindow", "Settings"]]} écrits (Mo) 1413 puis 6144 ancien bureau Barre.exe [[]] {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.01}
-14:11:36 la copie finit en 0.02
-14:11:38 OK     la copie est entière ('commencée à', 1413, 'finie à', 6144, 'ancien bureau encore là', '?')
-14:11:38 OK     Paramètres ouverts, copie en cours ou juste après 47.14
-
-===== Un autre programme demande les Paramètres lui-même
-14:13:09 ECHEC  ms-settings: demandé par un autre (None, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0})
-14:13:09 repos 0.0
-14:14:09 ECHEC  calculator: demandé par un autre (None, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0})
-14:14:09 repos 0.0
-
-===== La touche Windows seule, le programme de Windows ouvert
-14:14:15 OK     un seul menu, celui de Windows ou le nôtre ('touche à', 'ShellAppRuntime.exe', 'devant', 'StartMenuExperienceHost.exe', [])
-
-===== L'application reste ouverte, réduite, deux minutes
-14:15:35 réduite {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0} vit
-14:15:36 OK     elle revient {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.01}
-
-===== Le programme de Windows est arrêté pendant ce temps
-14:15:40 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.01} [('nous', 'visible', (0, 0, 1024, 768))]
-14:16:06 OK     Paramètres se rouvre après {'nom': 'Paramètres', 't': None, 'devant': False, 'explorer': 0, 'noir': 0.01, 'sans_barre': 0, 'vu': []}
-14:17:32 avec un code de plantage
-14:17:32 Explorateur là en 0.41
-14:17:43 OK     tout se remet en place (7.53, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0})
-
-===== La barre est tuée, une application du Store ouverte
-14:17:48 {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0}
-14:17:49 OK     l'Explorateur revient (1.03, 'hôte', 0, 'dossiers', 0)
-14:17:59 la barre a repris en 5.72 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
-14:18:02 OK     « Rendre », une application ouverte : l'Explorateur revient {'place': 'explorer.exe', 'explorer': 1, 'barres': 0, 'hote': 0, 'noir': 0.0}
-14:18:05 OK     pas d'hôte ni de dossier de trop 
+début cas, essai 13
+14:51:01 marque absente : l'Explorateur est relancé une fois 1.08
+14:51:01 0.77
+14:51:38 Paramètres ouverts avec l'Explorateur 0.01 marques True
+14:51:38 épinglées ['Calculatrice', 'Horloge', 'Store', 'Bloc-notes', 'Terminal', 'Paint']
+14:52:03 OK     application déjà ouverte : l'Explorateur attend, elle reste (1, {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0})
+14:55:23 la barre n'a pas pris la place {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
    journal :
-       31/12 14:05:05 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:05:05 annonces de fichiers : elles circulent
-       31/12 14:05:12 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:05:17 la copie ou la question du bureau est finie
-       31/12 14:05:44 notre bureau a repris sa place
-       31/12 14:05:45 annonces de fichiers : elles circulent
-       31/12 14:06:24 notre bureau a repris sa place
-       31/12 14:06:24 annonces de fichiers : elles circulent
-       31/12 14:07:02 notre bureau a repris sa place
-       31/12 14:07:02 annonces de fichiers : elles circulent
-       31/12 14:07:40 notre bureau a repris sa place
-       31/12 14:07:41 annonces de fichiers : elles circulent
-       31/12 14:07:47 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:07:47 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 14:07:52 la copie ou la question du bureau est finie
-       31/12 14:09:13 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 14:09:23 Windows avait déplacé des icônes du bureau : 5 déplacements défaits
-       31/12 14:09:40 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:09:40 annonces de fichiers : elles circulent
-       31/12 14:09:47 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:09:52 la copie ou la question du bureau est finie
-       31/12 14:10:22 notre bureau a repris sa place
-       31/12 14:10:23 annonces de fichiers : elles circulent
-       31/12 14:10:52 applications du Store : elles s'ouvriront à la fin de la copie en cours
-       31/12 14:11:33 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:11:38 la copie ou la question du bureau est finie
-       31/12 14:12:08 notre bureau a repris sa place
-       31/12 14:12:09 annonces de fichiers : elles circulent
-       31/12 14:14:47 notre bureau a repris sa place
-       31/12 14:14:48 annonces de fichiers : elles circulent
-       31/12 14:15:36 ShellAppRuntime.exe s'est arrêté (code 0x1) : les applications du Store ouvertes ne répondent peut-être plus
-       31/12 14:15:36 notre bureau a repris sa place
-       31/12 14:15:37 annonces de fichiers : elles circulent
-       31/12 14:17:32 ShellAppRuntime.exe s'est arrêté (code 0x5) : les applications du Store ouvertes ne répondent peut-être plus
-       31/12 14:17:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:17:43 annonces de fichiers : elles circulent
-       31/12 14:17:46 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:17:48 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:17:49 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 14:17:50 la copie ou la question du bureau est finie
-       31/12 14:17:53 la copie ou la question du bureau est finie
-       31/12 14:17:59 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:18:00 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:18:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 14:18:02 --rendre : la barre ne répond pas, elle est arrêtée
-       31/12 14:18:05 la copie ou la question du bureau est finie
-
-===== BILAN cas
-11 réussis, 2 ratés
-   ok   application déjà ouverte : l'Explorateur attend, elle reste
-   ok   les deux sont là
-   ok   la copie est entière
-   ok   Paramètres ouverts, copie en cours ou juste après
-   RATÉ ms-settings: demandé par un autre
-   RATÉ calculator: demandé par un autre
-   ok   un seul menu, celui de Windows ou le nôtre
-   ok   elle revient
-   ok   Paramètres se rouvre après
-   ok   tout se remet en place
-   ok   l'Explorateur revient
-   ok   « Rendre », une application ouverte : l'Explorateur revient
-   ok   pas d'hôte ni de dossier de trop
-code de fin : 0
+       31/12 14:51:38 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 14:51:49 Windows avait déplacé des icônes du bureau : 5 déplacements défaits
+       31/12 14:52:18 icônes près de l'heure : les 1 de Windows sont là
+code de fin : 1
