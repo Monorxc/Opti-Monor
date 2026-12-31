@@ -21,25 +21,6 @@ pub enum Quoi {
 const NOMS: [(Quoi, &str); 5] = [(Quoi::Emplacement, "emplacement"), (Quoi::Proprietes, "proprietes"), (Quoi::Chercher, "chercher"), (Quoi::Executer, "executer"), (Quoi::ExecuterAdmin, "executer-admin")];
 
 /// Un texte quelconque (guillemets, barres, accents) passe d'un programme à l'autre sans pouvoir être lu de travers.
-/// Dans les essais seulement : où en est l'ouverture, en millisecondes depuis la création du programme.
-#[cfg(feature = "scenario")]
-pub static ETAPES: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
-#[cfg(feature = "scenario")]
-pub fn etape(quoi: &str) {
-    use std::io::Write;
-    use windows::Win32::System::{SystemInformation::GetSystemTimePreciseAsFileTime, Threading::*};
-    let Some(p) = ETAPES.get() else { return };
-    let (mut c, mut x) = (Default::default(), Default::default());
-    let (mut y, mut z) = (Default::default(), Default::default());
-    let n = |f: windows::Win32::Foundation::FILETIME| (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64;
-    let _ = unsafe { GetProcessTimes(GetCurrentProcess(), &mut c, &mut x, &mut y, &mut z) };
-    let ici = unsafe { GetSystemTimePreciseAsFileTime() };
-    if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(p) {
-        let _ = writeln!(f, "{quoi} {}", n(ici).saturating_sub(n(c)) / 10000);
-    }
-}
-#[cfg(not(feature = "scenario"))]
-pub fn etape(_: &str) {}
 pub fn coder(s: &str) -> String {
     s.bytes().map(|b| format!("{b:02x}")).collect()
 }

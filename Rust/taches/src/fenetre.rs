@@ -79,29 +79,18 @@ fn plein_ecran_devant() -> bool {
     }
 }
 pub fn ouvrir(d: Depart) -> Result<()> {
-    use crate::aide::etape;
-    etape("seul");
     unsafe {
         let reglages = Reglages::lire(&d.donnees);
         // Les mesures partent tout de suite ; la fenêtre se prépare pendant ce temps.
         let consignes = Arc::new(Consignes::default());
         consignes.rythme.store(reglages.rythme, Ordering::Relaxed);
         consignes.details.store(d.page.unwrap_or(PAGES[reglages.page]) == Page::Details, Ordering::Relaxed);
-        #[cfg(feature = "scenario")]
-        if std::env::args().any(|m| m == "--sans-ime") {
-            windows::core::link!("imm32.dll" "system" fn ImmDisableIME(fil: u32) -> BOOL);
-            let _ = ImmDisableIME(u32::MAX);
-        }
-        etape("réglages lus");
         let jeu = plein_ecran_devant();
-        etape("écran vu");
         let i: HINSTANCE = GetModuleHandleW(None)?.into();
         let c = WNDCLASSW { lpfnWndProc: Some(recevoir), hInstance: i, lpszClassName: CLASSE, hCursor: LoadCursorW(None, IDC_ARROW)?, hIcon: LoadIconW(Some(i), PCWSTR(1 as _)).unwrap_or_default(), style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS, ..Default::default() };
         RegisterClassW(&c);
         RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(recevoir_bulle), hInstance: i, lpszClassName: BULLE, hCursor: LoadCursorW(None, IDC_ARROW)?, ..Default::default() });
-        etape("classes");
         let f = CreateWindowExW(Default::default(), CLASSE, &HSTRING::from(crate::langue::t("Gestionnaire des tâches")), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 1100, 700, None, None, Some(i), None)?;
-        etape("fenêtre créée");
         // Ouvert en administrateur, il laisse quand même un exemplaire ordinaire l'appeler. Ce message ne fait que montrer la fenêtre.
         let _ = ChangeWindowMessageFilterEx(f, M_MONTRER, MSGFLT_ALLOW, None);
         let k = GetDpiForWindow(f) as f32 / 96.0;
@@ -118,7 +107,6 @@ pub fn ouvrir(d: Depart) -> Result<()> {
             [(l.left + l.right - w) / 2, (l.top + l.bottom - h) / 2, w, h]
         });
         let mut a = Appli::nouvelle(f, k, d.donnees, reglages, messager, consignes.clone(), d.page)?;
-        etape("textes prêts");
         a.devant_un_jeu = jeu;
         NOUVELLES.with(|n| *n.borrow_mut() = Some(nouvelles));
         APPLI.with(|x| *x.borrow_mut() = Some(a));
@@ -128,13 +116,10 @@ pub fn ouvrir(d: Depart) -> Result<()> {
             let _ = SetWindowPos(f, None, p[0], p[1], p[2], p[3], SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
         habiller(f);
-        etape("habillée");
         au_dessus(f);
         let _ = ShowWindow(f, SW_SHOW);
-        etape("montrée");
         let _ = SetForegroundWindow(f);
         let _ = UpdateWindow(f);
-        etape("dessinée");
         #[cfg(feature = "scenario")]
         if let Some(s) = d.scenario {
             crate::scenario::commencer(f, &s);
