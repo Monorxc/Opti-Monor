@@ -1,59 +1,56 @@
 début fenetre
-03:50:47 fenêtre : 0.05 s
-03:50:47 photo avec-1-pleine
-03:50:49 photo avec-2-question
-03:50:50 photo avec-3-pendant
-03:50:50 OK   avec : rien d’effacé avant la réponse | 8
-03:50:52 OK   avec : Entrée seule n’efface rien | 8
-03:50:56 photo avec-4-apres
-03:50:56 OK   avec : vider n’efface que les huit comptés | ['C:\\Essai Corbeille\\encore un.txt'] []
-03:50:56 OK   avec : icône encore pleine | pleine
-03:50:58 photo avec-5-restaurer
-03:50:59 OK   avec : restauré au clavier, identique 
-03:50:59 photo avec-6-vide
-03:50:59 OK   avec : icône vide | vide
-03:51:02 photo avec-7-suivi
-03:51:03 photo avec-8-un-seul
-03:51:04 OK   avec : Suppr, un seul effacé | 4
-03:51:06 photo avec-9-videe-par-Windows
-03:51:07 (3); SANS[0]=True; dire('Explorateur quitté :',r,'reste',len(des('explorer.exe'))); essaie('sans',lambda:scene('sans'))
-                         ^^^^^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\fenetre.py", line 30, in scene
-    windows_vide(); time.sleep(2.5); photo(t+'-9-videe-par-Windows'); fermer(); sans_annonce(t); pas_revenu(t+', fenêtre')
-                                                                                ^^^^^^^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\fenetre.py", line 13, in sans_annonce
-    au_depart(); a=fichier(R+'\\annonce.txt',b'a'); e=empreinte(a); windows_jette([a]); r=ou([a])[0]; d,n=os.path.split(r); fi=d+'\\$I'+n[2:]; cote=r'C:\Essai Cote'; nettoyer(cote); os.rename(fi,cote+'\\I'); os.rename(r,cote+'\\R')
-                                                                                          ~~~~~~~^^^
-IndexError: list index out of range
-
-03:51:10 Explorateur quitté : (0.73, 1) reste 0
-03:51:13 fenêtre : 0.05 s
-03:51:13 photo sans-1-pleine
-03:51:14 photo sans-2-question
-03:51:16 photo sans-3-pendant
-03:51:16 OK   sans : rien d’effacé avant la réponse | 8
-03:51:17 OK   sans : Entrée seule n’efface rien | 8
-03:51:21 photo sans-4-apres
-03:51:21 OK   sans : vider n’efface que les huit comptés | ['C:\\Essai Corbeille\\encore un.txt'] []
-03:51:21 OK   sans : icône encore pleine | pleine
-03:51:23 photo sans-5-restaurer
-03:51:24 OK   sans : restauré au clavier, identique 
-03:51:24 photo sans-6-vide
-03:51:24 OK   sans : icône vide | vide
-03:51:27 photo sans-7-suivi
-03:51:28 photo sans-8-un-seul
-03:51:29 OK   sans : Suppr, un seul effacé | 4
-03:51:31 photo sans-9-videe-par-Windows
-03:51:33     page vide au départ : True
-03:51:36 photo sans-sans-annonce
-03:51:38 OK   sans : la page Corbeille se rafraîchit sans annonce 
-03:51:42 photo sans-dossier-sans-annonce
-03:51:43 OK   sans : un dossier ouvert se rafraîchit sans annonce | 1 False
-03:51:43 OK   sans, fenêtre : aucun explorer.exe relancé | 0
-03:51:45 RATÉ shell:RecycleBinFolder ouvre la nôtre | ['Recycle Bin · Opti Monor']
-03:51:47 RATÉ la marque ouvre la nôtre | ['Recycle Bin · Opti Monor']
-03:51:47 OK   ouvertures : aucun explorer.exe relancé | 0
-03:51:47 20 vérifications, RATÉS : 3 ['avec', 'shell:RecycleBinFolder ouvre la nôtre', 'la marque ouvre la nôtre']
-03:51:47 fini
+04:02:09 fenêtre : 0.05 s
+04:02:09 photo avec-1-pleine
+04:02:10 photo avec-2-question
+04:02:12 photo avec-3-pendant
+04:02:12 OK   avec : rien d’effacé avant la réponse | 8
+04:02:13 OK   avec : Entrée seule n’efface rien | 8
+04:02:17 photo avec-4-apres
+04:02:17 OK   avec : vider n’efface que les huit comptés | ['C:\\Essai Corbeille\\encore un.txt'] []
+04:02:17 OK   avec : icône encore pleine | pleine
+04:02:19 photo avec-5-restaurer
+04:02:20 OK   avec : restauré au clavier, identique 
+04:02:20 photo avec-6-vide
+04:02:20 OK   avec : icône vide | vide
+04:02:23 photo avec-7-suivi
+04:02:24 photo avec-8-un-seul
+04:02:25 OK   avec : Suppr, un seul effacé | 4
+04:02:28 photo avec-9-videe-par-Windows
+04:02:28     jeté : (0, 0) ['C:\\$Recycle.Bin\\S-1-5-21-1326781838-1725453237-3268527573-500\\$RPKA6VK.txt'] encore à sa place : False [('C:\\$Recycle.Bin\\S-1-5-21-1326781838-1725453237-3268527573-500\\$RPKA6VK.txt', 'C:\\Essai Corbeille\\annonce.txt', 1, 134431633481460000)]
+04:02:30     page vide au départ : True
+04:02:32 photo avec-sans-annonce
+04:02:34 OK   avec : la page Corbeille se rafraîchit sans annonce 
+04:02:39 photo avec-dossier-sans-annonce
+04:02:39 OK   avec : un dossier ouvert se rafraîchit sans annonce | 1 False
+04:02:43 Explorateur quitté : (0.63, 1) reste 0
+04:02:45 fenêtre : 0.05 s
+04:02:45 photo sans-1-pleine
+04:02:47 photo sans-2-question
+04:02:48 photo sans-3-pendant
+04:02:48 OK   sans : rien d’effacé avant la réponse | 8
+04:02:50 OK   sans : Entrée seule n’efface rien | 8
+04:02:54 photo sans-4-apres
+04:02:54 OK   sans : vider n’efface que les huit comptés | ['C:\\Essai Corbeille\\encore un.txt'] []
+04:02:54 OK   sans : icône encore pleine | pleine
+04:02:56 photo sans-5-restaurer
+04:02:57 OK   sans : restauré au clavier, identique 
+04:02:57 photo sans-6-vide
+04:02:57 OK   sans : icône vide | vide
+04:02:59 photo sans-7-suivi
+04:03:01 photo sans-8-un-seul
+04:03:01 OK   sans : Suppr, un seul effacé | 4
+04:03:04 photo sans-9-videe-par-Windows
+04:03:04     jeté : (0, 0) ['C:\\$Recycle.Bin\\S-1-5-21-1326781838-1725453237-3268527573-500\\$RA6KCNI.txt'] encore à sa place : False [('C:\\$Recycle.Bin\\S-1-5-21-1326781838-1725453237-3268527573-500\\$RA6KCNI.txt', 'C:\\Essai Corbeille\\annonce.txt', 1, 134431633846810000)]
+04:03:06     page vide au départ : True
+04:03:09 photo sans-sans-annonce
+04:03:10 OK   sans : la page Corbeille se rafraîchit sans annonce 
+04:03:15 photo sans-dossier-sans-annonce
+04:03:16 OK   sans : un dossier ouvert se rafraîchit sans annonce | 1 False
+04:03:16 OK   sans, fenêtre : aucun explorer.exe relancé | 0
+04:03:18 OK   shell:RecycleBinFolder ouvre la nôtre | ['Recycle Bin · Opti Monor']
+04:03:20 OK   la marque ouvre la nôtre | ['Recycle Bin · Opti Monor']
+04:03:20 OK   ouvertures : aucun explorer.exe relancé | 0
+04:03:20 22 vérifications, RATÉS : 0 []
+04:03:20 fini
 code de fin : 0
 REMISE : l'Explorateur manquait encore
