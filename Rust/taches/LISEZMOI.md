@@ -35,7 +35,7 @@ Comme Process Explorer : la valeur `Debugger` de `Image File Execution Options\t
 
 Windows ouvre le relais, qui ouvre la fenêtre et attend qu'elle se montre. Si elle est absente, abîmée, plante ou ne se montre pas en huit secondes, il ouvre celui de Windows. Il s'en va quelques secondes après.
 
-Limites : quand un programme en priorité plus haute que la normale prend tous les cœurs, Windows ne lance plus rien au raccourci, ni le nôtre ni le sien. Et si le relais lui-même est effacé sans passer par `--retirer`, Windows n'ouvre plus rien. Retirer Opti Monor doit donc commencer par `--retirer`.
+Limites : quand un programme en priorité plus haute que la normale prend tous les cœurs, Windows ne lance presque plus rien au raccourci : aux essais, le nôtre 0 fois sur 6 en douze secondes, le sien 1 fois sur 6. Et si le relais lui-même est effacé sans passer par `--retirer`, Windows n'ouvre plus rien. Retirer Opti Monor doit donc commencer par `--retirer`.
 
 ## Essais
 
