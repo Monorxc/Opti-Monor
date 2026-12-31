@@ -1,0 +1,42 @@
+début sondes1
+03:30:31 ProductName    : Windows Server 2025 Datacenter
+DisplayVersion : 24H2
+CurrentBuild   : 26100
+UBR            : 34034
+
+===== Sondes, avec
+03:30:33 oui lien_cmd                 1.8 s {"delai": 0.56, "rend": 0, "vu": [["Chrome_WidgetWin_1", "essai coulisses - Profile 1 - Microsoft​ Edge", "msedge.exe"]]}
+03:30:46 NON mailto                  13.1 s {"delai": null, "rend": 42, "vu": []}
+03:30:48 oui dossier_explorer         1.2 s {"delai": 0.61, "rend": 4812, "vu": [["CabinetWClass", "Web - File Explorer", "explorer.exe"]], "explorateurs_venus": 1}
+03:30:49 oui dossier_montrer          0.9 s {"delai": 0.0, "rend": "0x0", "vu": [["CabinetWClass", "Windows - File Explorer", "explorer.exe"]]}
+03:31:03 NON ouvrir_avec_rundll      12.8 s {"delai": null, "rend": 1060, "vu": []}
+03:31:04 oui panneau                  1.1 s {"delai": 0.4, "rend": 42, "vu": [["CabinetWClass", "Control Panel", "explorer.exe"]], "explorateurs_venus": 1}
+03:31:05 oui fenetres_shell           0.1 s {"rend": [0, "compte 2"]}
+03:31:06 oui virtuels                 0.1 s {"creer": "0x0", "rend": "0x0", "reponse": 1}
+03:31:15 oui changements              8.2 s {"inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
+03:31:20 oui copie                    5.2 s {"rend": [0, ""]}
+03:31:25 oui clignote                 4.2 s {}
+03:31:35 NON economiseur              9.5 s {"ouvert": 0.06, "ferme": null}
+03:31:38 OK     la place est prise 0.87
+03:31:43 photo place
+
+===== Sondes, sans
+03:31:44 oui lien_cmd                 1.7 s {"delai": 0.5, "rend": 0, "vu": [["Chrome_WidgetWin_1", "essai coulisses - Profile 1 - Microsoft​ Edge", "msedge.exe"]]}
+03:31:58 NON mailto                  12.7 s {"delai": null, "rend": 42, "vu": []}
+03:31:59 oui dossier_explorer         1.2 s {"delai": 0.6, "rend": 5256, "vu": [["CabinetWClass", "Web - File Explorer", "explorer.exe"]], "explorateurs_venus": 1}
+03:32:01 oui dossier_montrer          0.8 s {"delai": 0.0, "rend": "0x0", "vu": [["CabinetWClass", "Windows - File Explorer", "explorer.exe"]]}
+03:32:14 NON ouvrir_avec_rundll      12.7 s {"delai": null, "rend": 1608, "vu": []}
+03:32:16 oui panneau                  1.0 s {"delai": 0.4, "rend": 42, "vu": [["CabinetWClass", "Control Panel", "explorer.exe"]], "explorateurs_venus": 1}
+03:32:16 oui fenetres_shell           0.1 s {"rend": [0, "compte 2"]}
+03:32:17 NON virtuels                 0.1 s {"creer": "0x0", "rend": "0x80040154", "reponse": 1}
+03:32:25 NON changements              7.2 s {"inscrit": 0, "fichier_neuf": [], "annonce_d_un_autre": []}
+03:32:30 oui copie                    4.3 s {"rend": [0, ""]}
+03:32:33 oui clignote                 2.9 s {}
+03:32:43 NON economiseur              9.4 s {"ouvert": 0.0, "ferme": null}
+   journal de la barre :
+       31/12 03:31:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 03:32:17 icônes près de l'heure : les 1 de Windows sont là
+
+===== BILAN sondes1
+1 réussis, 0 ratés
+code de fin : 0
