@@ -5,13 +5,16 @@
 //! (`IShellView`) : ouvrir, clic droit, renommer, glisser et déposer sont les siens. Rien n'est écrit dans les réglages du bureau de Windows.
 use crate::fond::{self, Fonds};
 use crate::icones::{self, nom_de, Ecrans, Releve, RELIRE};
-use crate::{dossier, lieux, noter, M_BUREAU};
+use crate::evenements::Dossiers;
+use crate::{dossier, lieux, noter, M_BUREAU, M_FICHIERS};
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::time::Duration;
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
+use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_HIDDEN;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Ole::*;
@@ -46,6 +49,7 @@ const CLASSE: PCWSTR = w!("Progman");
 const T_OUBLIER: usize = 1;
 const T_RANGER: usize = 2;
 const T_GARDER: usize = 3;
+const T_NEUFS: usize = 4;
 /// Windows remplit la vue petit à petit : les icônes sont remises à leur place plusieurs fois, en millisecondes.
 const RANGEMENTS: [u32; 4] = [150, 500, 1500, 4000];
 
@@ -224,7 +228,22 @@ struct Bureau {
     papiers: Fonds,
     fond: Option<Fond>,
 }
-thread_local! { static ICI: RefCell<Option<Bureau>> = const { RefCell::new(None) }; }
+thread_local! {
+    static ICI: RefCell<Option<Bureau>> = const { RefCell::new(None) };
+    static DOSSIERS: RefCell<Option<Dossiers>> = const { RefCell::new(None) };
+}
+/// Les deux dossiers « Bureau » : le sien, et celui de tout le monde.
+fn les_deux() -> Vec<PathBuf> {
+    [FOLDERID_Desktop, FOLDERID_PublicDesktop].iter().filter_map(|d| unsafe { SHGetKnownFolderPath(d, KF_FLAG_DEFAULT, None) }.ok().and_then(|t| crate::fenetres::prendre(t))).map(PathBuf::from).collect()
+}
+/// La vue montre-t-elle tout ce qui est dans ces dossiers, et rien qui n'y est plus ?
+fn a_jour(r: &Releve) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    let montre = |p: &std::path::Path| r.icones.iter().any(|i| i.0.eq_ignore_ascii_case(&p.to_string_lossy()));
+    let cache = |e: &std::fs::DirEntry| e.metadata().is_ok_and(|m| m.file_attributes() & FILE_ATTRIBUTE_HIDDEN.0 != 0);
+    let tous = les_deux().iter().flat_map(|d| std::fs::read_dir(d).into_iter().flatten().flatten()).all(|e| cache(&e) || montre(&e.path()));
+    tous && r.icones.iter().all(|i| i.0.starts_with("::") || std::path::Path::new(&i.0).exists())
+}
 fn tout() -> RECT {
     let n = |i| unsafe { GetSystemMetrics(i) };
     let (x, y) = (n(SM_XVIRTUALSCREEN), n(SM_YVIRTUALSCREEN));
@@ -380,6 +399,28 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 }
                 return LRESULT(0);
             }
+            // Un fichier est arrivé sur le bureau, ou en est parti. C'est l'Explorateur qui le dit d'habitude à toutes les vues.
+            M_FICHIERS => {
+                DOSSIERS.with(|d| {
+                    if let Some(d) = d.borrow_mut().as_mut() {
+                        d.encore(w.0);
+                    }
+                });
+                SetTimer(Some(f), T_NEUFS, 500, None);
+                return LRESULT(0);
+            }
+            WM_TIMER if w.0 == T_NEUFS => {
+                let _ = KillTimer(Some(f), T_NEUFS);
+                if let Some(b) = copie() {
+                    let en_retard = b.vue2().and_then(|v| icones::voir(&v)).is_some_and(|r| !a_jour(&r));
+                    if let Some(v) = b.vue.as_ref().filter(|_| en_retard) {
+                        let _ = v.Refresh();
+                        avec(&mut |b| (b.vues, b.rangements) = (None, 0));
+                        SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
+                    }
+                }
+                return LRESULT(0);
+            }
             RELIRE => {
                 avec(&mut |b| (b.releve, b.vues, b.rangements) = (icones::pour_ces_ecrans(&b.ecrans), None, 0));
                 SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
@@ -461,6 +502,7 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         let _ = ShowWindow(f, SW_SHOWNA);
         let _ = SetWindowPos(f, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
+        DOSSIERS.with(|d| *d.borrow_mut() = Some(Dossiers::suivre(f, &les_deux())));
         dire(chef, PRET, f);
         let mut m = MSG::default();
         loop {

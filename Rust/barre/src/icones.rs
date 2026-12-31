@@ -55,6 +55,9 @@ impl Releve {
     fn ou(&self, nom: &str) -> Option<(i32, i32)> {
         self.icones.iter().find(|i| i.0 == nom).map(|i| (i.1, i.2))
     }
+    fn cachees(&self) -> bool {
+        self.drapeaux & FWF_NOICONS.0 as u32 != 0
+    }
     fn alignees(&self) -> bool {
         self.drapeaux & FWF_AUTOARRANGE.0 as u32 != 0
     }
@@ -155,11 +158,15 @@ fn fondre(bon: &Releve, vues: Option<&Releve>, lu: &Releve, existe: impl Fn(&str
     if lu.taille <= 0 || lu.icones.is_empty() {
         return bon.clone();
     }
+    // Cachées, elles n'ont plus de place : seul ce choix est retenu.
+    if lu.cachees() {
+        return Releve { drapeaux: lu.drapeaux, ..bon.clone() };
+    }
     // Elle a choisi des icônes plus grandes ou plus petites.
     let mut r = if lu.taille != bon.taille { lu.clone() } else { Releve { drapeaux: lu.drapeaux, ..bon.clone() } };
     for (n, x, y) in &lu.icones {
         let ici = (*x, *y);
-        let touchee = vues.filter(|v| v.pas == lu.pas).is_some_and(|v| v.ou(n).is_none_or(|la| loin(la, ici)));
+        let touchee = vues.filter(|v| v.pas == lu.pas && !v.cachees()).is_some_and(|v| v.ou(n).is_none_or(|la| loin(la, ici)));
         match r.icones.iter_mut().find(|i| i.0 == *n) {
             Some(i) if touchee => (i.1, i.2) = ici,
             Some(_) => {}
@@ -179,8 +186,8 @@ fn loin(a: (i32, i32), b: (i32, i32)) -> bool {
 }
 /// Ce qu'il faut déplacer pour retrouver le bon relevé. Une icône nouvelle qui occupe la place d'une ancienne va sur une case libre.
 fn plan(bon: &Releve, lu: &Releve, ecrans: &Ecrans) -> Vec<(String, (i32, i32))> {
-    if bon.alignees() {
-        return vec![]; // Windows les range lui-même
+    if bon.alignees() || bon.cachees() || lu.cachees() {
+        return vec![]; // Windows les range lui-même, ou rien ne se voit
     }
     let mut v = vec![];
     let mut prises: Vec<(i32, i32)> = lu.icones.iter().filter_map(|i| bon.ou(&i.0)).collect();
@@ -584,6 +591,9 @@ mod essais {
         let grandes = Releve { taille: 96, ..r((150, 140), &[("a", 0, 0), ("b", 0, 140), ("c", 150, 0)]) };
         assert_eq!(fondre(&bon, Some(&bon), &grandes, |_| true), grandes);
         assert_eq!(fondre(&bon, None, &Releve::default(), |_| true), bon, "rien de lu");
+        let cachees = Releve { drapeaux: 4 | FWF_NOICONS.0 as u32, ..elle.clone() };
+        assert_eq!(fondre(&bon, Some(&bon), &cachees, |_| true), Releve { drapeaux: cachees.drapeaux, ..bon.clone() }, "cachées : leurs places ne veulent rien dire");
+        assert!(plan(&bon, &cachees, &e(&[(0, 0, 1000, 1000)])).is_empty());
         assert_eq!(fondre(&bon, Some(&bon), &r((94, 85), &[]), |_| true), bon, "bureau pas encore rempli");
         assert!(fondre(&r((94, 85), &[]), None, &r((94, 85), &[]), |_| true).icones.is_empty(), "bureau vide");
     }

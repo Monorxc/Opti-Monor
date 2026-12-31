@@ -415,6 +415,10 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                 if i.etat != Etat::Attend(r) {
                     if let Some(p) = r {
                         noter(&format!("l'Explorateur garde sa place pour l'instant : {p:?}"));
+                        // Il s'était accroché à notre bureau, qui s'est fermé : c'est à cette annonce que ces programmes recommencent.
+                        if p == Pourquoi::Fond && i.fond.0.is_some_and(|t| t.elapsed() < S_INSTALLER) {
+                            crate::plateau::demander_les_icones();
+                        }
                     }
                     i.passer(Etat::Attend(r));
                 }

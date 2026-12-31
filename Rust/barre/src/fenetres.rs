@@ -376,13 +376,14 @@ pub fn ecrire_raccourci(ou: &str) -> Result<()> {
         Ok(())
     }
 }
-/// Ouvre un programme, un dossier, une page de réglages. Vrai si Windows a accepté.
+/// Ouvre un programme, un dossier, une page de réglages. Faux si Windows n'a pas su le faire.
 #[cfg_attr(feature = "scenario", allow(dead_code))]
 pub fn lancer(quoi: &str) -> bool {
     let quoi = HSTRING::from(quoi);
     // Sans attendre la suite : ce programme-ci peut se fermer juste après.
     let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpFile: PCWSTR(quoi.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
-    unsafe { ShellExecuteExW(&mut i) }.is_ok()
+    // La personne a dit non à Windows : c'est une réponse. Le prendre pour un échec faisait poser la question une deuxième fois.
+    unsafe { ShellExecuteExW(&mut i) }.map_or_else(|e| e.code() == ERROR_CANCELLED.to_hresult(), |_| true)
 }
 
 /// Ce qui se voit dans l'îlot des programmes : un programme, ou une seule de ses fenêtres quand on montre leurs titres.

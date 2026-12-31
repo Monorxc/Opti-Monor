@@ -336,11 +336,11 @@ if ETAPE=='iconesplus':
         """La place prise, notre bureau, puis rendue."""
         titre(quoi); ecrire_ini(Remplacer=1,Fenetres=0); lancer(); t=prise(45); verifier(f'{quoi} : la place est prise',t,t); time.sleep(8); r=pendant(); time.sleep(3); commande('--quitter'); attendre(explorateur_la,15); time.sleep(8); return r
     # 1. Une icône arrive, une autre s'en va, pendant que notre bureau est là.
-    def change(): open(os.path.join(b,'Neuve.txt'),'w').write('x'); os.remove(os.path.join(b,'Icone 11.txt')); time.sleep(4); return lire_icones()
+    def change(): open(os.path.join(b,'Neuve.txt'),'w').write('x'); os.remove(os.path.join(b,'Icone 11.txt')); time.sleep(6); x=lire_icones(); dire('chez nous',len(x),'Neuve' in x,'Icone 11' in x); photo('1-chez-nous'); return x
     chez_nous=tour('Une icône ajoutée, une retirée',change); reste={n:p for n,p in voulu.items() if n!='Icone 11'}; v=ecart('ajoutée et retirée, rendue',reste); verifier("la neuve est là, l'autre partie",'Neuve' in v and 'Icone 11' not in v and 'Neuve' in chez_nous and 'Icone 11' not in chez_nous,(v.get('Neuve'),chez_nous.get('Neuve')))
     verifier('la neuve ne couvre personne',min(max(abs(p[0]-v['Neuve'][0]),abs(p[1]-v['Neuve'][1])) for n,p in v.items() if n!='Neuve')>40,v.get('Neuve')); photo('1-neuve'); voulu=v
     # 2. Les icônes cachées.
-    msg(defview(),0x111,0x7402); time.sleep(2); dire('cachées',not vues()); r=tour('Icônes cachées',vues); verifier('cachées chez nous aussi',r is False,r); verifier('toujours cachées au retour',not vues()); msg(defview(),0x111,0x7402); time.sleep(3); verifier('montrées de nouveau',vues()); ecart('cachées puis montrées',voulu)
+    msg(defview(),0x111,0x7402); time.sleep(2); msg(defview(),0x111,0x7402); time.sleep(3); ecart('sans nous : cachées puis montrées',voulu); msg(defview(),0x111,0x7402); time.sleep(2); dire('cachées',not vues()); r=tour('Icônes cachées',vues); verifier('cachées chez nous aussi',r is False,r); verifier('toujours cachées au retour',not vues()); msg(defview(),0x111,0x7402); time.sleep(3); verifier('montrées de nouveau',vues()); ecart('cachées puis montrées',voulu)
     # 3. Un fichier de places, avant puis pendant notre bureau.
     import shutil; bon=os.path.abspath('places.tsv'); shutil.copyfile(os.path.join(D,'icones.tsv'),bon)
     def melanger(): w=dict(voulu); noms=sorted(w); [poser_icone(n,*w[m]) for n,m in zip(noms,noms[1:]+noms[:1])]; time.sleep(3); x=lire_icones(); dire('mélangées',sum(x[n]!=w[n] for n in noms),'sur',len(noms))
@@ -348,7 +348,9 @@ if ETAPE=='iconesplus':
     def pendant(): melanger(); time.sleep(3); r=commande('--icones',bon); time.sleep(6); verifier('--icones, chez nous : fini',r[0]==0,r); ecart('--icones, chez nous',voulu)
     tour('Le même, notre bureau ouvert',pendant); ecart('--icones, puis rendue',voulu)
     # 4. Rangées par Windows.
-    msg(defview(),0x111,0x7041); time.sleep(4); dire('rangement automatique',bool(style()&0x100)); ranges=lire_icones(); photo('4-rangees'); r=tour('Rangement automatique',lambda: (bool(style()&0x100),lire_icones())); verifier('toujours rangées par Windows',style()&0x100); ecart('rangement automatique, rendue',ranges)
+    for c_ in (0x7031,0x7041,0x7051,0x7052):
+        if not style()&0x100: msg(defview(),0x111,c_); time.sleep(3); dire(hex(c_),hex(style()&0xffffffff))
+    dire('rangement automatique',bool(style()&0x100)); ranges=lire_icones(); photo('4-rangees'); r=tour('Rangement automatique',lambda: (bool(style()&0x100),lire_icones())); verifier('toujours rangées par Windows',style()&0x100); ecart('rangement automatique, rendue',ranges)
     journal(20)
 if ETAPE=='icones' or ETAPE=='ecransicones':
     appli=None
@@ -497,10 +499,10 @@ if ETAPE in ('jeualt','jeutouche'):
     for quel,exe in ESSAIS:
         titre(f'Version : {quel}'); propre(); ecrire_ini(Remplacer=1); S.Popen([exe,'--donnees',D],creationflags=0x8,**RIEN); prise(50); time.sleep(8); dire('place prise',bool(bureau_a_nous()))
         verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
-        for mode in (('bord','exclusif','brut') if ETAPE=='jeualt' else ('bord','exclusif')):
+        for mode in (('lent','bord','exclusif','brut') if ETAPE=='jeualt' else ('bord','exclusif','lent')):
             j=jeu(mode); aller(note); aller(j); time.sleep(1); dire(mode,'jeu devant',devant()==j,'barre visible',bool(barre_visible()))
             if ETAPE=='jeualt':
-                import random; h=random.Random(3); rates=[]; temps=[]; combien={'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'bord':80,'exclusif':80,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
+                import random; h=random.Random(3); rates=[]; temps=[]; combien={'lent':200,'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'lent':120,'bord':12,'exclusif':12,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
                 for n in range(combien):
                     d0=devant()
                     if d0 not in (j,note): perdus+=1; aller(j); d0=devant()
@@ -508,8 +510,8 @@ if ETAPE in ('jeualt','jeutouche'):
                     if sorte=='court': bas(0x12,9); haut(9,0x12)
                     elif sorte=='long':
                         longs+=1; bas(0x12,9); haut(9); time.sleep(h.choice((.25,.6,1.0))); o=liste(); ouvertes+=bool(o); haut(0x12)
-                    else: bas(0x12,9); haut(9,0x12); time.sleep(h.choice((.03,.12,.25))); bas(0x12,9); haut(9,0x12); but=d0
-                    t0=time.time(); t=attendre(lambda: devant()==but and not liste(),1.5,.01); time.sleep(.45)
+                    else: bas(0x12,9); haut(9,0x12); time.sleep(h.choice((.03,.12,.25)) if mode!='lent' else h.choice((.25,.5))); bas(0x12,9); haut(9,0x12); but=d0
+                    t0=time.time(); t=attendre(lambda: devant()==but and not liste(),1.5,.01); time.sleep(.45 if mode!='lent' else .9)
                     if t is None or devant()!=but: rates.append((n,sorte,'vers le jeu' if but==j else 'hors du jeu',texte(devant())[:24]))
                     else: temps.append(t)
                     if n==1: photo(f'{quel}-{mode}')

@@ -23,10 +23,11 @@ def accrocher():
     u.SetParent(fond,ou or pm); u.SetWindowPos(C.c_void_p(fond),None,0,0,l,h,0x54); dire('accroché à',hex(ou or pm),'WorkerW' if ou else 'Progman',bool(u.GetParent(C.c_void_p(fond))))
 def recevoir(f,m,w,x):
     if m==neuve: dire('barre neuve'); u.SetTimer(C.c_void_p(f),1,1500,None)
+    if m==0x113 and w==2: dire('vivant, fond',bool(fond and u.IsWindow(C.c_void_p(fond))))
     if m==0x113 and w==1: u.KillTimer(C.c_void_p(f),1); accrocher()
     return u.DefWindowProcW(f,m,w,x)
 p=P(recevoir)
 for n,q in (('FauxFond',P(lambda *a: u.DefWindowProcW(*a))),('FauxFondChef',p)):
     c=WC(0,q,0,0,None,None,None,C.windll.gdi32.CreateSolidBrush(0x30A0F0),None,n); u.RegisterClassW(C.byref(c)); globals()['garde_'+n]=(c,q)
-u.CreateWindowExW(0,'FauxFondChef','',0x80000000,0,0,1,1,None,None,None,None); accrocher(); m=W.MSG()
+chef_=u.CreateWindowExW(0,'FauxFondChef','',0x80000000,0,0,1,1,None,None,None,None); u.SetTimer(C.c_void_p(chef_),2,10000,None); accrocher(); m=W.MSG()
 while u.GetMessageW(C.byref(m),None,0,0)>0: u.TranslateMessage(C.byref(m)); u.DispatchMessageW(C.byref(m))
