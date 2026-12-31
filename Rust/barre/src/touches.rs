@@ -23,11 +23,13 @@ pub enum Touche {
     Ranger(Fleche, bool),
     /// Le programme numéro n de la barre.
     Programme(usize),
+    /// Tous les autres (voir `raccourcis`).
+    Autre(crate::raccourcis::Autre),
 }
 /// Au-dessus des autres raccourcis de la barre.
 const PREMIER: i32 = 100;
-fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
-    let rien = HOT_KEY_MODIFIERS(0);
+pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
+    let (rien, maj) = (MOD_WIN, MOD_WIN | MOD_SHIFT);
     let mut v = vec![
         (rien, VK_E, Touche::CePc),
         (rien, VK_D, Touche::Bureau),
@@ -36,14 +38,15 @@ fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (rien, VK_I, Touche::Parametres),
         (rien, VK_S, Touche::Rechercher),
         (rien, VK_Q, Touche::Rechercher),
-        (MOD_SHIFT, VK_S, Touche::Capture),
+        (maj, VK_S, Touche::Capture),
         (rien, VK_LEFT, Touche::Ranger(Fleche::Gauche, false)),
         (rien, VK_RIGHT, Touche::Ranger(Fleche::Droite, false)),
         (rien, VK_UP, Touche::Ranger(Fleche::Haut, false)),
         (rien, VK_DOWN, Touche::Ranger(Fleche::Bas, false)),
-        (MOD_SHIFT, VK_LEFT, Touche::Ranger(Fleche::Gauche, true)),
-        (MOD_SHIFT, VK_RIGHT, Touche::Ranger(Fleche::Droite, true)),
+        (maj, VK_LEFT, Touche::Ranger(Fleche::Gauche, true)),
+        (maj, VK_RIGHT, Touche::Ranger(Fleche::Droite, true)),
     ];
+    v.extend(crate::raccourcis::liste());
     v.extend((0..9).map(|n| (rien, VIRTUAL_KEY(VK_1.0 + n), Touche::Programme(n as usize))));
     v
 }
@@ -63,18 +66,18 @@ pub fn prendre(f: HWND) {
     if !p.is_empty() {
         return;
     }
-    let mut refusees = 0;
-    for (n, (avec, k, _)) in liste().into_iter().enumerate() {
+    let mut refusees = vec![];
+    for (n, (avec, k, _)) in liste().into_iter().enumerate().filter(|(_, t)| crate::raccourcis::voulue(t.2, t.0)) {
         let n = PREMIER + n as i32;
-        match unsafe { RegisterHotKey(Some(f), n, MOD_WIN | MOD_NOREPEAT | avec, k.0 as u32) } {
+        match unsafe { RegisterHotKey(Some(f), n, MOD_NOREPEAT | avec, k.0 as u32) } {
             Ok(()) => p.push(n),
             // Windows garde ses flèches pour lui, même sans l'Explorateur, et n'en fait rien : les nôtres demandent deux touches de plus.
-            Err(_) if matches!(k, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN) && unsafe { RegisterHotKey(Some(f), n, MOD_WIN | MOD_CONTROL | MOD_ALT | MOD_NOREPEAT | avec, k.0 as u32) }.is_ok() => p.push(n),
-            Err(_) => refusees += 1,
+            Err(_) if matches!(k, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN) && unsafe { RegisterHotKey(Some(f), n, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT | avec, k.0 as u32) }.is_ok() => p.push(n),
+            Err(_) => refusees.push(crate::raccourcis::nom(avec, k)),
         }
     }
-    if refusees > 0 {
-        crate::noter(&format!("raccourcis de Windows déjà pris par un autre programme : {refusees}"));
+    if !refusees.is_empty() {
+        crate::noter(&format!("raccourcis de Windows déjà pris par un autre programme : {}", refusees.join(", ")));
     }
 }
 pub fn rendre(f: HWND) {
@@ -94,7 +97,7 @@ pub fn rendre(f: HWND) {
 pub fn faire_a_sa_place(k: Option<VIRTUAL_KEY>) -> bool {
     let (m, n) = match k {
         None => (WM_SYSCOMMAND, SC_TASKLIST as usize),
-        Some(k) => match liste().iter().position(|t| t.0 .0 == 0 && t.1 == k) {
+        Some(k) => match liste().iter().position(|t| t.0 == MOD_WIN && t.1 == k) {
             Some(n) => (WM_HOTKEY, (PREMIER as usize) + n),
             None => return false,
         },

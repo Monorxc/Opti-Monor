@@ -149,6 +149,15 @@ pub fn changer_de_clavier(devant: isize, hkl: isize) {
     let _ = unsafe { PostMessageW(Some(HWND(devant as _)), WM_INPUTLANGCHANGEREQUEST, WPARAM(0), LPARAM(hkl)) };
 }
 
+/// Le navigateur choisi dans Windows.
+pub fn navigateur() -> Option<String> {
+    use windows::Win32::UI::Shell::{AssocQueryStringW, ASSOCF_NONE, ASSOCSTR_EXECUTABLE};
+    let mut o = [0u16; 520];
+    let mut n = o.len() as u32;
+    unsafe { AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_EXECUTABLE, w!("https"), w!("open"), Some(PWSTR(o.as_mut_ptr())), &mut n) }.ok().ok()?;
+    Some(String::from_utf16_lossy(&o[..(n as usize).saturating_sub(1)])).filter(|c| std::path::Path::new(c).is_file())
+}
+
 #[cfg(test)]
 mod essais {
     use super::*;

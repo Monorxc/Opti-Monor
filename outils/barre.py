@@ -193,7 +193,7 @@ if ETAPE=='commandes':
     def icones():
         f=os.path.join(D,'icones.tsv')
         if not os.path.exists(f): dire('pas de relevé'); journal(); return {}
-        l=open(f,encoding='utf-8').read().split('\necrans\t')[0].splitlines()[2:]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l}
+        l=open(f,encoding='utf-8').read().split('\necrans\t')[0].splitlines()[2:]; l=l[:next((i for i,x in enumerate(l) if x.startswith('vue')),len(l))]; return {x.split('\t',2)[2].upper():tuple(x.split('\t')[:2]) for x in l if x.count('\t')>1}
     une_prise('avant --rendre'); time.sleep(5); avant=icones(); photo('11-bureau')
     r=commande('--rendre'); verifier('--rendre',r[0]==0 and explorateur_la(),r); verifier('le choix est retenu',ini('Remplacer')=='0'); apres=icones(); verifier('les mêmes icônes que chez l\'Explorateur',avant and set(avant)==set(apres),(len(avant),len(apres),sorted(set(avant)^set(apres))[:6])); verifier('... à la même place, à quatre points près',avant and all(n in apres and all(abs(int(x)-int(y))<=4 for x,y in zip(avant[n],apres[n])) for n in avant),[(n[-40:],avant[n],apres.get(n)) for n in avant if avant[n]!=apres.get(n)]); time.sleep(3); resume(); photo('12-rendu')
     r=commande('--remplacer','oui'); verifier('de nouveau pris',prise(),r); r=commande('--quitter'); verifier('--quitter',r[0]==0 and attendre(explorateur_la,5) is not None and not nos(),r); time.sleep(2); resume()
@@ -390,6 +390,8 @@ if ETAPE=='icones' or ETAPE=='ecransicones':
     else: E=[(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))]
     annonce()
     voulu,libres=semer(E); photo('icones-0-avant'); tours=10
+    def quitter_vite(n):
+        r=commande('--quitter'); verifier(f'tour {n+1}, --quitter : plus rien d\'ici ne tourne',r[0]==0 and not nos(),(r,nos())); time.sleep(4); ecart(f'tour {n+1}, fermée',voulu)
     def bouger(quoi):
         n=sorted(x for x in voulu if x.startswith('Icone'))[len(libres)%26]; la=libres.pop(); libres.insert(0,voulu[n]); poser_icone(n,*la); time.sleep(1.5); voulu[n]=lire_icones().get(n,la); dire('la personne déplace',n,quoi,voulu[n])
     for n in range(tours):
@@ -401,9 +403,9 @@ if ETAPE=='icones' or ETAPE=='ecransicones':
         if n%3==1: bouger('chez nous'); time.sleep(2)
         if n%3==2:
             touche(0x5B,0x49); attendre(parametres,25); time.sleep(6); ecart(f'tour {n+1}, Explorateur revenu pour les Paramètres',voulu); silence('taskkill /im SystemSettings.exe /f'); attendre(bureau_a_nous,60); time.sleep(8); ecart(f'tour {n+1}, reparti',voulu)
-        n>0 and dire('avant le retour',aides()); r=commande('--rendre'); dire('revenu',attendre(explorateur_la,15)); time.sleep(6); ecart(f'tour {n+1}, rendue',voulu); n<2 and photo(f'icones-{n+1}c'); v_=voir(); dire('INSCRIT' if v_[-1:]==['True'] else 'MAL INSCRIT',v_,reglages_windows()[2][:26],aides()); piles('sain' if v_[-1:]==['True'] else 'malade'); n%2 and commande('--quitter')
+        n>0 and dire('avant le retour',aides()); r=commande('--rendre'); dire('revenu',attendre(explorateur_la,15)); time.sleep(6); ecart(f'tour {n+1}, rendue',voulu); n<2 and photo(f'icones-{n+1}c'); v_=voir(); dire('INSCRIT' if v_[-1:]==['True'] else 'MAL INSCRIT',v_,reglages_windows()[2][:26],aides()); piles('sain' if v_[-1:]==['True'] else 'malade'); n%2 and quitter_vite(n)
         if n==0: journal(10)
-    commande('--quitter')
+    ecrire_ini(Remplacer=1,Fenetres=0); lancer(); attendre(bureau_a_nous,40); time.sleep(8); ecart('avant de quitter, notre bureau',voulu); quitter_vite(98); time.sleep(8); ecart('fermée d\'un coup, douze secondes après',voulu); journal(20)
     if appli: appli.kill(); time.sleep(4)
 if ETAPE=='touchewin':
     import threading

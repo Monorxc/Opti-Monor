@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025]
-        lot: ['alttab 420','gestes 420','ecrans 1200','pannes 800','commandes 420','traycompact 660','usage 700','memoire 540','servi 1080','coupure 600','place 480','touchewin 1100','jeutouche 1200','jeualt 1500','ecransicones 1300']
+        lot: ['unites 60','icones 1650','icones-b 1650','icones-c 1650','icones-d 1650','ecransicones 1300','ecransicones-b 1300','iconesplus 700','plateau 500','retours 900','fondanime 700','alttab 420','gestes 420','ecrans 1200','pannes 800','commandes 600','traycompact 660','usage 700','memoire 540','servi 1080','refus 1000','refusb 1000','garde 1000','coupure 600','place 480','touchewin 1100','jeutouche 1200','jeualt 1500','menu 900','capture 900','autres 900','revient 900','emojis 700','presse 900 admin 150','ecransS 700']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -47,7 +47,7 @@ jobs:
         run: mkdir -p sortie/ecrans && bash outils/ecrans.sh > sortie/ecrans/fabrication.txt 2>&1 || true
       - name: Essayer
         if: always()
-        timeout-minutes: 28
+        timeout-minutes: 30
         run: |
           set -- ${{ matrix.lot }}
           while [ -n "$1" ]; do bash outils/etape.sh $1 $2; shift 2; done

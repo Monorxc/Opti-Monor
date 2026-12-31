@@ -376,14 +376,20 @@ pub fn ecrire_raccourci(ou: &str) -> Result<()> {
         Ok(())
     }
 }
-/// Ouvre un programme, un dossier, une page de réglages. Faux si Windows n'a pas su le faire.
+/// Devant un programme : l'ouvrir en administrateur. Windows demande alors son accord à la personne.
+pub const ADMIN: &str = "admin:";
+/// Ouvre un programme, un dossier, une page de réglages. Vrai si Windows a accepté.
 #[cfg_attr(feature = "scenario", allow(dead_code))]
 pub fn lancer(quoi: &str) -> bool {
+    let (verbe, quoi) = quoi.strip_prefix(ADMIN).map_or((PCWSTR::null(), quoi), |q| (w!("runas"), q));
     let quoi = HSTRING::from(quoi);
     // Sans attendre la suite : ce programme-ci peut se fermer juste après.
-    let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpFile: PCWSTR(quoi.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
-    // La personne a dit non à Windows : c'est une réponse. Le prendre pour un échec faisait poser la question une deuxième fois.
-    unsafe { ShellExecuteExW(&mut i) }.map_or_else(|e| e.code() == ERROR_CANCELLED.to_hresult(), |_| true)
+    let mut i = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI, lpVerb: verbe, lpFile: PCWSTR(quoi.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
+    // La personne a répondu non : elle a eu sa réponse, il n'y a rien à réessayer.
+    match unsafe { ShellExecuteExW(&mut i) } {
+        Ok(()) => true,
+        Err(e) => e.code() == ERROR_CANCELLED.to_hresult(),
+    }
 }
 
 /// Ce qui se voit dans l'îlot des programmes : un programme, ou une seule de ses fenêtres quand on montre leurs titres.

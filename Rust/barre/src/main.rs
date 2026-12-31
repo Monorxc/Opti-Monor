@@ -10,7 +10,7 @@
 //!   Barre.exe --rendre                remet celle de Windows quoi qu'il arrive, même si aucune barre n'est ouverte ; 1 si l'Explorateur n'a pas répondu
 //!   Barre.exe --etat                  0 fermée, 1 ouverte à côté, 2 ouverte à la place de celle de Windows
 //!   --langue fr|en, --donnees <dossier> avec chacune
-//!   --aide, --bureau et --secours : pour elle-même (voir `aide`, `bureau` et `secours`)
+//!   --aide, --bureau, --secours et --capture : pour elle-même (voir `aide`, `bureau`, `secours` et `capture`)
 #![windows_subsystem = "windows"]
 mod aide;
 mod ancien;
@@ -20,6 +20,7 @@ mod avis;
 mod barre;
 mod bords;
 mod bureau;
+mod capture;
 mod clavier;
 mod commun;
 mod decor;
@@ -28,12 +29,14 @@ mod dispositions;
 mod donnees;
 mod dossier;
 mod droits;
+mod encre;
 mod etats;
 mod evenements;
 mod explorateur;
 mod fenetres;
 mod fond;
 mod grandeur;
+mod hdr;
 mod icones;
 mod index;
 mod interface;
@@ -43,11 +46,14 @@ mod langue;
 mod lieux;
 mod materiel;
 mod memoire;
+mod menu_x;
 mod modifier;
 mod musique;
 mod panneau;
 mod pilule;
+mod place;
 mod plateau;
+mod raccourcis;
 mod ranger;
 mod recherche;
 mod reglages;
@@ -109,8 +115,10 @@ const M_REMPLACER: u32 = WM_APP + 11;
 pub const M_SON: u32 = WM_APP + 12;
 /// Notre bureau est prêt, il tient l'interface de Windows, ou il s'est arrêté (voir `bureau`).
 pub const M_BUREAU: u32 = WM_APP + 13;
-/// Le petit menu des clés USB (0) ou des claviers (1).
+/// Le petit menu des clés USB (0) ou des claviers (1) ; à partir de deux, celui d'une tuile ; à partir de `DU_RESTE`, celui d'un programme.
 pub const M_MENU: u32 = WM_APP + 14;
+/// Un programme derrière « … » a le même menu que sur la barre.
+pub const DU_RESTE: usize = 1000;
 /// La souris est-elle encore là ? Vérifié après un menu.
 pub const T_SOURIS_VIDE: usize = 1;
 /// Relire les fenêtres : posée par `evenements::bientot`, une seule fois pour toute une rafale.
@@ -435,6 +443,7 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
             None
         }
         Programme(n) => avec(sous_la_souris(), |b| b.programme_numero(n)),
+        Autre(a) => raccourcis::faire(a),
     }
 }
 /// La barre de l'écran où est la souris.
@@ -462,8 +471,10 @@ fn touche_du_clavier(commande: u32) -> Option<Result<()>> {
         APPCOMMAND_MEDIA_NEXTTRACK => b.agir(panneau::Action::Musique(musique::Ordre::Suivant)),
         APPCOMMAND_MEDIA_PREVIOUSTRACK => b.agir(panneau::Action::Musique(musique::Ordre::Precedent)),
         APPCOMMAND_MEDIA_PLAY_PAUSE => b.agir(panneau::Action::Musique(musique::Ordre::LecturePause)),
-        _ => Ok(()),
+        _ => Err(Error::empty()),
     })
+    // Les autres ouvrent un programme : fait une fois la barre rendue.
+    .map(|r| if r.as_ref().is_err_and(|e| e.code().is_ok()) { raccourcis::du_clavier(commande & 0xfff) } else { r })
 }
 /// Quelques secondes après, les icônes qui manquent sont redemandées.
 fn demander_encore() {
@@ -854,6 +865,13 @@ fn menu(ici: HWND) -> Result<()> {
     }
 }
 
+fn menu_du_reste(ici: HWND, n: usize) -> Result<()> {
+    avec(ici, |b| b.vise = Some(Cible::Programme(n)));
+    let r = menu(ici);
+    avec(ici, |b| b.vise = None);
+    r
+}
+
 /// Le clic droit sur une tuile de la pilule ouverte.
 fn menu_tuile(ici: HWND, w: widgets::Widget) -> Result<()> {
     let Some((f, large)) = avec(ici, |b| {
@@ -1013,6 +1031,14 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         const COMMANDE_DU_CLAVIER: u32 = 12;
         if quoi == COMMANDE_DU_CLAVIER {
             return if interface::tenue() { fait("touche", touche_du_clavier(l.0 as u32 >> 16)) } else { LRESULT(0) };
+        }
+        // Windows + Espace, vu sur Windows 11 : 4 en plus avec Maj.
+        const CHANGER_DE_LANGUE: u32 = 0x38;
+        if quoi == CHANGER_DE_LANGUE {
+            if premier && interface::tenue() {
+                raccourcis::langue(l.0 & 4 != 0);
+            }
+            return LRESULT(0);
         }
         toutes(|b| b.nouvelle_de_windows(quoi, l.0));
         // Le clavier a changé de langue, ou la fenêtre devant a la sienne.
@@ -1190,6 +1216,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     #[cfg(feature = "scenario")]
                     scenario::DISPOSITIONS => scenario::dispositions(b),
                     #[cfg(feature = "scenario")]
+                    scenario::LARGEURS => scenario::largeurs(b),
+                    #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
                     #[cfg(feature = "scenario")]
                     scenario::GLISSER => scenario::glisser(b),
@@ -1216,7 +1244,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }))
         }
         M_MENU => {
-            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
+            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else if w.0 >= DU_RESTE { menu_du_reste(f, w.0 - DU_RESTE) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
             return LRESULT(0);
         }
         // Une clé USB arrive ou s'en va.
@@ -1280,6 +1308,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_TASKLIST as usize => {
             return fait("menu", chercher_ici());
         }
+        WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_CLOSE as usize => return fait("menu", Some(menu_x::sortie(sous_la_souris()))),
         M_REMPLACER if premier => {
             if w.0 == 3 {
                 // Où en est la mémoire : relevé dans un fichier, pour la commande qui le demande.
@@ -1366,6 +1395,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_RBUTTONUP if ici == Some(Ou::Panneau) => return fait("clic droit", avec(f, |b| b.droit_panneau())),
         WM_RBUTTONUP if barre => {
             // Une icône près de l'heure ouvre son propre menu.
+            let mut demarrer = false;
             let passe = avec(f, |b| {
                 let _ = b.souris(false);
                 match b.vise {
@@ -1376,9 +1406,17 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         }
                         true
                     }
+                    // Maj tenue : le menu de la barre elle-même.
+                    Some(Cible::Demarrer) if !clavier::appuyee(VK_SHIFT) => {
+                        demarrer = true;
+                        true
+                    }
                     _ => false,
                 }
             });
+            if demarrer {
+                return fait("menu", Some(menu_x::ouvrir(f, false)));
+            }
             if passe == Some(false) {
                 verifier("menu", menu(f));
                 avec(f, |b| if b.panneau.ouvert.is_some() { b.compter(T_AILLEURS, 60) });
@@ -1398,6 +1436,13 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             return fait("volume", avec(f, |b| match b.crans(delta) {
                 0 => Ok(()),
                 n => b.molette_panneau(n),
+            }));
+        }
+        WM_MOUSEWHEEL if ici == Some(Ou::Recherche) => {
+            let delta = (w.0 >> 16) as i16 as i32;
+            return fait("molette", avec(f, |b| match b.crans(delta) {
+                0 => Ok(()),
+                n => b.molette_recherche(n),
             }));
         }
         WM_KEYDOWN if ici == Some(Ou::Panneau) => return fait("clavier", avec(f, |b| b.touche_panneau(VIRTUAL_KEY(w.0 as u16)))),
@@ -1514,7 +1559,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
         let f = s.f;
@@ -1573,7 +1618,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }
@@ -1624,6 +1669,10 @@ const DELAI: Duration = Duration::from_secs(8);
 fn quitter() -> i32 {
     let debut = Instant::now();
     let mut dit: Option<(u32, Instant)> = None;
+    let icones = icones::Presse::nouveau().ok();
+    if let Some(i) = &icones {
+        i.presser();
+    }
     loop {
         // Une barre en train de s'ouvrir n'a pas encore sa fenêtre : elle est cherchée à chaque tour.
         if let Some((f, pid)) = ouverte() {
@@ -1636,6 +1685,9 @@ fn quitter() -> i32 {
         // Le secours et l'aide aussi : à zéro, le fichier est libre, une mise à jour peut le remplacer.
         if !fenetres::autres_exemplaires(COMMANDE) {
             return 0;
+        }
+        if let Some(i) = icones.as_ref().filter(|_| debut.elapsed() + Duration::from_millis(700) > DELAI) {
+            i.finir();
         }
         if debut.elapsed() > DELAI {
             return 1;
@@ -1741,6 +1793,9 @@ fn main() {
     // Avant tout le reste : l'intermédiaire du secours dit au gardien où sont les notes.
     lieux::choisir(apres(&args, "--donnees"));
     langue::choisir(apres(&args, "--langue"), std::env::current_exe().ok().and_then(|e| donnees::dossier_opti(&e)).as_deref());
+    if let Some(quoi) = apres(&args, capture::COMMANDE) {
+        std::process::exit(capture::tenir(quoi));
+    }
     if demande("--ouvrir-secours") {
         std::process::exit(secours::ouvrir(&args));
     }

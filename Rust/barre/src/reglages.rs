@@ -28,6 +28,8 @@ pub enum Genre {
     Son,
     /// Le nom du programme de devant, et le titre de sa fenêtre.
     Fenetre,
+    /// « … » : ce qui n'a pas la place. La barre le pose elle-même, il ne se choisit pas : il n'est pas dans `TOUS`.
+    Reste,
 }
 use Genre::*;
 /// Séparés des icônes des programmes en 0.5.1.
@@ -55,6 +57,7 @@ impl Genre {
             Reseau => "Réseau",
             Son => "Volume",
             Fenetre => "Fenêtre de devant",
+            Reste => "Le reste de la barre",
         }
     }
     fn cle(self) -> String {

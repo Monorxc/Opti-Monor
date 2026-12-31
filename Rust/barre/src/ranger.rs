@@ -1,6 +1,6 @@
 //! Windows + flèches pendant le remplacement : l'Explorateur s'en chargeait. Mêmes règles que lui : les côtés, les coins, agrandie, réduite, l'écran d'à côté.
 use std::sync::Mutex;
-use windows::Win32::Foundation::RECT;
+use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, HMONITOR, MONITORINFO, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -14,7 +14,7 @@ pub enum Fleche {
 }
 use Fleche::*;
 /// Colonne (0 : toute la largeur, 1 : gauche, 2 : droite), puis rangée (0 : toute la hauteur, 1 : haut, 2 : bas).
-type Zone = (u8, u8);
+pub type Zone = (u8, u8);
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Place {
     Libre,
@@ -46,9 +46,10 @@ fn geste(p: Place, f: Fleche) -> Geste {
         (Place::Zone((_, r)), Gauche) => Ranger((1, r)),
         (Place::Zone((_, r)), Droite) => Ranger((2, r)),
         (Place::Zone((c, 0)), Haut) => Ranger((c, 1)),
-        (Place::Zone((c, 2)), Haut) => Ranger((c, 0)),
+        (Place::Zone((c, 2)), Haut) if c != 0 => Ranger((c, 0)),
         (Place::Zone(_), Haut) => Agrandir,
         (Place::Zone((c, 0)), Bas) => Ranger((c, 2)),
+        (Place::Zone((0, 1)), Bas) => Remettre,
         (Place::Zone((c, 1)), Bas) => Ranger((c, 0)),
         (Place::Zone(_), Bas) => Reduire,
     }
@@ -75,7 +76,13 @@ fn voisin(ici: RECT, tous: &[(isize, RECT)], a_droite: bool) -> Option<(isize, R
 }
 /// La fenêtre devant, d'après la flèche ; `ecran` : Maj est tenue, elle change seulement d'écran.
 pub fn fleche(f: Fleche, ecran: bool) {
-    let h = unsafe { GetForegroundWindow() };
+    deplacer(unsafe { GetForegroundWindow() }, f, ecran, None);
+}
+/// Cette fenêtre, là, sans passer par les flèches.
+pub fn zone(h: HWND, z: Zone) {
+    deplacer(h, Haut, false, Some(z));
+}
+fn deplacer(h: HWND, f: Fleche, ecran: bool, la: Option<Zone>) {
     if h.is_invalid() || !crate::fenetres::compte(h) {
         return;
     }
@@ -91,7 +98,7 @@ pub fn fleche(f: Fleche, ecran: bool) {
         let mut vue = r;
         let _ = DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &mut vue as *mut _ as _, size_of::<RECT>() as u32);
         let grande = IsZoomed(h).as_bool();
-        let zones: Vec<Zone> = (1..3).flat_map(|c| (0..3).map(move |r| (c, r))).collect();
+        let zones: Vec<Zone> = (0..3).flat_map(|c| (0..3).map(move |r| (c, r))).filter(|z| *z != (0, 0)).collect();
         let place = if grande { Place::Agrandie } else { zones.iter().find(|z| proche(cadre(**z, t), vue)).map_or(Place::Libre, |z| Place::Zone(*z)) };
         let ecrans: Vec<(isize, RECT)> = crate::barre::ecrans().into_iter().filter_map(|m| travail(m).map(|t| (m.0 as isize, t))).collect();
         let mut avant = AVANT.lock().unwrap_or_else(|e| e.into_inner());
@@ -142,7 +149,7 @@ pub fn fleche(f: Fleche, ecran: bool) {
                 crate::noter(&format!("cette fenêtre ne se laisse pas ranger : {e}"));
             }
         };
-        match geste(place, f) {
+        match la.map_or_else(|| geste(place, f), Geste::Ranger) {
             Geste::Rien => {}
             Geste::Agrandir if style.contains(WS_MAXIMIZEBOX) => _ = ShowWindowAsync(h, SW_MAXIMIZE),
             Geste::Reduire if style.contains(WS_MINIMIZEBOX) => _ = ShowWindowAsync(h, SW_MINIMIZE),

@@ -25,6 +25,9 @@ pub const MEMOIRE: usize = 56;
 pub const DUREE: usize = 57;
 pub const LENTE: usize = 58;
 pub const DISPOSITIONS: usize = 59;
+pub const LARGEURS: usize = 60;
+/// Remplace l'écran et son échelle.
+pub static ECRAN: std::sync::Mutex<Option<(RECT, f32)>> = std::sync::Mutex::new(None);
 /// Tout reste sous les autres fenêtres.
 pub static SOUS: AtomicBool = AtomicBool::new(false);
 /// Alt est tenu, pour la liste d'Alt + Tab.
@@ -140,11 +143,11 @@ fn foule(n: usize) -> Vec<Programme> {
 /// Avant que la barre ne s'installe : elle ne verra jamais les vrais programmes.
 pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
     let sous = SOUS.load(Ordering::Relaxed);
-    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
+    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--largeurs", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
         return Ok(());
     }
-    VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions"), Ordering::Relaxed);
-    FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions") as usize, Ordering::Relaxed);
+    VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs"), Ordering::Relaxed);
+    FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions" || a == "--largeurs") as usize, Ordering::Relaxed);
     let p = if VITRINE.load(Ordering::Relaxed) { programmes_de_windows() } else { faux_programmes(sous) };
     FAUX.with(|f| *f.borrow_mut() = p.clone());
     b.faux.0 = Some((-5000.0, -5000.0));
@@ -285,12 +288,11 @@ pub fn degrades() -> Vec<verre::papier::Papier> {
     let doux = |x: f32| { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) };
     // Bleu, vert, rouge.
     let (haut, milieu, bas) = ([84.0, 48.0, 32.0], [122.0, 76.0, 66.0], [118.0, 96.0, 128.0]);
-    barre::ecrans()
-        .into_iter()
-        .map(|m| {
-            let mut i = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-            let _ = unsafe { GetMonitorInfoW(m, &mut i) };
-            let r = i.rcMonitor;
+    let faux = ECRAN.lock().unwrap_or_else(|e| e.into_inner()).map(|e| e.0);
+    let vrais = barre::ecrans().into_iter().map(|m| barre::infos(m).rcMonitor);
+    faux.into_iter()
+        .chain(vrais.filter(|_| faux.is_none()))
+        .map(|r| {
             let (l, h) = (((r.right - r.left) / verre::papier::PAS) as usize, ((r.bottom - r.top) / verre::papier::PAS) as usize);
             let mut image = verre::optique::Image::unie(l, h, [0; 3]);
             for (n, p) in image.px.iter_mut().enumerate() {
@@ -451,6 +453,134 @@ pub fn dispositions(b: &mut Barre) -> Result<()> {
             SetTimer(Some(b.s.f), T_FIN, 10, None);
         },
     }
+    Ok(())
+}
+/// Un écran de cette taille, à cette échelle, comme si Windows venait de le tourner.
+fn mettre_l_ecran(b: &mut Barre, e: Option<(i32, i32, f32)>) -> Result<()> {
+    *ECRAN.lock().unwrap_or_else(|e| e.into_inner()) = e.map(|(l, h, k)| (RECT { left: 0, top: 0, right: l, bottom: h }, k));
+    b.verifier_ecran()
+}
+/// Ce qui ne va pas dans la place des îlots : rien ne se touche, rien ne sort, rien n'est perdu.
+fn place_ratee(b: &Barre) -> Option<String> {
+    let mut v: Vec<(Rect, Vec<Genre>)> = b.iles.iter().filter(|i| !i.genres.is_empty()).map(|i| (i.place, i.genres.clone())).collect();
+    v.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
+    if let Some(p) = v.windows(2).find(|p| p[1].0.x < p[0].0.right() + 1.0) {
+        return Some(format!("{:?} touche {:?}", p[0], p[1]));
+    }
+    if let Some(p) = v.iter().find(|p| p.0.x < 0.0 || p.0.right() > b.dim.0) {
+        return Some(format!("{p:?} sort de {}", b.dim.0));
+    }
+    let perdu = b.reglages.ilots.iter().find(|p| !b.contenu(p.genre, false).is_empty() && !v.iter().any(|i| i.1.contains(&p.genre)) && !b.replie(p.genre));
+    if let Some(p) = perdu {
+        return Some(format!("{:?} n'est nulle part", p.genre));
+    }
+    if b.reglages.pose(Genre::Programmes).montre && b.cases.len() + b.en_trop() != b.entrees.len() || b.cases.is_empty() {
+        return Some(format!("{} cases, {} en trop pour {} programmes", b.cases.len(), b.en_trop(), b.entrees.len()));
+    }
+    let deborde = !b.tenue.replies.is_empty() || b.en_trop() > 0;
+    (deborde != (b.ilot(Genre::Reste).place.w > 0.0)).then(|| "le bouton du reste ne suit pas".into())
+}
+/// De combien la recherche est plus à droite qu'à gauche, dans l'écran.
+fn ecart_de_la_recherche(b: &Barre) -> f32 {
+    let r = b.recherche.p.a_l_ecran();
+    let e = barre::en_rect(b.ecran);
+    (r.x - e.x) - (e.right() - r.right())
+}
+const SES_ILOTS: &str = "Ilots=-g:Recherche,-+g:Taches,-+g:Bureau,-+g:Mode,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\n";
+/// Des écrans de toutes les largeurs, couchés et debout (`--largeurs`) : des photos, et ce qui ne va pas dans `scenario.txt`.
+pub fn largeurs(b: &mut Barre) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    b.musique.pauser(true);
+    b.suivi_avis.pauser(true);
+    if n == 0 {
+        b.suivi = Arc::new(systeme::Suivi::default());
+        let images: Vec<Avis> = [[255u8, 255, 255], [90, 200, 60], [225, 225, 225]].iter().enumerate().map(|(n, c)| {
+            let px: Vec<u8> = (0..1024).flat_map(|i| { let (x, y) = (i % 32, i / 32); if (6..26).contains(&x) && (6 + n * 3..26 - n * 2).contains(&y) { [c[0], c[1], c[2], 255] } else { [0; 4] } }).collect();
+            Avis { id: format!("avis{n}"), image: Some((32, Arc::new(px))), rangee: n == 1, ..Default::default() }
+        }).collect();
+        b.ranger_avis(&images)?;
+    }
+    *b.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner()) = systeme::Mesures { cpu: 0.47, gpu: Some(0.56), ram: 0.51, ram_go: (16.3, 32.0), ecrans: vec![("Écran".into(), 165)], chaleur: Some(46.0), ..Default::default() };
+    b.lire_musique()?;
+    b.etats.son = Some((1.0, false));
+    // Largeur, hauteur, échelle, programmes, ses îlots avec ou sans les boutons de gauche, ce qui s'ouvre.
+    const PAS_A_PAS: [(&str, i32, i32, f32, usize, bool, u8); 12] = [
+        ("1080-debout", 1080, 1920, 1.0, 9, true, 0),
+        ("1080-reste", 1080, 1920, 1.0, 9, true, 1),
+        ("1080-recherche", 1080, 1920, 1.0, 9, false, 2),
+        ("1080-vingt", 1080, 1920, 1.0, 20, true, 1),
+        ("1920-couche", 1920, 1080, 1.0, 9, true, 0),
+        ("1920-vingt", 1920, 1080, 1.0, 20, true, 0),
+        ("1920-recherche", 1920, 1080, 1.0, 9, false, 2),
+        ("2560-vingt", 2560, 1440, 1.0, 20, true, 0),
+        ("2560-recherche", 2560, 1440, 1.25, 12, false, 2),
+        ("1366-125", 1366, 768, 1.25, 9, true, 0),
+        ("1440-debout-150", 1440, 2560, 1.5, 12, true, 1),
+        ("1200-debout-200", 1200, 1920, 2.0, 12, true, 1),
+    ];
+    if n > 0 && n <= PAS_A_PAS.len() {
+        let (nom, .., ouvert) = PAS_A_PAS[n - 1];
+        photo(b, &format!("largeur-{n:02}-{nom}"), (0.0, 1.0));
+        let r = place_ratee(b);
+        dire(r.is_none(), "tout tient", format!("{nom} : {r:?}, replié {:?}, réduit {:?}, {} programmes en trop", b.tenue.replies, b.tenue.reduits, b.en_trop()));
+        if ouvert == 2 {
+            let e = ecart_de_la_recherche(b);
+            dire(e.abs() <= 1.0, "la recherche est au milieu de l'écran", format!("{nom} : {e} px d'écart"));
+        }
+    }
+    if n < PAS_A_PAS.len() {
+        let (_, l, h, k, combien, boutons, ouvert) = PAS_A_PAS[n];
+        b.fermer_recherche()?;
+        b.fermer_panneau()?;
+        let ilots = if boutons { SES_ILOTS.replace("-g:Recherche,-+g:Taches,-+g:Bureau,-+g:Mode", "g:Recherche,+g:Taches,-+g:Bureau,+g:Mode") } else { SES_ILOTS.into() };
+        let r = reglages::Reglages::depuis(&format!("Version=7\nHauteur=40\nCote=20\nSerre=10\n{ilots}"), lieux::reglages());
+        b.reglages = r;
+        b.reglages.epingles = Some(vec![]);
+        b.relire();
+        b.faux.3 = Some(foule(combien));
+        b.papier_vieux = true;
+        mettre_l_ecran(b, Some((l, h, k)))?;
+        b.installer()?;
+        b.fenetres()?;
+        match ouvert {
+            1 => b.ouvrir(Detail::Reste)?,
+            2 => b.basculer_recherche()?,
+            _ => {}
+        }
+        return Ok(());
+    }
+    if n > PAS_A_PAS.len() {
+        return Ok(());
+    }
+    // Toutes les tailles d'écran, sans photo. Ni Recherche ni autre bouton à gauche : la recherche part du milieu.
+    let texte = format!("Version=7\nHauteur=40\nCote=20\nSerre=10\n{SES_ILOTS}");
+    b.reglages = reglages::Reglages::depuis(&texte, lieux::reglages());
+    b.reglages.epingles = Some(vec![]);
+    b.relire();
+    b.installer()?;
+    let (mut faits, mut rates) = (0, vec![]);
+    for (l, h) in [(1080, 1920), (1200, 1920), (1280, 720), (1366, 768), (1440, 2560), (1920, 1080), (2560, 1440), (3440, 1440)] {
+        for k in [1.0, 1.25, 1.5, 2.0] {
+            for combien in [5, 12, 20] {
+                b.faux.3 = Some(foule(combien));
+                // Une fois sur trois, en haut de l'écran.
+                b.reglages.mettre(Champ::Haut, (combien == 12) as i32);
+                mettre_l_ecran(b, Some((l, h, k)))?;
+                b.installer()?;
+                b.fenetres()?;
+                faits += 1;
+                rates.extend(place_ratee(b).map(|r| format!("{l} à {k}, {combien} : {r}")));
+                b.basculer_recherche()?;
+                let e = ecart_de_la_recherche(b);
+                if e.abs() > 1.0 && (l as f32) > 590.0 * k {
+                    rates.push(format!("{l} à {k} : recherche décalée de {e}"));
+                }
+                b.fermer_recherche()?;
+            }
+        }
+    }
+    dire(rates.is_empty(), "l'écran change de taille pendant que la barre tourne", format!("{faits} écrans, {rates:?}"));
+    unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
     Ok(())
 }
 /// Dossiers, posé à côté de la barre, se propose sans s'imposer.
@@ -1236,7 +1366,31 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             let p = b.ilot(Genre::Programmes).place;
             let bout = b.ilots.iter().filter(|i| i.place.w > 0.0 && i.genre != Genre::Programmes && i.place.x > p.x).map(|i| i.place.x).fold(b.dim.0, f32::min);
             let dernier = b.plan.cases.last().map_or(0.0, |c| c.0 + c.1);
-            dire(b.cases.len() == 60 && p.right() <= bout && dernier <= b.plan.largeur, "soixante programmes, tous visibles", format!("icônes de {:.0}, îlot jusqu'à {} sur {bout}", b.plan.cote, p.right()));
+            dire(b.cases.len() + b.en_trop() == 60 && p.right() <= bout && dernier <= b.plan.largeur && place_ratee(b).is_none(), "soixante programmes, aucun perdu, rien l'un sur l'autre", format!("{} montrés, icônes de {:.0}, îlot jusqu'à {} sur {bout}, {:?}", b.cases.len(), b.plan.cote, p.right(), place_ratee(b)));
+            // Un écran debout, avec la même barre : ce qui n'a pas la place est derrière « … », et y répond.
+            b.faux.3 = Some(foule(20));
+            mettre_l_ecran(b, Some((1080, 1920, 1.0)))?;
+            b.fenetres()?;
+            dire(place_ratee(b).is_none() && b.en_trop() > 0, "sur un écran debout, rien ne se chevauche", format!("{:?}, replié {:?}, {} programmes en trop", place_ratee(b), b.tenue.replies, b.en_trop()));
+            cliquer(b, Cible::Reste)?;
+            let (attendu, p) = (b.en_trop() + b.tenue.replies.iter().filter(|g| **g != Genre::Avis).count(), b.panneau.p.verre.target().rect);
+            let dedans = b.panneau.zones.iter().all(|z| z.0.bottom() * b.k <= p.h);
+            dire(b.panneau.ouvert == Some(Detail::Reste) && b.panneau.zones.len() >= attendu && dedans, "« … » montre tout ce qui manque", format!("{} choses pour {attendu}, dans {} px : {dedans}", b.panneau.zones.len(), p.h));
+            let n = b.cases.len();
+            // Ces faux programmes se partagent les mêmes fenêtres : déjà devant, un clic la réduirait.
+            b.devant = 0;
+            let z = zone(b, |a| *a == Action::Programme(n)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(b.devant == b.entrees[n].fenetres[0] && b.panneau.ouvert.is_none(), "un programme y répond comme sur la barre", format!("devant {:x}", b.devant));
+            if let Some(g) = b.tenue.replies.iter().copied().find(|g| *g == Genre::Systeme) {
+                cliquer(b, Cible::Reste)?;
+                let z = zone(b, |a| *a == Action::Element(g)).unwrap_or_default();
+                cliquer_panneau(b, z)?;
+                dire(b.panneau.ouvert == Some(Detail::Ilot(g)), "un élément replié ouvre son détail", format!("{:?}", b.panneau.ouvert));
+                b.fermer_panneau()?;
+            }
+            mettre_l_ecran(b, None)?;
+            dire(place_ratee(b).is_none(), "l'écran recouché, tout revient", format!("{:?}", b.tenue));
             b.faux.3 = Some(base.clone());
             b.fenetres()?;
             // Des icônes près de l'heure ; le volume, que la pilule montre, n'y est pas deux fois.
@@ -1602,7 +1756,9 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             b.faux.0 = Some(bord);
         }
         21 => {
-            dire(!b.retiree && b.s.visible() && b.suivi.rythme() == systeme::Rythme::Normal, "la souris au bord la fait revenir", format!("retirée {}, visible {}, éteint {}, {:?}", b.retiree, b.s.visible(), b.c.eteint.get(), b.suivi.rythme()));
+            // Les vrais écrans sont peut-être éteints pendant l'essai : elle revient, sans rien mesurer.
+            let voulu = if b.c.eteint.get() { systeme::Rythme::Rien } else { systeme::Rythme::Normal };
+            dire(!b.retiree && b.s.visible() && b.suivi.rythme() == voulu, "la souris au bord la fait revenir", format!("{:?}, écrans éteints : {}", b.suivi.rythme(), b.c.eteint.get()));
             partir(b)?;
             b.agir(Action::Regler(Champ::Cacher, 2))?;
             b.fenetres()?;

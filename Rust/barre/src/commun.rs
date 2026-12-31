@@ -194,6 +194,7 @@ impl Commun {
     /// Ouvre un programme, un dossier, une page de réglages.
     #[cfg_attr(feature = "scenario", allow(dead_code))]
     pub fn ouvrir(&self, quoi: &str) {
+        let Some(quoi) = crate::raccourcis::detourner(quoi) else { return };
         if interface::tenue() && quoi.starts_with("ms-settings:") {
             return interface::faire_revenir_pour(quoi);
         }

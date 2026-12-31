@@ -6,7 +6,8 @@ use crate::index::{ailleurs, chercher, garder_usages, Sorte, Trouve};
 use crate::langue::t;
 use crate::noter;
 use crate::panneau::{style, Leger};
-use crate::reglages::{Champ, Genre};
+use crate::place::ouvrir_au_dessus;
+use crate::reglages::{Champ, Cote, Genre};
 use crate::surface::{Plaquette, MARGE};
 use crate::{M_INDEX, T_CONFIRME, T_FINIR};
 use smooth_compose::parts::Caret;
@@ -27,6 +28,8 @@ const CHAMP: Rect = Rect { x: B, y: 16.0, w: DIM.0 - 2.0 * B, h: 44.0 };
 const MAX: usize = 6;
 const RANG: f32 = 42.0;
 const COLONNES: usize = 6;
+/// Les rangées d'applications montrées à la fois ; la molette et les flèches font venir les suivantes.
+const RANGEES: usize = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Energie {
@@ -53,6 +56,8 @@ pub struct Chercheur {
     /// Ce qui est proposé : les applications si rien n'est écrit, sinon les réponses.
     pub lignes: Vec<Trouve>,
     pub choisi: usize,
+    /// La première rangée d'applications montrée.
+    pub rangee: usize,
     pub zones: Vec<(Rect, Bouton)>,
     survol: Option<Bouton>,
     appui: Option<Bouton>,
@@ -72,6 +77,7 @@ impl Chercheur {
             tout: false,
             lignes: vec![],
             choisi: 0,
+            rangee: 0,
             zones: vec![],
             survol: None,
             appui: None,
@@ -98,7 +104,7 @@ impl Barre {
         self.c.index.borrow_mut().rafraichir(&self.c.aide, (self.c.chef, M_INDEX));
         let r = &mut self.recherche;
         r.texte.clear();
-        (r.curseur, r.tout, r.choisi, r.survol, r.confirme, r.active) = (0, false, 0, None, None, false);
+        (r.curseur, r.tout, r.choisi, r.rangee, r.survol, r.confirme, r.active) = (0, false, 0, 0, None, None, false);
         self.proposer()?;
         self.replacer_recherche()?;
         // Le clavier vient ici ; la fenêtre d'avant le retrouve à la fermeture.
@@ -125,18 +131,25 @@ impl Barre {
     fn replacer_recherche(&mut self) -> Result<()> {
         let Some(style) = self.style.clone_leger() else { return Ok(()) };
         let k = self.k;
-        let ancre = if self.ilot(Genre::Recherche).place.w > 0.0 { self.place_de(Cible::Rechercher) } else { let b = self.place_barre(); rect(b.cx() - 20.0 * k, b.y, 40.0 * k, b.h) };
+        // Au-dessus de son bouton, sinon de celui de Windows ; sans l'un ni l'autre, au milieu de la barre.
+        let bouton = [(Genre::Recherche, Cible::Rechercher), (Genre::Demarrer, Cible::Demarrer)].into_iter().find(|b| self.ilot(b.0).place.w > 0.0);
+        let ancre = bouton.map_or_else(|| { let b = self.place_barre(); rect(b.cx() - 20.0 * k, b.y, 40.0 * k, b.h) }, |b| self.place_de(b.1));
+        let au_milieu = bouton.is_none_or(|b| match self.reglages.de(Champ::Centre) {
+            0 => self.reglages.pose(b.0).cote == Cote::Milieu,
+            c => c == 1,
+        });
         let haut = self.reglages.oui(Champ::Haut);
         let (l, h) = ((DIM.0 * k).round(), (DIM.1 * k).round());
-        let (fl, fh) = (l + (2.0 * MARGE * k).round(), h + (2.0 * MARGE * k).round());
+        let marge = (MARGE * k).round();
+        let (fl, fh) = (l + 2.0 * marge, h + 2.0 * marge);
         let e = en_rect(self.ecran);
         let jour = 8.0 * k;
-        let x = crate::panneau::entre(ancre.cx() - 60.0 * k - MARGE * k, e.x + (12.0 - MARGE) * k, e.right() - fl - (12.0 - MARGE) * k).round();
-        let y = if haut { ancre.bottom() + jour - MARGE * k } else { ancre.y - jour - fh + MARGE * k }.round();
+        let o = ouvrir_au_dessus((ancre.x, ancre.w), l, (e.x, e.w), au_milieu, 12.0 * k);
+        let x = o.x - marge;
+        let y = if haut { ancre.bottom() + jour - marge } else { ancre.y - jour - fh + marge }.round();
         self.recherche.p.poser(rect(x, y, fl, fh), &self.gfx, &self.decor, &style, &self.palette)?;
-        let but = rect((MARGE * k).round(), (MARGE * k).round(), l, h);
-        let cx = crate::panneau::entre(ancre.cx() - x, but.x + ancre.w, but.right() - ancre.w);
-        let depuis = rect(cx - ancre.w / 2.0, if haut { but.y } else { but.bottom() - ancre.h }, ancre.w, ancre.h);
+        let but = rect(marge, marge, l, h);
+        let depuis = rect(o.depuis.0 - x - o.depuis.1 / 2.0, if haut { but.y } else { but.bottom() - ancre.h }, o.depuis.1, ancre.h);
         self.peindre_recherche()?;
         self.recherche.p.aller(depuis, Shape { rect: but, radius: 22.0 * k }, (0.5, if haut { 0.0 } else { 1.0 }), &self.mouvement)?;
         self.eclairer()
@@ -170,13 +183,18 @@ impl Barre {
         }
         Ok(())
     }
-    /// Les plus ouvertes d'ici, puis les épinglées et celles qui sont ouvertes, puis les autres par ordre alphabétique.
+    /// Celles que la personne a épinglées au menu Démarrer de Windows, toutes et dans son ordre. Sans elles : les plus ouvertes d'ici, puis les
+    /// épinglées de la barre et celles qui sont ouvertes, puis les autres par ordre alphabétique.
     fn mes_applications(&mut self) -> Vec<Trouve> {
         let c = self.c.clone();
+        let epingles_menu = c.epingles_menu.borrow();
+        if !epingles_menu.is_empty() {
+            return epingles_menu.iter().map(|e| Trouve { sorte: Sorte::Application, nom: c.nom(&e.cle, &e.chemin), detail: String::new(), ouvrir: e.lancer.clone() }).collect();
+        }
         let index = c.index.borrow();
         let usages = c.usages.borrow();
         let tout: Vec<_> = index.fixes().collect();
-        let place = COLONNES * 3;
+        let place = COLONNES * RANGEES;
         let mut v: Vec<Trouve> = vec![];
         let ajouter = |v: &mut Vec<Trouve>, nom: &str, ouvrir: &str| {
             if v.len() < place && !nom.is_empty() && !v.iter().any(|t| t.ouvrir.eq_ignore_ascii_case(ouvrir) || t.nom == nom) {
@@ -220,7 +238,7 @@ impl Barre {
     // -------------------------------------------------------------- Clavier ------
 
     fn ecrit(&mut self) -> Result<()> {
-        self.recherche.choisi = 0;
+        (self.recherche.choisi, self.recherche.rangee) = (0, 0);
         self.recherche.confirme = None;
         self.proposer()?;
         self.peindre_recherche()
@@ -315,7 +333,23 @@ impl Barre {
             }
             _ => return Ok(()),
         }
+        // La rangée de celle qu'on vient de choisir reste à l'écran.
+        let r = &mut self.recherche;
+        r.rangee = r.rangee.min(r.choisi / COLONNES).max((r.choisi / COLONNES + 1).saturating_sub(RANGEES));
         self.peindre_recherche()
+    }
+    /// La molette fait venir les applications suivantes.
+    pub fn molette_recherche(&mut self, crans: i32) -> Result<()> {
+        let r = &mut self.recherche;
+        let derniere = r.lignes.len().div_ceil(COLONNES).saturating_sub(RANGEES) as i32;
+        let v = (r.rangee as i32 - crans).clamp(0, derniere) as usize;
+        if !r.p.ouverte || !r.texte.is_empty() || v == r.rangee {
+            return Ok(());
+        }
+        r.rangee = v;
+        r.choisi = r.choisi.clamp(v * COLONNES, ((v + RANGEES) * COLONNES).min(r.lignes.len()) - 1);
+        self.peindre_recherche()?;
+        self.souris_recherche(false)
     }
 
     fn ouvrir_trouve(&mut self, l: Trouve) -> Result<()> {
@@ -417,7 +451,7 @@ impl Barre {
         let champ = rect(CHAMP.x + 44.0, CHAMP.y, CHAMP.w - 60.0, CHAMP.h);
         // Un texte trop long glisse pour que l'endroit où l'on écrit reste visible.
         let decale = (x_curseur - champ.w + 4.0).max(0.0);
-        let (opti, survol) = (self.opti.is_some(), r.survol);
+        let (opti, survol, epinglees) = (self.opti.is_some(), r.survol, !self.c.epingles_menu.borrow().is_empty());
         let c = |size, weight, color, align| style(size, weight, color, align);
         r.p.calque.paint(DIM.0, DIM.1, self.k, |p| {
             p.fill(CHAMP, 22.0, pal.track);
@@ -434,14 +468,27 @@ impl Barre {
                 p.unclip();
             }
             if vide {
-                p.text(t("Mes applications"), rect(B + 4.0, 74.0, 300.0, 20.0), c(12.0, 600, pal.dim, Align::Left));
+                p.text(t(if epinglees { "Épinglées" } else { "Mes applications" }), rect(B + 4.0, 74.0, 300.0, 20.0), c(12.0, 600, pal.dim, Align::Left));
                 let large = (DIM.0 - 2.0 * B) / COLONNES as f32;
-                for (n, l) in r.lignes.iter().enumerate() {
-                    let z = rect(B + (n % COLONNES) as f32 * large, 100.0 + (n / COLONNES) as f32 * 104.0, large, 100.0).inset(2.0, 0.0);
+                let rangees = r.lignes.len().div_ceil(COLONNES);
+                if rangees > RANGEES {
+                    // Où l'on en est : un point par page, plus long pour celle-ci.
+                    let pages = rangees.div_ceil(RANGEES);
+                    let ici = if r.rangee + RANGEES >= rangees { pages - 1 } else { r.rangee / RANGEES };
+                    let mut x = DIM.0 - B - 8.0;
+                    for n in (0..pages).rev() {
+                        let l = if n == ici { 16.0 } else { 6.0 };
+                        x -= l;
+                        p.fill(rect(x, 81.0, l, 6.0), 3.0, if n == ici { pal.text } else { pal.dim.alpha(0.5) });
+                        x -= 5.0;
+                    }
+                }
+                for (n, l) in r.lignes.iter().enumerate().skip(r.rangee * COLONNES).take(RANGEES * COLONNES) {
+                    let z = rect(B + (n % COLONNES) as f32 * large, 100.0 + (n / COLONNES - r.rangee) as f32 * 104.0, large, 100.0).inset(2.0, 0.0);
                     if n == r.choisi {
                         p.fill(z, 14.0, pal.track);
                     }
-                    image(p, images.get(&l.ouvrir), l, rect(z.cx() - 20.0, z.y + 14.0, 40.0, 40.0), pal.dim);
+                    image(p, images.get(&l.ouvrir), l, rect(z.cx() - 20.0, z.y + 14.0, 40.0, 40.0), pal.dim, pal.dark);
                     // Deux lignes au plus : les noms du menu Démarrer sont parfois longs.
                     let ecrit = TextStyle { size: 11.5, weight: 500, align: Align::Center, color: pal.text, wrap: true };
                     let court = raccourcir(p, &l.nom, z.w - 10.0);
@@ -497,7 +544,7 @@ impl Barre {
                         p.fill(z, 12.0, pal.raised);
                     }
                     let i = if plus { rect(z.x + 16.0, z.y, 20.0, h) } else { rect(z.x + 12.0, z.y + 7.0, 28.0, 28.0) };
-                    image(p, images.get(&l.ouvrir), l, i, if l.sorte == Sorte::Calcul { pal.accent } else { pal.dim });
+                    image(p, images.get(&l.ouvrir), l, i, if l.sorte == Sorte::Calcul { pal.accent } else { pal.dim }, pal.dark);
                     let x = z.x + 52.0;
                     let droite = if ici { 60.0 } else { 14.0 };
                     if plus {
@@ -531,9 +578,9 @@ impl Barre {
 }
 
 /// L'image du programme ou du fichier, sinon un dessin qui dit ce que c'est.
-fn image(p: &Painter, i: Option<&Option<Rc<Bitmap>>>, l: &Trouve, r: Rect, ton: Color) {
+fn image(p: &Painter, i: Option<&Option<Rc<Bitmap>>>, l: &Trouve, r: Rect, ton: Color, nuit: bool) {
     if let Some(Some(b)) = i {
-        return p.image_fit(b, r, 1.0);
+        return p.image_fit(&crate::encre::pour(b, nuit), r, 1.0);
     }
     let g = match l.sorte {
         Sorte::Application => '\u{ECAA}',
@@ -565,11 +612,11 @@ fn raccourcir(p: &Painter, t: &str, l: f32) -> String {
 }
 
 #[cfg(feature = "scenario")]
-fn faire(e: Energie) {
+pub fn faire(e: Energie) {
     crate::scenario::noter_ouverture(&format!("{e:?}"));
 }
 #[cfg(not(feature = "scenario"))]
-fn faire(e: Energie) {
+pub fn faire(e: Energie) {
     use std::os::windows::process::CommandExt;
     use windows::Win32::System::Power::SetSuspendState;
     use windows::Win32::System::Shutdown::LockWorkStation;

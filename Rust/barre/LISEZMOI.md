@@ -1,4 +1,4 @@
-# Barre Opti Monor (essai 0.5.2)
+# Barre Opti Monor (essai 0.5.3)
 
 Barre des tâches flottante en Rust. Elle se pose à côté de celle de Windows ou, si on le demande, à sa place.
 Fichier livré : `Application\Lanceur\Barre.exe`. Clic droit dessus : « Modifier la barre » ou « Fermer la barre ».
@@ -69,6 +69,8 @@ le leur a demandé (`Application\Donnees\barres.txt`).
   pilule, clé USB, micro utilisé, langue du clavier, réseau, volume, autres icônes, date, fenêtre de devant). Chacun se glisse d'un îlot à l'autre, d'un écran à l'autre, ou hors de la barre pour le retirer ; un îlot vide disparaît.
   Trois tailles prêtes (40, 48 et 58 de haut), ou hauteur, icônes et écart au choix. Annuler, et retour au départ.
   Clic droit sur un élément : Retirer, Déplacer, Taille.
+- **Quand la place manque** (écran debout, texte agrandi, beaucoup de programmes) : rien ne se chevauche. Les îlots se réduisent, puis passent derrière « … » dans
+  un ordre fixe (`place.rs`) ; un clic y montre tout. Démarrer, les premiers programmes et l'heure restent toujours.
 - **Dispositions** (onglet Modèles) : Îlots, Windows 11, À gauche et Fil, en un clic, qu'« Annuler » défait. Les siennes : garder, nommer, reprendre, retirer,
   exporter, importer (dix au plus). Un fichier `.disposition` est un petit texte, dans le dossier `dispositions` à côté de `barre.ini` : la place
   des éléments, la pilule et l'allure. Jamais les programmes épinglés, les appareils ni un dossier. À l'importation, seul ce que la barre connaît est lu.
@@ -79,7 +81,7 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - **Batteries** : le pourcentage dans l'anneau, sur l'icône, ou rien ; appareils au choix, les mêmes partout.
 - **Programmes** : ouverts et épinglés, avec le logo Windows ou non. Clic : montre, réduit ou passe à la fenêtre suivante.
   Clic du milieu : nouvelle fenêtre. Clic droit : épingler, fermer. Titres et aperçus en direct au choix.
-- **Recherche** : applications, réglages de Windows, fichiers, calculs, Web ; ou celle de Windows.
+- **Recherche** : s'ouvre au-dessus de son bouton, au milieu de l'écran s'il y est. Vide, elle montre les programmes épinglés au menu Démarrer de Windows s'ils sont lus. Applications, réglages de Windows, fichiers, calculs, Web ; ou celle de Windows.
 - **Icônes de Windows** : chacune se retire et se déplace seule. Clé USB et micro ne se montrent que quand ils servent, la langue à partir de deux claviers. Molette : volume.
 - **Clic du milieu dans le vide** : rien, le bureau, couper le son ou le Gestionnaire des tâches.
 - **Verre clair** : le fond d'écran se voit à travers ; il s'assombrit quand une fenêtre passe dessous. Une couleur par îlot si on veut.
@@ -90,6 +92,109 @@ le leur a demandé (`Application\Donnees\barres.txt`).
   La barre lit seulement si c'est allumé (`HKCU\Software\Classes\Directory\shell`), elle n'y écrit jamais.
 - **Jeux** : la barre s'efface sur l'écran d'un programme en plein écran, et lit moins souvent les mesures.
 - Lit sans y écrire : `Donnees\batteries.tsv` et `etat.json` d'Opti Monor, `TrayCompact.ini`.
+
+## Raccourcis de Windows pendant le remplacement
+
+Sans l'Explorateur, une bonne partie des raccourcis de Windows ne répond plus. La barre les demande à Windows un par un (`RegisterHotKey`, jamais
+d'écoute du clavier) et les rend tous quand l'Explorateur revient. Une touche déjà prise par un autre programme lui est laissée, et notée dans
+`barre.log`. Le code : `touches.rs`, `raccourcis.rs`, `menu_x.rs`, `capture.rs`. Un essai vérifie que ce tableau dit toutes les touches prises.
+
+« Revient un moment » : seul l'Explorateur sait le faire. La barre le rappelle (quelques secondes), lui rejoue la même touche, puis il repart.
+Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
+
+| Touche | Ce qui se passe |
+| --- | --- |
+| **Windows** | menu et recherche de la barre |
+| **Ctrl + Échap** | le même menu |
+| **Windows + A** | réglages rapides de Windows |
+| **Windows + Alt + B** | HDR : l'Explorateur revient un moment |
+| **Windows + B** | liste des icônes près de l'heure |
+| **Windows + C** | gardée par Windows (Copilot) |
+| **Windows + Ctrl + C** | filtres de couleur : l'Explorateur revient un moment |
+| **Windows + D** | bureau, puis tout remettre |
+| **Windows + Alt + D** | calendrier de la barre |
+| **Windows + E** | dossiers, avec le programme choisi |
+| **Windows + F** | Hub de commentaires : l'Explorateur revient un moment |
+| **Windows + Ctrl + F** | chercher un PC du réseau d'entreprise : l'Explorateur revient un moment |
+| **Windows + G** | Game Bar : l'Explorateur revient un moment, si elle ne tient pas déjà la touche |
+| **Windows + Alt + G** | garder les dernières secondes de jeu : pareil |
+| **Windows + Alt + R** | enregistrer le jeu : pareil |
+| **Windows + Alt + M** | micro de l'enregistrement : pareil |
+| **Windows + Alt + T** | durée de l'enregistrement : pareil |
+| **Windows + Alt + Impr. écran** | la fenêtre de devant, copiée et gardée dans Captures d'écran |
+| **Windows + H** | dictée : l'Explorateur revient un moment |
+| **Windows + I** | Paramètres : l'Explorateur revient un moment |
+| **Windows + J** | seulement sur les PC Copilot+ |
+| **Windows + K** | écrans sans fil, par Windows |
+| **Windows + Alt + K** | couper le micro d'un appel : l'Explorateur revient un moment |
+| **Windows + L** | verrouille, par Windows |
+| **Windows + M** | tout réduire |
+| **Windows + Maj + M** | remettre les fenêtres réduites |
+| **Windows + N** | calendrier de la barre, avec un bouton vers les notifications |
+| **Windows + Ctrl + N** | réglages du Narrateur : l'Explorateur revient un moment |
+| **Windows + O** | gardée par Windows (tablettes) |
+| **Windows + Ctrl + O** | clavier à l'écran |
+| **Windows + P** | choix des écrans, par Windows |
+| **Windows + Ctrl + Q** | Assistance rapide |
+| **Windows + R** | Exécuter |
+| **Windows + Maj + R** | filmer l'écran : l'Explorateur revient un moment |
+| **Windows + S** | recherche de la barre |
+| **Windows + Q** | la même |
+| **Windows + Maj + S** | capture de la barre : une zone, une fenêtre ou un écran, copié et gardé dans Captures d'écran |
+| **Windows + Ctrl + S** | accès vocal |
+| **Windows + Ctrl + L** | sous-titres en direct |
+| **Windows + Ctrl + M** | réglages de la loupe : l'Explorateur revient un moment |
+| **Windows + T** | liste des programmes de la barre |
+| **Windows + Maj + T** | texte d'une image : l'Explorateur revient un moment |
+| **Windows + U** | morte : Windows garde la touche, mais sa page ne s'ouvre plus. Chercher « accessibilité » dans le menu |
+| **Windows + V** | historique du presse-papiers : l'Explorateur revient un moment |
+| **Windows + Ctrl + V** | sorties audio, par Windows |
+| **Windows + Maj + V** | passer d'une notification à l'autre : sans objet, elles sont dans l'Explorateur |
+| **Windows + W** | widgets : l'Explorateur revient un moment |
+| **Windows + X** | menu du bouton Démarrer ; le clic droit sur le logo Windows aussi (Maj + clic droit : menu de la barre) |
+| **Windows + Y** | seulement avec un casque de réalité mixte |
+| **Windows + Z** | où mettre la fenêtre de devant : moitiés, coins, tout l'écran |
+| **Windows + point** | émojis : l'Explorateur revient un moment |
+| **Windows + point-virgule** | pareil |
+| **Windows + virgule** | bureau, tant que la touche Windows est tenue |
+| **Windows + Pause** | page « Système » : l'Explorateur revient un moment |
+| **Windows + Impr. écran** | tous les écrans, copiés et gardés dans Captures d'écran |
+| **Impr. écran** | la même capture que Windows + Maj + S, si le réglage de Windows est allumé ; sinon Windows copie l'écran |
+| **Alt + Impr. écran** | copie la fenêtre de devant, par Windows |
+| **Windows + Tab** | toutes les fenêtres : flèches et Entrée, ou un clic |
+| **Ctrl + Alt + Tab** | pareil |
+| **Alt + Tab** | la liste des fenêtres de la barre |
+| **Alt + Maj + Tab** | la même, à l'envers |
+| **Alt + Échap** | fenêtre suivante, par Windows |
+| **Alt + F4 sur le bureau** | éteindre, redémarrer, mettre en veille ou se déconnecter |
+| **Windows + Origine** | réduire toutes les autres fenêtres, puis les remettre |
+| **Windows + F1** | aide de Windows : l'Explorateur revient un moment |
+| **Windows + 1** | le programme numéro 1 de la barre, et ainsi de suite |
+| **Windows + 0** | le dixième |
+| **Windows + Maj + 1** | une nouvelle fenêtre de ce programme |
+| **Windows + Ctrl + 1** | sa dernière fenêtre |
+| **Windows + Alt + 1** | son menu : nouvelle fenêtre, épingler, fermer (les listes récentes sont dans l'Explorateur) |
+| **Windows + Ctrl + Maj + 1** | l'ouvrir en administrateur |
+| **Windows + flèches** | mortes : Windows garde ces touches. À la place : Ctrl + Alt + Windows + flèches, ou Windows + Z |
+| **Windows + Maj + gauche ou droite** | mortes aussi. À la place : Ctrl + Alt + Windows + Maj + gauche ou droite |
+| **Windows + Maj + haut ou bas** | étire la fenêtre en hauteur, par Windows |
+| **Windows + Alt + haut ou bas** | moitié du haut, moitié du bas |
+| **Windows + Alt + gauche ou droite** | moitié gauche, moitié droite |
+| **Windows + Ctrl + D** | bureaux virtuels : impossible sans l'Explorateur, la barre le dit |
+| **Windows + Ctrl + gauche ou droite** | pareil |
+| **Windows + Ctrl + F4** | pareil |
+| **Windows + Espace** | langue du clavier suivante |
+| **Windows + Maj + Espace** | la précédente |
+| **Windows + Ctrl + Espace** | la suivante aussi |
+| **Touche Office et une lettre** | Word, Excel et les autres : l'Explorateur revient un moment |
+| **Windows + Alt + F** | envoyer un avis à Microsoft : l'Explorateur revient un moment |
+| **Alt + Maj** | langue du clavier suivante, par Windows, si ce raccourci est allumé dans ses réglages |
+| **Windows + plus** | loupe, par Windows |
+| **Windows + Ctrl + Entrée** | Narrateur, par Windows |
+| **Windows + Ctrl + Maj + B** | relance la carte graphique, par Windows |
+| **Ctrl + Maj + Échap** | Gestionnaire des tâches, par Windows |
+| **Touches Calculatrice, Courrier, Navigateur, Musique et Ce PC** | le programme demandé |
+| **Touches de volume et de lecture** | volume et musique de la barre |
 
 ## Limites
 
@@ -121,7 +226,8 @@ Depuis ce dossier :
 
 La version `scenario` refuse de toucher à la barre de Windows sur le vrai bureau. À lancer sur un bureau invisible (`CreateDesktop`) :
 
-    Barre.exe --scenario      188 vérifications, résultat dans scenario.txt
+    Barre.exe --scenario      215 vérifications, résultat dans scenario.txt
+    Barre.exe --largeurs      des écrans de toutes les largeurs, couchés et debout : photos et vérifications
     Barre.exe --remplace      30 vérifications du remplacement, avec faux-bureau.exe --barres et --appli 3
     Barre.exe --photos        photos de la barre avec de fausses fenêtres
     Barre.exe --glisser       fluidité d'une réglette

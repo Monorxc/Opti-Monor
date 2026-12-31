@@ -78,6 +78,8 @@ pub enum Morceau {
     /// Une batterie, le nombre par-dessus l'icône de l'appareil : icône, pourcentage, ton, taille, signe.
     Dessus(char, i32, Ton, f32, Option<char>),
     Image(Img, f32),
+    /// L'icône d'un autre programme : retournée si elle ne se lit pas sur ce verre.
+    Signe(Img, f32),
     /// Deux lignes : celle du haut, celle du bas, contre le bord droit ou non, largeur au plus (0 : libre).
     Double(String, String, bool, f32),
     Espace(f32),
@@ -100,7 +102,7 @@ impl Morceau {
                 if *max > 0.0 { l.min(*max) } else { l }
             }
             Fixe(_, taille, gras, _, long) => s.measure(long, *taille, *gras, None).0.ceil() + 1.0,
-            Image(_, l) | Espace(l) | Pile(_, _, _, l) | Rond(_, _, _, l, _) | Jauge(_, _, l, _) | Dessus(_, _, _, l, _) => *l,
+            Image(_, l) | Signe(_, l) | Espace(l) | Pile(_, _, _, l) | Rond(_, _, _, l, _) | Jauge(_, _, l, _) | Dessus(_, _, _, l, _) => *l,
             Icone(_, t, _) | Logo(t) => *t + 2.0,
             Anneau(..) => 16.0,
         }
@@ -147,6 +149,7 @@ impl Morceau {
                 p.text(bas, rect(a.x, m + 0.5, a.w, 16.0), c(11.5, 450, Ton::Pale));
             }
             Image(i, l) => p.image(&i.0, a.center(*l, *l), if *l > 30.0 { 9.0 } else { 5.0 }, 1.0),
+            Signe(i, l) => p.image(&crate::encre::pour(&i.0, pal.dark), a.center(*l, *l), 5.0, 1.0),
             Espace(_) => {}
         }
     }
