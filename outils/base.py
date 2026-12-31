@@ -12,7 +12,7 @@ def ps1(t,s=90):
 def masquee(f): m=C.c_int(); C.windll.dwmapi.DwmGetWindowAttribute(C.c_void_p(f),14,C.byref(m),4); return m.value
 def photo(n): silence(sys.executable,os.path.join(ICI,'photo.py'),SORTIE,n)
 def noms(): return {x['pid']:x['nom'] for x in processus()}
-def montrees(): return {f for f in fenetres() if not masquee(f) and rect(f)[2]>rect(f)[0]}
+def montrees(): return {f for f in fenetres() if not masquee(f) and rect(f)[2]>rect(f)[0] and 'wsl.exe' not in texte(f) and not(classe(f)=='#32770' and texte(f)=='System Properties')}
 def decrire(v,N=None): N=N or noms(); return [(classe(f),texte(f)[:50],N.get(pid_de(f))) for f in v]
 def qui(f): return (classe(f),nom_de(pid_de(f))) if f else None
 def fermer(v): [u.PostMessageW(f,0x10,0,0) for f in v]

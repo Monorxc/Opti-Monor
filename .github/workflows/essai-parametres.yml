@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['mesure 1080']
+        lot: ['pret 1000']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
