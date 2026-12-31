@@ -471,24 +471,54 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 let _ = OleFlushClipboard();
                 lacher_les_questions(f);
                 let b = ICI.with(|i| i.borrow_mut().take());
+                let dedans = DEDANS.with(|d| d.get());
+                let occupe = dedans || RETENU.load(Ordering::Relaxed) > SEUL.load(Ordering::Relaxed) || crate::ancien::occupation(std::process::id()).is_some();
                 if let Some(mut b) = b {
                     b.garder();
                     if let Some(v) = &b.vue {
-                        let _ = (v.UIActivate(SVUIA_DEACTIVATE.0 as u32), v.DestroyViewWindow());
+                        let _ = v.UIActivate(SVUIA_DEACTIVATE.0 as u32);
+                        // Une copie ou une question se sert encore de la vue : fermée, elle serait annulée. Elle attend la fin, sans être vue.
+                        if occupe && mettre_a_part(b.fenetre) {
+                            PLUS_TARD.with(|p| *p.borrow_mut() = Some(v.clone()));
+                        } else {
+                            let _ = v.DestroyViewWindow();
+                        }
                     }
+                }
+                if dedans {
+                    // Son menu, lui, n'a plus de raison d'être.
+                    let _ = EndMenu();
                 }
                 let _ = DestroyWindow(f);
                 return LRESULT(0);
             }
             WM_DESTROY => {
                 let _ = (RemovePropW(f, MARQUE), RemovePropW(f, PAS_UN_PLEIN_ECRAN));
-                PostQuitMessage(0);
+                PARTI.with(|p| p.set(true));
+                // Au milieu d'une copie, « quitter » la couperait, et sa question avec : elle finit d'abord.
+                if !DEDANS.with(|d| d.get()) {
+                    PostQuitMessage(0);
+                }
                 return LRESULT(0);
             }
             _ => {}
         }
         DefWindowProcW(f, m, w, l)
     }
+}
+thread_local! {
+    /// Un message est en train d'être traité : Windows y fait parfois toute une copie, avec sa propre boucle.
+    static DEDANS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Notre fenêtre est fermée : la place est rendue.
+    static PARTI: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// La vue d'une copie en cours, fermée après elle.
+    static PLUS_TARD: RefCell<Option<IShellView>> = const { RefCell::new(None) };
+}
+/// Sortie du bureau qui se ferme, dans une fenêtre jamais montrée.
+unsafe fn mettre_a_part(vue: HWND) -> bool {
+    let Ok(ailleurs) = CreateWindowExW(WS_EX_TOOLWINDOW, w!("STATIC"), w!(""), WS_POPUP, 0, 0, 0, 0, None, None, None, None) else { return false };
+    let _ = ShowWindow(vue, SW_HIDE);
+    SetParent(vue, Some(ailleurs)).is_ok()
 }
 
 /// Une copie en cours, une question « Remplacer ? », des propriétés ouvertes : leurs fenêtres sont accrochées au bureau, et Windows les
@@ -503,6 +533,8 @@ unsafe fn lacher_les_questions(bureau: HWND) {
 }
 /// Ce que Windows compte pendant qu'il copie, déplace ou supprime pour le bureau : chacun de ces fils retient ce programme.
 static RETENU: AtomicI32 = AtomicI32::new(0);
+/// Le même compte quand le bureau ne fait rien.
+static SEUL: AtomicI32 = AtomicI32::new(0);
 /// Un travail qui ne fait plus rien depuis ce temps, sans fenêtre, n'en est plus un.
 const PLUS_RIEN: Duration = Duration::from_secs(10);
 /// La place est rendue, mais une copie faite depuis ce bureau tourne peut-être encore ici, avec ses questions : ce programme ne finit qu'après.
@@ -546,8 +578,12 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
             SHSetInstanceExplorer(retenue.as_ref());
         }
         let seul = RETENU.load(Ordering::Relaxed);
+        SEUL.store(seul, Ordering::Relaxed);
         let r = tenir_la_place(pid, chef);
         finir_ce_qui_reste(seul);
+        if let Some(v) = PLUS_TARD.with(|p| p.borrow_mut().take()) {
+            let _ = v.DestroyViewWindow();
+        }
         r
     }
 }
@@ -602,12 +638,16 @@ fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
                     return Ok(());
                 }
                 let vue = if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) { vue() } else { None };
+                DEDANS.with(|d| d.set(m.hwnd != f || m.message != WM_CLOSE));
                 // F2, Suppr, F5, Ctrl + C… sont ceux de la vue.
-                if vue.is_some_and(|v| v.TranslateAccelerator(&m) == S_OK) {
-                    continue;
+                if !vue.is_some_and(|v| v.TranslateAccelerator(&m) == S_OK) {
+                    let _ = TranslateMessage(&m);
+                    DispatchMessageW(&m);
                 }
-                let _ = TranslateMessage(&m);
-                DispatchMessageW(&m);
+                DEDANS.with(|d| d.set(false));
+                if PARTI.with(|p| p.get()) {
+                    return Ok(());
+                }
             }
         }
     }

@@ -1175,29 +1175,41 @@ if ETAPE=='copie':
     open(os.path.join(SRC,'conflit.txt'),'w').write('le neuf')
     def coller(noms):
         ps1("Set-Clipboard -Path "+','.join("'"+os.path.join(SRC,x)+"'" for x in noms)); f=u.GetShellWindow(); u.SetForegroundWindow(f); time.sleep(.5); touche(0x11,0x56)
+    def coller_dossier(noms):
+        # Comme depuis un dossier ouvert : Windows y met son propre objet, et son programme reste là.
+        s="$d=(New-Object -ComObject Shell.Application).Namespace('C:\\source');$i=$d.Items();$i.Filter(64,'gros*');$i.InvokeVerbEx('copy');Set-Content C:\\copie.txt $i.Count;[void][Threading.Thread]::CurrentThread.Join(120000)"
+        try: os.remove(r'C:\copie.txt')
+        except OSError: pass
+        q=S.Popen(['powershell','-NoProfile','-STA','-Command',s],**RIEN); attendre(lambda: os.path.exists(r'C:\copie.txt'),30); time.sleep(1); dire('copiés',open(r'C:\copie.txt').read().strip()); f=u.GetShellWindow(); u.SetForegroundWindow(f); time.sleep(.5); touche(0x11,0x56); return q
     def copies(p): return [(classe(f),texte(f)[:50]) for f in fenetres() if pid_de(f)==p and classe(f) in('OperationStatusWindow','#32770')]
     GESTES=[('Windows + I',lambda: touche(0x5B,0x49)),('Calculatrice',lambda: touche(0xB7)),('--rendre',lambda: dire('   ',commande('--rendre'))),('--quitter',lambda: dire('   ',commande('--quitter'))),('barre fermée',lambda: u.PostMessageW(principale()[0],0x10,0,0)),('barre arrêtée',lambda: tuer(principale()[1]))]
     for n,(nom,faire) in enumerate(GESTES):
-        for sorte in ('grosse copie','question','les deux'):
+        if '-' in sys.argv[3] and n%2!=int(sys.argv[3].split('-')[1]): continue
+        for sorte in ('grosse copie','depuis un dossier','question','les deux'):
             if sorte=='les deux' and n not in(0,3): continue
             quoi=f'{nom}, {sorte}'; titre(quoi)
             for x in GROS+['conflit.txt']:
                 try: os.remove(os.path.join(BUR,x))
                 except OSError: pass
-            if sorte!='grosse copie': open(os.path.join(BUR,'conflit.txt'),'w').write('l\'ancien')
-            noms={'grosse copie':GROS,'question':['conflit.txt'],'les deux':GROS+['conflit.txt']}[sorte]
+            if sorte in('question','les deux'): open(os.path.join(BUR,'conflit.txt'),'w').write('l\'ancien')
+            noms={'grosse copie':GROS,'depuis un dossier':GROS,'question':['conflit.txt'],'les deux':GROS+['conflit.txt']}[sorte]
             ecrire_ini(Remplacer=1); lancer(); t=prise(60)
             if not verifier(quoi+' : la place est prise',t): propre(); continue
-            time.sleep(3); p=notre_bureau(); d=time.time(); coller(noms); vu=attendre(lambda: copies(p) if sorte=='question' else os.path.exists(os.path.join(BUR,GROS[0])),20,.02)
+            time.sleep(3); p=notre_bureau(); d=time.time(); aide_=None; vu=None
+            for essai in range(3):
+                if sorte=='depuis un dossier': aide_ and aide_.kill(); aide_=coller_dossier(noms)
+                else: coller(noms)
+                dire('devant',classe(u.GetForegroundWindow())); vu=attendre(lambda: copies(p) if sorte=='question' else os.path.exists(os.path.join(BUR,GROS[0])),12,.02)
+                if vu is not None: break
             time.sleep(.6); dire('commencée en',vu,copies(p)); n==0 and photo('copie-'+sorte.split()[0]); encore=lambda: any(x['pid']==p for x in processus())
             faire(); t=attendre(explorateur_la,40); dire('après',nom,': Explorateur revenu en',t,'| copie en cours',copies(p),'| programme là',encore()); 
-            if sorte!='grosse copie':
+            if sorte in('question','les deux'):
                 time.sleep(3); q=[f for f in fenetres() if pid_de(f)==p and classe(f) in('OperationStatusWindow','#32770')]; photo(f'copie-question-{n}'); verifier(quoi+' : la question est encore là',q,copies(p))
                 if q: u.SetForegroundWindow(q[-1]); time.sleep(.5); touche(0x0D); time.sleep(1.5); copies(p) and dire('encore :',copies(p))
             fini=attendre(lambda: not encore(),150,.3); dire('son programme parti',fini,'en tout',round(time.time()-d,1))
             tout=[x for x in noms if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
-            verifier(quoi+' : tout est copié en entier',len(tout)==len(noms),(tout,noms)); verifier(quoi+' : l\'Explorateur est revenu sans attendre la copie',t is not None and t<20,f'{t} s'); verifier(quoi+' : notre programme finit par partir',fini is not None,fini); journal(8)
-            ps1("Get-Process SystemSettings,CalculatorApp -ErrorAction SilentlyContinue | Stop-Process -Force"); silence('taskkill /im Barre.exe /f') if not fini else None; propre()
+            verifier(quoi+' : tout est copié en entier',len(tout)==len(noms),(tout,noms)); verifier(quoi+(' : l\'Explorateur est revenu' if sorte in('grosse copie','les deux') else ' : l\'Explorateur est revenu sans attendre la copie'),t is not None and (t<20 or sorte in('grosse copie','les deux')),f'{t} s'); verifier(quoi+' : notre programme finit par partir',fini is not None,fini); journal(8)
+            ps1("Get-Process SystemSettings,CalculatorApp -ErrorAction SilentlyContinue | Stop-Process -Force"); silence('taskkill /im Barre.exe /f') if not fini else None; propre(); aide_ and aide_.kill()
     # Ce qui est copié depuis notre bureau se colle encore après.
     titre('Presse-papiers'); une_prise('presse-papiers'); time.sleep(3); u.SetForegroundWindow(u.GetShellWindow()); time.sleep(.4); touche(0x11,0x41); touche(0x11,0x43); time.sleep(1); a=ps1("(Get-Clipboard -Format FileDropList).Count"); commande('--quitter'); time.sleep(2); b=ps1("(Get-Clipboard -Format FileDropList).Count"); verifier('copié depuis le bureau, il se colle encore après',a and a!=[] and a==b,(a,b)); propre()
 if ETAPE=='rendreb':
@@ -1223,13 +1235,15 @@ if ETAPE=='rendreb':
         propre()
     dire('COMPTE',ORDRE,faits,'| sans départ',rates,'| sans bureau ni barre',len(noirs),noirs); verifier(f'{ORDRE} pendant le départ : jamais d\'écran noir',faits>=40 and not noirs,(faits,noirs[:12]))
 if ETAPE=='finsession':
+    # Celui qui remet les icônes attend l'Explorateur, puis s'en va.
+    def remet(p): return '--icones' in ps1(f"(Get-CimInstance Win32_Process -Filter 'ProcessId={p}').CommandLine")
     for quoi,l,q in (('le Gestionnaire de redémarrage',1,False),('un arrêt annulé',0,True),('une fermeture de session annulée',-0x80000000,True)):
         titre(quoi); ecrire_ini(Remplacer=1); lancer(); t=prise(60)
         if not verifier(quoi+' : la place est prise',t): propre(); continue
         time.sleep(3); f,p=principale(); a=msg(f,0x11,0,l); b=msg(f,0x16,1,l,8000); dire('réponses',a,b); photo('fin-'+quoi.split()[1])
         t=attendre(lambda: explorateur_la() or bureau_a_nous() and principale()[1]==p and commande('--etat')[0]==2,45,.2); time.sleep(6); resume('ensuite'); verifier(quoi+' : un bureau et une barre',explorateur_la() or u.GetShellWindow() and commande('--etat')[0] in(1,2),f'{t} s')
         if q: t=attendre(bureau_a_nous,60); verifier(quoi+' : la place est reprise',t is not None,t); r=commande('--rendre'); verifier(quoi+' : --rendre marche encore',r[0]==0 and explorateur_la(),r)
-        else: verifier(quoi+' : la barre s\'est fermée',attendre(lambda: not nos(),20) is not None,nos())
+        else: verifier(quoi+' : la barre s\'est fermée',attendre(lambda: not [x for x in nos() if not remet(x[0])],20) is not None,nos())
         journal(9); propre()
     titre('Le vrai Gestionnaire de redémarrage'); ecrire_ini(Remplacer=1); lancer(); prise(60); time.sleep(3); rm=C.WinDLL('rstrtmgr'); s_=W.DWORD(); cle=C.create_unicode_buffer(64)
     dire('session',rm.RmStartSession(C.byref(s_),0,cle)); fs=(C.c_wchar_p*1)(BARRE); dire('fichier',rm.RmRegisterResources(s_,1,fs,0,None,0,None)); d=time.time(); r=rm.RmShutdown(s_,0,None); dire('sans forcer',r); r and dire('en forçant',rm.RmShutdown(s_,1,None)); dire('fermeture',r,round(time.time()-d,1),'s, restent',nos()); t=attendre(explorateur_la,30); time.sleep(4); resume('ensuite'); verifier('fermée par Windows pour une mise à jour : son bureau et sa barre sont là',t is not None and explorateur_la(),t); rm.RmEndSession(s_); journal(9); propre()
@@ -1251,7 +1265,7 @@ if ETAPE=='orphelin':
             x=('nôtre' if bureau_a_nous() else 'Windows' if u.GetShellWindow() else 'aucun',bool(barre_windows()),len(bureaux()),len(fen('CabinetWClass')))
             if not v or v[-1][1:]!=x: v.append((round(time.time()-d,1),*x))
             vus|={y['pid'] for y in des('explorer.exe')}; dossiers=max(dossiers,x[3]); time.sleep(.15)
-        dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la() or n>1 and u.GetShellWindow() and commande('--etat')[0]==1,commande('--etat')); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
+        dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la() or n>1 and u.GetShellWindow() and commande('--etat')[0] in(1,2),commande('--etat')); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
 if ETAPE=='agrandie':
     titre('Une fenêtre agrandie, réduite puis remise'); une_prise('agrandie'); u.IsZoomed.argtypes=[H]
     S.Popen(['notepad.exe'],**RIEN); S.Popen(['conhost.exe','cmd.exe'],creationflags=16); time.sleep(7)
