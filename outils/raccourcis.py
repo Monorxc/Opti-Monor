@@ -398,7 +398,7 @@ def essai_remedes():
         [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); presser(0,0x0D); time.sleep(1.2); presser(0,0x1B); time.sleep(.4); t=texte_note(); return any(ord(c)>0x2000 for c in t),ascii(t)
     place()
     commande('--quitter'); attendre(explorateur_la,15); time.sleep(6)
-    for remede in {'remedesA':[(0,700),(0,1500)],'remedesB':[(0,3000),(5000,0)],'remedesC':[(1500,1500),(2500,3000)]}[ETAPE]:
+    for remede in {'remedesA':[(1,700),(1,1500)],'remedesB':[(1,3000),(5000,0)],'remedesC':[(1500,1500),(2500,3000)]}[ETAPE]:
         os.environ.update(OM_REPOS=str(remede[0]),OM_DEUX=str(remede[1])); place(); bons=0
         for n in range(6):
             devant_note(); f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None); u.SendMessageW(H(h),0x0C,0,C.c_wchar_p('')); a=hote()
