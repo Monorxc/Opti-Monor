@@ -1,0 +1,48 @@
+# Essais jetables, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
+name: Essai des paramètres
+on:
+  push:
+    branches: [essai-parametres]
+    paths: ['.github/**', 'outils/**', 'Rust/**']
+concurrency:
+  group: essai-parametres
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-11-arm, windows-2025]
+        lot: ['mesure 1080']
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    env:
+      M: ${{ matrix.machine }}
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        if: hashFiles('Rust/barre/Cargo.toml') != ''
+        with:
+          path: |
+            ~/.cargo/registry
+            Rust/barre/target
+          key: barre-${{ matrix.machine }}-${{ hashFiles('Rust/barre/src/**') }}
+          restore-keys: barre-${{ matrix.machine }}-
+      - name: Fabriquer la barre
+        if: hashFiles('Rust/barre/Cargo.toml') != ''
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --no-self-update
+          cd Rust/barre
+          cargo +1.101.0 build --profile essai
+          cp target/essai/Barre.exe ../../Barre.exe
+      - name: Essayer
+        run: |
+          set -- ${{ matrix.lot }}
+          while [ -n "$1" ]; do bash outils/etape.sh $1 $2; shift 2; done

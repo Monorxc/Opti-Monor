@@ -1,0 +1,91 @@
+"""Notre barre à la place de l'Explorateur, et des applications ouvertes par elle, comme le ferait une personne : touches du clavier et programmes épinglés.
+    preuve.py <sortie> <Barre.exe> <partie>"""
+from base import *
+BARRE=os.path.abspath(sys.argv[2]); PARTIE=sys.argv[3]; D=os.path.abspath('donnees-barre'); os.makedirs(D,exist_ok=True); FIN=time.time()+float(sys.argv[4])
+u.GetPropW.restype=C.c_void_p; u.GetPropW.argtypes=[H,W.LPCWSTR]; u.keybd_event.argtypes=[C.c_ubyte,C.c_ubyte,W.DWORD,C.c_void_p]; u.GetForegroundWindow.restype=H
+silence('reg','add',r'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE','/v','DisablePrivacyExperience','/t','REG_DWORD','/d','1','/f')
+def touches(*v):
+    for x in v: u.keybd_event(x,0,1 if x in(0x5B,0xB7) else 0,None); time.sleep(.02)
+    for x in v[::-1]: u.keybd_event(x,0,3 if x in(0x5B,0xB7) else 2,None); time.sleep(.02)
+def notre(f): return bool(f and u.GetPropW(f,'OptiMonor.Bureau'))
+def bureaux():
+    v=[]; f=None
+    while f:=u.FindWindowExW(None,f,'Progman',None): v.append(('nous' if notre(f) else nom_de(pid_de(f)),'visible' if u.IsWindowVisible(f) else 'cachée',rect(f)))
+    return v
+def noirs():
+    """La part de points noirs de l'écran, barre comprise : un bureau vide se voit tout de suite."""
+    g=C.windll.gdi32; g.CreateCompatibleDC.restype=g.CreateCompatibleBitmap.restype=g.SelectObject.restype=C.c_void_p; u.GetDC.restype=C.c_void_p; g.GetPixel.argtypes=[C.c_void_p,C.c_int,C.c_int]; g.StretchBlt.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_void_p]+[C.c_int]*4+[W.DWORD]
+    d=u.GetDC(None); L,T=u.GetSystemMetrics(0),u.GetSystemMetrics(1); m=g.CreateCompatibleDC(C.c_void_p(d)); b=g.CreateCompatibleBitmap(C.c_void_p(d),40,30); g.SelectObject(C.c_void_p(m),C.c_void_p(b)); g.StretchBlt(m,0,0,40,30,d,0,0,L,T,0x40CC0020)
+    n=sum(g.GetPixel(m,x,y)==0 for x in range(40) for y in range(30)); g.DeleteObject(C.c_void_p(b)); g.DeleteDC(C.c_void_p(m)); u.ReleaseDC(None,C.c_void_p(d)); return round(n/1200,2)
+def etat(): f=u.GetShellWindow(); return dict(place='nous' if notre(f) else nom_de(pid_de(f)) if f else None,explorer=len(des('explorer.exe')),barres=len([f for f in fenetres() if classe(f)=='OptiMonor.Barre']),hote=len(des('ShellAppRuntime.exe')),noir=noirs())
+def journal(n=60):
+    try: print('   journal :',*open(os.path.join(D,'barre.log'),encoding='utf-8').read().splitlines()[-n:],sep='\n       ')
+    except OSError: pass
+def verifier(q,ok,detail=''): BILAN.append((bool(ok),q)); dire('OK    ' if ok else 'ECHEC ',q,detail); return ok
+BILAN=[]
+A=json.loads((lambda t: t[t.index('['):])(ps1(open(os.path.join(ICI,'apps.ps1'),encoding='utf-8').read())))
+def de(n): return next((a for a in A if n in a['id']),None)
+V=[(n,a) for n,a in(('Calculatrice',de('WindowsCalculator')),('Horloge',de('WindowsAlarms')),('Store',de('WindowsStore_')),('Photos',de('Photos')),('Bloc-notes',de('WindowsNotepad')),('Terminal',de('WindowsTerminal')),('Paint',de('.Paint'))) if a]
+open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\nNoms=0\nProgrammesEpingles='+'|'.join(a['id'] for _,a in V)+'\n')
+dire('épinglées',[n for n,_ in V])
+S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
+if attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),200) is None: dire('la barre n\'a pas pris la place',etat()); journal(); sys.exit(1)
+time.sleep(5); dire('la barre tient la place',etat(),bureaux()); photo(PARTIE+'-debut')
+def ouvrir(nom,geste,s=25,garder=False):
+    """Une vraie touche, et le temps jusqu'à la fenêtre. Pendant ce temps : l'Explorateur est-il venu, l'écran a-t-il noirci ?"""
+    avant=montrees(); d=time.time(); geste(); t=dev=None; ex=0; noir=0; sans=0
+    while time.time()-d<s:
+        v=[f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]
+        ex=max(ex,len(des('explorer.exe'))); noir=max(noir,noirs()); sans+=not [f for f in fenetres() if classe(f)=='OptiMonor.Barre']
+        if v: t=round(time.time()-d,2); break
+        time.sleep(.03)
+    time.sleep(.5); v=[f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]; dev=u.GetForegroundWindow() in v
+    r=dict(nom=nom,t=t,devant=dev,explorer=ex,noir=noir,sans_barre=sans,vu=[(classe(f)[:26],texte(f)[:24]) for f in v])
+    if not garder: fermer(v); attendre(lambda: not [f for f in v if u.IsWindow(f) and u.IsWindowVisible(f) and not masquee(f)],5)
+    r['f']=v; return r
+def epingle(n): i=[x for x,_ in V].index(n); return lambda: touches(0x5B,0x31+i)
+GESTES={'Paramètres':lambda: touches(0x5B,0x49),**{n:epingle(n) for n,_ in V}}; UWP=[n for n in GESTES if n not in('Bloc-notes','Terminal','Paint')]
+def resume(R):
+    for n in GESTES:
+        x=[r for r in R if r['nom']==n]; t=sorted(r['t'] for r in x if r['t'])
+        if x: verifier(f"{n} : {len(t)} sur {len(x)}",len(t)==len(x),f"temps {t[0] if t else '-'} / {t[len(t)//2] if t else '-'} / {t[-1] if t else '-'} s, devant {sum(r['devant'] for r in x)}, Explorateur vu {sum(r['explorer']>0 for r in x)}, noir au plus {max(r['noir'] for r in x)}, sans barre {sum(r['sans_barre'] for r in x)}")
+def repos(s=60): return attendre(lambda: not des('ShellAppRuntime.exe') and notre(u.GetShellWindow()),s,.2)
+if PARTIE=='chaud':
+    R=[]; i=0
+    while time.time()<FIN and i<31:
+        for n,g in GESTES.items():
+            r=ouvrir(n,g); R.append(r); f=r.pop('f')
+            if not r['t'] or not r['devant'] or r['explorer'] or i<2: dire(i,json.dumps(r,ensure_ascii=False),etat()); r['t'] or photo(f'rate-{i}-{n[:4]}')
+        i+=1
+        if i in(1,15,30): dire(i,'tours',etat(),memoire('Barre.exe','ShellAppRuntime.exe','ShellExperienceHost.exe','StartMenuExperienceHost.exe','ApplicationFrameHost.exe','TextInputHost.exe','RuntimeBroker.exe'),bureaux()); photo(f'chaud-{i}')
+    resume(R); dire('l\'hôte s\'en va en',repos()); e=etat(); verifier('à la fin : notre bureau, pas d\'Explorateur, rien de noir',e['place']=='nous' and not e['explorer'] and e['noir']<.3 and e['barres'],(e,bureaux())); time.sleep(5); dire('mémoire après',{x['nom']:x['privee']//1024 for x in processus() if x['nom'] in('Barre.exe','ShellExperienceHost.exe','StartMenuExperienceHost.exe','ApplicationFrameHost.exe','TextInputHost.exe')})
+if PARTIE=='froid':
+    R=[]; i=0
+    while time.time()<FIN-70 and i<40:
+        n=UWP[i%len(UWP)]; r=ouvrir(n,GESTES[n]); r.pop('f'); R.append(r); t=repos(); e=etat(); dire(i,json.dumps(r,ensure_ascii=False),'| repos en',t,e); i+=1
+        if i<3 or not r['t']: photo(f'froid-{i}')
+        if t is None or e['place']!='nous' or e['explorer']: verifier(f'{i} : état propre après',False,(e,bureaux())); attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),90)
+        time.sleep(1)
+    resume(R)
+if PARTIE=='cas':
+    titre('Deux d\'un coup, rien d\'ouvert avant'); avant=montrees(); touches(0x5B,0x49); time.sleep(.15); GESTES['Calculatrice' if 'Calculatrice' in GESTES else 'Horloge' if 'Horloge' in GESTES else 'Bloc-notes'](); d=time.time(); q=lambda: [f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]; attendre(lambda: len(q())>1,30); verifier('les deux sont là',len(q())>1,(round(time.time()-d,2),decrire(q()),etat())); photo('deux'); fermer(q()); repos()
+    titre('Une grosse copie vers le Bureau, faite par notre bureau')
+    B=os.path.join(os.path.expanduser('~'),'Desktop'); src=os.path.abspath('gros.bin'); N=6<<30; silence('fsutil','file','createnew',src,str(N),s=60); g=os.path.join(B,'gros.bin'); ps1(f"Set-Clipboard -Path '{src}'")
+    f=u.GetShellWindow(); vieux=pid_de(f); u.SetForegroundWindow(f); touches(0x11,0x56); dire('collé : fichier visible en',attendre(lambda: os.path.exists(g),20),'fenêtre de copie',decrire([x for x in fenetres() if classe(x)=='OperationStatusWindow'])); time.sleep(1); ecrit=lambda: next((x for x in [disque()]),0)
+    def disque():
+        class IO(C.Structure): _fields_=[(n,C.c_ulonglong) for n in 'abcdef']
+        h=k.OpenProcess(0x1000,False,vieux); i=IO(); ok=h and k.GetProcessIoCounters(C.c_void_p(h),C.byref(i)); h and k.CloseHandle(h); return i.e>>20 if ok else None
+    a=ecrit(); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); b=ecrit(); dire('pendant la copie',json.dumps({x:y for x,y in r.items() if x!='f'},ensure_ascii=False),'écrits (Mo)',a,'puis',b,'ancien bureau',nom_de(vieux),[decrire([x for x in fenetres() if classe(x)=='OperationStatusWindow'])],etat()); photo('copie')
+    dire('la copie finit en',attendre(lambda: nom_de(vieux)=='?' or not [x for x in fenetres() if classe(x)=='OperationStatusWindow'],180)); time.sleep(2); fin=ecrit(); verifier('la copie est entière',os.path.exists(g) and os.path.getsize(g)==N and a is not None and a<N>>20 and (fin is None or fin>=N>>20),('commencée à',a,'finie à',fin,'ancien bureau encore là',nom_de(vieux))); verifier('la copie courait encore à l\'ouverture',a is not None and b is not None and a<N>>20); fermer(r['f']); repos(); os.path.exists(g) and os.remove(g)
+    titre('Un autre programme demande les Paramètres lui-même')
+    for q in('ms-settings:','calculator:'):
+        avant=montrees(); P=S.Popen([sys.executable,'-S',LANCEUR,'execute',q,os.path.abspath('rep-tiers.txt')],**RIEN); d=time.time(); t=attendre(lambda: [f for f in montrees()-avant if classe(f)=='ApplicationFrameWindow'],60); verifier(f'{q} demandé par un autre',t is not None,(t,etat())); photo('tiers'); fermer([f for f in montrees()-avant if classe(f)=='ApplicationFrameWindow']); dire('repos',repos())
+    titre('L\'application reste ouverte, réduite, deux minutes'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); f=(r['f'] or [None])[0]; f and u.ShowWindow(f,6); time.sleep(45); dire('réduite',etat(),'vit' if f and u.IsWindow(f) else 'fermée'); f and u.ShowWindow(f,9); time.sleep(1); verifier('elle revient',f and not masquee(f) and u.IsWindowVisible(f),etat()); photo('reduite')
+    titre('Le programme de Windows est arrêté pendant ce temps'); tuer('ShellAppRuntime.exe',1); time.sleep(4); dire(etat(),bureaux()); photo('hote-tue'); r2=ouvrir('Paramètres',GESTES['Paramètres']); verifier('Paramètres se rouvre après',r2['t'],{x:y for x,y in r2.items() if x!='f'}); repos()
+    r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); tuer('ShellAppRuntime.exe',5); dire('avec un code de plantage'); t=attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),150,.3); verifier('tout se remet en place',t is not None,(t,etat())); fermer(r['f'] or []); time.sleep(2)
+    titre('La barre est tuée, une application du Store ouverte'); attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),100); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); dire(etat()); chef=[x for x in des('Barre.exe')]; b=[f for f in fenetres(False) if classe(f)=='OptiMonor.Barre']; h=b and k.OpenProcess(1,False,pid_de(b[0])); h and k.TerminateProcess(h,9); t=attendre(explorateur_la,60); verifier('l\'Explorateur revient',t is not None,(t,'hôte',len(des('ShellAppRuntime.exe')),'dossiers',len([f for f in fenetres() if classe(f)=='CabinetWClass']))); time.sleep(3); photo('barre-tuee')
+    t=attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),150,.3); dire('la barre a repris en',t,etat())
+if PARTIE!='cas':
+    r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); dire('avant de rendre',etat())
+S.run([BARRE,'--rendre','--donnees',D],timeout=90,**RIEN); verifier('« Rendre », une application ouverte : l\'Explorateur revient',attendre(explorateur_la,45) is not None,etat()); time.sleep(3); verifier('pas d\'hôte ni de dossier de trop',not des('ShellAppRuntime.exe') and not [f for f in fenetres() if classe(f)=='CabinetWClass']); photo(PARTIE+'-rendu'); S.run([BARRE,'--quitter','--donnees',D],timeout=60,**RIEN); journal(120)
+titre('BILAN '+PARTIE); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('  ','ok  ' if x[0] else 'RATÉ',x[1]) for x in BILAN]
