@@ -7,7 +7,11 @@ class NII(C.Structure): _fields_=[('cb',W.DWORD),('f',C.c_void_p),('n',W.UINT),(
 P=C.WINFUNCTYPE(C.c_ssize_t,C.c_void_p,W.UINT,C.c_size_t,C.c_ssize_t); u.DefWindowProcW.argtypes=[C.c_void_p,W.UINT,C.c_size_t,C.c_ssize_t]; u.DefWindowProcW.restype=C.c_ssize_t; u.CreateWindowExW.restype=C.c_void_p; u.LoadIconW.restype=C.c_void_p; u.LoadIconW.argtypes=[C.c_void_p,C.c_void_p]
 cree=u.RegisterWindowMessageW('TaskbarCreated')
 def ajouter():
-    n=NID(); n.cb=C.sizeof(n); n.f=f; n.n=7; n.quels=7; n.m=0x8001; n.icone=u.LoadIconW(None,32515 if mode=='sourd' else 32516); n.texte='Faux '+mode; dire('ajoutée',s.Shell_NotifyIconW(0,C.byref(n)))
+    n=NID(); n.cb=C.sizeof(n); n.f=f; n.n=7; n.quels=7; n.m=0x8001; n.icone=u.LoadIconW(None,32515 if mode=='sourd' else 32516); n.texte='Faux '+mode; 
+    for essai in range(20): # Windows la refuse tant que sa barre s'ouvre
+        x=s.Shell_NotifyIconW(0,C.byref(n)); dire('ajoutée',x)
+        if x: return
+        time.sleep(1)
 def ou(): i=NII(); i.cb=C.sizeof(i); i.f=f; i.n=7; r=W.RECT(); h=s.Shell_NotifyIconGetRect(C.byref(i),C.byref(r)); dire('place',hex(h&0xffffffff),(r.left,r.top,r.right,r.bottom))
 def recevoir(h,m,w,l):
     if m==cree: dire('annonce entendue'); mode=='poli' and ajouter()

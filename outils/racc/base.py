@@ -2,7 +2,7 @@
 from commun import *
 import atexit, faulthandler, shutil, struct, zlib
 # Argument 3 : l'étape, 4 : son délai. Passé ce délai, l'essai dit où il était et s'arrête ; le script du workflow remet alors l'Explorateur.
-ETAPE=sys.argv[3]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr)
+ETAPE=sys.argv[3].split('-')[0]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr)
 RIEN=dict(stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
 def silence(c,t=20,**k):
     """Une commande, sans jamais lire sa sortie : un Explorateur lancé par elle garderait le tuyau ouvert."""

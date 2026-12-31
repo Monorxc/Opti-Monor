@@ -223,6 +223,9 @@ def cherche(l):
     import re; m=re.search(r'(-?)\+?[gmd]:Recherche',l); return bool(m and not m.group(1))
 def modifier(e):
     """Clic droit sur la recherche, puis « Déplacer… » au clavier : le vrai chemin de la personne."""
+    # Sous une fenêtre agrandie, elle se replie : la souris au bord de l'écran la rouvre d'abord.
+    z=principale(); q=rect(z[0]) if z[0] else e
+    if q[3]-q[1]<30: souris((q[0]+q[2])//2,u.GetSystemMetrics(1)-1,12); t=attendre(lambda: rect(z[0])[3]-rect(z[0])[1]>=30,4,.05); time.sleep(.6); e=rect(z[0]); dire('   repliée, rouverte en',t,e)
     souris(e[0]+34,milieu_barre(e),8); bouton(8); bouton(16); m=attendre(lambda: fen('#32768'),4); time.sleep(.5); photo('g-menu'); verifier('clic droit sur un élément : son menu',m)
     touche(0x28); touche(0x28); touche(0x0D); r=attendre(lambda: visible('détail'),4); time.sleep(.8); return verifier('« Déplacer » ouvre « Modifier la barre »',r)
 def tirer(a,b,quoi,photo_en_route=None):
@@ -473,7 +476,7 @@ if ETAPE=='touchewin':
         mesurer('une notification',lambda: dire('notification',ps1(toast))); photo(f'touche-{mode}-3')
         def plein():
             f=w[0]; st=u.GetWindowLongW(H(f),-16); u.SetWindowLongW(H(f),-16,C.c_long(st&~0xCF0000)); u.SetWindowPos(H(f),None,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0x20); u.SwitchToThisWindow(H(f),True); time.sleep(3); u.SetWindowLongW(H(f),-16,C.c_long(st)); u.SetWindowPos(H(f),None,80,80,500,300,0x20); time.sleep(1)
-        w and mesurer('sortie d\'un jeu en plein écran',plein); silence('taskkill /im notepad.exe /f'); silence('taskkill /im charmap.exe /f'); journal(10); touche(0x5B,0x52); time.sleep(1.5); verifier('Windows + R marche toujours',[f for f in fen('#32770') if 'run' in texte(f).lower() or 'cuter' in texte(f).lower()]); coup((0x1B,))
+        w and mesurer('sortie d\'un jeu en plein écran',plein); silence('taskkill /im notepad.exe /f'); silence('taskkill /im charmap.exe /f'); journal(10); touche(0x5B,0x52); t=attendre(lambda: [f for f in fen('#32770') if 'run' in texte(f).lower() or 'cuter' in texte(f).lower()],12); verifier('Windows + R marche toujours',t is not None,(t,texte(u.GetForegroundWindow()))); photo('win-r'); coup((0x1B,))
     commande('--quitter')
 if ETAPE=='uac':
     # Une seule demande d'autorisation : combien de fenêtres et de consent.exe, et combien de fois le programme démarre. Le son lui-même ne s'entend pas ici.
@@ -1064,7 +1067,9 @@ if ETAPE=='jeutard':
                 if barre_windows(): fige=True; break
                 nt.NtResumeProcess(h); dire('déjà parti, essai',essai); attendre(bureau_a_nous,20); propre()
             if not fige: dire('jamais figé à temps',notes()); continue
-            t=attendre(lambda: any('ne part pas' in x for x in lignes_j()[n0:]),30); dire('renoncé après',t); time.sleep(3)
+            t=attendre(lambda: any('ne part pas' in x for x in lignes_j()[n0:]) or bureau_a_nous(),30); dire('renoncé, ou place prise quand même, après',t); time.sleep(3)
+            if bureau_a_nous():
+                time.sleep(20); verifier(f"{quel}, tour {tour+1} : figé, il est écarté, et notre bureau est là",bureau_a_nous() and not barre_windows() and not vit(p) and t<13,(t,vit(p))); photo(f'{quel}-{tour+1}'); [print('      ',x) for x in lignes_j()[n0:]]; continue
             if tour:
                 # Figé une deuxième fois, juste après avoir rendu sa barre et son bureau : son programme garde la place du suivant.
                 moi=k.GetCurrentProcess(); C.windll.winmm.timeBeginPeriod(1); k.SetProcessAffinityMask(h,1); k.SetPriorityClass(h,0x40); k.SetProcessAffinityMask(moi,1); k.SetPriorityClass(moi,0x80); d=time.time(); nt.NtResumeProcess(h)

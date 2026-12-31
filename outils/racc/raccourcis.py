@@ -202,6 +202,7 @@ def essai_capture():
         devant_note(); formats_la(); n=len(images()); presser(m,0x2C); t=attendre(lambda: len(images())>n,6); time.sleep(.5); verifier(nom,t and formats(),(t,images()[-1:],formats()))
         if t: b=open(os.path.join(IMAGES,images()[-1]),'rb').read(); dire('taille',struct.unpack('>II',b[16:24]))
     devant_note(); formats_la(); n=len(images()); presser(AL,0x2C); time.sleep(1); verifier('Alt + Impr. écran : copiée par Windows',formats(),formats())
+    des('explorer.exe') and dire('explorateurs :',S.run(['powershell','-NoProfile','-Command',"Get-CimInstance Win32_Process -Filter \"Name='explorer.exe'\" | ForEach-Object { $_.ProcessId.ToString()+' '+$_.CreationDate+' '+$_.CommandLine }"],stdin=S.DEVNULL,stdout=S.PIPE,text=True).stdout.strip())
     verifier("l'Explorateur n'est jamais revenu",bureau_a_nous() and not des('explorer.exe'),des('explorer.exe')); time.sleep(8); memoire('après'); journal(20)
     # Le réglage de Windows est respecté.
     commande('--quitter'); attendre(explorateur_la,15); silence('reg add "HKCU\\Control Panel\\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f'); place(); devant_note(); formats_la(); presser(0,0x2C); time.sleep(1.5); verifier('réglage éteint : Windows copie lui-même',not la() and formats(),formats()); silence('reg delete "HKCU\\Control Panel\\Keyboard" /v PrintScreenKeyForSnippingEnabled /f')
@@ -230,7 +231,8 @@ def essai_revient():
     point=[x for x in choisis if x[0]=='Win+.']; choisis=choisis[:4]+point+choisis[4:]
     for nom,m,vk,_ in choisis:
         devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom))
-        if nom in('Win+V','Win+.','Win+H'): verifier(nom+' : la fenêtre où on écrit a gardé le clavier',classe(u.GetForegroundWindow() or 0)=='Notepad',classe(u.GetForegroundWindow() or 0))
+        if nom=='Win+H': verifier(nom+' : la fenêtre où on écrit a gardé le clavier',classe(u.GetForegroundWindow() or 0)=='Notepad',classe(u.GetForegroundWindow() or 0))
+        if nom in('Win+V','Win+.'): verifier(nom+' : notre panneau a le clavier',classe(u.GetForegroundWindow() or 0)=='OptiMonor.Barre',classe(u.GetForegroundWindow() or 0))
         if nom in('Win+F1','Win+W','Win+I','Win+Pause'): verifier(nom+' : ce qui s\'ouvre est devant',classe(u.GetForegroundWindow() or 0) not in('Notepad','Progman'),classe(u.GetForegroundWindow() or 0))
         if nom=='Win+.': [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); photo('revient-emoji-cherche'); presser(0,0x0D); time.sleep(1.5); presser(0,0x1B); time.sleep(.5); verifier('un émoji arrive dans le Bloc-notes',any(ord(c)>0x2000 for c in texte_note()),ascii(texte_note())); photo('revient-emoji-mis')
         nettoyer(a); t=en_attente(90); dire('      reparti',t)

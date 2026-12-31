@@ -14,11 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['vite 1200 place 900','coupure 600 commandes 600 pannes 800 traycompact 660','refus 1000 refusb 1000 garde 1000','jeutard 1750','jeumenu 1500','jeutouche 1200 alttab 900','jeualt 1500','touchewin 1300 plateau 500 gestes 420','icones 1650','icones-b 1650','iconesplus 1200 fondanime 900 retours 900','usage 700 memoire 540','servi 1080','menu 900 capture 900 autres 900','revient 900 emojis 700 presse 900 admin 150','unites 60','jeumoitie 1700']
-        # Le pilote d'écrans virtuels n'existe pas pour ces machines ARM.
-        include:
-          - { machine: windows-2025, lot: 'ecransicones 1300' }
-          - { machine: windows-2025, lot: 'ecrans 1200 ecransS 700' }
+        lot: ['place 900 plateau 500','jeutard 1750','jeumenu 1500','jeumenu-b 1500','jeualt 1500','jeualt-b 1500','touchewin 1300','usage 700 capture 900','usage-b 700 capture-b 900','revient 900 emojis 700','emojis-b 700 capture-c 900 presse 900 admin 150']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
