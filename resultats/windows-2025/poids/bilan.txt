@@ -1,22 +1,16 @@
 début poids
-04:26:38 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
-04:26:38    réglage du calme : 0x0
-04:28:47       évènement Dismissed +57.87 2
-04:30:57       évènement Dismissed +187.45 2
-04:33:07       évènement Dismissed +317.49 2
-04:35:17       évènement Dismissed +447.26 2
-04:37:27       évènement Dismissed +447.84 2
-04:39:38       évènement Dismissed +448.69 2
-
-au repos
-   avant  privée Mo [15.9, 15.7, 15.7] présente Mo [10.3, 10.3, 10.2] fils [18, 16, 16] processeur ms par seconde [1.511, 1.897, 1.519] | milieu 15.7 10.3 1.519
-   après  privée Mo [15.8, 15.8, 17.0] présente Mo [10.4, 10.3, 11.9] fils [17, 17, 16] processeur ms par seconde [1.395, 1.812, 1.353] | milieu 15.8 10.4 1.395
-
-six cartes à l'écran
-   avant  privée Mo [18.2, 17.1, 16.6] présente Mo [10.8, 12.0, 10.3] fils [16, 15, 16] processeur ms par seconde [1.304, 1.374, 1.321] | milieu 17.1 10.8 1.321
-   après  privée Mo [21.3, 24.1, 23.5] présente Mo [15.8, 17.1, 16.6] fils [19, 17, 19] processeur ms par seconde [27.552, 20.105, 20.561] | milieu 23.5 16.6 20.561
-
-une demi-minute après
-   avant  privée Mo [19.3, 17.0, 14.8] présente Mo [12.1, 12.0, 10.1] fils [16, 15, 16] processeur ms par seconde [1.272, 1.449, 2.118] | milieu 17.0 12.0 1.449
-   après  privée Mo [18.7, 18.5, 18.6] présente Mo [13.2, 12.6, 13.1] fils [19, 17, 19] processeur ms par seconde [1.406, 2.264, 1.13] | milieu 18.6 13.1 1.406
-code de fin : 0
+sortie/poids/fabrication.txt:error[E0063]: missing field `filet` in initializer of `Matiere`
+sortie/poids/fabrication.txt-   --> src\decor.rs:213:9
+sortie/poids/fabrication.txt-    |
+sortie/poids/fabrication.txt-213 | ...   Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(if panneau { 0.3 + 0.5 * v } else { mini(0.3) }, 0.85), text...
+sortie/poids/fabrication.txt-    |       ^^^^^^^ missing `filet`
+sortie/poids/fabrication.txt-
+sortie/poids/fabrication.txt:error[E0609]: no field `creux` on type `Calcul`
+sortie/poids/fabrication.txt-   --> src\decor.rs:273:23
+sortie/poids/fabrication.txt-    |
+sortie/poids/fabrication.txt-273 |         plaque.calcul.creux = true;
+sortie/poids/fabrication.txt-    |                       ^^^^^ unknown field
+sortie/poids/fabrication.txt-    |
+sortie/poids/fabrication.txt-    = note: available field is: `fumee`
+--
+sortie/poids/fabrication.txt:error: could not compile `opti-barre` (bin "Barre") due to 2 previous errors
