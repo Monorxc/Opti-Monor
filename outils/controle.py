@@ -1,5 +1,6 @@
 """Le témoin : l'Explorateur de cette machine sait-il montrer une notification ? Puis la même chose sans lui, et à son retour."""
 from notif import *
+import subprocess, sys
 remise(); fond(); time.sleep(2); dire('WINDOWS',version_windows()); inscrire(); preparer_le_son(); image=os.path.abspath('fond.png')
 def mode_neuf():
     r=subprocess.run([sys.executable,'-c','from winrt.windows.ui.notifications import ToastNotificationManager as T;print(int(T.get_default().notification_mode))'],capture_output=True,text=True); return (r.stdout or r.stderr[-200:]).strip()
