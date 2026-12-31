@@ -208,6 +208,9 @@ const T_ALLUMES: usize = 32;
 /// La session devait se fermer : est-elle encore là ? Windows arrête un programme bien avant.
 const T_ANNULE: usize = 46;
 const ANNULE: u32 = 7000;
+/// Une commande arrivée pendant que la barre faisait autre chose : elle est suivie dès qu'elle est libre.
+const T_ORDRE: usize = 47;
+static ORDRE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 /// Ce que Windows a dit des écrans en dernier.
 static ETEINTS: AtomicBool = AtomicBool::new(false);
 const REVEILS: [u32; 2] = [900, 5000];
@@ -551,6 +554,24 @@ fn liberer_les_places(b: &mut [Barre]) -> bool {
     b.iter_mut().fold(true, |tout, b| remplacer::liberer(b.s.f, &mut b.prise) && tout)
 }
 /// La même chose sans figer la barre : si l'Explorateur est occupé, elle réessaie un peu plus tard.
+/// `--remplacer` et `--rendre` demandent : 1, prendre la place ; 0, la rendre. La demande arrive parfois au milieu d'une prise de place :
+/// oubliée, la barre et celle qui la commande se disputeraient l'Explorateur.
+fn remplacer_ici(f: HWND, oui: usize) {
+    if oui > 1 {
+        return;
+    }
+    let fait = avec(f, |b| {
+        b.reglages.mettre(Champ::Remplacer, oui as i32);
+        verifier("réglage", b.appliquer(true));
+    });
+    if fait.is_none() {
+        ORDRE.store(oui, Ordering::Relaxed);
+        unsafe { SetTimer(Some(f), T_ORDRE, 50, None) };
+        return;
+    }
+    ORDRE.store(usize::MAX, Ordering::Relaxed);
+    suivre_les_reglages();
+}
 fn rendre_bientot(b: &mut [Barre]) {
     if !rendre(b, 400) {
         unsafe { SetTimer(Some(chef()), T_RENDRE, 1000, None) };
@@ -1143,7 +1164,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let _ = unsafe { DestroyWindow(f) };
             return LRESULT(0);
         }
-        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE | T_ALLUMES | T_ANNULE) => {
+        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE | T_ALLUMES | T_ANNULE | T_ORDRE) => {
             let _ = unsafe { KillTimer(Some(f), w.0) };
             return match w.0 {
                 T_FENETRES | T_COUVERTES => fait("fenêtres", fenetres()),
@@ -1195,6 +1216,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     LRESULT(0)
                 }
                 T_RENDRE => fait("barre de Windows", finir_de_rendre()),
+                T_ORDRE => {
+                    remplacer_ici(f, ORDRE.swap(usize::MAX, Ordering::Relaxed));
+                    LRESULT(0)
+                }
                 T_ANNULE => {
                     if unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
                         unsafe { SetTimer(Some(f), T_ANNULE, ANNULE, None) };
@@ -1390,11 +1415,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(BARRES.with(|b| b.try_borrow().is_ok_and(|b| memoire::ecrire(&b))) as isize);
             }
             if w.0 < 2 {
-                avec(f, |b| {
-                    b.reglages.mettre(Champ::Remplacer, w.0 as i32);
-                    verifier("réglage", b.appliquer(true));
-                });
-                suivre_les_reglages();
+                remplacer_ici(f, w.0);
             }
             return LRESULT(if remplacer::actif() { 2 } else { 1 });
         }
