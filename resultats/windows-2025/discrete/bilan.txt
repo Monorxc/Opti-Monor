@@ -1,0 +1,32 @@
+début discrete
+04:47:08 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
+04:47:08    réglage du calme : 0x0
+
+===== avec normale
+04:47:09     NotificationHandler [{'RecordId': 157, 'PrimaryId': 'Essai.OptiMonor', 'WNSId': 'NonImmersivePackage', 'HandlerType': 'app:desktop', 'WNFEventName': None, 'SystemDataPropertySet': None, 'CreatedTime': '2026-12-31 04:47:08', 'ModifiedTime': '2026-12-31 04:47:08', 'ParentId': None, 'ContainerSid': None}, {'RecordId': 156, 'PrimaryId': 'Microsoft.SecHealthUI_8wekyb3d8bbwe!SecHealthUI', 'WNSId': None, 'HandlerType': 'app:immersive', 'WNFEventName': None, 'SystemDataPropertySet': None, 'CreatedTime': '2026-12-31 04:45:07', 'ModifiedTime': '2026-12-31 04:45:07', 'ParentId': None, 'ContainerSid': None}, {'RecordId': 155, 'PrimaryId': 'NotifyIconGeneratedAumid_573328354944499796', 'WNSId': 'NonImmersivePackage', 'HandlerType': 'app:desktop', 'WNFEventName': None, 'SystemDataPropertySet': None, 'CreatedTime': '2026-12-31 04:44:37', 'ModifiedTime': '2026-12-31 04:44:37', 'ParentId': None, 'ContainerSid': None}]
+04:47:09     HandlerSettings [{'HandlerId': 157, 'SettingKey': 'c:storage:toast', 'Value': 1}, {'HandlerId': 157, 'SettingKey': 'c:voip', 'Value': 0}, {'HandlerId': 157, 'SettingKey': 'c:storage:tile', 'Value': 0}]
+04:47:09     Notification [{'Order': 1, 'Id': 2, 'HandlerId': 157, 'ActivityId': b'\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': b'rmale</text><text>Un texte</text></binding></visual></toast>', 'Tag': 'n', 'Group': '', 'ExpiryTime': 134434252283051072, 'ArrivalTime': 134431660283051072, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431657669096653, 'ExpiresOnReboot': 0}]
+04:47:09     WNSPushChannel [{'ChannelId': '1;12917244208701155133', 'HandlerId': 99, 'Uri': 'https://wns2-bn3p.notify.windows.com/?token=AwYAAACrDqPoPorbcK6u%2fPEykf1%2b8Vdu2qEEKhVCl19ONEIuVH%2bI4hCKVft5Gbi8%2f80BSByar94yT%2fxwhZssMXD%2bC1iA5NkdbwQoghZVyu4uCpiJhq6DVAnnCkuvfUa5SZsurVa8kEvS0oNr3t72xNggwG6j', 'ExpiryTime': 134457578420000000, 'CreatedTime': 134431658423323806, 'DeviceVersion': 2}]
+04:47:09     Metadata [{'Key': 'CurrentNotificationId', 'Value': 2}, {'Key': 'raw:maxCount', 'Value': 5}, {'Key': 'toastCondensed:maxCount', 'Value': 80}]
+04:47:09     NotificationData []
+04:47:09     HandlerAssets []
+04:47:09     TransientTable []
+04:47:09     TimedNotification []
+04:47:09    histoire : ERREUR OSError [WinError -2143420155] The notification platform is unavailable.
+
+===== avec discrète
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\discrete.py", line 18, in <module>
+    tout(ou+' normale',tag='n'); tout(ou+' discrète',tag='d',suppress_popup=True); tout(ou+' prioritaire',tag='p',priority=1)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\discrete.py", line 5, in tout
+    titre(nom); toast(xml(nom),**k); time.sleep(1.5); r=rangs()[-1]; n=r['Id']
+                ^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\notif.py", line 41, in toast
+    n=TM.create_toast_notifier_with_id(aid); n.show(t); VIVANTES.append((n,t)); return t0
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\winrt\runtime\_internals.py", line 173, in method
+    return getattr(self, name)(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [WinError -2143420155] The notification platform is unavailable.
+code de fin : 1
