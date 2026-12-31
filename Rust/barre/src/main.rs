@@ -1622,6 +1622,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
                 }
             }
         }
+        notifications::fermer();
         let _ = DeregisterShellHookWindow(f);
         if let Ok(a) = allumes {
             let _ = UnregisterPowerSettingNotification(a);

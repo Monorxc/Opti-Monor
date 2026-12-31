@@ -16,7 +16,7 @@ use crate::toast_clic::{self as clic, Com};
 use crate::{fenetres, interface, lieux, noter};
 use smooth_compose::painter::Shared;
 use smooth_compose::*;
-use smooth_shapes::color::Palette;
+use smooth_shapes::color::{Color, Palette};
 use smooth_shapes::{rect, Rect};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
@@ -119,8 +119,13 @@ struct Parlee {
 }
 static MOISSONS: Mutex<Vec<Moisson>> = Mutex::new(vec![]);
 static PARLEES: Mutex<Vec<Parlee>> = Mutex::new(vec![]);
-/// Les clics que leur programme n'a pas su prendre : (identité, fichier).
-static RATES: Mutex<Vec<(String, Option<String>)>> = Mutex::new(vec![]);
+/// Un clic que son programme n'a pas su prendre.
+struct Rate {
+    de: String,
+    chemin: Option<String>,
+    au_menu: bool,
+}
+static RATES: Mutex<Vec<Rate>> = Mutex::new(vec![]);
 /// Notre fenêtre invisible.
 static MESSAGERE: AtomicIsize = AtomicIsize::new(0);
 
@@ -174,15 +179,16 @@ struct Carte {
 struct Pile {
     s: Surface,
     fond: Layer,
-    serie: u32,
+    /// Le fond d'écran et les couleurs avec lesquels elle est peinte.
+    teint: Teint,
     /// La barre au-dessus de laquelle elles sont.
     chez: HWND,
     fenetre: Rect,
     haut: bool,
     k: f32,
     cartes: Vec<Carte>,
-    /// La carte sous la souris, et si c'est sa croix.
-    survol: Option<(i64, bool)>,
+    /// La carte sous la souris, et ce qu'elle y vise.
+    survol: Option<(i64, Zone)>,
     depuis: Instant,
 }
 #[derive(Default)]
@@ -215,9 +221,10 @@ thread_local! {
     /// Nos fenêtres visibles, à part : Windows peut nous appeler pendant qu'on travaille.
     static FENETRES: RefCell<Vec<isize>> = const { RefCell::new(vec![]) };
     static VIT: Cell<bool> = const { Cell::new(false) };
+    static TEINT: Cell<Option<Teint>> = const { Cell::new(None) };
 }
 pub fn inscrire(s: &Surface, oui: bool) {
-    FENETRES.with(|v| {
+    let _ = FENETRES.try_with(|v| {
         let mut v = v.borrow_mut();
         for f in [s.f, s.saisie] {
             v.retain(|x| *x != f.0 as isize);
@@ -251,6 +258,13 @@ pub fn arrivee() {
 pub fn suivre() {
     let vit = interface::tenue() || fausse_base().is_some();
     if VIT.replace(vit) == vit {
+        // Le fond ou les couleurs de la barre ont changé pendant que quelque chose est ouvert.
+        if vit && FENETRES.with(|v| v.try_borrow().is_ok_and(|v| !v.is_empty())) {
+            let la = crate::BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().map(teint).next()));
+            if la.is_some() && TEINT.replace(la) != la {
+                poster(M_ICONES, 0);
+            }
+        }
         return;
     }
     if vit && MESSAGERE.load(Ordering::Relaxed) == 0 {
@@ -296,7 +310,8 @@ pub fn reponse() -> isize {
 
 /// Les messages de nos fenêtres : elles ont la même forme que celles de la barre, sans en être.
 pub fn message(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<LRESULT> {
-    if !FENETRES.with(|v| v.try_borrow().is_ok_and(|v| v.contains(&(f.0 as isize)))) {
+    // `try_with` : en se fermant, une fenêtre reçoit encore des messages quand la mémoire du fil n'est plus là.
+    if !FENETRES.try_with(|v| v.try_borrow().is_ok_and(|v| v.contains(&(f.0 as isize)))).unwrap_or(false) {
         return None;
     }
     let du_centre = ETAT.with(|e| e.try_borrow().is_ok_and(|e| e.centre.as_ref().is_some_and(|c| c.p.s.a_moi(f))));
@@ -350,6 +365,15 @@ fn dans(g: impl FnOnce(&mut Etat) -> Result<()>) -> bool {
         }
         true
     })
+}
+
+/// La barre se ferme : tout est rendu pendant que le fil existe encore.
+pub fn fermer() {
+    dans(|e| e.finir());
+    let f = MESSAGERE.swap(0, Ordering::Relaxed);
+    if f != 0 {
+        let _ = unsafe { DestroyWindow(HWND(f as _)) };
+    }
 }
 
 fn messagere() -> Result<HWND> {
@@ -499,7 +523,11 @@ fn cadrer((l, h): (u32, u32), (l_max, h_max): (u32, u32), carre: bool) -> Option
     Some((cl, ch, ((cl as f32 * e) as u32).max(1), ((ch as f32 * e) as u32).max(1)))
 }
 fn comprendre(r: Rangee, images: bool) -> Option<Lue> {
-    let contenu = crate::toast::lire(&r.xml, &r.valeurs)?;
+    let mut contenu = crate::toast::lire(&r.xml, &r.valeurs)?;
+    // Un bouton que personne ne pourrait entendre ne se montre pas.
+    if contenu.boutons.iter().any(|b| matches!(b.suite, Suite::Programme(_))) && !(images && clic::repond(&r.de)) {
+        contenu.boutons.retain(|b| !matches!(b.suite, Suite::Programme(_)));
+    }
     let regle = base::regle(&r.de);
     let (nom, dessin) = base::identite(&r.de);
     let local = |s: &Option<String>| s.as_deref().and_then(crate::toast::fichier_ici);
@@ -769,7 +797,7 @@ impl Etat {
             inscrire(&s, true);
             s.placer(place.x as i32, place.y as i32, place.w as i32, place.h as i32);
             let fond = b.decor.fond(&b.gfx, (place.x, place.y), (place.w, place.h))?;
-            self.pile = Some(Pile { s, fond, serie: b.decor.serie, chez: b.s.f, fenetre: place, haut: b.reglages.oui(Champ::Haut), k: b.k, cartes: vec![], survol: None, depuis: Instant::now() });
+            self.pile = Some(Pile { s, fond, teint: teint(b), chez: b.s.f, fenetre: place, haut: b.reglages.oui(Champ::Haut), k: b.k, cartes: vec![], survol: None, depuis: Instant::now() });
         }
         let Some(p) = &mut self.pile else { return Ok(()) };
         let mise = Mise::de(&n, &b.gfx.shared, LARGE, false);
@@ -861,8 +889,9 @@ impl Etat {
         v.into_iter().try_for_each(|n| self.fermer(n))
     }
     fn repeindre(&mut self) -> Result<()> {
-        if let Some(p) = &self.pile {
-            crate::avec(p.chez, |b| p.peindre(b)).unwrap_or(Ok(()))?;
+        if let Some(p) = &mut self.pile {
+            crate::avec(p.chez, |b| p.accorder(b).and_then(|_| p.peindre(b))).unwrap_or(Ok(()))?;
+            self.compter(T_VERRE, 1);
         }
         self.repeindre_le_centre()
     }
@@ -871,15 +900,6 @@ impl Etat {
         let mut encore = false;
         if let Some(p) = &mut self.pile {
             encore |= crate::avec(p.chez, |b| -> Result<bool> {
-                if p.serie != b.decor.serie {
-                    // Le fond d'écran vient de changer.
-                    (p.fond, p.serie) = (b.decor.fond(&b.gfx, (p.fenetre.x, p.fenetre.y), (p.fenetre.w, p.fenetre.h))?, b.decor.serie);
-                    if let Some(st) = b.style.clone_leger() {
-                        for c in &p.cartes {
-                            c.verre.style(&GlassStyle { backdrop: Backdrop::Wallpaper(p.fond.brush().cast::<CompositionBrush>()?), shadow: st.shadow.clone(), shadow_reach: st.shadow_reach }, &b.palette)?;
-                        }
-                    }
-                }
                 let mut encore = false;
                 for c in p.cartes.iter_mut().filter(|c| c.part.is_none()) {
                     encore |= eclairer(b, &c.verre, &mut c.bord, (p.fenetre.x, p.fenetre.y))?;
@@ -916,12 +936,18 @@ impl Etat {
         Ok(())
     }
     fn cliquer(&mut self, ou: (f32, f32), fermer: bool) -> Result<()> {
-        let Some((n, croix)) = self.pile.as_ref().and_then(|p| p.sous(ou)) else { return Ok(()) };
-        if fermer || croix {
+        let Some((n, zone)) = self.pile.as_ref().and_then(|p| p.sous(ou)) else { return Ok(()) };
+        if fermer || zone == Zone::Croix {
             return self.fermer(n);
         }
-        let Some(note) = self.pile.iter().flat_map(|p| &p.cartes).find(|c| c.note.numero == n).map(|c| c.note.clone()) else { return Ok(()) };
+        let Some(mut note) = self.pile.iter().flat_map(|p| &p.cartes).find(|c| c.note.numero == n).map(|c| c.note.clone()) else { return Ok(()) };
         self.fermer(n)?;
+        if let Zone::Bouton(b) = zone {
+            match note.contenu.boutons.get(b).map(|b| b.suite.clone()) {
+                None | Some(Suite::Rien) => return Ok(()),
+                Some(s) => note.contenu.suite = s,
+            }
+        }
         self.ouvrir(note);
         Ok(())
     }
@@ -941,7 +967,7 @@ impl Etat {
             if fenetres::existe(b.f) && b.message != 0 {
                 return dire_a_la_bulle(b, BULLE_CLIQUEE);
             }
-            return self.devant(&n.de, Some(&n.chemin));
+            return self.devant(&n.de, Some(&n.chemin), false);
         }
         let texte = match n.contenu.suite {
             Suite::Adresse(a) => {
@@ -958,21 +984,25 @@ impl Etat {
         std::thread::spawn(move || {
             let _com = Com::ouvrir();
             let r = clic::recette(&n.de);
-            if !clic::rendre(&r, &n.de, &texte) {
-                RATES.lock().unwrap_or_else(|e| e.into_inner()).push((n.de, r.programme.or(Some(n.chemin)).filter(|c| !c.is_empty())));
-                poster(M_RENDUE, 0);
+            match clic::rendre(&r, &n.de, &texte) {
+                Some(Ok(())) => return,
+                Some(Err(e)) => noter(&format!("notifications : un programme n'a pas pris le clic : {e}")),
+                None => {}
             }
+            let chemin = r.programme.or(Some(n.chemin)).filter(|c| !c.is_empty());
+            RATES.lock().unwrap_or_else(|e| e.into_inner()).push(Rate { de: n.de, chemin, au_menu: r.au_menu });
+            poster(M_RENDUE, 0);
         });
     }
     /// Son programme n'écoute que lui-même : il passe devant.
     fn ramener(&mut self) -> Result<()> {
         let v = std::mem::take(&mut *RATES.lock().unwrap_or_else(|e| e.into_inner()));
-        for (de, chemin) in v {
-            self.devant(&de, chemin.as_deref());
+        for r in v {
+            self.devant(&r.de, r.chemin.as_deref(), r.au_menu);
         }
         Ok(())
     }
-    fn devant(&self, de: &str, chemin: Option<&str>) {
+    fn devant(&self, de: &str, chemin: Option<&str>, au_menu: bool) {
         crate::avec(crate::chef(), |b| {
             let meme = |c: &str| chemin.is_some_and(|x| x.eq_ignore_ascii_case(c));
             let v = fenetres::toutes().into_iter().filter(|f| fenetres::compte(fenetres::h(*f)));
@@ -990,7 +1020,8 @@ impl Etat {
             }
             match chemin.filter(|c| Path::new(c).is_file()) {
                 Some(c) => b.ouvrir_programme(c),
-                None => b.ouvrir_programme(&format!("shell:AppsFolder\\{de}")),
+                None if au_menu => b.ouvrir_programme(&format!("shell:AppsFolder\\{de}")),
+                None => {}
             }
         });
     }
@@ -1012,7 +1043,7 @@ impl Etat {
 
     /// Celui que Windows jouerait, une seule fois. L'Explorateur s'en chargeait aussi : sans lui, il manque.
     fn sonner(&mut self, n: &Note) {
-        if !base::sons_permis() {
+        if !base::sons_permis() || !crate::avec(crate::chef(), |b| b.reglages.oui(Champ::Tinte)).unwrap_or(true) {
             return;
         }
         let nom = match &n.contenu.son {
@@ -1140,7 +1171,25 @@ pub fn place_des_cartes(b: &Barre) -> Rect {
     rect((e.right() - l).round(), y.round(), l, (bas - y).max(marge * 2.0 + 120.0 * k).round())
 }
 
+/// Un fond d'écran, une allure ou un thème qui change : ce qui est ouvert suit, et reste lisible.
+pub type Teint = (u32, Palette);
+pub fn teint(b: &Barre) -> Teint {
+    (b.decor.serie, b.palette)
+}
+
 impl Pile {
+    fn accorder(&mut self, b: &Barre) -> Result<()> {
+        if self.teint == teint(b) {
+            return Ok(());
+        }
+        let f = self.fenetre;
+        (self.fond, self.teint) = (b.decor.fond(&b.gfx, (f.x, f.y), (f.w, f.h))?, teint(b));
+        let Some(st) = b.style.clone_leger() else { return Ok(()) };
+        for c in &self.cartes {
+            c.verre.style(&GlassStyle { backdrop: Backdrop::Wallpaper(self.fond.brush().cast::<CompositionBrush>()?), shadow: st.shadow.clone(), shadow_reach: st.shadow_reach }, &b.palette)?;
+        }
+        Ok(())
+    }
     /// Au-delà de la limite, ou de la hauteur, la plus vieille qui peut s'en aller s'en va.
     fn trop(&mut self) -> Result<()> {
         loop {
@@ -1191,17 +1240,33 @@ impl Pile {
         }
         Ok(())
     }
-    /// La carte sous ce point de la fenêtre, et si c'est sa croix.
-    fn sous(&self, (x, y): (f32, f32)) -> Option<(i64, bool)> {
+    /// La carte sous ce point de la fenêtre, et ce qui s'y trouve.
+    fn sous(&self, (x, y): (f32, f32)) -> Option<(i64, Zone)> {
         self.cartes.iter().filter(|c| c.part.is_none()).find_map(|c| {
             let r = c.verre.target().rect;
-            r.contains(x, y).then(|| (c.note.numero, c.mise.croix().contains((x - r.x) / self.k, (y - r.y) / self.k)))
+            r.contains(x, y).then(|| (c.note.numero, c.mise.zone((x - r.x) / self.k, (y - r.y) / self.k)))
         })
     }
 }
 
 // ---------------------------------------------------------------- Mise en page ------
 
+/// Une tuile posée sur le verre : plus claire que lui, jamais plus sombre.
+pub fn tuile(pal: &Palette, vise: bool) -> Color {
+    Color::WHITE.alpha(match (pal.dark, vise) {
+        (false, false) => 0.34,
+        (false, true) => 0.62,
+        (true, false) => 0.09,
+        (true, true) => 0.17,
+    })
+}
+/// Ce que la souris vise dans une note.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Zone {
+    Corps,
+    Croix,
+    Bouton(usize),
+}
 /// Une note mise en page, en unités : la même pour une carte et pour la liste.
 pub struct Mise {
     l: f32,
@@ -1211,6 +1276,7 @@ pub struct Mise {
     texte: (f32, f32),
     logo: Option<Rect>,
     image: Option<Rect>,
+    boutons: Vec<Rect>,
 }
 /// Ce texte sur `lignes` lignes au plus, coupé proprement s'il est trop long.
 pub fn couper(sh: &Shared, t: &str, corps: f32, graisse: u16, l: f32, lignes: usize) -> (String, f32) {
@@ -1255,14 +1321,29 @@ impl Mise {
             h = r.bottom();
             r
         });
-        Mise { l, h: (h + AIR - 1.0).round(), lignes, texte: (x, large), logo, image }
+        // Trois par rangée, à parts égales. La liste n'en a pas : un clic y ouvre la notification.
+        let combien = if liste { 0 } else { n.contenu.boutons.len() };
+        let par = if combien == 4 { 2 } else { 3 };
+        let mut boutons = vec![];
+        for depart in (0..combien).step_by(par) {
+            let ici = (combien - depart).min(par);
+            boutons.extend(rect(AIR, h + 10.0, l - 2.0 * AIR, 30.0).columns(ici, 8.0));
+            h += 38.0;
+        }
+        Mise { l, h: (h + AIR - 1.0 + if combien > 0 { 2.0 } else { 0.0 }).round(), lignes, texte: (x, large), logo, image, boutons }
     }
     pub fn croix(&self) -> Rect {
         rect(self.l - 34.0, 7.0, 26.0, 26.0)
     }
-    /// `survol` : la souris est dessus, et vrai si c'est sur sa croix. `liste` : l'heure à droite.
+    pub fn zone(&self, x: f32, y: f32) -> Zone {
+        if self.croix().contains(x, y) {
+            return Zone::Croix;
+        }
+        self.boutons.iter().position(|b| b.contains(x, y)).map_or(Zone::Corps, Zone::Bouton)
+    }
+    /// `survol` : la souris est dessus, et ce qu'elle vise. `liste` : l'heure à droite.
     #[allow(clippy::too_many_arguments)]
-    pub fn peindre(&self, p: &Painter, n: &Note, b: &Barre, pal: &Palette, (ox, oy): (f32, f32), survol: Option<bool>, liste: bool) {
+    pub fn peindre(&self, p: &Painter, n: &Note, b: &Barre, pal: &Palette, (ox, oy): (f32, f32), survol: Option<Zone>, liste: bool) {
         let ici = |r: Rect| r.offset(ox, oy);
         let place = ici(rect(AIR, 12.0, 16.0, 16.0));
         let icones = b.c.icones.borrow();
@@ -1276,7 +1357,7 @@ impl Mise {
         p.text(&nom, ici(rect(AIR + 23.0, 11.0, self.l - AIR - 23.0 - droite, 18.0)), style(12.0, 600, pal.dim, Align::Left));
         if survol.is_some() {
             let c = ici(self.croix());
-            if survol == Some(true) {
+            if survol == Some(Zone::Croix) {
                 p.fill(c, 8.0, pal.raised);
             }
             p.icon('\u{E8BB}', c, 9.5, pal.text);
@@ -1293,6 +1374,11 @@ impl Mise {
         }
         if let (Some(i), Some(r)) = (&n.image, self.image) {
             p.image(i, ici(r), 10.0, 1.0);
+        }
+        for (i, (r, b)) in self.boutons.iter().zip(&n.contenu.boutons).enumerate() {
+            let r = ici(*r);
+            p.fill(r, 9.0, tuile(pal, survol == Some(Zone::Bouton(i))));
+            p.text(&b.texte, r.inset(8.0, 0.0), style(12.5, 600, pal.text, Align::Center));
         }
     }
 }
@@ -1373,8 +1459,15 @@ mod essais {
         let une = sh.measure("Ag", 13.0, 400, None).1;
         assert!((h / une).round() == 4.0, "{h} {une}");
         assert_eq!(couper(&sh, "court", 13.0, 400, 300.0, 4).0, "court");
-        let m = Mise::de(&note(1, "a", "", 0), &sh, LARGE, false);
+        let mut n = note(1, "a", "", 0);
+        let m = Mise::de(&n, &sh, LARGE, false);
         assert!(m.h > 60.0 && m.h < 110.0, "{}", m.h);
+        n.contenu.boutons = ["Oui", "Non"].map(|t| crate::toast::Bouton { texte: t.into(), suite: Suite::Rien }).to_vec();
+        let b = Mise::de(&n, &sh, LARGE, false);
+        assert_eq!(b.h, m.h + 40.0);
+        let (gauche, droite, y) = (100.0, 260.0, b.h - 28.0);
+        assert_eq!([b.zone(gauche, y), b.zone(droite, y), b.zone(gauche, 20.0), b.zone(LARGE - 20.0, 20.0)], [Zone::Bouton(0), Zone::Bouton(1), Zone::Corps, Zone::Croix]);
+        assert_eq!(Mise::de(&n, &sh, LARGE, true).zone(gauche, y), Zone::Corps, "la liste n'a pas de bouton");
     }
     #[test]
     fn heures_de_la_liste() {

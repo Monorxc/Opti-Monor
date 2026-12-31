@@ -33,6 +33,13 @@ pub enum Son {
     De(String),
     Aucun,
 }
+/// Un bouton de la notification.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bouton {
+    pub texte: String,
+    /// Rien : il ferme seulement la carte.
+    pub suite: Suite,
+}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Contenu {
     pub titre: String,
@@ -49,8 +56,8 @@ pub struct Contenu {
     pub boucle: bool,
     /// L'heure donnée par le programme, en secondes depuis 1970.
     pub quand: Option<i64>,
-    /// Il y a au moins un bouton ou une réponse, que la barre ne montre pas.
-    pub boutons: bool,
+    /// Ceux qui n'attendent pas de réponse écrite ni de choix : la barre n'en a pas.
+    pub boutons: Vec<Bouton>,
 }
 
 /// Une balise : ses valeurs, puis ce qu'il y a dedans.
@@ -231,6 +238,22 @@ fn instant(t: &str) -> Option<i64> {
     Some(jours * 86_400 + h * 3600 + mi * 60 + s - decale.unwrap_or(0))
 }
 
+/// Windows n'en montre pas plus.
+const BOUTONS: usize = 5;
+fn bouton(b: &Balise) -> Option<Bouton> {
+    let dit = b.de("arguments").unwrap_or_default().to_string();
+    let texte = net(b.de("content").unwrap_or_default());
+    let (texte, suite) = match b.de("activationType").map(str::to_lowercase).as_deref() {
+        // « Plus tard » n'appartient qu'à Windows.
+        Some("system") if dit.eq_ignore_ascii_case("dismiss") => (if texte.is_empty() { crate::langue::t("Fermer").to_string() } else { texte }, Suite::Rien),
+        Some("system") => return None,
+        Some("protocol") if adresse_sure(&dit) => (texte, Suite::Adresse(dit)),
+        Some("protocol") => return None,
+        _ => (texte, Suite::Programme(dit)),
+    };
+    (!texte.is_empty()).then_some(Bouton { texte, suite })
+}
+
 /// Ce qu'il y a à montrer. Rien si ce n'est pas une notification lisible.
 pub fn lire(xml: &str, donnees: &[(String, String)]) -> Option<Contenu> {
     let t = arbre(xml.trim_start_matches('\u{feff}').trim_end_matches('\0'))?;
@@ -265,10 +288,15 @@ pub fn lire(xml: &str, donnees: &[(String, String)]) -> Option<Contenu> {
         }
     }
     let actions = t.fils("actions").next();
-    c.boutons = actions.is_some_and(|a| a.fils("action").any(|b| !b.est("placement", "contextMenu")) || a.fils("input").next().is_some());
+    let boutons = || actions.into_iter().flat_map(|a| a.fils("action")).filter(|b| !b.est("placement", "contextMenu"));
+    let reponse = actions.is_some_and(|a| a.fils("input").next().is_some());
+    let retient = reponse || boutons().next().is_some();
+    if !reponse {
+        c.boutons = boutons().filter_map(bouton).take(BOUTONS).collect();
+    }
     c.genre = match t.de("scenario").map(str::to_lowercase).as_deref() {
         // Windows n'écoute « rappel » et « réveil » que si la notification a un bouton.
-        Some("reminder" | "alarm") if c.boutons => Genre::Rappel,
+        Some("reminder" | "alarm") if retient => Genre::Rappel,
         Some("incomingcall") => Genre::Appel,
         _ if t.est("duration", "long") => Genre::Longue,
         _ => Genre::Simple,
@@ -323,12 +351,23 @@ pub fn fichier_ici(src: &str) -> Option<std::path::PathBuf> {
 mod essais {
     use super::*;
     #[test]
+    fn boutons_lus() {
+        crate::langue::choisir(Some("fr"), None);
+        let x = |a: &str| lire(&format!("<toast scenario=\"reminder\"><visual><binding><text>T</text></binding></visual><actions>{a}</actions></toast>"), &[]).unwrap();
+        let c = x(r#"<action content="Oui" arguments="r=1&amp;b" activationType="background"/><action content="Voir" arguments="https://a.b/" activationType="protocol"/><action content="Non" arguments="file:///c:/x.exe" activationType="protocol"/><action content="" arguments="dismiss" activationType="system"/><action content="Plus tard" arguments="snooze" activationType="system"/><action content="Menu" arguments="m" placement="contextMenu"/>"#);
+        let b = |t: &str, suite| Bouton { texte: t.into(), suite };
+        assert_eq!(c.boutons, [b("Oui", Suite::Programme("r=1&b".into())), b("Voir", Suite::Adresse("https://a.b/".into())), b("Fermer", Suite::Rien)]);
+        assert_eq!(c.genre, Genre::Rappel);
+        let c = x(r#"<input id="t" type="text"/><action content="Envoyer" arguments="r"/>"#);
+        assert_eq!((c.boutons.len(), c.genre), (0, Genre::Rappel), "une réponse écrite : pas de bouton, mais elle attend quand même");
+    }
+    #[test]
     fn notification_ordinaire() {
         let c = lire(r#"<?xml version="1.0"?><toast launch="a=1&amp;b=&quot;2&quot;" duration="long"><visual><binding template="ToastGeneric"><text>L&#233;a &lt;3</text><text>Tu   viens
             ce soir ?</text><text placement="attribution">par Discord</text><image placement="appLogoOverride" hint-crop="circle" src="C:\t\a.png"/><image src='https://x/y.png'/></binding></visual><audio src="ms-winsoundevent:Notification.IM"/></toast>"#, &[]).unwrap();
         assert_eq!((c.titre.as_str(), c.lignes.clone(), c.source.as_str()), ("Léa <3", vec!["Tu viens ce soir ?".to_string()], "par Discord"));
         assert_eq!((c.logo.as_deref(), c.rond, c.image.as_deref()), (Some("C:\\t\\a.png"), true, Some("https://x/y.png")));
-        assert_eq!((c.genre, c.suite, c.son, c.boutons), (Genre::Longue, Suite::Programme("a=1&b=\"2\"".into()), Son::De("Notification.IM".into()), false));
+        assert_eq!((c.genre, c.suite, c.son, c.boutons.len()), (Genre::Longue, Suite::Programme("a=1&b=\"2\"".into()), Son::De("Notification.IM".into()), 0));
     }
     #[test]
     fn appel_rappel_adresse_et_silence() {

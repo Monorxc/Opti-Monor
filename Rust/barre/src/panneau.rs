@@ -338,6 +338,9 @@ impl Barre {
                     } else {
                         "L'Explorateur est fermé et sa mémoire rendue. Il revient un moment pour les Paramètres et les applications du Store."
                     })));
+                    if !self.reglages.oui(Champ::Explorateur) {
+                        v.push(Bascule("Son des notifications", Champ::Tinte));
+                    }
                 }
                 v.push(Note(if interface::tenue() { "Si plus rien ne répond : Ctrl + Maj + Échap, Exécuter une nouvelle tâche, puis explorer.exe." } else { "Si plus rien ne répond : Ctrl + Maj + Échap, puis Explorateur Windows et Redémarrer." }));
                 let ecrans = crate::barre::ecrans().len();

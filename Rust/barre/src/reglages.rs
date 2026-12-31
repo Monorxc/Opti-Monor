@@ -118,6 +118,8 @@ champs! {
     // Date : non, « mer. 30 déc. » ou 30/12/2026.
     Jourdate 1 0 2, Secondes 0 0 1,
     Cloche 0 0 1, Milieu 0 0 3,
+    // Le son des notifications que la barre montre à la place de l'Explorateur.
+    Tinte 1 0 1,
     // La musique, la date et l'heure sur une seule ligne, même dans une barre haute.
     Ligne 0 0 1,
     // Pilule
@@ -151,7 +153,7 @@ pub struct Reglages {
 }
 
 /// Ce qui vaut pour toutes les barres, même quand chacune a ses réglages.
-const COMMUNS: [Champ; 13] = [Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Cacher, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
+const COMMUNS: [Champ; 14] = [Champ::Tinte, Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Cacher, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
 /// Les tailles prêtes : hauteur, icônes, écart entre elles.
 pub const TAILLES: [(&str, [i32; 3]); 3] = [("Petite", [40, 20, 10]), ("Normale", [48, 24, 12]), ("Grande", [58, 34, 14])];
 const TAILLE: [Champ; 3] = [Champ::Hauteur, Champ::Cote, Champ::Serre];

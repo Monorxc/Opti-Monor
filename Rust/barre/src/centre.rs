@@ -3,7 +3,7 @@
 use crate::barre::{en_rect, Barre};
 use crate::jeu::donner_le_clavier;
 use crate::langue::t;
-use crate::notifications::{calme, eclairer, inscrire, place_des_cartes, Etat, Mise, LARGE};
+use crate::notifications::{calme, eclairer, inscrire, place_des_cartes, teint, tuile, Etat, Mise, Teint, Zone, LARGE};
 use crate::panneau::{entre, style, Leger};
 use crate::reglages::Champ;
 use crate::surface::{Plaquette, MARGE};
@@ -40,6 +40,7 @@ pub struct Centre {
     choisie: Option<usize>,
     calme: bool,
     active: bool,
+    teint: Teint,
 }
 impl Centre {
     fn tete(&self) -> f32 {
@@ -90,10 +91,11 @@ impl Etat {
             None => {
                 let p = Plaquette::nouvelle(&b.gfx, w!("Barre Opti Monor - liste des notifications"), true)?;
                 inscrire(&p.s, true);
-                Centre { p, chez: b.s.f, mises: vec![], long: 0.0, cache: 0.0, dim: (LARGE, TETE), sur: None, choisie: None, calme, active: false }
+                Centre { p, chez: b.s.f, mises: vec![], long: 0.0, cache: 0.0, dim: (LARGE, TETE), sur: None, choisie: None, calme, active: false, teint: teint(b) }
             }
         };
-        c.calme = calme;
+        let recolore = c.teint.1 != b.palette;
+        (c.calme, c.teint) = (calme, teint(b));
         let mut y = 0.0;
         c.mises = self
             .liste
@@ -111,6 +113,9 @@ impl Etat {
         c.cache = entre(c.cache, 0.0, (c.tete() + c.long + PIED - c.dim.1).max(0.0));
         c.choisie = c.choisie.filter(|_| !c.mises.is_empty()).map(|n| n.min(c.mises.len() - 1));
         c.p.poser(place, &b.gfx, &b.decor, &st, &b.palette)?;
+        if recolore {
+            c.p.tapisser(&b.gfx, &b.decor, &st, &b.palette)?;
+        }
         let haut = b.reglages.oui(Champ::Haut);
         let (l, h, marge) = ((c.dim.0 * k).round(), (c.dim.1 * k).round(), (MARGE * k).round());
         let but = rect(marge, if haut { marge } else { place.h - marge - h }, l, h);
@@ -128,10 +133,11 @@ impl Etat {
         Ok(())
     }
     pub fn repeindre_le_centre(&mut self) -> Result<()> {
-        match self.centre.as_ref().filter(|c| c.p.ouverte).map(|c| c.chez) {
-            Some(f) => crate::avec(f, |b| self.peindre_le_centre(b)).unwrap_or(Ok(())),
-            None => Ok(()),
+        let Some((f, avant)) = self.centre.as_ref().filter(|c| c.p.ouverte).map(|c| (c.chez, c.teint)) else { return Ok(()) };
+        if crate::avec(f, |b| teint(b) != avant).unwrap_or(false) {
+            return self.refaire_le_centre();
         }
+        crate::avec(f, |b| self.peindre_le_centre(b)).unwrap_or(Ok(()))
     }
     fn peindre_le_centre(&self, b: &Barre) -> Result<()> {
         let Some(c) = &self.centre else { return Ok(()) };
@@ -143,7 +149,7 @@ impl Etat {
             p.text(t("Notifications"), rect(20.0, 14.0, 200.0, 22.0), style(15.0, 700, pal.text, Align::Left));
             if !c.mises.is_empty() {
                 let r = c.effacer(&b.gfx.shared);
-                p.fill(r, 9.0, if c.sur == Some(Sur::Effacer) { pal.raised } else { pal.track });
+                p.fill(r, 9.0, tuile(pal, c.sur == Some(Sur::Effacer)));
                 p.text(t("Tout effacer"), r, style(12.5, 600, pal.text, Align::Center));
             }
             if c.calme {
@@ -159,10 +165,10 @@ impl Etat {
                     continue;
                 }
                 let survol = match c.sur {
-                    Some(Sur::Note(x, croix)) if x == *numero => Some(croix),
+                    Some(Sur::Note(x, croix)) if x == *numero => Some(if croix { Zone::Croix } else { Zone::Corps }),
                     _ => None,
                 };
-                p.fill(r, 14.0, if survol.is_some() || c.choisie == Some(i) { pal.raised } else { pal.track });
+                p.fill(r, 14.0, tuile(pal, survol.is_some() || c.choisie == Some(i)));
                 if c.choisie == Some(i) {
                     p.stroke(r.inset(1.0, 1.0), 13.0, 2.0, pal.accent);
                 }

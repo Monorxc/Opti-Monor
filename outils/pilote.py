@@ -66,7 +66,7 @@ def fen(titre):
 CARTE, LISTE = 'Barre Opti Monor - notification', 'Barre Opti Monor - liste des notifications'
 
 
-def dedans():
+def dedans(langue='fr'):
     shutil.rmtree(D, ignore_errors=True); os.makedirs(D); b = Base(); ratés = [0]
     def verifier(ok, quoi, vu=''): dire('OK    ' if ok else 'ECHEC ', quoi, f'[{vu}]'); ratés[0] += not ok
     rond = os.path.join(D, 'rond.png'); png(rond, 96, 96, lambda x, y: (240 - y, 150 + x // 3, 90 + y))
@@ -74,7 +74,7 @@ def dedans():
     t = lambda *l, a='', plus='', **q: f'<toast {a}><visual><binding template="ToastGeneric">' + ''.join(f'<text>{x}</text>' for x in l) + plus + '</binding></visual>' + q.get('fin', '') + '</toast>'
     PAINT, CALC, MAIL = 'Microsoft.Paint_8wekyb3d8bbwe!App', 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', 'Microsoft.WindowsStore_8wekyb3d8bbwe!App'
     b.mettre(MAIL, t('Vieille', 'Elle était là avant'), il_y_a=90000); b.mettre(CALC, t('Le compte est bon', 'Tout est rangé'), il_y_a=4000)
-    e = dict(os.environ, OPTI_FAUSSE_BASE=b.ou); p = S.Popen([BARRE, '--cartes', '--langue', 'fr', '--donnees', D, *([] if os.environ.get('GITHUB_ACTIONS') else sys.argv[2:])], env=e, cwd=D)
+    e = dict(os.environ, OPTI_FAUSSE_BASE=b.ou); p = S.Popen([BARRE, '--cartes', '--langue', langue, '--donnees', D, *([] if os.environ.get('GITHUB_ACTIONS') else sys.argv[2:])], env=e, cwd=D)
     try:
         time.sleep(4); verifier(p.poll() is None, 'la barre est ouverte', p.poll()); verifier(not fen(CARTE), 'les anciennes ne sont pas montrées')
         a = u.GetForegroundWindow()
@@ -106,6 +106,10 @@ def dedans():
         for i in range(12): b.mettre([PAINT, CALC, MAIL][i % 3], t(f'Pour la liste {i + 1}', 'Un texte', 'Un autre texte un peu plus long, qui passe à la ligne'), il_y_a=60 * i)
         ordre('lire'); time.sleep(.5); ordre('liste'); time.sleep(1); l = fen(LISTE); photo('13-longue-liste'); [u.PostMessageW(l, 0x20a, -120 << 16 & 0xffffffff, 0) for _ in range(4)]; time.sleep(.4); photo('14-defilee')
         dire('    journal :', open(os.path.join(D, 'barre.log'), encoding='utf8').read() if os.path.exists(os.path.join(D, 'barre.log')) else 'vide')
+        time.sleep(.2); l = fen(LISTE); l and u.PostMessageW(l, 0x100, 0x1b, 0); time.sleep(6)
+        ordre('fond', '1'); b.mettre(PAINT, t('Camille Bernard', 'Un message bien plus long que les autres, avec des phrases qui se suivent, pour voir où la carte le coupe. ' * 4, plus=f'<text placement="attribution">par Exemple</text><image placement="appLogoOverride" hint-crop="circle" src="{rond}"/>')); ordre('lire'); time.sleep(1); photo('15-texte-long')
+        b.mettre(MAIL, t('Réunion à 15 h', 'Salle bleue, avec toute l\'équipe', a='scenario="reminder"', fin='<actions><action content="Rejoindre" activationType="protocol" arguments="https://exemple.fr/"/><action content="" activationType="system" arguments="dismiss"/></actions>')); ordre('lire'); time.sleep(1); photo('16-boutons')
+        f = fen(CARTE); u.GetWindowRect(f, C.byref(r)); H_, L_ = r.bottom - r.top, r.right - r.left; faits(); u.PostMessageW(f, 0x200, 0, ou(L_ - 280 * k_, H_ - 55 * k_)); time.sleep(.2); ordre('fond', '3'); time.sleep(.8); photo('17-boutons-sombre'); u.PostMessageW(f, 0x202, 0, ou(L_ - 280 * k_, H_ - 55 * k_)); time.sleep(.6); x = faits(); verifier('https://exemple.fr/' in x, 'le bouton ouvre son adresse', x)
     except Exception as x:
         import traceback; dire('ECHEC ', traceback.format_exc())
     finally:
