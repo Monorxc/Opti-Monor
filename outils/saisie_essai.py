@@ -106,7 +106,7 @@ def essai_emojis():
     devant_note(); vider(); ouvrir_panneau(0xBE,EMO); presser(0,9); r=cote(); x0,y0=r[0]+MARGE_PX+16+22,r[1]+MARGE_PX+98+22; souris(x0+44*2,y0+44); time.sleep(.2); photo('emojis-7-souris'); bouton(2); bouton(4); time.sleep(.6); verifier('un clic écrit',len(texte_note())>0,ascii(texte_note()))
     ouvrir_panneau(0xBE,EMO); presser(0,9); [u.mouse_event(0x800,0,0,C.c_ulong(-120&0xffffffff),0) for _ in range(4)]; time.sleep(.3); photo('emojis-8-molette'); n=rect(fen('Notepad')[0]); souris(n[0]+30,n[1]+12) ; bouton(2); bouton(4); time.sleep(.4); verifier('un clic ailleurs le referme',not panneau(EMO))
     # Rien devant : un mot le dit.
-    presser(WIN,0x44); time.sleep(1); t0=texte_note(); ouvrir_panneau(0xBE,EMO); presser(0,0x0D); time.sleep(.8); photo('emojis-9-rien-devant'); verifier('rien devant : un mot le dit, rien n\'est écrit en cachette',fen('OptiMonor.Capture') and texte_note()==t0,(len(fen('OptiMonor.Capture')),ascii(texte_note()))); time.sleep(2); presser(WIN,0x44); time.sleep(1)
+    presser(WIN,0x44); time.sleep(1); t0=texte_note(); ouvrir_panneau(0xBE,EMO); presser(0,0x0D); time.sleep(.8); photo('emojis-9-rien-devant'); verifier('rien devant : un mot le dit, rien n\'est écrit en cachette',mot_visible() and texte_note()==t0,(mot_visible(),ascii(texte_note()))); time.sleep(2); presser(WIN,0x44); time.sleep(1)
     # La boîte « Exécuter », et un navigateur.
     presser(WIN,0x52); attendre(lambda: devant_classe()=='#32770',5); time.sleep(.4); f=u.GetForegroundWindow(); ouvrir_panneau(0xBE,EMO); photo('emojis-executer'); ecrire('fusee'); presser(0,0x0D); time.sleep(.8); photo('emojis-executer-ecrit'); verifier('la boîte Exécuter a repris le clavier',u.GetForegroundWindow()==f); u.PostMessageW(f,0x10,0,0); time.sleep(.5)
     nav=next((c for c in (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Google\Chrome\Application\chrome.exe') if os.path.exists(c)),None)
@@ -160,7 +160,7 @@ def essai_presse():
     # Un programme qui garde le presse-papiers pour lui, puis un qui promet et ne donne jamais.
     copier('court'); devant_note(); vider(); ouvrir_panneau(0x56,PRE); tenu=threading.Event()
     def tenir(f): u.OpenClipboard(H(f)); tenu.set(); time.sleep(4); u.CloseClipboard()
-    presser(0,0x28); threading.Thread(target=lambda: sur_le_fil(tenir),daemon=True).start(); tenu.wait(3); presser(0,0x0D); time.sleep(1.2); photo('presse-9-occupe'); verifier('occupé : rien n\'est collé, et un mot le dit',texte_note()=='',texte_note()[:20]); time.sleep(4)
+    presser(0,0x28); threading.Thread(target=lambda: sur_le_fil(tenir),daemon=True).start(); tenu.wait(3); presser(0,0x0D); time.sleep(1.2); photo('presse-9-occupe'); verifier('occupé : rien n\'est collé, et un mot le dit',texte_note()=='' and mot_visible(),(mot_visible(),texte_note()[:20])); time.sleep(4)
     muet=S.Popen([sys.executable,'-c',"import ctypes as C,time;u=C.windll.user32;u.CreateWindowExW.restype=C.c_void_p;f=u.CreateWindowExW(0,'STATIC','muet',0,0,0,0,0,None,None,None,None);u.OpenClipboard(C.c_void_p(f));u.EmptyClipboard();u.SetClipboardData.argtypes=[C.c_uint,C.c_void_p];u.SetClipboardData(13,None);u.CloseClipboard();time.sleep(60)"],**RIEN); time.sleep(2.5)
     devant_note(); vider(); t=ouvrir_panneau(0xBE,EMO); ecrire('fusee'); presser(0,0x0D); time.sleep(.8); verifier('un programme qui ne donne pas ce qu\'il a copié ne fige pas la barre','\U0001F680' in texte_note(),(t,ascii(texte_note()))); muet.kill(); time.sleep(2)
     copier('apres muet'); a,_=coller_n(0); verifier("et l'historique reprend",a=='apres muet',a[:30])
@@ -189,6 +189,9 @@ def lancer_au_dessus(ligne):
     r3=a.CreateProcessWithTokenW(d,0,None,ligne,0x08000000,None,None,si,pi) if r2 else 0; dire('au-dessus : session',moi.value,'winlogon',g,r1,r2,r3,C.get_last_error(),ligne[-60:]); return r3
 def presser_au_dessus(*v):
     c="import ctypes,time;k=ctypes.windll.user32.keybd_event;"+''.join(f"k({x},0,1,0);time.sleep(.04);" for x in v)+''.join(f"k({x},0,3,0);time.sleep(.04);" for x in reversed(v)); lancer_au_dessus(f'"{sys.executable}" -I -c "{c}"')
+def mot_visible():
+    """Le petit mot : une fenêtre STATIC, tout en haut de l'écran des fenêtres, dans un Barre.exe à part."""
+    return len([f for f in fen('STATIC') if nom_de(pid_de(f)).lower().startswith('barre')])
 def essai_admin():
     """La barre sans droits d'administrateur, un Bloc-notes au-dessus d'elle : Windows doit refuser nos touches, et la barre le dire."""
     ecarter_wsl(); historique_windows(1); ecrire_ini(Remplacer=1); silence('taskkill /f /im notepad.exe')
