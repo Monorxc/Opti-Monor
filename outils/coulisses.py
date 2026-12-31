@@ -174,7 +174,7 @@ if ETAPE=='reprises':
 if ETAPE=='controle':
     # La liste qui reste : chaque fonction reprise à l'Explorateur, essayée sans lui. Une seule perdue, et l'essai échoue.
     ps1("$i=0") ; sonde('diaporama_choisir','avec'); place()
-    for n in 'annonces dossier_ouvert tache lien_cmd lien_explorer dossier_explorer dossier_select dossier_montrer fichier_associe executer executer_ou place32 shell_tout_reduire ancrage ancrage_coins environnement diaporama boite_ouvrir corbeille'.split():
+    for n in 'annonces dossier_ouvert tache appel_repliee lien_cmd lien_explorer dossier_explorer dossier_select dossier_montrer fichier_associe executer executer_ou place32 shell_tout_reduire ancrage ancrage_coins environnement diaporama boite_ouvrir corbeille'.split():
         q,t=sonde(n,'controle'); verifier(f'sans l\'Explorateur : {n}',q.pop('ok',False),json.dumps(q,ensure_ascii=False)[:500]); verifier('   il n\'est pas revenu',bureau_a_nous()); fermer(fen('CabinetWClass'))
     journal(30); commande('--rendre'); verifier('l\'Explorateur revient',attendre(explorateur_la,40)); time.sleep(8); q,t=sonde('annonces','controle'); verifier('ses annonces de fichiers aussi',q.get('ok') and q.get('tenues_par')=='explorer.exe',json.dumps(q)[:300]); commande('--quitter')
 titre('BILAN '+ETAPE); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('   raté :',x[1]) for x in BILAN if not x[0]]

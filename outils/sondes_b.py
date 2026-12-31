@@ -150,3 +150,12 @@ def s_choisir_programme():
 class SEI_(C.Structure): _fields_=[('t',W.DWORD),('m',W.ULONG),('f',H),('verbe',W.LPCWSTR),('quoi',W.LPCWSTR),('p',W.LPCWSTR),('d',W.LPCWSTR),('n',C.c_int),('i',C.c_void_p),('l',C.c_void_p),('c',W.LPCWSTR),('k',C.c_void_p),('h',W.DWORD),('ic',C.c_void_p),('pr',C.c_void_p)]
 def s_proprietes_nous():
     o.CoInitializeEx(None,2); a=set(fenetres()); s=SEI_(); s.t=C.sizeof(SEI_); s.m=0xC; s.verbe='properties'; s.quoi=r'C:\Windows\notepad.exe'; s.n=1; r=sh.ShellExecuteExW(C.byref(s)); tourner_(8,lambda: any(classe(f)=='#32770' for f in neuves(a))); tourner_(1); photo_ici('proprietes'); v=[(classe(f),texte(f),rect(f)) for f in neuves(a) if classe(f)=='#32770']; return dict(ok=bool(v),rend=r,vu=v)
+def s_appel_repliee():
+    """Une fenêtre passe dessous : la barre se replie. Un autre programme appelle : elle s'ouvre, puis se replie seule."""
+    L_,HA=u.GetSystemMetrics(0),u.GetSystemMetrics(1); souris(L_//2,HA//3)
+    fenetre=lambda t,g: S.Popen([sys.executable,'-c',f"import tkinter as t;r=t.Tk();r.title('{t}');r.geometry('{g}');r.mainloop()"])
+    q=fenetre('essai appelant','300x200+40+40'); attendre(lambda: fen(t='essai appelant'),15); p=fenetre('essai dessous',f'{L_-60}x{HA-90}+20+40'); attendre(lambda: fen(t='essai dessous'),15); time.sleep(1); f=fen(t='essai dessous')[0]; g=fen(t='essai appelant')[0]; u.SetForegroundWindow(f)
+    u.WindowFromPoint.restype=H; u.WindowFromPoint.argtypes=[W.POINT]; ouverte=lambda: qui(u.WindowFromPoint(W.POINT(L_//2,HA-32)))=='Barre.exe'
+    d=dict(devant=u.GetForegroundWindow()==f,depart=ouverte()); d['repliee']=attendre(lambda: not ouverte(),15); time.sleep(1); photo_ici('repliee')
+    class FI(C.Structure): _fields_=[('t',W.UINT),('f',H),('q',W.DWORD),('n',W.UINT),('d',W.DWORD)]
+    x=FI(C.sizeof(FI),g,3|12,5,0); u.FlashWindowEx(C.byref(x)); d['appelee']=attendre(ouverte,8); time.sleep(1); photo_ici('appelee'); d['se_replie_seule']=attendre(lambda: not ouverte(),20); p.kill(); q.kill(); d['ok']=d['repliee'] is not None and d['appelee'] is not None and d['se_replie_seule'] is not None; return d
