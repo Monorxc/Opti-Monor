@@ -286,6 +286,17 @@ def s_bureau_com():
         t=os.path.abspath('lance.txt'); os.path.exists(t) and os.remove(t); a=cc.dynamic.Dispatch(q).Application; a.ShellExecute(sys.executable,f'-c "import os,subprocess;open(r\'{t}\',\'w\').write(str(os.getppid()))"','','open',0); d['lance']=attendre(lambda: os.path.exists(t) and open(t).read(),8); d['pere']=next((x['nom'] for x in processus() if os.path.exists(t) and str(x['pid'])==open(t).read()),None); d['ok']=bool(d['lance'])
     except Exception as x: d['erreur']=str(x)[:200]
     return d
+def s_bureau_refus():
+    """Le même chemin, demandé par un programme qui a moins de droits que la barre (niveau moyen, elle est au-dessus sur ces machines) : il ne doit rien obtenir."""
+    ad=C.WinDLL('advapi32',use_last_error=True); V=C.c_void_p; k.GetCurrentProcess.restype=V; j,n=V(),V()
+    class SA_(C.Structure): _fields_=[('sid',V),('a',W.DWORD)]
+    class SI_(C.Structure): _fields_=[('cb',W.DWORD),('r',W.LPWSTR),('bureau',W.LPWSTR),('t',W.LPWSTR)]+[(x,W.DWORD) for x in 'abcdefgh']+[('w',W.WORD),('z',W.WORD),('y',V),('i',V),('o',V),('e',V)]
+    class PI_(C.Structure): _fields_=[('p',V),('f',V),('pid',W.DWORD),('tid',W.DWORD)]
+    ad.OpenProcessToken.argtypes=[V,W.DWORD,V]; ad.DuplicateTokenEx.argtypes=[V,W.DWORD,V,C.c_int,C.c_int,V]; ad.SetTokenInformation.argtypes=[V,C.c_int,V,W.DWORD]; ad.CreateProcessAsUserW.argtypes=[V,W.LPCWSTR,W.LPWSTR,V,V,W.BOOL,W.DWORD,V,W.LPCWSTR,V,V]
+    a=ad.OpenProcessToken(k.GetCurrentProcess(),0xF01FF,C.byref(j)); b=ad.DuplicateTokenEx(j,0xF01FF,None,2,1,C.byref(n)); sid=V(); ad.ConvertStringSidToSidW(C.c_wchar_p('S-1-16-8192'),C.byref(sid)); e=SA_(sid,0x20); c=ad.SetTokenInformation(n,25,C.byref(e),C.sizeof(e)+12)
+    r=os.path.abspath('rep-refus.json'); os.path.exists(r) and os.remove(r); os.path.exists('lance.txt') and os.remove('lance.txt'); si=SI_(); si.cb=C.sizeof(si); pi=PI_(); l=C.create_unicode_buffer(S.list2cmdline([sys.executable,os.path.abspath(sys.argv[0]),sys.argv[1],'bureau_com',r]))
+    x=ad.CreateProcessAsUserW(n,None,l,None,None,False,0x08000000,None,None,C.byref(si),C.byref(pi)); d=dict(jeton=[a,b,c],ouvert=x,erreur=C.get_last_error() if not x else 0); attendre(lambda: os.path.exists(r),40); time.sleep(.5); q=json.load(open(r,encoding='utf-8')) if os.path.exists(r) else None; d['reponse']=q
+    d['ok']=bool(x and q and not q.get('ok') and not os.path.exists('lance.txt') and q.get('navigateur','-')!='0x0'); return d
 def s_appel_repliee():
     """Une fenêtre passe dessous : la barre se replie. Un autre programme appelle : elle s'ouvre, puis se replie seule."""
     L_,HA=u.GetSystemMetrics(0),u.GetSystemMetrics(1); souris(L_//2,HA//3)

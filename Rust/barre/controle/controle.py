@@ -48,7 +48,8 @@ place32|Place de la barre et de l'heure, 32 et 64 bits
 ancrage_coins|Fenêtre tirée sur un côté, dans un coin, reprise, Échap
 ancrage_contour|La même chose quand Windows ne montre qu'un contour
 icone_qui_bouge|Une icône qui change sans arrêt ne prend pas la mémoire
-bureau_com|Un installateur lance un programme sans ses droits
+bureau_com|Un installateur passe par le bureau pour lancer un programme
+bureau_refus|Un programme qui a moins de droits que la barre n'y a pas accès
 shell_tout_reduire|« Tout réduire » demandé par un programme
 diaporama|Diaporama du fond d'écran
 environnement|Variables d'environnement neuves
