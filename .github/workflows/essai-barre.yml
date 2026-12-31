@@ -1,8 +1,6 @@
 # Essais jetables de la barre des tâches, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
 name: Essai de la barre
-on:
-  push:
-    branches: [essai-barre]
+on: workflow_dispatch
 concurrency:
   group: essai-barre
   cancel-in-progress: true

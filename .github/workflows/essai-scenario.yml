@@ -1,0 +1,60 @@
+# Essais jetables de la barre des tâches, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
+name: Essai du scénario
+on:
+  push:
+    branches: [essai-barre]
+concurrency:
+  group: essai-scenario
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {machine: windows-2025, lot: 'scenario 400'}
+    concurrency:
+      group: ${{ matrix.machine == 'windows-11-arm' && 'barre-arm' || format('scn-{0}', matrix.lot) }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    env:
+      M: ${{ matrix.machine }}
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fabriquer
+        timeout-minutes: 14
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+          mkdir -p prog sortie/commun; cd Rust/barre
+          case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; if [ $M = windows-2025 ]; then for n in ../../etapes/*; do rm -rf src; cp -r $n src; { echo "##### $n"; cargo test --profile essai 2>&1 | grep -aE '^error|^warning|-->|test result|FAILED|panicked'; } >> ../../sortie/unites/etapes.txt; done; fi; exit 0;; esac
+          cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
+          cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
+          case '${{ matrix.lot }}' in scenario*) sed -i 's/Some(foule(20))/Some(foule(40))/' src/scenario.rs; cargo build --profile essai --features scenario 2>&1 | tail -5; cp target/essai/Barre.exe ../../prog/scenario.exe;; esac
+      - name: La version d'avant, pour comparer
+        if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu') || contains(matrix.lot, '-avant')
+        timeout-minutes: 8
+        run: |
+          case '${{ matrix.lot }}' in film-avant*) A=9590d1b55cc653109e73f69a796d0fabeedb124f;; lent-b-avant*) A=8da9d8d7b7b3fb2dd20ec02a049322c30cb81740;; stagne-b-avant*) A=6c846bf083b33f02c23d7ddbcec5550e7a26835d;; stagne-avant*) A=5beaf918ded979d2eac6b1e3006a5c83ef73e403;; *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
+          case '${{ matrix.lot }}' in *-avant*) cp "$GITHUB_WORKSPACE/prog/avant.exe" "$GITHUB_WORKSPACE/prog/Barre.exe";; esac
+      - name: Outils des notifications et du contrôle
+        if: startsWith(matrix.lot, 'suite') || startsWith(matrix.lot, 'vrai') || startsWith(matrix.lot, 'souris') || contains(matrix.lot, 'controle')
+        timeout-minutes: 8
+        run: |
+          case '${{ matrix.lot }}' in *controle*) python -m pip install -q comtypes==1.4.11;; *) (cd Rust/barre && cargo build --release --example temoin 2>&1 | tail -3 && cp target/release/examples/temoin.exe ../../prog/); python -m pip install -q winrt-runtime winrt-Windows.UI.Notifications winrt-Windows.UI.Notifications.Management winrt-Windows.Data.Xml.Dom winrt-Windows.Foundation winrt-Windows.Foundation.Collections winrt-Windows.ApplicationModel winrt-Windows.UI 2>&1 | tail -5;; esac
+      - name: Écrans virtuels
+        if: startsWith(matrix.lot, 'ecrans')
+        timeout-minutes: 8
+        run: mkdir -p sortie/ecrans && bash outils/ecrans.sh > sortie/ecrans/fabrication.txt 2>&1 || true
+      - name: Essayer
+        if: always()
+        timeout-minutes: 30
+        run: |
+          set -- ${{ matrix.lot }}
+          while [ -n "$1" ]; do bash outils/etape.sh $1 $2; shift 2; done

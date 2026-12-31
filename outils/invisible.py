@@ -14,4 +14,4 @@ r=k.WaitForSingleObject(p.p,s*1000); c=W.DWORD(); k.GetExitCodeProcess(p.p,C.byr
 if r: k.TerminateProcess(p.p,1)
 for x,_,fs in os.walk(d):
     for f in fs:
-        if f=='scenario.txt': print(open(os.path.join(x,f),encoding='utf-8').read())
+        if f in('scenario.txt','barre.log'): print(open(os.path.join(x,f),encoding='utf-8').read())

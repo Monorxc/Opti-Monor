@@ -1236,6 +1236,11 @@ if ETAPE=='copie':
     # Ce qui est copié depuis notre bureau se colle encore après.
     titre('Presse-papiers'); une_prise('presse-papiers'); time.sleep(3); u.SetForegroundWindow(u.GetShellWindow()); time.sleep(.4); touche(0x11,0x41); touche(0x11,0x43); time.sleep(1); a=ps1("(Get-Clipboard -Format FileDropList).Count"); commande('--quitter'); time.sleep(2); b=ps1("(Get-Clipboard -Format FileDropList).Count"); verifier('copié depuis le bureau, il se colle encore après',a and a!=[] and a==b,(a,b)); propre()
 if ETAPE=='scenario':
+    # Ces situations sont faites pour un écran courant : 1024 x 768 est trop étroit pour certaines.
+    m_=C.create_string_buffer(220); m_[68:70]=struct.pack('<H',220); modes=set(); n_=0
+    while u.EnumDisplaySettingsW(None,n_,m_): modes.add(struct.unpack_from('<II',m_,172)); n_+=1
+    v_=sorted(x for x in modes if x[0]<=2560 and x[0]>x[1]); dire('écran',(u.GetSystemMetrics(0),u.GetSystemMetrics(1)),'possibles',v_)
+    if v_: u.EnumDisplaySettingsW(None,-1,m_); m_[72:76]=struct.pack('<I',0x180000); m_[172:180]=struct.pack('<II',*v_[-1]); dire('agrandi',u.ChangeDisplaySettingsW(m_,0)); time.sleep(4); dire('écran',(u.GetSystemMetrics(0),u.GetSystemMetrics(1)))
     for o in ('--repli','--scenario'):
         titre('Version d\'essai '+o); r=S.run([sys.executable,'-u','outils/invisible.py','prog/scenario.exe',o,'110','scn'],stdin=S.DEVNULL,capture_output=True,timeout=150); x=(r.stdout+r.stderr).decode('utf-8','replace'); print(x,flush=True)
         verifier(o+' : tout est OK',x.startswith('fini') and x.count('OK') and 'ECHEC' not in x,(x.count('OK'),x.count('ECHEC')))
