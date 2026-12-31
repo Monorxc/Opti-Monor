@@ -1,30 +1,30 @@
     Updating crates.io index
  Downloading crates ...
-  Downloaded windows-interface v0.59.3
-  Downloaded serde_core v1.0.230
-  Downloaded windows-collections v0.3.2
-  Downloaded windows-threading v0.2.1
-  Downloaded windows-future v0.3.2
-  Downloaded windows-numerics v0.3.1
-  Downloaded windows-strings v0.5.1
-  Downloaded quote v1.0.47
-  Downloaded windows-link v0.2.1
-  Downloaded windows-implement v0.60.2
   Downloaded proc-macro2 v1.0.112
+  Downloaded windows-implement v0.60.2
+  Downloaded windows-interface v0.59.3
+  Downloaded windows-link v0.2.1
+  Downloaded windows-numerics v0.3.1
+  Downloaded serde_core v1.0.230
+  Downloaded windows-threading v0.2.1
+  Downloaded windows-strings v0.5.1
   Downloaded windows-result v0.4.1
-  Downloaded unicode-ident v1.0.27
+  Downloaded windows-future v0.3.2
+  Downloaded quote v1.0.47
+  Downloaded windows-collections v0.3.2
   Downloaded windows-core v0.62.2
   Downloaded serde_derive v1.0.230
+  Downloaded unicode-ident v1.0.27
   Downloaded serde v1.0.230
-  Downloaded syn v2.0.119
   Downloaded syn v3.0.11
+  Downloaded syn v2.0.119
   Downloaded windows v0.62.2
    Compiling proc-macro2 v1.0.112
-   Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
    Compiling windows-link v0.2.1
-   Compiling windows-result v0.4.1
    Compiling windows-strings v0.5.1
+   Compiling windows-result v0.4.1
    Compiling serde_core v1.0.230
    Compiling serde v1.0.230
    Compiling windows-threading v0.2.1
@@ -36,26 +36,26 @@
    Compiling windows-interface v0.59.3
    Compiling windows-implement v0.60.2
    Compiling windows-core v0.62.2
-   Compiling windows-future v0.3.2
    Compiling windows-numerics v0.3.1
    Compiling windows-collections v0.3.2
+   Compiling windows-future v0.3.2
    Compiling windows v0.62.2
    Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
    Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
    Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
-    Finished `essai` profile [optimized] target(s) in 1m 05s
+    Finished `essai` profile [optimized] target(s) in 1m 41s
      Running unittests src\main.rs (target\essai\build\opti-barre/e30eefe612cb3f80\out\Barre-e30eefe612cb3f80.exe)
 
 running 121 tests
 test aide::essais::dessins ... ok
-test alttab::essais::fait_le_tour ... ok
 test aide::essais::aller_retour ... ok
-test alttab::essais::haut_et_bas ... ok
+test alttab::essais::fait_le_tour ... ok
 test alttab::essais::la_derniere_utilisee_d_abord ... ok
+test alttab::essais::haut_et_bas ... ok
 test apercu::essais::a_la_taille_de_windows ... ok
 test apercu::essais::une_ligne ... ok
-test apercu::essais::beaucoup_de_fenetres ... ok
 test avis::essais::icones_deja_dans_la_barre ... ok
+test apercu::essais::beaucoup_de_fenetres ... ok
 test avis::essais::vrai_bouton ... ignored, demande la vraie barre des tâches
 test barre::essais::plan_vide ... ok
 test barre::essais::titres_raccourcis_avant_les_icones ... ok
@@ -63,37 +63,37 @@ test barre::essais::toutes_les_icones_tiennent ... ok
 test bords::essais::aller_retour_des_octets ... ok
 test bords::essais::ce_qui_reste ... ok
 test bords::essais::chacun_contre_le_precedent ... ok
+test avis::essais::chemins_de_windows ... ok
 test bords::essais::les_agrandies_suivent ... ok
 test bureau::essais::releve_du_vrai_bureau ... ignored, demande le vrai bureau de Windows
-test avis::essais::chemins_de_windows ... ok
 test bureau::essais::releve_garde ... ok
 test bureau::essais::seulement_le_bureau ... ok
 test capture::essais::ce_qui_est_vise ... ok
-test capture::essais::image_relue ... ok
+test capture::essais::jamais_deux_fois_le_meme_nom ... ok
 test capture::essais::plus_clair_et_sans_deborder ... ok
 test decor::essais::bande_coupee ... ok
-test avis::essais::vraies_icones ... ok
+test capture::essais::image_relue ... ok
 test decor::essais::verre_plus_clair_que_le_fond ... ok
-test dessin::essais::largeurs ... ok
+test avis::essais::vraies_icones ... ok
 test dessin::essais::tons ... ok
+test dessin::essais::largeurs ... ok
 test dispositions::essais::les_pretes_se_prennent ... ok
 test dispositions::essais::noms_de_fichiers ... ok
-test capture::essais::jamais_deux_fois_le_meme_nom ... ok
 test dispositions::essais::rien_de_personnel_et_rien_de_casse ... ok
 test donnees::essais::ages ... ok
 test donnees::essais::batteries_du_vrai_fichier ... ok
 test donnees::essais::calendrier ... ok
 test donnees::essais::profils_de_traycompact ... ok
-test donnees::essais::demande_de_mode ... ok
 test dossier::essais::dossier_ou_non ... ok
-test dossier::essais::trouve_celui_d_opti_monor ... ok
+test donnees::essais::demande_de_mode ... ok
 test droits::essais::se_rouvrir_une_seule_fois ... ok
 test etats::essais::dessins ... ok
+test dossier::essais::trouve_celui_d_opti_monor ... ok
 test etats::essais::vrais_etats ... ok
 test explorateur::essais::a_cheval_sur_deux_ecrans ... ok
 test fenetres::essais::epingles_et_ouverts ... ok
 test fenetres::essais::jeu_ou_fenetre_agrandie ... ok
-test decor::essais::texte_toujours_lisible ... ok
+test fenetres::essais::noms_et_raccourcis ... ok
 test fenetres::essais::tout_l_ecran ... ok
 test fenetres::essais::un_clic ... ok
 test fenetres::essais::une_autre_fenetre ... ok
@@ -102,7 +102,7 @@ test fond::essais::chaque_ecran_garde_le_sien ... ok
 test fond::essais::comme_l_explorateur ... ignored
 test hdr::essais::comme_la_copie_ordinaire ... ignored
 test hdr::essais::ecran_debout ... ok
-test fenetres::essais::noms_et_raccourcis ... ok
+test explorateur::essais::rien_n_attend_sans_fin ... ok
 test index::essais::adresses ... ok
 test index::essais::calculs ... ok
 test index::essais::les_habitudes_comptent ... ok
@@ -153,7 +153,7 @@ test son::vrai::essais::vrai_son ... ok
 test systeme::essais::carte_graphique ... ok
 test systeme::essais::historique_limite ... ok
 test systeme::essais::processeur ... ok
-test explorateur::essais::rien_n_attend_sans_fin ... ok
+test index::essais::vraies_applications ... ok
 test systeme::essais::vraie_chaleur ... ok
 test systeme::essais::vrais_ecrans ... ok
 test touches::essais::numeros ... ok
@@ -165,9 +165,9 @@ test widgets::essais::jamais_de_trou ... ok
 test widgets::essais::ranger_retirer_remettre ... ok
 test widgets::essais::reprend_les_choix_d_avant ... ok
 test widgets::essais::viser_une_place ... ok
-test aide::essais::une_aide_muette_est_arretee ... ok
+test decor::essais::texte_toujours_lisible ... ok
 test systeme::essais::vraie_carte_graphique ... ok
-test index::essais::vraies_applications ... ok
+test aide::essais::une_aide_muette_est_arretee ... ok
 
-test result: ok. 117 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 2.53s
+test result: ok. 117 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.82s
 
