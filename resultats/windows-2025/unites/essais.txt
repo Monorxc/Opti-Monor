@@ -1,27 +1,27 @@
     Updating crates.io index
  Downloading crates ...
-  Downloaded serde v1.0.230
-  Downloaded windows-link v0.2.1
-  Downloaded windows-future v0.3.2
-  Downloaded windows-strings v0.5.1
-  Downloaded syn v2.0.119
-  Downloaded quote v1.0.47
-  Downloaded serde_derive v1.0.230
-  Downloaded proc-macro2 v1.0.112
   Downloaded windows-result v0.4.1
-  Downloaded serde_core v1.0.230
-  Downloaded windows-implement v0.60.2
-  Downloaded unicode-ident v1.0.27
-  Downloaded windows-collections v0.3.2
-  Downloaded windows-core v0.62.2
-  Downloaded windows-interface v0.59.3
-  Downloaded windows-threading v0.2.1
-  Downloaded syn v3.0.11
+  Downloaded serde v1.0.230
   Downloaded windows-numerics v0.3.1
+  Downloaded windows-threading v0.2.1
+  Downloaded windows-collections v0.3.2
+  Downloaded windows-interface v0.59.3
+  Downloaded windows-strings v0.5.1
+  Downloaded windows-link v0.2.1
+  Downloaded serde_derive v1.0.230
+  Downloaded windows-implement v0.60.2
+  Downloaded windows-future v0.3.2
+  Downloaded quote v1.0.47
+  Downloaded unicode-ident v1.0.27
+  Downloaded windows-core v0.62.2
+  Downloaded proc-macro2 v1.0.112
+  Downloaded serde_core v1.0.230
+  Downloaded syn v2.0.119
+  Downloaded syn v3.0.11
   Downloaded windows v0.62.2
    Compiling proc-macro2 v1.0.112
-   Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
    Compiling windows-link v0.2.1
    Compiling windows-strings v0.5.1
    Compiling windows-result v0.4.1
@@ -33,29 +33,17 @@
    Compiling syn v2.0.119
    Compiling syn v3.0.11
    Compiling serde_derive v1.0.230
-   Compiling windows-interface v0.59.3
    Compiling windows-implement v0.60.2
+   Compiling windows-interface v0.59.3
    Compiling windows-core v0.62.2
+   Compiling windows-numerics v0.3.1
    Compiling windows-future v0.3.2
    Compiling windows-collections v0.3.2
-   Compiling windows-numerics v0.3.1
    Compiling windows v0.62.2
    Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
    Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
    Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
-warning: calls to `std::mem::drop` with a value that implements `Copy` does nothing
-   --> src\menu_x.rs:164:31
-    |
-164 |     let ouvrir = |quoi: &str| drop(avec(ici, |b| b.ouvrir_programme(quoi)));
-    |                               ^^^^^---------------------------------------^
-    |                                    |
-    |                                    argument has type `Option<()>`
-    |
-    = note: use `let _ = ...` to ignore the expression or result
-    = note: `#[warn(dropping_copy_types)]` on by default
-
-warning: `opti-barre` (bin "Barre" test) generated 1 warning
-    Finished `essai` profile [optimized] target(s) in 1m 53s
+    Finished `essai` profile [optimized] target(s) in 1m 24s
      Running unittests src\main.rs (target\essai\build\opti-barre/e30eefe612cb3f80\out\Barre-e30eefe612cb3f80.exe)
 
 running 121 tests
@@ -65,43 +53,43 @@ test alttab::essais::fait_le_tour ... ok
 test alttab::essais::haut_et_bas ... ok
 test alttab::essais::la_derniere_utilisee_d_abord ... ok
 test apercu::essais::a_la_taille_de_windows ... ok
-test apercu::essais::beaucoup_de_fenetres ... ok
 test apercu::essais::une_ligne ... ok
-test avis::essais::vrai_bouton ... ignored, demande la vraie barre des tâches
+test apercu::essais::beaucoup_de_fenetres ... ok
 test avis::essais::icones_deja_dans_la_barre ... ok
+test avis::essais::vrai_bouton ... ignored, demande la vraie barre des tâches
 test barre::essais::plan_vide ... ok
 test barre::essais::titres_raccourcis_avant_les_icones ... ok
 test barre::essais::toutes_les_icones_tiennent ... ok
 test bords::essais::aller_retour_des_octets ... ok
+test avis::essais::chemins_de_windows ... ok
 test bords::essais::ce_qui_reste ... ok
 test bords::essais::chacun_contre_le_precedent ... ok
-test avis::essais::chemins_de_windows ... ok
 test bureau::essais::releve_du_vrai_bureau ... ignored, demande le vrai bureau de Windows
 test bords::essais::les_agrandies_suivent ... ok
 test bureau::essais::releve_garde ... ok
 test bureau::essais::seulement_le_bureau ... ok
 test capture::essais::ce_qui_est_vise ... ok
-test capture::essais::jamais_deux_fois_le_meme_nom ... ok
+test capture::essais::image_relue ... ok
 test capture::essais::plus_clair_et_sans_deborder ... ok
 test decor::essais::bande_coupee ... ok
-test capture::essais::image_relue ... ok
-test decor::essais::verre_plus_clair_que_le_fond ... ok
 test avis::essais::vraies_icones ... ok
-test dessin::essais::tons ... ok
+test decor::essais::verre_plus_clair_que_le_fond ... ok
 test dessin::essais::largeurs ... ok
+test dessin::essais::tons ... ok
 test dispositions::essais::les_pretes_se_prennent ... ok
+test capture::essais::jamais_deux_fois_le_meme_nom ... ok
 test dispositions::essais::rien_de_personnel_et_rien_de_casse ... ok
-test dispositions::essais::noms_de_fichiers ... ok
 test donnees::essais::ages ... ok
 test donnees::essais::batteries_du_vrai_fichier ... ok
 test donnees::essais::calendrier ... ok
+test dispositions::essais::noms_de_fichiers ... ok
 test donnees::essais::profils_de_traycompact ... ok
 test dossier::essais::dossier_ou_non ... ok
-test dossier::essais::trouve_celui_d_opti_monor ... ok
 test donnees::essais::demande_de_mode ... ok
 test droits::essais::se_rouvrir_une_seule_fois ... ok
 test etats::essais::dessins ... ok
 test etats::essais::vrais_etats ... ok
+test dossier::essais::trouve_celui_d_opti_monor ... ok
 test explorateur::essais::a_cheval_sur_deux_ecrans ... ok
 test fenetres::essais::epingles_et_ouverts ... ok
 test fenetres::essais::jeu_ou_fenetre_agrandie ... ok
@@ -114,13 +102,13 @@ test fond::essais::chaque_ecran_garde_le_sien ... ok
 test fond::essais::comme_l_explorateur ... ignored
 test hdr::essais::comme_la_copie_ordinaire ... ignored
 test hdr::essais::ecran_debout ... ok
-test explorateur::essais::rien_n_attend_sans_fin ... ok
+test hdr::essais::une_couleur_ordinaire_revient_la_meme ... ok
 test index::essais::adresses ... ok
 test index::essais::calculs ... ok
 test index::essais::les_habitudes_comptent ... ok
 test index::essais::trouver ... ok
 test index::essais::usages_gardes ... ok
-test hdr::essais::une_couleur_ordinaire_revient_la_meme ... ok
+test explorateur::essais::rien_n_attend_sans_fin ... ok
 test langue::essais::rien_d_oublie ... ok
 test langue::essais::table_en_ordre ... ok
 test langue::essais::textes_trouves ... ok
@@ -178,8 +166,8 @@ test widgets::essais::ranger_retirer_remettre ... ok
 test widgets::essais::reprend_les_choix_d_avant ... ok
 test widgets::essais::viser_une_place ... ok
 test decor::essais::texte_toujours_lisible ... ok
-test aide::essais::une_aide_muette_est_arretee ... ok
 test systeme::essais::vraie_carte_graphique ... ok
+test aide::essais::une_aide_muette_est_arretee ... ok
 
-test result: ok. 117 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.96s
+test result: ok. 117 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.80s
 
