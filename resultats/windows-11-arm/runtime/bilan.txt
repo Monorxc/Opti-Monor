@@ -1,0 +1,38 @@
+début runtime
+19:48:27 trop long
+19:49:01 présent True 10.0.26100.10248 (WinBuild.160101.0800)
+19:49:03 OK     la place est prise 1.48
+
+===== Sondes, sans
+19:49:16 oui serveurs                 2.5 s {"ShellWindows": "0x0", "ShellBrowserWindow": "0x80004005", "ImmersiveShell": "0x80040154", "ApplicationActivationManager": "0x0", "AppVisibility": "0x0", "StartMenuPin": "0x0", "TaskbandPin": "0x0", "PanneauHote": "0x0", "ElevatedShell": "0x80040154", "FileOperation": "0x0", "TaskbarList": "0x0", "DestinationList": "0x0", "ApplicationDocumentLists": "0x0", "TipInvocation": "0x80040154", "ExecuteFolder": "0x0", "DesktopWallpaper": "0x80040154", "SearchFolder": "0x0", "FileCopyEngine": "0x0", "ToastActivator": "0x0", "QueryCancelAutoPlay": "0x80040154", "AutoplayPrompt": "0x0", "explorateurs_venus": 1}
+19:50:15 NON reglages                59.0 s {"delai": null, "rend": 5, "vu": [["CASCADIA_HOSTING_WINDOW_CLASS", "C:\\Windows\\system32\\wsl.exe", "WindowsTerminal.exe"]]}
+19:50:16 mémoire de tout (Mo) 1 bureau ('Progman', 'Barre.exe') touche Windows ('OptiMonor.Barre', 'Barre.exe')
+19:50:19 après 3 s : vit False code 2 | mémoire de tout 1 | les siens [] | bureau ('Progman', 'Barre.exe') | touche ('OptiMonor.Barre', 'Barre.exe') | devant ('Windows.UI.Core.CoreWindow', 'SearchHost.exe')
+19:50:26 après 10 s : vit False code 2 | mémoire de tout 1 | les siens [] | bureau ('Progman', 'Barre.exe') | touche ('OptiMonor.Barre', 'Barre.exe') | devant ('Windows.UI.Core.CoreWindow', 'SearchHost.exe')
+19:50:36 après 20 s : vit False code 2 | mémoire de tout 1 | les siens [] | bureau ('Progman', 'Barre.exe') | touche ('OptiMonor.Barre', 'Barre.exe') | devant ('Windows.UI.Core.CoreWindow', 'SearchHost.exe')
+19:50:36 photo runtime
+19:51:34 reglages 57.9 {"ok": false, "delai": null, "rend": 5, "vu": []}
+19:51:47 magasin 12.8 {"ok": false, "delai": null, "rend": 5, "vu": []}
+19:51:47 serveurs 0.3 {"ok": true, "ShellWindows": "0x0", "ShellBrowserWindow": "0x80004005", "ImmersiveShell": "0x80040154", "ApplicationActivationManager": "0x0", "AppVisibility": "0x0", "StartMenuPin": "0x0", "TaskbandPin": "0x0", "PanneauHote": "0x0", "ElevatedShell": "0x80040154", "FileOperation": "0x0", "TaskbarList": "0x0", "DestinationList": "0x0", "ApplicationDocumentLists": "0x0", "TipInvocation": "0x80040154", "ExecuteFolder": "0x0", "DesktopWallpaper": "0x80040154", "SearchFolder": "0x0", "FileCopyEngine": "0x0", "ToastActivator": "0x0", "QueryCancelAutoPlay": "0x80040154", "AutoplayPrompt": "0x0", "explorateurs_venus": 1}
+19:51:54 changements 7.2 {"ok": false, "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": []}
+19:51:55 virtuels 0.1 {"ok": false, "creer": "0x0", "rend": "0x80040154", "reponse": 1}
+19:51:55 photo runtime-apres
+19:51:55 programmes venus {'Barre.exe': 3, 'cmd.exe': 1, 'rundll32.exe': 3, 'AppActions.exe': 1, 'OneDrive.exe': 1, 'OneDrive.Sync.Service.exe': 1}
+19:51:55 mémoire de tout 1
+19:51:58 arrêté : bureau ('Progman', 'Barre.exe') touche ('OptiMonor.Barre', 'Barre.exe') mémoire 1
+
+===== Sondes, sans
+19:52:56 NON reglages                57.9 s {"delai": null, "rend": 5, "vu": [["CASCADIA_HOSTING_WINDOW_CLASS", "C:\\Windows\\system32\\wsl.exe", "WindowsTerminal.exe"]]}
+19:52:58 revenu en 0.0
+
+===== Sondes, avec
+19:53:05 oui reglages                 2.2 s {"delai": 0.0, "rend": 42, "vu": [["Shell_TrayWnd", "", "explorer.exe"], ["ApplicationFrameWindow", "Settings", "ApplicationFrameHost.exe"]]}
+   journal de la barre :
+       30/12 19:49:02 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 19:49:03 annonces de fichiers : elles circulent
+       30/12 19:49:42 icônes près de l'heure : les 1 de Windows sont là
+       30/12 19:52:57 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+
+===== BILAN runtime
+1 réussis, 0 ratés
+code de fin : 0
