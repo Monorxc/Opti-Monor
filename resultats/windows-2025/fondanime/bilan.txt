@@ -1,0 +1,61 @@
+début fondanime
+00:17:51 OK     machine propre 
+00:17:56 photo fondanime-0-avant
+00:17:56     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8056, 43)] | nos programmes [] | notes []
+00:17:56    explorateurs : [(8056, 'de', 'parti', 7540)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Le fond animé est ouvert avant la barre
+00:17:56 OK     le faux fond est accroché 0.37
+00:17:56 photo 1-avant
+00:18:41 OK     l'Explorateur garde le bureau, le fond reste 
+00:18:41 OK     la barre de Windows est cachée 
+00:18:41 photo 2-barre
+00:18:49 OK     fermé : l'Explorateur laisse sa place 7.7
+
+===== Le fond animé est ouvert après, sans Explorateur
+00:18:55 OK     l'Explorateur revient, le fond s'accroche 3.28
+00:18:55 photo 3-apres
+00:20:10 OK     il y est encore après une minute 
+00:20:10 OK     la barre de Windows est cachée 
+00:20:22 OK     fermé : l'Explorateur repart 11.38
+
+===== Reconnu à son nom, sans fenêtre accrochée
+00:21:07 OK     l'Explorateur reste 
+00:21:30 OK     puis repart 23.45
+00:17:56 accrochÃ© Ã  0x501cc WorkerW False
+00:17:57 barre neuve
+00:17:58 accrochÃ© Ã  0x501cc WorkerW False
+00:18:49 accrochÃ© Ã  0x300ba Progman False
+00:18:51 barre neuve
+00:18:52 accrochÃ© Ã  0x3023a WorkerW False
+
+   journal de la barre :
+       31/12 00:17:57 l'Explorateur garde sa place pour l'instant : Fond
+       31/12 00:18:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:18:49 un fond d'écran animé demande le bureau de Windows : l'Explorateur revient, et reste tant qu'il est ouvert
+       31/12 00:19:00 l'Explorateur garde sa place pour l'instant : Fond
+       31/12 00:20:22 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:20:27 Windows n'a pas pu ouvrir ms-settings:
+       31/12 00:20:51 l'Explorateur garde sa place pour l'instant : Fond
+       31/12 00:21:30 l'Explorateur a laissé sa place : sa mémoire est rendue
+
+===== Fin
+00:21:44 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+00:21:44 réglages relus après 0.0 s
+00:21:44 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+00:21:44 photo fondanime-99-fin
+00:21:44    explorateurs : [(5404, 'de', 'parti', 2004)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 00:17:57 l'Explorateur garde sa place pour l'instant : Fond
+       31/12 00:18:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:18:49 un fond d'écran animé demande le bureau de Windows : l'Explorateur revient, et reste tant qu'il est ouvert
+       31/12 00:19:00 l'Explorateur garde sa place pour l'instant : Fond
+       31/12 00:20:22 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:20:27 Windows n'a pas pu ouvrir ms-settings:
+       31/12 00:20:51 l'Explorateur garde sa place pour l'instant : Fond
+       31/12 00:21:30 l'Explorateur a laissé sa place : sa mémoire est rendue
+00:21:45 PLANTAGES 
+
+===== BILAN fondanime
+13 réussis, 0 ratés
+code de fin : 0
