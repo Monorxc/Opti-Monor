@@ -1,0 +1,72 @@
+début iconesplus
+00:18:16 OK     machine propre 
+00:18:21 photo iconesplus-0-avant
+00:18:21     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7680, 41)] | nos programmes [] | notes []
+00:18:21    explorateurs : [(7680, 'de', 'parti', 8176)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+00:18:21 niveaux : Explorateur [(7680, '0x3000')] nous 0x3000
+00:18:21 ShellWindows vu par PowerShell ['0', 'bureau', '65718', 'True']
+00:18:26 grille (78, 98) 34 icônes
+00:18:29 semées [(15, 394), (15, 590), (93, 2), (93, 100), (93, 198), (93, 296)] … en bas : 590
+
+===== Une icône ajoutée, une retirée
+00:18:32 OK     Une icône ajoutée, une retirée : la place est prise 1.27
+00:19:03 OK     ajoutée et retirée, rendue : aucune icône n'a bougé 0 sur 33 ont bougé, au plus 0 px, 0 absentes, 1 en plus []
+00:19:03 ECHEC  la neuve est là, l'autre partie ((15, 2), None)
+00:19:03 OK     la neuve ne couvre personne (15, 2)
+00:19:03 photo 1-neuve
+00:19:05 cachées True
+
+===== Icônes cachées
+00:19:07 OK     Icônes cachées : la place est prise 1.21
+00:19:34 OK     cachées chez nous aussi False
+00:19:34 OK     toujours cachées au retour 
+00:19:37 OK     montrées de nouveau 
+00:19:37 ECHEC  cachées puis montrées : aucune icône n'a bougé 34 sur 34 ont bougé, au plus 702 px, 0 absentes, 0 en plus [('Recycle Bin', (-624, -294)), ('Firefox', (-78, 98)), ('Google Chrome', (-78, -98)), ('Microsoft Edge', (-234, -98))]
+
+===== Remettre les places d'un fichier
+00:19:40 mélangées 34 sur 34
+00:19:52 OK     --icones (0, 9.79)
+00:19:52 ECHEC  --icones, chez l'Explorateur : aucune icône n'a bougé 34 sur 34 ont bougé, au plus 702 px, 0 absentes, 0 en plus [('Recycle Bin', (-624, -294)), ('Firefox', (-78, 98)), ('Google Chrome', (-78, -98)), ('Microsoft Edge', (-234, -98))]
+00:19:52 OK     celles d'avant sont gardées 
+
+===== Le même, notre bureau ouvert
+00:19:54 OK     Le même, notre bureau ouvert : la place est prise 1.11
+00:20:05 mélangées 34 sur 34
+00:20:14 OK     --icones, chez nous : fini (0, 0.02)
+00:20:14 ECHEC  --icones, chez nous : aucune icône n'a bougé 34 sur 34 ont bougé, au plus 702 px, 0 absentes, 0 en plus [('Recycle Bin', (-624, -294)), ('Firefox', (-78, 98)), ('Google Chrome', (-78, -98)), ('Microsoft Edge', (-234, -98))]
+00:20:33 ECHEC  --icones, puis rendue : aucune icône n'a bougé 34 sur 34 ont bougé, au plus 702 px, 0 absentes, 0 en plus [('Recycle Bin', (-624, -294)), ('Firefox', (-78, 98)), ('Google Chrome', (-78, -98)), ('Microsoft Edge', (-234, -98))]
+00:20:37 rangement automatique False
+00:20:37 photo 4-rangees
+
+===== Rangement automatique
+00:20:40 OK     Rangement automatique : la place est prise 1.21
+00:21:07 ECHEC  toujours rangées par Windows 
+00:21:07 OK     rangement automatique, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+   journal de la barre :
+       31/12 00:18:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:19:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:19:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:20:39 l'Explorateur a laissé sa place : sa mémoire est rendue
+
+===== Fin
+00:21:10 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+00:21:10 réglages relus après 0.0 s
+00:21:10 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+00:21:10 photo iconesplus-99-fin
+00:21:10    explorateurs : [(2120, 'de', 'parti', 5912)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 00:18:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:19:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:19:53 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:20:39 l'Explorateur a laissé sa place : sa mémoire est rendue
+00:21:11 PLANTAGES 
+
+===== BILAN iconesplus
+16 réussis, 6 ratés
+   raté : la neuve est là, l'autre partie
+   raté : cachées puis montrées : aucune icône n'a bougé
+   raté : --icones, chez l'Explorateur : aucune icône n'a bougé
+   raté : --icones, chez nous : aucune icône n'a bougé
+   raté : --icones, puis rendue : aucune icône n'a bougé
+   raté : toujours rangées par Windows
+code de fin : 0
