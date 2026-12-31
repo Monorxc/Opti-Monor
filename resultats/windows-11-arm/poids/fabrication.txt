@@ -1,0 +1,47 @@
+   Compiling smooth-motion v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\motion)
+   Compiling opti-barre v0.5.3 (D:\a\Opti-Monor\Opti-Monor\Rust\barre)
+   Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
+   Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
+   Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
+    Finished `release` profile [optimized] target(s) in 1m 06s
+   Compiling proc-macro2 v1.0.112
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling windows-link v0.2.1
+   Compiling windows-result v0.4.1
+   Compiling windows-strings v0.5.1
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling windows-threading v0.2.1
+   Compiling smooth-motion v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\motion)
+   Compiling opti-barre v0.5.2 (D:\a\Opti-Monor\Opti-Monor\Rust\barre-avant)
+   Compiling syn v2.0.119
+   Compiling syn v3.0.11
+   Compiling serde_derive v1.0.230
+   Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
+   Compiling windows-core v0.62.2
+   Compiling windows-collections v0.3.2
+   Compiling windows-future v0.3.2
+   Compiling windows-numerics v0.3.1
+   Compiling windows v0.62.2
+   Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
+   Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
+   Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
+error[E0063]: missing field `filet` in initializer of `Matiere`
+   --> src\decor.rs:213:9
+    |
+213 | ...   Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(if panneau { 0.3 + 0.5 * v } else { mini(0.3) }, 0.85), text...
+    |       ^^^^^^^ missing `filet`
+
+error[E0609]: no field `creux` on type `Calcul`
+   --> src\decor.rs:273:23
+    |
+273 |         plaque.calcul.creux = true;
+    |                       ^^^^^ unknown field
+    |
+    = note: available field is: `fumee`
+
+Some errors have detailed explanations: E0063, E0609.
+For more information about an error, try `rustc --explain E0063`.
+error: could not compile `opti-barre` (bin "Barre") due to 2 previous errors

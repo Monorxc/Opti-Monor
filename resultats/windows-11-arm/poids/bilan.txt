@@ -1,21 +1,16 @@
 début poids
-20:14:54 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
-20:14:54    réglage du calme : 0x0
-20:19:14       évènement Dismissed +188.39 2
-20:21:26       évènement Dismissed +319.54 2
-20:23:35       évènement Dismissed +449.14 2
-20:25:45       évènement Dismissed +448.15 2
-20:27:54       évènement Dismissed +447.03 2
-
-au repos
-   avant  privée Mo [17.0, 17.7, 16.1] présente Mo [6.6, 9.5, 10.7] fils [16, 17, 17] processeur ms par seconde [2.167, 1.657, 1.657] | milieu 17.0 9.5 1.657
-   après  privée Mo [20.0, 17.4, 17.2] présente Mo [8.6, 10.3, 11.0] fils [17, 18, 16] processeur ms par seconde [2.039, 1.609, 1.535] | milieu 17.4 10.3 1.609
-
-six cartes à l'écran
-   avant  privée Mo [19.5, 18.1, 18.2] présente Mo [8.2, 8.6, 11.2] fils [15, 16, 15] processeur ms par seconde [3.175, 1.55, 1.538] | milieu 18.2 8.6 1.55
-   après  privée Mo [29.4, 26.5, 22.5] présente Mo [16.6, 15.8, 16.3] fils [21, 20, 20] processeur ms par seconde [37.556, 37.393, 40.614] | milieu 26.5 16.3 37.556
-
-une demi-minute après
-   avant  privée Mo [19.4, 19.0, 19.9] présente Mo [7.9, 7.7, 12.7] fils [15, 16, 15] processeur ms par seconde [0.874, 1.914, 1.023] | milieu 19.4 7.9 1.023
-   après  privée Mo [20.9, 20.2, 20.8] présente Mo [10.4, 11.3, 13.4] fils [21, 20, 20] processeur ms par seconde [2.507, 1.281, 1.451] | milieu 20.8 11.3 1.451
-code de fin : 0
+sortie/poids/fabrication.txt:error[E0063]: missing field `filet` in initializer of `Matiere`
+sortie/poids/fabrication.txt-   --> src\decor.rs:213:9
+sortie/poids/fabrication.txt-    |
+sortie/poids/fabrication.txt-213 | ...   Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(if panneau { 0.3 + 0.5 * v } else { mini(0.3) }, 0.85), text...
+sortie/poids/fabrication.txt-    |       ^^^^^^^ missing `filet`
+sortie/poids/fabrication.txt-
+sortie/poids/fabrication.txt:error[E0609]: no field `creux` on type `Calcul`
+sortie/poids/fabrication.txt-   --> src\decor.rs:273:23
+sortie/poids/fabrication.txt-    |
+sortie/poids/fabrication.txt-273 |         plaque.calcul.creux = true;
+sortie/poids/fabrication.txt-    |                       ^^^^^ unknown field
+sortie/poids/fabrication.txt-    |
+sortie/poids/fabrication.txt-    = note: available field is: `fumee`
+--
+sortie/poids/fabrication.txt:error: could not compile `opti-barre` (bin "Barre") due to 2 previous errors
