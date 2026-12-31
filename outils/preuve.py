@@ -62,7 +62,7 @@ S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
 if CROISE:
     time.sleep(30); dire('trente secondes après',ou_en_sont(),etat()); verifier('application du Store sur un autre bureau de Windows : l\'Explorateur reste, rien ne bouge',explorateur_la() and masquee(tem()['t3'])==2 and OUV and masquee(OUV)==2,(OUV and masquee(OUV),)); journal(8); fermer([OUV]); dire('fermée')
 if OUVERTE:
-    time.sleep(25); verifier('application déjà ouverte : l\'Explorateur attend, elle reste',explorateur_la() and OUV and u.IsWindow(OUV) and not masquee(OUV),(OUV and u.IsWindow(OUV),etat())); fermer([OUV])
+    time.sleep(25); verifier('application déjà ouverte : l\'Explorateur attend, elle reste',explorateur_la() and OUV and u.IsWindow(OUV) and not masquee(OUV),(OUV and u.IsWindow(OUV),etat())); fermer([OUV]); time.sleep(3); dire('encore là après la fermeture',decrire(cadre_ouvert())); tout_fermer()
 if attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),200) is None: dire('la barre n\'a pas pris la place',etat()); journal(); sys.exit(1)
 time.sleep(5); ecarter(); time.sleep(1); NOIR=noirs(); dire('la barre tient la place',etat(),bureaux()); photo(PARTIE+'-debut')
 if CROISE:
