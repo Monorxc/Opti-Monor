@@ -1,30 +1,30 @@
     Updating crates.io index
  Downloading crates ...
+  Downloaded quote v1.0.47
   Downloaded proc-macro2 v1.0.112
-  Downloaded windows-threading v0.2.1
-  Downloaded windows-strings v0.5.1
-  Downloaded serde_derive v1.0.230
-  Downloaded windows-core v0.62.2
-  Downloaded syn v2.0.119
-  Downloaded unicode-ident v1.0.27
-  Downloaded windows-implement v0.60.2
-  Downloaded windows-link v0.2.1
-  Downloaded windows-interface v0.59.3
   Downloaded windows-collections v0.3.2
   Downloaded serde_core v1.0.230
-  Downloaded windows-result v0.4.1
-  Downloaded serde v1.0.230
-  Downloaded syn v3.0.11
-  Downloaded quote v1.0.47
-  Downloaded windows-future v0.3.2
+  Downloaded windows-implement v0.60.2
+  Downloaded windows-interface v0.59.3
   Downloaded windows-numerics v0.3.1
+  Downloaded windows-strings v0.5.1
+  Downloaded windows-future v0.3.2
+  Downloaded windows-link v0.2.1
+  Downloaded windows-result v0.4.1
+  Downloaded windows-threading v0.2.1
+  Downloaded serde_derive v1.0.230
+  Downloaded unicode-ident v1.0.27
+  Downloaded windows-core v0.62.2
+  Downloaded serde v1.0.230
+  Downloaded syn v2.0.119
+  Downloaded syn v3.0.11
   Downloaded windows v0.62.2
    Compiling proc-macro2 v1.0.112
    Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
    Compiling windows-link v0.2.1
-   Compiling windows-result v0.4.1
    Compiling windows-strings v0.5.1
+   Compiling windows-result v0.4.1
    Compiling serde_core v1.0.230
    Compiling serde v1.0.230
    Compiling windows-threading v0.2.1
@@ -36,20 +36,20 @@
    Compiling windows-implement v0.60.2
    Compiling windows-interface v0.59.3
    Compiling windows-core v0.62.2
-   Compiling windows-future v0.3.2
    Compiling windows-collections v0.3.2
    Compiling windows-numerics v0.3.1
-   Compiling windows v0.62.2
+   Compiling windows-future v0.3.2
    Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
+   Compiling windows v0.62.2
    Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
    Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
-    Finished `essai` profile [optimized] target(s) in 1m 00s
+    Finished `essai` profile [optimized] target(s) in 1m 53s
      Running unittests src\main.rs (target\essai\build\opti-barre/924c8021fac7aae0\out\Barre-924c8021fac7aae0.exe)
 
 running 121 tests
-test alttab::essais::fait_le_tour ... ok
-test aide::essais::aller_retour ... ok
 test aide::essais::dessins ... ok
+test aide::essais::aller_retour ... ok
+test alttab::essais::fait_le_tour ... ok
 test alttab::essais::haut_et_bas ... ok
 test alttab::essais::la_derniere_utilisee_d_abord ... ok
 test apercu::essais::a_la_taille_de_windows ... ok
@@ -73,24 +73,24 @@ test avis::essais::vraies_icones ... ok
 test capture::essais::plus_clair_et_sans_deborder ... ok
 test decor::essais::bande_coupee ... ok
 test capture::essais::jamais_deux_fois_le_meme_nom ... ok
-test decor::essais::verre_plus_clair_que_le_fond ... ok
 test capture::essais::image_relue ... ok
+test decor::essais::verre_plus_clair_que_le_fond ... ok
 test dessin::essais::tons ... ok
 test dessin::essais::largeurs ... ok
 test dispositions::essais::les_pretes_se_prennent ... ok
 test dispositions::essais::rien_de_personnel_et_rien_de_casse ... ok
-test dispositions::essais::noms_de_fichiers ... ok
 test donnees::essais::ages ... ok
 test donnees::essais::batteries_du_vrai_fichier ... ok
 test donnees::essais::calendrier ... ok
+test dispositions::essais::noms_de_fichiers ... ok
 test donnees::essais::profils_de_traycompact ... ok
 test dossier::essais::dossier_ou_non ... ok
 test donnees::essais::demande_de_mode ... ok
 test droits::essais::se_rouvrir_une_seule_fois ... ok
 test etats::essais::dessins ... ok
+test dossier::essais::trouve_celui_d_opti_monor ... ok
 test etats::essais::vrais_etats ... ok
 test explorateur::essais::a_cheval_sur_deux_ecrans ... ok
-test dossier::essais::trouve_celui_d_opti_monor ... ok
 test fenetres::essais::epingles_et_ouverts ... ok
 test fenetres::essais::jeu_ou_fenetre_agrandie ... ok
 test fenetres::essais::noms_et_raccourcis ... ok
@@ -109,7 +109,7 @@ test index::essais::les_habitudes_comptent ... ok
 test index::essais::trouver ... ok
 test index::essais::usages_gardes ... ok
 test explorateur::essais::rien_n_attend_sans_fin ... ok
-test decor::essais::texte_toujours_lisible ... ok
+test langue::essais::rien_d_oublie ... ok
 test langue::essais::table_en_ordre ... ok
 test langue::essais::textes_trouves ... ok
 test lieux::essais::a_sa_place ... ok
@@ -143,17 +143,17 @@ test reglages::essais::fichier_abime ... ok
 test reglages::essais::poser_un_element ... ok
 test reglages::essais::programmes_au_centre ... ok
 test reglages::essais::reprend_la_version_d_avant ... ok
-test langue::essais::rien_d_oublie ... ok
 test reglages::essais::une_barre_par_ecran ... ok
 test remplacer::essais::place_tenue ... ok
 test secours::essais::liste_des_logos ... ok
 test secours::essais::seuls_les_arrets_recents_comptent ... ok
 test son::essais::montre_tout_de_suite ... ok
 test son::essais::ordre_des_programmes ... ok
+test son::vrai::essais::vrai_son ... ok
 test systeme::essais::carte_graphique ... ok
 test systeme::essais::historique_limite ... ok
 test systeme::essais::processeur ... ok
-test son::vrai::essais::vrai_son ... ok
+test decor::essais::texte_toujours_lisible ... ok
 test systeme::essais::vraie_chaleur ... ok
 test systeme::essais::vrais_ecrans ... ok
 test touches::essais::numeros ... ok
