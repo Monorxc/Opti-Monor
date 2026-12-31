@@ -1,56 +1,78 @@
 début rappel
-21:38:49 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
-21:38:49    réglage du calme : 0x0
-21:39:32 ECHEC  départ : la place est prise None s
+22:00:17 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
+22:00:17    réglage du calme : 0x0
+22:00:22 OK     départ : la place est prise 1.68 s
 D:\a\Opti-Monor\Opti-Monor\outils\rappel.py:19: DeprecationWarning: ToastNotificationManager.create_toast_notifier_with_id() is deprecated, use create_toast_notifier() instead
   n=TM.create_toast_notifier_with_id(aid); n.show(t); VIVANTES.append((n,t))
 
 ===== premier rappel
-21:40:17 ECHEC  premier rappel : la carte 
+22:01:09    Paramètres ouverts après 6.49
+22:01:10 photo premier-rappel-1-0
+22:01:19       finie pour Windows : A1, 53 s après son envoi, raison 2
+22:01:26       finie pour Windows : A2, 54 s après son envoi, raison 2
+22:01:33       finie pour Windows : A3, 55 s après son envoi, raison 2
+22:01:34    premier rappel : une bannière de Windows à l'écran 1 fois ['+0.2']
+22:01:34 photo premier-rappel-fin
+22:01:42    repris après 8.05
+22:01:45    finies pendant ce temps ['A1', 'A2', 'A3']
 
 ===== deuxième rappel, rien de neuf
-21:40:21 ECHEC  deuxième rappel, rien de neuf : la carte 
+22:01:52    Paramètres ouverts après 5.39
+22:01:52 photo deuxième-rappel,-rien-de-neuf-1-0
+22:01:56       finie pour Windows : A4, 72 s après son envoi, raison 2
+22:02:03       finie pour Windows : A5, 73 s après son envoi, raison 2
+22:02:10       finie pour Windows : A6, 74 s après son envoi, raison 2
+22:02:17    deuxième rappel, rien de neuf : une bannière de Windows à l'écran 1 fois ['+0.0']
+22:02:17 photo deuxième-rappel,-rien-de-neuf-fin
+22:02:18       évènement Dismissed +75.43 2
+22:02:18    repris après 1.32
+22:02:21    finies pendant ce temps ['A4', 'A5', 'A6']
 
 ===== troisième, une neuve
-21:40:34 ECHEC  troisième, une neuve : la carte 
+22:02:34    Paramètres ouverts après 4.1
+22:02:34 photo troisième,-une-neuve-1-0
+22:02:39       évènement Dismissed +53.21 2
+22:02:46       finie pour Windows : B1, 25 s après son envoi, raison 2
+22:02:53       évènement Dismissed +23.97 2
+22:02:59    troisième, une neuve : une bannière de Windows à l'écran 1 fois ['+0.0', '-19.5']
+22:02:59 photo troisième,-une-neuve-fin
+22:03:00    repris après 1.11
+22:03:03    finies pendant ce temps ['B1']
 
 ===== vieilles de cinq minutes et de neuf minutes
 
 ===== après neuf minutes
-21:49:37 ECHEC  après neuf minutes : la carte 
+22:12:07    Paramètres ouverts après 4.77
+22:12:07 photo après-neuf-minutes-1-0
+22:12:11       finie pour Windows : C1 vieille, 547 s après son envoi, raison 2
+22:12:18       finie pour Windows : C2, 315 s après son envoi, raison 2
+22:12:25       finie pour Windows : C3 récente, 32 s après son envoi, raison 2
+22:12:32       évènement Dismissed +30.93 2
+22:12:42    après neuf minutes : une bannière de Windows à l'écran 1 fois ['+0.3', '-25.6']
+22:12:42 photo après-neuf-minutes-fin
+22:12:44    repris après 2.5
+22:12:47    finies pendant ce temps ['C1 vieille', 'C2', 'C3 récente']
 
 ===== le retour pour de bon
-21:51:05    retour : une bannière de Windows à l'écran 0 fois []
-21:51:05    finies []
+22:12:59 photo retour-1-0
+22:13:03       finie pour Windows : D0, 15 s après son envoi, raison 2
+22:13:10       finie pour Windows : D1, 22 s après son envoi, raison 2
+22:13:17       finie pour Windows : D2, 29 s après son envoi, raison 2
+22:13:24       finie pour Windows : D3, 37 s après son envoi, raison 2
+22:13:31       finie pour Windows : D4, 44 s après son envoi, raison 2
+22:13:38       finie pour Windows : D5, 51 s après son envoi, raison 2
+22:13:46       finie pour Windows : D6, 58 s après son envoi, raison 2
+22:13:53       finie pour Windows : D7, 65 s après son envoi, raison 2
+22:14:14    retour : une bannière de Windows à l'écran 1 fois ['+0.0', '-53.5']
+22:14:14    finies ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7']
    journal de la barre :
-       30/12 21:45:54 l'Explorateur manque : il est relancé
-       30/12 21:46:04 l'Explorateur manque : il est relancé
-       30/12 21:46:11 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
-       30/12 21:46:14 l'Explorateur manque : il est relancé
-       30/12 21:46:24 l'Explorateur manque : il est relancé
-       30/12 21:46:34 l'Explorateur manque : il est relancé
-       30/12 21:46:44 l'Explorateur manque : il est relancé
-       30/12 21:46:51 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
-       30/12 21:46:54 l'Explorateur manque : il est relancé
-       30/12 21:47:04 l'Explorateur manque : il est relancé
-       30/12 21:47:14 l'Explorateur manque : il est relancé
-       30/12 21:47:24 l'Explorateur manque : il est relancé
-       30/12 21:47:32 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
-       30/12 21:47:34 l'Explorateur manque : il est relancé
-       30/12 21:47:44 l'Explorateur manque : il est relancé
-       30/12 21:47:54 l'Explorateur manque : il est relancé
-       30/12 21:48:04 l'Explorateur manque : il est relancé
-       30/12 21:48:14 l'Explorateur manque : il est relancé
-       30/12 21:48:14 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
-       30/12 21:48:24 l'Explorateur manque : il est relancé
-       30/12 21:48:34 l'Explorateur manque : il est relancé
-       30/12 21:48:44 l'Explorateur manque : il est relancé
-       30/12 21:48:54 l'Explorateur manque : il est relancé
-       30/12 21:48:56 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
-       30/12 21:49:04 l'Explorateur manque : il est relancé
-       30/12 21:49:14 l'Explorateur manque : il est relancé
-       30/12 21:49:24 l'Explorateur manque : il est relancé
-       30/12 21:49:34 l'Explorateur manque : il est relancé
-       30/12 21:49:36 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
-       30/12 21:49:46 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       30/12 22:00:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:01:32 l'Explorateur garde sa place pour l'instant : Magasin
+       30/12 22:01:42 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       30/12 22:01:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+       30/12 22:01:47 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       30/12 22:02:18 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:03:00 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 22:12:31 l'Explorateur garde sa place pour l'instant : Magasin
+       30/12 22:12:44 l'Explorateur a laissé sa place : sa mémoire est rendue
 code de fin : 0
