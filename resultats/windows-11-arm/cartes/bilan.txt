@@ -1,22 +1,12 @@
 début cartes
-20:01:32 écran 0 1920 1080
-OK     la barre est ouverte [None]
-OK     les anciennes ne sont pas montrées []
-OK     une carte arrive []
-OK     elle ne prend pas le clavier []
-    OK     faits [son Notification.Default]
-    fenêtre 1508 400 1920 1002
-OK     la liste est ouverte []
-OK     Échap la ferme []
-OK     « Ne pas déranger » : pas de carte []
-OK     devant un jeu : pas de carte []
-OK     et rien après []
-    OK     faits [son Notification.Default, son Notification.Default, son Notification.Default]
-OK     elle part toute seule [True]
-OK     un rappel reste []
-OK     le clic du milieu la ferme []
-    un clic : OK     faits [notification Microsoft.Paint_8wekyb3d8bbwe!App, shell:AppsFolder\Microsoft.Paint_8wekyb3d8bbwe!App]
-    journal : vide
-ratés 0
-
-code de fin : 0
+20:28:27 écran 0 1920 1080
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\cartes.py", line 8, in <module>
+    pilote.dedans(langue)
+    ~~~~~~~~~~~~~^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\pilote.py", line 70, in dedans
+    shutil.rmtree(D, ignore_errors=True); os.makedirs(D); b = Base(); ratés = [0]
+                                          ~~~~~~~~~~~^^^
+  File "<frozen os>", line 228, in makedirs
+FileExistsError: [WinError 183] Cannot create a file when that file already exists: 'D:\\a\\Opti-Monor\\Opti-Monor\\outils\\d'
+code de fin : 1
