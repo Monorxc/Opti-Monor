@@ -251,17 +251,17 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
         if libre && depuis.elapsed() < TROP {
             return;
         }
+        // En revenant, l'Explorateur met son bureau devant. Un tour de plus, pour que l'autre fenêtre ait repris le clavier.
+        let avant = ECRIVAIT.swap(0, Ordering::Relaxed);
+        if avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
+            #[cfg(not(feature = "scenario"))]
+            taper(&[une(PERSONNE, false), une(PERSONNE, true)]); // Windows laisse passer devant qui vient d'appuyer
+            let _ = SetForegroundWindow(fenetres::h(avant));
+            return;
+        }
         if libre {
             noter(&format!("{} : Windows n'a rien pour cette touche sur ce PC", nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k))));
         } else {
-            // En revenant, l'Explorateur met son bureau devant. Un tour de plus, pour que l'autre fenêtre ait repris le clavier.
-            let avant = ECRIVAIT.swap(0, Ordering::Relaxed);
-            if avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
-                #[cfg(not(feature = "scenario"))]
-                taper(&[une(PERSONNE, false), une(PERSONNE, true)]); // Windows laisse passer devant qui vient d'appuyer
-                let _ = SetForegroundWindow(fenetres::h(avant));
-                return;
-            }
             appuyer(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k));
         }
     }

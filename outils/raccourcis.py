@@ -223,6 +223,11 @@ def texte_note():
 def essai_revient():
     place(); choisis=[x for x in L if x[0] in('Win+V','Win+.','Win+H','Win+G','Win+I','Win+W','Win+Maj+R','Win+Pause','Win+F1','Touche Calculatrice')]
     choisis.sort(key=lambda x: ['Win+I','Win+Pause','Win+V','Win+.','Win+H','Win+G'].index(x[0]) if x[0] in('Win+I','Win+Pause','Win+V','Win+.','Win+H','Win+G') else 9)
+    # Une fenêtre à part de cette machine, que l'Explorateur rouvre à chaque retour.
+    def ecarter():
+        while True: silence('taskkill /f /im wsl.exe'); time.sleep(.7)
+    import threading; threading.Thread(target=ecarter,daemon=True).start()
+    point=[x for x in choisis if x[0]=='Win+.']; choisis=choisis[:4]+point+choisis[4:]
     for nom,m,vk,_ in choisis:
         devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom))
         if nom in('Win+V','Win+.','Win+H'): verifier(nom+' : la fenêtre où on écrit a gardé le clavier',classe(u.GetForegroundWindow() or 0)=='Notepad',classe(u.GetForegroundWindow() or 0))
