@@ -1169,11 +1169,11 @@ def stable(s=4):
         time.sleep(.1)
     return True
 def sans_accueil(echap=True):
-    # La machine ARM de GitHub ouvre « Terminons la configuration » en plein écran, qui prend le clavier.
-    silence('taskkill /im WWAHost.exe /f'); silence('taskkill /im CloudExperienceHost.exe /f'); silence('taskkill /im UserOOBEBroker.exe /f')
     for v_ in (0x1B,0xE8) if echap else (0xE8,): u.keybd_event(v_,0,0,0); u.keybd_event(v_,0,2,0)
     time.sleep(.3)
 if ETAPE in('copie','sonde'):
+    # La machine ARM de GitHub ouvre ses questions de premier démarrage en plein écran, qui prennent le clavier et la place.
+    silence(r'reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f')
     silence(r'reg add HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement /v ScoobeSystemSettingEnabled /t REG_DWORD /d 0 /f'); sans_accueil()
 if ETAPE=='copie':
     import filecmp
@@ -1216,7 +1216,12 @@ if ETAPE=='copie':
             faire(); t=attendre(explorateur_la if n>1 else (lambda: u.GetShellWindow() and barre_windows() and not bureau_a_nous()),40); dire('après',nom,': Explorateur revenu en',t,'| copie en cours',copies(p),'| programme là',encore()); 
             if sorte in QUEST:
                 time.sleep(3); q=lambda: [f for f in fenetres() if pid_de(f)==p and classe(f)=='OperationStatusWindow' and 'Replace' in texte(f)]; attendre(q,90,.3); q=q(); photo(f'copie-question-{n}'); verifier(quoi+' : la question est encore là',q,copies(p))
-                if q: sans_accueil(False); u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); touche(0x0D); time.sleep(1.5); copies(p) and dire('encore :',copies(p))
+                if q:
+                    ps1("Get-Process SystemSettings,CalculatorApp,win32calc,calc -ErrorAction SilentlyContinue | Stop-Process -Force"); sans_accueil(False)
+                    for _ in range(5):
+                        if u.GetForegroundWindow()==q[-1]: break
+                        u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.7)
+                    u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); touche(0x0D); time.sleep(1.5); copies(p) and dire('encore :',copies(p))
             fini=attendre(lambda: not encore(),150,.3); dire('son programme parti',fini,'en tout',round(time.time()-d,1))
             tout=[x for x in noms if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
             verifier(quoi+' : tout est copié en entier',len(tout)==len(noms),(tout,noms)); verifier(quoi+(' : l\'Explorateur est revenu' if sorte in('grosse copie','les deux') else ' : l\'Explorateur est revenu sans attendre la copie'),t is not None and (t<20 or sorte in('grosse copie','les deux')),f'{t} s'); verifier(quoi+' : notre programme finit par partir',fini is not None,fini); journal(8)

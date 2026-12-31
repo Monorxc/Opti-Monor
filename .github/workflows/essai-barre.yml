@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['copie-0 1700','copie-1 1700']
+        lot: ['copie-0 1700','copie-1 1700','orphelin-avant 650','prises-va 1600','prises-vb 1600','prises-vc 1600','prises-vd 1600','controle 1600','coupure 600 commandes 600 pannes 800 traycompact 660','refus 1000 refusb 1000 garde 1000','vite 1200 place 900','usage 700 memoire 540','revient 900 emojis 700','menu 900 capture 900 autres 900','iconesplus 1200 fondanime 900 retours 900','finsession 700 chutes 700 orphelin 650']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -36,11 +36,12 @@ jobs:
           cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
       - name: La version d'avant, pour comparer
-        if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu')
+        if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu') || contains(matrix.lot, '-avant')
         timeout-minutes: 8
         run: |
-          case '${{ matrix.lot }}' in jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          case '${{ matrix.lot }}' in *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
+          case '${{ matrix.lot }}' in *-avant*) cp "$GITHUB_WORKSPACE/prog/avant.exe" "$GITHUB_WORKSPACE/prog/Barre.exe";; esac
       - name: Outils des notifications et du contrôle
         if: startsWith(matrix.lot, 'suite') || startsWith(matrix.lot, 'vrai') || startsWith(matrix.lot, 'souris') || startsWith(matrix.lot, 'controle')
         timeout-minutes: 8
