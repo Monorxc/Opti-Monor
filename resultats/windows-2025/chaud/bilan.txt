@@ -1,0 +1,39 @@
+début chaud, essai 3
+19:08:02 épinglées ['Terminal']
+19:08:08 la barre tient la place {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.79} [('nous', 'visible', (0, 0, 1024, 768))]
+19:08:11 0 {"nom": "Paramètres", "t": 2.27, "devant": true, "explorer": 0, "noir": 0.79, "sans_barre": 0, "vu": [["ApplicationFrameWindow", "Settings"]]} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.79}
+19:08:13 0 {"nom": "Terminal", "t": 0.65, "devant": true, "explorer": 0, "noir": 0.79, "sans_barre": 0, "vu": [["CASCADIA_HOSTING_WINDOW_CL", "Administrator: PowerShel"]]} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.79}
+19:08:13 1 tours {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.79} {'RuntimeBroker.exe': 8, 'Barre.exe': 9, 'ShellAppRuntime.exe': 12, 'StartMenuExperienceHost.exe': 46, 'ApplicationFrameHost.exe': 7} [('nous', 'visible', (0, 0, 1024, 768)), ('ShellAppRuntime.exe', 'visible', (0, 0, 1024, 768))]
+19:08:14 1 {"nom": "Paramètres", "t": 0.29, "devant": true, "explorer": 0, "noir": 0.79, "sans_barre": 0, "vu": [["ApplicationFrameWindow", "Settings"]]} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.79}
+19:08:15 1 {"nom": "Terminal", "t": 0.41, "devant": true, "explorer": 0, "noir": 0.79, "sans_barre": 0, "vu": [["CASCADIA_HOSTING_WINDOW_CL", "Administrator: PowerShel"]]} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.79}
+19:08:38 15 tours {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.79} {'RuntimeBroker.exe': 2, 'Barre.exe': 6, 'ShellAppRuntime.exe': 13, 'StartMenuExperienceHost.exe': 44, 'ApplicationFrameHost.exe': 9} [('nous', 'visible', (0, 0, 1024, 768)), ('ShellAppRuntime.exe', 'visible', (0, 0, 1024, 768))]
+19:09:05 30 tours {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.79} {'RuntimeBroker.exe': 1, 'Barre.exe': 6, 'ShellAppRuntime.exe': 13, 'StartMenuExperienceHost.exe': 44, 'ApplicationFrameHost.exe': 9} [('nous', 'visible', (0, 0, 1024, 768)), ('ShellAppRuntime.exe', 'visible', (0, 0, 1024, 768))]
+19:09:07 OK     Paramètres : 31 sur 31 temps 0.21 / 0.29 / 2.27 s, devant 31, Explorateur vu 0, noir au plus 0.79, sans barre 0
+19:09:07 OK     Terminal : 31 sur 31 temps 0.38 / 0.41 / 0.65 s, devant 31, Explorateur vu 0, noir au plus 0.79, sans barre 0
+19:09:38 l'hôte s'en va en 30.46
+19:09:38 ECHEC  à la fin : notre bureau, pas d'Explorateur, rien de noir ({'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.79}, [('nous', 'visible', (0, 0, 1024, 768))])
+19:09:43 mémoire après {'Barre.exe': 6, 'ApplicationFrameHost.exe': 7}
+19:09:45 avant de rendre {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.4}
+19:09:46 OK     « Rendre », une application ouverte : l'Explorateur revient {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.44}
+19:09:49 OK     pas d'hôte ni de dossier de trop 
+   journal :
+       31/12 19:08:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 19:08:04 annonces de fichiers : elles circulent
+       31/12 19:08:09 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 19:08:10 la touche Windows n'ira pas à la barre : WIN32_ERROR(5)
+       31/12 19:08:14 annonces de fichiers : celle de la barre n'est pas arrivée, le bureau suit ses dossiers seul
+       31/12 19:08:43 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 19:09:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 19:09:37 annonces de fichiers : elles circulent
+       31/12 19:09:43 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 19:09:44 la touche Windows n'ira pas à la barre : WIN32_ERROR(5)
+       31/12 19:09:45 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+
+===== BILAN chaud
+4 réussis, 1 ratés
+   ok   Paramètres : 31 sur 31
+   ok   Terminal : 31 sur 31
+   RATÉ à la fin : notre bureau, pas d'Explorateur, rien de noir
+   ok   « Rendre », une application ouverte : l'Explorateur revient
+   ok   pas d'hôte ni de dossier de trop
+code de fin : 0
