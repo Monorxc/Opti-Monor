@@ -1184,37 +1184,38 @@ if ETAPE=='copie':
     open(os.path.join(SRC,'conflit.txt'),'w').write('le neuf')
     def coller(noms):
         ps1("Set-Clipboard -Path "+','.join("'"+os.path.join(SRC,x)+"'" for x in noms)); f=u.GetShellWindow(); u.SetForegroundWindow(f); time.sleep(.5); touche(0x11,0x56)
-    def coller_dossier(noms):
-        # Comme depuis un dossier ouvert : Windows y met son propre objet, et son programme reste là.
-        s="$d=(New-Object -ComObject Shell.Application).Namespace('C:\\source');$i=$d.Items();$i.Filter(64,'gros*');$i.InvokeVerbEx('copy');Set-Content C:\\copie.txt $i.Count;[void][Threading.Thread]::CurrentThread.Join(120000)"
-        try: os.remove(r'C:\copie.txt')
-        except OSError: pass
-        q=S.Popen(['powershell','-NoProfile','-STA','-Command',s],**RIEN); attendre(lambda: os.path.exists(r'C:\copie.txt'),30); time.sleep(1); dire('copiés',open(r'C:\copie.txt').read().strip()); f=u.GetShellWindow(); u.SetForegroundWindow(f); time.sleep(.5); touche(0x11,0x56); return q
+    def coller_dossier():
+        # Comme une personne : le dossier ouvert, tout choisir, copier, puis coller sur le bureau. Windows copie alors sur un fil à part.
+        S.Popen(['explorer.exe',SRC],**RIEN); attendre(lambda: fen('CabinetWClass'),30); time.sleep(3); c=fen('CabinetWClass'); f=u.GetShellWindow()
+        if not c: dire('pas de dossier'); return
+        sans_accueil(False); u.SetForegroundWindow(H(c[0])); time.sleep(.6); dire('dossier devant',classe(u.GetForegroundWindow())); touche(0x11,0x41); time.sleep(.4); touche(0x11,0x43); time.sleep(1); u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(f); time.sleep(.6); touche(0x11,0x56)
     def copies(p): return [(classe(f),texte(f)[:50]) for f in fenetres() if pid_de(f)==p and classe(f) in('OperationStatusWindow','#32770')]
     GESTES=[('Windows + I',lambda: touche(0x5B,0x49)),('Calculatrice',lambda: touche(0xB7)),('--rendre',lambda: dire('   ',commande('--rendre'))),('--quitter',lambda: dire('   ',commande('--quitter'))),('barre fermée',lambda: u.PostMessageW(principale()[0],0x10,0,0)),('barre arrêtée',lambda: tuer(principale()[1]))]
+    QUEST=('question','question d\'un dossier','les deux')
     for n,(nom,faire) in enumerate(GESTES):
         if '-' in sys.argv[3] and n%2!=int(sys.argv[3].split('-')[1]): continue
-        for sorte in ('grosse copie','depuis un dossier','question','les deux'):
+        for sorte in ('grosse copie','depuis un dossier','question','question d\'un dossier','les deux'):
             if sorte=='les deux' and n not in(0,3): continue
             quoi=f'{nom}, {sorte}'; titre(quoi)
             for x in GROS+['conflit.txt']:
                 try: os.remove(os.path.join(BUR,x))
                 except OSError: pass
-            if sorte in('question','les deux'): open(os.path.join(BUR,'conflit.txt'),'w').write('l\'ancien')
-            noms={'grosse copie':GROS,'depuis un dossier':GROS,'question':['conflit.txt'],'les deux':GROS+['conflit.txt']}[sorte]
+            if sorte in QUEST: open(os.path.join(BUR,'conflit.txt'),'w').write('l\'ancien')
+            noms={'grosse copie':GROS,'depuis un dossier':GROS+['conflit.txt'],'question d\'un dossier':GROS+['conflit.txt'],'question':['conflit.txt'],'les deux':GROS+['conflit.txt']}[sorte]
             ecrire_ini(Remplacer=1); lancer(); t=prise(60)
             if not verifier(quoi+' : la place est prise',t): propre(); continue
             time.sleep(3); p=notre_bureau(); d=time.time(); aide_=None; vu=None
             for essai in range(3):
                 sans_accueil()
-                if sorte=='depuis un dossier': aide_ and aide_.kill(); aide_=coller_dossier(noms)
+                if 'dossier' in sorte: coller_dossier()
                 else: coller(noms)
                 dire('devant',classe(u.GetForegroundWindow())); vu=attendre(lambda: copies(p) if sorte=='question' else os.path.exists(os.path.join(BUR,GROS[0])),12,.02)
                 if vu is not None: break
+            fermer(fen('CabinetWClass')); time.sleep(.5)
             time.sleep(.6); dire('commencée en',vu,copies(p)); n==0 and photo('copie-'+sorte.split()[0]); encore=lambda: any(x['pid']==p for x in processus())
             faire(); t=attendre(explorateur_la if n>1 else (lambda: u.GetShellWindow() and barre_windows() and not bureau_a_nous()),40); dire('après',nom,': Explorateur revenu en',t,'| copie en cours',copies(p),'| programme là',encore()); 
-            if sorte in('question','les deux'):
-                time.sleep(3); q=[f for f in fenetres() if pid_de(f)==p and classe(f) in('OperationStatusWindow','#32770')]; photo(f'copie-question-{n}'); verifier(quoi+' : la question est encore là',q,copies(p))
+            if sorte in QUEST:
+                time.sleep(3); q=lambda: [f for f in fenetres() if pid_de(f)==p and classe(f)=='OperationStatusWindow' and 'Replace' in texte(f)]; attendre(q,90,.3); q=q(); photo(f'copie-question-{n}'); verifier(quoi+' : la question est encore là',q,copies(p))
                 if q: sans_accueil(False); u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); touche(0x0D); time.sleep(1.5); copies(p) and dire('encore :',copies(p))
             fini=attendre(lambda: not encore(),150,.3); dire('son programme parti',fini,'en tout',round(time.time()-d,1))
             tout=[x for x in noms if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
