@@ -1,0 +1,120 @@
+début suite-b
+05:59:18 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
+05:59:21 son : The command was successfully executed.
+1
+Running
+05:59:21    réglage du calme : 0x0
+05:59:21    mis à 0x0
+05:59:22       CALME ('0', ('00000000', 7)) explorateur True devant C:\ProgramData\GitHub\HostedComputeAgent ('0x0', 6)
+05:59:24 OK     départ : la place est prise 0.96 s
+05:59:29    écran (1024, 768) devant C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+05:59:31    rangé, devant Program Manager
+
+===== 1. plein écran, le clavier ailleurs
+05:59:37    devant preneur TkTopLevel
+05:59:37 OK     le clavier est bien à une autre fenêtre preneur
+
+===== sous un plein écran
+05:59:39 OK     sous un plein écran : pas de carte None s
+05:59:40 photo sous-un-plein-écran
+05:59:40 OK     sous un plein écran : pas de bannière de Windows []
+05:59:41 OK     sous un plein écran : son coupé personne
+05:59:45 OK     rien après coup 
+05:59:48    fenêtres de Windows []
+05:59:48    devant noir TkTopLevel
+
+===== plein écran devant
+05:59:50 OK     plein écran devant : pas de carte None s
+05:59:51 photo plein-écran-devant
+05:59:51 OK     plein écran devant : pas de bannière de Windows []
+05:59:52 OK     plein écran devant : son coupé personne
+
+===== 2. le plein écran arrive après la carte
+05:59:55 OK     la carte est là 
+05:59:59 OK     elle laisse la place 
+05:59:59 photo plein-écran-après
+06:00:02    après None
+
+===== 3. Échap
+06:00:07 OK     liste fermée, Échap va au programme Escape 
+06:00:07 OK     la liste s'ouvre, le clavier repris par un autre (0.0, 'Barre Opti Monor - liste des notifications - souris')
+06:00:08 OK     Échap la ferme ouverte juste avant : True
+06:00:08    reçu par l'autre 
+06:00:10 OK     Échap revient au programme Escape 
+06:00:12 OK     liste, Échap, 1 0.0
+06:00:13 OK     liste, Échap, 2 0.0
+06:00:15 OK     liste, Échap, 3 0.0
+
+===== 4. la barre repliée
+06:00:23       évènement Dismissed +46.20 2
+06:00:25       CALME ('2', ('02000000', 8)) explorateur False devant Program Manager ('0x0', 2)
+06:00:26 OK     la place est prise 
+06:00:31    calme, après un aller-retour 2
+06:00:31    remis 0x800706ba
+06:00:33    maintenant 2
+06:00:33    ouverte (12, 710, 1012, 768)
+06:00:33    calme, après un aller-retour 2
+06:00:33    remis 0x800706ba
+06:00:34    maintenant 2
+06:00:34       évènement Dismissed +0.01 2
+06:00:39 photo barre-ouverte
+06:00:39 ECHEC  la carte est au-dessus de la barre (None, (12, 710, 1012, 768))
+06:00:48    grande (-8, -8, 1032, 776) repliée (0, 754, 1024, 768)
+06:00:48 photo repliee
+06:00:48 OK     elle se replie (0, 754, 1024, 768)
+06:00:48       évènement Dismissed +0.01 2
+06:00:54 photo repliee-carte
+06:00:54 ECHEC  la carte arrive None
+06:00:54 OK     la barre reste repliée []
+06:00:54 ECHEC  la carte est au bord de l'écran (None, 768)
+06:00:56 photo repliee-puis-ouverte
+06:00:56 ECHEC  la barre rouverte, la carte se pousse (None, (12, 710, 1012, 768))
+06:01:03 photo repliee-liste
+06:01:03    barre avant, pendant la liste (0, 754, 1024, 768) (0, 754, 1024, 768)
+06:01:03 OK     la liste ouverte, barre repliée ((648, 187, 1012, 756), 768)
+06:01:03 OK     Échap la ferme 
+
+===== 5. « Son des notifications »
+06:01:15       évènement Dismissed +86.69 2
+06:01:18 OK     la place est reprise 
+06:01:23    calme, après un aller-retour 2
+06:01:23    remis 0x800706ba
+06:01:25    maintenant 2
+06:01:25       évènement Dismissed +0.01 2
+06:01:32 ECHEC  allumé : une fois, avec la carte carte None s, fichier lu []
+06:01:33       évènement Dismissed +0.01 2
+06:01:39    le même fichier, redemandé carte None s, fichier lu []
+06:01:40       évènement Dismissed +0.01 2
+06:01:46 ECHEC  un autre fichier : une fois carte None s, fichier lu []
+06:01:47       évènement Dismissed +0.01 2
+06:01:54 OK     muette : rien carte None s, fichier lu []
+06:01:55       évènement Dismissed +0.01 2
+06:02:01 ECHEC  un rappel : sa sonnerie carte None s, fichier lu []
+06:02:02       évènement Dismissed +0.04 2
+06:02:08 ECHEC  après un rappel : une fois carte None s, fichier lu []
+06:02:20 OK     la place est reprise 
+06:02:25    calme, après un aller-retour 2
+06:02:25    remis 0x800706ba
+06:02:27    maintenant 2
+06:02:27    Tinte 0
+06:02:27       évènement Dismissed +0.01 2
+06:02:34 OK     coupé : la carte vient, sans son carte None s, fichier lu []
+06:02:35       évènement Dismissed +0.01 2
+06:02:41 OK     coupé : encore carte None s, fichier lu []
+06:02:53 OK     la place est reprise encore 
+06:02:58    calme, après un aller-retour 2
+06:02:58    remis 0x800706ba
+06:03:00    maintenant 2
+06:03:00       évènement Dismissed +0.01 2
+06:03:07 ECHEC  rallumé : une fois carte None s, fichier lu []
+   journal de la barre :
+       31/12 05:59:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:00:03 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 06:00:25 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:01:05 icônes près de l'heure : les 1 de Windows sont là
+       31/12 06:01:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:01:57 icônes près de l'heure : les 1 de Windows sont là
+       31/12 06:02:19 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:02:52 l'Explorateur a laissé sa place : sa mémoire est rendue
+06:03:13 RÉSUMÉ 29 bons sur 38 ratés : ['la carte est au-dessus de la barre', 'la carte arrive', "la carte est au bord de l'écran", 'la barre rouverte, la carte se pousse', 'allumé : une fois, avec la carte', 'un autre fichier : une fois', 'un rappel : sa sonnerie', 'après un rappel : une fois', 'rallumé : une fois']
+code de fin : 0
