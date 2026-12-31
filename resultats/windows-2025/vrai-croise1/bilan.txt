@@ -1,411 +1,395 @@
-début vrai croise1, essai 6
+début vrai croise1, essai 7
 
 ===== Préparer la machine
-21:14:47 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
-21:14:47 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
-21:14:47 audit (0, 'The command was successfully executed.') (0, '')
-21:14:50 service (0, 'Running') identité 0
-21:14:50 SYSTEM 0 0
-21:14:51    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Initiating remote connection...')]
-21:15:07 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
-21:15:07    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
-21:15:07 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
-21:15:09 session 1 en 19.0 s
-21:15:09 OK     une vraie session s'ouvre 
-21:15:34 droits 0
-21:15:35 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
-21:15:35 OK     refus tant que la barre ne tient pas la place 6
-21:16:41 OK     la barre remplace l'Explorateur, comme aujourd'hui 65.1
-21:16:41 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+22:09:23 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+22:09:23 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+22:09:23 audit (0, 'The command was successfully executed.') (0, '')
+22:09:26 service (0, 'Running') identité 0
+22:09:26 SYSTEM 0 0
+22:09:27    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+22:09:53 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+22:09:53    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+22:09:54 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+22:09:55 session 1 en 29.3 s
+22:09:55 OK     une vraie session s'ouvre 
+22:10:20 droits 0
+22:10:21 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+22:10:22 OK     refus tant que la barre ne tient pas la place 6
+22:11:27 OK     la barre remplace l'Explorateur, comme aujourd'hui 65.4
+22:11:29 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
 
 ===== 1a-fermée par le menu
-21:16:42 session fermée 0.0
-21:16:44    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
-21:16:45 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
-21:16:45 session 3 en 1.2 s
-21:16:53 ÉTAT 1a-fermée par le menu
-   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
-   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 taskhostw.exe<svchost.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+22:11:31 session fermée 0.0
+22:11:34    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+22:11:35 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+22:11:35 session 3 en 2.2 s
+22:11:44 ÉTAT 1a-fermée par le menu
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:25 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 userinit.exe<winlogon.exe:1 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:9 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 606, 1024, 700], 'Barre.exe']
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 606, 1024, 700], 'Barre.exe']
-   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
    fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
-21:16:53 OK     1a-fermée par le menu : ouverte par nous, sans l'Explorateur 
-   ouvertes [0.05, 0.05, 0.05, 0.05]
-   app en 1.47
+22:11:44 OK     1a-fermée par le menu : ouverte par nous, sans l'Explorateur 
+   ouvertes [0.05, 0.06, 0.06, 0.05]
+   app en 1.74
    avec app {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}}
    bureau 2 {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    bureau 1 {'a1': 'visible', 'a2': 'visible', 'b1': 'cachée par la barre', 'g1': 'cachée', 'r1': 'visible'}
    bureau 2 encore {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    etat {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}}
-21:17:04 photo 1a-fermée [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
-21:17:04 OK     1a-fermée par le menu : l'application du Store se montre, sans l'Explorateur (1.47, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
-21:17:04 OK     1a-fermée par le menu : deux bureaux, chaque fenêtre au sien 
-21:17:06    selon Windows {'M-Run': [(2.8, 'depart.exe')], 'U-Run': [(3.2, 'depart.exe')], 'M-Run32': [(3.6, 'depart.exe')], 'M-Demarrage': [(4.0, 'depart.exe')], 'M-Demarrage-lnk': [(4.4, 'depart.exe')], 'U-Demarrage': [(5.2, 'depart.exe')], 'U-Demarrage-lnk': [(5.7, 'depart.exe')], 'U-RunOnce': [(6.1, 'depart.exe')], 'U-RunOnce-point': [(6.3, 'depart.exe')]} attente 2
-21:17:06 OK     1a-fermée par le menu : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
-21:17:06 [True, 0]
-21:17:08 session fermée en 1.92
-   a1 [(0.03, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.04, 'fin 1', {'r1': False, 'a2': True, 'a1': True})]
-   a2 [(0.03, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.05, 'fin 1', {'r1': False, 'a2': True, 'a1': True})]
-   b1 [(0.03, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.04, 'fin 1', {'b1': True, 'r1': False, 'a2': True, 'a1': True})]
-   g1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.03, 'fin 1', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False})]
-   r1 [(0.03, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (1.53, 'question, 1,5 s après', {'r1': False}), (1.53, 'fin 1', {'r1': True})]
-21:17:10 ECHEC  1a-fermée par le menu : chaque programme à qui Windows a posé la question avait déjà sa fenêtre à l'écran {'a1': False, 'a2': False, 'b1': True, 'r1': False}
-21:17:10 OK     1a-fermée par le menu : la session se ferme 1.92
+22:11:54 photo 1a-fermée [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
+22:11:54 OK     1a-fermée par le menu : l'application du Store se montre, sans l'Explorateur (1.74, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
+22:11:54 OK     1a-fermée par le menu : deux bureaux, chaque fenêtre au sien 
+22:11:56    selon Windows {'M-Run': [(3.6, 'depart.exe')], 'U-Run': [(4.0, 'depart.exe')], 'M-Run32': [(4.4, 'depart.exe')], 'M-Demarrage': [(4.8, 'depart.exe')], 'M-Demarrage-lnk': [(5.3, 'depart.exe')], 'U-Demarrage': [(6.1, 'depart.exe')], 'U-Demarrage-lnk': [(6.5, 'depart.exe')], 'U-RunOnce': [(6.9, 'depart.exe')], 'U-RunOnce-point': [(7.3, 'depart.exe')]} attente 2
+22:11:56 OK     1a-fermée par le menu : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+22:11:57 [True, 0]
+22:11:58 session fermée en 1.95
+   a1 [(0.05, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.06, 'fin 1', {'b1': True, 'r1': True, 'a1': True})]
+   a2 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.05, 'fin 1', {'b1': True, 'r1': False, 'g1': False, 'a2': True, 'a1': False})]
+   b1 [(0.05, 'question', {'b1': True, 'r1': True, 'g1': False, 'a2': True, 'a1': False}), (0.06, 'fin 1', {'b1': True, 'r1': True, 'a1': True})]
+   g1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.05, 'fin 1', {'b1': True, 'r1': False, 'g1': False, 'a2': True, 'a1': False})]
+   r1 [(0.04, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.05, "elle est à l'écran", {'b1': True, 'r1': True, 'g1': False, 'a2': True, 'a1': False}), (1.55, 'question, 1,5 s après', {'r1': True}), (1.55, 'fin 1', {'r1': True})]
+22:12:00 OK     1a-fermée par le menu : le programme qui demande d'enregistrer a sa fenêtre à l'écran, une seconde et demie avant la fin ('en secondes', 0.008)
+22:12:00 OK     1a-fermée par le menu : la session se ferme 1.95
   
       depart.log
-      31/12 21:16:46.274 la barre tient la place après 961 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:16:50.896 programmes du démarrage : 10 demandés
+      31/12 22:11:36.270 la barre tient la place après 1044 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:11:41.210 programmes du démarrage : 10 demandés
   
       barre.log
-      31/12 21:15:36 l'Explorateur garde sa place pour l'instant : Demarrage
-      31/12 21:15:46 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
-      31/12 21:16:16 icônes près de l'heure : les 1 de Windows sont là
-      31/12 21:16:40 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:16:41 annonces de fichiers : elles circulent
-      31/12 21:16:41 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-      31/12 21:16:45 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:16:45 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:16:45 annonces de fichiers : elles circulent
-      31/12 21:16:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:00 la copie ou la question du bureau est finie
-      31/12 21:17:06 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:10:23 l'Explorateur garde sa place pour l'instant : Demarrage
+      31/12 22:10:33 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+      31/12 22:11:03 icônes près de l'heure : les 1 de Windows sont là
+      31/12 22:11:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:28 annonces de fichiers : elles circulent
+      31/12 22:11:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      31/12 22:11:35 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:11:35 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:35 annonces de fichiers : elles circulent
+      31/12 22:11:46 annonces de fichiers : elles circulent
+      31/12 22:11:57 bureaux : la place est rendue, 3 fenêtres remontrées
 
 ===== 2a-tout arrêté net
-21:17:10 session fermée 0.0
-21:17:12    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
-21:17:13 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
-21:17:13 session 4 en 1.2 s
-21:17:21 ÉTAT 2a-tout arrêté net
-   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
-   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:25 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:16 svchost.exe<services.exe:2 taskhostw.exe<svchost.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 SystemPropertiesPerformance.exe<userinit.exe:2 Barre.exe<Barre.exe:6 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+22:12:00 session fermée 0.0
+22:12:03    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+22:12:05 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+22:12:05 session 4 en 2.1 s
+22:12:13 ÉTAT 2a-tout arrêté net
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<ServiceFabricLocalClusterManager.exe:2 winlogon.exe<ServiceFabricLocalClusterManager.exe:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:25 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:1 ShellHost.exe<sihost.exe:6 Barre.exe<parti:16 svchost.exe<services.exe:2 taskhostw.exe<svchost.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:9 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 606, 1024, 700], 'Barre.exe']
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 606, 1024, 700], 'Barre.exe']
-   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
    fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
-21:17:21 OK     2a-tout arrêté net : ouverte par nous, sans l'Explorateur 
-   ouvertes [0.05, 0.05, 0.05, 0.05]
-   app en 1.35
+22:12:13 OK     2a-tout arrêté net : ouverte par nous, sans l'Explorateur 
+   ouvertes [0.05, 0.06, 0.1, 0.05]
+   app en 1.6
    avec app {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}}
    bureau 2 {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    bureau 1 {'a1': 'visible', 'a2': 'visible', 'b1': 'cachée par la barre', 'g1': 'cachée', 'r1': 'visible'}
    bureau 2 encore {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    etat {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}}
-21:17:32 photo 2a-tout [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
-21:17:32 OK     2a-tout arrêté net : l'application du Store se montre, sans l'Explorateur (1.35, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
-21:17:32 OK     2a-tout arrêté net : deux bureaux, chaque fenêtre au sien 
-21:17:34    selon Windows {'M-Run': [(2.8, 'depart.exe')], 'U-Run': [(3.2, 'depart.exe')], 'M-Run32': [(3.6, 'depart.exe')], 'M-Demarrage': [(4.0, 'depart.exe')], 'M-Demarrage-lnk': [(4.4, 'depart.exe')], 'U-Demarrage': [(5.3, 'depart.exe')], 'U-Demarrage-lnk': [(5.7, 'depart.exe')]} attente 2
-21:17:34 OK     2a-tout arrêté net : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run']}
-21:17:34 [1, 1, 1]
-21:17:36 OK     2a-tout arrêté net : l'Explorateur revient 1.9
-21:17:36 OK     2a-tout arrêté net : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
-21:17:36 OK     2a-tout arrêté net : le programme des applications du Store est parti [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
-21:17:56 OK     2a-tout arrêté net : aucun programme du démarrage relancé {}
-21:17:56 OK     2a-tout arrêté net : la prochaine ouverture reste la nôtre 
+22:12:24 photo 2a-tout [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
+22:12:24 OK     2a-tout arrêté net : l'application du Store se montre, sans l'Explorateur (1.6, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
+22:12:24 OK     2a-tout arrêté net : deux bureaux, chaque fenêtre au sien 
+22:12:26    selon Windows {'M-Run': [(3.5, 'depart.exe')], 'U-Run': [(3.9, 'depart.exe')], 'M-Run32': [(4.3, 'depart.exe')], 'M-Demarrage': [(4.7, 'depart.exe')], 'M-Demarrage-lnk': [(5.1, 'depart.exe')], 'U-Demarrage': [(6.0, 'depart.exe')], 'U-Demarrage-lnk': [(6.4, 'depart.exe')]} attente 2
+22:12:26 OK     2a-tout arrêté net : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run']}
+22:12:26 [1, 1, 1]
+22:12:28 OK     2a-tout arrêté net : l'Explorateur revient 2.0
+22:12:28 OK     2a-tout arrêté net : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
+22:12:28 OK     2a-tout arrêté net : le programme des applications du Store est parti [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
+22:12:48 OK     2a-tout arrêté net : aucun programme du démarrage relancé {}
+22:12:49 OK     2a-tout arrêté net : la prochaine ouverture reste la nôtre 
   
       depart.log
-      31/12 21:16:46.274 la barre tient la place après 961 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:16:50.896 programmes du démarrage : 10 demandés
-      31/12 21:17:14.462 la barre tient la place après 1020 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:17:18.556 programmes du démarrage : 10 demandés
+      31/12 22:11:36.270 la barre tient la place après 1044 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:11:41.210 programmes du démarrage : 10 demandés
+      31/12 22:12:05.663 la barre tient la place après 1149 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:12:09.829 programmes du démarrage : 10 demandés
   
       barre.log
-      31/12 21:15:36 l'Explorateur garde sa place pour l'instant : Demarrage
-      31/12 21:15:46 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
-      31/12 21:16:16 icônes près de l'heure : les 1 de Windows sont là
-      31/12 21:16:40 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:16:41 annonces de fichiers : elles circulent
-      31/12 21:16:41 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-      31/12 21:16:45 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:16:45 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:16:45 annonces de fichiers : elles circulent
-      31/12 21:16:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:00 la copie ou la question du bureau est finie
-      31/12 21:17:06 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:17:13 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:17:13 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:17:14 annonces de fichiers : elles circulent
-      31/12 21:17:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:28 la copie ou la question du bureau est finie
+      31/12 22:10:23 l'Explorateur garde sa place pour l'instant : Demarrage
+      31/12 22:10:33 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+      31/12 22:11:03 icônes près de l'heure : les 1 de Windows sont là
+      31/12 22:11:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:28 annonces de fichiers : elles circulent
+      31/12 22:11:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      31/12 22:11:35 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:11:35 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:35 annonces de fichiers : elles circulent
+      31/12 22:11:46 annonces de fichiers : elles circulent
+      31/12 22:11:57 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:12:04 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:05 annonces de fichiers : elles circulent
 
 ===== 3a-barre quittée
-21:17:59 session fermée 0.0
-21:18:01    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
-21:18:02 photo mstsc-5 {X=0,Y=0,Width=1024,Height=768}
-21:18:02 session 5 en 1.4 s
-21:18:10 ÉTAT 3a-barre quittée
-   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
-   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 taskhostw.exe<svchost.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+22:12:51 session fermée 0.0
+22:12:54    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', '')]
+22:12:55 photo mstsc-5 {X=0,Y=0,Width=1024,Height=768}
+22:12:55 session 5 en 1.9 s
+22:13:03 ÉTAT 3a-barre quittée
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 userinit.exe<winlogon.exe:1 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:9 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 606, 1024, 700], 'Barre.exe']
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 606, 1024, 700], 'Barre.exe']
-   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
    fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
-21:18:10 OK     3a-barre quittée : ouverte par nous, sans l'Explorateur 
-   ouvertes [0.05, 0.05, 0.05, 0.05]
-   app en 1.16
+22:13:03 OK     3a-barre quittée : ouverte par nous, sans l'Explorateur 
+   ouvertes [0.05, 0.06, 0.05, 0.05]
+   app en 1.51
    avec app {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}}
    bureau 2 {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    bureau 1 {'a1': 'visible', 'a2': 'visible', 'b1': 'cachée par la barre', 'g1': 'cachée', 'r1': 'visible'}
    bureau 2 encore {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    etat {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}}
-21:18:20 photo 3a-barre [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
-21:18:20 OK     3a-barre quittée : l'application du Store se montre, sans l'Explorateur (1.16, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
-21:18:20 OK     3a-barre quittée : deux bureaux, chaque fenêtre au sien 
-21:18:22    selon Windows {'M-Run': [(2.8, 'depart.exe')], 'U-Run': [(3.2, 'depart.exe')], 'M-Run32': [(3.6, 'depart.exe')], 'M-Demarrage': [(4.0, 'depart.exe')], 'M-Demarrage-lnk': [(4.4, 'depart.exe')], 'U-Demarrage': [(5.3, 'depart.exe')], 'U-Demarrage-lnk': [(5.7, 'depart.exe')], 'U-RunOnce': [(6.1, 'depart.exe')], 'U-RunOnce-point': [(6.3, 'depart.exe')]} attente 2
-21:18:22 OK     3a-barre quittée : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
-21:18:28 [0, '']
-21:18:28 OK     3a-barre quittée : l'Explorateur revient 0.1
-21:18:29 OK     3a-barre quittée : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
-21:18:49 OK     3a-barre quittée : aucun programme du démarrage relancé {}
+22:13:14 photo 3a-barre [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
+22:13:14 OK     3a-barre quittée : l'application du Store se montre, sans l'Explorateur (1.51, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
+22:13:14 OK     3a-barre quittée : deux bureaux, chaque fenêtre au sien 
+22:13:16    selon Windows {'M-Run': [(3.4, 'depart.exe')], 'U-Run': [(3.8, 'depart.exe')], 'M-Run32': [(4.2, 'depart.exe')], 'M-Demarrage': [(4.6, 'depart.exe')], 'M-Demarrage-lnk': [(5.1, 'depart.exe')], 'U-Demarrage': [(5.9, 'depart.exe')], 'U-Demarrage-lnk': [(6.3, 'depart.exe')], 'U-RunOnce': [(6.7, 'depart.exe')], 'U-RunOnce-point': [(6.9, 'depart.exe')]} attente 2
+22:13:16 OK     3a-barre quittée : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+22:13:22 [0, '']
+22:13:23 OK     3a-barre quittée : l'Explorateur revient 0.2
+22:13:23 OK     3a-barre quittée : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
+22:13:43 OK     3a-barre quittée : aucun programme du démarrage relancé {}
   
       depart.log
-      31/12 21:16:46.274 la barre tient la place après 961 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:16:50.896 programmes du démarrage : 10 demandés
-      31/12 21:17:14.462 la barre tient la place après 1020 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:17:18.556 programmes du démarrage : 10 demandés
-      31/12 21:18:03.063 la barre tient la place après 994 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:18:07.639 programmes du démarrage : 10 demandés
+      31/12 22:11:36.270 la barre tient la place après 1044 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:11:41.210 programmes du démarrage : 10 demandés
+      31/12 22:12:05.663 la barre tient la place après 1149 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:12:09.829 programmes du démarrage : 10 demandés
+      31/12 22:12:56.168 la barre tient la place après 1068 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:13:00.923 programmes du démarrage : 10 demandés
   
       barre.log
-      31/12 21:15:36 l'Explorateur garde sa place pour l'instant : Demarrage
-      31/12 21:15:46 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
-      31/12 21:16:16 icônes près de l'heure : les 1 de Windows sont là
-      31/12 21:16:40 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:16:41 annonces de fichiers : elles circulent
-      31/12 21:16:41 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-      31/12 21:16:45 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:16:45 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:16:45 annonces de fichiers : elles circulent
-      31/12 21:16:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:00 la copie ou la question du bureau est finie
-      31/12 21:17:06 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:17:13 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:17:13 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:17:14 annonces de fichiers : elles circulent
-      31/12 21:17:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:28 la copie ou la question du bureau est finie
-      31/12 21:18:02 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:18:02 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:18:02 annonces de fichiers : elles circulent
-      31/12 21:18:12 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:17 la copie ou la question du bureau est finie
-      31/12 21:18:22 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:18:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:28 la copie ou la question du bureau est finie
+      31/12 22:10:23 l'Explorateur garde sa place pour l'instant : Demarrage
+      31/12 22:10:33 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+      31/12 22:11:03 icônes près de l'heure : les 1 de Windows sont là
+      31/12 22:11:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:28 annonces de fichiers : elles circulent
+      31/12 22:11:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      31/12 22:11:35 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:11:35 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:35 annonces de fichiers : elles circulent
+      31/12 22:11:46 annonces de fichiers : elles circulent
+      31/12 22:11:57 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:12:04 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:05 annonces de fichiers : elles circulent
+      31/12 22:12:55 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:55 annonces de fichiers : elles circulent
+      31/12 22:13:12 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:13:16 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:13:16 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      31/12 22:13:21 la copie ou la question du bureau est finie
 
 ===== 1b-fermée par le menu
-21:18:51 session fermée 0.0
-21:18:53    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', '')]
-21:18:54 photo mstsc-6 {X=0,Y=0,Width=1024,Height=768}
-21:18:54 session 6 en 1.5 s
-21:19:03 ÉTAT 1b-fermée par le menu
-   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
-   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 taskhostw.exe<svchost.exe:2 Barre.exe<cmd.exe:1 SystemPropertiesPerformance.exe<userinit.exe:2 Barre.exe<Barre.exe:6 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+22:13:45 session fermée 0.0
+22:13:48    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+22:13:49 photo mstsc-6 {X=0,Y=0,Width=1024,Height=768}
+22:13:49 session 6 en 2.0 s
+22:13:58 ÉTAT 1b-fermée par le menu
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:25 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 userinit.exe<winlogon.exe:1 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:9 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 606, 1024, 700], 'Barre.exe']
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 606, 1024, 700], 'Barre.exe']
-   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
    fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
-21:19:03 OK     1b-fermée par le menu : ouverte par nous, sans l'Explorateur 
-   ouvertes [0.05, 0.05, 0.05, 0.05]
-   app en 1.27
+22:13:58 OK     1b-fermée par le menu : ouverte par nous, sans l'Explorateur 
+   ouvertes [0.05, 0.1, 0.05, 0.05]
+   app en 1.53
    avec app {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}}
    bureau 2 {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    bureau 1 {'a1': 'visible', 'a2': 'visible', 'b1': 'cachée par la barre', 'g1': 'cachée', 'r1': 'visible'}
    bureau 2 encore {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    etat {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}}
-21:19:13 photo 1b-fermée [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
-21:19:13 OK     1b-fermée par le menu : l'application du Store se montre, sans l'Explorateur (1.27, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
-21:19:13 OK     1b-fermée par le menu : deux bureaux, chaque fenêtre au sien 
-21:19:15    selon Windows {'M-Run': [(3.0, 'depart.exe')], 'U-Run': [(3.4, 'depart.exe')], 'M-Run32': [(3.8, 'depart.exe')], 'M-Demarrage': [(4.3, 'depart.exe')], 'M-Demarrage-lnk': [(4.7, 'depart.exe')], 'U-Demarrage': [(5.5, 'depart.exe')], 'U-Demarrage-lnk': [(5.9, 'depart.exe')], 'U-RunOnce': [(6.3, 'depart.exe')], 'U-RunOnce-point': [(6.6, 'depart.exe')]} attente 2
-21:19:15 OK     1b-fermée par le menu : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
-21:19:15 [True, 0]
-21:19:17 session fermée en 1.8
-   a1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.05, 'fin 1', {'b1': True, 'r1': False, 'a1': True})]
-   a2 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.04, 'fin 1', {'b1': True, 'r1': False, 'g1': False, 'a2': True, 'a1': True})]
-   b1 [(0.01, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.05, 'fin 1', {'b1': True, 'r1': False, 'a1': True})]
-   g1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.04, 'fin 1', {'b1': True, 'r1': False, 'g1': False, 'a2': True, 'a1': True})]
-   r1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (1.5, 'question, 1,5 s après', {'r1': False}), (1.51, 'fin 1', {'r1': True})]
-21:19:19 ECHEC  1b-fermée par le menu : chaque programme à qui Windows a posé la question avait déjà sa fenêtre à l'écran {'a1': False, 'a2': False, 'b1': True, 'r1': False}
-21:19:19 OK     1b-fermée par le menu : la session se ferme 1.8
+22:14:08 photo 1b-fermée [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
+22:14:08 OK     1b-fermée par le menu : l'application du Store se montre, sans l'Explorateur (1.53, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
+22:14:08 OK     1b-fermée par le menu : deux bureaux, chaque fenêtre au sien 
+22:14:10    selon Windows {'M-Run': [(3.4, 'depart.exe')], 'U-Run': [(3.8, 'depart.exe')], 'M-Run32': [(4.2, 'depart.exe')], 'M-Demarrage': [(4.6, 'depart.exe')], 'M-Demarrage-lnk': [(5.1, 'depart.exe')], 'U-Demarrage': [(5.9, 'depart.exe')], 'U-Demarrage-lnk': [(6.3, 'depart.exe')], 'U-RunOnce': [(6.7, 'depart.exe')], 'U-RunOnce-point': [(7.1, 'depart.exe')]} attente 2
+22:14:10 OK     1b-fermée par le menu : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+22:14:10 [True, 0]
+22:14:12 session fermée en 1.88
+   a1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.06, 'fin 1', {'r1': True, 'a2': True, 'a1': True})]
+   a2 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.06, 'fin 1', {'r1': True, 'a2': True, 'a1': True})]
+   b1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.05, 'fin 1', {'b1': True, 'r1': True, 'a2': True, 'a1': True})]
+   g1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.01, 'fin 1', {'b1': True, 'r1': False, 'g1': False, 'a2': True, 'a1': True})]
+   r1 [(0.0, 'question', {'b1': True, 'r1': False, 'g1': False, 'a2': False, 'a1': False}), (0.06, "elle est à l'écran", {'b1': True, 'r1': True, 'a2': True, 'a1': True}), (1.51, 'question, 1,5 s après', {'r1': True}), (1.51, 'fin 1', {'r1': True})]
+22:14:14 OK     1b-fermée par le menu : le programme qui demande d'enregistrer a sa fenêtre à l'écran, une seconde et demie avant la fin ('en secondes', 0.055)
+22:14:14 OK     1b-fermée par le menu : la session se ferme 1.88
   
       depart.log
-      31/12 21:16:46.274 la barre tient la place après 961 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:16:50.896 programmes du démarrage : 10 demandés
-      31/12 21:17:14.462 la barre tient la place après 1020 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:17:18.556 programmes du démarrage : 10 demandés
-      31/12 21:18:03.063 la barre tient la place après 994 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:18:07.639 programmes du démarrage : 10 demandés
-      31/12 21:18:55.553 la barre tient la place après 1079 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:19:00.321 programmes du démarrage : 10 demandés
+      31/12 22:11:36.270 la barre tient la place après 1044 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:11:41.210 programmes du démarrage : 10 demandés
+      31/12 22:12:05.663 la barre tient la place après 1149 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:12:09.829 programmes du démarrage : 10 demandés
+      31/12 22:12:56.168 la barre tient la place après 1068 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:13:00.923 programmes du démarrage : 10 demandés
+      31/12 22:13:50.188 la barre tient la place après 1038 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:13:55.121 programmes du démarrage : 10 demandés
   
       barre.log
-      31/12 21:16:45 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:16:45 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:16:45 annonces de fichiers : elles circulent
-      31/12 21:16:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:00 la copie ou la question du bureau est finie
-      31/12 21:17:06 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:17:13 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:17:13 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:17:14 annonces de fichiers : elles circulent
-      31/12 21:17:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:28 la copie ou la question du bureau est finie
-      31/12 21:18:02 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:18:02 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:18:02 annonces de fichiers : elles circulent
-      31/12 21:18:12 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:17 la copie ou la question du bureau est finie
-      31/12 21:18:22 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:18:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:28 la copie ou la question du bureau est finie
-      31/12 21:18:54 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:18:54 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:18:55 annonces de fichiers : elles circulent
-      31/12 21:19:05 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:19:09 la copie ou la question du bureau est finie
-      31/12 21:19:15 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:10:33 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+      31/12 22:11:03 icônes près de l'heure : les 1 de Windows sont là
+      31/12 22:11:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:28 annonces de fichiers : elles circulent
+      31/12 22:11:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      31/12 22:11:35 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:11:35 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:35 annonces de fichiers : elles circulent
+      31/12 22:11:46 annonces de fichiers : elles circulent
+      31/12 22:11:57 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:12:04 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:05 annonces de fichiers : elles circulent
+      31/12 22:12:55 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:55 annonces de fichiers : elles circulent
+      31/12 22:13:12 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:13:16 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:13:16 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      31/12 22:13:21 la copie ou la question du bureau est finie
+      31/12 22:13:49 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:13:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:13:49 annonces de fichiers : elles circulent
+      31/12 22:14:06 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:14:10 bureaux : la place est rendue, 3 fenêtres remontrées
 
 ===== 2b-tout arrêté net
-21:19:19 session fermée 0.0
-21:19:22 session 7 en 1.2 s
-21:19:30 ÉTAT 2b-tout arrêté net
-   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
-   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:2 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:2 Barre.exe<parti:18 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+22:14:14 session fermée 0.0
+22:14:18 session 7 en 1.8 s
+22:14:26 ÉTAT 2b-tout arrêté net
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:1 ShellHost.exe<sihost.exe:6 Barre.exe<parti:18 taskhostw.exe<svchost.exe:2 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:9 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:24 conhost.exe<python.exe:1
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 606, 1024, 700], 'Barre.exe']
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 606, 1024, 700], 'Barre.exe']
-   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
    fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
-21:19:30 OK     2b-tout arrêté net : ouverte par nous, sans l'Explorateur 
-   ouvertes [0.05, 0.05, 0.05, 0.05]
-   app en 1.37
+22:14:26 OK     2b-tout arrêté net : ouverte par nous, sans l'Explorateur 
+   ouvertes [0.06, 0.05, 0.06, 0.05]
+   app en 1.46
    avec app {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}}
    bureau 2 {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    bureau 1 {'a1': 'visible', 'a2': 'visible', 'b1': 'cachée par la barre', 'g1': 'cachée', 'r1': 'visible'}
    bureau 2 encore {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    etat {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}}
-21:19:41 photo 2b-tout [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
-21:19:41 OK     2b-tout arrêté net : l'application du Store se montre, sans l'Explorateur (1.37, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
-21:19:41 OK     2b-tout arrêté net : deux bureaux, chaque fenêtre au sien 
-21:19:43    selon Windows {'M-Run': [(2.9, 'depart.exe')], 'U-Run': [(3.3, 'depart.exe')], 'M-Run32': [(3.7, 'depart.exe')], 'M-Demarrage': [(4.1, 'depart.exe')], 'M-Demarrage-lnk': [(4.6, 'depart.exe')], 'U-Demarrage': [(5.4, 'depart.exe')], 'U-Demarrage-lnk': [(5.8, 'depart.exe')]} attente 2
-21:19:43 OK     2b-tout arrêté net : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run']}
-21:19:43 [1, 1, 1]
-21:19:45 OK     2b-tout arrêté net : l'Explorateur revient 2.0
-21:19:45 OK     2b-tout arrêté net : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
-21:19:45 OK     2b-tout arrêté net : le programme des applications du Store est parti [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
-21:20:05 OK     2b-tout arrêté net : aucun programme du démarrage relancé {}
-21:20:06 OK     2b-tout arrêté net : la prochaine ouverture reste la nôtre 
+22:14:37 photo 2b-tout [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
+22:14:37 OK     2b-tout arrêté net : l'application du Store se montre, sans l'Explorateur (1.46, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
+22:14:37 OK     2b-tout arrêté net : deux bureaux, chaque fenêtre au sien 
+22:14:39    selon Windows {'M-Run': [(3.4, 'depart.exe')], 'U-Run': [(3.8, 'depart.exe')], 'M-Run32': [(4.2, 'depart.exe')], 'M-Demarrage': [(4.6, 'depart.exe')], 'M-Demarrage-lnk': [(5.0, 'depart.exe')], 'U-Demarrage': [(5.9, 'depart.exe')], 'U-Demarrage-lnk': [(6.3, 'depart.exe')]} attente 2
+22:14:39 OK     2b-tout arrêté net : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run']}
+22:14:39 [1, 1, 1]
+22:14:42 OK     2b-tout arrêté net : l'Explorateur revient 2.9
+22:14:42 OK     2b-tout arrêté net : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
+22:14:42 OK     2b-tout arrêté net : le programme des applications du Store est parti [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
+22:15:02 OK     2b-tout arrêté net : aucun programme du démarrage relancé {}
+22:15:03 OK     2b-tout arrêté net : la prochaine ouverture reste la nôtre 
   
       depart.log
-      31/12 21:16:46.274 la barre tient la place après 961 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:16:50.896 programmes du démarrage : 10 demandés
-      31/12 21:17:14.462 la barre tient la place après 1020 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:17:18.556 programmes du démarrage : 10 demandés
-      31/12 21:18:03.063 la barre tient la place après 994 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:18:07.639 programmes du démarrage : 10 demandés
-      31/12 21:18:55.553 la barre tient la place après 1079 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:19:00.321 programmes du démarrage : 10 demandés
-      31/12 21:19:23.483 la barre tient la place après 1035 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:19:27.590 programmes du démarrage : 10 demandés
+      31/12 22:11:36.270 la barre tient la place après 1044 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:11:41.210 programmes du démarrage : 10 demandés
+      31/12 22:12:05.663 la barre tient la place après 1149 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:12:09.829 programmes du démarrage : 10 demandés
+      31/12 22:12:56.168 la barre tient la place après 1068 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:13:00.923 programmes du démarrage : 10 demandés
+      31/12 22:13:50.188 la barre tient la place après 1038 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:13:55.121 programmes du démarrage : 10 demandés
+      31/12 22:14:19.227 la barre tient la place après 1127 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:14:23.404 programmes du démarrage : 10 demandés
   
       barre.log
-      31/12 21:17:06 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:17:13 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:17:13 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:17:14 annonces de fichiers : elles circulent
-      31/12 21:17:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:17:28 la copie ou la question du bureau est finie
-      31/12 21:18:02 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:18:02 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:18:02 annonces de fichiers : elles circulent
-      31/12 21:18:12 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:17 la copie ou la question du bureau est finie
-      31/12 21:18:22 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:18:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:28 la copie ou la question du bureau est finie
-      31/12 21:18:54 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:18:54 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:18:55 annonces de fichiers : elles circulent
-      31/12 21:19:05 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:19:09 la copie ou la question du bureau est finie
-      31/12 21:19:15 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:19:22 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:19:22 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:19:22 annonces de fichiers : elles circulent
-      31/12 21:19:32 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:19:37 la copie ou la question du bureau est finie
+      31/12 22:11:28 annonces de fichiers : elles circulent
+      31/12 22:11:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      31/12 22:11:35 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:11:35 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:11:35 annonces de fichiers : elles circulent
+      31/12 22:11:46 annonces de fichiers : elles circulent
+      31/12 22:11:57 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:12:04 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:05 annonces de fichiers : elles circulent
+      31/12 22:12:55 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:55 annonces de fichiers : elles circulent
+      31/12 22:13:12 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:13:16 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:13:16 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      31/12 22:13:21 la copie ou la question du bureau est finie
+      31/12 22:13:49 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:13:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:13:49 annonces de fichiers : elles circulent
+      31/12 22:14:06 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:14:10 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:14:18 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:14:18 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:14:18 annonces de fichiers : elles circulent
 
 ===== 3b-barre quittée
-21:20:08 session fermée 0.0
-21:20:11 session 8 en 1.4 s
-21:20:19 ÉTAT 3b-barre quittée
-   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
-   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 userinit.exe<winlogon.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 cmd.exe<ServiceFabricLocalClusterManager.exe:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+22:15:05 session fermée 0.0
+22:15:09 session 8 en 1.9 s
+22:15:17 ÉTAT 3b-barre quittée
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 userinit.exe<winlogon.exe:1 ShellHost.exe<sihost.exe:6 Barre.exe<parti:18 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:9 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 606, 1024, 700], 'Barre.exe']
    fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 606, 1024, 700], 'Barre.exe']
-   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
    fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
-21:20:19 OK     3b-barre quittée : ouverte par nous, sans l'Explorateur 
-   ouvertes [0.05, 0.05, 0.05, 0.05]
-   app en 1.3
+22:15:17 OK     3b-barre quittée : ouverte par nous, sans l'Explorateur 
+   ouvertes [0.05, 0.06, 0.1, 0.05]
+   app en 1.51
    avec app {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}}
    bureau 2 {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    bureau 1 {'a1': 'visible', 'a2': 'visible', 'b1': 'cachée par la barre', 'g1': 'cachée', 'r1': 'visible'}
    bureau 2 encore {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}
    etat {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'cachée par la barre', 'a2': 'cachée par la barre', 'b1': 'visible', 'g1': 'cachée', 'r1': 'cachée par la barre'}}
-21:20:30 photo 3b-barre [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
-21:20:30 OK     3b-barre quittée : l'application du Store se montre, sans l'Explorateur (1.3, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
-21:20:30 OK     3b-barre quittée : deux bureaux, chaque fenêtre au sien 
-21:20:32    selon Windows {'M-Run': [(3.0, 'depart.exe')], 'U-Run': [(3.4, 'depart.exe')], 'M-Run32': [(3.8, 'depart.exe')], 'M-Demarrage': [(4.2, 'depart.exe')], 'M-Demarrage-lnk': [(4.6, 'depart.exe')], 'U-Demarrage': [(5.4, 'depart.exe')], 'U-Demarrage-lnk': [(5.8, 'depart.exe')], 'U-RunOnce': [(6.3, 'depart.exe')], 'U-RunOnce-point': [(6.6, 'depart.exe')]} attente 2
-21:20:32 OK     3b-barre quittée : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
-21:20:37 [0, '']
-21:20:38 OK     3b-barre quittée : l'Explorateur revient 0.1
-21:20:38 OK     3b-barre quittée : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
-21:20:58 OK     3b-barre quittée : aucun programme du démarrage relancé {}
+22:15:28 photo 3b-barre [True, 1024, 700, 'couleurs', 221, 'noir', 0.0]
+22:15:28 OK     3b-barre quittée : l'application du Store se montre, sans l'Explorateur (1.51, {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'hote': 1, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'g1': 'cachée', 'r1': 'visible'}})
+22:15:28 OK     3b-barre quittée : deux bureaux, chaque fenêtre au sien 
+22:15:30    selon Windows {'M-Run': [(3.4, 'depart.exe')], 'U-Run': [(3.8, 'depart.exe')], 'M-Run32': [(4.2, 'depart.exe')], 'M-Demarrage': [(4.6, 'depart.exe')], 'M-Demarrage-lnk': [(5.1, 'depart.exe')], 'U-Demarrage': [(5.9, 'depart.exe')], 'U-Demarrage-lnk': [(6.3, 'depart.exe')], 'U-RunOnce': [(6.7, 'depart.exe')], 'U-RunOnce-point': [(7.1, 'depart.exe')]} attente 2
+22:15:30 OK     3b-barre quittée : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+22:15:35 [0, '']
+22:15:36 OK     3b-barre quittée : l'Explorateur revient 0.2
+22:15:36 OK     3b-barre quittée : toutes les fenêtres cachées sont revenues [0.0, {'place': 'explorer.exe', 'explorer': 1, 'hote': 0, 'apps': ['Settings'], 'temoins': {'a1': 'visible', 'a2': 'visible', 'b1': 'visible', 'g1': 'cachée', 'r1': 'visible'}}]
+22:15:56 OK     3b-barre quittée : aucun programme du démarrage relancé {}
   
       depart.log
-      31/12 21:16:46.274 la barre tient la place après 961 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:16:50.896 programmes du démarrage : 10 demandés
-      31/12 21:17:14.462 la barre tient la place après 1020 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:17:18.556 programmes du démarrage : 10 demandés
-      31/12 21:18:03.063 la barre tient la place après 994 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:18:07.639 programmes du démarrage : 10 demandés
-      31/12 21:18:55.553 la barre tient la place après 1079 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:19:00.321 programmes du démarrage : 10 demandés
-      31/12 21:19:23.483 la barre tient la place après 1035 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:19:27.590 programmes du démarrage : 10 demandés
-      31/12 21:20:12.366 la barre tient la place après 1018 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      31/12 21:20:17.113 programmes du démarrage : 10 demandés
+      31/12 22:11:36.270 la barre tient la place après 1044 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:11:41.210 programmes du démarrage : 10 demandés
+      31/12 22:12:05.663 la barre tient la place après 1149 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:12:09.829 programmes du démarrage : 10 demandés
+      31/12 22:12:56.168 la barre tient la place après 1068 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:13:00.923 programmes du démarrage : 10 demandés
+      31/12 22:13:50.188 la barre tient la place après 1038 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:13:55.121 programmes du démarrage : 10 demandés
+      31/12 22:14:19.227 la barre tient la place après 1127 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:14:23.404 programmes du démarrage : 10 demandés
+      31/12 22:15:09.966 la barre tient la place après 1058 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      31/12 22:15:14.921 programmes du démarrage : 10 demandés
   
       barre.log
-      31/12 21:18:02 annonces de fichiers : elles circulent
-      31/12 21:18:12 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:17 la copie ou la question du bureau est finie
-      31/12 21:18:22 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:18:23 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:18:28 la copie ou la question du bureau est finie
-      31/12 21:18:54 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:18:54 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:18:55 annonces de fichiers : elles circulent
-      31/12 21:19:05 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:19:09 la copie ou la question du bureau est finie
-      31/12 21:19:15 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:19:22 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:19:22 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:19:22 annonces de fichiers : elles circulent
-      31/12 21:19:32 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:19:37 la copie ou la question du bureau est finie
-      31/12 21:20:11 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-      31/12 21:20:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-      31/12 21:20:11 annonces de fichiers : elles circulent
-      31/12 21:20:21 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:20:26 la copie ou la question du bureau est finie
-      31/12 21:20:32 bureaux : la place est rendue, 3 fenêtres remontrées
-      31/12 21:20:32 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-      31/12 21:20:37 la copie ou la question du bureau est finie
+      31/12 22:12:04 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:05 annonces de fichiers : elles circulent
+      31/12 22:12:55 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:12:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:12:55 annonces de fichiers : elles circulent
+      31/12 22:13:12 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:13:16 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:13:16 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      31/12 22:13:21 la copie ou la question du bureau est finie
+      31/12 22:13:49 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:13:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:13:49 annonces de fichiers : elles circulent
+      31/12 22:14:06 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:14:10 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:14:18 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:14:18 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:14:18 annonces de fichiers : elles circulent
+      31/12 22:15:09 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      31/12 22:15:09 l'Explorateur a laissé sa place : sa mémoire est rendue
+      31/12 22:15:09 annonces de fichiers : elles circulent
+      31/12 22:15:26 bureaux : la fenêtre n'a pas pris le clavier
+      31/12 22:15:30 bureaux : la place est rendue, 3 fenêtres remontrées
+      31/12 22:15:30 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      31/12 22:15:35 la copie ou la question du bureau est finie
 
 ===== BILAN
-46 réussis, 2 ratés
-   raté : 1a-fermée par le menu : chaque programme à qui Windows a posé la question avait déjà sa fenêtre à l'écran
-   raté : 1b-fermée par le menu : chaque programme à qui Windows a posé la question avait déjà sa fenêtre à l'écran
-21:21:00 session fermée 0.0
+48 réussis, 0 ratés
+22:15:58 session fermée 0.0
 code de fin : 0
