@@ -2,7 +2,7 @@
 from commun import *
 import atexit, faulthandler, shutil, struct, zlib
 # Argument 3 : l'étape, 4 : son délai. Passé ce délai, l'essai dit où il était et s'arrête ; le script du workflow remet alors l'Explorateur.
-ETAPE=sys.argv[3]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr)
+ETAPE=sys.argv[3].split('-')[0]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr)
 RIEN=dict(stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
 def silence(c,t=20,**k):
     """Une commande, sans jamais lire sa sortie : un Explorateur lancé par elle garderait le tuyau ouvert."""
@@ -340,17 +340,16 @@ if ETAPE=='iconesplus':
     chez_nous=tour('Une icône ajoutée, une retirée',change); reste={n:p for n,p in voulu.items() if n!='Icone 11'}; v=ecart('ajoutée et retirée, rendue',reste); verifier("la neuve est là, l'autre partie",'Neuve' in v and 'Icone 11' not in v and 'Neuve' in chez_nous and 'Icone 11' not in chez_nous,(v.get('Neuve'),chez_nous.get('Neuve')))
     verifier('la neuve ne couvre personne',min(max(abs(p[0]-v['Neuve'][0]),abs(p[1]-v['Neuve'][1])) for n,p in v.items() if n!='Neuve')>40,v.get('Neuve')); photo('1-neuve'); voulu=v
     # 2. Les icônes cachées.
-    msg(defview(),0x111,0x7402); time.sleep(2); msg(defview(),0x111,0x7402); time.sleep(3); ecart('sans nous : cachées puis montrées',voulu); msg(defview(),0x111,0x7402); time.sleep(2); dire('cachées',not vues()); r=tour('Icônes cachées',vues); verifier('cachées chez nous aussi',r is False,r); verifier('toujours cachées au retour',not vues()); msg(defview(),0x111,0x7402); time.sleep(3); verifier('montrées de nouveau',vues()); ecart('cachées puis montrées',voulu)
+    import shutil; bon=os.path.abspath('places.tsv'); shutil.copyfile(os.path.join(D,'icones.tsv'),bon); msg(defview(),0x111,0x7402); time.sleep(2); msg(defview(),0x111,0x7402); time.sleep(3); seul_=lire_icones(); dire('sans nous, cachées puis montrées : Windows en déplace',sum(seul_[n]!=voulu[n] for n in voulu)); msg(defview(),0x111,0x7402); time.sleep(2); dire('cachées',not vues()); r=tour('Icônes cachées',vues); verifier('cachées chez nous aussi',r is False,r); verifier('toujours cachées au retour',not vues()); msg(defview(),0x111,0x7402); time.sleep(3); verifier('montrées de nouveau',vues()); ecart('cachées puis montrées, comme Windows seul',seul_); [poser_icone(n,*p) for n,p in voulu.items()]; [poser_icone(n,*p) for n,p in voulu.items()]; time.sleep(3); ecart('remises à la main',voulu)
     # 3. Un fichier de places, avant puis pendant notre bureau.
-    import shutil; bon=os.path.abspath('places.tsv'); shutil.copyfile(os.path.join(D,'icones.tsv'),bon)
     def melanger(): w=dict(voulu); noms=sorted(w); [poser_icone(n,*w[m]) for n,m in zip(noms,noms[1:]+noms[:1])]; time.sleep(3); x=lire_icones(); dire('mélangées',sum(x[n]!=w[n] for n in noms),'sur',len(noms))
     titre('Remettre les places d\'un fichier'); melanger(); r=commande('--icones',bon); time.sleep(2); verifier('--icones',r[0]==0,r); ecart('--icones, chez l\'Explorateur',voulu); verifier("celles d'avant sont gardées",os.path.exists(os.path.join(D,'icones-avant.tsv')))
     def pendant(): melanger(); time.sleep(3); r=commande('--icones',bon); time.sleep(6); verifier('--icones, chez nous : fini',r[0]==0,r); ecart('--icones, chez nous',voulu)
     tour('Le même, notre bureau ouvert',pendant); ecart('--icones, puis rendue',voulu)
     # 4. Rangées par Windows.
-    for c_ in (0x7031,0x7041,0x7051,0x7052):
+    for c_ in (0x7071,0x7041,0x7031,0x7051):
         if not style()&0x100: msg(defview(),0x111,c_); time.sleep(3); dire(hex(c_),hex(style()&0xffffffff))
-    dire('rangement automatique',bool(style()&0x100)); ranges=lire_icones(); photo('4-rangees'); r=tour('Rangement automatique',lambda: (bool(style()&0x100),lire_icones())); verifier('toujours rangées par Windows',style()&0x100); ecart('rangement automatique, rendue',ranges)
+    dire('rangement automatique',bool(style()&0x100)); ranges=lire_icones(); photo('4-rangees'); r=tour('Rangement automatique',lambda: (bool(style()&0x100),lire_icones())); verifier('toujours rangées par Windows',style()&0x100,hex(style()&0xffffffff)); ecart('rangement automatique, rendue',ranges)
     journal(20)
 if ETAPE=='icones' or ETAPE=='ecransicones':
     appli=None
@@ -445,6 +444,13 @@ if ETAPE=='touchewin':
             f=w[0]; st=u.GetWindowLongW(H(f),-16); u.SetWindowLongW(H(f),-16,C.c_long(st&~0xCF0000)); u.SetWindowPos(H(f),None,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0x20); u.SwitchToThisWindow(H(f),True); time.sleep(3); u.SetWindowLongW(H(f),-16,C.c_long(st)); u.SetWindowPos(H(f),None,80,80,500,300,0x20); time.sleep(1)
         w and mesurer('sortie d\'un jeu en plein écran',plein); silence('taskkill /im notepad.exe /f'); silence('taskkill /im charmap.exe /f'); journal(10); touche(0x5B,0x52); time.sleep(1.5); verifier('Windows + R marche toujours',[f for f in fen('#32770') if 'run' in texte(f).lower() or 'cuter' in texte(f).lower()]); coup((0x1B,))
     commande('--quitter')
+if ETAPE=='plateau':
+    # Deux programmes avec une icône près de l'heure : l'un écoute l'annonce de la barre, l'autre non.
+    V=[S.Popen([sys.executable,os.path.abspath('outils/faux_plateau.py'),x,os.path.abspath(os.path.join(sys.argv[1],f'plateau-{x}.txt'))],creationflags=0x08000000) for x in ('sourd','poli')]; time.sleep(12)
+    lire=lambda x: open(os.path.join(sys.argv[1],f'plateau-{x}.txt'),encoding='utf-8').read().split(chr(10))
+    dire('chez Windows',lire('sourd')[-2:],lire('poli')[-2:]); photo('plateau-0'); ecrire_ini(Remplacer=1,Fenetres=0); lancer(); verifier('place prise',prise(45)); time.sleep(50); photo('plateau-1'); j=open(os.path.join(D,'barre.log'),encoding='utf-8',errors='replace').read(); journal(10)
+    l_=[x for x in j.split(chr(10)) if "près de l'heure" in x]; verifier("l'icône du programme qui n'écoute pas est nommée",any('non redonnées' in x and 'python' in x.lower() and ' 1 sur' in x for x in l_),l_)
+    V[0].terminate(); time.sleep(3); V[1].terminate(); time.sleep(5); photo('plateau-2')
 if ETAPE=='epingles':
     import winreg
     sh="$s=New-Object -ComObject WScript.Shell; $d=[Environment]::GetFolderPath('Programs'); foreach($x in @(@('Zebre','notepad.exe',''),@('Abeille','mspaint.exe','%SystemRoot%\\System32\\shell32.dll,43'),@('Milieu','charmap.exe',''))){ $l=$s.CreateShortcut(\"$d\\$($x[0]).lnk\"); $l.TargetPath=\"$env:SystemRoot\\System32\\$($x[1])\"; if($x[2]){$l.IconLocation=$x[2]}; $l.Save() }"

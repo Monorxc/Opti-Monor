@@ -222,6 +222,19 @@ impl Lecteur {
         v
     }
 }
+/// Les icônes que la barre de Windows montre maintenant, celles rangées derrière la flèche comprises, avec une fenêtre de leur programme.
+/// Rien si elle ne répond pas à temps.
+pub fn chez_windows(ms: u64) -> Option<Vec<(Avis, isize, Fiche)>> {
+    let (vers, recu) = channel();
+    std::thread::Builder::new().stack_size(512 << 10).spawn(move || {
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let mut l = Lecteur::default();
+        let v = l.lire();
+        let fiches = fiches(&l.dossiers, false);
+        let _ = vers.send(v.into_iter().filter_map(|a| Some((l.trouvees.get(&a.id).copied()?, fiches.iter().find(|f| f.id == a.id)?.clone(), a))).map(|(f, i, a)| (a, f, i)).collect());
+    }).ok()?;
+    recu.recv_timeout(std::time::Duration::from_millis(ms)).ok()
+}
 fn empreinte(o: &[u8]) -> usize {
     o.iter().fold(o.len() + 1, |h, b| h.wrapping_mul(31).wrapping_add(*b as usize))
 }

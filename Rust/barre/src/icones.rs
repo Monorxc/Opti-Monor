@@ -268,9 +268,19 @@ unsafe fn relever(v: &IFolderView2) -> Result<Releve> {
     }
     Ok(r)
 }
+/// La liste des fenêtres de l'Explorateur, tenue par un petit programme de Windows (`rundll32`) qui s'arrête quand plus personne ne s'en sert.
+/// Ouverte puis lâchée pendant que l'Explorateur s'ouvre, elle peut s'arrêter au moment où il s'y inscrit : il ne le refait pas.
+unsafe fn fenetres_de_l_explorateur() -> Result<IShellWindows> {
+    CoCreateInstance(&ShellWindows, None, CLSCTX_ALL)
+}
 /// La vue du bureau de l'Explorateur, tant qu'il est là.
 unsafe fn vue_de_l_explorateur() -> Result<IFolderView2> {
-    let f: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_ALL)?;
+    if !interface::explorateur_la() {
+        return Err(Error::new(E_FAIL, "l'Explorateur n'est pas là"));
+    }
+    vue_parmi(&fenetres_de_l_explorateur()?)
+}
+unsafe fn vue_parmi(f: &IShellWindows) -> Result<IFolderView2> {
     let (rien, mut h) = (VARIANT::default(), 0);
     let d = f.FindWindowSW(&VARIANT::from(CSIDL_DESKTOP as i32), &rien, SWC_DESKTOP, &mut h, SWFO_NEEDDISPATCH).map_err(|e| {
         // Il répond « rien trouvé » sans erreur.
@@ -411,6 +421,8 @@ pub fn remettre() {
     lancer("=remettre");
 }
 /// L'Explorateur recalcule sa grille quand il veut, dans les secondes qui suivent. En millisecondes, d'un regard au suivant.
+/// Le temps laissé à l'Explorateur pour s'inscrire dans la liste des fenêtres, une fois son bureau là.
+const INSCRIT: Duration = Duration::from_millis(1500);
 const REGARDS: [u32; 7] = [150, 250, 500, 900, 1700, 2500, 3500];
 /// `--icones <quoi>`. Un nom de fichier : la personne demande de remettre les places qu'il contient.
 pub fn commande(quoi: &str) -> i32 {
@@ -466,6 +478,8 @@ unsafe fn suivre() -> Result<bool> {
     }
     let debut = Instant::now();
     let (mut n, mut remises, mut calmes, mut dernier) = (0, 0, 0, None::<Garde>);
+    // Depuis quand l'Explorateur est là, et sa liste de fenêtres, gardée d'un regard à l'autre.
+    let (mut la, mut liste) = (interface::explorateur_la().then(|| Instant::now() - INSCRIT), None::<(IShellWindows, Instant)>);
     // Ce qui n'a pas voulu prendre sa place, et combien de fois de suite.
     let (mut reste, mut refus): (Vec<(String, (i32, i32))>, u32) = (vec![], 0);
     if let Some(g) = garde_pour(&Ecrans::ici()).filter(|g| g.sur) {
@@ -481,13 +495,34 @@ unsafe fn suivre() -> Result<bool> {
         if !s.is_invalid() && interface::a_nous(s) {
             return Ok(true);
         }
+        // Il revient à peine : son bureau s'ouvre après sa barre, et il s'inscrit ensuite.
+        if !interface::explorateur_la() {
+            (la, liste) = (None, None);
+        }
+        let pret = la.is_some_and(|t: Instant| t.elapsed() >= INSCRIT);
+        if !pret {
+            la = la.or_else(|| interface::explorateur_la().then(Instant::now));
+            if debut.elapsed() < Duration::from_secs(40) {
+                continue;
+            }
+            return Err(Error::new(E_FAIL, "l'Explorateur n'est pas revenu"));
+        }
         let ecrans = Ecrans::ici();
-        let (vue, lu) = match vue_de_l_explorateur().and_then(|v| relever(&v).map(|l| (v, l))) {
+        // Celle-là ne le connaît pas : peut-être que la suivante, si.
+        if liste.as_ref().is_some_and(|l| l.1.elapsed() > Duration::from_secs(8)) {
+            liste = None;
+        }
+        if liste.is_none() {
+            liste = fenetres_de_l_explorateur().ok().map(|f| (f, Instant::now()));
+        }
+        let (vue, lu) = match liste.as_ref().ok_or_else(Error::empty).and_then(|l| vue_parmi(&l.0)).and_then(|v| relever(&v).map(|l| (v, l))) {
             Ok(v) => v,
-            // Il revient à peine : son bureau s'ouvre après sa barre.
             Err(_) if debut.elapsed() < Duration::from_secs(40) => continue,
             Err(e) => return Err(e),
         };
+        if let Some(l) = liste.as_mut() {
+            l.1 = Instant::now();
+        }
         n += 1;
         let Some(mut bon) = garde_pour(&ecrans) else { continue };
         let ecart = plan(&bon.releve, &lu, &ecrans);

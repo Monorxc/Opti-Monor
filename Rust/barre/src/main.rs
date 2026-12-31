@@ -1103,6 +1103,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         });
                         if let Some(ms) = DEMANDES.get(n) {
                             unsafe { SetTimer(Some(f), T_ICONES, *ms, None) };
+                        } else {
+                            plateau::comparer();
                         }
                     }
                     LRESULT(0)
