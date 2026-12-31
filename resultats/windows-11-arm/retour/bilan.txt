@@ -1,0 +1,76 @@
+début retour
+20:00:29 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
+20:00:29    réglage du calme : 0x0
+
+===== témoin
+20:00:35 photo témoin-1
+20:00:40 photo témoin-2
+20:00:41       évènement Dismissed +9.09 2
+20:00:41    témoin : bannières vues 1 première 0.0 à la fin [(628, 568, 1024, 720)] oobe []
+
+===== ### sans rien faire
+20:00:44 OK     départ : la place est prise 1.36 s
+20:02:23    retour, la plus vieille a 96 s
+20:02:26 photo sans-rien-faire-1
+20:02:31       évènement Dismissed +104.14 2
+20:02:32 photo sans-rien-faire-2
+20:02:38       évènement Dismissed +99.30 2
+20:02:40 photo sans-rien-faire-3
+20:02:45       évènement Dismissed +94.45 2
+20:02:48 photo sans-rien-faire-4
+20:02:52       évènement Dismissed +89.62 2
+20:03:00       évènement Dismissed +84.78 2
+20:03:07       évènement Dismissed +79.95 2
+20:03:09    sans rien faire : bannières vues 1 première 1.7 à la fin [(628, 568, 1024, 720)] oobe []
+20:03:09    encore dans la liste de Windows : 8
+20:03:09    calme ('0x0', 'Microsoft.QuietHoursProfile.Unrestricted') 00000000
+
+===== ### calme un moment
+20:03:11 OK     départ : la place est prise 1.37 s
+20:03:44    calme mis 0x0 ('0x0', 'Microsoft.QuietHoursProfile.PriorityOnly')
+20:03:44    retour, la plus vieille a 30 s
+20:03:51 photo pendant-le-calme
+20:03:51    calme rendu 0x0 ('0x0', 'Microsoft.QuietHoursProfile.Unrestricted')
+20:03:53       évènement Dismissed +114.64 2
+20:03:54 photo calme-un-moment-1
+20:03:59 photo calme-un-moment-2
+20:04:01       évènement Dismissed +109.81 2
+20:04:07 photo calme-un-moment-3
+20:04:08       évènement Dismissed +53.84 2
+20:04:15       évènement Dismissed +55.00 2
+20:04:15 photo calme-un-moment-4
+20:04:22       évènement Dismissed +56.17 2
+20:04:29       évènement Dismissed +57.33 2
+20:04:36    calme un moment : bannières vues 1 première 0.0 à la fin [(628, 568, 1024, 720)] oobe []
+20:04:36    encore dans la liste de Windows : 5
+20:04:36    calme ('0x0', 'Microsoft.QuietHoursProfile.Unrestricted') 00000000
+20:04:36    avec le calme : None
+
+===== ### retirées par la voie officielle
+20:04:37       évènement Dismissed +58.51 2
+20:04:38 OK     départ : la place est prise 1.35 s
+20:04:57    écouteur : numéros [1, 2, 8, 9, 10, 15, 16, 17, 18] base [16, 17, 18, 19]
+20:04:58    retour, la plus vieille a 16 s
+20:05:03 photo retirées-par-la-voie-officielle-1
+20:05:09 photo retirées-par-la-voie-officielle-2
+20:05:17 photo retirées-par-la-voie-officielle-3
+20:05:25 photo retirées-par-la-voie-officielle-4
+20:05:46    retirées par la voie officielle : bannières vues 0 première None à la fin [] oobe []
+20:05:46    encore dans la liste de Windows : 0
+20:05:46    calme ('0x0', 'Microsoft.QuietHoursProfile.Unrestricted') 00000000
+20:05:46    retirées : None
+
+===== une neuve après
+20:05:48 photo neuve-1
+20:05:52       évènement Dismissed +6.70 2
+20:05:54 photo neuve-2
+20:05:55    neuve : bannières vues 1 première 0.4 à la fin [] oobe []
+   journal de la barre :
+       30/12 20:00:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 20:03:10 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 20:04:37 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 20:04:58 arrêt imprévu : panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/std\src\thread\local.rs:436:25:
+       cannot access a Thread Local Storage value during or after destruction: AccessError
+       30/12 20:04:58 arrêt imprévu : panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core\src\panicking.rs:225:5:
+       panic in a function that cannot unwind
+code de fin : 0
