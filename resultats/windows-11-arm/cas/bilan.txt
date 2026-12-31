@@ -1,9 +1,127 @@
-début cas, essai 4
-11:23:40 Paramètres ouverts avec l'Explorateur 0.01 marques False
-11:23:40 épinglées ['Calculatrice', 'Horloge', 'Store', 'Bloc-notes', 'Terminal', 'Paint']
-11:27:00 la barre n'a pas pris la place {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.14}
+début cas, essai 5
+11:54:37 Paramètres ouverts avec l'Explorateur 0.15 marques True
+11:54:37 épinglées ['Calculatrice', 'Horloge', 'Store', 'Photos', 'Bloc-notes', 'Terminal', 'Paint']
+11:54:44 la barre tient la place {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.75} [('nous', 'visible', (0, 0, 1024, 768)), ('ShellAppRuntime.exe', 'visible', (0, 0, 1024, 768))]
+11:54:46 ECHEC  une application déjà ouverte continue ({'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.75}, 'touche Windows à', 'Barre.exe')
+11:54:47 OK     et se ferme 
+
+===== Deux d'un coup, rien d'ouvert avant
+11:55:17 ECHEC  les deux sont là (30.03, [], {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.44})
+
+===== Une grosse copie vers le Bureau, faite par notre bureau
+11:55:42 collé : fichier visible en 0.4 fenêtre de copie []
+11:55:44 pendant la copie {"nom": "Paramètres", "t": 0.22, "devant": true, "explorer": 0, "noir": 0.44, "sans_barre": 0, "vu": [["OperationStatusWindow", "23% complete"]]} écrits (Mo) 1428 puis 1469 ancien bureau Barre.exe [[('OperationStatusWindow', '23% complete', 'Barre.exe')]] {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.74}
+11:56:19 la copie finit en 34.49
+11:56:21 OK     la copie est entière ('commencée à', 1428, 'finie à', None, 'ancien bureau encore là', '?')
+11:56:21 OK     la copie courait encore à l'ouverture 
+
+===== Un autre programme demande les Paramètres lui-même
+11:57:50 ECHEC  ms-settings: demandé par un autre (None, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.47})
+11:57:51 repos 0.0
+11:58:51 ECHEC  calculator: demandé par un autre (None, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.76})
+11:58:51 repos 0.0
+
+===== La touche Windows seule, le programme de Windows ouvert
+11:59:18 ECHEC  le menu est le nôtre ('touche à', 'Barre.exe', 'devant', 'StartMenuExperienceHost.exe', [('Windows.UI.Core.CoreWindow', 'SearchHost.exe', 2)])
+
+===== Tapé dans « Exécuter »
+11:59:23 la fenêtre est là en 0.06
+11:59:26 devant ConsoleWindowClass {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.5}
+11:59:47 ECHEC  « calc » dans Exécuter (None, [('Progman', 'Program Manager', 'ShellAppRuntime.exe'), ('Progman', 'Program Manager', 'Barre.exe'), ('#32770', 'Run', 'rundll32.exe')])
+11:59:56 repos 8.63
+
+===== L'application reste ouverte, réduite, deux minutes
+12:01:07 réduite {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.75} fermée
+12:01:08 ECHEC  elle revient {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.75}
+
+===== Le programme de Windows est arrêté pendant ce temps
+12:01:12 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.75} [('nous', 'visible', (0, 0, 1024, 768))]
+12:01:38 ECHEC  Paramètres se rouvre après {'nom': 'Paramètres', 't': None, 'devant': False, 'explorer': 0, 'noir': 0.81, 'sans_barre': 0, 'vu': []}
+12:02:15 avec un code de plantage
+12:02:25 OK     tout se remet en place (10.81, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.75})
+
+===== La barre est tuée, une application du Store ouverte
+12:02:53 {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.75}
+12:02:54 OK     l'Explorateur revient (0.71, 'hôte', 0, 'dossiers', 0)
+12:03:05 la barre a repris en 7.54 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.75}
+12:03:07 OK     « Rendre », une application ouverte : l'Explorateur revient {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.73}
+12:03:10 OK     pas d'hôte ni de dossier de trop 
    journal :
-       31/12 11:23:40 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 11:23:40 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 11:24:20 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-code de fin : 1
+       31/12 11:49:39 l'Explorateur garde sa place pour l'instant : Demarrage
+       31/12 11:49:49 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+       31/12 11:50:08 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 11:50:08 annonces de fichiers : elles circulent
+       31/12 11:50:15 annonces de fichiers : elles circulent
+       31/12 11:50:47 notre bureau a repris sa place
+       31/12 11:50:56 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:50:58 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:51:29 notre bureau a repris sa place
+       31/12 11:51:30 annonces de fichiers : elles circulent
+       31/12 11:51:34 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:51:36 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:52:07 notre bureau a repris sa place
+       31/12 11:52:08 annonces de fichiers : elles circulent
+       31/12 11:52:12 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:52:14 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:52:45 notre bureau a repris sa place
+       31/12 11:52:46 annonces de fichiers : elles circulent
+       31/12 11:52:50 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:52:52 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:53:12 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 11:54:38 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 11:54:38 annonces de fichiers : elles circulent
+       31/12 11:54:42 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:54:44 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:55:18 icônes près de l'heure : les 2 de Windows sont là
+       31/12 11:55:19 notre bureau a repris sa place
+       31/12 11:55:19 annonces de fichiers : elles circulent
+       31/12 11:55:48 applications du Store : la place du bureau ne se libère pas, l'Explorateur revient les ouvrir (1 sur 3)
+       31/12 11:55:48 le bureau n'a pas pu devenir celui de Windows : WIN32_ERROR(5)
+       31/12 11:56:19 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 11:56:19 la copie ou la question du bureau est finie
+       31/12 11:56:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 11:56:49 annonces de fichiers : elles circulent
+       31/12 11:57:21 notre bureau a repris sa place
+       31/12 11:57:22 annonces de fichiers : elles circulent
+       31/12 11:59:23 notre bureau a repris sa place
+       31/12 11:59:23 annonces de fichiers : elles circulent
+       31/12 11:59:27 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:59:29 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 11:59:48 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 11:59:56 notre bureau a repris sa place
+       31/12 11:59:56 annonces de fichiers : elles circulent
+       31/12 12:00:00 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 12:00:03 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 12:00:33 notre bureau a repris sa place
+       31/12 12:00:34 annonces de fichiers : elles circulent
+       31/12 12:01:16 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 12:01:18 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 12:01:49 notre bureau a repris sa place
+       31/12 12:01:49 annonces de fichiers : elles circulent
+       31/12 12:01:53 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 12:01:55 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 12:02:15 ShellAppRuntime.exe s'est arrêté (code 0x5) : les applications du Store ouvertes ne se voient plus
+       31/12 12:02:25 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 12:02:26 annonces de fichiers : elles circulent
+       31/12 12:02:54 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 12:03:04 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 12:03:05 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+
+===== BILAN cas
+7 réussis, 8 ratés
+   RATÉ une application déjà ouverte continue
+   ok   et se ferme
+   RATÉ les deux sont là
+   ok   la copie est entière
+   ok   la copie courait encore à l'ouverture
+   RATÉ ms-settings: demandé par un autre
+   RATÉ calculator: demandé par un autre
+   RATÉ le menu est le nôtre
+   RATÉ « calc » dans Exécuter
+   RATÉ elle revient
+   RATÉ Paramètres se rouvre après
+   ok   tout se remet en place
+   ok   l'Explorateur revient
+   ok   « Rendre », une application ouverte : l'Explorateur revient
+   ok   pas d'hôte ni de dossier de trop
+code de fin : 0
