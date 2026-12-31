@@ -15,7 +15,7 @@ jobs:
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['reco a 1000']
+        lot: ['reco a 1000','reco b 1000']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
