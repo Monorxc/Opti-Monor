@@ -53,6 +53,29 @@ struct Etat {
     redemandees: HashSet<isize>,
     /// Ce que Windows sait de chaque icône : relu seulement quand il le change.
     fiches: Option<Vec<Fiche>>,
+    /// Ce que la barre de Windows montrait juste avant, jusqu'à la comparaison.
+    avant: Vec<Connue>,
+    /// Celles dont le programme n'a pas redonné l'icône : montrées telles que Windows les a gardées.
+    absentes: Vec<Connue>,
+}
+/// Une icône que la barre de Windows montrait.
+struct Connue {
+    f: isize,
+    numero: u32,
+    guid: Option<GUID>,
+    avis: Avis,
+}
+impl Connue {
+    fn est(&self, f: isize, numero: u32, guid: Option<GUID>) -> bool {
+        match (self.guid, guid) {
+            (Some(a), Some(b)) => a == b,
+            (None, None) => self.f == f && self.numero == numero,
+            _ => false,
+        }
+    }
+    fn vit(&self) -> bool {
+        unsafe { IsWindow(Some(HWND(self.f as _))) }.as_bool()
+    }
 }
 thread_local! { static ICI: RefCell<Etat> = RefCell::default(); }
 
@@ -77,6 +100,9 @@ pub struct Plateau {
 }
 impl Plateau {
     pub fn ouvrir(chef: HWND) -> Result<Plateau> {
+        // Tant que c'est encore elle qui répond. Celles de l'Explorateur (son, réseau) sont déjà dans la barre.
+        let avant = if crate::interface::tenue() || barres().is_empty() { None } else { crate::avis::chez_windows(600) };
+        let avant = avant.unwrap_or_default().into_iter().filter(|(a, ..)| a.double.is_none()).map(|(avis, f, i)| Connue { f, numero: i.numero, guid: i.guid, avis: Avis { rangee: !i.montree, ..avis } }).collect();
         unsafe {
             let module = GetModuleHandleW(None)?;
             let c = WNDCLASSW { lpfnWndProc: Some(recevoir), hInstance: module.into(), lpszClassName: w!("Shell_TrayWnd"), ..Default::default() };
@@ -88,7 +114,7 @@ impl Plateau {
             let p = Plateau { f };
             // Sans cette marque, notre fenêtre passerait pour la barre de Windows.
             SetPropW(f, MARQUE, Some(HANDLE(1 as _)))?;
-            ICI.with(|i| *i.borrow_mut() = Etat { chef: chef.0 as isize, ..Default::default() });
+            ICI.with(|i| *i.borrow_mut() = Etat { chef: chef.0 as isize, avant, ..Default::default() });
             MANQUES.store(0, Ordering::Relaxed);
             p.rester_devant();
             Ok(p)
@@ -147,6 +173,28 @@ pub fn redemander_les_manquantes(tous: bool) -> usize {
         }
     }
     combien.len()
+}
+
+/// Une fois les programmes redemandés : toutes les icônes d'avant sont-elles là ? Celles qui manquent sont montrées quand même.
+pub fn comparer() {
+    let dire = ICI.with(|i| {
+        let mut e = i.try_borrow_mut().ok()?;
+        let avant = std::mem::take(&mut e.avant);
+        if avant.is_empty() {
+            return None;
+        }
+        let combien = avant.len();
+        let la = |c: &Connue| e.icones.iter().any(|i| c.est(i.f, i.numero, i.guid));
+        let absentes: Vec<Connue> = avant.into_iter().filter(|c| c.vit() && !la(c)).collect();
+        let noms: Vec<&str> = absentes.iter().map(|c| c.avis.chemin.rsplit('\\').next().unwrap_or_default()).collect();
+        noter(&if noms.is_empty() { format!("icônes près de l'heure : les {combien} de Windows sont là") } else { format!("icônes près de l'heure : {} sur {combien} non redonnées par leur programme ({}), montrées telles que Windows les a gardées", noms.len(), noms.join(", ")) });
+        let neuf = !absentes.is_empty();
+        e.absentes = absentes;
+        neuf.then(|| prevenir(&mut e)).flatten()
+    });
+    if let Some(chef) = dire {
+        let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
+    }
 }
 
 /// Combien de messages l'Explorateur n'a pas reçus à temps depuis que la place est prise.
@@ -367,6 +415,13 @@ fn appliquer(d: Demande) -> bool {
     const TEXTE: u32 = 4;
     const ETAT: u32 = 8;
     let image = if d.quels & IMAGE != 0 && matches!(d.quoi, AJOUTER | CHANGER) { pixels(HICON(d.icone as i32 as isize as _)) } else { None };
+    // Le programme en parle enfin : la vraie prend la place de l'image gardée, ou s'en va avec elle.
+    let otee = ICI.with(|i| {
+        let mut e = i.borrow_mut();
+        let avant = e.absentes.len();
+        e.absentes.retain(|c| !c.est(d.f, d.numero, d.guid));
+        (e.absentes.len() != avant).then(|| prevenir(&mut e)).flatten()
+    });
     let (r, dire) = ICI.with(|i| {
         let mut e = i.borrow_mut();
         let ou = e.icones.iter().position(|i| match (d.guid, i.guid) {
@@ -422,7 +477,7 @@ fn appliquer(d: Demande) -> bool {
         // Déjà là : Windows répond non à un second ajout, et les programmes savent quoi en faire.
         (d.quoi != AJOUTER || neuve, if change { prevenir(&mut e) } else { None })
     });
-    if let Some(chef) = dire {
+    if let Some(chef) = dire.or(otee) {
         let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
     }
     r
@@ -464,7 +519,9 @@ pub fn placer(v: &[(isize, u32, RECT)]) {
 fn balayer(e: &mut Etat) -> bool {
     let avant = e.icones.len();
     e.icones.retain(|i| unsafe { IsWindow(Some(HWND(i.f as _))) }.as_bool());
-    e.icones.len() != avant
+    let absentes = e.absentes.len();
+    e.absentes.retain(Connue::vit);
+    e.icones.len() != avant || e.absentes.len() != absentes
 }
 /// `fiches` : Windows a changé ce qu'il sait des icônes. Sinon, seulement chercher les programmes disparus. La barre est prévenue s'il y a du neuf.
 pub fn verifier(fiches: bool) {
@@ -482,13 +539,15 @@ pub fn verifier(fiches: bool) {
 
 /// La liste pour la barre, dans l'ordre choisi dans Windows ; celles qu'il range derrière la flèche sont marquées.
 pub fn liste() -> Vec<Avis> {
-    let (icones, fiches) = ICI.with(|i| {
+    let (icones, fiches, absentes) = ICI.with(|i| {
         let mut e = i.borrow_mut();
         e.prevenu = false;
         balayer(&mut e);
         // Une icône qui change toutes les secondes ne fait pas relire tout le registre à chaque fois.
         let fiches = e.fiches.get_or_insert_with(fiches_de_windows).clone();
-        (e.icones.clone(), fiches)
+        // Sans adresse où répondre : un clic ouvre le programme.
+        let absentes: Vec<(usize, Avis)> = e.absentes.iter().map(|c| (fiches.iter().find(|f| f.numero == c.numero && f.guid == c.guid && f.chemin == c.avis.chemin).map_or(usize::MAX, |f| f.rang), Avis { source: Source::Programme { f: c.f, numero: c.numero, message: 0, version: 0 }, place: RECT::default(), ..c.avis.clone() })).collect();
+        (e.icones.clone(), fiches, absentes)
     });
     let mut v: Vec<(usize, Avis)> = icones
         .into_iter()
@@ -503,6 +562,7 @@ pub fn liste() -> Vec<Avis> {
             let rangee = fiche.is_some_and(|f| !f.montree);
             (fiche.map_or(usize::MAX, |f| f.rang), Avis { double: crate::avis::double(i.guid, &i.chemin, i.numero), id: format!("{:x}:{}", i.f, i.numero), chemin: i.chemin, texte: i.texte, image: i.image, place: RECT::default(), source: Source::Programme { f: i.f, numero: i.numero, message: i.message, version: i.version }, rangee })
         })
+        .chain(absentes)
         .collect();
     v.sort_by_key(|x| x.0);
     v.into_iter().map(|x| x.1).collect()
@@ -533,6 +593,13 @@ pub fn parametres(numero: u32, version: u32, m: u32, p: POINT) -> (WPARAM, LPARA
     }
 }
 pub fn cliquer(f: isize, numero: u32, message: u32, version: u32, c: Clic, p: POINT) {
+    let gardee = (message == 0).then(|| ICI.with(|i| i.try_borrow().ok()?.absentes.iter().find(|a| a.f == f && a.numero == numero).map(|a| a.avis.chemin.clone()))).flatten();
+    if let Some(chemin) = gardee {
+        if c != Clic::Droit {
+            crate::fenetres::lancer(&chemin);
+        }
+        return;
+    }
     let h = HWND(f as _);
     unsafe {
         let mut pid = 0;

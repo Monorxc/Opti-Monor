@@ -62,6 +62,8 @@ pub struct Commun {
     pub fichier_usages: PathBuf,
     /// Celles de la barre de Windows, une fois lues.
     pub epingles: RefCell<Option<Vec<Epingle>>>,
+    /// Ceux du menu Démarrer de Windows, dans son ordre. Vide : pas encore lus, ou Windows ne les donne pas.
+    pub epingles_menu: RefCell<Vec<Epingle>>,
     lues: RefCell<(fenetres::Connues, Vec<String>)>,
     vues: RefCell<HashMap<usize, Vue>>,
     /// Les écrans sont éteints : personne ne regarde.
@@ -99,6 +101,7 @@ impl Commun {
             usages: RefCell::new(lire_usages(&fichier_usages)),
             fichier_usages,
             epingles: Default::default(),
+            epingles_menu: Default::default(),
             lues: Default::default(),
             vues: Default::default(),
             eteint: Cell::new(false),
@@ -161,6 +164,10 @@ impl Commun {
                     let mut la = self.epingles.borrow_mut();
                     a.epingles |= la.as_ref() != Some(&v);
                     *la = Some(v);
+                }
+                Reponse::EpinglesMenu(v) => {
+                    *self.epingles_menu.borrow_mut() = v;
+                    a.applications = true;
                 }
                 Reponse::Applications(v) => {
                     self.index.borrow_mut().applications_lues(v);

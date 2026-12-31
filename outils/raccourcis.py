@@ -431,7 +431,8 @@ def essai_final():
             presser(0,0x1B); time.sleep(.4); t=texte_note(); ok=any(ord(c)>0x2000 for c in t) if nom=='point' else mot in t or 'autre' in t; bons+=ok; dire('FINAL',nom,n,ok,ascii(t),classe(u.GetForegroundWindow() or 0)); en_attente(90)
         if nom!='H': verifier(f'PANNEAU {nom} : écrit dans le Bloc-notes, {fois} fois',bons>=fois-1,bons)
     journal(30)
-f_={'final':essai_final,'remedesC':essai_remedes,'remedesA':essai_remedes,'remedesB':essai_remedes,'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'saisie_essai.py'),encoding='utf-8').read(),'saisie_essai.py','exec'))
+f_={'emojis':essai_emojis,'presse':essai_presse,'admin':essai_admin,'ecransS':essai_ecrans_saisie,'final':essai_final,'remedesC':essai_remedes,'remedesA':essai_remedes,'remedesB':essai_remedes,'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:

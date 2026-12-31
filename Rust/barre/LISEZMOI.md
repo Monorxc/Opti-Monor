@@ -95,7 +95,8 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 
 Sans l'Explorateur, une bonne partie des raccourcis de Windows ne répond plus. La barre les demande à Windows un par un (`RegisterHotKey`, jamais
 d'écoute du clavier) et les rend tous quand l'Explorateur revient. Une touche déjà prise par un autre programme lui est laissée, et notée dans
-`barre.log`. Le code : `touches.rs`, `raccourcis.rs`, `menu_x.rs`, `capture.rs`. Un essai vérifie que ce tableau dit toutes les touches prises.
+`barre.log`. Le code : `touches.rs`, `raccourcis.rs`, `menu_x.rs`, `capture.rs`,
+`saisie.rs`, `emojis.rs`, `presse.rs`. Un essai vérifie que ce tableau dit toutes les touches prises.
 
 « Revient un moment » : seul l'Explorateur sait le faire. La barre le rappelle (quelques secondes), lui rejoue la même touche, puis il repart.
 Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
@@ -145,14 +146,14 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + T** | liste des programmes de la barre |
 | **Windows + Maj + T** | texte d'une image : l'Explorateur revient un moment |
 | **Windows + U** | morte : Windows garde la touche, mais sa page ne s'ouvre plus. Chercher « accessibilité » dans le menu |
-| **Windows + V** | historique du presse-papiers : l'Explorateur revient un moment |
+| **Windows + V** | historique du presse-papiers, à la barre : éteint au départ, voir plus bas |
 | **Windows + Ctrl + V** | sorties audio, par Windows |
 | **Windows + Maj + V** | passer d'une notification à l'autre : sans objet, elles sont dans l'Explorateur |
 | **Windows + W** | widgets : l'Explorateur revient un moment |
 | **Windows + X** | menu du bouton Démarrer ; le clic droit sur le logo Windows aussi (Maj + clic droit : menu de la barre) |
 | **Windows + Y** | seulement avec un casque de réalité mixte |
 | **Windows + Z** | où mettre la fenêtre de devant : moitiés, coins, tout l'écran |
-| **Windows + point** | émojis : l'Explorateur revient un moment |
+| **Windows + point** | émojis, à la barre : voir plus bas |
 | **Windows + point-virgule** | pareil |
 | **Windows + virgule** | bureau, tant que la touche Windows est tenue |
 | **Windows + Pause** | page « Système » : l'Explorateur revient un moment |
@@ -193,6 +194,31 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Ctrl + Maj + Échap** | Gestionnaire des tâches, par Windows |
 | **Touches Calculatrice, Courrier, Navigateur, Musique et Ce PC** | le programme demandé |
 | **Touches de volume et de lecture** | volume et musique de la barre |
+
+## Émojis et presse-papiers pendant le remplacement
+
+Ceux de Windows demandaient l'Explorateur : quatre à cinq secondes, et parfois rien. Ceux de la barre s'ouvrent tout de suite, sous la ligne où
+l'on écrit (près de la souris si le programme ne dit pas où elle est), et écrivent dans la fenêtre d'où l'on vient. Tout se fait au clavier.
+Un second appui, Échap ou un clic ailleurs les referme.
+
+- **Émojis** (Windows + point) : écris pour chercher, en français ou en anglais. Flèches pour choisir, Entrée pour l'écrire, Maj + Entrée pour en
+  réunir plusieurs, Tab pour changer de catégorie, Ctrl + T pour la teinte de peau. Ils sont dessinés avec la police de Windows : ceux qu'elle ne
+  connaît pas ne sont pas montrés, dont les drapeaux de pays. Les derniers choisis et la teinte sont gardés dans `saisie.tsv`.
+- **Presse-papiers** (Windows + V) : flèches et Entrée pour coller, Espace pour épingler, Suppr pour effacer, Maj + Suppr pour tout effacer sauf les
+  épinglés. Un texte est recollé sans sa mise en forme. Les fichiers copiés n'y sont pas.
+
+Ce que tu copies reste à toi :
+
+- L'historique est éteint tant que tu ne l'as pas allumé ; s'il l'était déjà dans Windows, la barre compte ça comme un oui. « Éteindre » l'arrête
+  et oublie tout.
+- Il est gardé dans la mémoire de la barre seulement : la barre ne l'écrit dans aucun fichier ni dans son journal, et ne l'envoie nulle part. Il
+  est donc perdu quand elle se ferme, se met à jour ou que le PC s'éteint, **les épinglés aussi**.
+- N'y entre jamais ce qu'un programme marque comme confidentiel (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` à 0,
+  `Clipboard Viewer Ignore`), ni ce que copient les gestionnaires de mots de passe connus. Un mot de passe copié depuis une page web ou un simple
+  texte, sans cette marque, y entre comme le reste : rien ne le distingue.
+- Au plus 25 entrées et 20 Mo ; les plus vieilles s'en vont d'abord, sauf les épinglées.
+
+Windows ne laisse pas écrire dans une fenêtre ouverte en administrateur : la barre le dit. Un texte choisi est alors copié, Ctrl + V le colle.
 
 ## Limites
 

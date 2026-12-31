@@ -222,6 +222,27 @@ impl Lecteur {
         v
     }
 }
+/// Les icônes que la barre de Windows montre maintenant, celles rangées derrière la flèche comprises, avec une fenêtre de leur programme.
+/// Rien si elle ne répond pas à temps.
+pub fn chez_windows(ms: u64) -> Option<Vec<(Avis, isize, Fiche)>> {
+    let (vers, recu) = channel();
+    std::thread::Builder::new().stack_size(512 << 10).spawn(move || {
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let mut l = Lecteur::default();
+        let v = l.lire();
+        let fiches = fiches(&l.dossiers, false);
+        let ouvertes = fenetres_par_programme();
+        let mut tout = vec![];
+        for a in v {
+            let (Some(f), Some(i)) = (l.trouvees.get(&a.id).copied(), fiches.iter().find(|f| f.id == a.id)) else { continue };
+            // Le même programme ouvert deux fois : une seule fiche, deux icônes.
+            let autres = ouvertes.get(&i.chemin.to_lowercase()).filter(|_| i.guid.is_none()).into_iter().flatten().filter(|x| **x != f && ou(**x, i).is_some());
+            tout.extend(std::iter::once(f).chain(autres.copied()).map(|f| (a.clone(), f, i.clone())));
+        }
+        let _ = vers.send(tout);
+    }).ok()?;
+    recu.recv_timeout(std::time::Duration::from_millis(ms)).ok()
+}
 fn empreinte(o: &[u8]) -> usize {
     o.iter().fold(o.len() + 1, |h, b| h.wrapping_mul(31).wrapping_add(*b as usize))
 }

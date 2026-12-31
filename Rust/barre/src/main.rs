@@ -29,6 +29,7 @@ mod dispositions;
 mod donnees;
 mod dossier;
 mod droits;
+mod emojis;
 mod etats;
 mod evenements;
 mod explorateur;
@@ -38,6 +39,8 @@ mod grandeur;
 mod hdr;
 mod index;
 mod interface;
+mod epingles;
+mod jeu;
 mod langue;
 mod lieux;
 mod materiel;
@@ -48,11 +51,13 @@ mod musique;
 mod panneau;
 mod pilule;
 mod plateau;
+mod presse;
 mod raccourcis;
 mod ranger;
 mod recherche;
 mod reglages;
 mod remplacer;
+mod saisie;
 #[cfg(feature = "scenario")]
 mod scenario;
 mod secours;
@@ -127,6 +132,10 @@ pub const T_GRANDEUR: usize = 35;
 pub const T_PILULE: usize = 36;
 /// Alt + Tab est ouvert : Alt est-il encore tenu ?
 pub const T_BASCULE: usize = 37;
+/// Le menu est ouvert par-dessus un plein écran.
+pub const T_JEU: usize = 38;
+/// Une fenêtre a été demandée : est-elle vraiment devant ?
+pub const T_CONFIRMER: usize = 39;
 pub const T_FERMER: usize = 7;
 pub const T_FINIR: usize = 8;
 pub const T_REGLAGE: usize = 9;
@@ -431,7 +440,7 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
             ranger::fleche(f, ecran);
             None
         }
-        Programme(n) => avec(sous_la_souris(), |b| if n < b.entrees.len() { b.agir_sur(Cible::Programme(n)) } else { Ok(()) }),
+        Programme(n) => avec(sous_la_souris(), |b| b.programme_numero(n)),
         Autre(a) => raccourcis::faire(a),
     }
 }
@@ -439,6 +448,10 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
 fn sous_la_souris() -> HWND {
     let mut p = POINT::default();
     let _ = unsafe { GetCursorPos(&mut p) };
+    barre_a(p)
+}
+/// Celle de l'écran où est ce point.
+fn barre_a(p: POINT) -> HWND {
     let ecran = unsafe { MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST) }.0 as isize;
     BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().find(|b| b.moniteur == ecran).map(|b| b.s.f))).unwrap_or(chef())
 }
@@ -448,7 +461,7 @@ fn basculer(arriere: bool) -> Option<Result<()>> {
     avec(f, |b| b.basculer(arriere))
 }
 fn chercher_ici() -> Option<Result<()>> {
-    avec(sous_la_souris(), |b| if b.cachee { Ok(()) } else { b.basculer_recherche() })
+    avec(sous_la_souris(), |b| b.ouvrir_le_menu())
 }
 /// Les touches de volume et de lecture : sans l'Explorateur, elles arrivent ici quand aucun programme n'en veut.
 fn touche_du_clavier(commande: u32) -> Option<Result<()>> {
@@ -553,7 +566,9 @@ fn fenetres() -> Option<Result<()>> {
             for b in b.iter_mut() {
                 b.ceder()?;
             }
-            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab());
+            // Une liste ouverte finit chez nous, même si un jeu passe devant entre-temps.
+            let ouverte = b.iter().any(|b| b.bascule.is_some());
+            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab() && (ouverte || !b.iter().any(|b| b.jeu_devant())));
             let devant = unsafe { GetForegroundWindow() };
             if fenetres::compte(devant) && !fenetres::a_nous(devant) {
                 b[0].c.passee_devant(devant.0 as isize);
@@ -1111,6 +1126,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         });
                         if let Some(ms) = DEMANDES.get(n) {
                             unsafe { SetTimer(Some(f), T_ICONES, *ms, None) };
+                        } else {
+                            plateau::comparer();
                         }
                     }
                     LRESULT(0)
@@ -1167,6 +1184,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     T_GRANDEUR => b.agrandir(),
                     T_PILULE => b.refermer_pilule(),
                     T_BASCULE => b.guetter_alt(),
+                    T_JEU => b.regarder_le_jeu(),
+                    T_CONFIRMER => b.confirmer_devant(),
                     T_FINIR => b.finir(),
                     T_VOLUME => b.oublier_volume(),
                     T_REGLAGE => {
@@ -1424,7 +1443,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_KEYUP | WM_SYSKEYUP if ici == Some(Ou::Bascule) => return if w.0 == VK_MENU.0 as usize { fait("Alt + Tab", avec(f, |b| b.choisir_bascule())) } else { LRESULT(0) },
         WM_SYSCHAR | WM_CHAR if ici == Some(Ou::Bascule) => return LRESULT(0),
         WM_ACTIVATE if ici == Some(Ou::Bascule) && w.0 & 0xffff == WA_INACTIVE as usize => return fait("Alt + Tab", avec(f, |b| b.quitter_bascule())),
-        WM_ACTIVATE if ici == Some(Ou::Recherche) && w.0 & 0xffff == WA_INACTIVE as usize => return fait("recherche", avec(f, |b| b.fermer_recherche())),
+        WM_ACTIVATE if ici == Some(Ou::Recherche) && w.0 & 0xffff == WA_INACTIVE as usize => return fait("recherche", avec(f, |b| b.menu_sans_clavier())),
         WM_HOTKEY if w.0 as i32 == RACCOURCI => {
             return fait("raccourci", chercher_ici());
         }

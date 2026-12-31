@@ -14,9 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['unites 60','final 1200']
+        lot: ['unites 60','emojis 700','presse 900 admin 150','ecransS 700']
         exclude:
-          - {machine: windows-11-arm, lot: 'ecrans 900'}
+          - {machine: windows-11-arm, lot: 'ecransS 700'}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:

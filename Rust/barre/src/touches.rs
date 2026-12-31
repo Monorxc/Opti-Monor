@@ -1,6 +1,6 @@
 //! Les raccourcis de Windows que l'Explorateur tenait, pendant que nous sommes à sa place. Demandés à Windows un par un
 //! (`RegisterHotKey`), jamais en écoutant le clavier : les protections des jeux n'aiment pas ça. La touche Windows seule arrive à la barre
-//! comme à celle de Windows (`SC_TASKLIST`, voir `bureau`). Alt + Tab et Windows + L sont faits par Windows lui-même.
+//! comme à celle de Windows (`SC_TASKLIST`, voir `bureau`). Alt + Tab a son propre fichier (`alttab`) ; Windows + L est fait par Windows lui-même.
 use crate::ranger::Fleche;
 use std::sync::Mutex;
 use windows::core::BOOL;
@@ -76,6 +76,7 @@ pub fn prendre(f: HWND) {
             Err(_) => refusees.push(crate::raccourcis::nom(avec, k)),
         }
     }
+    crate::presse::suivre();
     if !refusees.is_empty() {
         crate::noter(&format!("raccourcis de Windows déjà pris par un autre programme : {}", refusees.join(", ")));
     }

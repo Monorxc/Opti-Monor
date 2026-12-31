@@ -1,8 +1,10 @@
 //! Alt + Tab pendant le remplacement : celui de Windows 11 part avec l'Explorateur, il ne reste que l'ancien, sans images.
 //! La touche est demandée à Windows (`RegisterHotKey`), jamais en écoutant le clavier. Windows ne la donne que si l'Explorateur est
 //! fermé, et la reprend de lui-même dès que notre programme s'arrête, même net. Rien n'existe en mémoire tant qu'il n'est pas ouvert.
+//! Pendant un plein écran, elle est rendue à Windows : c'est lui qui sort le mieux d'un jeu.
 use crate::apercu::{disposer_en, Carte, BAS, TETE};
 use crate::barre::{en_rect, Barre};
+use crate::jeu::{donner_le_clavier, Trace};
 use crate::panneau::{style, Leger};
 use crate::reglages::Champ;
 use crate::surface::{Plaquette, MARGE};
@@ -14,7 +16,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use windows::core::*;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
+use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 /// Numéros de raccourcis, sous ceux de `touches`.
 pub const AVANT: i32 = 90;
@@ -48,6 +50,11 @@ pub fn prendre(f: HWND, oui: bool) {
             TENU.store(false, Ordering::Relaxed);
             return;
         }
+        // Un appui en cours reste à Windows jusqu'au bout : prise au milieu, la touche n'avancerait plus dans sa liste.
+        if GetAsyncKeyState(VK_MENU.0 as i32) < 0 {
+            windows::Win32::UI::WindowsAndMessaging::SetTimer(Some(f), crate::T_FENETRES, 150, None);
+            return;
+        }
         // Sans MOD_NOREPEAT : Tab maintenu fait défiler, comme dans Windows.
         let pris = RegisterHotKey(Some(f), AVANT, MOD_ALT, VK_TAB.0 as u32).and_then(|_| RegisterHotKey(Some(f), ARRIERE, MOD_ALT | MOD_SHIFT, VK_TAB.0 as u32));
         if let Err(e) = pris {
@@ -70,8 +77,10 @@ pub struct Bascule {
     pub choisi: usize,
     /// Sous la souris, et si c'est sa croix.
     survol: Option<(usize, bool)>,
-    /// Elle a reçu le clavier : si une autre fenêtre passe devant, elle se ferme.
+    /// Elle a le clavier.
     active: bool,
+    /// Combien de fois elle l'a redemandé : un jeu qui se réduit le lui reprend un instant.
+    reprises: u32,
 }
 /// Où l'on arrive en avançant ou en reculant de `pas`, en faisant le tour.
 pub fn suivant(ici: usize, pas: isize, n: usize) -> usize {
@@ -109,6 +118,9 @@ impl Barre {
         let devant = unsafe { GetForegroundWindow() }.0 as isize;
         #[cfg(feature = "scenario")]
         let devant = if self.faux.3.is_some() { self.devant } else { devant };
+        // Deux appuis très rapprochés : la fenêtre demandée par le premier n'est peut-être pas encore devant.
+        let devant = self.en_route().unwrap_or(devant);
+        Trace::commencer(self.couverte != 0);
         if fenetres::compte(fenetres::h(devant)) {
             self.c.passee_devant(devant);
         }
@@ -158,7 +170,7 @@ impl Barre {
             Some(b) => b,
             None => {
                 let p = Plaquette::nouvelle(&self.gfx, w!("Barre Opti Monor - alt-tab"), true)?;
-                Bascule { miniatures: Thumbs::new(p.s.f.0 as isize), p, cartes: vec![], cles: vec![], choisi, survol: None, active: false }
+                Bascule { miniatures: Thumbs::new(p.s.f.0 as isize), p, cartes: vec![], cles: vec![], choisi, survol: None, active: false, reprises: 0 }
             }
         };
         (b.cartes, b.cles, b.choisi, b.survol) = (cartes, cles, choisi, None);
@@ -195,10 +207,11 @@ impl Barre {
             #[cfg(not(feature = "scenario"))]
             let _ = RegisterHotKey(Some(self.c.chef), ECHAP, MOD_ALT, VK_ESCAPE.0 as u32);
             // Windows laisse passer devant celui qui vient de recevoir un raccourci.
-            let _ = SetForegroundWindow(f);
+            let active = donner_le_clavier(f);
             let _ = SetFocus(Some(f));
+            Trace::noter(|t| t.liste = if active { "liste ouverte avec le clavier" } else { "liste ouverte sans le clavier" });
             if let Some(b) = &mut self.bascule {
-                b.active = GetForegroundWindow() == f;
+                b.active = active;
             }
         }
         // Le relâchement d'Alt arrive à notre fenêtre ; s'il est tombé juste avant qu'elle ait le clavier, ceci le voit.
@@ -259,14 +272,39 @@ impl Barre {
     pub fn guetter_alt(&mut self) -> Result<()> {
         match &self.bascule {
             None => self.arreter(T_BASCULE),
-            Some(_) if !self.alt_tenu() => return self.choisir_bascule(),
+            Some(_) if !self.alt_tenu() => {
+                Trace::noter(|t| t.fin = ", fermée au relâchement");
+                return self.choisir_bascule();
+            }
             Some(_) => {}
+        }
+        // Une fois sur trois : au plus huit demandes, en trois quarts de seconde.
+        if let Some(b) = self.bascule.as_mut().filter(|b| !b.active && b.reprises < 24) {
+            b.reprises += 1;
+            if b.reprises % 3 == 0 {
+                let f = b.p.s.saisie;
+                b.active = donner_le_clavier(f);
+                let _ = unsafe { SetFocus(Some(f)) };
+            }
         }
         Ok(())
     }
-    /// Une autre fenêtre a pris le clavier.
+    /// Une autre fenêtre a pris le clavier. Alt encore tenu, ce n'est pas la personne : un jeu qui se réduit fait passer d'autres fenêtres devant.
     pub fn quitter_bascule(&mut self) -> Result<()> {
-        if self.bascule.as_ref().is_some_and(|b| b.active) { self.fermer_bascule() } else { Ok(()) }
+        let tenu = self.alt_tenu();
+        let clic = [VK_LBUTTON, VK_RBUTTON].iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0);
+        match &mut self.bascule {
+            Some(b) if b.active && tenu && !clic => {
+                b.active = false;
+                Ok(())
+            }
+            Some(b) if b.active && !tenu => {
+                Trace::noter(|t| t.fin = ", fermée parce qu'une autre fenêtre a pris le clavier");
+                self.choisir_bascule()
+            }
+            Some(b) if b.active => self.fermer_bascule(),
+            _ => Ok(()),
+        }
     }
     pub fn touche_bascule(&mut self, t: VIRTUAL_KEY) -> Result<()> {
         let Some(b) = &mut self.bascule else { return Ok(()) };

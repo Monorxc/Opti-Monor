@@ -3,6 +3,7 @@
 //! et ne les rend jamais : en les chargeant ailleurs, la barre reste petite. Sans l'aide, le même travail se fait ici.
 //! Une question sans réponse au bout de dix secondes est abandonnée. Ouvrir un programme peut attendre bien plus longtemps, le temps que la
 //! personne réponde à Windows : chaque ouverture a donc sa propre aide, et ne retient ni les icônes, ni l'ouverture suivante.
+use crate::epingles;
 use crate::fenetres::{self, Epingle};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -26,6 +27,8 @@ pub enum Demande {
     /// L'image d'un résultat de la recherche.
     Image(String),
     Epingles,
+    /// Ceux du menu Démarrer de Windows.
+    EpinglesMenu,
     Applications,
     Ouvrir(String),
     /// La fenêtre de Windows pour choisir un fichier de disposition : enregistrer ou ouvrir, le nom proposé, et le nom de cette sorte de fichier.
@@ -38,6 +41,7 @@ pub enum Reponse {
     Programme(String, Dessin, String),
     Image(String, Dessin),
     Epingles(Vec<Epingle>),
+    EpinglesMenu(Vec<Epingle>),
     /// Nom, puis ce qui l'ouvre.
     Applications(Vec<(String, String)>),
     Ouvert(String, bool),
@@ -69,7 +73,7 @@ impl Aide {
         Aide { demandes, boite, prevenir: (prevenir, message) }
     }
     pub fn demander(&self, d: Demande) {
-        if matches!(d, Demande::Ouvrir(_) | Demande::Choisir(..)) {
+        if matches!(d, Demande::Ouvrir(_) | Demande::Choisir(..) | Demande::EpinglesMenu) {
             // Une seule fenêtre de choix à la fois.
             static CHOIX: AtomicBool = AtomicBool::new(false);
             let choix = matches!(d, Demande::Choisir(..));
@@ -78,7 +82,7 @@ impl Aide {
             }
             let (b, (f, m)) = (self.boite.clone(), self.prevenir);
             let _ = std::thread::Builder::new().stack_size(256 << 10).spawn(move || {
-                let r = Ouverte::ouvrir().and_then(|mut o| o.demander(&d, INFINITE).ok()).unwrap_or_else(|| if choix { Reponse::Rien } else { ici(&d) });
+                let r = Ouverte::ouvrir().and_then(|mut o| o.demander(&d, INFINITE).ok()).unwrap_or_else(|| if choix || d == Demande::EpinglesMenu { Reponse::Rien } else { ici(&d) });
                 if choix {
                     CHOIX.store(false, Ordering::Release);
                 }
@@ -257,6 +261,7 @@ fn ecrire(d: &Demande) -> String {
         Demande::Programme(cle, chemin) => format!("programme\t{}\t{}\n", net(cle), net(chemin)),
         Demande::Image(q) => format!("image\t{}\n", net(q)),
         Demande::Epingles => "epingles\n".into(),
+        Demande::EpinglesMenu => "epingles-menu\n".into(),
         Demande::Applications => "applications\n".into(),
         Demande::Ouvrir(q) => format!("ouvrir\t{}\n", net(q)),
         Demande::Choisir(e, nom, sorte) => format!("choisir\t{}\t{}\t{}\n", *e as u8, net(nom), net(sorte)),
@@ -271,6 +276,7 @@ fn comprendre(l: &str) -> Option<Demande> {
         "programme" => Demande::Programme(suite(), suite()),
         "image" => Demande::Image(suite()),
         "epingles" => Demande::Epingles,
+        "epingles-menu" => Demande::EpinglesMenu,
         "applications" => Demande::Applications,
         "ouvrir" => Demande::Ouvrir(suite()),
         "choisir" => Demande::Choisir(suite() == "1", suite(), suite()),
@@ -293,12 +299,13 @@ fn lire_dessin(o: &[u8]) -> Option<(Dessin, &[u8])> {
 fn repondre(d: &Demande) -> Vec<u8> {
     let image = |cle: &str, chemin: &str| dessin(fenetres::icone(cle, chemin, 64));
     match d {
-        Demande::Programme(cle, chemin) => [image(cle, chemin), fenetres::nom(cle, chemin).into_bytes()].concat(),
+        Demande::Programme(cle, chemin) => [epingles::image_choisie(cle, chemin).map_or_else(|| image(cle, chemin), |i| image(&i, &i)), fenetres::nom(cle, chemin).into_bytes()].concat(),
         Demande::Image(q) => match q.strip_prefix("shell:AppsFolder\\") {
             Some(id) => image(id, ""),
             None => image(q, q),
         },
-        Demande::Epingles => fenetres::epingles_de_windows().iter().map(|e| format!("{}\t{}\t{}\n", e.cle, e.chemin, e.lancer)).collect::<String>().into_bytes(),
+        Demande::Epingles => epingles::de_la_barre().iter().map(epingles::ligne).collect::<String>().into_bytes(),
+        Demande::EpinglesMenu => epingles::du_menu().iter().map(epingles::ligne).collect::<String>().into_bytes(),
         Demande::Applications => crate::index::applications().iter().map(|(n, o)| format!("{n}\t{o}\n")).collect::<String>().into_bytes(),
         Demande::Ouvrir(q) => vec![fenetres::lancer(q) as u8],
         Demande::Choisir(e, nom, sorte) => fenetres::choisir_fichier(*e, nom, sorte).map(String::into_bytes).unwrap_or_default(),
@@ -313,15 +320,8 @@ fn lire(d: &Demande, o: &[u8]) -> Option<Reponse> {
             Reponse::Programme(cle.clone(), i, String::from_utf8_lossy(reste).into_owned())
         }
         Demande::Image(q) => Reponse::Image(q.clone(), lire_dessin(o)?.0),
-        Demande::Epingles => Reponse::Epingles(
-            texte()
-                .lines()
-                .filter_map(|l| {
-                    let mut c = l.split('\t').map(str::to_string);
-                    Some(Epingle { cle: c.next()?, chemin: c.next()?, lancer: c.next()? })
-                })
-                .collect(),
-        ),
+        Demande::Epingles => Reponse::Epingles(texte().lines().filter_map(epingles::de_la_ligne).collect()),
+        Demande::EpinglesMenu => Reponse::EpinglesMenu(texte().lines().filter_map(epingles::de_la_ligne).collect()),
         Demande::Applications => Reponse::Applications(texte().lines().filter_map(|l| l.split_once('\t')).map(|(n, o)| (n.into(), o.into())).collect()),
         Demande::Ouvrir(q) => Reponse::Ouvert(q.clone(), o.first() == Some(&1)),
         Demande::Choisir(e, nom, _) => if o.is_empty() { Reponse::Rien } else { Reponse::Fichier(*e, nom.clone(), texte().into()) },
@@ -353,7 +353,7 @@ mod essais {
     use super::*;
     #[test]
     fn aller_retour() {
-        for d in [Demande::Programme("Brave".into(), r"C:\é b.exe".into()), Demande::Image(r"shell:AppsFolder\X!y".into()), Demande::Epingles, Demande::Applications, Demande::Ouvrir("ms-settings:sound".into()), Demande::Raccourci(r"C:\x.lnk".into())] {
+        for d in [Demande::Programme("Brave".into(), r"C:\é b.exe".into()), Demande::Image(r"shell:AppsFolder\X!y".into()), Demande::Epingles, Demande::EpinglesMenu, Demande::Applications, Demande::Ouvrir("ms-settings:sound".into()), Demande::Raccourci(r"C:\x.lnk".into())] {
             assert_eq!(comprendre(&ecrire(&d)), Some(d));
         }
         assert_eq!(comprendre("n'importe quoi\n"), None);

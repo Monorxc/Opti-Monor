@@ -324,15 +324,8 @@ pub fn epingle(cle: &str) -> Epingle {
     let chemin = cle.contains(":\\");
     Epingle { cle: cle.to_string(), chemin: if chemin { cle.to_string() } else { String::new() }, lancer: if chemin { cle.to_string() } else { format!("shell:AppsFolder\\{cle}") } }
 }
-/// Les raccourcis épinglés à la barre de Windows. Ceux du Microsoft Store n'y sont pas : Windows les garde ailleurs.
-pub fn epingles_de_windows() -> Vec<Epingle> {
-    let Some(d) = std::env::var_os("APPDATA") else { return vec![] };
-    let d = std::path::PathBuf::from(d).join("Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar");
-    let mut l: Vec<_> = std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("lnk"))).collect();
-    l.sort();
-    l.iter().filter_map(|p| raccourci(p)).collect()
-}
-fn raccourci(p: &std::path::Path) -> Option<Epingle> {
+/// Ce qu'un raccourci ouvre.
+pub fn raccourci(p: &std::path::Path) -> Option<Epingle> {
     unsafe {
         let l: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).ok()?;
         l.cast::<IPersistFile>().ok()?.Load(&HSTRING::from(p.as_os_str()), STGM_READ).ok()?;
@@ -622,8 +615,8 @@ mod essais {
         let n = nom("", &format!("{w}\\System32\\notepad.exe"));
         assert!(!n.is_empty() && !n.contains(".exe"), "{n}");
         assert_eq!(nom("", r"C:\nulle part\Mon Jeu.exe"), "Mon Jeu");
-        for e in epingles_de_windows() {
-            assert!(!e.cle.is_empty() && e.lancer.ends_with(".lnk"), "{e:?}");
+        for e in crate::epingles::de_la_barre() {
+            assert!(!e.cle.is_empty() && (e.lancer.ends_with(".lnk") || e.chemin.is_empty()), "{e:?}");
         }
     }
     #[test]
