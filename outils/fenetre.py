@@ -11,7 +11,7 @@ def ouvrir(arg='corbeille'):
 def fermer(): S.run([EXE,'--quitter'],capture_output=True); attendre(lambda:not notre(),6)
 def sans_annonce(t):
     """Des fichiers posés sans passer par Windows, donc sans aucune annonce, la fenêtre étant déjà ouverte. Seul un vrai rafraîchissement permet de les choisir."""
-    au_depart(); a=fichier(R+'\\annonce.txt',b'a'); e=empreinte(a); windows_jette([a]); r=ou([a])[0]; d,n=os.path.split(r); fi=d+'\\$I'+n[2:]; cote=r'C:\Essai Cote'; nettoyer(cote); os.rename(fi,cote+'\\I'); os.rename(r,cote+'\\R')
+    au_depart(); a=fichier(R+'\\annonce.txt',b'a'); e=empreinte(a); j=windows_jette([a]); attendre(lambda:ou([a]),5); dire('    jeté :',j,ou([a]),'encore à sa place :',os.path.exists(a),dedans()); r=ou([a])[0]; d,n=os.path.split(r); fi=d+'\\$I'+n[2:]; cote=r'C:\Essai Cote'; nettoyer(cote); os.rename(fi,cote+'\\I'); os.rename(r,cote+'\\R')
     ouvrir(); dire('    page vide au départ :',not dedans()); os.rename(cote+'\\I',fi); os.rename(cote+'\\R',r); time.sleep(2.5); photo(t+'-sans-annonce'); u.SetForegroundWindow(notre()[0]); appuie(0x11,0x41); time.sleep(.3); appuie(0x0D); time.sleep(1); appuie(0x0D)
     ok(t+' : la page Corbeille se rafraîchit sans annonce',attendre(lambda:os.path.exists(a),6) is not None and empreinte(a)==e); fermer()
     nettoyer(); ouvrir(R); time.sleep(.5); x=fichier(R+'\\venu sans annonce.txt'); time.sleep(2); photo(t+'-dossier-sans-annonce'); u.SetForegroundWindow(notre()[0]); appuie(0x11,0x41); time.sleep(.3); appuie(0x2E)

@@ -56,7 +56,7 @@ def arracher():
         if quoi=='restaurer': ok(f'arraché ({attente*1000:.0f} ms) : rien de perdu, rien d’abîmé',len(b)==len(set(ici)|{o for _,o,_,_ in la})==len(ici)+len(la)==1500 and not mauvais,f'à leur place {len(ici)}, dans la Corbeille {len(la)}, fiches seules {f}',mauvais[:2]); r=restaurer([p for p,*_ in la]); ok('   puis le reste revient',all(os.path.exists(x) and un(x)==e[x] for x in v),r['souci'])
         else: ok(f'vider, arraché ({attente*1000:.0f} ms) : ce qui reste est entier',len(b)==1500 and not ici and not mauvais,f'encore dans la Corbeille {len(la)}, fiches seules {f}',mauvais[:2]); r=vider([p for p,*_ in la]); ok('   puis vidée',not dedans('V:\\'),r['souci'])
 def tout():
-    au_depart(); monter()
+    degager(); au_depart(); monter()
     for t in('avec','sans'):
         titre(t+' l’Explorateur')
         if t=='sans': dire(quitter_explorateur()); time.sleep(3); SANS[0]=True
