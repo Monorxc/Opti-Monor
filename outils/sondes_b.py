@@ -144,10 +144,10 @@ def cpu_():
     return s
 def s_environnement():
     """Une variable changée dans les Paramètres : les programmes ouverts ensuite par la barre la voient-ils ?"""
-    n='OPTI_ESSAI'; w=str(int(time.time())); S.run(['setx',n,w],stdout=S.DEVNULL); time.sleep(3); c=os.path.abspath('var.cmd'); r=os.path.abspath('var.txt'); open(c,'w').write(f'@echo %{n}%> "{r}"\n'); os.path.exists(r) and os.remove(r)
-    a=set(fenetres()); touche_(0x5B,0x52); attendre(lambda: [f for f in neuves(a) if classe(f)=='#32770'],8); time.sleep(1); v=[f for f in neuves(a) if classe(f)=='#32770']
+    n='OPTI_ESSAI'; w=str(int(time.time())); t0=time.time(); S.run(['setx',n,w],stdout=S.DEVNULL); setx=round(time.time()-t0,1); time.sleep(3); c=os.path.abspath('var.cmd'); r=os.path.abspath('var.txt'); open(c,'w').write(f'@echo %{n}%> "{r}"\n'); os.path.exists(r) and os.remove(r)
+    a=set(fenetres()); touche_(0x5B,0x52); attendre(lambda: [f for f in neuves(a) if classe(f)=='#32770'],8); time.sleep(1); v=sorted((f for f in neuves(a) if classe(f)=='#32770'),key=lambda f:f!=u.GetForegroundWindow())
     if not v: return dict(ok=False,erreur='Exécuter ne s\'ouvre pas')
-    e=u.FindWindowExW(v[0],None,'ComboBox',None); u.SendMessageW.argtypes=[H,W.UINT,W.WPARAM,C.c_void_p]; b=C.create_unicode_buffer(f'"{c}"'); u.SendMessageW(e,0xC,0,C.cast(b,C.c_void_p)); time.sleep(.4); u.PostMessageW(v[0],0x111,1,0); attendre(lambda: os.path.exists(r),15); time.sleep(.5); os.path.exists(r) or photo_ici('variables'); q=open(r).read().strip() if os.path.exists(r) else None; return dict(ok=q==w,vue=q,voulue=w)
+    e=u.FindWindowExW(v[0],None,'ComboBox',None); u.SendMessageW.argtypes=[H,W.UINT,W.WPARAM,C.c_void_p]; b=C.create_unicode_buffer(f'"{c}"'); u.SendMessageW(e,0xC,0,C.cast(b,C.c_void_p)); time.sleep(.4); u.PostMessageW(v[0],0x111,1,0); attendre(lambda: os.path.exists(r),15); time.sleep(.5); os.path.exists(r) or photo_ici('variables'); q=open(r).read().strip() if os.path.exists(r) else None; return dict(ok=q==w,setx=setx,boites=len(v),vue=q,voulue=w)
 def s_bureau_com():
     """Le chemin que prennent les installateurs pour lancer un programme sans leurs droits : le bureau, trouvé par IShellWindows, puis Application.ShellExecute."""
     o.CoInitializeEx(None,2); V=C.c_void_p; r,p=creer('{9BA05972-F6A8-11CF-A442-00A0C90A8F39}','{85CB6900-4D95-11CF-960C-0080C7F4EE85}'); d=dict(fenetres=hex(r)); vide=(C.c_ubyte*24)(); loc=(C.c_ubyte*24)(); loc[0]=3; f=C.c_long(); s=V()

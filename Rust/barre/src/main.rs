@@ -50,6 +50,7 @@ mod index;
 mod interface;
 mod ejection;
 mod environnement;
+mod executer;
 mod epingles;
 mod jeu;
 mod langue;
@@ -456,15 +457,7 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
             None
         }
         Executer => {
-            // La fenêtre « Exécuter » de Windows elle-même.
-            // Depuis le dossier de la personne, comme sous Windows : c'est là que s'ouvre une invite de commandes.
-            let mut c = std::process::Command::new("rundll32.exe");
-            if let Some(d) = std::env::var_os("USERPROFILE").filter(|d| std::path::Path::new(d).is_dir()) {
-                c.current_dir(d);
-            }
-            if let Err(e) = c.arg("shell32.dll,#61").spawn() {
-                noter(&format!("Exécuter : {e}"));
-            }
+            executer::ouvrir();
             None
         }
         Parametres => avec(chef(), |b| b.ouvrir_programme("ms-settings:")).map(Ok),

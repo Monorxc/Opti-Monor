@@ -12,7 +12,7 @@ use windows::Win32::Security::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::Ole::{IOleWindow_Impl, OLEMENUGROUPWIDTHS};
 use windows::Win32::System::Threading::{GetCurrentProcess, GetCurrentThread, OpenProcessToken, OpenThreadToken};
-use windows::Win32::System::Variant::VARIANT;
+use windows::Win32::System::Variant::{InitVariantFromBuffer, VariantClear, VARIANT};
 use windows::Win32::UI::Controls::TBBUTTON;
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::*;
@@ -201,7 +201,13 @@ impl Guichet {
                 let liste: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_ALL)?;
                 let carte: IDispatch = Carte { f, nous: nous().ok_or(E_ACCESSDENIED)? }.into();
                 let numero = liste.Register(&carte, f.0 as isize as i32, SWC_DESKTOP)?;
-                Ok::<_, Error>(Guichet { liste, numero })
+                let g = Guichet { liste, numero };
+                // Sa place dans la liste : le bureau, dont le chemin est vide (deux zéros). C'est par elle que les programmes le cherchent.
+                let mut ou = InitVariantFromBuffer([0u8; 2].as_ptr() as _, 2)?;
+                let r = g.liste.OnNavigate(numero, &ou);
+                let _ = VariantClear(&mut ou);
+                r?;
+                Ok::<_, Error>(g)
             })()
         };
         r.map_err(|e| noter(&format!("bureau non inscrit parmi les fenêtres de l'Explorateur : {e}"))).ok()

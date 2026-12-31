@@ -91,6 +91,21 @@ fn en_double_fleche() -> bool {
     let mut c = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
     unsafe { GetCursorInfo(&mut c) }.is_ok() && [IDC_SIZEWE, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZENESW].iter().any(|n| unsafe { LoadCursorW(None, *n) }.is_ok_and(|n| n == c.hCursor))
 }
+/// Au contour, rien ne bouge avant la fin : c'est l'endroit où elle a été prise qui dit si elle est déplacée ou étirée.
+fn prise_par_un_bord(h: HWND, p: POINT, r: RECT) -> bool {
+    let mut ou = 0;
+    let l = LPARAM((p.y as u16 as u32 as isize) << 16 | p.x as u16 as isize);
+    unsafe { SendMessageTimeoutW(h, WM_NCHITTEST, WPARAM(0), l, SMTO_ABORTIFHUNG, 100, Some(&mut ou)) };
+    par_un_bord(ou as u32, p, r)
+}
+fn par_un_bord(ou: u32, p: POINT, r: RECT) -> bool {
+    match ou {
+        HTCAPTION => false,
+        HTLEFT..=HTBOTTOMRIGHT => true,
+        // La souris est déjà sortie : à côté de la fenêtre et plus bas que son titre, elle ne vient pas du titre.
+        _ => (p.x < r.left || p.x >= r.right) && p.y > r.top + 60 && p.y < r.bottom || p.y >= r.bottom,
+    }
+}
 fn voulu() -> bool {
     lire(SPI_GETWINARRANGING) && lire(SPI_GETDOCKMOVING)
 }
@@ -109,6 +124,9 @@ fn commencer(h: HWND) {
     }
     let grande = unsafe { IsZoomed(h) }.as_bool();
     let contour = (!lire(SPI_GETDRAGFULLWINDOWS)).then(souris);
+    if contour.is_some_and(|p| prise_par_un_bord(h, p, rectangle(h))) {
+        return;
+    }
     let minuterie = unsafe { SetTimer(None, 0, 30, Some(regarder)) };
     ICI.with(|i| i.borrow_mut().tirage = Some(Tirage { h, pris: ecrans_pris(), depart: (!grande).then(|| fenetres::place(h.0 as isize)), contour, taille: rectangle(h), lachee: None, rangee: !grande && ranger::rangee(h), minuterie, visee: None, montree: false }));
 }
@@ -271,6 +289,14 @@ mod essais {
         assert_eq!(la(1914, 540, true), Some(((2, 0), true)));
         assert_eq!(la(1914, 540, false), None);
         assert_eq!(la(0, 540, true), Some(((1, 0), false)));
+    }
+    #[test]
+    fn au_contour_l_endroit_le_dit() {
+        let r = RECT { left: 300, top: 200, right: 700, bottom: 480 };
+        let la = |ou, x, y| par_un_bord(ou, POINT { x, y }, r);
+        assert!(!la(HTCAPTION, 400, 210) && la(HTLEFT, 304, 350) && la(HTBOTTOMRIGHT, 699, 479));
+        assert!(la(HTNOWHERE as u32, 290, 350), "sortie par le côté");
+        assert!(!la(HTNOWHERE as u32, 290, 190), "sortie par le haut, depuis le titre");
     }
     #[test]
     fn etirer_n_est_pas_deplacer() {
