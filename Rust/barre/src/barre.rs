@@ -1689,9 +1689,9 @@ impl Barre {
         }
         self.fermer_apercu()
     }
-    /// Celles de Windows. Sans l'Explorateur, son volet n'existe plus : sa page de réglages le fait revenir un moment.
+    /// Celles de Windows. Sans l'Explorateur, son volet n'existe plus : la liste de la barre prend sa place.
     pub fn ouvrir_les_notifications(&self) {
-        if crate::interface::tenue() { self.ouvrir_programme(crate::pilule::DERANGER) } else { windows_et(Some(VK_N)) }
+        if crate::interface::tenue() { crate::notifications::basculer(self.s.f) } else { windows_et(Some(VK_N)) }
     }
     pub fn ouvrir_programme(&self, quoi: &str) {
         #[cfg(feature = "scenario")]
@@ -1699,7 +1699,7 @@ impl Barre {
         #[cfg(not(feature = "scenario"))]
         {
             // Un dossier passe toujours par le même endroit, avec le programme au choix.
-            let choisi = crate::dossier::choisi(self.reglages.dossiers.as_deref());
+            let choisi = crate::dossier::pour(quoi, self.reglages.dossiers.as_deref());
             match choisi.filter(|_| crate::dossier::en_est_un(quoi) || crate::dossier::est_l_explorateur(quoi)) {
                 Some(_) => drop(crate::dossier::ouvrir(quoi, self.reglages.dossiers.as_deref())),
                 None => self.c.ouvrir(quoi),
@@ -2000,7 +2000,8 @@ impl Barre {
         if devant != 0 && !fenetres::a_nous(vraie) {
             self.devant = devant;
             if self.recherche.active {
-                self.fermer_recherche()?;
+                // Un jeu qui vient de se réduire a laissé un instant le clavier à cette fenêtre : le menu le reprend.
+                self.menu_sans_clavier()?;
             }
         }
         if p != self.programmes {

@@ -1,4 +1,4 @@
-# Barre Opti Monor (essai 0.5.3)
+# Barre Opti Monor (essai 0.5.4)
 
 Barre des tâches flottante en Rust. Elle se pose à côté de celle de Windows ou, si on le demande, à sa place.
 Fichier livré : `Application\Lanceur\Barre.exe`. Clic droit dessus : « Modifier la barre » ou « Fermer la barre ».
@@ -119,11 +119,28 @@ Tant que son bureau tient la place, la barre reprend aussi ceci (`coulisses.rs`)
   90 secondes, puis 25 secondes sans nouveau programme, 10 minutes au plus (`demarrage.rs`).
 - **Programmes qui cherchent la barre ou l'heure de Windows** pour y poser leur menu : ils trouvent les nôtres (`repere.rs`).
 
+## Notifications pendant le remplacement
+
+Sans l'Explorateur, Windows reçoit et range toujours les notifications, mais plus rien ne les dessine ni ne joue leur son. La barre prend le relais,
+et seulement pendant ce temps : avec l'Explorateur, rien de tout cela ne tourne.
+
+- **Une carte par notification**, du côté de la barre, trois à la fois ; les autres vont dans la liste. Elle part au bout du temps de Windows
+  (cinq secondes d'ordinaire), attend sous la souris, et reste si c'est un rappel, une alarme ou un appel. Croix, clic droit ou clic du milieu : fermer.
+  Elle ne prend jamais le clavier.
+- **Le clic** est rendu au programme comme le fait Windows ; s'il n'écoute pas, il passe devant. Les boutons ne sont là que si le programme peut les entendre.
+- **La liste** : la cloche ou Windows + N. « Tout effacer » vide la nôtre, pas celle de Windows. Elle part à la fermeture de la barre.
+- **Les réglages de Windows valent ici** : notifications ou bannières coupées, en tout ou par programme, « Ne pas déranger », son.
+  Rien par-dessus un jeu ou une présentation en plein écran : elles attendent dans la liste.
+- **Le son** est celui que la notification demande. « Son des notifications » (panneau, sous le remplacement) le coupe (`Tinte=0` dans `barre.ini`).
+- **Vie privée** : la barre lit la base de Windows (`wpndatabase.db`) sans jamais y écrire. Les textes restent en mémoire : aucun fichier, aucun journal,
+  aucun envoi.
+
 ## Raccourcis de Windows pendant le remplacement
 
 Sans l'Explorateur, une bonne partie des raccourcis de Windows ne répond plus. La barre les demande à Windows un par un (`RegisterHotKey`, jamais
 d'écoute du clavier) et les rend tous quand l'Explorateur revient. Une touche déjà prise par un autre programme lui est laissée, et notée dans
-`barre.log`. Le code : `touches.rs`, `raccourcis.rs`, `menu_x.rs`, `capture.rs`. Un essai vérifie que ce tableau dit toutes les touches prises.
+`barre.log`. Le code : `touches.rs`, `raccourcis.rs`, `menu_x.rs`, `capture.rs`,
+`saisie.rs`, `emojis.rs`, `presse.rs`. Un essai vérifie que ce tableau dit toutes les touches prises.
 
 « Revient un moment » : seul l'Explorateur sait le faire. La barre le rappelle (quelques secondes), lui rejoue la même touche, puis il repart.
 Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
@@ -156,7 +173,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + L** | verrouille, par Windows |
 | **Windows + M** | tout réduire |
 | **Windows + Maj + M** | remettre les fenêtres réduites |
-| **Windows + N** | calendrier de la barre, avec un bouton vers les notifications |
+| **Windows + N** | liste des notifications de la barre (rien pendant un jeu) |
 | **Windows + Ctrl + N** | réglages du Narrateur : l'Explorateur revient un moment |
 | **Windows + O** | gardée par Windows (tablettes) |
 | **Windows + Ctrl + O** | clavier à l'écran |
@@ -173,14 +190,14 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + T** | liste des programmes de la barre |
 | **Windows + Maj + T** | texte d'une image : l'Explorateur revient un moment |
 | **Windows + U** | morte : Windows garde la touche, mais sa page ne s'ouvre plus. Chercher « accessibilité » dans le menu |
-| **Windows + V** | historique du presse-papiers : l'Explorateur revient un moment |
+| **Windows + V** | historique du presse-papiers, à la barre : éteint au départ, voir plus bas |
 | **Windows + Ctrl + V** | sorties audio, par Windows |
-| **Windows + Maj + V** | passer d'une notification à l'autre : sans objet, elles sont dans l'Explorateur |
+| **Windows + Maj + V** | passer d'une notification à l'autre : morte, ouvrir la liste avec Windows + N |
 | **Windows + W** | widgets : l'Explorateur revient un moment |
 | **Windows + X** | menu du bouton Démarrer ; le clic droit sur le logo Windows aussi (Maj + clic droit : menu de la barre) |
 | **Windows + Y** | seulement avec un casque de réalité mixte |
 | **Windows + Z** | où mettre la fenêtre de devant : moitiés, coins, tout l'écran |
-| **Windows + point** | émojis : l'Explorateur revient un moment |
+| **Windows + point** | émojis, à la barre : voir plus bas |
 | **Windows + point-virgule** | pareil |
 | **Windows + virgule** | bureau, tant que la touche Windows est tenue |
 | **Windows + Pause** | page « Système » : l'Explorateur revient un moment |
@@ -222,6 +239,33 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Touches Calculatrice, Courrier, Navigateur, Musique et Ce PC** | le programme demandé |
 | **Touches de volume et de lecture** | volume et musique de la barre |
 
+## Émojis et presse-papiers pendant le remplacement
+
+Ceux de Windows demandaient l'Explorateur : quatre à cinq secondes, et parfois rien. Ceux de la barre s'ouvrent tout de suite, sous la ligne où
+l'on écrit (près de la souris si le programme ne dit pas où elle est), et écrivent dans la fenêtre d'où l'on vient. Tout se fait au clavier.
+Un second appui, Échap ou un clic ailleurs les referme.
+
+- **Émojis** (Windows + point) : écris pour chercher, en français ou en anglais. Flèches pour choisir, Entrée pour l'écrire, Maj + Entrée pour en
+  réunir plusieurs, Tab pour changer de catégorie, Ctrl + T pour la teinte de peau. Ils sont dessinés avec la police de Windows : ceux qu'elle ne
+  connaît pas ne sont pas montrés, dont les drapeaux de pays. Les derniers choisis et la teinte sont gardés dans `saisie.tsv`.
+- **Presse-papiers** (Windows + V) : flèches et Entrée pour coller, Espace pour épingler, Suppr pour effacer, Maj + Suppr pour tout effacer sauf les
+  épinglés. Un texte est recollé sans sa mise en forme, sauf la toute dernière copie. Les fichiers copiés n'y sont pas.
+
+Ce que tu copies reste à toi :
+
+- L'historique est éteint tant que tu ne l'as pas allumé ; s'il l'était déjà dans Windows, la barre compte ça comme un oui. « Éteindre » l'arrête
+  et oublie tout.
+- Certains outils d'optimisation coupent celui de Windows (`AllowClipboardHistory` à 0) : la barre reste alors éteinte jusqu'à ton clic sur
+  « Activer », et ne change rien à ce réglage. Sur un PC géré par une entreprise ou une école, elle le respecte et ne propose pas d'activer.
+- Il est gardé dans la mémoire de la barre seulement : la barre ne l'écrit dans aucun fichier ni dans son journal, et ne l'envoie nulle part. Il
+  est donc perdu quand elle se ferme, se met à jour ou que le PC s'éteint, **les épinglés aussi**.
+- N'y entre jamais ce qu'un programme marque comme confidentiel (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` à 0,
+  `Clipboard Viewer Ignore`), ni ce que copient les gestionnaires de mots de passe connus. Un mot de passe copié depuis une page web ou un simple
+  texte, sans cette marque, y entre comme le reste : rien ne le distingue.
+- Au plus 25 entrées et 20 Mo ; les plus vieilles s'en vont d'abord, sauf les épinglées.
+
+Windows ne laisse pas écrire dans une fenêtre ouverte en administrateur : la barre le dit. Un texte choisi est alors copié, Ctrl + V le colle.
+
 ## Limites
 
 - Le verre montre le fond d'écran de Windows, pas les fenêtres placées dessous, ni un fond animé (Wallpaper Engine).
@@ -231,12 +275,18 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 - Un dossier ouvert avec l'Explorateur pendant le remplacement laisse parfois son programme ouvert après sa fermeture (environ 40 Mo, vu sur
   Windows Server 2025). La barre ne l'arrête pas de force : une copie de fichiers peut encore y tourner. Avec Dossiers, il ne s'ouvre pas. La Corbeille ouvre toujours celui
   de Windows (54 Mo ouverte, sans sa barre) : sous Windows 11 il s'arrête une demi-minute après la fermeture, sous Windows Server 2025 il reste.
-- Lire les notifications, « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
+- Changer « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
   la page ou le volet de Windows.
 - Sans l'Explorateur, et sans remplaçant : la fenêtre « Choisis quoi faire » quand on branche une clé (elle apparaît dans la barre), le choix d'une
   seconde fenêtre après avoir tiré la première contre un bord, les bureaux virtuels, « Windows à la une » (la dernière image reste), les boutons
   qu'un programme met sous sa miniature, les alertes de sécurité et de synchronisation, l'association d'un appareil Bluetooth ou d'un téléphone
   hors des Paramètres, et les groupes du menu Démarrer des très vieux installateurs (DDE).
+- Notifications : pas de réponse rapide ni de « Rappeler plus tard ». Une application du Store passe devant au clic, sans aller au bon endroit.
+  « Ne pas déranger » les retient toutes, même les alarmes et les programmes que Windows laisserait passer.
+  Une notification que son programme voulait « sans bannière » a quand même sa carte : Windows ne le note nulle part où le lire.
+- Quand l'Explorateur revient, même un moment pour les Paramètres, il montre lui-même les notifications arrivées en son absence, déjà vues ici ou non :
+  une fois chacune, l'une après l'autre, six ou sept secondes chaque fois, sans limite d'âge vue (neuf minutes essayées). S'il repart avant la fin,
+  le reste attend son prochain retour. Aucune voie officielle trouvée pour lui dire qu'elles ont été vues.
 - Une fenêtre réduite n'a pas toujours d'image à jour dans son aperçu : Windows garde la dernière.
 - Sans remplacement, seules les icônes que la barre de Windows montre sont reprises.
 - Barre en haut et celle de Windows en bas : celle-ci passe en « se cacher toute seule » le temps du remplacement, puis retrouve son réglage.

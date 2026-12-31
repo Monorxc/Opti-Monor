@@ -335,7 +335,6 @@ impl Barre {
                 Titre("Avant de remplacer la barre de Windows"),
                 Note("L'Explorateur de Windows se ferme et rend sa mémoire. Tes programmes ouverts et tes fichiers ne bougent pas."),
                 Titre("Ce qui change"),
-                Note("Les bulles de notification de Windows ne s'affichent plus."),
                 Note("Ouvrir les Paramètres ou une application du Store fait revenir l'Explorateur, le temps de s'en servir."),
                 Note("Avec Wallpaper Engine, ou s'il te manque quelque chose, garde le bureau de Windows : sa mémoire n'est alors pas rendue."),
                 Titre("Pour revenir"),
@@ -345,7 +344,9 @@ impl Barre {
             ECRANS => {
                 let mut v = vec![Bascule("Remplacer la barre de Windows", Champ::Remplacer)];
                 v.push(Note(if self.panneau.raccourci_pris { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B est déjà pris par un autre programme." } else { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B la rend à tout moment." }));
-                if interface::renonce() && !self.reglages.oui(Champ::Remplacer) {
+                if interface::perdu() && !self.reglages.oui(Champ::Remplacer) {
+                    v.extend(interface::mot().map(Note));
+                } else if interface::renonce() && !self.reglages.oui(Champ::Remplacer) {
                     v.push(Note("L'Explorateur s'est arrêté deux fois de suite : la barre de Windows est revenue. Tu peux réessayer, ou garder le bureau de Windows."));
                 }
                 if self.reglages.oui(Champ::Remplacer) {
@@ -355,6 +356,9 @@ impl Barre {
                     } else {
                         "L'Explorateur est fermé et sa mémoire rendue. Il revient un moment pour les Paramètres et les applications du Store."
                     })));
+                    if !self.reglages.oui(Champ::Explorateur) {
+                        v.push(Bascule("Son des notifications", Champ::Tinte));
+                    }
                 }
                 v.push(Note(if interface::tenue() { "Si plus rien ne répond : Ctrl + Maj + Échap, Exécuter une nouvelle tâche, puis explorer.exe." } else { "Si plus rien ne répond : Ctrl + Maj + Échap, puis Explorateur Windows et Redémarrer." }));
                 let ecrans = crate::barre::ecrans().len();

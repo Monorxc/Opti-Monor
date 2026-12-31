@@ -29,9 +29,12 @@ pub fn trop() -> bool {
 /// La fenêtre de devant est-elle à un programme administrateur ? Windows refuse alors les touches que nous envoyons.
 #[cfg_attr(feature = "scenario", allow(dead_code))]
 pub fn devant_protege() -> bool {
+    protegee(unsafe { GetForegroundWindow() })
+}
+pub fn protegee(f: HWND) -> bool {
     unsafe {
         let mut pid = 0;
-        GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid));
+        GetWindowThreadProcessId(f, Some(&mut pid));
         let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return pid != 0 };
         let j = jeton(p, TOKEN_QUERY);
         let _ = CloseHandle(p);

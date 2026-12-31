@@ -102,6 +102,7 @@ fn demander(f: HWND, p: &mut Vec<i32>) -> Vec<String> {
             Err(_) => refusees.push(crate::raccourcis::nom(avec, k)),
         }
     }
+    crate::presse::suivre();
     refusees
 }
 pub fn rendre(f: HWND) {

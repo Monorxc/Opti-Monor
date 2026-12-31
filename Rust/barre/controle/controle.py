@@ -24,7 +24,7 @@ def explorateur_la():
 def journal(n=40):
     try: print('   journal de la barre :',*open(os.path.join(D,'barre.log'),encoding='utf-8').read().splitlines()[-n:],sep='\n       ')
     except OSError: pass
-def verifier(quoi,ok,detail=''): BILAN.append((bool(ok),quoi)); dire('OK    ' if ok else 'ECHEC ',quoi,detail); return ok
+def verifier(quoi,ok,detail=''): BILAN.append((bool(ok),quoi,str(detail))); dire('OK    ' if ok else 'ECHEC ',quoi,detail); return ok
 def sonde(nom,s=150):
     """Dans un programme à part, qui a le droit de se figer."""
     r=os.path.abspath(f'rep-{nom}.json'); os.path.exists(r) and os.remove(r); p=S.Popen([sys.executable,'-u',os.path.join(ICI,'sondes.py'),SORTIE,nom,r],**RIEN)
@@ -73,5 +73,5 @@ titre('Son retour'); commande('--rendre'); verifier('L\'Explorateur revient',att
 q=sonde('annonces'); verifier('Ses annonces de fichiers aussi',q.get('ok') and q.get('tenues_par')=='explorer.exe',json.dumps(q,ensure_ascii=False)[:300]); commande('--quitter')
 verifier('Il ne reste rien de nous',not [f for f in fenetres(False) if classe(f).startswith('OptiMonor')] and not des('Barre.exe'))
 titre('BILAN'); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('   raté :',x[1]) for x in BILAN if not x[0]]
-[print(f'::error title=Perdu sans l\'Explorateur::{x[1].strip()}') for x in BILAN if not x[0]] # se lit sur la page du contrôle
+[print(f'::error title=Perdu sans l\'Explorateur::{x[1].strip()} {x[2][:600]}') for x in BILAN if not x[0]] # se lit sur la page du contrôle
 sys.stdout.flush(); os._exit(int(any(not x[0] for x in BILAN)))

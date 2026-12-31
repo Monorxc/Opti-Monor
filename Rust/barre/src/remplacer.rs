@@ -327,6 +327,7 @@ pub fn rendre(ms: u64) -> bool {
         return false;
     }
     let Some(mut r) = ICI.with(|i| i.borrow_mut().take()) else { return false };
+    crate::presse::oublier();
     secours::tout_rendu();
     // Des icônes que l'Explorateur n'a pas entendues manqueraient dans la sienne : chaque programme redonne les siennes.
     let sourd = crate::plateau::manques() > 0;

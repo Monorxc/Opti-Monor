@@ -24,6 +24,7 @@ mod batterie;
 mod bords;
 mod bureau;
 mod capture;
+mod centre;
 mod clavier;
 mod commun;
 mod coulisses;
@@ -37,6 +38,7 @@ mod donnees;
 mod dossier;
 mod droits;
 mod encre;
+mod emojis;
 mod etats;
 mod evenements;
 mod explorateur;
@@ -60,10 +62,12 @@ mod memoire;
 mod menu_x;
 mod modifier;
 mod musique;
+mod notifications;
 mod panneau;
 mod pilule;
 mod place;
 mod plateau;
+mod presse;
 mod raccourcis;
 mod ranger;
 mod recherche;
@@ -72,6 +76,7 @@ mod remplacer;
 mod repere;
 mod repli;
 mod rythme;
+mod saisie;
 #[cfg(feature = "scenario")]
 mod scenario;
 mod secours;
@@ -79,6 +84,9 @@ mod son;
 mod surface;
 mod systeme;
 mod taches;
+mod toast;
+mod toast_base;
+mod toast_clic;
 mod touches;
 mod traycompact;
 mod widgets;
@@ -388,7 +396,7 @@ fn accorder() -> Option<Result<()>> {
                     replacer = true;
                 }
                 remplacer::Suite::Abandon => {
-                    noter(if trop { "l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue" } else { "le secours ne tient pas : la barre de Windows est rendue" });
+                    noter(if trop && interface::perdu() { "l'Explorateur ne revient pas, même relancé : la barre ne remplace plus celle de Windows" } else if trop { "l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue" } else { "le secours ne tient pas : la barre de Windows est rendue" });
                     if trop {
                         unsafe { SetTimer(Some(chef()), T_DIRE, 3000, None) };
                     }
@@ -475,6 +483,10 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
 fn sous_la_souris() -> HWND {
     let mut p = POINT::default();
     let _ = unsafe { GetCursorPos(&mut p) };
+    barre_a(p)
+}
+/// Celle de l'écran où est ce point.
+fn barre_a(p: POINT) -> HWND {
     let ecran = unsafe { MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST) }.0 as isize;
     BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().find(|b| b.moniteur == ecran).map(|b| b.s.f))).unwrap_or(chef())
 }
@@ -591,7 +603,11 @@ fn fenetres() -> Option<Result<()>> {
             }
             // Une liste ouverte finit chez nous, même si un jeu passe devant entre-temps.
             let ouverte = b.iter().any(|b| b.bascule.is_some());
-            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab() && (ouverte || !b.iter().any(|b| b.jeu_devant())));
+            let jeu = b.iter().find(|b| b.jeu_devant()).map(|b| b.couverte);
+            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab() && (ouverte || jeu.is_none()));
+            if let Some(j) = jeu {
+                b.iter_mut().for_each(|b| b.arrivee_devant(j));
+            }
             let devant = unsafe { GetForegroundWindow() };
             if fenetres::compte(devant) && !fenetres::a_nous(devant) {
                 b[0].c.passee_devant(devant.0 as isize);
@@ -734,6 +750,7 @@ fn recevoir_aide() -> Option<Result<()>> {
         }
         if !a.icones.is_empty() {
             b.icones_pretes(&a.icones)?;
+            notifications::icones_arrivees();
             b.peindre_bascule()?;
             if b.panneau.ouvert == Some(Detail::Son) {
                 b.repeindre_panneau()?;
@@ -1042,8 +1059,12 @@ fn clic_ailleurs(b: &mut Barre) -> Result<()> {
 }
 
 extern "system" fn fenetre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if let Some(r) = notifications::message(f, m, w, l) {
+        return r;
+    }
     let r = traiter(f, m, w, l);
     suivre_les_reglages();
+    notifications::suivre();
     r
 }
 fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -1255,6 +1276,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     scenario::REPLI => scenario::replier(b),
                     #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
+                    #[cfg(feature = "scenario")]
+                    scenario::CARTES => scenario::cartes(b),
                     #[cfg(feature = "scenario")]
                     scenario::GLISSER => scenario::glisser(b),
                     _ => Ok(()),
@@ -1607,7 +1630,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs" || a == "--cartes"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
         ecouter_les_fichiers(&s);
@@ -1667,7 +1690,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--repli", scenario::REPLI, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--repli", scenario::REPLI, 900), ("--memoire", scenario::MEMOIRE, 800), ("--cartes", scenario::CARTES, 100), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }
@@ -1683,6 +1706,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
                 }
             }
         }
+        notifications::fermer();
         let _ = DeregisterShellHookWindow(f);
         if let Ok(a) = allumes {
             let _ = UnregisterPowerSettingNotification(a);
@@ -1715,9 +1739,17 @@ fn demander(f: HWND, quoi: usize, ms: u32) -> Option<usize> {
 }
 /// Au plus, pour chaque commande.
 const DELAI: Duration = Duration::from_secs(8);
+/// Rouverte juste après une fermeture : l'ancienne n'a plus de fenêtre, mais rend encore l'interface à Windows. Faux : une autre est déjà là.
+fn attendre_la_precedente(seule: HANDLE) -> bool {
+    (0..100).any(|_| ouverte().is_none() && matches!(unsafe { WaitForSingleObject(seule, 100) }, WAIT_OBJECT_0 | WAIT_ABANDONED)) && ouverte().is_none()
+}
 fn quitter() -> i32 {
     let debut = Instant::now();
     let mut dit: Option<(u32, Instant)> = None;
+    let icones = icones::Presse::nouveau().ok();
+    if let Some(i) = &icones {
+        i.presser();
+    }
     loop {
         // Une barre en train de s'ouvrir n'a pas encore sa fenêtre : elle est cherchée à chaque tour.
         if let Some((f, pid)) = ouverte() {
@@ -1730,6 +1762,9 @@ fn quitter() -> i32 {
         // Le secours et l'aide aussi : à zéro, le fichier est libre, une mise à jour peut le remplacer.
         if !fenetres::autres_exemplaires(COMMANDE) {
             return 0;
+        }
+        if let Some(i) = icones.as_ref().filter(|_| debut.elapsed() + Duration::from_millis(700) > DELAI) {
+            i.finir();
         }
         if debut.elapsed() > DELAI {
             return 1;
@@ -1877,8 +1912,8 @@ fn main() {
         return;
     }
     unsafe {
-        let Ok(_seule) = CreateMutexW(None, true, &nom_de_la_seule()) else { return };
-        if GetLastError() == ERROR_ALREADY_EXISTS && cfg!(not(feature = "scenario")) {
+        let Ok(seule) = CreateMutexW(None, true, &nom_de_la_seule()) else { return };
+        if GetLastError() == ERROR_ALREADY_EXISTS && cfg!(not(feature = "scenario")) && !attendre_la_precedente(seule) {
             return;
         }
         // Une barre arrêtée avec la session, ou en même temps que son secours, n'a pas pu tout remettre : c'est fait maintenant.

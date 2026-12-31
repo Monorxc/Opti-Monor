@@ -125,8 +125,9 @@ impl Barre {
         };
         if self.recherche.p.ouverte {
             // Le jeu l'a repris pendant qu'il lâchait l'écran : le menu le redemande. Un clic, lui, vient de la personne.
-            if !self.recherche.active && !bouton_appuye() {
-                let f = self.recherche.p.s.saisie;
+            // Regardé pour de vrai : quand le jeu se réduit, une autre fenêtre passe parfois devant sans que le menu en soit prévenu.
+            let f = self.recherche.p.s.saisie;
+            if (!self.recherche.active || !est_devant(f.0 as isize)) && !bouton_appuye() {
                 if quand.elapsed() < LACHER && donner_le_clavier(f) {
                     let _ = unsafe { SetFocus(Some(f)) };
                     self.recherche.active = true;
@@ -186,6 +187,13 @@ impl Barre {
         }
         self.demandee = Some(Demandee { f, regards: 0, bien: 0, redites: 0 });
         self.compter(T_CONFIRMER, VERIFIER[0]);
+    }
+    /// Le jeu demandé est là, et Alt + Tab est de nouveau à Windows : si une autre fenêtre passe devant, c'est la personne qui repart.
+    pub fn arrivee_devant(&mut self, f: isize) {
+        if self.demandee.as_ref().is_some_and(|d| d.f == f) {
+            self.demandee = None;
+            self.arreter(T_CONFIRMER);
+        }
     }
     pub fn confirmer_devant(&mut self) -> Result<()> {
         self.arreter(T_CONFIRMER);

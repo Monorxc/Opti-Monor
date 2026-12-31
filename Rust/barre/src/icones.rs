@@ -477,9 +477,43 @@ unsafe fn lire_avant() -> Result<bool> {
 fn ancien_de(d: Duration) -> bool {
     std::fs::metadata(fichier()).and_then(|m| m.modified()).is_ok_and(|m| m.elapsed().is_ok_and(|e| e > d))
 }
+/// « --quitter » attend que plus rien d'ici ne tourne, pour qu'une mise à jour puisse remplacer le programme. Les icônes sont alors remises
+/// avec une surveillance plus courte ; et si l'Explorateur tarde trop, le bon relevé reste gardé pour la prochaine fois.
+pub struct Presse {
+    presse: HANDLE,
+    fini: HANDLE,
+}
+impl Presse {
+    pub fn nouveau() -> Result<Presse> {
+        unsafe { Ok(Presse { presse: CreateEventW(None, true, false, &partage("presse"))?, fini: CreateEventW(None, true, false, &partage("fini"))? }) }
+    }
+    pub fn presser(&self) {
+        let _ = unsafe { SetEvent(self.presse) };
+    }
+    pub fn finir(&self) {
+        let _ = unsafe { SetEvent(self.fini) };
+    }
+    fn est_presse(&self) -> bool {
+        unsafe { WaitForSingleObject(self.presse, 0) == WAIT_OBJECT_0 }
+    }
+}
+impl Drop for Presse {
+    fn drop(&mut self) {
+        let _ = unsafe { (CloseHandle(self.presse), CloseHandle(self.fini)) };
+    }
+}
 /// Un seul à la fois : un second dit au premier de recommencer.
 unsafe fn suivre() -> Result<bool> {
     let encore = CreateEventW(None, false, false, &partage("encore"))?;
+    let presse = Presse::nouveau()?;
+    // Un Explorateur occupé ne répond pas, et nous resterions à l'attendre.
+    std::thread::spawn(|| {
+        if let Ok(p) = Presse::nouveau() {
+            unsafe { WaitForSingleObject(p.fini, INFINITE) };
+            std::thread::sleep(Duration::from_millis(250));
+            std::process::exit(1);
+        }
+    });
     let _seul = CreateMutexW(None, true, &partage("seul"))?;
     if GetLastError() == ERROR_ALREADY_EXISTS {
         return SetEvent(encore).map(|_| true);
@@ -494,9 +528,19 @@ unsafe fn suivre() -> Result<bool> {
         garder(Garde { sur: false, ..g });
     }
     while n < REGARDS.len() {
-        if WaitForSingleObject(encore, REGARDS[n]) == WAIT_OBJECT_0 {
-            (n, calmes, refus) = (0, 0, 0);
-            continue;
+        if presse.est_presse() && calmes > 3 {
+            break;
+        }
+        let attente = if presse.est_presse() { REGARDS[n].min(250) } else { REGARDS[n] };
+        match WaitForMultipleObjects(&[presse.fini, encore], false, attente) {
+            WAIT_OBJECT_0 if calmes > 0 => break,
+            // Le relevé reste marqué comme à remettre.
+            WAIT_OBJECT_0 => return Ok(false),
+            e if e.0 == WAIT_OBJECT_0.0 + 1 => {
+                (n, calmes, refus) = (0, 0, 0);
+                continue;
+            }
+            _ => {}
         }
         // Notre bureau tient les icônes : ce n'est plus à l'Explorateur.
         let s = GetShellWindow();

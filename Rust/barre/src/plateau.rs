@@ -451,7 +451,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             let la_bas = if c.dwData == 0 { relayer(f, o, w) } else { None }.unwrap_or_else(|| transmettre(f, m, w, l));
             if c.dwData == 1 {
-                if let Some(r) = Demande::lire(o).map(appliquer) {
+                if let Some(r) = Demande::lire(o).map(|d| {
+                    let bulle = Bulle::lire(o, &d);
+                    let r = appliquer(d);
+                    bulle.into_iter().for_each(Bulle::dire);
+                    r
+                }) {
                     return LRESULT(r as isize);
                 }
             }
@@ -473,6 +478,8 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             servir(f, w, l);
             LRESULT(0)
         }
+        // « Puis-je montrer une notification ? » Sans réponse, des programmes n'en envoient plus.
+        crate::notifications::QUESTION if crate::interface::tenue() => LRESULT(crate::notifications::reponse()),
         m if a_transmettre(m) => transmettre(f, m, w, l),
         WM_TIMER if w.0 == T_ATTENTE => {
             rendre_les_gardes(f);
@@ -545,6 +552,48 @@ impl Demande {
 }
 fn n4(b: &[u8], a: usize) -> u32 {
     u32::from_le_bytes(b[a..a + 4].try_into().unwrap())
+}
+
+/// Ce qu'une icône veut dire à l'écran (`NIF_INFO`). Un texte vide retire la bulle.
+#[derive(Debug, PartialEq)]
+struct Bulle {
+    f: isize,
+    numero: u32,
+    guid: Option<GUID>,
+    titre: String,
+    texte: String,
+    drapeaux: u32,
+    image: u32,
+}
+impl Bulle {
+    fn lire(o: &[u8], d: &Demande) -> Option<Bulle> {
+        const INFO: u32 = 0x10;
+        if d.quels & INFO == 0 || !matches!(d.quoi, AJOUTER | CHANGER) || !crate::interface::tenue() {
+            return None;
+        }
+        Self::de(o, d)
+    }
+    fn de(o: &[u8], d: &Demande) -> Option<Bulle> {
+        let texte = |a: usize, max: usize| {
+            let u: Vec<u16> = o.get(a..a + max * 2)?.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect();
+            Some(String::from_utf16_lossy(&u))
+        };
+        // Son image à elle, seulement si elle en donne une ; sinon celle du programme suffit.
+        const LA_SIENNE: u32 = 4;
+        let drapeaux = n4(o.get(940..944)?, 0);
+        let image = if drapeaux & 0xf == LA_SIENNE { o.get(960..964).map_or(0, |b| n4(b, 0)) } else { 0 };
+        Some(Bulle { f: d.f, numero: d.numero, guid: d.guid, texte: texte(296, 256)?, titre: texte(812, 64)?, drapeaux, image })
+    }
+    /// Une fois l'icône rangée : c'est elle qui dit à quel programme rendre le clic.
+    fn dire(self) {
+        let i = ICI.with(|i| i.try_borrow().ok()?.icones.iter().find(|i| match (self.guid, i.guid) {
+            (Some(a), Some(b)) => a == b,
+            _ => (i.f, i.numero) == (self.f, self.numero),
+        }).cloned());
+        let Some(i) = i else { return };
+        let image = pixels(HICON(self.image as i32 as isize as _)).map(|(c, px)| (c, c, px.to_vec()));
+        crate::notifications::bulle(crate::notifications::Bulle { f: i.f, numero: i.numero, message: i.message, version: i.version }, &i.chemin, self.titre, self.texte, self.drapeaux, image);
+    }
 }
 
 /// Range ce qu'un programme vient de dire. Vrai si la demande a un sens, comme le répondrait Windows.
@@ -891,6 +940,24 @@ mod essais {
     fn deja_recus() {
         assert!(a_transmettre(WM_USER) && a_transmettre(0xBFFF));
         assert!(!a_transmettre(unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) }), "envoyé à tout le monde, donc aussi à l'Explorateur");
+    }
+    #[test]
+    fn bulle_lue() {
+        let mut o = vec![0u8; 968];
+        let mut mettre = |a: usize, v: &[u8]| o[a..a + v.len()].copy_from_slice(v);
+        let u = |t: &str| t.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<_>>();
+        mettre(0, &SIGNATURE.to_le_bytes());
+        mettre(4, &1u32.to_le_bytes());
+        mettre(20, &0x10u32.to_le_bytes());
+        mettre(296, &u("Un texte"));
+        mettre(812, &u("Un titre"));
+        mettre(940, &0x14u32.to_le_bytes());
+        mettre(960, &77u32.to_le_bytes());
+        let d = Demande::lire(&o).unwrap();
+        let b = Bulle::de(&o, &d).unwrap();
+        assert_eq!((b.titre.as_str(), b.texte.as_str(), b.drapeaux, b.image), ("Un titre", "Un texte", 0x14, 77));
+        assert_eq!(Bulle::de(&o[..900], &d), None, "un message trop court");
+        assert_eq!(Bulle::lire(&o, &d), None, "l'Explorateur est là : c'est à lui de la montrer");
     }
     #[test]
     fn clics() {
