@@ -31,6 +31,7 @@ BILAN=[]
 A=json.loads((lambda t: t[t.index('['):])(ps1(open(os.path.join(ICI,'apps.ps1'),encoding='utf-8').read())))
 def de(n): return next((a for a in A if n in a['id']),None)
 V=[(n,a) for n,a in(('Calculatrice',de('WindowsCalculator')),('Horloge',de('WindowsAlarms')),('Store',de('WindowsStore_')),('Photos',de('Photos')),('Bloc-notes',de('WindowsNotepad')),('Terminal',de('WindowsTerminal')),('Paint',de('.Paint'))) if a]
+if 'RunStuffHasBeenRun' not in ps1("(Get-ChildItem 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo' -Recurse).PSChildName -join ' '"): dire('marque absente : l\'Explorateur est relancé une fois',quitter_explorateur()); S.Popen([r'C:\Windows\explorer.exe'],**RIEN); dire(attendre(explorateur_la,40)); time.sleep(12); fermer([f for f in fenetres() if classe(f)=='CabinetWClass'])
 ecarter(); OUVERTE=PARTIE=='cas'
 if OUVERTE: r=lancer('execute','ms-settings:',20,garder=True); OUV=r['f']; dire('Paramètres ouverts avec l\'Explorateur',r['delai'],'marques','RunStuffHasBeenRun' in ps1("(Get-ChildItem 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo' -Recurse).PSChildName -join ' '"))
 open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\nNoms=0\nProgrammesEpingles='+'|'.join(a['id'] for _,a in V)+'\n')
@@ -58,6 +59,17 @@ def resume(R):
         x=[r for r in R if r['nom']==n]; t=sorted(r['t'] for r in x if r['t'])
         if x: verifier(f"{n} : {len(t)} sur {len(x)}",len(t)==len(x),f"temps {t[0] if t else '-'} / {t[len(t)//2] if t else '-'} / {t[-1] if t else '-'} s, devant {sum(r['devant'] for r in x)}, Explorateur vu {sum(r['explorer']>0 for r in x)}, noir au plus {max(r['noir'] for r in x)}, sans barre {sum(r['sans_barre'] for r in x)}")
 def repos(s=60): return attendre(lambda: not des('ShellAppRuntime.exe') and notre(u.GetShellWindow()),s,.2)
+def fondu(nom,geste,s=4,quand=None):
+    """Qui est devant quoi, et l'écran est-il noir, toutes les dix millisecondes."""
+    d=time.time(); geste(); vus=[]; n=0; pris=0
+    while time.time()-d<s:
+        n+=1; F=fenetres(); pg=tuple(('nous' if notre(f) else nom_de(pid_de(f))[:8]) for f in F if classe(f)=='Progman'); x=[f for f in F if classe(f) not in('Progman',) and not masquee(f) and rect(f)[2]-rect(f)[0]>900 and rect(f)[3]-rect(f)[1]>600 and not u.IsIconic(f)]; e=(pg,noirs(),tuple((classe(f)[:24],nom_de(pid_de(f))) for f in x)[:3],'place '+(('nous' if notre(u.GetShellWindow()) else nom_de(pid_de(u.GetShellWindow()))) if u.GetShellWindow() else '-'))
+        if not vus or (vus[-1][1][0],vus[-1][1][2],vus[-1][1][3])!=(e[0],e[2],e[3]) or abs(vus[-1][1][1]-e[1])>.08: vus.append((round(time.time()-d,3),e))
+        if e[1]>NOIR+.3 and pris<2: pris+=1; photo(f'noir-{nom}-{pris}')
+    dire('fondu',nom,n,'regards'); [print('      ',*v,flush=True) for v in vus]
+if PARTIE=='fondu':
+    for i in range(4):
+        fondu(f'aller{i}',GESTES['Paramètres']); fermer([f for f in montrees() if classe(f)=='ApplicationFrameWindow']); fondu(f'retour{i}',lambda:None,34)
 if PARTIE=='chaud':
     R=[]; i=0
     while time.time()<FIN and i<31:
@@ -76,7 +88,7 @@ if PARTIE=='froid':
         time.sleep(1)
     resume(R)
 if PARTIE=='cas':
-    titre('Deux d\'un coup, rien d\'ouvert avant'); avant=montrees(); touches(0x5B,0x49); time.sleep(.15); GESTES['Calculatrice' if 'Calculatrice' in GESTES else 'Horloge' if 'Horloge' in GESTES else 'Bloc-notes'](); d=time.time(); q=lambda: [f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]; attendre(lambda: len(q())>1,30); verifier('les deux sont là',len(q())>1,(round(time.time()-d,2),decrire(q()),etat())); photo('deux'); fermer(q()); repos()
+    titre('Deux d\'un coup, rien d\'ouvert avant'); avant=montrees(); touches(0x5B,0x49); time.sleep(.15); GESTES['Calculatrice' if 'Calculatrice' in GESTES else 'Terminal'](); d=time.time(); q=lambda: [f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]; attendre(lambda: len(q())>1,30); verifier('les deux sont là',len(q())>1,(round(time.time()-d,2),decrire(q()),etat())); photo('deux'); fermer(q()); repos()
     titre('Une grosse copie vers le Bureau, faite par notre bureau')
     B=os.path.join(os.path.expanduser('~'),'Desktop'); src=os.path.abspath('gros.bin'); N=6<<30; silence('fsutil','file','createnew',src,str(N),s=60); g=os.path.join(B,'gros.bin'); ps1(f"Set-Clipboard -Path '{src}'")
     f=u.GetShellWindow(); vieux=pid_de(f); u.SetForegroundWindow(f); touches(0x11,0x56); dire('collé : fichier visible en',attendre(lambda: os.path.exists(g),20),'fenêtre de copie',decrire([x for x in fenetres() if classe(x)=='OperationStatusWindow'])); time.sleep(1); ecrit=lambda: next((x for x in [disque()]),0)

@@ -60,6 +60,10 @@ pub fn prendre(f: HWND) {
     let mut p = PRISES.lock().unwrap_or_else(|e| e.into_inner());
     // La fenêtre qui reçoit la touche Windows seule. C'est à son propre programme de le demander.
     unsafe {
+        // Celui qui montre les applications du Store la prend en s'ouvrant : à nous de la rendre libre, il est à nous.
+        if crate::magasin::est_a_lui(GetTaskmanWindow()) {
+            let _ = SetTaskmanWindow(HWND::default());
+        }
         if GetTaskmanWindow() != f && (!SetTaskmanWindow(f).as_bool() || GetTaskmanWindow() != f) {
             crate::noter(&format!("la touche Windows n'ira pas à la barre : {:?}", GetLastError()));
         }

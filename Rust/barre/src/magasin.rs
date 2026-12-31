@@ -17,7 +17,7 @@ use std::cell::RefCell;
 use std::os::windows::io::AsRawHandle;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::core::*;
@@ -74,6 +74,13 @@ struct Hote {
 thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, entier: None, a_revoir: None, minuterie: 0 }); }
 /// Ce qui attend qu'il soit là.
 static A_OUVRIR: Mutex<Vec<String>> = Mutex::new(vec![]);
+/// Son numéro ; zéro : il n'est pas ouvert.
+static HOTE: AtomicU32 = AtomicU32::new(0);
+/// Notre bureau vient de reprendre sa place : l'Explorateur n'y est pour rien.
+static REPRISE: AtomicBool = AtomicBool::new(false);
+pub fn reprise() -> bool {
+    REPRISE.swap(false, Ordering::Relaxed)
+}
 /// La place du bureau n'est pas à nous en ce moment, ou va cesser de l'être.
 static PRETEE: AtomicBool = AtomicBool::new(false);
 pub fn pretee() -> bool {
@@ -136,6 +143,7 @@ impl Hote {
     }
     fn arreter(&mut self) -> bool {
         let Some((mut p, veille)) = self.lui.take() else { return true };
+        HOTE.store(0, Ordering::Relaxed);
         drop(veille);
         let h = HANDLE(p.as_raw_handle() as _);
         // Avec le code d'une fin voulue : Windows n'ouvre pas l'Explorateur à sa place.
@@ -168,6 +176,10 @@ fn entier() -> bool {
 fn cadres() -> Vec<isize> {
     fenetres::toutes().into_iter().filter(|f| fenetres::classe(fenetres::h(*f)) == "ApplicationFrameWindow" && unsafe { GetWindowTextLengthW(fenetres::h(*f)) } > 0).collect()
 }
+/// Une fenêtre du programme que nous avons ouvert.
+pub fn est_a_lui(f: HWND) -> bool {
+    !f.is_invalid() && HOTE.load(Ordering::Relaxed) == interface::programme(f)
+}
 /// Une application du Store a une fenêtre, même réduite.
 pub fn servi() -> bool {
     fenetres::toutes().into_iter().map(fenetres::h).any(|f| unsafe { IsWindowVisible(f).as_bool() && fenetres::classe(f) == "ApplicationFrameWindow" && (IsIconic(f).as_bool() || !fenetres::masquee(f)) })
@@ -191,12 +203,11 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
             },
             Etape::Place => {
                 if interface::premier_parti() && a_la_place() == 0 {
-                    // La touche Windows se libère avec le bureau. Reprise avant lui, elle reste à la barre : il ne la prend que si elle est libre.
-                    touches::prendre(crate::chef());
                     // Rien de nous ne doit rester accroché à lui.
                     match Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
                         Ok(p) => {
                             secours::noter_hote(Some((p.id(), crate::ancien::ne_le(p.id()))));
+                            HOTE.store(p.id(), Ordering::Relaxed);
                             h.lui = Some((p, None));
                             h.passer(Etape::Naissance);
                             h.revenir(15);
@@ -283,6 +294,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
     }
     let Some(v) = a_faire else { return };
     if !la() {
+        REPRISE.store(true, Ordering::Relaxed);
         interface::reprendre_la_place();
         touches::prendre(crate::chef());
         PRETEE.store(false, Ordering::Relaxed);
@@ -303,6 +315,7 @@ pub fn mort() {
         RATES.fetch_add(1, Ordering::Relaxed);
         noter(&format!("{NOM} s'est arrêté (code {code:#x}) : les applications du Store ouvertes ne se voient plus"));
         h.lui = None;
+        HOTE.store(0, Ordering::Relaxed);
         secours::noter_hote(None);
         h.passer(Etape::Rien);
         Some(code)
@@ -310,6 +323,7 @@ pub fn mort() {
     let Some(code) = tombe else { return };
     PRETEE.store(false, Ordering::Relaxed);
     if code == bureau::FIN_VOULUE {
+        REPRISE.store(true, Ordering::Relaxed);
         interface::reprendre_la_place();
         touches::prendre(crate::chef());
     } else {
