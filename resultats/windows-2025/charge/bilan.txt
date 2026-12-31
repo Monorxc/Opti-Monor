@@ -1,29 +1,45 @@
 début charge
 
 ===== Un faux jeu prend tous les cœurs, trois fois, priorité normale
-04:10:58 Taches.exe 0.05 s
-04:11:27 Taskmgr.exe 0.94 s
-04:11:54 Taskmgr.exe 1.0 s
-04:12:21 Taches.exe 0.05 s
-04:12:48 Taches.exe 0.07 s
-04:13:16 Taskmgr.exe 0.97 s
-   Taches.exe    ouverture_ms                50.0   (50.0 50.0 70.0)
-   Taskmgr.exe   ouverture_ms               970.0   (940.0 1000.0 970.0)
+04:34:13 Taches.exe 0.12 s ['Taches.exe'] ['haute', 'haute']
+04:34:42 Taskmgr.exe 3.85 s ['Taskmgr.exe'] ['normale']
+04:35:00 Taskmgr.exe 0.92 s ['Taskmgr.exe'] ['normale']
+04:35:24 Taches.exe 0.09 s ['Taches.exe'] ['haute', 'haute']
+04:35:50 Taches.exe 0.11 s ['Taches.exe'] ['haute', 'haute']
+04:36:20 Taskmgr.exe 3.50 s ['Taskmgr.exe'] ['normale']
+04:36:38 Taskmgr.exe 1.10 s ['Taskmgr.exe'] ['normale']
+04:37:03 Taches.exe 0.22 s ['Taches.exe'] ['haute', 'haute']
+04:37:18 Taches.exe ouvert 4 fois sur 4
+04:37:18 Taskmgr.exe ouvert 4 fois sur 4
+   Taches.exe    ouverture_ms               113.2   (118.1 88.6 108.4 220.6)
+   Taskmgr.exe   ouverture_ms              2303.3   (3850.6 921.8 3503.8 1102.8)
 
 ===== Un faux jeu prend tous les cœurs, trois fois, priorité au-dessus de la normale
-04:13:59 Taches.exe pas ouvert en 16 s
-04:14:25 Taskmgr.exe 0.46 s
-04:14:51 Taskmgr.exe pas ouvert en 16 s
-04:15:20 Taches.exe pas ouvert en 16 s
-04:15:42 Taches.exe pas ouvert en 16 s
-04:16:13 Taskmgr.exe 0.53 s
+04:37:38 Taches.exe 15.15 s ['Taches.exe'] ['haute', 'normale']
+04:37:59 Taskmgr.exe 15.36 s ['Taskmgr.exe'] ['normale']
+04:38:24 Taskmgr.exe 20.34 s ['Taskmgr.exe'] ['normale']
+04:38:45 Taches.exe 15.12 s ['Taches.exe'] ['haute', 'haute']
+04:39:10 Taches.exe 11.95 s ['Taskmgr.exe'] ['haute', 'haute', 'normale']
+04:39:46 Taskmgr.exe pas ouvert en 12 s [] ['normale']
+04:40:10 Taskmgr.exe 15.34 s ['Taskmgr.exe'] ['normale']
+04:40:36 Taches.exe 20.62 s ['Taches.exe'] ['haute', 'haute']
+04:40:41 Taches.exe ouvert 3 fois sur 4
+04:40:41 Taskmgr.exe ouvert 3 fois sur 4
+   Taches.exe    ouverture_ms             15149.9   (15149.9 15119.5 20617.2)
+   Taskmgr.exe   ouverture_ms             15364.8   (15364.8 20340.6 15342.7)
 
 ===== Un faux jeu prend tous les cœurs, trois fois, priorité haute
-04:16:32 Taches.exe pas ouvert en 16 s
-04:17:07 Taskmgr.exe 0.55 s
-04:17:34 Taskmgr.exe pas ouvert en 16 s
-04:17:55 Taches.exe pas ouvert en 16 s
-04:18:25 Taches.exe pas ouvert en 16 s
-04:18:53 Taskmgr.exe 0.55 s
-04:18:53 RATÉS : aucun
+04:41:06 Taches.exe pas ouvert en 12 s [] ['haute', 'normale']
+04:41:39 Taskmgr.exe 23.63 s ['Taskmgr.exe'] ['normale']
+04:42:00 Taskmgr.exe 15.38 s ['Taskmgr.exe'] ['normale']
+04:42:23 Taches.exe pas ouvert en 12 s [] ['haute', 'normale']
+04:42:52 Taches.exe 15.21 s ['Taches.exe'] ['haute', 'haute']
+04:43:11 Taskmgr.exe 6.32 s ['Taskmgr.exe'] ['normale', 'normale']
+04:43:41 Taskmgr.exe 15.41 s ['Taskmgr.exe'] ['normale']
+04:44:02 Taches.exe 15.14 s ['Taches.exe'] ['haute', 'normale']
+04:44:02 Taches.exe ouvert 2 fois sur 4
+04:44:02 Taskmgr.exe ouvert 4 fois sur 4
+   Taches.exe    ouverture_ms             15175.6   (15214.3 15137.0)
+   Taskmgr.exe   ouverture_ms             15394.5   (23630.1 15377.2 6321.1 15411.7)
+04:44:02 RATÉS : aucun
 code de fin : 0
