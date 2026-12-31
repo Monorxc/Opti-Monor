@@ -957,6 +957,45 @@ if ETAPE=='servi':
     while time.time()-d<100 and not bureau_a_nous():
         o=[f for f in fen('OperationStatusWindow') if u.IsWindowVisible(f)]; vu.append((len(o),len(os.listdir(DST)))); time.sleep(.2)
     n=len(os.listdir(SRC)); dire('vu',vu[::10]); verifier('copie en cours : il attend sa fin, rien ne manque',any(o for o,_ in vu) and len(os.listdir(DST))==n and all(os.path.getsize(os.path.join(DST,x))==os.path.getsize(os.path.join(SRC,x)) for x in os.listdir(SRC)),(len(os.listdir(DST)),n)); journal(9); propre()
+if ETAPE=='prises':
+    # Beaucoup de prises de place : part-il toujours, et la personne a-t-elle toujours un bureau et une barre ?
+    J=os.path.join(D,'barre.log'); lignes_j=lambda: open(J,encoding='utf-8',errors='replace').read().splitlines() if os.path.exists(J) else []
+    def vue():
+        f=u.GetShellWindow(); return ('nôtre' if f and u.GetPropW(f,'OptiMonor.Bureau') else 'Windows' if f else 'aucun','barre' if barre_windows() else '-')
+    def suivre(s,fini):
+        """Les états successifs, avec leur heure."""
+        d=time.time(); v=[]; fin=None
+        while time.time()-d<s:
+            x=vue()
+            if not v or v[-1][1:]!=x: v.append((round(time.time()-d,2),*x))
+            if fini(x): fin=round(time.time()-d,2); break
+            time.sleep(.03)
+        return fin,v
+    def dump(p,n):
+        dbg=C.WinDLL('dbghelp'); dbg.MiniDumpWriteDump.argtypes=[C.c_void_p,W.DWORD,C.c_void_p,C.c_ulong,C.c_void_p,C.c_void_p,C.c_void_p]; k.CreateFileW.restype=C.c_void_p
+        h=k.OpenProcess(0x1F0FFF,False,p); g_=k.CreateFileW(C.c_wchar_p(os.path.join(SORTIE,n)),0x40000000,0,None,2,0x80,None); r=dbg.MiniDumpWriteDump(h,p,g_,0x1000|0x40|0x20,None,None,None); k.CloseHandle(C.c_void_p(g_)); dire('image',n,r)
+    dire('machine',sys.getwindowsversion()[:3],os.environ.get('M')); silence('taskkill /im WWAHost.exe /f'); faites=0; restes=[]; noirs=[]; temps=[]; mal=[]; d0=time.time(); limite=int(sys.argv[4])-150
+    for n in range(80):
+        if time.time()-d0>limite: break
+        sorte=('tel quel','fond et icônes changés juste avant','Explorateur tout neuf','au calme depuis trente secondes')[n%4] if n else 'dès le début'
+        if n%4==1 or not n: fond()
+        elif n%4==2: tuer(pid_de(barre_windows())); time.sleep(1); attendre(explorateur_la,8) or S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); attendre(explorateur_la,20)
+        elif n%4==3: time.sleep(30)
+        p=pid_de(barre_windows() or 0); n0=len(lignes_j()); ecrire_ini(Remplacer=1); lancer(); faites+=1
+        t,v=suivre(75,lambda x: x[0]=='nôtre' or any('ne part pas' in y for y in lignes_j()[n0:]))
+        ok=bureau_a_nous(); temps.append(t) if ok else None; dire(n+1,sorte,'| prise' if ok else '| PAS PRISE',t,v[-4:])
+        if ok: time.sleep(2)
+        else:
+            restes.append(n+1); photo(f'reste-{n+1}'); resume('au renoncement'); explorateurs()
+            len(restes)<3 and dump(p,f'explorateur-{n+1}.dmp')
+            t,v=suivre(60,lambda x: x==('Windows','barre')); time.sleep(1); entier=vue()==('Windows','barre'); dire('   ensuite, sans rien faire :',v,'| bureau et barre de Windows là :',entier,t)
+            t2,v2=suivre(12,lambda x: x[0]=='aucun'); photo(f'reste-{n+1}-ensuite'); resume('ensuite')
+            if not entier or t is None or t>3 or t2 is not None: noirs.append((n+1,t,t2))
+            [print('      ',x) for x in lignes_j()[n0:]]; explorateurs()
+        r=commande('--quitter'); t,v=suivre(20,lambda x: x==('Windows','barre')); (r[0]!=0 or t is None) and (mal.append((n+1,r,t)),dire('   rendue :',r,t,v))
+        nos() and time.sleep(2); remise(); time.sleep(3)
+    T=sorted(temps); dire('COMPTE prises',faites,'| pas parti',len(restes),restes,'| sans bureau ou sans barre ensuite',len(noirs),noirs,'| mal rendues',len(mal),mal,'| temps médian',T and T[len(T)//2],'au plus',T and T[-1])
+    verifier('la place est toujours prise',not restes,restes); verifier('jamais de bureau noir après un renoncement',not noirs,noirs); verifier('toujours rendue',not mal,mal)
 if ETAPE=='jeutard':
     import shutil,winreg
     os.makedirs('prog/vieille',exist_ok=True); os.path.exists('prog/avant.exe') and shutil.copyfile('prog/avant.exe','prog/vieille/Barre.exe'); NEUVE=BARRE; vraie=verifier

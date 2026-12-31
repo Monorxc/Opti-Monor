@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [windows-2025]
-        lot: ['vite 1200','place 900','coupure 600','commandes 600','pannes 800','refus 1000','jeutard 1750','jeutard-b 1750','jeumenu 1500','jeutouche 1200','jeualt 1500','alttab 900','touchewin 1300','icones 1650','icones-b 1650','iconesplus 1200','ecransicones 1300','fondanime 900','unites 60']
+        machine: [windows-11-arm]
+        lot: ['prises 1600','prises-b 1600','prises-c 1600','prises-d 1600','prises-e 1600','prises-f 1600']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
