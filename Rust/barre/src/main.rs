@@ -2002,6 +2002,10 @@ fn main() {
             return;
         }
         // Une barre arrêtée avec la session, ou en même temps que son secours, n'a pas pu tout remettre : c'est fait maintenant.
+        if sans_lui {
+            // Arrêtée d'un coup avec son secours, puis rouverte par `Depart.exe` : les fenêtres de ses autres bureaux sont encore cachées.
+            cachette::tout_remontrer();
+        }
         let reste = !sans_lui && !secours::finir_le_travail(1500);
         if let Err(e) = lancer(&args, reste) {
             noter(&format!("la barre n'a pas pu s'ouvrir : {e}"));

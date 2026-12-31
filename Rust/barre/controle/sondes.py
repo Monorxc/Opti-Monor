@@ -322,8 +322,8 @@ def du_store(faire,titres):
     d=apparait(faire,lambda f: classe(f)=='ApplicationFrameWindow' and any(t in texte(f).lower() for t in titres),30); fini.append(1); T.join(2); d['explorateur_vu']=len(vu); d['ok']=d['ok'] and not vu; return d
 def frapper(*v):
     u.keybd_event.argtypes=[C.c_ubyte,C.c_ubyte,W.DWORD,C.c_void_p]
-    for x in v: u.keybd_event(x,0,1 if x in(0x5B,0xB7) else 0,None); time.sleep(.03)
-    for x in v[::-1]: u.keybd_event(x,0,3 if x in(0x5B,0xB7) else 2,None); time.sleep(.03)
+    for x in v: u.keybd_event(x,0,1 if x in(0x5B,0xB7,0x25,0x27) else 0,None); time.sleep(.03)
+    for x in v[::-1]: u.keybd_event(x,0,3 if x in(0x5B,0xB7,0x25,0x27) else 2,None); time.sleep(.03)
 def s_parametres(): return du_store(lambda: frapper(0x5B,0x49),('settings','paramètres'))
 def s_calculatrice():
     try: winreg.CloseKey(winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,'calculator'))
@@ -332,9 +332,6 @@ def s_calculatrice():
 def s_place_rendue():
     u.GetPropW.restype=C.c_void_p; u.GetPropW.argtypes=[H,W.LPCWSTR]; t=attendre(lambda: u.GetShellWindow() and u.GetPropW(u.GetShellWindow(),'OptiMonor.Bureau') and not des('ShellAppRuntime.exe'),90); return dict(ok=t is not None,delai=t,explorateur=len(des('explorer.exe')))
 
-def frapper(*v):
-    """Des touches appuyées ensemble, comme au clavier."""
-    [u.keybd_event(x,0,1 if x in (0x5b,0x25,0x27) else 0,0) for x in v]; [u.keybd_event(x,0,(1 if x in (0x5b,0x25,0x27) else 0)|2,0) for x in reversed(v)]
 def s_bureaux():
     """Les bureaux de la barre, au clavier : un de plus, y aller, y emporter une fenêtre, un programme qui rappelle, fermer. Une fenêtre cachée par son programme le reste."""
     f="import tkinter as t,sys;r=t.Tk();r.title(sys.argv[1]);r.geometry('300x200+80+80');sys.argv[1].endswith('cache') and r.withdraw();sys.argv[1].endswith('rappelle') and r.after(9000,lambda:(r.deiconify(),r.lift(),r.focus_force()));r.mainloop()"

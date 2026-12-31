@@ -155,6 +155,8 @@ pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
     if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--largeurs", "--repli", "--cartes", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
         return Ok(());
     }
+    // « --bureaux 42 » avec l'un des autres : le repère de quatre bureaux, le troisième à l'écran.
+    BUREAUX.store(crate::apres(args, "--bureaux").and_then(|n| n.parse().ok()).unwrap_or(0), Ordering::Relaxed);
     VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli"), Ordering::Relaxed);
     FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli") as usize, Ordering::Relaxed);
     let p = if VITRINE.load(Ordering::Relaxed) { programmes_de_windows() } else { faux_programmes(sous) };
@@ -723,6 +725,11 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         }
         12 => {
             dire(b.repliee(), "le fichier reparti, elle se replie", String::new());
+            if let Some((nombre, ici)) = bureaux() {
+                BUREAUX.store(nombre * 10 + (ici + 1) % nombre, Ordering::Relaxed);
+                b.fenetres()?;
+                dire(b.repliee(), "changer de bureau ne la rouvre pas", String::new());
+            }
             // Rouverte au milieu du repli : elle repart de là où elle est.
             b.revenir_au_bord(true)?;
             b.se_retirer()?;

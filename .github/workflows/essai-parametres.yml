@@ -13,10 +13,10 @@ jobs:
   essai:
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['croise 900', 'fondu 300 cas 700']
+        lot: ['croise 900', 'fondu 300 cas 700', 'b-changements-260 640 b-magasin-3 640', 'b-arrets-20 640 b-prises-9 640', 'b-coupures-10 640 controle 600']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 26
     env:

@@ -96,7 +96,8 @@ impl Monde for Reel {
         unsafe { GetForegroundWindow() }.0 as isize
     }
     fn donner(&mut self, f: isize) {
-        let but = if f == 0 { unsafe { GetShellWindow() } } else { h(f) };
+        // Un bureau vide : le clavier va à notre bureau, même pendant que l'hôte des applications du Store tient la place de celui de Windows.
+        let but = if f == 0 { interface::nos_bureaux().first().copied().unwrap_or_else(|| unsafe { GetShellWindow() }) } else { h(f) };
         // Elle vient d'être remontrée : le temps qu'elle le soit vraiment, sans attendre un programme lent.
         let limite = Instant::now() + Duration::from_millis(120);
         while f != 0 && !unsafe { IsWindowVisible(but) }.as_bool() && Instant::now() < limite {
