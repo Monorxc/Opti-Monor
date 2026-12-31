@@ -328,6 +328,8 @@ def annonce():
     dire('tâche',silence('schtasks /create /tn EssaiExplorateur /tr explorer.exe /sc once /st 00:00 /rl limited /it /f'),silence('taskkill /im explorer.exe /f')); time.sleep(1.5)
     if any(x['nom'].lower()=='explorer.exe' for x in processus()): dire('Windows en a déjà relancé un'); silence('taskkill /im explorer.exe /f')
     silence('schtasks /run /tn EssaiExplorateur'); attendre(explorateur_la,25); time.sleep(8); v=voir(); dire('après :',v,[(x['pid'],niveau(x['pid'])) for x in processus() if x['nom'].lower()=='explorer.exe']); return v[-1:]==['True']
+def aides(): return ps1("Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'rundll32.exe','explorer.exe','dllhost.exe' -or $_.Name -eq 'Barre.exe' } | ForEach-Object { '['+$_.Name+' '+$_.ProcessId+' '+$_.CreationDate.ToString('HH:mm:ss')+' '+$_.ThreadCount+' '+(($_.CommandLine -replace '\\s+',' ')+(' '*110)).Substring(0,110).Trim()+']' }")
+voir=lambda: S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split()
 if ETAPE=='iconesplus':
     annonce(); E=[(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))]; voulu,libres=semer(E); b=os.path.join(os.environ['USERPROFILE'],'Desktop')
     def defview(): return u.GetParent(vue_icones())
@@ -386,7 +388,7 @@ if ETAPE=='icones' or ETAPE=='ecransicones':
         if n%3==1: bouger('chez nous'); time.sleep(2)
         if n%3==2:
             touche(0x5B,0x49); attendre(parametres,25); time.sleep(6); ecart(f'tour {n+1}, Explorateur revenu pour les Paramètres',voulu); silence('taskkill /im SystemSettings.exe /f'); attendre(bureau_a_nous,60); time.sleep(8); ecart(f'tour {n+1}, reparti',voulu)
-        r=commande('--rendre'); attendre(explorateur_la,15); time.sleep(6); ecart(f'tour {n+1}, rendue',voulu); n<2 and photo(f'icones-{n+1}c'); n%2 and commande('--quitter')
+        n>0 and dire('avant le retour',aides()); r=commande('--rendre'); dire('revenu',attendre(explorateur_la,15)); time.sleep(6); ecart(f'tour {n+1}, rendue',voulu); n<2 and photo(f'icones-{n+1}c'); v_=voir(); dire('INSCRIT' if v_[-1:]==['True'] else 'MAL INSCRIT',v_,reglages_windows()[2][:26],aides()); n%2 and commande('--quitter')
         if n==0: journal(10)
     commande('--quitter')
     if appli: appli.kill(); time.sleep(4)
@@ -453,8 +455,6 @@ if ETAPE=='plateau':
     V[0].terminate(); time.sleep(3); V[1].terminate(); time.sleep(5); photo('plateau-2')
 if ETAPE=='malade':
     # L'Explorateur relancé par nous s'inscrit-il toujours auprès de Windows ? Sinon, qui était là, et cela passe-t-il ?
-    def aides(): return ps1("Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'rundll32.exe','explorer.exe','dllhost.exe' -or $_.Name -eq 'Barre.exe' } | ForEach-Object { '['+$_.Name+' '+$_.ProcessId+' '+$_.CreationDate.ToString('HH:mm:ss')+' '+$_.ThreadCount+' '+(($_.CommandLine -replace '\\s+',' ')+(' '*110)).Substring(0,110).Trim()+']' }")
-    voir=lambda: S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split()
     dire('au départ',voir(),aides()); bons=0
     for n in range(18):
         dossier=n%3!=2; titre(f'Tour {n+1}'+(', un dossier ouvert' if dossier else ''))
@@ -523,11 +523,11 @@ if ETAPE in ('jeualt','jeutouche'):
         for mode in (('lent','bord','exclusif','brut') if ETAPE=='jeualt' else ('bord','exclusif','lent')):
             j=jeu(mode); aller(note); aller(j); time.sleep(1); dire(mode,'jeu devant',devant()==j,'barre visible',bool(barre_visible()))
             if ETAPE=='jeualt':
-                import random; h=random.Random(3); rates=[]; temps=[]; quelle={}; sorte_d=lambda f: 'depuis le jeu' if f==j else 'depuis le bureau'; combien={'lent':200,'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'lent':120,'bord':12,'exclusif':12,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
+                import random; h=random.Random(3); rates=[]; temps=[]; quelle={}; sorte_d=lambda f: 'depuis le jeu' if f==j else 'depuis le bureau'; combien={'lent':200,'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'lent':80,'bord':60,'exclusif':60,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
                 for n in range(combien):
                     d0=devant()
                     if d0 not in (j,note): perdus+=1; aller(j); d0=devant()
-                    but=note if d0==j else j; sorte=('court','long','double')[n%3]; t0=time.time()
+                    but=note if d0==j else j; sorte=('court','long','double','long')[n%4]; t0=time.time()
                     if sorte=='court': bas(0x12,9); haut(9,0x12)
                     elif sorte=='long':
                         longs+=1; bas(0x12,9); haut(9); time.sleep(h.choice((.25,.6,1.0))); o=liste(); ouvertes+=bool(o); quelle[(sorte_d(d0),'la nôtre' if visible('alt-tab') else 'celle de Windows' if o else 'aucune')]=quelle.get((sorte_d(d0),'la nôtre' if visible('alt-tab') else 'celle de Windows' if o else 'aucune'),0)+1; haut(0x12)
