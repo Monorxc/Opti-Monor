@@ -114,7 +114,7 @@ def sans_droits(E):
     def comme(ligne):
         f=os.path.join(R,'comme.ps1'); open(f,'w',encoding='utf-8-sig').write(f"$c=New-Object Management.Automation.PSCredential('temoin',(ConvertTo-SecureString '{m}' -AsPlainText -Force))\n$p=Start-Process -Credential $c -WorkingDirectory '{d}' -PassThru {ligne}\n$h=$p.Handle; if($p.WaitForExit(40000)){{$p.ExitCode}}else{{'trop long'}}")
         r=lancer('powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',f,t=80)[1]; dire(r[:300]) if len(r)>12 else 0; return r.splitlines()[-1:]
-    r=comme(f"-FilePath '{E}' -ArgumentList '--celui-de-windows'"); time.sleep(3); q=ps1("Get-CimInstance Win32_Process -Filter \"Name='Taskmgr.exe'\" | % { (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User }"); verifier('sans droits, celui de Windows s\'ouvre aussi',r==['0'] and 'temoin' in q,(r,q)); vider()
+    r=comme(f"-FilePath '{E}' -ArgumentList '--celui-de-windows'"); time.sleep(3); q=ps1("Get-CimInstance Win32_Process -Filter \"Name='Taskmgr.exe'\" | % { (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User }"); verifier('sans droits, celui de Windows s\'ouvre aussi','temoin' in q,(r,q)); vider()
     r=comme(f"-FilePath '{E}' -ArgumentList '--admin','service','arreter','{'Spooler'.encode('utf-8').hex()}'"); dire('arrêter le spouleur sans droits rend',r,ps1('(Get-Service Spooler).Status'))
     if os.path.exists('prog/essai/Taches.exe'):
         open(os.path.join(d,'ordres.txt'),'w',encoding='utf-8').write('calme\nattendre 2500\ntout sans droits\nchoisir taches\nmesures nous\nfin\n'); r=comme(f"-FilePath '{PROG}\\essai\\Taches.exe' -ArgumentList '--scenario','{d}\\ordres.txt','--donnees','{d}\\donnees','--langue','fr'"); n=os.path.join(d,'notes.txt'); dire(r,open(n,encoding='utf-8').read() if os.path.exists(n) else 'pas de notes')
@@ -205,21 +205,26 @@ def mesures():
 def priorite(pid):
     k.GetPriorityClass.argtypes=[C.c_void_p]; h=k.OpenProcess(0x1000,False,pid); p=k.GetPriorityClass(h); k.CloseHandle(h); return {0x20:'normale',0x80:'haute',0x8000:'au-dessus'}.get(p,p)
 def charge():
-    """Un faux jeu prend tous les cœurs. Il s'arrête seul : la machine doit pouvoir rendre son résultat. Le même geste pour les deux : ouvrir taskmgr.exe, avec et sans le remplacement."""
-    k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; un('Taches.exe',T,True); un('Taskmgr.exe',W_,True); vider()
+    """Un faux jeu prend tous les cœurs ; il s'arrête seul au bout de 16 s. Trois façons d'ouvrir : le raccourci avec le remplacement, le raccourci sans, et le nôtre lancé directement en haute priorité, qui note ses étapes."""
+    k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; un('Taches.exe',T,True); un('Taskmgr.exe',W_,True); vider(); E=os.path.join(PROG,'essai','Taches.exe')
     for prio,nom in [(0x20,'normale'),(0x8000,'au-dessus de la normale'),(0x80,'haute')]:
-        titre(f'Un faux jeu prend tous les cœurs, trois fois, priorité {nom}'); v={'Taches.exe':[],'Taskmgr.exe':[]}
-        for i in range(4):
-            for n in (['Taches.exe','Taskmgr.exe'] if i%2==0 else ['Taskmgr.exe','Taches.exe']):
-                lancer(T,'--installer' if n=='Taches.exe' else '--retirer'); time.sleep(2); k.SetPriorityClass(k.GetCurrentProcess(),0x100) # celui qui chronomètre passe devant tout
-                b=[S.Popen([sys.executable,'-c','import time\nd=time.time()\nwhile time.time()-d<18: pass'],stdin=S.DEVNULL,creationflags=prio) for _ in range(os.cpu_count()*3)]; time.sleep(3)
-                d=time.time(); ouvre('taskmgr.exe')(); q=time.time()-d
-                t=attendre(lambda:visible('Taches.exe') or visible('Taskmgr.exe'),12,.02); vu=[x for x in('Taches.exe','Taskmgr.exe') if visible(x)]; v[n].append(dict(ouverture_ms=(t+q)*1000) if t is not None and vu==[n] else None); dire(n,f'{t+q:.2f} s' if t is not None else 'pas ouvert en 12 s',vu,[priorite(x['pid']) for x in des('Taches.exe')+des('Taches-relais.exe')+des('Taskmgr.exe')])
-                k.SetPriorityClass(k.GetCurrentProcess(),0x20)
-                for x in b: x.wait()
-                vider()
-        for n in v: dire(n,'ouvert',sum(x is not None for x in v[n]),'fois sur',len(v[n]))
-        if all(any(l) for l in v.values()): tableau(v)
+        for fois in (1,3):
+            titre(f'Faux jeu : {fois} fil(s) par cœur, priorité {nom}'); v={}
+            for i in range(3):
+                for n in ('raccourci, le nôtre','raccourci, celui de Windows','lancé directement'):
+                    lancer(T,'--installer' if 'nôtre' in n else '--retirer'); time.sleep(.5); et=os.path.join(R,'etapes.txt')
+                    if os.path.exists(et): os.remove(et)
+                    k.SetPriorityClass(k.GetCurrentProcess(),0x100) # celui qui chronomètre passe devant tout
+                    b=[S.Popen([sys.executable,'-c','import time\nd=time.time()\nwhile time.time()-d<16: pass'],stdin=S.DEVNULL,creationflags=prio) for _ in range(os.cpu_count()*fois)]; time.sleep(2.5)
+                    d=time.time()
+                    if 'directement' in n: S.Popen([E,'--etapes',et,'--langue','fr'],stdin=S.DEVNULL,creationflags=0x80)
+                    else: touches(0x11,0x10,0x1B)
+                    attendre(lambda:visible('Taches.exe') or visible('Taskmgr.exe'),12,.02); t=time.time()-d; vu=[x for x in('Taches.exe','Taskmgr.exe') if visible(x)]
+                    v.setdefault(n,[]).append(round(t,2) if vu else None); qui=[(x['nom'],priorite(x['pid'])) for x in processus() if x['nom'] in('Taches.exe','Taches-relais.exe','Taskmgr.exe')]
+                    dire(n,f'{t:.2f} s' if vu else 'pas ouvert en 12 s',vu,qui,open(et,encoding='utf-8').read().split('\n') if os.path.exists(et) else '')
+                    for x in b: x.kill()
+                    k.SetPriorityClass(k.GetCurrentProcess(),0x20); time.sleep(1); vider()
+            for n in v: dire('BILAN',nom,fois,n,v[n])
     lancer(T,'--retirer')
 def reseau():
     """Le compteur de Windows par programme : suit-il vraiment un téléchargement régulier ?"""

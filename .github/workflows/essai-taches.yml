@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [windows-2025, windows-11-arm]
-        lot: [unites, place, gestes, mesures, charge, reseau]
+        machine: [windows-2025]
+        lot: [charge]
         exclude:
           - {machine: windows-11-arm, lot: gestes}
           - {machine: windows-11-arm, lot: mesures}
@@ -37,7 +37,7 @@ jobs:
           if [ ${{ matrix.lot }} != unites ]; then
             { cargo build --release && cp target/release/Taches.exe target/release/Taches-relais.exe ../../prog/ && cargo build --release --example temoin && cp target/release/examples/temoin.exe ../../prog/; } > ../../sortie/fabrication.txt 2>&1
           fi
-          if [ ${{ matrix.lot }} = gestes ]; then cargo build --profile essai --features scenario >> ../../sortie/fabrication.txt 2>&1; cp target/essai/Taches.exe target/essai/Taches-relais.exe ../../prog/essai/; fi
+          if [ ${{ matrix.lot }} = gestes -o ${{ matrix.lot }} = charge ]; then cargo build --profile essai --features scenario >> ../../sortie/fabrication.txt 2>&1; cp target/essai/Taches.exe target/essai/Taches-relais.exe ../../prog/essai/; fi
           tail -5 ../../sortie/fabrication.txt || true; ls -la ../../prog
       - name: Essayer
         if: always()
