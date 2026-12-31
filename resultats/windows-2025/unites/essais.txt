@@ -1,37 +1,37 @@
     Updating crates.io index
  Downloading crates ...
-  Downloaded windows-numerics v0.3.1
-  Downloaded windows-link v0.2.1
-  Downloaded unicode-ident v1.0.27
+  Downloaded windows-collections v0.3.2
+  Downloaded windows-interface v0.59.3
   Downloaded windows-result v0.4.1
   Downloaded windows-strings v0.5.1
-  Downloaded windows-implement v0.60.2
-  Downloaded quote v1.0.47
-  Downloaded windows-collections v0.3.2
-  Downloaded windows-future v0.3.2
-  Downloaded windows-interface v0.59.3
   Downloaded windows-threading v0.2.1
-  Downloaded windows-core v0.62.2
+  Downloaded windows-future v0.3.2
+  Downloaded windows-implement v0.60.2
+  Downloaded windows-link v0.2.1
+  Downloaded windows-numerics v0.3.1
   Downloaded proc-macro2 v1.0.113
+  Downloaded unicode-ident v1.0.27
+  Downloaded windows-core v0.62.2
+  Downloaded quote v1.0.47
   Downloaded syn v2.0.119
   Downloaded windows v0.62.2
    Compiling proc-macro2 v1.0.113
-   Compiling unicode-ident v1.0.27
    Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
    Compiling windows-link v0.2.1
-   Compiling windows-result v0.4.1
    Compiling windows-strings v0.5.1
+   Compiling windows-result v0.4.1
    Compiling windows-threading v0.2.1
    Compiling opti-taches v0.1.0 (D:\a\Opti-Monor\Opti-Monor\Rust\taches)
    Compiling syn v2.0.119
-   Compiling windows-interface v0.59.3
    Compiling windows-implement v0.60.2
+   Compiling windows-interface v0.59.3
    Compiling windows-core v0.62.2
-   Compiling windows-collections v0.3.2
-   Compiling windows-future v0.3.2
    Compiling windows-numerics v0.3.1
+   Compiling windows-future v0.3.2
+   Compiling windows-collections v0.3.2
    Compiling windows v0.62.2
-    Finished `essai` profile [optimized] target(s) in 51.18s
+    Finished `essai` profile [optimized] target(s) in 55.54s
      Running unittests src\main.rs (target\essai\build\opti-taches/193211493d996a02\out\Taches-193211493d996a02.exe)
 
 running 40 tests
@@ -59,21 +59,21 @@ test langue::essais::tout_est_traduit ... ok
 test menu::essais::jamais_hors_de_l_ecran ... ok
 test pages::essais::nombres ... ok
 test perf::essais::lignes_de_la_carte ... ok
-test perf::essais::vraies_mesures ... 2 disques en 48µs
+test perf::essais::vraies_mesures ... 2 disques en 84.6µs
 2 réseaux
-9 programmes sur la carte, en 135.6µs
+9 programmes sur la carte, en 139.2µs
 ok
 test reglages::essais::a_leur_place ... ok
 test reglages::essais::aller_retour ... ok
 test releve::essais::reponse_abimee ... ok
-test releve::essais::se_trouve_lui_meme ... premier relevé : 6.8401ms, 154 programmes
-relevé suivant : 1.6586ms
-mesurés au réseau : 154
+test releve::essais::se_trouve_lui_meme ... premier relevé : 7.1709ms, 144 programmes
+relevé suivant : 1.2352ms
+mesurés au réseau : 144
 ok
 test remplacer::essais::a_qui ... ok
 test remplacer::essais::ce_que_windows_ajoute ... ok
 test services::essais::inconnu ... ok
-test services::essais::vrais_services ... 259 services en 16.819ms
+test services::essais::vrais_services ... 259 services en 20.1232ms
 ok
 test themes::essais::toujours_lisible ... ok
 test toile::essais::chiffres_alignes ... ok
@@ -84,5 +84,5 @@ test toile::essais::textes ... ok
 test vital::essais::demandes ... ok
 test vital::essais::jamais_arretables ... ok
 
-test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
 
