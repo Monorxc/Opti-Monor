@@ -69,6 +69,13 @@ print('vide' if f.i==v[0] else 'pleine' if f.i==v[1] else f'autre {f.i} {v}')'''
 def icone(): return S.run([sys.executable,'-c',ICONE],capture_output=True,text=True).stdout.strip()
 # ------------------------------------------------------------------ Un lecteur de la Corbeille à part : pas celui de Dossiers
 def racines(): m=k.GetLogicalDrives(); return [chr(65+i)+':\\' for i in range(26) if m>>i&1 and k.GetDriveTypeW(chr(65+i)+':\\') in(2,3)]
+TENUES=[0]
+def fiche_brute(p):
+    """Toute neuve, elle est parfois tenue un instant par un autre programme de Windows."""
+    for i in range(100):
+        try: return open(p,'rb').read()
+        except PermissionError: TENUES[0]+=1; time.sleep(.03)
+    return open(p,'rb').read()
 def dedans(seulement=None):
     """[(fichier $R, son origine ou None, taille, date)]"""
     v=[]
@@ -80,7 +87,7 @@ def dedans(seulement=None):
                 if x[:2].upper()!='$R' or x.upper()=='$RECYCLE.BIN': continue
                 p=d+'\\'+x
                 try:
-                    b=open(d+'\\$I'+x[2:],'rb').read(); q=struct.unpack_from('<qqq',b); o=(b[28:28+2*struct.unpack_from('<I',b,24)[0]] if q[0]==2 else b[24:]).decode('utf-16-le','surrogatepass').split('\0')[0]
+                    b=fiche_brute(d+'\\$I'+x[2:]); q=struct.unpack_from('<qqq',b); o=(b[28:28+2*struct.unpack_from('<I',b,24)[0]] if q[0]==2 else b[24:]).decode('utf-16-le','surrogatepass').split('\0')[0]
                     v.append((p,o,q[1],q[2]))
                 except (OSError,struct.error) as e: v.append((p,None,0,0)); dire('    fiche illisible :',x,repr(e)[:200],'winerror',getattr(e,'winerror',None),'là :',os.path.exists(d+'\\$I'+x[2:]))
     return v

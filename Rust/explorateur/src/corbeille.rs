@@ -146,10 +146,24 @@ fn ramener(origine: PathBuf, ici: &Path, lettres: u32) -> PathBuf {
 }
 /// La fiche de cet élément. `None` : perdue, ou illisible.
 pub fn fiche(p: &Path) -> Option<Fiche> {
+    fiche_en(p, &mut Duration::from_millis(300))
+}
+/// Une fiche toute neuve est parfois tenue un instant par Windows ou l'antivirus : elle est redemandée, tant qu'il reste de la patience.
+fn fiche_en(p: &Path, patience: &mut Duration) -> Option<Fiche> {
     use std::io::Read;
     let mut o = vec![];
+    let f = loop {
+        match std::fs::File::open(chemins::pour_ouvrir(&fiche_de(p))) {
+            Err(e) if e.raw_os_error() == Some(ERROR_SHARING_VIOLATION.0 as i32) && !patience.is_zero() => {
+                let n = Duration::from_millis(20).min(*patience);
+                std::thread::sleep(n);
+                *patience -= n;
+            }
+            r => break r.ok()?,
+        }
+    };
     // Une vraie fiche ne dépasse pas la longueur d'un chemin.
-    std::fs::File::open(chemins::pour_ouvrir(&fiche_de(p))).ok()?.take(80_000).read_to_end(&mut o).ok()?;
+    f.take(80_000).read_to_end(&mut o).ok()?;
     let mut f = lire_fiche(&o)?;
     f.origine = ramener(f.origine, p, unsafe { GetLogicalDrives() });
     Some(f)
@@ -260,6 +274,8 @@ pub fn lire(ou: &[PathBuf], mots: &Mots, arret: &Arc<AtomicBool>, avancer: &dyn 
     let (mut l, mut e) = (Liste::vide(Sorte::Corbeille), Etat::default());
     let mut rangs: HashMap<PathBuf, u32> = HashMap::new();
     let mut prochain = (Instant::now(), 250u64);
+    // Pour toutes ensemble : la page n'attend jamais longtemps.
+    let mut patience = Duration::from_secs(1);
     let r = Demandes::poser(ou, arret);
     for (n, d) in ou.iter().enumerate() {
         // Ce qui est déjà lu se montre pendant qu'un disque se réveille.
@@ -273,7 +289,7 @@ pub fn lire(ou: &[PathBuf], mots: &Mots, arret: &Arc<AtomicBool>, avancer: &dyn 
                 return (l, e);
             }
             let vrai = d.join(OsString::from_wide(&b.nom));
-            let f = fiche(&vrai);
+            let f = fiche_en(&vrai, &mut patience);
             // Sa fiche est perdue : montré quand même, sous le nom qu'il a ici. Sinon il prendrait de la place sans que personne ne le voie.
             let (nom, dossier, taille, quand) = match &f {
                 Some(f) => (f.origine.file_name().unwrap_or_default(), f.origine.parent().unwrap_or(Path::new("")), f.taille, f.quand),
@@ -425,8 +441,9 @@ pub fn restaurer(v: &[PathBuf], cote: bool) -> Bilan {
     }
     let (mut b, mut rates, mut partis, mut pris) = (Bilan::default(), Rates::default(), vec![], vec![]);
     let mut l: Vec<(&PathBuf, Fiche)> = vec![];
+    let mut patience = Duration::from_secs(3);
     for p in v {
-        match fiche(p) {
+        match fiche_en(p, &mut patience) {
             _ if parti(p) => partis.push(fiche(p).map_or(p.clone(), |f| f.origine)),
             Some(f) => l.push((p, f)),
             // Le dossier de la Corbeille lui-même ne se voit plus : le disque a été retiré.
@@ -755,6 +772,31 @@ pub mod essais {
         assert!(existe(&fiche_de(rc)));
         faire(&Op::Annuler { v: j.traces.clone(), quand: i64::MAX, sur: false }, &rien);
         assert!(existe(&c) && plus_rien(rc));
+    }
+    /// L'antivirus regarde la fiche au moment où on la demande.
+    #[test]
+    fn une_fiche_tenue_un_instant() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let b = bac("corbeille-tenue");
+        let a = b.fichier("tenue.txt", b"x");
+        let r = jeter(&a, 1, 0);
+        let tenir = |ms| {
+            let f = std::fs::OpenOptions::new().read(true).share_mode(0).open(fiche_de(&r)).unwrap();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(ms));
+                drop(f);
+            })
+        };
+        let t = tenir(120);
+        assert_eq!(fiche(&r).map(|f| f.origine), Some(a.clone()));
+        t.join().unwrap();
+        // Tenue trop longtemps : la page ne reste pas bloquée.
+        let (t, d) = (tenir(700), Instant::now());
+        assert!(fiche(&r).is_none() && d.elapsed() < Duration::from_millis(650));
+        t.join().unwrap();
+        let t = tenir(120);
+        assert!(restaurer(&[&r], false).souci.is_empty() && a.is_file());
+        t.join().unwrap();
     }
     /// Les droits d'un fichier, écrits comme Windows les écrit.
     fn droits(p: &Path) -> String {

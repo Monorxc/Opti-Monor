@@ -1,6 +1,6 @@
 """Restaurer, supprimer, vider : chaque façon, après Windows et après nous."""
 from bac import *
-from bac import _s,_v
+from bac import _s,_v,_windows_jette
 def cas_restaurer(qui,jette):
     titre(f'Mis à la Corbeille par {qui}'); au_depart(); base=R+'\\'+qui
     noms=['simple.txt','é à 🎈 ñ 漢字.txt','sans extension','double.tar.gz','.commence par un point','x'*200+'.txt']
@@ -65,6 +65,13 @@ def cas_jonction():
     au_depart(); d=R+'\\partage'; os.makedirs(d); S.run(['icacls',d,'/grant','*S-1-5-32-546:(OI)(CI)(M)'],capture_output=True); nettoyer(r'C:\Essai Cible'); c=fichier(r'C:\Essai Cible\precieux.txt',b'precieux'); fichier(d+'\\plein\\a.txt'); S.run(['cmd','/c','mklink','/J',d+'\\plein\\lien',r'C:\Essai Cible'],capture_output=True); S.run(['cmd','/c','mklink','/J',d+'\\seule',r'C:\Essai Cible'],capture_output=True)
     v=[d+'\\plein',d+'\\seule']; avant=[droits(c),droits(r'C:\Essai Cible')]; a=droits(d+'\\plein\\a.txt'); windows_jette(v); r=restaurer(ou(v)); ok('jonctions restaurées',os.path.exists(d+'\\plein\\lien\\precieux.txt') and os.path.exists(d+'\\seule\\precieux.txt'),r['souci'],len(r['traces'])); ok('les droits de ce qu’elles montrent n’ont pas bougé',[droits(c),droits(r'C:\Essai Cible')]==avant,avant,droits(c)); ok('ceux du dossier sont revenus',droits(d+'\\plein\\a.txt')==a,a,droits(d+'\\plein\\a.txt'))
     for x in(d+'\\plein\\lien',d+'\\seule'): os.path.lexists(x) and os.rmdir(x)
+def cas_aussitot():
+    """Restauré dans l'instant : la fiche peut être encore tenue."""
+    au_depart(); d='C:\\$Recycle.Bin\\'+SID; rates=0; souci=''; a=Aide(); f=fichier(R+'\\aussitot.txt',b'x')
+    for i in range(150):
+        _windows_jette([f]); b=[d+'\\'+x for x in os.listdir(d) if x[:2]=='$R']; a.envoyer(7,_v(b)+struct.pack('<I',0)); r=a.recevoir()
+        if not os.path.exists(f): rates+=1; souci=r['souci']; time.sleep(1); restaurer(ou([f])); fichier(f,b'x')
+    a.fin(); ok('jeté puis restauré aussitôt, 150 fois',not rates,rates,souci)
 def cas_beaucoup(jette):
     au_depart(); v=[fichier(R+f'\\{i%20}\\f{i}.txt',b'%d'%i) for i in range(2000)]; e={x:un(x) for x in v}; t=time.time(); jette(v); dire(f'   2000 jetés en {time.time()-t:.1f} s'); b=ou(v); t=time.time(); r=restaurer(b); d=time.time()-t
     ok('2000 fichiers restaurés d’un coup',len(b)==2000 and all(os.path.exists(x) and un(x)==e[x] for x in v),f'{d:.2f} s',r['souci'])
@@ -80,7 +87,7 @@ def series():
         for c in(cas_restaurer,cas_place,cas_supprimer):
             try: c(qui,j)
             except Exception: import traceback; dire(traceback.format_exc()[-900:]); RATES.append(f'{c.__name__} {qui}')
-    for c in(cas_droits,cas_jonction,lambda:cas_beaucoup(windows_jette),cas_refus):
+    for c in(cas_aussitot,cas_droits,cas_jonction,lambda:cas_beaucoup(windows_jette),cas_refus):
         try: c()
         except Exception: import traceback; dire(traceback.format_exc()[-900:]); RATES.append('erreur')
-def bilan(): dire(f'{FAITS[0]} vérifications, RATÉS : {len(RATES)}',RATES)
+def bilan(): dire('fiches tenues, vues par l’essai :',TENUES[0]); dire(f'{FAITS[0]} vérifications, RATÉS : {len(RATES)}',RATES)
