@@ -1,60 +1,72 @@
 début gestes
 
 ===== Services, pour de vrai
-03:46:58 avant Running
-03:46:59 OK    arreter le spouleur (0, 'Stopped')
-03:46:59 OK    demarrer le spouleur (0, 'Running')
-03:47:00 OK    redemarrer le spouleur (0, 'Running')
-03:47:00 OK    un vital est refusé 17
-03:47:00 avec des dépendants ['AudioEndpointBuilder', 'BFE', 'Dhcp', 'EventLog', 'EventSystem', 'LanmanWorkstation', 'MSMQ', 'NcbService']
-03:47:00 OK    un service désactivé ne démarre pas 12
+04:09:10 avant Running
+04:09:10 OK    arreter le spouleur (0, 'Stopped')
+04:09:10 OK    demarrer le spouleur (0, 'Running')
+04:09:11 OK    redemarrer le spouleur (0, 'Running')
+04:09:11 OK    un vital est refusé 17
+04:09:12 avec des dépendants ['AudioEndpointBuilder', 'BFE', 'Dhcp', 'EventLog', 'EventSystem', 'LanmanWorkstation', 'MSMQ', 'NcbService']
+04:09:12 OK    un service désactivé ne démarre pas 12
 
 ===== Démarrage, pour de vrai
-03:47:01 OK    éteindre, rallumer, éteindre (compte) [(0, '030000002989b097d998dd01'), (0, '020000000000000000000000'), (0, '0300000049aab897d998dd01')]
-03:47:01 la commande est toujours là : "C:\Windows\System32\notepad.exe" /essai
-03:47:02 OK    éteindre, rallumer, éteindre (PC) [(0, '030000004eca0798d998dd01'), (0, '020000000000000000000000'), (0, '030000001faf0f98d998dd01')]
-03:47:02 la commande est toujours là : "C:\Windows\System32\notepad.exe" /essai
+04:09:12 OK    éteindre, rallumer, éteindre (compte) [(0, '03000000a0a339b1dc98dd01'), (0, '020000000000000000000000'), (0, '030000009acd41b1dc98dd01')]
+04:09:12 la commande est toujours là : "C:\Windows\System32\notepad.exe" /essai
+04:09:13 OK    éteindre, rallumer, éteindre (PC) [(0, '03000000de3f8db1dc98dd01'), (0, '020000000000000000000000'), (0, '03000000248094b1dc98dd01')]
+04:09:13 la commande est toujours là : "C:\Windows\System32\notepad.exe" /essai
 "C:\Windows\System32\notepad.exe" /essai
 
 ===== Programmes, pour de vrai
-03:47:21 programmes code 0
-debut processeur 7.5, 4 cœurs, mémoire 2694 sur 16378, 2 disques, 2 réseaux, 0 cartes, 167 programmes, 167 avec réseau, 0 avec ligne, admin true
-normal pid 4800 | processeur 0.00 | mémoire 1.2 Mo | disque 0.00 Mo/s | réseau Some(0.0) Mo/s | carte 0.0 | ligne false | chemin true
-normal | programmes | 144 lignes, choix Some("t-normal") | figée true | Some("« t-normal » est fermé.") | None | panneau false
-tetu | programmes | 143 lignes, choix Some("t-tetu") | figée false | None | Some("« t-tetu » est toujours ouvert / Il pose peut-être une question, ou il enregistre encore : regarde sa fenêtre. L'arrêter de force fait perdre ce qui n'est pas enregistré. [Arrêter de force]") | panneau false
-fige | programmes | 143 lignes, choix Some("t-fige") | figée true | Some("« t-tetu » est arrêté.") | Some("« t-fige » ne répond plus / Il ne peut pas se fermer lui-même. L'arrêter de force fait perdre ce qui n'est pas enregistré. [Arrêter de force]") | panneau false
-cache | programmes | 143 lignes, choix Some("t-cache") | figée true | Some("« t-cache » est arrêté.") | None | panneau false
-arbre | programmes | 143 lignes, choix Some("t-arbre") | figée true | Some("« t-cache » est arrêté.") | Some("Arrêter « t-arbre » et tout ce qu'il a lancé ? / 21 programmes seront arrêtés de force : t-arbre. Ce qui n'est pas enregistré est perdu. [Tout arrêter]") | panneau false
-fini | programmes | 143 lignes, choix Some("t-arbre") | figée true | Some("« t-arbre » est arrêté, et tout ce qui allait avec (21 en tout).") | None | panneau false
+04:09:33 programmes code 0
+debut processeur 2.4, 4 cœurs, mémoire 2710 sur 16378, 2 disques, 2 réseaux, 0 cartes, 169 programmes, 169 avec réseau, 0 avec ligne, admin true
+normal pid 2940 | processeur 0.00 | mémoire 1.2 Mo | disque 0.00 Mo/s | réseau Some(0.0) Mo/s | carte 0.0 | ligne false | chemin true
+normal | programmes | 146 lignes, choix Some("t-normal") | figée true | Some("« t-normal » est fermé.") | None | panneau false
+tetu | programmes | 145 lignes, choix Some("t-tetu") | figée false | None | Some("« t-tetu » est toujours ouvert / Il pose peut-être une question, ou il enregistre encore : regarde sa fenêtre. L'arrêter de force fait perdre ce qui n'est pas enregistré. [Arrêter de force]") | panneau false
+fige | programmes | 145 lignes, choix Some("t-fige") | figée true | Some("« t-tetu » est arrêté.") | Some("« t-fige » ne répond plus / Il ne peut pas se fermer lui-même. L'arrêter de force fait perdre ce qui n'est pas enregistré. [Arrêter de force]") | panneau false
+cache | programmes | 145 lignes, choix Some("t-cache") | figée true | Some("« t-cache » est arrêté.") | None | panneau false
+arbre | programmes | 145 lignes, choix Some("t-arbre") | figée true | Some("« t-cache » est arrêté.") | Some("Arrêter « t-arbre » et tout ce qu'il a lancé ? / 21 programmes seront arrêtés de force : t-arbre. Ce qui n'est pas enregistré est perdu. [Tout arrêter]") | panneau false
+fini | programmes | 145 lignes, choix Some("t-arbre") | figée true | Some("« t-arbre » est arrêté, et tout ce qui allait avec (21 en tout).") | None | panneau false
 
-03:47:21 OK    fermé proprement : code 0 0
-03:47:21 OK    les autres arrêtés de force {'normal': 0, 'tetu': 1, 'fige': 1, 'cache': 1, 'arbre': 1}
-03:47:21 OK    tout l'arbre (21) est parti 
+04:09:33 OK    fermé proprement : code 0 0
+04:09:33 OK    les autres arrêtés de force {'normal': 0, 'tetu': 1, 'fige': 1, 'cache': 1, 'arbre': 1}
+04:09:33 OK    tout l'arbre (21) est parti 
 
 ===== Vital
-03:47:23 vital code 0
-lsass | programmes | 139 lignes, choix None | figée true | None | None | panneau false
-csrss | programmes | 139 lignes, choix None | figée true | None | None | panneau false
+04:09:34 vital code 0
+lsass | details | 144 lignes, choix Some("lsass.exe") | figée false | Some("Windows s'arrêterait avec « Autorité de sécurité » : il ne se ferme pas d'ici.") | None | panneau false
+csrss | details | 144 lignes, choix Some("csrss.exe") | figée true | Some("Windows s'arrêterait avec « Processus d'exécution client-serveur » : il ne se ferme pas d'ici.") | None | panneau false
 
-03:47:23 ECHEC refusés 
+04:09:34 OK    refusés 
+
+===== Vraie souris
+dessus | programmes | 141 lignes, choix None | figée true | None | None | panneau false
+partie | programmes | 141 lignes, choix None | figée false | None | None | panneau false
+
+04:09:41 OK    l'ordre tient sous la souris, puis repart 
 
 ===== Réseau et processeur
-03:47:28 mesures code 0
-curl, limité à 8 Mo/s : rien de choisi
-curl : rien de choisi
-python, un cœur entier pid 9600 | processeur 0.00 | mémoire 11.7 Mo | disque 0.00 Mo/s | réseau Some(0.0) Mo/s | carte 0.0 | ligne false | chemin true
-pendant processeur 27.0, 4 cœurs, mémoire 2703 sur 16378, 2 disques, 2 réseaux, 0 cartes, 144 programmes, 144 avec réseau, 0 avec ligne, admin true
+04:09:46 mesures code 0
+curl, limité à 8 Mo/s pid 9308 | processeur 0.00 | mémoire 1.6 Mo | disque 8.88 Mo/s | réseau Some(3.46) Mo/s | carte 0.0 | ligne true | chemin true
+curl pid 9308 | processeur 0.00 | mémoire 1.6 Mo | disque 8.87 Mo/s | réseau Some(0.0) Mo/s | carte 0.0 | ligne true | chemin true
+un cœur entier pid 8904 | processeur 24.95 | mémoire 3.6 Mo | disque 0.00 Mo/s | réseau Some(0.0) Mo/s | carte 0.0 | ligne true | chemin true
+pendant processeur 26.2, 4 cœurs, mémoire 2706 sur 16378, 2 disques, 2 réseaux, 0 cartes, 146 programmes, 146 avec réseau, 142 avec ligne, admin true
 
-03:47:28 cœurs 4 soit 25.0 % pour un cœur entier
-03:47:28 ping between account names and security IDs was done.
-False
-03:47:33 ECHEC sans droits, celui de Windows s'ouvre aussi (['    + FullyQualifiedErrorId : InvokeMethodOnNull'], '')
-03:47:33 arrêter le spouleur sans droits rend ['    + FullyQualifiedErrorId : InvokeMethodOnNull'] Running
-03:47:34 ['    + FullyQualifiedErrorId : InvokeMethodOnNull'] pas de notes
+04:09:46 cœurs 4 soit 25.0 % pour un cœur entier
+04:09:47 curl 0
+04:09:47 temoin
+True
+04:09:53 curl 0
+04:09:58 curl 0
+04:10:04 curl 0
+04:10:09 OK    sans droits, celui de Windows s'ouvre aussi (['0'], 'temoin')
+04:10:10 arrêter le spouleur sans droits rend ['11'] Running
+04:10:14 ['0'] sans droits processeur 0.4, 4 cœurs, mémoire 2790 sur 16378, 2 disques, 2 réseaux, 0 cartes, 147 programmes, 27 avec réseau, 0 avec ligne, admin false
+nous : rien de choisi
+
 
 ===== Explorateur
-03:47:35 explorateur code 0
-question | programmes | 140 lignes, choix None | figée true | None | Some("Redémarrer l'Explorateur ? / Le bureau et la barre des tâches disparaissent quelques secondes, puis reviennent. Tes dossiers ouverts se ferment, et une copie de fichiers en cours s'arrête. [Redémarrer]") | panneau false
+04:10:15 explorateur code 0
+question | programmes | 143 lignes, choix None | figée false | None | Some("Redémarrer l'Explorateur ? / Le bureau et la barre des tâches disparaissent quelques secondes, puis reviennent. Tes dossiers ouverts se ferment, et une copie de fichiers en cours s'arrête. [Redémarrer]") | panneau false
 
-03:47:35 RATÉS : ['refusés', "sans droits, celui de Windows s'ouvre aussi"]
+04:10:15 RATÉS : aucun
 code de fin : 0
