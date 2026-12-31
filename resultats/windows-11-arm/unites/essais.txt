@@ -1,19 +1,19 @@
     Updating crates.io index
  Downloading crates ...
   Downloaded proc-macro2 v1.0.113
-  Downloaded windows-implement v0.60.2
+  Downloaded windows-threading v0.2.1
+  Downloaded windows-strings v0.5.1
+  Downloaded windows-future v0.3.2
+  Downloaded windows-interface v0.59.3
   Downloaded windows-numerics v0.3.1
   Downloaded windows-collections v0.3.2
-  Downloaded windows-interface v0.59.3
-  Downloaded quote v1.0.47
-  Downloaded windows-future v0.3.2
-  Downloaded windows-threading v0.2.1
+  Downloaded windows-core v0.62.2
+  Downloaded windows-implement v0.60.2
   Downloaded windows-link v0.2.1
-  Downloaded windows-strings v0.5.1
+  Downloaded quote v1.0.47
   Downloaded unicode-ident v1.0.27
   Downloaded windows-result v0.4.1
   Downloaded syn v2.0.119
-  Downloaded windows-core v0.62.2
   Downloaded windows v0.62.2
    Compiling proc-macro2 v1.0.113
    Compiling quote v1.0.47
@@ -27,8 +27,8 @@
    Compiling windows-implement v0.60.2
    Compiling windows-interface v0.59.3
    Compiling windows-core v0.62.2
-   Compiling windows-numerics v0.3.1
    Compiling windows-future v0.3.2
+   Compiling windows-numerics v0.3.1
    Compiling windows-collections v0.3.2
    Compiling windows v0.62.2
     Finished `essai` profile [optimized] target(s) in 1m 07s
@@ -59,21 +59,21 @@ test langue::essais::tout_est_traduit ... ok
 test menu::essais::jamais_hors_de_l_ecran ... ok
 test pages::essais::nombres ... ok
 test perf::essais::lignes_de_la_carte ... ok
-test perf::essais::vraies_mesures ... 2 disques en 78.1µs
+test perf::essais::vraies_mesures ... 2 disques en 76.5µs
 2 réseaux
-9 programmes sur la carte, en 167.5µs
+9 programmes sur la carte, en 155.2µs
 ok
 test reglages::essais::a_leur_place ... ok
 test reglages::essais::aller_retour ... ok
 test releve::essais::reponse_abimee ... ok
-test releve::essais::se_trouve_lui_meme ... premier relevé : 7.794ms, 151 programmes
-relevé suivant : 1.5609ms
-mesurés au réseau : 151
+test releve::essais::se_trouve_lui_meme ... premier relevé : 7.9287ms, 156 programmes
+relevé suivant : 1.6265ms
+mesurés au réseau : 155
 ok
 test remplacer::essais::a_qui ... ok
 test remplacer::essais::ce_que_windows_ajoute ... ok
 test services::essais::inconnu ... ok
-test services::essais::vrais_services ... 280 services en 36.1803ms
+test services::essais::vrais_services ... 280 services en 30.9555ms
 ok
 test themes::essais::toujours_lisible ... ok
 test toile::essais::chiffres_alignes ... ok
@@ -84,5 +84,5 @@ test toile::essais::textes ... ok
 test vital::essais::demandes ... ok
 test vital::essais::jamais_arretables ... ok
 
-test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
 
