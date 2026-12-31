@@ -224,8 +224,9 @@ def cherche(l):
 def modifier(e):
     """Clic droit sur la recherche, puis « Déplacer… » au clavier : le vrai chemin de la personne."""
     # Sous une fenêtre agrandie, elle se replie : la souris au bord de l'écran la rouvre d'abord.
-    z=principale(); q=rect(z[0]) if z[0] else e
-    if q[3]-q[1]<30: souris((q[0]+q[2])//2,u.GetSystemMetrics(1)-1,12); t=attendre(lambda: rect(z[0])[3]-rect(z[0])[1]>=30,4,.05); time.sleep(.6); e=rect(z[0]); dire('   repliée, rouverte en',t,e)
+    def haute():
+        s_=visible('souris'); r_=W.RECT(); s_ and u.GetWindowRgnBox(C.c_void_p(s_[0]),C.byref(r_)); return r_.bottom-r_.top
+    if haute()<30: souris((e[0]+e[2])//2,e[3]-1,12); t=attendre(lambda: haute()>=30,4,.05); time.sleep(.6); dire('   repliée, rouverte en',t,haute())
     souris(e[0]+34,milieu_barre(e),8); bouton(8); bouton(16); m=attendre(lambda: fen('#32768'),4); time.sleep(.5); photo('g-menu'); verifier('clic droit sur un élément : son menu',m)
     touche(0x28); touche(0x28); touche(0x0D); r=attendre(lambda: visible('détail'),4); time.sleep(.8); return verifier('« Déplacer » ouvre « Modifier la barre »',r)
 def tirer(a,b,quoi,photo_en_route=None):
@@ -270,7 +271,7 @@ if ETAPE=='place':
     def verre():
         s_=visible('détail - souris'); o=rect(s_[0]); r=W.RECT(); u.GetWindowRgnBox(C.c_void_p(s_[0]),C.byref(r)); return o[0]+r.left,o[1]+r.top,o[0]+r.right,o[1]+r.bottom
     clic=lambda x,y: (souris(x,y,4),time.sleep(.3),bouton(2),bouton(4),time.sleep(1.2))
-    def carte(n,note): p=verre(); clic(p[0]+18+404*(2*n+1)//6,p[3]-58-(40 if note else 0)-32-37); time.sleep(2)
+    def carte(n,note): p=verre(); cx,cy={1:(356,235),2:(83,143),0:(220,235)}[n]; clic(p[0]+cx,p[3]-cy); time.sleep(2)
     if modifier(B):
         p=verre(); dire('panneau',p); clic(p[2]-100,p[3]-76); p=verre(); clic(p[2]-97,p[1]+31); photo('3-ecrans')
         carte(1,True); t=travail(); photo('4-arretee'); verifier('« Arrêtées à la barre » : la place est réservée tout de suite',ini('Fenetres')=='1' and t[3]<e[3]-30,(ini('Fenetres'),t)); verifier('... et la fenêtre déjà agrandie remonte',abs(rect(w)[3]-t[3])<=13,(rect(w),t))
@@ -559,7 +560,7 @@ if ETAPE=='plateau':
     V=[S.Popen([sys.executable,os.path.abspath('outils/faux_plateau.py'),x,os.path.abspath(os.path.join(sys.argv[1],f'plateau-{x}.txt'))],creationflags=0x08000000) for x in ('sourd','poli')]; time.sleep(12)
     lire=lambda x: open(os.path.join(sys.argv[1],f'plateau-{x}.txt'),encoding='utf-8').read().split(chr(10))
     dire('chez Windows',lire('sourd')[-2:],lire('poli')[-2:]); photo('plateau-0'); ecrire_ini(Remplacer=1,Fenetres=0); lancer(); verifier('place prise',prise(45)); time.sleep(50); photo('plateau-1'); j=open(os.path.join(D,'barre.log'),encoding='utf-8',errors='replace').read(); journal(10)
-    l_=[x for x in j.split(chr(10)) if "près de l'heure" in x]; verifier("l'icône du programme qui n'écoute pas est nommée",any('non redonnées' in x and 'python' in x.lower() for x in l_),l_)
+    l_=[x for x in j.split(chr(10)) if "près de l'heure" in x]; acceptees=any(x.endswith('ajoutée 1') for x in lire('sourd')); acceptees or dire("Windows a refusé cette icône : rien à comparer sur cette machine"); acceptees and verifier("l'icône du programme qui n'écoute pas est nommée",any('non redonnées' in x and 'python' in x.lower() for x in l_),l_)
     V[0].terminate(); time.sleep(3); V[1].terminate(); time.sleep(5); photo('plateau-2')
 if ETAPE=='malade':
     # L'Explorateur relancé par nous s'inscrit-il toujours auprès de Windows ? Sinon, qui était là, et cela passe-t-il ?
@@ -1016,6 +1017,13 @@ if ETAPE=='prises':
         nos() and time.sleep(2); remise(); time.sleep(3)
     T=sorted(temps); dire('COMPTE prises',faites,'| pas parti',len(restes),restes,'| sans bureau ou sans barre ensuite',len(noirs),noirs,'| mal rendues',len(mal),mal,'| lentes',lents,'| Ne pas déranger',calmes,'| temps médian',T and T[len(T)//2],'au plus',T and T[-1])
     verifier('la place est toujours prise',not restes,restes); verifier('jamais de bureau noir après un renoncement',not noirs,noirs); verifier('toujours rendue',not mal,mal); verifier('« Ne pas déranger » jamais allumé',not calmes and calme()==calme0,calmes)
+if ETAPE=='winr':
+    # Windows + R quand l'Explorateur reste : sans nous, avec nous, puis sans nous.
+    def essai_r(quoi,compte):
+        touche(0x5B,0x52); t=attendre(lambda: [f for f in fen('#32770') if 'run' in texte(f).lower()],10); dire(quoi,'Exécuter',t,'devant',classe(u.GetForegroundWindow()),texte(u.GetForegroundWindow())); photo('r-'+quoi.replace(' ','-')); touche(0x1B); time.sleep(1); return t is not None
+    propre(); time.sleep(5); avant=[essai_r(f'sans nous {n}',0) for n in range(3)]
+    for tour in range(2):
+        ecrire_ini(Remplacer=1,Explorateur=1); lancer(); attendre(lambda: principale()[0],20); time.sleep(12); avec=[essai_r(f'avec nous {tour} {n}',1) for n in range(3)]; commande('--quitter'); time.sleep(5); apres=[essai_r(f'après nous {tour} {n}',0) for n in range(2)]; verifier(f'{tour} : pareil avec nous que sans nous',all(avec) or not all(avant),(avant,avec,apres))
 if ETAPE=='jeumoitie':
     # L'Explorateur ferme son bureau et garde sa barre : la personne n'a plus qu'un fond noir. Provoqué : le fil de son bureau est prié de finir, celui de sa barre est figé.
     import shutil

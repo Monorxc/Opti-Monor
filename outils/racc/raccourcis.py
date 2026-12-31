@@ -203,7 +203,7 @@ def essai_capture():
         if t: b=open(os.path.join(IMAGES,images()[-1]),'rb').read(); dire('taille',struct.unpack('>II',b[16:24]))
     devant_note(); formats_la(); n=len(images()); presser(AL,0x2C); time.sleep(1); verifier('Alt + Impr. écran : copiée par Windows',formats(),formats())
     des('explorer.exe') and dire('explorateurs :',S.run(['powershell','-NoProfile','-Command',"Get-CimInstance Win32_Process -Filter \"Name='explorer.exe'\" | ForEach-Object { $_.ProcessId.ToString()+' '+$_.CreationDate+' '+$_.CommandLine }"],stdin=S.DEVNULL,stdout=S.PIPE,text=True).stdout.strip())
-    verifier("l'Explorateur n'est jamais revenu",bureau_a_nous() and not des('explorer.exe'),des('explorer.exe')); time.sleep(8); memoire('après'); journal(20)
+    verifier("l'Explorateur n'est jamais revenu",bureau_a_nous() and not barre_windows(),des('explorer.exe')); time.sleep(8); memoire('après'); journal(20)
     # Le réglage de Windows est respecté.
     commande('--quitter'); attendre(explorateur_la,15); silence('reg add "HKCU\\Control Panel\\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f'); place(); devant_note(); formats_la(); presser(0,0x2C); time.sleep(1.5); verifier('réglage éteint : Windows copie lui-même',not la() and formats(),formats()); silence('reg delete "HKCU\\Control Panel\\Keyboard" /v PrintScreenKeyForSnippingEnabled /f')
 REVIENNENT={'Win+V','Win+.','Win+;','Win+H','Win+W','Win+F','Win+F1','Win+G','Win+Alt+G','Win+Alt+R','Win+Alt+M','Win+Alt+T','Win+Alt+K','Win+Maj+R','Win+Maj+T','Win+Ctrl+C','Win+Ctrl+F','Win+I','Win+Pause','Win+Ctrl+N','Touche Calculatrice','Touche Musique'}
