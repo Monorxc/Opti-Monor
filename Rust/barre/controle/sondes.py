@@ -8,7 +8,7 @@ def fen(c=None,t=None,p=None):
     N={x['pid']:x['nom'].lower() for x in processus()}
     return [f for f in fenetres() if (not c or classe(f)==c) and (not t or t.lower() in texte(f).lower()) and (not p or N.get(pid_de(f))==p.lower())]
 def masquee(f): m=C.c_int(); C.windll.dwmapi.DwmGetWindowAttribute(C.c_void_p(f),14,C.byref(m),4); return m.value
-def neuves(avant): return [f for f in fenetres() if f not in avant and rect(f)[2]>rect(f)[0] and not masquee(f)]
+def neuves(avant): return [f for f in fenetres() if f not in avant and rect(f)[2]>rect(f)[0] and not masquee(f) and classe(f)!='Progman'] # jamais un bureau : la sonde referme ce qu'elle trouve
 def decrire(v): N={x['pid']:x['nom'] for x in processus()}; return [(classe(f),texte(f)[:60],N.get(pid_de(f))) for f in v][:6]
 def fermer(v): [u.PostMessageW(f,0x10,0,0) for f in v]
 sh.ShellExecuteW.restype=C.c_void_p
@@ -319,7 +319,7 @@ def s_appel_repliee():
 def du_store(faire,titres):
     """Une application du Store se montre, et l'Explorateur ne revient pas pour elle."""
     vu=[]; fini=[]; T=threading.Thread(target=lambda: [(vu.append(1) if (b:=u.GetShellWindow()) and nom_de(pid_de(b)).lower()=='explorer.exe' else None,time.sleep(.1)) for _ in iter(lambda: bool(fini),True)],daemon=True); T.start()
-    d=apparait(faire,lambda f: classe(f)=='ApplicationFrameWindow' and any(t in texte(f).lower() for t in titres),30); fini.append(1); T.join(2); d['explorateur_vu']=len(vu); d['ok']=d['ok'] and not vu; return d
+    d=apparait(faire,lambda f: classe(f) in('ApplicationFrameWindow','CalcFrame') and any(t in texte(f).lower() for t in titres),30); fini.append(1); T.join(2); d['explorateur_vu']=len(vu); d['ok']=d['ok'] and not vu; return d
 def frapper(*v):
     u.keybd_event.argtypes=[C.c_ubyte,C.c_ubyte,W.DWORD,C.c_void_p]
     for x in v: u.keybd_event(x,0,1 if x in(0x5B,0xB7,0x25,0x27) else 0,None); time.sleep(.03)

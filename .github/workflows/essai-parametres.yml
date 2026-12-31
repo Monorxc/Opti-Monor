@@ -16,7 +16,7 @@ jobs:
       max-parallel: 8
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['b-magasin-3 640', 'b-prises-9 640', 'b-coupures-10 760', 'controle 600', 'b-arrets-20 860']
+        lot: ['croise 900', 'cas 700', 'fondu 300 controle 600', 'b-magasin-3 640', 'b-coupures-10 860', 'ref-coupures-10 860']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 26
     env:
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           rustup toolchain install 1.101.0 --profile minimal --no-self-update
-          cd Rust/barre
+          L='${{ matrix.lot }}'; [ "${L#ref}" != "$L" ] && d=Ref || d=Rust; cd $d/barre
           cargo +1.101.0 build --profile essai
           cp target/essai/Barre.exe ../../Barre.exe
       - name: Essayer

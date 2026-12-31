@@ -186,6 +186,12 @@ fn entier() -> bool {
 fn cadres() -> Vec<isize> {
     fenetres::toutes().into_iter().filter(|f| fenetres::classe(fenetres::h(*f)) == "ApplicationFrameWindow" && unsafe { GetWindowTextLengthW(fenetres::h(*f)) } > 0).collect()
 }
+/// Avec les fenêtres ordinaires : la Calculatrice de certains Windows n'est pas une application du Store.
+fn ouvertes() -> Vec<isize> {
+    let mut v = cadres();
+    v.extend(fenetres::toutes().into_iter().filter(|f| unsafe { IsWindowVisible(fenetres::h(*f)) }.as_bool() && fenetres::pour_alt_tab(fenetres::h(*f)) && !fenetres::a_nous(fenetres::h(*f)) && fenetres::classe(fenetres::h(*f)) != "Progman"));
+    v
+}
 /// Une application du Store a une fenêtre, même réduite.
 fn servi() -> bool {
     fenetres::toutes().into_iter().map(fenetres::h).any(|f| unsafe { IsWindowVisible(f).as_bool() && fenetres::classe(f) == "ApplicationFrameWindow" && (IsIconic(f).as_bool() || !fenetres::masquee(f)) })
@@ -264,7 +270,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     h.passer(Etape::La);
                     h.revenir(500);
                     let v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
-                    h.a_revoir = Some((v.clone(), Instant::now(), 0, cadres()));
+                    h.a_revoir = Some((v.clone(), Instant::now(), 0, ouvertes()));
                     return Some(v);
                 } else {
                     h.revenir(15);
@@ -275,7 +281,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                 if let Some((quoi, quand, fois, avant)) = h.a_revoir.take() {
                     // Neuve, ou déjà ouverte et passée devant.
                     let devant = unsafe { GetForegroundWindow() }.0 as isize;
-                    if cadres().iter().any(|f| !avant.contains(f) || *f == devant && !fenetres::masquee(fenetres::h(*f))) || fois >= REDEMANDER {
+                    if ouvertes().iter().any(|f| !avant.contains(f)) || cadres().iter().any(|f| *f == devant && !fenetres::masquee(fenetres::h(*f))) || fois >= REDEMANDER {
                         // Elle est là, ou elle ne viendra pas.
                     } else if quand.elapsed() < TOUJOURS_RIEN {
                         h.a_revoir = Some((quoi, quand, fois, avant));

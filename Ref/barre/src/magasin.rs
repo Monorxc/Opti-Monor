@@ -1,0 +1,490 @@
+//! Paramètres, la Calculatrice et les autres applications du Store, sans faire revenir l'Explorateur.
+//!
+//! Leurs fenêtres ne se montrent que si une partie de Windows, l'interface « immersive », tourne quelque part. D'habitude c'est dans
+//! l'Explorateur ; Windows a aussi un petit programme fait pour ça, `ShellAppRuntime.exe`, sans barre, sans dossiers et sans icônes. Il est
+//! ouvert à la demande, et fermé peu après la dernière de ces applications. Microsoft ne le décrit pas : s'il manque, s'il ne s'ouvre pas ou
+//! s'il s'arrête, l'Explorateur revient un moment, comme avant.
+//!
+//! Il ne reste ouvert que si la place du bureau de Windows est libre, et seule une fenêtre qui disparaît la libère (sinon : code 2, mesuré).
+//! Un second bureau à nous s'ouvre donc d'abord devant le premier, sans prendre la place ; le premier s'en va et finit seul sa copie en
+//! cours, comme quand la barre rend la place. À la fin, le second devient celui de Windows : rien ne se voit, et rien n'est coupé.
+//!
+//! Son numéro est noté avec ce que garde le secours : si tout s'arrête au milieu, celui qui remet l'Explorateur l'arrête d'abord, car il
+//! l'empêcherait de reprendre son bureau. Rien n'est écrit dans les réglages de Windows.
+use crate::evenements::Attente;
+use crate::{bureau, fenetres, interface, noter, secours, touches, M_BUREAU};
+use std::cell::RefCell;
+use std::os::windows::io::AsRawHandle;
+use std::path::PathBuf;
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use windows::core::*;
+use windows::Win32::Foundation::*;
+use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
+use windows::Win32::System::Threading::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+const NOM: &str = "ShellAppRuntime.exe";
+/// Le temps laissé à notre second bureau, à l'ancien pour s'en aller, puis à ce programme pour prendre la place.
+const BUREAU: Duration = Duration::from_secs(8);
+const PLACE: Duration = Duration::from_secs(4);
+const NAISSANCE: Duration = Duration::from_secs(8);
+/// Notre second bureau est ouvert : le temps que le fond et les icônes se dessinent, avant que l'ancien ne s'en aille.
+const SE_DESSINER: Duration = Duration::from_millis(250);
+/// Il tient la place, mais n'a pas fini de s'installer : une application demandée à cet instant démarre et ne se montre pas, une fois sur
+/// deux (mesuré ; jamais une seconde plus tard). Le temps laissé après ses deux dernières fenêtres, et au plus si elles ne viennent pas.
+const S_INSTALLER: Duration = Duration::from_millis(600);
+const SANS_ELLES: Duration = Duration::from_millis(2500);
+/// Toujours rien à l'écran : la demander de nouveau suffit (mesuré), deux fois au plus.
+const TOUJOURS_RIEN: Duration = Duration::from_millis(2500);
+const REDEMANDER: u8 = 2;
+/// Plus aucune application ouverte depuis ce temps : il est fermé. La suivante s'ouvre tout de suite si elle vient avant.
+const APRES_LA_DERNIERE: Duration = Duration::from_secs(30);
+/// Il s'est mal ouvert ou s'est arrêté seul tant de fois : l'Explorateur fait de nouveau le travail, jusqu'à la prochaine ouverture de la barre.
+const ECHECS: usize = 3;
+static RATES: AtomicUsize = AtomicUsize::new(0);
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Etape {
+    Rien,
+    /// Notre second bureau s'ouvre.
+    Bureau,
+    /// Le premier s'en va.
+    Place,
+    /// Le programme de Windows s'ouvre.
+    Naissance,
+    /// Il tient la place, et finit de s'installer.
+    Installation,
+    La,
+}
+struct Hote {
+    etape: Etape,
+    depuis: Instant,
+    lui: Option<(Child, Option<Attente>)>,
+    /// Depuis quand il ne sert plus à rien.
+    vide: Option<Instant>,
+    /// Une copie en cours retient notre premier bureau, et c'est déjà noté.
+    patience: bool,
+    /// Ses dernières fenêtres sont là.
+    entier: Option<Instant>,
+    /// Ce qui vient d'être ouvert juste après son arrivée : quand, combien de fois, et les fenêtres d'avant.
+    a_revoir: Option<(Vec<String>, Instant, u8, Vec<isize>)>,
+    minuterie: usize,
+}
+thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
+/// Ce qui attend qu'il soit là.
+static A_OUVRIR: Mutex<Vec<String>> = Mutex::new(vec![]);
+/// Notre bureau vient de reprendre sa place : l'Explorateur n'y est pour rien.
+static REPRISE: AtomicBool = AtomicBool::new(false);
+pub fn reprise() -> bool {
+    REPRISE.swap(false, Ordering::Relaxed)
+}
+/// La place du bureau n'est pas à nous en ce moment, ou va cesser de l'être.
+static PRETEE: AtomicBool = AtomicBool::new(false);
+pub fn pretee() -> bool {
+    PRETEE.load(Ordering::Relaxed)
+}
+/// Il est ouvert, et une application du Store peut se montrer.
+pub fn la() -> bool {
+    ICI.with(|i| i.try_borrow().is_ok_and(|h| h.etape == Etape::La))
+}
+
+fn programme() -> PathBuf {
+    PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into())).join("System32").join(NOM)
+}
+/// Sans cette marque, laissée par l'Explorateur à l'ouverture de la session, il lancerait lui-même tous les programmes du démarrage.
+fn demarrage_fait() -> bool {
+    use windows::Win32::System::Registry::*;
+    let mut n = 0;
+    let _ = unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut n) };
+    let ou = HSTRING::from(format!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\SessionInfo\\{n}\\RunStuffHasBeenRun"));
+    let mut cle = HKEY::default();
+    unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, &ou, None, KEY_READ, &mut cle).is_ok() && RegCloseKey(cle).is_ok() }
+}
+/// Il pourra montrer les applications du Store quand l'Explorateur sera parti.
+pub fn capable() -> bool {
+    interface::le_vrai_bureau() && RATES.load(Ordering::Relaxed) < ECHECS && programme().is_file() && demarrage_fait()
+}
+fn possible() -> bool {
+    interface::etat() == interface::Etat::Tenue && capable()
+}
+
+/// Ouvre ceci une fois qu'il est là. Faux : c'est à l'Explorateur de le faire. Rien à ouvrir : qu'il soit là, pour ce qu'un autre
+/// programme va demander.
+pub fn ouvrir(quoi: Option<&str>) -> bool {
+    ICI.with(|i| {
+        let Ok(mut h) = i.try_borrow_mut() else { return false };
+        if h.etape == Etape::Rien {
+            if !possible() || !interface::second_bureau() {
+                return false;
+            }
+            PRETEE.store(true, Ordering::Relaxed);
+            h.passer(Etape::Bureau);
+        }
+        // Redemandée par impatience, la même touche n'en ouvre qu'une.
+        let mut v = A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner());
+        let neuf = quoi.filter(|q| !v.iter().any(|x| x == q));
+        v.extend(neuf.map(str::to_string));
+        drop(v);
+        h.vide = None;
+        h.revenir(15);
+        true
+    })
+}
+impl Hote {
+    fn passer(&mut self, e: Etape) {
+        (self.etape, self.depuis) = (e, Instant::now());
+        (self.a_revoir, self.patience) = (None, false);
+    }
+    fn revenir(&mut self, ms: u32) {
+        self.minuterie = unsafe { SetTimer(None, self.minuterie, ms, Some(un_pas)) };
+    }
+    fn arreter(&mut self) -> bool {
+        let Some((mut p, veille)) = self.lui.take() else { return true };
+        drop(veille);
+        let h = HANDLE(p.as_raw_handle() as _);
+        // Avec le code d'une fin voulue : Windows n'ouvre pas l'Explorateur à sa place.
+        let fini = unsafe { TerminateProcess(h, bureau::FIN_VOULUE as u32).is_ok() && WaitForSingleObject(h, 3000) == WAIT_OBJECT_0 };
+        let _ = p.try_wait();
+        if fini {
+            secours::noter_hote(None);
+        }
+        fini
+    }
+    /// Il n'a pas pu s'ouvrir, ou ne tient plus : notre bureau reprend la place, et l'Explorateur ouvrira ce qui attend.
+    fn abandonner(&mut self, pourquoi: &str) -> Vec<String> {
+        let n = RATES.fetch_add(1, Ordering::Relaxed) + 1;
+        noter(&format!("applications du Store : {pourquoi}, l'Explorateur revient les ouvrir ({n} sur {ECHECS})"));
+        self.arreter();
+        self.passer(Etape::Rien);
+        std::mem::take(&mut A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+/// Le programme de la fenêtre qui tient la place du bureau de Windows. Zéro : personne.
+fn a_la_place() -> u32 {
+    let f = unsafe { GetShellWindow() };
+    if f.is_invalid() { 0 } else { interface::programme(f) }
+}
+/// Ses fenêtres à lui, les dernières qu'il ouvre.
+fn entier() -> bool {
+    [w!("ApplicationManager_DesktopShellWindow"), w!("EdgeUiInputTopWndClass")].into_iter().all(|c| unsafe { FindWindowExW(None, None, c, None) }.is_ok())
+}
+/// Les cadres des applications du Store, même cachés : Windows en garde un ou deux d'avance, sans titre.
+fn cadres() -> Vec<isize> {
+    fenetres::toutes().into_iter().filter(|f| fenetres::classe(fenetres::h(*f)) == "ApplicationFrameWindow" && unsafe { GetWindowTextLengthW(fenetres::h(*f)) } > 0).collect()
+}
+/// Tant qu'il est là, la touche Windows seule est à lui, et il ouvre le menu Démarrer de Windows : le nôtre passe devant, l'autre se ferme.
+pub fn regarder_devant(f: HWND) {
+    if pretee() && fenetres::classe(f) == "Windows.UI.Core.CoreWindow" && fenetres::chemin(interface::programme(f)).is_some_and(|c| c.to_lowercase().ends_with("\\startmenuexperiencehost.exe")) {
+        let _ = unsafe { PostMessageW(Some(crate::chef()), WM_SYSCOMMAND, WPARAM(SC_TASKLIST as usize), LPARAM(0)) };
+    }
+}
+/// Une application du Store a une fenêtre, même réduite.
+pub fn servi() -> bool {
+    fenetres::toutes().into_iter().map(fenetres::h).any(|f| unsafe { IsWindowVisible(f).as_bool() && fenetres::classe(f) == "ApplicationFrameWindow" && (IsIconic(f).as_bool() || !fenetres::masquee(f)) })
+}
+unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
+    let _ = KillTimer(None, minuterie);
+    let mut rates = None;
+    let a_faire = ICI.with(|i| {
+        let mut h = i.try_borrow_mut().ok()?;
+        h.minuterie = 0;
+        let depuis = h.depuis.elapsed();
+        match h.etape {
+            Etape::Rien => return None,
+            Etape::Bureau => match interface::second_pret() {
+                Some(t) if t >= SE_DESSINER => {
+                    h.passer(Etape::Place);
+                    h.revenir(15);
+                }
+                None if depuis > BUREAU => rates = Some(h.abandonner("notre second bureau met trop longtemps à s'ouvrir")),
+                _ => h.revenir(30),
+            },
+            Etape::Place => {
+                if interface::premier_parti() && a_la_place() == 0 {
+                    touches::lacher_la_touche(crate::chef());
+                    // Rien de nous ne doit rester accroché à lui.
+                    match Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+                        Ok(p) => {
+                            secours::noter_hote(Some((p.id(), crate::ancien::ne_le(p.id()))));
+                            h.lui = Some((p, None));
+                            h.passer(Etape::Naissance);
+                            h.revenir(15);
+                        }
+                        Err(e) => rates = Some(h.abandonner(&format!("{NOM} ne s'ouvre pas ({e})"))),
+                    }
+                } else if interface::premier_copie() {
+                    // Il finit d'écrire de gros fichiers et n'entend rien d'autre. L'Explorateur ne pourrait pas revenir non plus : on l'attend.
+                    if depuis > PLACE && !h.patience {
+                        h.patience = true;
+                        noter("applications du Store : elles s'ouvriront à la fin de la copie en cours");
+                    }
+                    h.revenir(300);
+                } else if depuis > PLACE {
+                    rates = Some(h.abandonner("la place du bureau ne se libère pas"));
+                } else {
+                    h.revenir(30);
+                }
+            }
+            Etape::Naissance => {
+                let (pid, fini) = h.lui.as_mut().map_or((0, None), |l| (l.0.id(), l.0.try_wait().ok().flatten()));
+                if let Some(c) = fini {
+                    rates = Some(h.abandonner(&format!("{NOM} s'est arrêté aussitôt (code {:#x})", c.code().unwrap_or(0))));
+                } else if pid != 0 && a_la_place() == pid {
+                    interface::accompagner();
+                    h.entier = None;
+                    h.passer(Etape::Installation);
+                    h.revenir(15);
+                } else if depuis > NAISSANCE {
+                    rates = Some(h.abandonner(&format!("{NOM} ne prend pas la place")));
+                } else {
+                    h.revenir(15);
+                }
+            }
+            Etape::Installation => {
+                if h.entier.is_none() && entier() {
+                    h.entier = Some(Instant::now());
+                }
+                if a_la_place() == 0 {
+                    rates = Some(h.abandonner(&format!("{NOM} s'est arrêté en s'installant")));
+                } else if h.entier.is_some_and(|t| t.elapsed() >= S_INSTALLER) || depuis > SANS_ELLES {
+                    if let Some((p, v)) = &mut h.lui {
+                        *v = Attente::nouvelle(HANDLE(p.as_raw_handle() as _), crate::chef(), M_BUREAU, bureau::PLUS_D_HOTE);
+                    }
+                    h.passer(Etape::La);
+                    h.revenir(500);
+                    let v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
+                    h.a_revoir = Some((v.clone(), Instant::now(), 0, cadres()));
+                    return Some(v);
+                } else {
+                    h.revenir(15);
+                }
+            }
+            Etape::La => {
+                let mut v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
+                if let Some((quoi, quand, fois, avant)) = h.a_revoir.take() {
+                    if cadres().iter().any(|f| !avant.contains(f)) || fois >= REDEMANDER {
+                        // Elle est là, ou elle ne viendra pas.
+                    } else if quand.elapsed() < TOUJOURS_RIEN {
+                        h.a_revoir = Some((quoi, quand, fois, avant));
+                    } else {
+                        noter("applications du Store : rien ne s'est montré, demandée de nouveau");
+                        v.extend(quoi.iter().cloned());
+                        h.a_revoir = Some((quoi, Instant::now(), fois + 1, avant));
+                    }
+                }
+                if !v.is_empty() || servi() {
+                    h.vide = None;
+                } else if h.vide.get_or_insert_with(Instant::now).elapsed() > APRES_LA_DERNIERE {
+                    if !h.arreter() {
+                        noter(&format!("{NOM} ne se ferme pas : il est laissé"));
+                    }
+                    h.passer(Etape::Rien);
+                    return Some(vec![]);
+                }
+                let ms = if h.a_revoir.is_some() { 500 } else { 2000 };
+                h.revenir(ms);
+                return Some(v);
+            }
+        }
+        None
+    });
+    if let Some(v) = rates {
+        interface::premier_parti();
+        interface::reprendre_la_place();
+        v.iter().for_each(|q| interface::par_l_explorateur(q));
+        PRETEE.store(false, Ordering::Relaxed);
+        return;
+    }
+    let Some(v) = a_faire else { return };
+    if !la() {
+        REPRISE.store(true, Ordering::Relaxed);
+        PRETEE.store(false, Ordering::Relaxed);
+        interface::reprendre_la_place();
+        touches::prendre(crate::chef());
+    }
+    for q in v {
+        // La barre est occupée à cet instant : au prochain passage.
+        if crate::avec(crate::chef(), |b| b.c.lancer(&q)).is_none() {
+            A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()).push(q);
+        }
+    }
+}
+/// Il s'est arrêté sans que nous l'ayons demandé. Selon son code, Windows ouvre alors l'Explorateur ; sinon notre bureau reprend la place.
+pub fn mort() {
+    let tombe = ICI.with(|i| {
+        let mut h = i.try_borrow_mut().ok()?;
+        let code = h.lui.as_mut().and_then(|l| l.0.try_wait().ok().flatten()).and_then(|c| c.code());
+        let code = code.filter(|_| h.etape == Etape::La)?;
+        RATES.fetch_add(1, Ordering::Relaxed);
+        noter(&format!("{NOM} s'est arrêté (code {code:#x}) : les applications du Store ouvertes ne se voient plus"));
+        h.lui = None;
+        secours::noter_hote(None);
+        h.passer(Etape::Rien);
+        Some(code)
+    });
+    let Some(code) = tombe else { return };
+    PRETEE.store(false, Ordering::Relaxed);
+    if code == bureau::FIN_VOULUE {
+        REPRISE.store(true, Ordering::Relaxed);
+        interface::reprendre_la_place();
+        touches::prendre(crate::chef());
+    } else {
+        interface::revient_seul();
+    }
+}
+/// L'Explorateur doit revenir : il est fermé d'abord, sinon l'Explorateur n'ouvrirait qu'un dossier.
+pub fn rendre() {
+    ICI.with(|i| {
+        if let Ok(mut h) = i.try_borrow_mut() {
+            h.arreter();
+            h.passer(Etape::Rien);
+        }
+    });
+    A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    PRETEE.store(false, Ordering::Relaxed);
+    ecarter();
+}
+/// La même chose depuis n'importe lequel de nos programmes, d'après ce qui a été noté. Seulement celui que nous avons ouvert.
+pub fn ecarter() -> bool {
+    let Some((pid, ne)) = secours::hote_note() else { return true };
+    let lui = fenetres::chemin(pid).is_some_and(|c| programme().as_os_str().eq_ignore_ascii_case(&c)) && crate::ancien::ne_le(pid) == ne;
+    let fini = !lui || interface::le_vrai_bureau() && unsafe {
+        OpenProcess(PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid).is_ok_and(|p| {
+            let r = TerminateProcess(p, bureau::FIN_VOULUE as u32).is_ok() && WaitForSingleObject(p, 3000) == WAIT_OBJECT_0;
+            let _ = CloseHandle(p);
+            r
+        })
+    };
+    if fini {
+        secours::noter_hote(None);
+    }
+    fini
+}
+
+// ------------------------------------------------- Lesquelles en ont besoin ? ------
+
+windows_core::link!("kernel32.dll" "system" fn GetPackagesByPackageFamily(famille: PCWSTR, n: *mut u32, noms: *mut PWSTR, l: *mut u32, texte: *mut u16) -> u32);
+windows_core::link!("kernel32.dll" "system" fn GetPackagePathByFullName(nom: PCWSTR, l: *mut u32, texte: *mut u16) -> u32);
+
+/// Ce qui est demandé est-il une application qui ne se montre pas seule ? Le Bloc-notes, Paint ou le Terminal viennent aussi du Store, mais
+/// ce sont des programmes ordinaires : ils s'ouvrent sans rien de plus.
+pub fn besoin(quoi: &str) -> bool {
+    if quoi.starts_with("ms-settings:") {
+        return true;
+    }
+    if let Some(id) = quoi.strip_prefix("shell:AppsFolder\\") {
+        return immersive(id);
+    }
+    // Une adresse, « calculator: » : Windows sait quelle application lui répond.
+    let Some((sorte, _)) = quoi.split_once(':').filter(|s| s.0.len() > 1 && s.0.bytes().all(|b| b.is_ascii_alphanumeric() || b"+-.".contains(&b))) else { return false };
+    application_de(sorte).is_some_and(|id| immersive(&id))
+}
+/// Personne n'est là pour la montrer : Windows attendrait jusqu'à une minute avant de renoncer. Faux, donc, tout de suite.
+/// Un programme ordinaire venu du Store s'ouvre, mais seulement si on le demande par son identité : par `shell:AppsFolder`, Windows répond
+/// « accès refusé » sans l'Explorateur (mesuré). Rien : à ouvrir comme le reste. Vu de n'importe lequel de nos programmes.
+pub fn ouvrir_seule(quoi: &str) -> Option<bool> {
+    let f = unsafe { GetShellWindow() };
+    if f.is_invalid() || !interface::a_nous(f) {
+        return None;
+    }
+    if besoin(quoi) {
+        return Some(false);
+    }
+    let id = quoi.strip_prefix("shell:AppsFolder\\").filter(|id| id.contains('!'))?;
+    activer(id).then_some(true)
+}
+fn activer(id: &str) -> bool {
+    use windows::Win32::System::Com::{CoAllowSetForegroundWindow, CoCreateInstance, CLSCTX_LOCAL_SERVER};
+    use windows::Win32::UI::Shell::{ApplicationActivationManager, IApplicationActivationManager, AO_NONE};
+    unsafe {
+        CoCreateInstance::<_, IApplicationActivationManager>(&ApplicationActivationManager, None, CLSCTX_LOCAL_SERVER).is_ok_and(|a| {
+            let _ = CoAllowSetForegroundWindow(&a, None);
+            a.ActivateApplication(&HSTRING::from(id), PCWSTR::null(), AO_NONE).is_ok()
+        })
+    }
+}
+fn application_de(sorte: &str) -> Option<String> {
+    use windows::Win32::UI::Shell::{AssocQueryStringW, ASSOCF_IS_PROTOCOL, ASSOCSTR_APPID};
+    let (mut t, mut n) = ([0u16; 512], 512u32);
+    unsafe { AssocQueryStringW(ASSOCF_IS_PROTOCOL, ASSOCSTR_APPID, &HSTRING::from(sorte), None, Some(PWSTR(t.as_mut_ptr())), &mut n) }.ok().ok()?;
+    Some(String::from_utf16_lossy(&t[..t.iter().position(|c| *c == 0)?])).filter(|t| t.contains('!'))
+}
+fn immersive(id: &str) -> bool {
+    let Some((famille, application)) = id.split_once('!') else { return false };
+    dossier_de(famille).and_then(|d| std::fs::read_to_string(d.join("AppxManifest.xml")).ok()).is_some_and(|m| du_manifeste(&m, application))
+}
+fn dossier_de(famille: &str) -> Option<PathBuf> {
+    let famille = HSTRING::from(famille);
+    unsafe {
+        let (mut n, mut l) = (0u32, 0u32);
+        GetPackagesByPackageFamily(PCWSTR(famille.as_ptr()), &mut n, std::ptr::null_mut(), &mut l, std::ptr::null_mut());
+        if n == 0 || l == 0 || n > 64 {
+            return None;
+        }
+        let (mut noms, mut texte) = (vec![PWSTR::null(); n as usize], vec![0u16; l as usize]);
+        if GetPackagesByPackageFamily(PCWSTR(famille.as_ptr()), &mut n, noms.as_mut_ptr(), &mut l, texte.as_mut_ptr()) != 0 || n == 0 {
+            return None;
+        }
+        let (mut o, mut l) = ([0u16; 1024], 1024u32);
+        let ok = GetPackagePathByFullName(PCWSTR(noms[0].0), &mut l, o.as_mut_ptr()) == 0;
+        ok.then(|| PathBuf::from(String::from_utf16_lossy(&o[..(l as usize).saturating_sub(1)])))
+    }
+}
+/// Le manifeste dit comment chaque application du paquet démarre. Un programme ordinaire y a un point d'entrée « de confiance », ou un
+/// comportement de programme ordinaire ; toutes les autres sont immersives.
+fn du_manifeste(m: &str, application: &str) -> bool {
+    let valeur = |b: &str, nom: &str| {
+        b.match_indices(nom).find_map(|(i, _)| {
+            let avant = b[..i].chars().last().is_some_and(|c| c.is_whitespace() || c == ':');
+            let suite = b[i + nom.len()..].trim_start().strip_prefix('=')?.trim_start();
+            let q = suite.chars().next().filter(|q| avant && matches!(q, '"' | '\''))?;
+            Some(suite[1..].split(q).next()?.to_string())
+        })
+    };
+    m.match_indices("<Application").map(|(i, t)| &m[i + t.len()..]).filter(|b| b.starts_with(char::is_whitespace)).filter_map(|b| b.split('>').next()).any(|b| {
+        let ordinaire = valeur(b, "EntryPoint").is_some_and(|e| matches!(e.as_str(), "Windows.FullTrustApplication" | "Windows.PartialTrustApplication"))
+            || valeur(b, "RuntimeBehavior").is_some_and(|c| matches!(c.as_str(), "packagedClassicApp" | "win32App"));
+        valeur(b, "Id").is_some_and(|i| i.eq_ignore_ascii_case(application)) && !ordinaire
+    })
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    #[test]
+    fn les_programmes_ordinaires_n_en_ont_pas_besoin() {
+        let m = r#"<Package><Applications>
+            <Application Id="App" Executable="Notepad\Notepad.exe" EntryPoint="Windows.FullTrustApplication"><x Id="Autre"/></Application>
+            <Application
+                Executable='Calc.exe'
+                EntryPoint = 'CalculatorApp.App'
+                Id = 'Calc' />
+            <Application Id="Neuve" Executable="a.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL"/>
+            <Application Id="Vieille" Executable="b.exe" uap10:RuntimeBehavior="windowsApp" EntryPoint="B.App"/></Applications></Package>"#;
+        assert!(!du_manifeste(m, "App") && !du_manifeste(m, "Neuve"));
+        assert!(du_manifeste(m, "Calc") && du_manifeste(m, "calc") && du_manifeste(m, "Vieille"));
+        assert!(!du_manifeste(m, "Inconnue") && !du_manifeste(m, "Autre") && !du_manifeste("", "App"));
+    }
+    #[test]
+    fn ce_qui_n_est_pas_une_application() {
+        assert!(besoin("ms-settings:") && besoin("ms-settings:sound"));
+        for q in ["C:\\Windows\\explorer.exe", "taskmgr.exe", "", "shell:MyComputerFolder", "https://exemple.fr", "mailto:", "é:x", "shell:AppsFolder\\Pas.Installee_x!App", "shell:AppsFolder\\Brave"] {
+            assert!(!besoin(q), "{q}");
+        }
+    }
+    /// Lu dans les paquets de ce PC, sans rien ouvrir.
+    #[test]
+    fn les_parametres_sont_immersifs() {
+        let id = "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel";
+        if dossier_de("windows.immersivecontrolpanel_cw5n1h2txyewy").is_some() {
+            assert!(immersive(id));
+        }
+    }
+    #[test]
+    fn rien_ne_s_ouvre_pendant_un_essai() {
+        assert!(!possible() && !ouvrir(Some("ms-settings:")) && !pretee() && !la());
+    }
+}
