@@ -1,0 +1,55 @@
+début jeumenu
+00:26:37 OK     machine propre 
+00:26:59 photo jeumenu-0-avant
+00:26:59     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7568, 44)] | nos programmes [] | notes []
+00:26:59    explorateurs : [(7568, 'de', 'parti', 7544)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Version : avant
+00:27:16 place prise True
+00:27:20 bord jeu devant True barre visible False
+00:29:26 AVANT RATÉ avant, bord : soixante fois le menu, avec le clavier 2 ratées, dont 1 où il s'est refermé ; [(38, 'menu fermé', 'C:\\Windows\\system32\\wsl.exe'), (53, 'menu ouvert', 'C:\\Windows\\system32\\wsl.exe')]
+00:29:30 exclusif jeu devant True barre visible False
+00:31:54 AVANT bon avant, exclusif : soixante fois le menu, avec le clavier 0 ratées, dont 0 où il s'est refermé ; []
+00:31:59 lent jeu devant True barre visible False
+00:34:29 AVANT bon avant, lent : soixante fois le menu, avec le clavier 0 ratées, dont 0 où il s'est refermé ; []
+   journal de la barre :
+       31/12 00:27:06 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:27:06 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:27:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+
+===== Version : après
+00:34:55 place prise True
+00:34:59 bord jeu devant True barre visible False
+00:37:05 ECHEC  après, bord : soixante fois le menu, avec le clavier 1 ratées, dont 1 où il s'est refermé ; [(49, 'menu fermé', 'Faux jeu')]
+00:37:10 exclusif jeu devant True barre visible False
+00:39:33 OK     après, exclusif : soixante fois le menu, avec le clavier 0 ratées, dont 0 où il s'est refermé ; []
+00:39:38 lent jeu devant True barre visible False
+00:42:09 ECHEC  après, lent : soixante fois le menu, avec le clavier 1 ratées, dont 1 où il s'est refermé ; [(37, 'menu fermé', 'Untitled - Notepad')]
+   journal de la barre :
+       31/12 00:27:06 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:27:06 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:27:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:34:45 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:34:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:34:46 annonces de fichiers : elles circulent
+
+===== Fin
+00:42:25 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+00:42:25 réglages relus après 0.0 s
+00:42:25 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+00:42:25 photo jeumenu-99-fin
+00:42:25    explorateurs : [(3824, 'de', 'parti', 8884)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 00:27:06 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:27:06 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:27:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:34:45 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 00:34:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:34:46 annonces de fichiers : elles circulent
+00:42:49 PLANTAGES 
+
+===== BILAN jeumenu
+4 réussis, 2 ratés
+   raté : après, bord : soixante fois le menu, avec le clavier
+   raté : après, lent : soixante fois le menu, avec le clavier
+code de fin : 0
