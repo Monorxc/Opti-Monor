@@ -1162,6 +1162,7 @@ def bureaux():
         if not f: return r
         if u.GetPropW(f,'OptiMonor.Bureau'): r.append((f,pid_de(f)))
 def ligne(p): return ps1(f"(Get-CimInstance Win32_Process -Filter 'ProcessId={p}').CommandLine",20)
+def repond_(f): return bool(u.SendMessageTimeoutW(H(f),0,0,0,2,500,None))
 def stable(s=4):
     d=time.time()
     while time.time()-d<s:
@@ -1171,7 +1172,7 @@ def stable(s=4):
 def sans_accueil(echap=True):
     for v_ in (0x1B,0xE8) if echap else (0xE8,): u.keybd_event(v_,0,0,0); u.keybd_event(v_,0,2,0)
     time.sleep(.3)
-if ETAPE in('copie','sonde'):
+if ETAPE in('copie','sonde','stagne'):
     # La machine ARM de GitHub ouvre ses questions de premier démarrage en plein écran, qui prennent le clavier et la place.
     silence(r'reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f')
     silence(r'reg add HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement /v ScoobeSystemSettingEnabled /t REG_DWORD /d 0 /f'); sans_accueil()
@@ -1221,15 +1222,41 @@ if ETAPE=='copie':
                     for _ in range(5):
                         if u.GetForegroundWindow()==q[-1]: break
                         u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.7)
-                    u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); touche(0x0D); time.sleep(1.5)
+                    u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); 
                     # Windows 11 n'y met parfois aucun bouton sous la touche Entrée : cliquer, comme une personne.
-                    if u.IsWindow(H(q[-1])) and 'Replace' in texte(q[-1]): r_=W.RECT(); u.GetWindowRect(H(q[-1]),C.byref(r_)); u.SetCursorPos(r_.left+170,r_.top+124); time.sleep(.3); u.mouse_event(2,0,0,0,0); time.sleep(.08); u.mouse_event(4,0,0,0,0); time.sleep(1.5); dire('cliqué',copies(p))
+                    for _ in range(4):
+                        if not u.IsWindow(H(q[-1])) or 'Replace' not in texte(q[-1]): break
+                        u.SetWindowPos(H(q[-1]),H(-1),0,0,0,0,0x13); r_=W.RECT(); u.GetWindowRect(H(q[-1]),C.byref(r_)); u.SetCursorPos(r_.left+170,r_.top+124); time.sleep(.4); u.mouse_event(2,0,0,0,0); time.sleep(.08); u.mouse_event(4,0,0,0,0); time.sleep(2); dire('cliqué',(r_.left,r_.top),classe(u.GetForegroundWindow()),copies(p))
             fini=attendre(lambda: not encore(),150,.3); dire('son programme parti',fini,'en tout',round(time.time()-d,1))
             tout=[x for x in noms if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
             verifier(quoi+' : tout est copié en entier',len(tout)==len(noms),(tout,noms)); verifier(quoi+(' : l\'Explorateur est revenu' if sorte in('grosse copie','les deux') else ' : l\'Explorateur est revenu sans attendre la copie'),t is not None and (t<20 or sorte in('grosse copie','les deux')),f'{t} s'); verifier(quoi+' : notre programme finit par partir',fini is not None,fini); journal(8)
             ps1("Get-Process SystemSettings,CalculatorApp -ErrorAction SilentlyContinue | Stop-Process -Force"); silence('taskkill /im Barre.exe /f') if not fini else None; propre(); aide_ and aide_.kill()
     # Ce qui est copié depuis notre bureau se colle encore après.
     titre('Presse-papiers'); une_prise('presse-papiers'); time.sleep(3); u.SetForegroundWindow(u.GetShellWindow()); time.sleep(.4); touche(0x11,0x41); touche(0x11,0x43); time.sleep(1); a=ps1("(Get-Clipboard -Format FileDropList).Count"); commande('--quitter'); time.sleep(2); b=ps1("(Get-Clipboard -Format FileDropList).Count"); verifier('copié depuis le bureau, il se colle encore après',a and a!=[] and a==b,(a,b)); propre()
+if ETAPE=='stagne':
+    # Un disque lent : la copie ne lit ni n'écrit plus rien pendant 25 secondes, et le bureau ne répond pas. Elle doit finir quand même.
+    import filecmp
+    SRC=r'C:\source'; BUR=os.path.join(os.environ['USERPROFILE'],'Desktop'); os.makedirs(SRC,exist_ok=True); GROS=[f'gros {i}.bin' for i in range(3)]
+    for x in GROS:
+        with open(os.path.join(SRC,x),'wb') as f:
+            for _ in range(20): f.write(os.urandom(1<<20)*32)
+    for n in range(6):
+        nom=('--rendre','barre arrêtée net','rien')[n%3]; titre(f'Stagne {n}, {nom}')
+        for x in GROS:
+            try: os.remove(os.path.join(BUR,x))
+            except OSError: pass
+        ecrire_ini(Remplacer=1); lancer()
+        if not verifier(f'stagne {n} : la place est prise',prise(60)): propre(); continue
+        time.sleep(3); p=notre_bureau(); vu=None
+        for _ in range(3):
+            sans_accueil(); ps1("Set-Clipboard -Path "+','.join("'"+os.path.join(SRC,x)+"'" for x in GROS)); f=u.GetShellWindow(); u.SetForegroundWindow(f); time.sleep(.5); touche(0x11,0x56); vu=attendre(lambda: os.path.exists(os.path.join(BUR,GROS[0])),10,.005)
+            if vu is not None: break
+        attendre(lambda: os.path.getsize(os.path.join(BUR,GROS[0]))>0,5,.005); h=k.OpenProcess(0x1F0FFF,False,p); nt.NtSuspendProcess(h); d=time.time(); dire('arrêtée à',[os.path.exists(os.path.join(BUR,x)) for x in GROS],'fenêtres',[(classe(f),bool(u.IsWindowVisible(H(f)))) for f in fenetres() if pid_de(f)==p and classe(f)=='OperationStatusWindow'])
+        if n%3==0: dire(commande('--rendre'))
+        if n%3==1: tuer(principale()[1])
+        time.sleep(max(0,25-(time.time()-d))); vivant=any(x['pid']==p for x in processus()); nt.NtResumeProcess(h); dire('elle reprend',vivant); fini=attendre(lambda: all(os.path.exists(os.path.join(BUR,x)) for x in GROS) and repond_(f),90,.3) if n%3==2 else attendre(lambda: not any(x['pid']==p for x in processus()),120,.3)
+        time.sleep(3); tout=[x for x in GROS if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
+        verifier(f'stagne {n}, {nom} : la copie est entière',tout==GROS,(vivant,fini,tout)); t=attendre(lambda: u.GetShellWindow() and (barre_windows() or bureau_a_nous()),40); resume('ensuite'); verifier(f'stagne {n}, {nom} : un bureau et une barre',t is not None,t); journal(10); propre()
 if ETAPE=='rendreb':
     ORDRE=sys.argv[3].split('-')[1]; limite=time.time()+int(sys.argv[4])-90; noirs=[]; faits=0; rates=0; PAS=(0,.03,.08,.15,.25,.4,.6,.9,1.3,1.8,2.4,3); FIGE=(0,.4,0,1.2,0,2.5,0,4)
     def parti():
@@ -1277,7 +1304,7 @@ if ETAPE=='orphelin':
     for n in range(4) if '-' not in sys.argv[3] else range(4,8):
         titre(f'Orphelin {n}'); ecrire_ini(Remplacer=1); lancer(); attendre(bureaux if n in(2,3) else lambda: any('interface' in x for x in notes()),45,.002); f=u.GetShellWindow(); p=pid_de(f); i=u.GetWindowThreadProcessId(f,None); h=k.OpenThread(2,False,i); dire('son bureau arrêté net',p,i,k.SuspendThread(C.c_void_p(h)))
         # Sa barre disparaît, son bureau reste : Windows refuse alors le nôtre.
-        if n>3: b=barre_windows(); j=u.GetWindowThreadProcessId(b,None); g=k.OpenThread(1,False,j); dire('sa barre enlevée',j!=i and k.TerminateThread(C.c_void_p(g),0),bool(barre_windows()),classe(u.GetShellWindow()))
+        if n>3: b=barre_windows(); j=u.GetWindowThreadProcessId(b,None); fil_=k.OpenThread(1,False,j); dire('sa barre enlevée',j!=i and k.TerminateThread(C.c_void_p(fil_),0),bool(barre_windows()),classe(u.GetShellWindow()))
         vus=set(); dossiers=0; d=time.time(); v=[]
         while time.time()-d<75:
             x=('nôtre' if bureau_a_nous() else 'Windows' if u.GetShellWindow() else 'aucun',bool(barre_windows()),len(bureaux()),len(fen('CabinetWClass')))

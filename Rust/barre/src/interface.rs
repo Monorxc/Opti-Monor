@@ -787,7 +787,8 @@ pub fn arreter_le_notre(pid: u32) -> bool {
     }
     unsafe {
         let Ok(p) = OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return true };
-        let libre = ancien::occupation(pid).is_none() && !ancien::copie(p);
+        let bureau = GetShellWindow();
+        let libre = ancien::occupation(pid).is_none() && !(programme(bureau) == pid && bureau::copie_figee(bureau, p)) && !ancien::copie(p);
         if libre {
             let _ = TerminateProcess(p, bureau::FIN_VOULUE as u32);
         }

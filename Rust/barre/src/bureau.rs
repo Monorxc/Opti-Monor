@@ -521,6 +521,22 @@ unsafe fn mettre_a_part(vue: HWND) -> bool {
     SetParent(vue, Some(ailleurs)).is_ok()
 }
 
+/// Notre bureau ne répond plus : a-t-il déjà copié depuis le geste qu'il traite ? Un disque lent peut rester plusieurs secondes sans rien
+/// écrire, et une copie prise dans une simple liste de fichiers n'a pas toujours sa fenêtre : regarder un instant ne suffit pas.
+pub fn copie_figee(f: HWND, p: HANDLE) -> bool {
+    let avant = unsafe { GetWindowLongPtrW(f, GWLP_USERDATA) } as u64;
+    let la = crate::ancien::mesure(p).0;
+    avant != 0 && la.saturating_sub(avant) > 4 << 20 && encore_utile(&mut SUIVI.lock().unwrap_or_else(|e| e.into_inner()), (f.0 as isize, la), Instant::now())
+}
+/// Ce qu'il avait lu et écrit la dernière fois que ce nombre a changé.
+static SUIVI: std::sync::Mutex<Option<((isize, u64), Instant)>> = std::sync::Mutex::new(None);
+/// Plus un octet depuis deux minutes : ce n'est plus une copie, il est vraiment figé.
+fn encore_utile(suivi: &mut Option<((isize, u64), Instant)>, la: (isize, u64), t: Instant) -> bool {
+    if suivi.is_none_or(|s| s.0 != la) {
+        *suivi = Some((la, t));
+    }
+    suivi.is_some_and(|s| t.duration_since(s.1) < Duration::from_secs(120))
+}
 /// Une copie en cours, une question « Remplacer ? », des propriétés ouvertes : leurs fenêtres sont accrochées au bureau, et Windows les
 /// fermerait avec lui.
 unsafe fn lacher_les_questions(bureau: HWND) {
@@ -639,6 +655,10 @@ fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
                 }
                 let vue = if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) { vue() } else { None };
                 DEDANS.with(|d| d.set(m.hwnd != f || m.message != WM_CLOSE));
+                if !matches!(m.message, WM_MOUSEMOVE | WM_TIMER | WM_PAINT) {
+                    // Lu de l'extérieur si ce message n'en finit pas : voir `copie_figee`.
+                    SetWindowLongPtrW(f, GWLP_USERDATA, crate::ancien::mesure(GetCurrentProcess()).0 as isize);
+                }
                 // F2, Suppr, F5, Ctrl + C… sont ceux de la vue.
                 if !vue.is_some_and(|v| v.TranslateAccelerator(&m) == S_OK) {
                     let _ = TranslateMessage(&m);
@@ -656,6 +676,15 @@ fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
 #[cfg(test)]
 mod essais {
     use super::*;
+    #[test]
+    fn une_copie_ralentie_n_est_pas_un_plantage() {
+        let (mut s, t) = (None, Instant::now());
+        let apres = |s: u64| t + Duration::from_secs(s);
+        assert!(encore_utile(&mut s, (1, 100), t) && encore_utile(&mut s, (1, 100), apres(60)), "un disque lent");
+        assert!(encore_utile(&mut s, (1, 200), apres(110)) && encore_utile(&mut s, (1, 200), apres(200)), "elle avance encore");
+        assert!(!encore_utile(&mut s, (1, 200), apres(240)), "plus rien depuis deux minutes");
+        assert!(encore_utile(&mut s, (2, 200), apres(241)), "un autre bureau");
+    }
     #[test]
     fn seulement_le_bureau() {
         let icone = |n: &str| (n.to_string(), 0, 0);

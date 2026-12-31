@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['copie-0 1500','copie-1 1500','copie-2 1500','copie-3 1500','copie-4 1500','orphelin-b-avant 450','orphelin-b 450','controle 1600','jeutard 1750','jeumenu 1500','jeutouche 1200 alttab 900','jeualt 1500','touchewin 1300 plateau 500 gestes 420','icones 1650','suite 1200','vrai 1200','servi 1080','presse 900 admin 150','agrandie 400']
+        lot: ['stagne-avant 900','stagne 900','orphelin-b 450','copie-0 1500','copie-1 1500','copie-2 1500','copie-3 1500','copie-4 1500','copie-5 1500']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -39,7 +39,7 @@ jobs:
         if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu') || contains(matrix.lot, '-avant')
         timeout-minutes: 8
         run: |
-          case '${{ matrix.lot }}' in *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          case '${{ matrix.lot }}' in stagne-avant*) A=;; *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
           case '${{ matrix.lot }}' in *-avant*) cp "$GITHUB_WORKSPACE/prog/avant.exe" "$GITHUB_WORKSPACE/prog/Barre.exe";; esac
       - name: Outils des notifications et du contrôle
