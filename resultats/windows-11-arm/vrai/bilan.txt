@@ -1,0 +1,144 @@
+début vrai
+23:57:11 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
+23:58:02 son : The command was successfully executed.
+1
+Running
+23:58:02    témoin : None
+23:58:02    réglage du calme : 0x0
+
+===== avec l'Explorateur, notre barre à côté
+23:58:13 photo avec
+23:58:13 OK     avec : aucune carte à nous 
+23:58:13    celle de Windows [(628, 568, 1024, 720)]
+23:58:17       évènement Dismissed +6.52 2
+
+===== ### LA PLACE EST PRISE
+23:58:23 OK     départ : la place est prise 1.56 s
+23:58:29 photo départ
+23:58:29 OK     les anciennes ne reviennent pas 
+23:58:29    SHQueryUserNotificationState ('0x0', 5, '0x4EF ->', 5)
+
+===== simple
+23:58:29 OK     simple : la carte arrive 0.08 s
+23:58:30 photo simple
+23:58:30 OK     simple : pas de bannière de Windows []
+23:58:56 OK     simple : son une fois, par la barre 23:58:29 \Device\HarddiskVolume6\a\Opti-Monor\Opti-Monor\prog\Barre.exe
+
+===== muette
+23:58:56 OK     muette : la carte arrive 0.08 s
+23:58:57 photo muette
+23:58:57 OK     muette : pas de bannière de Windows []
+23:59:23 OK     muette : son coupé personne
+
+===== le clic
+23:59:29 OK     le programme reçoit le clic (ouvert)[Essai.Clic|ouvrir=42&x=Ã©|0]
+23:59:29 OK     la carte est partie 
+
+===== un bouton
+23:59:30 photo boutons
+23:59:35 OK     le programme reçoit le bouton [Essai.Clic|oui=1|0]
+
+===== les mêmes boutons, sans programme pour les entendre
+23:59:37 photo sans-boutons
+
+===== un programme qui n'écoute pas
+23:59:42    fenêtres []
+
+===== ne pas déranger
+23:59:43       évènement Dismissed +0.01 2
+23:59:45 OK     ne pas déranger : pas de carte None s
+23:59:46 photo ne-pas-déranger
+23:59:46 OK     ne pas déranger : pas de bannière de Windows []
+00:00:10 OK     ne pas déranger : son coupé personne
+00:00:10    état ('0x0', 5, '0x4EF ->', 5)
+00:00:12 OK     et rien après coup 
+
+===== bannière coupée
+00:00:14 OK     bannière coupée : pas de carte None s
+00:00:15 photo bannière-coupée
+00:00:15 OK     bannière coupée : pas de bannière de Windows []
+
+===== son coupé
+00:00:15 OK     son coupé : la carte arrive 0.08 s
+00:00:16 photo son-coupé
+00:00:16 OK     son coupé : pas de bannière de Windows []
+00:00:40 OK     son coupé : son coupé personne
+00:00:40       +0.090 table [{'Id': 14, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+
+===== sans bannière demandée
+00:00:40       +0.307 table [{'Id': 15, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+00:00:40       évènement Dismissed +0.01 2
+00:00:40 ECHEC  sans bannière demandée : pas de carte 0.08 s
+00:00:41 photo sans-bannière-demandée
+00:00:41 OK     sans bannière demandée : pas de bannière de Windows []
+
+===== la même, mise à jour
+00:00:41       +1.628 table [{'Id': 16, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+00:00:42       +2.335 table [{'Id': 17, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+00:00:43 photo mise-à-jour
+00:00:44 OK     une seule carte 
+
+===== retirée par son programme
+00:00:45 photo rappel
+D:\a\Opti-Monor\Opti-Monor\outils\notif\vrai.py:56: DeprecationWarning: ToastNotificationHistory.remove_grouped_tag_with_id() is deprecated, use remove() instead
+  titre('retirée par son programme'); toast(xml('Retirée',racine='scenario="reminder"',apres='<actions><action content="Ok" arguments="a"/></actions>'),tag='r',group='g'); attendre(lambda:la(CARTE),3); time.sleep(.8); photo('rappel'); essai('retrait',lambda: TM.get_default().history.remove_grouped_tag_with_id('r','g',AID)); d=attendre(lambda:not la(CARTE),6); verifier('elle s\'en va aussi',d,d); cliquer(0x208)
+00:00:45    retrait : None
+00:00:46 OK     elle s'en va aussi 1.31
+
+===== une bulle
+00:01:09 OK     la bulle a sa carte 22.68
+00:01:09 photo bulle
+00:01:11 OK     le programme le sait montree
+fermee
+cliquee
+
+00:01:34    son personne
+
+===== plein écran
+00:01:37    devant Windows.UI.Core.CoreWindow (112, 36, 912, 720) état ('0x0', 2, '0x4EF ->', 2)
+
+===== en plein écran
+00:01:39 OK     en plein écran : pas de carte None s
+00:01:40 photo en-plein-écran
+00:01:40 OK     en plein écran : pas de bannière de Windows []
+00:01:41 OK     en plein écran : son coupé personne
+00:01:46 OK     rien après coup 
+00:01:46    état après ('0x0', 5, '0x4EF ->', 5)
+
+===== la liste
+00:01:46 OK     Windows + N l'ouvre 0.0
+00:01:47 photo liste
+00:01:47    devant Search
+00:01:47 OK     Échap la ferme 
+00:01:49 OK     un clic ailleurs la ferme 
+
+===== dix d'un coup
+00:01:51 photo dix
+00:01:59 OK     elles partent 
+00:01:59    base intacte 23
+
+===== une adresse
+00:02:05 OK     l'adresse s'ouvre 5.58
+00:02:05 photo adresse
+00:02:09       évènement Dismissed +220.35 2
+00:02:16       évènement Dismissed +200.33 2
+00:02:23       évènement Dismissed +180.07 2
+00:02:30    repris après 24.79
+
+===== ### LE RETOUR
+00:02:43       évènement Dismissed +194.03 2
+00:02:51       évènement Dismissed +195.04 2
+00:02:57       évènement Dismissed +164.97 2
+00:03:03       évènement Dismissed +168.24 2
+00:03:10       évènement Dismissed +148.46 2
+00:03:18       évènement Dismissed +101.05 2
+00:03:21    bannières de Windows au retour [(0.0, [(628, 520, 1024, 720)]), (10.2, []), (16.4, [(628, 568, 1024, 720)])]
+00:03:21 photo retour
+   journal de la barre :
+       30/12 23:58:22 l'Explorateur a laissé sa place : sa mémoire est rendue
+       30/12 23:58:23 annonces de fichiers : elles circulent
+       30/12 23:59:02 icônes près de l'heure : les 1 de Windows sont là
+       31/12 00:02:30 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 00:02:31 annonces de fichiers : elles circulent
+00:03:21 RÉSUMÉ 35 bons sur 36 ratés : ['sans bannière demandée : pas de carte']
+code de fin : 0
