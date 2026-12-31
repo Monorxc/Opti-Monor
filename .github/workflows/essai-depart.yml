@@ -31,8 +31,8 @@ jobs:
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: [temoin-a, croise1, temoin-b, croise2]
-        exclude: [{machine: windows-2025, lot: temoin-a}, {machine: windows-2025, lot: temoin-b}]
+        lot: ['vrai temoin-a 1020','vrai croise1 1020','vrai temoin-b 1020','vrai croise2 1020']
+        exclude: [{machine: windows-2025, lot: 'vrai temoin-a 1020'}, {machine: windows-2025, lot: 'vrai temoin-b 1020'}]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
