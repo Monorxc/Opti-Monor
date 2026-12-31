@@ -231,7 +231,15 @@ pub fn chez_windows(ms: u64) -> Option<Vec<(Avis, isize, Fiche)>> {
         let mut l = Lecteur::default();
         let v = l.lire();
         let fiches = fiches(&l.dossiers, false);
-        let _ = vers.send(v.into_iter().filter_map(|a| Some((l.trouvees.get(&a.id).copied()?, fiches.iter().find(|f| f.id == a.id)?.clone(), a))).map(|(f, i, a)| (a, f, i)).collect());
+        let ouvertes = fenetres_par_programme();
+        let mut tout = vec![];
+        for a in v {
+            let (Some(f), Some(i)) = (l.trouvees.get(&a.id).copied(), fiches.iter().find(|f| f.id == a.id)) else { continue };
+            // Le même programme ouvert deux fois : une seule fiche, deux icônes.
+            let autres = ouvertes.get(&i.chemin.to_lowercase()).filter(|_| i.guid.is_none()).into_iter().flatten().filter(|x| **x != f && ou(**x, i).is_some());
+            tout.extend(std::iter::once(f).chain(autres.copied()).map(|f| (a.clone(), f, i.clone())));
+        }
+        let _ = vers.send(tout);
     }).ok()?;
     recu.recv_timeout(std::time::Duration::from_millis(ms)).ok()
 }

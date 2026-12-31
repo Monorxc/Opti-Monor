@@ -553,7 +553,9 @@ fn fenetres() -> Option<Result<()>> {
             for b in b.iter_mut() {
                 b.ceder()?;
             }
-            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab());
+            // Une liste ouverte finit chez nous, même si un jeu passe devant entre-temps.
+            let ouverte = b.iter().any(|b| b.bascule.is_some());
+            alttab::prendre(b[0].c.chef, b[0].veut_alt_tab() && (ouverte || !b.iter().any(|b| b.jeu_devant())));
             let devant = unsafe { GetForegroundWindow() };
             if fenetres::compte(devant) && !fenetres::a_nous(devant) {
                 b[0].c.passee_devant(devant.0 as isize);

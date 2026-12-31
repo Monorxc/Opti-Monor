@@ -451,6 +451,21 @@ if ETAPE=='plateau':
     dire('chez Windows',lire('sourd')[-2:],lire('poli')[-2:]); photo('plateau-0'); ecrire_ini(Remplacer=1,Fenetres=0); lancer(); verifier('place prise',prise(45)); time.sleep(50); photo('plateau-1'); j=open(os.path.join(D,'barre.log'),encoding='utf-8',errors='replace').read(); journal(10)
     l_=[x for x in j.split(chr(10)) if "près de l'heure" in x]; verifier("l'icône du programme qui n'écoute pas est nommée",any('non redonnées' in x and 'python' in x.lower() and ' 1 sur' in x for x in l_),l_)
     V[0].terminate(); time.sleep(3); V[1].terminate(); time.sleep(5); photo('plateau-2')
+if ETAPE=='malade':
+    # L'Explorateur relancé par nous s'inscrit-il toujours auprès de Windows ? Sinon, qui était là, et cela passe-t-il ?
+    def aides(): return ps1("Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'rundll32.exe','explorer.exe','dllhost.exe' -or $_.Name -eq 'Barre.exe' } | ForEach-Object { '['+$_.Name+' '+$_.ProcessId+' '+$_.CreationDate.ToString('HH:mm:ss')+' '+$_.ThreadCount+' '+(($_.CommandLine -replace '\\s+',' ')+(' '*110)).Substring(0,110).Trim()+']' }")
+    voir=lambda: S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split()
+    dire('au départ',voir(),aides()); bons=0
+    for n in range(12):
+        dossier=n%3!=2; titre(f'Tour {n+1}'+(', un dossier ouvert' if dossier else ''))
+        if dossier: os.startfile(os.environ['SystemDrive']+'\\'); attendre(lambda: fen('CabinetWClass'),10); time.sleep(1)
+        ecrire_ini(Remplacer=1,Fenetres=0); lancer(); time.sleep(5); fermer(fen('CabinetWClass')); dire('place prise',attendre(bureau_a_nous,40)); time.sleep(4); dire('avant',aides())
+        commande('--quitter'); dire('revenu',attendre(explorateur_la,15)); time.sleep(3); dire('juste après',aides()); time.sleep(5); v=voir(); bon=v[-1:]==['True']; bons+=bon; verifier(f'tour {n+1} : inscrit',bon,v)
+        if not bon:
+            for s in (15,40): time.sleep(s); dire('plus tard',s,voir(),aides())
+            dire('réglages enregistrés',reglages_windows()[2][:40]); photo(f'malade-{n+1}')
+            silence('taskkill /im rundll32.exe /f'); time.sleep(3); dire('sans rundll32',voir())
+    dire('inscrits',bons,'sur 12'); journal(30)
 if ETAPE=='epingles':
     import winreg
     sh="$s=New-Object -ComObject WScript.Shell; $d=[Environment]::GetFolderPath('Programs'); foreach($x in @(@('Zebre','notepad.exe',''),@('Abeille','mspaint.exe','%SystemRoot%\\System32\\shell32.dll,43'),@('Milieu','charmap.exe',''))){ $l=$s.CreateShortcut(\"$d\\$($x[0]).lnk\"); $l.TargetPath=\"$env:SystemRoot\\System32\\$($x[1])\"; if($x[2]){$l.IconLocation=$x[2]}; $l.Save() }"
@@ -488,7 +503,7 @@ if ETAPE=='fondanime':
 if ETAPE in ('jeualt','jeutouche'):
     bas=lambda *v: [u.keybd_event(x,0,1 if x==0x5B else 0,0) or time.sleep(.012) for x in v]
     haut=lambda *v: [u.keybd_event(x,0,3 if x==0x5B else 2,0) or time.sleep(.012) for x in v]
-    devant=lambda: u.GetForegroundWindow(); liste=lambda: visible('alt-tab'); menu=lambda: visible('recherche')
+    devant=lambda: u.GetForegroundWindow(); liste=lambda: visible('alt-tab') or (lambda f: f and u.IsWindowVisible(f))(u.FindWindowW('#32771',None)); menu=lambda: visible('recherche')
     def barre_visible(): return [f for f in fen('OptiMonor.Barre') if u.IsWindowVisible(f) and texte(f)=='Barre Opti Monor']
     def jeu(mode):
         [u.PostMessageW(f,0x10,0,0) for f in fen('FauxJeu')]; time.sleep(1)

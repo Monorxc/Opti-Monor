@@ -1,9 +1,10 @@
 //! Alt + Tab pendant le remplacement : celui de Windows 11 part avec l'Explorateur, il ne reste que l'ancien, sans images.
 //! La touche est demandée à Windows (`RegisterHotKey`), jamais en écoutant le clavier. Windows ne la donne que si l'Explorateur est
 //! fermé, et la reprend de lui-même dès que notre programme s'arrête, même net. Rien n'existe en mémoire tant qu'il n'est pas ouvert.
+//! Pendant un plein écran, elle est rendue à Windows : c'est lui qui sort le mieux d'un jeu.
 use crate::apercu::{disposer_en, Carte, BAS, TETE};
 use crate::barre::{en_rect, Barre};
-use crate::jeu::donner_le_clavier;
+use crate::jeu::{donner_le_clavier, Trace};
 use crate::panneau::{style, Leger};
 use crate::reglages::Champ;
 use crate::surface::{Plaquette, MARGE};
@@ -47,6 +48,11 @@ pub fn prendre(f: HWND, oui: bool) {
         if !oui {
             [AVANT, ARRIERE, ECHAP].iter().for_each(|n| drop(UnregisterHotKey(Some(f), *n)));
             TENU.store(false, Ordering::Relaxed);
+            return;
+        }
+        // Un appui en cours reste à Windows jusqu'au bout : prise au milieu, la touche n'avancerait plus dans sa liste.
+        if GetAsyncKeyState(VK_MENU.0 as i32) < 0 {
+            windows::Win32::UI::WindowsAndMessaging::SetTimer(Some(f), crate::T_FENETRES, 150, None);
             return;
         }
         // Sans MOD_NOREPEAT : Tab maintenu fait défiler, comme dans Windows.
@@ -114,6 +120,7 @@ impl Barre {
         let devant = if self.faux.3.is_some() { self.devant } else { devant };
         // Deux appuis très rapprochés : la fenêtre demandée par le premier n'est peut-être pas encore devant.
         let devant = self.en_route().unwrap_or(devant);
+        Trace::commencer(self.couverte != 0);
         if fenetres::compte(fenetres::h(devant)) {
             self.c.passee_devant(devant);
         }
@@ -202,6 +209,7 @@ impl Barre {
             // Windows laisse passer devant celui qui vient de recevoir un raccourci.
             let active = donner_le_clavier(f);
             let _ = SetFocus(Some(f));
+            Trace::noter(|t| t.liste = if active { "liste ouverte avec le clavier" } else { "liste ouverte sans le clavier" });
             if let Some(b) = &mut self.bascule {
                 b.active = active;
             }
@@ -264,7 +272,10 @@ impl Barre {
     pub fn guetter_alt(&mut self) -> Result<()> {
         match &self.bascule {
             None => self.arreter(T_BASCULE),
-            Some(_) if !self.alt_tenu() => return self.choisir_bascule(),
+            Some(_) if !self.alt_tenu() => {
+                Trace::noter(|t| t.fin = ", fermée au relâchement");
+                return self.choisir_bascule();
+            }
             Some(_) => {}
         }
         // Une fois sur trois : au plus huit demandes, en trois quarts de seconde.
@@ -287,7 +298,10 @@ impl Barre {
                 b.active = false;
                 Ok(())
             }
-            Some(b) if b.active && !tenu => self.choisir_bascule(),
+            Some(b) if b.active && !tenu => {
+                Trace::noter(|t| t.fin = ", fermée parce qu'une autre fenêtre a pris le clavier");
+                self.choisir_bascule()
+            }
             Some(b) if b.active => self.fermer_bascule(),
             _ => Ok(()),
         }

@@ -4,6 +4,7 @@
 //! vient de la personne : ce qu'elle a demandé est vérifié, et redemandé quelques fois, jamais sans fin.
 use crate::barre::Barre;
 use crate::{fenetres, T_CONFIRMER, T_JEU};
+use std::cell::{Cell, RefCell};
 use std::time::{Duration, Instant};
 use windows::core::Result;
 use windows::Win32::Foundation::HWND;
@@ -30,6 +31,49 @@ pub struct Demandee {
     regards: usize,
     /// Vue devant aux derniers regards.
     bien: u32,
+    /// Combien de fois il a fallu la redemander.
+    redites: u32,
+}
+/// Ce qui s'est passé depuis l'appui sur Alt + Tab : écrit dans le journal seulement si ça rate, sans titre ni nom de programme.
+pub struct Trace {
+    plein: bool,
+    pub liste: &'static str,
+    pub fin: &'static str,
+}
+thread_local! {
+    static TRACE: RefCell<Option<Trace>> = const { RefCell::new(None) };
+    /// Combien ont déjà été écrites : pas plus de vingt par ouverture de la barre.
+    static ECRITES: Cell<u32> = const { Cell::new(0) };
+}
+impl Trace {
+    pub fn commencer(plein: bool) {
+        TRACE.with(|t| *t.borrow_mut() = Some(Trace { plein, liste: "liste pas ouverte, Alt déjà relâché", fin: "" }));
+    }
+    pub fn noter(f: impl FnOnce(&mut Trace)) {
+        TRACE.with(|t| t.borrow_mut().as_mut().map(f));
+    }
+    fn finir(d: &Demandee) {
+        let Some(t) = TRACE.with(|t| t.borrow_mut().take()) else { return };
+        if d.redites == 0 || ECRITES.get() >= 20 {
+            return;
+        }
+        ECRITES.set(ECRITES.get() + 1);
+        crate::noter(&t.texte(d.redites, d.bien > 0, qui_est_devant()));
+    }
+    fn texte(&self, redites: u32, bien: bool, devant: &str) -> String {
+        let n = format!("{redites} demande{} de plus", if redites > 1 { "s" } else { "" });
+        let fin = if bien { format!("la fenêtre est passée devant après {n}") } else { format!("la fenêtre n'est pas passée devant malgré {n}, {devant} y est") };
+        format!("Alt + Tab : appui reçu{}, {}{}, {fin}", if self.plein { " pendant un plein écran" } else { "" }, self.liste, self.fin)
+    }
+}
+fn qui_est_devant() -> &'static str {
+    let d = unsafe { GetForegroundWindow() };
+    match () {
+        _ if d.is_invalid() => "aucune",
+        _ if fenetres::a_nous(d) => "la barre",
+        _ if fenetres::est_le_bureau(d) => "le bureau",
+        _ => "une autre",
+    }
 }
 
 fn bouton_appuye() -> bool {
@@ -124,6 +168,11 @@ impl Barre {
         if n < self.entrees.len() { self.agir_sur(crate::barre::Cible::Programme(n)) } else { Ok(()) }
     }
 
+    /// Un plein écran a le clavier : Alt + Tab est alors à Windows.
+    pub fn jeu_devant(&self) -> bool {
+        self.couverte != 0 && est_devant(self.couverte)
+    }
+
     // --------------------------------------------- Une fenêtre passe vraiment devant ------
 
     /// La fenêtre demandée il y a un instant, si elle n'est pas encore devant.
@@ -135,7 +184,7 @@ impl Barre {
         if cfg!(feature = "scenario") {
             return;
         }
-        self.demandee = Some(Demandee { f, regards: 0, bien: 0 });
+        self.demandee = Some(Demandee { f, regards: 0, bien: 0, redites: 0 });
         self.compter(T_CONFIRMER, VERIFIER[0]);
     }
     pub fn confirmer_devant(&mut self) -> Result<()> {
@@ -149,6 +198,7 @@ impl Barre {
             d.bien += 1;
         } else {
             d.bien = 0;
+            d.redites += 1;
             fenetres::montrer(d.f);
             donner_le_clavier(fenetres::h(d.f));
         }
@@ -157,7 +207,20 @@ impl Barre {
         if let Some(ms) = VERIFIER.get(d.regards).filter(|_| d.bien < 2) {
             self.compter(T_CONFIRMER, *ms);
             self.demandee = Some(d);
+        } else {
+            Trace::finir(&d);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    #[test]
+    fn trace_d_une_bascule_ratee() {
+        let t = Trace { plein: true, liste: "liste ouverte avec le clavier", fin: ", fermée au relâchement" };
+        assert_eq!(t.texte(5, false, "le bureau"), "Alt + Tab : appui reçu pendant un plein écran, liste ouverte avec le clavier, fermée au relâchement, la fenêtre n'est pas passée devant malgré 5 demandes de plus, le bureau y est");
+        assert!(t.texte(1, true, "").ends_with("passée devant après 1 demande de plus"));
     }
 }
