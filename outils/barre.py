@@ -1237,15 +1237,15 @@ if ETAPE=='copie':
     titre('Presse-papiers'); une_prise('presse-papiers'); time.sleep(3); u.SetForegroundWindow(u.GetShellWindow()); time.sleep(.4); touche(0x11,0x41); touche(0x11,0x43); time.sleep(1); a=ps1("(Get-Clipboard -Format FileDropList).Count"); commande('--quitter'); time.sleep(2); b=ps1("(Get-Clipboard -Format FileDropList).Count"); verifier('copié depuis le bureau, il se colle encore après',a and a!=[] and a==b,(a,b)); propre()
 if ETAPE=='lent':
     # Un PC surchargé : la fermeture dit-elle vrai, et qui reste-t-il ?
-    CHARGE=os.cpu_count()*3; v=[]; d0=time.time(); limite=int(sys.argv[4])-120; dire('cœurs',os.cpu_count(),'charge',CHARGE)
+    v=[]; d0=time.time(); limite=int(sys.argv[4])-120; dire('cœurs',os.cpu_count())
     qui=lambda: ps1("(Get-CimInstance Win32_Process -Filter \"Name='Barre.exe'\" | % { \"$($_.ProcessId) $($_.CommandLine -replace '^.*?Barre.exe\"?','' -replace '--donnees.*','')\" }) -join ' ; '").strip()
     n=0
     while time.time()-d0<limite:
         n+=1; ecrire_ini(Remplacer=1); lancer()
         if prise(60) is None: dire(n,'pas prise'); propre(); continue
-        time.sleep(2); c=[S.Popen([sys.executable,'-c','while 1: pass'],creationflags=0x80 if n%2 else 0,**RIEN) for _ in range(CHARGE)]; time.sleep(1)
+        time.sleep(2); c=[S.Popen([sys.executable,'-c','while 1: pass'],**RIEN) for _ in range(os.cpu_count()*(8 if n%2 else 20))]; time.sleep(1)
         r=commande('--quitter'); la=(bool(barre_windows()),bool(u.GetShellWindow()) and not bureau_a_nous()); reste=nos(); [x.kill() for x in c]; q=qui() if reste else ''
-        v.append((r[0],r[1],la)); dire(n,'priorité haute' if n%2 else 'normale','réponse',r,'barre et bureau de Windows là',la,'reste',reste,'|',q)
+        v.append((r[0],r[1],la)); dire(n,'charge 8' if n%2 else 'charge 20','réponse',r,'barre et bureau de Windows là',la,'reste',reste,'|',q)
         if r[0]!=0: journal(8); t=attendre(lambda: not nos(),45); dire('   plus rien de nous après',t)
         remise(); time.sleep(3)
     T=sorted(x[1] for x in v); mal=[x for x in v if x[0]!=0]; sans=[x for x in v if x[2]!=(True,True)]
