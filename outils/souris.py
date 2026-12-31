@@ -22,16 +22,24 @@ def souris(x,y): u.SetCursorPos(int(x),int(y)); time.sleep(.35)
 def clic(x,y,b=2): souris(x,y); u.mouse_event(b,0,0,0,0); u.mouse_event(b*2,0,0,0,0); time.sleep(.6)
 u.WindowFromPoint.argtypes=[W.POINT]; u.WindowFromPoint.restype=C.c_void_p
 def dessous(x,y): f=u.WindowFromPoint(W.POINT(int(x),int(y))); return texte(f) if f else None
+g=C.windll.gdi32; g.CreateRectRgn.restype=C.c_void_p; g.GetRgnBox.argtypes=[C.c_void_p,C.c_void_p]; g.PtInRegion.argtypes=[C.c_void_p,C.c_int,C.c_int]; u.GetWindowRgn.argtypes=[C.c_void_p,C.c_void_p]; u.GetWindowLongW.argtypes=[C.c_void_p,C.c_int]
+def forme(titre):
+    f=u.FindWindowExW(None,None,None,titre)
+    if not f: return None
+    h=g.CreateRectRgn(0,0,0,0); n=u.GetWindowRgn(f,h); b=W.RECT(); g.GetRgnBox(h,C.byref(b)); x=rect(f)
+    return dict(place=x,sorte=n,boite=(b.left,b.top,b.right,b.bottom),style=hex(u.GetWindowLongW(f,-20)&0xffffffff),marge=g.PtInRegion(h,x[2]-x[0]-15,x[3]-x[1]-80),visible=bool(u.IsWindowVisible(f)))
 def une(x,aid=AID):
     souris(100,100); toast(xml(*x[:1],**x[1]),aid); attendre(lambda:la(CARTE),4); time.sleep(.8); f=la(CARTE); return rect(f) if f else (0,0,0,0)
-essai('témoin',temoin); Calme().mettre('Unrestricted'); time.sleep(1); une_prise('départ'); time.sleep(5)
+os.makedirs(r'C:\essai',exist_ok=True); essai('témoin',temoin); Calme().mettre('Unrestricted'); time.sleep(1); une_prise('départ'); time.sleep(5)
 devant=u.GetForegroundWindow()
 titre('tenue'); r=une(('Sous la souris',{})); D,B=r[2],r[3]; dire('   place',r); souris(D-200,B-80); photo('souris'); dire('   sous la souris',dessous(D-200,B-80)); time.sleep(9); verifier('la souris la retient',la(CARTE)); souris(100,100); t=time.time(); verifier('sans elle, la carte part',attendre(lambda:not la(CARTE),8),f'{time.time()-t:.1f} s')
 titre('la croix'); une(('Avec sa croix',{})); souris(D-57,B-104); photo('croix'); clic(D-57,B-104); verifier('la croix la ferme',not la(CARTE))
 titre('le clic droit'); une(('Clic droit',{})); clic(D-200,B-80,8); verifier('le clic droit la ferme',not la(CARTE))
 titre('le corps'); recu(); une(('À cliquer',dict(racine='launch="vrai=1"')),'Essai.Clic'); clic(D-200,B-80); time.sleep(4); x=recu(); verifier('le programme reçoit le clic','[Essai.Clic|vrai=1|0]' in x,x)
 titre('un bouton'); une(('Un choix',dict(apres='<actions><action content="Oui" arguments="oui=1"/><action content="Non" arguments="non=1"/></actions>')),'Essai.Clic'); souris(D-290,B-66); photo('bouton'); clic(D-290,B-66); time.sleep(4); x=recu(); verifier('le programme reçoit le bouton','[Essai.Clic|oui=1|0]' in x,x)
-titre('à côté'); une(('À côté',{})); a=dessous(D-200,B-300),dessous(D-15,B-80); verifier('la souris traverse autour de la carte',not any(CARTE in (z or '') for z in a),a); clic(D-200,B-80,8)
+titre('à côté'); une(('À côté',{})); dire('   carte',forme(CARTE+' - souris')); dire('   barre',forme('Barre Opti Monor - souris')); photo('à-côté')
+for x,y in((D-200,B-80),(D-200,B-300),(D-200,B-500),(D-15,B-80),(D-390,B-80),(D-395,B-80),(D-200,B-20),(D-430,B-80)): dire('    point',x-D,y-B,dessous(x,y))
+a=dessous(D-200,B-300),dessous(D-15,B-80); verifier('la souris traverse autour de la carte',not any(CARTE in (z or '') for z in a),a); clic(D-200,B-80,8)
 verifier('aucune carte n\'a pris le clavier','Opti Monor' not in (texte(u.GetForegroundWindow()) or ''),texte(u.GetForegroundWindow()))
 titre('la liste'); [toast(xml(f'Pour la liste {i}')) for i in range(8)]; toast(xml('Dans la liste',racine='launch="liste=1"'),'Essai.Clic'); time.sleep(9); touche(0x5B,0x4E); attendre(lambda:la(LISTE),3); time.sleep(1); l=rect(la(LISTE)); dire('   place',l); photo('liste'); H=l[1]+36
 u.SetCursorPos(D-200,H+200); time.sleep(.3); u.mouse_event(0x800,0,0,C.c_ulong(-240&0xffffffff),0); time.sleep(.6); photo('liste-molette'); u.mouse_event(0x800,0,0,1200,0); time.sleep(.6)
