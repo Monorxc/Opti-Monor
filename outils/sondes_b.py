@@ -125,3 +125,28 @@ def s_environnement():
     a=set(fenetres()); touche_(0x5B,0x52); attendre(lambda: [f for f in neuves(a) if classe(f)=='#32770'],8); time.sleep(1); v=[f for f in neuves(a) if classe(f)=='#32770']
     if not v: return dict(ok=False,erreur='Exécuter ne s\'ouvre pas')
     e=u.FindWindowExW(v[0],None,'ComboBox',None); u.SendMessageW.argtypes=[H,W.UINT,W.WPARAM,C.c_void_p]; b=C.create_unicode_buffer(f'"{c}"'); u.SendMessageW(e,0xC,0,C.cast(b,C.c_void_p)); time.sleep(.4); u.PostMessageW(v[0],0x111,1,0); attendre(lambda: os.path.exists(r),8); time.sleep(.5); q=open(r).read().strip() if os.path.exists(r) else None; return dict(ok=q==w,vue=q,voulue=w)
+def s_bureau_com():
+    """Le chemin que prennent les installateurs pour lancer un programme sans leurs droits : le bureau, trouvé par IShellWindows, puis Application.ShellExecute."""
+    o.CoInitializeEx(None,2); V=C.c_void_p; r,p=creer('{9BA05972-F6A8-11CF-A442-00A0C90A8F39}','{85CB6900-4D95-11CF-960C-0080C7F4EE85}'); d=dict(fenetres=hex(r)); vide=(C.c_ubyte*24)(); loc=(C.c_ubyte*24)(); loc[0]=3; f=C.c_long(); s=V()
+    r=appel(p,15,C.cast(loc,V),C.cast(vide,V),8,C.cast(C.byref(f),V),1,C.cast(C.byref(s),V),types=[V,V,C.c_int,V,C.c_int,V]); d['trouver']=hex(r); d['f']=[hex(f.value),qui(H(f.value)) if f.value else None]; d['ok']=False
+    if not s.value: return d
+    e=V(); d['service']=hex(appel(s,0,C.cast(C.byref(G1),V),C.cast(C.byref(e),V)))
+    if not e.value: return d
+    b=V(); d['navigateur']=hex(appel(e,3,C.cast(C.byref(G2),V),C.cast(C.byref(G3),V),C.cast(C.byref(b),V)))
+    if not b.value: return d
+    v=V(); d['vue']=hex(appel(b,15,C.cast(C.byref(v),V)))
+    if not v.value: return d
+    import comtypes, comtypes.automation as ca, comtypes.client as cc
+    q=C.POINTER(ca.IDispatch)(); d['fond']=hex(appel(v,15,0,C.cast(C.byref(ca.IDispatch._iid_),V),C.cast(C.byref(q),V),types=[W.UINT,V,V]))
+    if not q: return d
+    try:
+        t=os.path.abspath('lance.txt'); os.path.exists(t) and os.remove(t); a=cc.dynamic.Dispatch(q).Application; a.ShellExecute(sys.executable,f'-c "import os,subprocess;open(r\'{t}\',\'w\').write(str(os.getppid()))"','','open',0); d['lance']=attendre(lambda: os.path.exists(t) and open(t).read(),8); d['pere']=next((x['nom'] for x in processus() if os.path.exists(t) and str(x['pid'])==open(t).read()),None); d['ok']=bool(d['lance'])
+    except Exception as x: d['erreur']=str(x)[:200]
+    return d
+def s_choisir_programme():
+    """Un fichier sans programme : la fenêtre « Avec quoi l'ouvrir ? » se voit-elle, et où ?"""
+    f=os.path.abspath('essai.sansprogramme'); open(f,'w').write('x'); r=ouvrir(f); voir_=lambda: [(classe(x),bool(u.IsWindowVisible(x)),masquee(x),rect(x)) for x in fenetres(False) if qui(x)=='OpenWith.exe' and rect(x)[2]-rect(x)[0]>100]
+    t=attendre(lambda: any(x[1] and not x[2] for x in voir_()),15); time.sleep(1.5); photo_ici('choisir'); v=voir_(); L_,HA=u.GetSystemMetrics(0),u.GetSystemMetrics(1); os.system('taskkill /f /im OpenWith.exe >nul 2>&1'); return dict(ok=any(a and not m and q[0]>-20 and q[1]>-20 and q[2]<=L_+20 and q[3]<=HA+20 for _,a,m,q in v),rend=r,delai=t,fenetres=v)
+class SEI_(C.Structure): _fields_=[('t',W.DWORD),('m',W.ULONG),('f',H),('verbe',W.LPCWSTR),('quoi',W.LPCWSTR),('p',W.LPCWSTR),('d',W.LPCWSTR),('n',C.c_int),('i',C.c_void_p),('l',C.c_void_p),('c',W.LPCWSTR),('k',C.c_void_p),('h',W.DWORD),('ic',C.c_void_p),('pr',C.c_void_p)]
+def s_proprietes_nous():
+    o.CoInitializeEx(None,2); a=set(fenetres()); s=SEI_(); s.t=C.sizeof(SEI_); s.m=0xC; s.verbe='properties'; s.quoi=r'C:\Windows\notepad.exe'; s.n=1; r=sh.ShellExecuteExW(C.byref(s)); tourner_(8,lambda: any(classe(f)=='#32770' for f in neuves(a))); tourner_(1); photo_ici('proprietes'); v=[(classe(f),texte(f),rect(f)) for f in neuves(a) if classe(f)=='#32770']; return dict(ok=bool(v),rend=r,vu=v)
