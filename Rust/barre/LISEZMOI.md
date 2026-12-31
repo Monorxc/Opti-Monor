@@ -211,6 +211,8 @@ Ce que tu copies reste à toi :
 
 - L'historique est éteint tant que tu ne l'as pas allumé ; s'il l'était déjà dans Windows, la barre compte ça comme un oui. « Éteindre » l'arrête
   et oublie tout.
+- Certains outils d'optimisation coupent celui de Windows (`AllowClipboardHistory` à 0) : la barre reste alors éteinte jusqu'à ton clic sur
+  « Activer », et ne change rien à ce réglage. Sur un PC géré par une entreprise ou une école, elle le respecte et ne propose pas d'activer.
 - Il est gardé dans la mémoire de la barre seulement : la barre ne l'écrit dans aucun fichier ni dans son journal, et ne l'envoie nulle part. Il
   est donc perdu quand elle se ferme, se met à jour ou que le PC s'éteint, **les épinglés aussi**.
 - N'y entre jamais ce qu'un programme marque comme confidentiel (`ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory` à 0,

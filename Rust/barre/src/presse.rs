@@ -23,9 +23,10 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
 use windows::Win32::System::DataExchange::*;
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::Memory::*;
-use windows::Win32::System::Registry::{RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD};
+use windows::Win32::System::Registry::*;
+use windows::Win32::System::SystemInformation::{ComputerNameDnsDomain, GetComputerNameExW};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -115,19 +116,48 @@ fn nombre(ou: HKEY, cle: PCWSTR, nom: PCWSTR) -> Option<u32> {
     let (mut v, mut l) = (0u32, 4u32);
     unsafe { RegGetValueW(ou, cle, nom, RRF_RT_REG_DWORD, None, Some(&mut v as *mut _ as _), Some(&mut l)) }.is_ok().then_some(v)
 }
-/// L'entreprise à qui est ce PC l'a interdit.
-fn interdit() -> bool {
+/// Windows a reçu l'ordre de ne rien garder : par une entreprise, ou par un outil d'optimisation.
+fn coupe() -> bool {
     nombre(HKEY_LOCAL_MACHINE, w!("SOFTWARE\\Policies\\Microsoft\\Windows\\System"), w!("AllowClipboardHistory")) == Some(0)
 }
+/// Une entreprise ou une école s'occupe de ce PC. Dans le doute, oui.
+fn gere() -> bool {
+    unsafe {
+        let (mut nom, mut l) = ([0u16; 256], 256u32);
+        let domaine = GetComputerNameExW(ComputerNameDnsDomain, Some(PWSTR(nom.as_mut_ptr())), &mut l).is_err() || l > 0;
+        let mut cle = HKEY::default();
+        let nuage = RegOpenKeyExW(HKEY_LOCAL_MACHINE, w!("SYSTEM\\CurrentControlSet\\Control\\CloudDomainJoin\\JoinInfo"), None, KEY_READ, &mut cle).is_ok() && {
+            let r = RegEnumKeyW(cle, 0, Some(&mut nom)).is_ok();
+            let _ = RegCloseKey(cle);
+            r
+        };
+        // Rarement utile : chargé pour cette seule question, puis rendu.
+        let a_distance = || {
+            let Ok(m) = LoadLibraryExW(w!("mdmregistration.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) else { return true };
+            let mut oui = BOOL(1);
+            let r = GetProcAddress(m, s!("IsDeviceRegisteredWithManagement")).is_some_and(|f| {
+                let f: extern "system" fn(*mut BOOL, u32, *mut u16) -> HRESULT = std::mem::transmute(f);
+                f(&mut oui, 0, std::ptr::null_mut()).is_ok()
+            });
+            let _ = FreeLibrary(m);
+            !r || oui.as_bool()
+        };
+        domaine || nuage || a_distance()
+    }
+}
+/// Coupé par ceux qui s'occupent de ce PC : ce n'est pas à nous de passer outre. Sur un PC personnel, c'est à la personne de choisir.
+fn interdit() -> bool {
+    coupe() && gere()
+}
 /// Ce que la personne a choisi ici ; sinon, ce qu'elle avait choisi dans Windows.
-fn voulu(ici: Option<&str>, windows: Option<u32>) -> bool {
+fn voulu(ici: Option<&str>, windows: Option<u32>, coupe: bool) -> bool {
     match ici {
         Some(v) => v == "oui",
-        None => windows == Some(1),
+        None => windows == Some(1) && !coupe,
     }
 }
 fn allume() -> bool {
-    !interdit() && voulu(garde("presse").as_deref(), nombre(HKEY_CURRENT_USER, w!("Software\\Microsoft\\Clipboard"), w!("EnableClipboardHistory")))
+    voulu(garde("presse").as_deref(), nombre(HKEY_CURRENT_USER, w!("Software\\Microsoft\\Clipboard"), w!("EnableClipboardHistory")), coupe()) && !interdit()
 }
 /// La fenêtre du fil qui lit, s'il tourne.
 static FIL: Mutex<isize> = Mutex::new(0);
@@ -729,9 +759,10 @@ mod essais {
     }
     #[test]
     fn eteint_au_depart() {
-        assert!(!voulu(None, None) && !voulu(None, Some(0)));
-        assert!(voulu(None, Some(1)), "déjà allumé dans Windows : c'est un oui");
-        assert!(!voulu(Some("non"), Some(1)) && voulu(Some("oui"), Some(0)));
+        assert!(!voulu(None, None, false) && !voulu(None, Some(0), false));
+        assert!(voulu(None, Some(1), false), "déjà allumé dans Windows : c'est un oui");
+        assert!(!voulu(None, Some(1), true), "coupé d'autorité : ce n'en est plus un");
+        assert!(!voulu(Some("non"), Some(1), false) && voulu(Some("oui"), Some(0), true));
     }
     #[test]
     fn gestionnaires_de_mots_de_passe() {
