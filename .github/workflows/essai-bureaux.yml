@@ -15,7 +15,7 @@ jobs:
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['vu-magasin 1']
+        lot: ['magasin 3']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:

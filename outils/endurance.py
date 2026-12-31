@@ -208,6 +208,9 @@ def prises():
     # Un programme au-dessus de la barre sur l'autre bureau : l'Explorateur doit rester, rien ne doit bouger.
     commande('--quitter',s=40); attendre(expl,40); time.sleep(3); installer(); touches(*DROITE); time.sleep(1.5); ouvrir('s1','normale',True); touches(*GAUCHE); time.sleep(1.5); m=masquees(); note('le protégé est bien sur l\'autre bureau','s1' in m); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); time.sleep(45)
     x=(bool(expl()),bureau_a_nous(),masquees()==m); (note if x==(True,False,True) else rate)('programme protégé sur l\'autre bureau : l\'Explorateur reste, rien n\'a bougé',x); journal(8)
+def sans_compte():
+    """L'écran « compte Microsoft » de ces machines neuves avale les raccourcis : il est fermé."""
+    [S.run(['taskkill','/f','/im',x],**RIEN) for x in ('WWAHost.exe','UserOOBEBroker.exe')]; time.sleep(1)
 def notre_place(): return not expl() and any(u.GetPropW(f,'OptiMonor.Bureau') for f in fenetres(False) if classe(f)=='Progman')
 def magasin():
     """Une application du Store ouverte et des fenêtres sur un autre bureau de Windows, au moment où la barre prend la place : l'hôte s'ouvre juste après la reprise des bureaux."""
@@ -221,7 +224,12 @@ def magasin():
         if not store(): S.run(['cmd','/c','start','','ms-settings:about'],**RIEN)
         if attendre(store,40) is None: raise SystemError('Paramètres ne s\'ouvre pas, même avec l\'Explorateur')
         time.sleep(3); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours')]; open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n')
-        a=time.time(); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); r=attendre(notre_place,150,.1); q=attendre(lambda: hote() and store(),60,.1); note('place prise, puis hôte ouvert, secondes',(r,q)); time.sleep(3)
+        S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); time.sleep(12); x=(bool(expl()),len(store())); (note if x[0] and x[1] else rate)('Paramètres déjà ouvert : l\'Explorateur attend, la fenêtre reste',x)
+        [u.PostMessageW(f,0x10,0,0) for f in store()]; r=attendre(notre_place,150,.1); time.sleep(3); q=None
+        for _ in range(2):
+            touches(WIN,0x49); q=attendre(lambda: hote() and store(),40,.1)
+            if q is not None: break
+        note('Paramètres fermé : place prise ; Windows+I : hôte et fenêtre, secondes',(r,q)); sans_compte(); time.sleep(3); note('devant',(texte(u.GetForegroundWindow()),[texte(f)[:20] for f in store()]))
         if r is None or q is None: rate('place ou hôte absents',(r,q)); journal(grave=True)
         return {**placer(),**{n:1 for n in LA}}
     for tour in range(3):
@@ -229,7 +237,7 @@ def magasin():
         OU=installer(); ici=0; e=juste(OU,0); m=masquees(); (rate if e or m else note)(f'magasin {tour+1} : bureaux repris, hôte ouvert',e or m or 'juste'); bons=0; faux=[]
         for i in range(20):
             touches(*(DROITE if ici==0 else GAUCHE)); ici=1-ici; e=juste(OU,ici); s=store()
-            if e or not s: faux.append((i,e[:3],len(s)))
+            if e or not s: faux.append((i,e[:3],len(s),texte(u.GetForegroundWindow())[:20])); sans_compte()
             else: bons+=1
         (rate if faux else note)(f'magasin {tour+1} : changements avec Paramètres à l\'écran',f'{bons} / 20 {faux[:3]}')
         if ici==0: touches(*DROITE); juste(OU,1)
