@@ -1,16 +1,264 @@
 début ecransicones
-03:57:17 OK     machine propre 
-03:57:38 photo ecransicones-0-avant
-03:57:38     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7760, 39)] | nos programmes [] | notes []
-03:57:38    explorateurs : [(7760, 'de', 'parti', 7736)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-Traceback (most recent call last):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 377, in <module>
-    appli=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); attendre(lambda: len(moniteurs())>1,25); time.sleep(3)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1026, in __init__
-    self._execute_child(args, executable, preexec_fn, close_fds,
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1538, in _execute_child
-    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
-                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [WinError 2] The system cannot find the file specified
-code de fin : 1
+04:06:19 OK     machine propre 
+04:06:22 photo ecransicones-0-avant
+04:06:22     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7332, 42)] | nos programmes [] | notes []
+04:06:22    explorateurs : [(7332, 'de', 'parti', 8064)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+04:06:25 écrans [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((1024, 0, 2048, 768), (1024, 0, 2048, 720)), ((2048, 0, 4608, 1440), (2048, 0, 4608, 1392)), ((4608, 0, 8448, 2160), (4608, 0, 8448, 2088))]
+04:06:25 à gauche \\.\DISPLAY2 -1024 0
+04:06:25 à gauche \\.\DISPLAY3 -3584 0
+04:06:25 à gauche \\.\DISPLAY4 -7424 0
+04:06:30 écrans [((0, 0, 1024, 768), (0, 0, 1024, 720)), ((-7424, 0, -3584, 2160), (-7424, 0, -3584, 2088)), ((-3584, 0, -1024, 1440), (-3584, 0, -1024, 1392)), ((-1024, 0, 0, 768), (-1024, 0, 0, 720))]
+04:06:30 niveaux : Explorateur [(7332, '0x3000')] nous 0x3000
+04:06:31 ShellWindows vu par PowerShell ['0', 'bureau', '65716', 'True']
+04:06:36 grille (78, 98) 34 icônes
+04:06:39 semées [(-7402, 1325), (-7402, 1619), (-7285, 2), (-7285, 1325), (-7285, 1619), (-7285, 1766)] … en bas : 1913
+04:06:40 photo icones-0-avant
+
+===== Tour 1
+04:06:51 Explorateur resté True travail (0, 0, 1024, 768)
+04:06:51 OK     tour 1, prise, l'Explorateur resté : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:06:52 photo icones-1a
+04:07:01 place prise 6.85
+04:07:09 OK     tour 1, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:07:09 photo icones-1b
+04:07:11 revenu 0.0
+04:07:17 OK     tour 1, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:07:18 photo icones-1c
+04:07:19 INSCRIT ['0', 'bureau', '262476', 'True'] 30000000feffffff0200000003 [Barre.exe 9752 04:06:42 18 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 8024 04:07:10 77 "C:\Windows\explorer.exe"]
+[Barre.exe 6820 04:07:10 7 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --icones =remettre --langue en --donnees D:\a\Opti-Monor\Opti-Mono]
+04:07:37 piles sain 65856
+   journal de la barre :
+       31/12 04:06:43 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:07:01 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:07:01 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:07:09 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:07:10 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+
+===== Tour 2
+04:07:48 Explorateur resté True travail (0, 0, 1024, 720)
+04:07:48 OK     tour 2, prise, l'Explorateur resté : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:07:49 photo icones-2a
+04:07:50 la personne déplace Icone 04 chez l'Explorateur (-6115, 1031)
+04:08:32 place prise None
+04:08:40 OK     tour 2, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:08:41 photo icones-2b
+04:08:43 la personne déplace Icone 04 chez nous (-7402, 1031)
+04:08:45 avant le retour [Barre.exe 9752 04:06:42 17 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 8024 04:07:10 77 "C:\Windows\explorer.exe"]
+04:08:45 revenu 0.0
+04:08:51 OK     tour 2, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:08:52 photo icones-2c
+04:08:53 INSCRIT ['0', 'bureau', '262476', 'True'] 30000000feffffff0200000003 [Barre.exe 9752 04:06:42 17 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 8024 04:07:10 77 "C:\Windows\explorer.exe"]
+04:08:53 OK     tour 2, --quitter : plus rien d'ici ne tourne ((0, 0.06), [])
+04:08:57 OK     tour 2, fermée : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+
+===== Tour 3
+04:09:08 Explorateur resté True travail (0, 0, 1024, 768)
+04:09:08 OK     tour 3, prise, l'Explorateur resté : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:09:17 place prise 7.06
+04:09:25 OK     tour 3, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:09:36 OK     tour 3, Explorateur revenu pour les Paramètres : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:10:03 OK     tour 3, reparti : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:10:04 avant le retour [Barre.exe 7008 04:08:59 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[Barre.exe 8656 04:08:59 1 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --secours 7008 328140 1 --langue en --donnees "D:\a\Opti-Monor\Opt]
+[Barre.exe 4980 04:09:54 13 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --bureau 7008 328140 --langue en --donnees D:\a\Opti-Monor\Opti-Mo]
+04:10:06 revenu 0.0
+04:10:12 OK     tour 3, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:10:12 INSCRIT ['0', 'bureau', '393960', 'True'] 30000000feffffff0200000003 [Barre.exe 7008 04:08:59 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 8032 04:10:04 76 "C:\Windows\explorer.exe"]
+[Barre.exe 4816 04:10:04 7 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --icones =remettre --langue en --donnees D:\a\Opti-Monor\Opti-Mono]
+
+===== Tour 4
+04:10:24 Explorateur resté True travail (0, 0, 1024, 720)
+04:10:24 OK     tour 4, prise, l'Explorateur resté : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:11:06 place prise None
+04:11:14 OK     tour 4, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:11:14 avant le retour [Barre.exe 7008 04:08:59 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 8032 04:10:04 75 "C:\Windows\explorer.exe"]
+04:11:15 revenu 0.0
+04:11:21 OK     tour 4, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:11:21 INSCRIT ['0', 'bureau', '393960', 'True'] 30000000feffffff0200000003 [Barre.exe 7008 04:08:59 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 8032 04:10:04 75 "C:\Windows\explorer.exe"]
+04:11:21 OK     tour 4, --quitter : plus rien d'ici ne tourne ((0, 0.06), [])
+04:11:25 OK     tour 4, fermée : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+
+===== Tour 5
+04:11:37 Explorateur resté True travail (0, 0, 1024, 768)
+04:11:37 OK     tour 5, prise, l'Explorateur resté : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:11:38 la personne déplace Icone 04 chez l'Explorateur (-3335, 590)
+04:11:48 place prise 7.51
+04:11:56 OK     tour 5, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:11:57 la personne déplace Icone 04 chez nous (-6785, 1962)
+04:12:00 avant le retour [Barre.exe 7436 04:11:28 17 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[Barre.exe 1412 04:11:28 2 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --secours 7436 590084 1 --langue en --donnees "D:\a\Opti-Monor\Opt]
+[Barre.exe 2396 04:11:42 13 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --bureau 7436 590084 --langue en --donnees D:\a\Opti-Monor\Opti-Mo]
+04:12:02 revenu 0.22
+04:12:08 ECHEC  tour 5, rendue : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:12:09 INSCRIT ['0', 'bureau', '787130', 'True'] 30000000feffffff0200000003 [Barre.exe 7436 04:11:28 17 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 2120 04:12:00 78 "C:\Windows\explorer.exe"]
+[Barre.exe 8356 04:12:00 7 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --icones =remettre --langue en --donnees D:\a\Opti-Monor\Opti-Mono]
+
+===== Tour 6
+04:12:20 Explorateur resté True travail (0, 0, 1024, 720)
+04:12:20 ECHEC  tour 6, prise, l'Explorateur resté : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:13:02 place prise None
+04:13:10 ECHEC  tour 6, notre bureau : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:13:17 ECHEC  tour 6, Explorateur revenu pour les Paramètres : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:14:25 ECHEC  tour 6, reparti : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:14:25 avant le retour [Barre.exe 7436 04:11:28 15 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 2120 04:12:00 55 "C:\Windows\explorer.exe"]
+04:14:25 revenu 0.0
+04:14:31 ECHEC  tour 6, rendue : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:14:32 INSCRIT ['0', 'bureau', '787130', 'True'] 30000000feffffff0200000003 [Barre.exe 7436 04:11:28 15 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 2120 04:12:00 54 "C:\Windows\explorer.exe"]
+04:14:32 OK     tour 6, --quitter : plus rien d'ici ne tourne ((0, 0.06), [])
+04:14:36 ECHEC  tour 6, fermée : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+
+===== Tour 7
+04:14:48 Explorateur resté True travail (0, 0, 1024, 768)
+04:14:48 ECHEC  tour 7, prise, l'Explorateur resté : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:14:57 place prise 7.1
+04:15:05 OK     tour 7, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:15:05 avant le retour [Barre.exe 7832 04:14:39 18 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[Barre.exe 6764 04:14:39 4 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --secours 7832 983086 1 --langue en --donnees "D:\a\Opti-Monor\Opt]
+[Barre.exe 9088 04:14:50 13 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --bureau 7832 983086 --langue en --donnees D:\a\Opti-Monor\Opti-Mo]
+04:15:07 revenu 0.0
+04:15:13 ECHEC  tour 7, rendue : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:15:14 INSCRIT ['0', 'bureau', '656054', 'True'] 30000000feffffff0200000003 [Barre.exe 7832 04:14:39 17 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 7960 04:15:06 80 "C:\Windows\explorer.exe"]
+[Barre.exe 2460 04:15:06 7 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --icones =remettre --langue en --donnees D:\a\Opti-Monor\Opti-Mono]
+
+===== Tour 8
+04:15:25 Explorateur resté True travail (0, 0, 1024, 720)
+04:15:25 ECHEC  tour 8, prise, l'Explorateur resté : aucune icône n'a bougé 1 sur 34 ont bougé, au plus 49 px, 0 absentes, 0 en plus [('Icone 04', (-32, -49))]
+04:15:27 la personne déplace Icone 04 chez l'Explorateur (-5530, 443)
+04:16:09 place prise None
+04:16:17 OK     tour 8, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:16:18 la personne déplace Icone 04 chez nous (-4594, 1766)
+04:16:21 avant le retour [Barre.exe 7832 04:14:39 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 7960 04:15:06 77 "C:\Windows\explorer.exe"]
+04:16:21 revenu 0.0
+04:16:27 OK     tour 8, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:16:28 INSCRIT ['0', 'bureau', '656054', 'True'] 30000000feffffff0200000003 [Barre.exe 7832 04:14:39 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 7960 04:15:06 77 "C:\Windows\explorer.exe"]
+04:16:28 OK     tour 8, --quitter : plus rien d'ici ne tourne ((0, 0.06), [])
+04:16:32 OK     tour 8, fermée : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+
+===== Tour 9
+04:16:43 Explorateur resté True travail (0, 0, 1024, 768)
+04:16:43 OK     tour 9, prise, l'Explorateur resté : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:16:52 place prise 7.0
+04:17:00 OK     tour 9, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:17:10 OK     tour 9, Explorateur revenu pour les Paramètres : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:17:38 OK     tour 9, reparti : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:17:39 avant le retour [Barre.exe 2380 04:16:34 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[Barre.exe 5460 04:16:34 1 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --secours 2380 459026 1 --langue en --donnees "D:\a\Opti-Monor\Opt]
+[Barre.exe 3500 04:17:29 13 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --bureau 2380 459026 --langue en --donnees D:\a\Opti-Monor\Opti-Mo]
+04:17:40 revenu 0.01
+04:17:46 OK     tour 9, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:17:47 INSCRIT ['0', 'bureau', '656228', 'True'] 30000000feffffff0200000003 [Barre.exe 2380 04:16:34 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 7512 04:17:39 78 "C:\Windows\explorer.exe"]
+[Barre.exe 8656 04:17:39 7 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --icones =remettre --langue en --donnees D:\a\Opti-Monor\Opti-Mono]
+
+===== Tour 10
+04:17:59 Explorateur resté True travail (0, 0, 1024, 720)
+04:17:59 OK     tour 10, prise, l'Explorateur resté : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:18:41 place prise None
+04:18:49 OK     tour 10, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:18:49 avant le retour [Barre.exe 2380 04:16:34 15 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 7512 04:17:39 76 "C:\Windows\explorer.exe"]
+04:18:49 revenu 0.0
+04:18:55 OK     tour 10, rendue : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:18:56 INSCRIT ['0', 'bureau', '656228', 'True'] 30000000feffffff0200000003 [Barre.exe 2380 04:16:34 16 D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe --donnees D:\a\Opti-Monor\Opti-Monor\donnees-barre]
+[explorer.exe 7512 04:17:39 76 "C:\Windows\explorer.exe"]
+04:18:56 OK     tour 10, --quitter : plus rien d'ici ne tourne ((0, 0.06), [])
+04:19:00 OK     tour 10, fermée : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:19:15 OK     avant de quitter, notre bureau : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:19:22 OK     tour 99, --quitter : plus rien d'ici ne tourne ((0, 6.69), [])
+04:19:26 OK     tour 99, fermée : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+04:19:34 OK     fermée d'un coup, douze secondes après : aucune icône n'a bougé 0 sur 34 ont bougé, au plus 0 px, 0 absentes, 0 en plus []
+   journal de la barre :
+       31/12 04:12:14 1 icônes du bureau ne tiennent pas exactement à leur place chez l'Explorateur : elle est gardée pour la suite
+       31/12 04:14:39 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:14:49 Windows avait déplacé des icônes du bureau : 35 déplacements défaits
+       31/12 04:14:49 1 icônes du bureau ne tiennent pas exactement à leur place chez l'Explorateur : elle est gardée pour la suite
+       31/12 04:14:57 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:14:57 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:15:05 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:15:06 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:15:20 Windows avait déplacé des icônes du bureau : 3 déplacements défaits
+       31/12 04:15:20 1 icônes du bureau ne tiennent pas exactement à leur place chez l'Explorateur : elle est gardée pour la suite
+       31/12 04:16:34 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:16:45 Windows avait déplacé des icônes du bureau : 33 déplacements défaits
+       31/12 04:16:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:16:52 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:17:00 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:17:30 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:17:39 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:19:07 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:19:07 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:19:16 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+
+===== Fin
+04:19:41 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+04:19:41 réglages relus après 0.0 s
+04:19:41 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+04:19:41 photo ecransicones-99-fin
+04:19:41    explorateurs : [(6296, 'de', 'parti', 7304)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 04:06:43 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:07:01 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:07:01 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:07:09 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:07:10 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:08:59 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:09:09 Windows avait déplacé des icônes du bureau : 21 déplacements défaits
+       31/12 04:09:17 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:09:17 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:09:25 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:09:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:10:04 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:11:28 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:11:38 Windows avait déplacé des icônes du bureau : 33 déplacements défaits
+       31/12 04:11:48 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:11:48 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:11:56 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:12:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:12:14 Windows avait déplacé des icônes du bureau : 3 déplacements défaits
+       31/12 04:12:14 1 icônes du bureau ne tiennent pas exactement à leur place chez l'Explorateur : elle est gardée pour la suite
+       31/12 04:14:39 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:14:49 Windows avait déplacé des icônes du bureau : 35 déplacements défaits
+       31/12 04:14:49 1 icônes du bureau ne tiennent pas exactement à leur place chez l'Explorateur : elle est gardée pour la suite
+       31/12 04:14:57 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:14:57 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:15:05 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:15:06 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:15:20 Windows avait déplacé des icônes du bureau : 3 déplacements défaits
+       31/12 04:15:20 1 icônes du bureau ne tiennent pas exactement à leur place chez l'Explorateur : elle est gardée pour la suite
+       31/12 04:16:34 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 04:16:45 Windows avait déplacé des icônes du bureau : 33 déplacements défaits
+       31/12 04:16:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:16:52 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:17:00 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 04:17:30 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:17:39 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:19:07 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 04:19:07 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 04:19:16 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+04:19:41 PLANTAGES 
+
+===== BILAN ecransicones
+43 réussis, 10 ratés
+   raté : tour 5, rendue : aucune icône n'a bougé
+   raté : tour 6, prise, l'Explorateur resté : aucune icône n'a bougé
+   raté : tour 6, notre bureau : aucune icône n'a bougé
+   raté : tour 6, Explorateur revenu pour les Paramètres : aucune icône n'a bougé
+   raté : tour 6, reparti : aucune icône n'a bougé
+   raté : tour 6, rendue : aucune icône n'a bougé
+   raté : tour 6, fermée : aucune icône n'a bougé
+   raté : tour 7, prise, l'Explorateur resté : aucune icône n'a bougé
+   raté : tour 7, rendue : aucune icône n'a bougé
+   raté : tour 8, prise, l'Explorateur resté : aucune icône n'a bougé
+code de fin : 0
