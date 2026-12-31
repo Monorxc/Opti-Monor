@@ -1,0 +1,32 @@
+début orphelin-b-avant
+15:42:38 OK     machine propre 
+15:42:43 photo orphelin-0-avant
+15:42:43     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(3156, 41)] | nos programmes [] | notes []
+15:42:43    explorateurs : [(3156, 'de', 'parti', 1188)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Orphelin 4
+15:42:43 son bureau arrêté net 3156 3708 0
+15:42:43 sa barre enlevée 1 True Progman
+15:43:58 [(0.0, 'Windows', False, 1, 0)]
+15:43:58     au bout bureau Progman explorer.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(3156, 41), (724, 6), (1800, 6), (9256, 6)] | nos programmes [(1268, 41, 5124), (2380, 1, 4040), (5804, 6, 1268), (8836, 1, 1268)] | notes ['coupe', 'place\t131468', 'ancien\t3156\t134432048828691283', 'interface\t1', 'relance\t1798731799']
+15:43:58 ECHEC  orphelin 4 : un bureau et une barre (2, 0.02)
+15:43:58 OK     orphelin 4 : aucun dossier ouvert 0
+15:43:58 ECHEC  orphelin 4 : pas de second bureau à nous [(197082, 5804)]
+15:43:58 ECHEC  orphelin 4 : pas d'Explorateurs à la chaîne 5
+   journal de la barre :
+       31/12 15:42:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:42:49 le bureau n'a pas pu devenir celui de Windows : WIN32_ERROR(5)
+       31/12 15:42:49 le bureau ne tient pas : l'Explorateur revient
+       31/12 15:43:19 un Explorateur sans bureau (6592) gardait la place : il est arrêté
+       31/12 15:43:19 l'Explorateur ne revient pas, même relancé : la barre ne remplace plus celle de Windows
+       31/12 15:43:20 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 15:43:23 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 1286, in <module>
+    dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la() or n in(2,3) and u.GetShellWindow() and commande('--etat')[0] in(1,2),commande('--etat')); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 18, in photo
+    l,h=u.GetSystemMetrics(78),u.GetSystemMetrics(79); d=u.GetDC(None); V=C.c_void_p; m=V(g.CreateCompatibleDC(V(d))); b=V(g.CreateCompatibleBitmap(V(d),l,h)); g.SelectObject(m,b)
+                                                                                          ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'int' object has no attribute 'CreateCompatibleDC'
+code de fin : 1
