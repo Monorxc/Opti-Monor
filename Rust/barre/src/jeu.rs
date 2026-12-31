@@ -5,6 +5,7 @@
 use crate::barre::Barre;
 use crate::{fenetres, T_CONFIRMER, T_JEU};
 use std::cell::{Cell, RefCell};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use windows::core::Result;
 use windows::Win32::Foundation::HWND;
@@ -76,8 +77,20 @@ fn qui_est_devant() -> &'static str {
     }
 }
 
-fn bouton_appuye() -> bool {
-    [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0)
+/// Un bouton est tenu, ou l'a été depuis le dernier `a_clique`.
+static CLIC: AtomicBool = AtomicBool::new(false);
+/// Un bouton de la souris est tenu, où que ce soit. Windows ne dit qu'une fois un clic trop court pour être vu : il est retenu pour `a_clique`.
+pub fn bouton_appuye() -> bool {
+    let v = [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].map(|k| unsafe { GetAsyncKeyState(k.0 as i32) });
+    if v.iter().any(|v| *v != 0) {
+        CLIC.store(true, Ordering::Relaxed);
+    }
+    v.iter().any(|v| *v < 0)
+}
+/// Un clic depuis la dernière question, même très court.
+pub fn a_clique() -> bool {
+    bouton_appuye();
+    CLIC.swap(false, Ordering::Relaxed)
 }
 /// La fenêtre passe devant et reçoit le clavier. Vrai si c'est fait.
 pub fn donner_le_clavier(f: HWND) -> bool {

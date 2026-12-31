@@ -32,7 +32,7 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::UI::HiDpi::*;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, GetDoubleClickTime, VK_A, VK_D, VK_LBUTTON, VK_MBUTTON, VK_N, VK_RBUTTON, VK_S, VK_TAB};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetDoubleClickTime, VK_A, VK_D, VK_N, VK_S, VK_TAB};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::UI::Composition::{CompositionBrush, ContainerVisual};
 use windows::UI::ViewManagement::UISettings;
@@ -1408,7 +1408,7 @@ impl Barre {
         if self.faux.0.is_some() {
             return false;
         }
-        [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0)
+        crate::jeu::bouton_appuye()
     }
     fn fenetre_devant(&self) -> HWND {
         #[cfg(feature = "scenario")]

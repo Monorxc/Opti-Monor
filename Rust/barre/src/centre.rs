@@ -1,7 +1,7 @@
 //! La liste des notifications récentes, derrière la cloche et Windows + N.
 //! Ce sont celles que Windows garde encore, lues au moment d'ouvrir ; « Tout effacer » les retire d'ici, sans toucher à sa base.
 use crate::barre::{en_rect, Barre};
-use crate::jeu::donner_le_clavier;
+use crate::jeu::{a_clique, donner_le_clavier};
 use crate::langue::t;
 use crate::notifications::{calme, ecart, eclairer, inscrire, place_des_cartes, teint, tuile, Etat, Mise, Teint, Zone, LARGE};
 use crate::panneau::{entre, style, Leger};
@@ -308,9 +308,4 @@ impl Etat {
         }
         self.repeindre_le_centre()
     }
-}
-
-/// Un bouton de la souris est tenu, ou l'a été depuis la dernière question : un clic très court ne passe pas entre deux regards.
-fn a_clique() -> bool {
-    [VK_LBUTTON, VK_RBUTTON].iter().fold(false, |a, k| a | (unsafe { GetAsyncKeyState(k.0 as i32) } != 0))
 }
