@@ -87,6 +87,10 @@ fn lues() -> Vec<Fiche> {
     std::fs::read_to_string(fichier()).unwrap_or_default().lines().filter_map(Fiche::lire).collect()
 }
 
+/// Sans attendre son programme, sans lui donner le clavier et sans changer l'ordre des fenêtres : `ShowWindowAsync` le change, mesuré.
+fn poser(f: isize, quoi: SET_WINDOW_POS_FLAGS) -> bool {
+    unsafe { SetWindowPos(h(f), None, 0, 0, 0, 0, quoi | SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER) }.is_ok()
+}
 /// Cachée par la barre, en ce moment.
 pub fn marquee(f: isize) -> bool {
     !unsafe { GetPropW(h(f), MARQUE) }.is_invalid()
@@ -101,7 +105,7 @@ pub fn cacher(f: isize) -> bool {
         if SetPropW(h(f), MARQUE, Some(HANDLE(1 as _))).is_err() {
             return false;
         }
-        let fait = ShowWindowAsync(h(f), SW_HIDE).as_bool();
+        let fait = poser(f, SWP_HIDEWINDOW);
         if !fait {
             let _ = RemovePropW(h(f), MARQUE);
         }
@@ -111,7 +115,7 @@ pub fn cacher(f: isize) -> bool {
 /// La remontre là où elle était, sans lui donner le clavier. La marque part en dernier : arrêtés entre les deux, la fenêtre serait remontrée une fois de trop, jamais perdue.
 pub fn montrer(f: isize) -> bool {
     unsafe {
-        let fait = ShowWindowAsync(h(f), SW_SHOWNA).as_bool() || !IsWindow(Some(h(f))).as_bool();
+        let fait = poser(f, SWP_SHOWWINDOW) || !IsWindow(Some(h(f))).as_bool();
         if fait {
             let _ = RemovePropW(h(f), MARQUE);
         }

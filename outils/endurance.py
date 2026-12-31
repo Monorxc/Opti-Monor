@@ -8,9 +8,10 @@ u.GetPropW.restype=V; u.GetPropW.argtypes=[H,W.LPCWSTR]; u.GetWindow.restype=H; 
 BILAN=[]; RATES=[]
 def note(q,r=''): BILAN.append(f'{q} : {r}'); dire(q,':',r)
 def rate(q,r=''): RATES.append(f'{q} : {r}'); dire('ECHEC',q,':',r)
-class KI(C.Structure): _fields_=[('t',W.DWORD),('vk',W.WORD),('sc',W.WORD),('fl',W.DWORD),('tm',W.DWORD),('ex',V),('pad',C.c_byte*8)]
+class KI(C.Structure): _fields_=[('t',W.DWORD),('z',W.DWORD),('vk',W.WORD),('sc',W.WORD),('fl',W.DWORD),('tm',W.DWORD),('ex',V),('pad',C.c_byte*8)]
 def touches(*v):
-    l=[(x,0) for x in v]+[(x,2) for x in reversed(v)]; t=(KI*len(l))(*[KI(1,x,0,f|(1 if x in (0x5b,0x25,0x27) else 0),0,None) for x,f in l]); u.SendInput(len(l),t,C.sizeof(KI))
+    l=[(x,0) for x in v]+[(x,2) for x in reversed(v)]; t=(KI*len(l))(*[KI(1,0,x,0,f|(1 if x in (0x5b,0x25,0x27) else 0),0,None) for x,f in l]); n=u.SendInput(len(l),t,C.sizeof(KI))
+    if n!=len(l): raise SystemError(f'le banc est faux : {n} touches acceptées sur {len(l)}')
 CTRL,WIN,MAJ=0x11,0x5b,0x10
 GAUCHE,DROITE=(CTRL,WIN,0x25),(CTRL,WIN,0x27)
 def commande(*a,s=60):

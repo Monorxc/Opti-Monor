@@ -22,6 +22,7 @@ def proc(f,m,w,l):
     elif a==9: u.ShowWindow(f,9); u.SetForegroundWindow(f)
     elif a==10: u.ShowWindow(f,4)
     elif m==0x18: vues[0]+=1; u.SetPropW(f,'Temoin.Vues',vues[0]) # WM_SHOWWINDOW
+    elif m==0x47 and C.c_uint.from_address(l+32).value&0x40: vues[0]+=1; u.SetPropW(f,'Temoin.Vues',vues[0]); return u.DefWindowProcW(f,m,w,l) # montrée par SetWindowPos
     elif m==2 and f==principale[0]: u.PostQuitMessage(0)
     else: return u.DefWindowProcW(f,m,w,l)
     return 0

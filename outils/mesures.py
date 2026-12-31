@@ -17,11 +17,12 @@ def moyen(r,f):
     si=SI_(); si.cb=C.sizeof(si); pi=PI_(); l=C.create_unicode_buffer(S.list2cmdline([sys.executable,os.path.abspath(__file__),SORTIE,str(f),r])); return ad.CreateProcessAsUserW(n,None,l,None,None,False,0x08000000,None,None,C.byref(si),C.byref(pi))
 BILAN=[]
 def note(q,r): BILAN.append(f'{q} : {r}'); dire(q,':',r)
-class KI(C.Structure): _fields_=[('t',W.DWORD),('vk',W.WORD),('sc',W.WORD),('fl',W.DWORD),('tm',W.DWORD),('ex',C.c_void_p),('pad',C.c_byte*8)]
+class KI(C.Structure): _fields_=[('t',W.DWORD),('z',W.DWORD),('vk',W.WORD),('sc',W.WORD),('fl',W.DWORD),('tm',W.DWORD),('ex',C.c_void_p),('pad',C.c_byte*8)]
 def touches(*v):
     e=(0x5b,0x25,0x26,0x27,0x28)
     l=[(x,0) for x in v]+[(x,2) for x in reversed(v)]
-    t=(KI*len(l))(*[KI(1,x,0,f|(1 if x in e else 0),0,None) for x,f in l]); return u.SendInput(len(l),t,C.sizeof(KI))
+    t=(KI*len(l))(*[KI(1,0,x,0,f|(1 if x in e else 0),0,None) for x,f in l]); n=u.SendInput(len(l),t,C.sizeof(KI))
+    if n!=len(l): note('BANC FAUX : touches acceptées',(n,len(l),C.sizeof(KI)))
 CTRL,WIN,ALT,MAJ,TAB=0x11,0x5b,0x12,0x10,9
 def masque(f): m=W.DWORD(); r=dw.DwmGetWindowAttribute(f,14,C.byref(m),4); return m.value if r==0 else 'mort'
 def temoins(): return {texte(f).split(' ',1)[1]:f for f in fenetres(False) if classe(f)=='Temoin' and texte(f).startswith('Témoin')}
@@ -76,6 +77,7 @@ u.ShowWindowAsync(g,8); time.sleep(.5); note('montrée',bool(u.IsWindowVisible(g
 u.PostMessageW(g,0x8005,9,0); time.sleep(.3); u.ShowWindowAsync(g,0); u.ShowWindowAsync(g,8); u.ShowWindowAsync(g,0); time.sleep(6.5)
 note('figée : ouverte pendant ce temps',(bool(u.IsWindowVisible(g)),'dite figée',bool(u.IsHungAppWindow(g)),'fantômes',[texte(x) for x in fenetres() if classe(x)=='Ghost'])); time.sleep(5); note('réveillée, trois ordres : cachée ?',not u.IsWindowVisible(g))
 u.ShowWindowAsync(g,8); time.sleep(.5)
+u.SetWindowPos.argtypes=[H,H,C.c_int,C.c_int,C.c_int,C.c_int,W.UINT]; P=lambda f,q: u.SetWindowPos(f,None,0,0,0,0,0x4000|0x200|0x10|4|2|1|q); u.PostMessageW(g,0x8005,9,0); time.sleep(6); d0=time.time(); [P(g,q) for q in (0x80,0x40,0x80)]; d1=round((time.time()-d0)*1000); v=bool(u.IsWindowVisible(g)); time.sleep(5); note('figée, SetWindowPos : ms, visible pendant, cachée au réveil',(d1,v,not u.IsWindowVisible(g))); P(g,0x40); time.sleep(.5); note('puis montrée',bool(u.IsWindowVisible(g)))
 a=temoins()['2 agrandie']; u.ShowWindowAsync(a,0); time.sleep(.5); u.ShowWindowAsync(a,8); time.sleep(.5); u.IsZoomed.argtypes=[H]; note('agrandie, cachée puis montrée : toujours agrandie',bool(u.IsZoomed(a)))
 un=W.DWORD(1); note('masquer la fenêtre d\'un autre programme (DWMWA_CLOAK)',hex(dw.DwmSetWindowAttribute(g,13,C.byref(un),4)&0xffffffff))
 titre('Ordre des fenêtres')
