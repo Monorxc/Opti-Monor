@@ -1,59 +1,57 @@
 début souris
-21:38:40 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
-21:38:40    témoin : None
-21:38:40    réglage du calme : 0x0
-21:38:44 OK     départ : la place est prise 2.06 s
+21:59:03 WINDOWS {'ProductName': 'Windows 10 Enterprise', 'DisplayVersion': '25H2', 'CurrentBuild': '26200', 'UBR': 10251, 'EditionID': 'Enterprise'}
+21:59:03    témoin : None
+21:59:03    réglage du calme : 0x0
+21:59:45 ECHEC  départ : la place est prise None s
+21:59:45 photo place-pas-prise
+21:59:45    programmes [('winlogon.exe', 3832), ('sihost.exe', 6396), ('explorer.exe', 7516), ('ShellHost.exe', 7608), ('Barre.exe', 10676), ('Barre.exe', 5228), ('Barre.exe', 6940)]
+21:59:45    fenêtre du bureau None None barre de Windows 131360
+   journal de la barre :
+       30/12 21:59:20 l'Explorateur ne part pas : la barre de Windows reste seulement cachée
 
 ===== tenue
-21:38:51    place (612, 24, 1024, 738)
-21:38:51 photo souris
-21:38:51    sous la souris Barre Opti Monor - notification - souris
-21:39:00 OK     la souris la retient 
-21:39:05 OK     sans elle, la carte part 4.1 s
+21:59:55    place (0, 0, 0, 0)
+21:59:56 photo souris
+21:59:56    sous la souris None
+22:00:05 ECHEC  la souris la retient 
+22:00:05 OK     sans elle, la carte part 0.0 s
 
 ===== la croix
-21:39:06 photo souris
-21:39:07 photo croix
-21:39:11 OK     la croix la ferme, sans rien ouvrir 
+22:00:11 photo souris
+22:00:11 photo croix
+22:00:15 OK     la croix la ferme, sans rien ouvrir 
 
 ===== le clic droit
-21:39:13 OK     le clic droit la ferme 
+22:00:21 OK     le clic droit la ferme 
 
 ===== le corps
-21:39:19 OK     le programme reçoit le clic (ouvert)[Essai.Clic|vrai=1|0]
+22:00:31 ECHEC  le programme reçoit le clic 
 
 ===== un bouton
-21:39:21 photo bouton
-21:39:26 OK     le programme reçoit le bouton [Essai.Clic|oui=1|0]
+22:00:37 photo bouton
+22:00:42 ECHEC  le programme reçoit le bouton 
 
 ===== à côté
-21:39:27    carte {'place': (612, 24, 1024, 768), 'sorte': 3, 'boite': (36, 589, 400, 678), 'style': '0x8080088', 'marge': 1, 'visible': True}
-21:39:27    barre {'place': (0, 674, 1024, 768), 'sorte': 3, 'boite': (12, 36, 1012, 94), 'style': '0x8080088', 'marge': 0, 'visible': True}
-21:39:27 photo à-côté
-21:39:27     point -200 -80 Barre Opti Monor - notification - souris
-21:39:27     point -200 -300 C:\Windows\system32\wsl.exe
-21:39:27     point -200 -500 C:\Windows\system32\wsl.exe
-21:39:27     point -15 -80 Barre Opti Monor - notification - souris
-21:39:27     point -390 -80 C:\Windows\system32\wsl.exe
-21:39:27     point -395 -80 C:\Windows\system32\wsl.exe
-21:39:27     point -200 -20 Barre Opti Monor - souris
-21:39:27     point -430 -80 C:\Windows\system32\wsl.exe
-21:39:27 OK     la souris traverse autour de la carte ('C:\\Windows\\system32\\wsl.exe', 'C:\\Windows\\system32\\wsl.exe', 'C:\\Windows\\system32\\wsl.exe')
-21:39:28 OK     aucune carte n'a pris le clavier Search
+22:00:47    carte None
+22:00:47    barre {'place': (0, 674, 1024, 768), 'sorte': 3, 'boite': (12, 36, 1012, 94), 'style': '0x8080088', 'marge': 0, 'visible': True}
+22:00:47 photo à-côté
+22:00:47     point -200 -80 None
+22:00:47     point -200 -300 None
+22:00:47     point -200 -500 None
+22:00:47     point -15 -80 None
+22:00:47     point -390 -80 None
+22:00:47     point -395 -80 None
+22:00:47     point -200 -20 None
+22:00:47     point -430 -80 None
+22:00:47 OK     la souris traverse autour de la carte (None, None, None)
+22:00:48 OK     aucune carte n'a pris le clavier Search
 
 ===== la liste
-21:39:38    place (612, 24, 1024, 768)
-21:39:39 photo liste
-21:39:40 photo liste-molette
-21:39:45 ECHEC  la première s'ouvre 
-21:39:47 photo tout-effacer
-21:39:48 OK     un clic ailleurs la ferme 
-21:39:49 photo liste-vide
-21:39:49    place (612, 24, 1024, 768)
-
-===== deux mises en route
-21:39:50 OK     rien d'effacé dans la base de Windows 11
-   journal de la barre :
-       30/12 21:38:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-21:39:56 RÉSUMÉ 11 bons sur 12 ratés : ["la première s'ouvre"]
-code de fin : 0
+22:01:02    place (0, 0, 0, 0)
+22:01:02 photo liste
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\souris.py", line 44, in <module>
+    titre('la liste'); [toast(xml(f'Pour la liste {i}')) for i in range(8)]; toast(xml('Dans la liste',racine='launch="liste=1"'),'Essai.Clic'); time.sleep(9); touche(0x5B,0x4E); attendre(lambda:la(LISTE),3); time.sleep(1); l=rect(la(LISTE)); dire('   place',l); photo('liste'); f=forme(LISTE+' - souris'); H=f['place'][1]+f['boite'][1]; dire('   haut de la liste',H)
+                                                                                                                                                                                                                                                                                                                     ~^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+code de fin : 1
