@@ -1,246 +1,246 @@
 début refusb
-08:31:13 OK     machine propre 
-08:31:16 photo refusb-0-avant
-08:31:16     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8452, 38)] | nos programmes [] | notes []
-08:31:16    explorateurs : [(8452, 'de', 'parti', 8368)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-08:31:18 taskkill /f /fi "pid eq {0}" /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 6812 has been terminated.  encore là False
-08:31:20 taskkill /f /pid {0} /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 1244 has been terminated.  encore là False
-08:31:22 taskkill /f /pid {0} 0 SUCCESS: The process with PID 9184 has been terminated.  encore là False
+14:57:15 OK     machine propre 
+14:57:18 photo refusb-0-avant
+14:57:18     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8760, 39)] | nos programmes [] | notes []
+14:57:18    explorateurs : [(8760, 'de', 'parti', 7996)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+14:57:20 taskkill /f /fi "pid eq {0}" /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 5908 has been terminated.  encore là False
+14:57:22 taskkill /f /pid {0} /fi "imagename eq notepad.exe" 0 SUCCESS: The process with PID 8868 has been terminated.  encore là False
+14:57:24 taskkill /f /pid {0} 0 SUCCESS: The process with PID 8332 has been terminated.  encore là False
 
 ===== Refus 10
-08:31:29 ancien 8452 figé et vivant True | place prise 5.61
-08:31:29 OK     refus 10 : l'ancien refuse de partir et la place est prise 
-08:31:31 OK     refus 10 : --rendre tout de suite (0, 1.96)
-08:31:37 OK     refus 10 : la barre de Windows est revenue, répond, et l'ancien est parti 0.01 s, ancien vivant False, 1 explorateurs
+14:57:31 ancien 8760 figé et vivant True | place prise 5.51
+14:57:31 OK     refus 10 : l'ancien refuse de partir et la place est prise 
+14:57:33 OK     refus 10 : --rendre tout de suite (0, 1.82)
+14:57:39 OK     refus 10 : la barre de Windows est revenue, répond, et l'ancien est parti 0.0 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:31:29 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:31:29 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:31:30 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:31:31 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-08:31:37      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6564, 35)] | nos programmes [(5532, 20, 744), (8400, 2, 5532)] | notes []
+       31/12 14:57:31 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:57:31 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:57:32 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:57:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+14:57:39      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8820, 35)] | nos programmes [(3604, 20, 3076), (9136, 2, 3604)] | notes []
 
 ===== Refus 11
-08:31:47 ancien 6564 figé et vivant True | place prise 5.35
-08:31:47 OK     refus 11 : l'ancien refuse de partir et la place est prise 
-08:31:55 OK     refus 11 : arrêté tout seul, une fois tranquille 7.72 s
-08:31:58 OK     refus 11 : aucun autre Explorateur ne revient 
-08:32:00 OK     refus 11 : --rendre (0, 1.51)
-08:32:06 OK     refus 11 : la barre de Windows est revenue, répond, et l'ancien est parti 0.01 s, ancien vivant False, 1 explorateurs
+14:57:49 ancien 8820 figé et vivant True | place prise 5.6
+14:57:49 OK     refus 11 : l'ancien refuse de partir et la place est prise 
+14:57:57 OK     refus 11 : arrêté tout seul, une fois tranquille 7.71 s
+14:58:00 OK     refus 11 : aucun autre Explorateur ne revient 
+14:58:01 OK     refus 11 : --rendre (0, 1.52)
+14:58:07 OK     refus 11 : la barre de Windows est revenue, répond, et l'ancien est parti 0.13 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:31:29 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:31:29 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:31:30 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:31:31 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:31:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:31:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:31:55 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
-       31/12 08:31:57 annonces de fichiers : elles circulent
-       31/12 08:31:59 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-08:32:06      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7608, 35)] | nos programmes [(1368, 18, 744), (3844, 2, 1368)] | notes []
+       31/12 14:57:31 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:57:31 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:57:32 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:57:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:57:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:57:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:57:57 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 14:57:58 annonces de fichiers : elles circulent
+       31/12 14:58:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+14:58:07      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4948, 35)] | nos programmes [(8840, 18, 3076), (4968, 2, 8840)] | notes []
 
 ===== Refus 12
-08:32:16 ancien 7608 figé et vivant True | place prise 5.6
-08:32:16 OK     refus 12 : l'ancien refuse de partir et la place est prise 
-08:32:24 OK     refus 12, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 1.91 s, ancien vivant False, 1 explorateurs
+14:58:17 ancien 4948 figé et vivant True | place prise 5.61
+14:58:17 OK     refus 12 : l'ancien refuse de partir et la place est prise 
+14:58:25 OK     refus 12, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 1.49 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:31:30 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:31:31 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:31:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:31:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:31:55 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
-       31/12 08:31:57 annonces de fichiers : elles circulent
-       31/12 08:31:59 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:32:16 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:16 l'Explorateur a laissé sa place, mais son programme tourne encore
-08:32:24      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5836, 35)] | nos programmes [] | notes ['coupe', 'ancien\t7608\t134431795191099436', 'interface\t1', 'place\t1310946']
+       31/12 14:57:32 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:57:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:57:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:57:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:57:57 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 14:57:58 annonces de fichiers : elles circulent
+       31/12 14:58:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:58:17 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:17 l'Explorateur a laissé sa place, mais son programme tourne encore
+14:58:25      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2020, 35)] | nos programmes [] | notes ['coupe', 'ancien\t4948\t134432026806356980', 'interface\t1', 'place\t393844']
 
 ===== Refus 13
-08:32:34 ancien 5836 figé et vivant True | place prise 5.15
-08:32:34 OK     refus 13 : l'ancien refuse de partir et la place est prise 
-08:32:42 OK     refus 13, barre arrêtée : la barre de Windows est revenue, répond, et l'ancien est parti 1.64 s, ancien vivant False, 1 explorateurs
+14:58:34 ancien 2020 figé et vivant True | place prise 5.4
+14:58:34 OK     refus 13 : l'ancien refuse de partir et la place est prise 
+14:58:42 OK     refus 13, barre arrêtée : la barre de Windows est revenue, répond, et l'ancien est parti 1.81 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:31:57 annonces de fichiers : elles circulent
-       31/12 08:31:59 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:32:16 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:16 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:32:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 08:32:34 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:34 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:32:35 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:32:36 arrêt imprévu : barre de Windows remise, la barre se rouvre
-08:32:42      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(6024, 35)] | nos programmes [(4976, 2, 1388), (4088, 13, 1388), (892, 1, 6216)] | notes ['arret\t1798705956', 'coupe', 'place\t1180032']
+       31/12 14:57:58 annonces de fichiers : elles circulent
+       31/12 14:58:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:58:17 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:17 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:58:27 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 14:58:34 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:34 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:58:35 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:58:36 arrêt imprévu : barre de Windows remise, la barre se rouvre
+14:58:42      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(2436, 35)] | nos programmes [(9016, 2, 8240), (9044, 14, 8240), (5880, 1, 7660)] | notes ['arret\t1798729116', 'coupe', 'place\t983350']
 
 ===== Refus 14
-08:32:52 ancien 6024 figé et vivant True | place prise 5.66
-08:32:52 OK     refus 14 : l'ancien refuse de partir et la place est prise 
-08:33:12 OK     refus 14, barre figée : la barre de Windows est revenue, répond, et l'ancien est parti 14.22 s, ancien vivant False, 1 explorateurs
+14:58:52 ancien 2436 figé et vivant True | place prise 5.66
+14:58:52 OK     refus 14 : l'ancien refuse de partir et la place est prise 
+14:59:12 OK     refus 14, barre figée : la barre de Windows est revenue, répond, et l'ancien est parti 14.18 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:32:34 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:34 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:32:35 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:32:36 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:32:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:52 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:04 la barre ne répond plus : arrêtée par le secours
-       31/12 08:33:05 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:33:06 arrêt imprévu : barre de Windows remise, la barre se rouvre
-08:33:12      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(7012, 38)] | nos programmes [(3360, 2, 6060), (3788, 14, 7564), (7148, 1, 4872)] | notes ['arret\t1798705986', 'coupe', 'place\t1376646']
+       31/12 14:58:34 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:34 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:58:35 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:58:36 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 14:58:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:52 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:05 la barre ne répond plus : arrêtée par le secours
+       31/12 14:59:06 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:59:06 arrêt imprévu : barre de Windows remise, la barre se rouvre
+14:59:12      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(2140, 38)] | nos programmes [(10096, 2, 4180), (4968, 14, 9692), (1072, 1, 8296)] | notes ['arret\t1798729146', 'coupe', 'place\t1245736']
 
 ===== Refus 15
-08:33:22 ancien 7012 figé et vivant True | place prise 5.55
-08:33:22 OK     refus 15 : l'ancien refuse de partir et la place est prise 
-08:33:24 OK     refus 15 : --rendre tout de suite (0, 2.07)
-08:33:30 OK     refus 15 : la barre de Windows est revenue, répond, et l'ancien est parti 0.0 s, ancien vivant False, 1 explorateurs
+14:59:22 ancien 2140 figé et vivant True | place prise 5.66
+14:59:22 OK     refus 15 : l'ancien refuse de partir et la place est prise 
+14:59:24 OK     refus 15 : --rendre tout de suite (0, 1.89)
+14:59:30 OK     refus 15 : la barre de Windows est revenue, répond, et l'ancien est parti 0.0 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:32:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:52 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:04 la barre ne répond plus : arrêtée par le secours
-       31/12 08:33:05 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:33:06 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:33:22 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:33:22 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:33:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-08:33:30      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4608, 34)] | nos programmes [(5256, 18, 744), (3864, 2, 5256)] | notes []
+       31/12 14:58:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:52 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:05 la barre ne répond plus : arrêtée par le secours
+       31/12 14:59:06 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:59:06 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 14:59:22 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:59:22 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:59:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+14:59:30      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6096, 35)] | nos programmes [(8480, 18, 3076), (8404, 2, 8480)] | notes []
 
 ===== Refus 16
-08:33:40 ancien 4608 figé et vivant True | place prise 5.5
-08:33:40 OK     refus 16 : l'ancien refuse de partir et la place est prise 
-08:33:48 OK     refus 16 : arrêté tout seul, une fois tranquille 7.91 s
-08:33:51 OK     refus 16 : aucun autre Explorateur ne revient 
-08:33:53 OK     refus 16 : --rendre (0, 1.52)
-08:33:59 OK     refus 16 : la barre de Windows est revenue, répond, et l'ancien est parti 0.02 s, ancien vivant False, 1 explorateurs
+14:59:40 ancien 6096 figé et vivant True | place prise 5.4
+14:59:40 OK     refus 16 : l'ancien refuse de partir et la place est prise 
+14:59:48 OK     refus 16 : arrêté tout seul, une fois tranquille 7.71 s
+14:59:51 OK     refus 16 : aucun autre Explorateur ne revient 
+14:59:53 OK     refus 16 : --rendre (0, 1.59)
+14:59:59 OK     refus 16 : la barre de Windows est revenue, répond, et l'ancien est parti 0.07 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:33:22 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:33:22 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:33:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:33:40 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:33:40 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:48 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
-       31/12 08:33:50 annonces de fichiers : elles circulent
-       31/12 08:33:52 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-08:33:59      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4984, 35)] | nos programmes [(8140, 17, 744), (7604, 2, 8140)] | notes []
+       31/12 14:59:22 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:59:22 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:59:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:59:40 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:59:40 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:48 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 14:59:49 annonces de fichiers : elles circulent
+       31/12 14:59:51 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+14:59:59      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1392, 35)] | nos programmes [(5348, 18, 3076), (8304, 2, 5348)] | notes []
 
 ===== Refus 17
-08:34:09 ancien 4984 figé et vivant True | place prise 5.65
-08:34:09 OK     refus 17 : l'ancien refuse de partir et la place est prise 
-08:34:17 OK     refus 17, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 1.93 s, ancien vivant False, 1 explorateurs
+15:00:08 ancien 1392 figé et vivant True | place prise 5.51
+15:00:08 OK     refus 17 : l'ancien refuse de partir et la place est prise 
+15:00:16 OK     refus 17, tous nos programmes arrêtés : la barre de Windows est revenue, répond, et l'ancien est parti 1.71 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:33:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:33:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:33:40 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:33:40 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:48 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
-       31/12 08:33:50 annonces de fichiers : elles circulent
-       31/12 08:33:52 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:34:09 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:09 l'Explorateur a laissé sa place, mais son programme tourne encore
-08:34:17      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2844, 35)] | nos programmes [] | notes ['coupe', 'ancien\t4984\t134431796322482020', 'interface\t1', 'place\t1704224']
+       31/12 14:59:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:59:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:59:40 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:59:40 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:48 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 14:59:49 annonces de fichiers : elles circulent
+       31/12 14:59:51 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 15:00:08 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:08 l'Explorateur a laissé sa place, mais son programme tourne encore
+15:00:16      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1252, 35)] | nos programmes [] | notes ['coupe', 'ancien\t1392\t134432027918962315', 'interface\t1', 'place\t2228798']
 
 ===== Refus 18
-08:34:27 ancien 2844 figé et vivant True | place prise 5.15
-08:34:27 OK     refus 18 : l'ancien refuse de partir et la place est prise 
-08:34:35 OK     refus 18, barre arrêtée : la barre de Windows est revenue, répond, et l'ancien est parti 1.64 s, ancien vivant False, 1 explorateurs
+15:00:25 ancien 1252 figé et vivant True | place prise 5.1
+15:00:25 OK     refus 18 : l'ancien refuse de partir et la place est prise 
+15:00:33 OK     refus 18, barre arrêtée : la barre de Windows est revenue, répond, et l'ancien est parti 1.78 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:33:50 annonces de fichiers : elles circulent
-       31/12 08:33:52 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:34:09 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:09 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:19 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 08:34:27 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:27 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:28 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:34:29 arrêt imprévu : barre de Windows remise, la barre se rouvre
-08:34:35      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(700, 37)] | nos programmes [(6192, 2, 8760), (1696, 14, 8760), (4340, 1, 4520)] | notes ['arret\t1798706069', 'coupe', 'place\t2556134']
+       31/12 14:59:49 annonces de fichiers : elles circulent
+       31/12 14:59:51 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 15:00:08 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:08 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:18 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 15:00:25 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:25 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:26 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 15:00:27 arrêt imprévu : barre de Windows remise, la barre se rouvre
+15:00:33      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(7272, 35)] | nos programmes [(7352, 2, 9328), (8748, 14, 8704), (7220, 1, 4920)] | notes ['arret\t1798729227', 'coupe', 'place\t1835490']
 
 ===== Refus 19
-08:34:45 ancien 700 figé et vivant True | place prise 5.35
-08:34:45 OK     refus 19 : l'ancien refuse de partir et la place est prise 
-08:35:05 OK     refus 19, barre figée : la barre de Windows est revenue, répond, et l'ancien est parti 13.79 s, ancien vivant False, 1 explorateurs
+15:00:42 ancien 7272 figé et vivant True | place prise 5.65
+15:00:43 OK     refus 19 : l'ancien refuse de partir et la place est prise 
+15:01:03 OK     refus 19, barre figée : la barre de Windows est revenue, répond, et l'ancien est parti 13.95 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:34:27 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:27 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:28 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:34:29 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:34:45 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:45 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:57 la barre ne répond plus : arrêtée par le secours
-       31/12 08:34:58 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:34:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-08:35:05      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(1252, 38)] | nos programmes [(8088, 2, 2532), (1572, 11, 1280), (7148, 1, 2196)] | notes ['arret\t1798706099', 'coupe', 'place\t2883696']
+       31/12 15:00:25 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:25 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:26 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 15:00:27 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 15:00:42 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:55 la barre ne répond plus : arrêtée par le secours
+       31/12 15:00:56 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 15:00:57 arrêt imprévu : barre de Windows remise, la barre se rouvre
+15:01:03      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(3036, 35)] | nos programmes [(6372, 2, 8480), (684, 14, 8648), (9788, 1, 1556)] | notes ['arret\t1798729257', 'coupe', 'place\t1639008']
 
 ===== Nouveau à côté de l'ancien
-08:35:27 nouveau 5956 ancien vivant True répond True
-08:35:35 --rendre (0, 7.64)
-08:35:41 OK     sans rien de noté : la barre de Windows est revenue, répond, et l'ancien est parti 0.0 s, ancien vivant False, 1 explorateurs
+15:01:25 nouveau 8620 ancien vivant True répond True
+15:01:32 --rendre (0, 7.54)
+15:01:38 OK     sans rien de noté : la barre de Windows est revenue, répond, et l'ancien est parti 0.0 s, ancien vivant False, 1 explorateurs
    journal de la barre :
-       31/12 08:34:45 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:57 la barre ne répond plus : arrêtée par le secours
-       31/12 08:34:58 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:34:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:35:15 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:35:15 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:35:28 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 08:35:34 la nouvelle barre de Windows était figée : un Explorateur plus ancien (1252) est arrêté
-       31/12 08:35:35 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-08:35:41      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(5956, 35)] | nos programmes [] | notes []
+       31/12 15:00:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:55 la barre ne répond plus : arrêtée par le secours
+       31/12 15:00:56 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 15:00:57 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 15:01:13 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:01:13 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:01:26 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 15:01:32 la nouvelle barre de Windows était figée : un Explorateur plus ancien (3036) est arrêté
+       31/12 15:01:32 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+15:01:38      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8620, 35)] | nos programmes [] | notes []
 
 ===== Fin
-08:35:46 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-08:35:46 réglages relus après 0.0 s
-08:35:46 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-08:35:46 photo refusb-99-fin
-08:35:46    explorateurs : [(5956, 'de', 'python.exe', 744)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+15:01:43 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+15:01:43 réglages relus après 0.0 s
+15:01:43 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+15:01:43 photo refusb-99-fin
+15:01:44    explorateurs : [(8620, 'de', 'python.exe', 3076)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       31/12 08:31:29 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:31:29 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:31:30 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:31:31 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:31:47 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:31:47 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:31:55 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
-       31/12 08:31:57 annonces de fichiers : elles circulent
-       31/12 08:31:59 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:32:16 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:16 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:32:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 08:32:34 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:34 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:32:35 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:32:36 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:32:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:32:52 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:04 la barre ne répond plus : arrêtée par le secours
-       31/12 08:33:05 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:33:06 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:33:22 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:33:22 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:33:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:33:40 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:33:40 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:33:48 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
-       31/12 08:33:50 annonces de fichiers : elles circulent
-       31/12 08:33:52 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 08:34:09 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:09 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:19 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 08:34:27 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:27 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:28 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:34:29 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:34:45 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:34:45 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:34:57 la barre ne répond plus : arrêtée par le secours
-       31/12 08:34:58 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
-       31/12 08:34:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 08:35:15 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
-       31/12 08:35:15 l'Explorateur a laissé sa place, mais son programme tourne encore
-       31/12 08:35:28 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 08:35:34 la nouvelle barre de Windows était figée : un Explorateur plus ancien (1252) est arrêté
-       31/12 08:35:35 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-08:35:46 PLANTAGES 
+       31/12 14:57:31 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:57:31 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:57:32 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:57:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:57:49 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:57:49 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:57:57 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 14:57:58 annonces de fichiers : elles circulent
+       31/12 14:58:00 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:58:17 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:17 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:58:27 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 14:58:34 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:34 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:58:35 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:58:36 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 14:58:52 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:58:52 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:05 la barre ne répond plus : arrêtée par le secours
+       31/12 14:59:06 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:59:06 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 14:59:22 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:59:22 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:23 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 14:59:24 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 14:59:40 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 14:59:40 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 14:59:48 l'ancien Explorateur ne faisait plus rien : il est arrêté, sa mémoire est rendue
+       31/12 14:59:49 annonces de fichiers : elles circulent
+       31/12 14:59:51 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 15:00:08 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:08 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:18 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 15:00:25 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:25 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:26 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 15:00:27 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 15:00:42 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:00:42 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:00:55 la barre ne répond plus : arrêtée par le secours
+       31/12 15:00:56 l'ancien Explorateur tournait encore : il est arrêté avant le retour du nouveau
+       31/12 15:00:57 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 15:01:13 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 15:01:13 l'Explorateur a laissé sa place, mais son programme tourne encore
+       31/12 15:01:26 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 15:01:32 la nouvelle barre de Windows était figée : un Explorateur plus ancien (3036) est arrêté
+       31/12 15:01:32 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+15:01:44 PLANTAGES 
 
 ===== BILAN refusb
 32 réussis, 0 ratés
