@@ -330,6 +330,19 @@ def annonce():
     silence('schtasks /run /tn EssaiExplorateur'); attendre(explorateur_la,25); time.sleep(8); v=voir(); dire('après :',v,[(x['pid'],niveau(x['pid'])) for x in processus() if x['nom'].lower()=='explorer.exe']); return v[-1:]==['True']
 def aides(): return ps1("Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'rundll32.exe','explorer.exe','dllhost.exe' -or $_.Name -eq 'Barre.exe' } | ForEach-Object { '['+$_.Name+' '+$_.ProcessId+' '+$_.CreationDate.ToString('HH:mm:ss')+' '+$_.ThreadCount+' '+(($_.CommandLine -replace '\\s+',' ')+(' '*110)).Substring(0,110).Trim()+']' }")
 voir=lambda: S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split()
+PILES=[]
+def piles(quoi):
+    """Où en sont les fils de l'Explorateur : le débogueur de Microsoft, s'il est sur cette machine."""
+    if quoi in PILES: return
+    PILES.append(quoi); c=[x for x in (rf'C:\Program Files (x86)\Windows Kits\10\Debuggers\{a}\cdb.exe' for a in('x64','arm64')) if os.path.exists(x)]
+    if not c: dire('pas de débogueur ici'); return
+    n=os.path.join(os.path.abspath(sys.argv[1]),f'piles-{quoi}.txt')
+    for x in des('explorer.exe'):
+        with open(n,'a') as f_:
+            p=S.Popen([c[0],'-pv','-p',str(x['pid']),'-y',r'srv*C:\symboles*https://msdl.microsoft.com/download/symbols','-c','~*k 40;q'],stdin=S.DEVNULL,stdout=f_,stderr=f_)
+            try: p.wait(200)
+            except S.TimeoutExpired: p.kill(); dire('débogueur trop long')
+    dire('piles',quoi,os.path.getsize(n) if os.path.exists(n) else None)
 if ETAPE=='iconesplus':
     annonce(); E=[(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))]; voulu,libres=semer(E); b=os.path.join(os.environ['USERPROFILE'],'Desktop')
     def defview(): return u.GetParent(vue_icones())
@@ -388,7 +401,7 @@ if ETAPE=='icones' or ETAPE=='ecransicones':
         if n%3==1: bouger('chez nous'); time.sleep(2)
         if n%3==2:
             touche(0x5B,0x49); attendre(parametres,25); time.sleep(6); ecart(f'tour {n+1}, Explorateur revenu pour les Paramètres',voulu); silence('taskkill /im SystemSettings.exe /f'); attendre(bureau_a_nous,60); time.sleep(8); ecart(f'tour {n+1}, reparti',voulu)
-        n>0 and dire('avant le retour',aides()); r=commande('--rendre'); dire('revenu',attendre(explorateur_la,15)); time.sleep(6); ecart(f'tour {n+1}, rendue',voulu); n<2 and photo(f'icones-{n+1}c'); v_=voir(); dire('INSCRIT' if v_[-1:]==['True'] else 'MAL INSCRIT',v_,reglages_windows()[2][:26],aides()); n%2 and commande('--quitter')
+        n>0 and dire('avant le retour',aides()); r=commande('--rendre'); dire('revenu',attendre(explorateur_la,15)); time.sleep(6); ecart(f'tour {n+1}, rendue',voulu); n<2 and photo(f'icones-{n+1}c'); v_=voir(); dire('INSCRIT' if v_[-1:]==['True'] else 'MAL INSCRIT',v_,reglages_windows()[2][:26],aides()); piles('sain' if v_[-1:]==['True'] else 'malade'); n%2 and commande('--quitter')
         if n==0: journal(10)
     commande('--quitter')
     if appli: appli.kill(); time.sleep(4)
@@ -446,6 +459,71 @@ if ETAPE=='touchewin':
             f=w[0]; st=u.GetWindowLongW(H(f),-16); u.SetWindowLongW(H(f),-16,C.c_long(st&~0xCF0000)); u.SetWindowPos(H(f),None,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0x20); u.SwitchToThisWindow(H(f),True); time.sleep(3); u.SetWindowLongW(H(f),-16,C.c_long(st)); u.SetWindowPos(H(f),None,80,80,500,300,0x20); time.sleep(1)
         w and mesurer('sortie d\'un jeu en plein écran',plein); silence('taskkill /im notepad.exe /f'); silence('taskkill /im charmap.exe /f'); journal(10); touche(0x5B,0x52); time.sleep(1.5); verifier('Windows + R marche toujours',[f for f in fen('#32770') if 'run' in texte(f).lower() or 'cuter' in texte(f).lower()]); coup((0x1B,))
     commande('--quitter')
+if ETAPE=='uac':
+    # Une seule demande d'autorisation : combien de fenêtres et de consent.exe, et combien de fois le programme démarre. Le son lui-même ne s'entend pas ici.
+    import threading
+    P_=r'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+    def lire_(n):
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,P_) as c_:
+            try: return winreg.QueryValueEx(c_,n)[0]
+            except OSError: return None
+    def poser_(n,v):
+        with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE,P_,0,winreg.KEY_SET_VALUE) as c_: winreg.SetValueEx(c_,n,0,winreg.REG_DWORD,v)
+    dire('réglages de la machine',{n:lire_(n) for n in ('EnableLUA','ConsentPromptBehaviorAdmin','PromptOnSecureDesktop','FilterAdministratorToken')},'essai élevé',sh.IsUserAnAdmin())
+    X=os.path.abspath('uac'); os.makedirs(X,exist_ok=True); prog=os.path.join(X,'Essai-droits.exe')
+    open(X+r'\a.cs','w').write('class P{static void Main(){System.IO.File.AppendAllText(System.Reflection.Assembly.GetExecutingAssembly().Location+".txt","x");}}')
+    open(X+r'\a.manifest','w').write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="requireAdministrator" uiAccess="false"/></requestedPrivileges></security></trustInfo></assembly>')
+    csc=[x for x in (os.path.join(os.environ['SystemRoot'],'Microsoft.NET',a,'v4.0.30319','csc.exe') for a in('Framework64','FrameworkArm64','Framework')) if os.path.exists(x)][0]
+    dire('programme',S.run([csc,'/nologo','/target:winexe','/win32manifest:'+X+r'\a.manifest','/out:'+prog,X+r'\a.cs'],stdout=S.PIPE).stdout[:300])
+    menu=os.path.join(os.environ['APPDATA'],r'Microsoft\Windows\Start Menu\Programs\Essaidroits.lnk'); ps1(f"$l=(New-Object -ComObject WScript.Shell).CreateShortcut('{menu}');$l.TargetPath='{prog}';$l.Save()")
+    # Un relais sans droits, lancé par une tâche ordinaire : le même départ que chez une personne.
+    open(X+r'\relais.py','w',encoding='utf-8').write("""import sys,subprocess,struct,ctypes,os
+q,exe,cible,note=sys.argv[1:5]; f=open(note,'w'); f.write('eleve %s\\n'%ctypes.windll.shell32.IsUserAnAdmin()); f.flush()
+if q=='aide':
+    p=subprocess.Popen([exe,'--aide'],stdin=subprocess.PIPE,stdout=subprocess.PIPE); p.stdin.write(('ouvrir\\t'+cible+'\\n').encode()); p.stdin.flush(); n=struct.unpack('<I',p.stdout.read(4))[0]; f.write('reponse %s'%p.stdout.read(n).hex())
+elif q=='direct':
+    try: os.startfile(cible); f.write('reponse ok')
+    except OSError as e: f.write('reponse %s'%e.winerror)
+elif q=='barre': subprocess.Popen([exe,'--donnees',cible],creationflags=8)
+f.close()""")
+    def relais(q,cible=prog):
+        n=os.path.join(X,'note.txt'); os.path.exists(n) and os.remove(n)
+        c=S.list2cmdline([sys.executable.replace('python.exe','pythonw.exe'),X+r'\relais.py',q,BARRE,cible,n]); open(X+r'\r.cmd','w').write('@start "" '+c+'\n')
+        silence(['schtasks','/create','/f','/tn','essai-relais','/sc','once','/st','00:00','/it','/rl','LIMITED','/tr',X+r'\r.cmd']); silence(['schtasks','/run','/tn','essai-relais']); return n
+    class Guet(threading.Thread):
+        def __init__(s): super().__init__(daemon=True); s.fini=False; s.c={}; s.f={}; s.d=time.time(); s.start()
+        def run(s):
+            while not s.fini:
+                t=round(time.time()-s.d,2)
+                for x in processus():
+                    if x['nom'].lower()=='consent.exe': s.c.setdefault(x['pid'],[t,t])[1]=t
+                for f in fenetres():
+                    if pid_de(f) in s.c: s.f.setdefault((pid_de(f),classe(f),texte(f)),t)
+                time.sleep(.01)
+    def une(quoi,faire,oui):
+        os.path.exists(prog+'.txt') and os.remove(prog+'.txt'); g_=Guet(); n=faire(); vu=attendre(lambda: g_.c,20); time.sleep(3); photo('uac-'+quoi.replace(' ','-').replace(',',''))
+        if vu is not None:
+            if oui: touche(0x12,0x59)
+            else: touche(0x1B)
+            if attendre(lambda: not des('consent.exe'),6) is None: dire('pas de réponse prise : arrêt de consent.exe',[tuer(x['pid']) for x in des('consent.exe')])
+        time.sleep(12); des('consent.exe') and dire('DEUXIÈME demande encore ouverte',[tuer(x['pid']) for x in des('consent.exe')]); time.sleep(3); g_.fini=True; g_.join()
+        fois=len(open(prog+'.txt').read()) if os.path.exists(prog+'.txt') else 0; dit=open(n).read() if n and os.path.exists(n) else ''
+        dire('MESURE',quoi,'oui' if oui else 'non','| consent.exe',list(g_.c.values()),'| fenêtres',g_.f,'| démarrages',fois,'|',dit.replace('\n',' ')); return len(g_.c)
+    def par_le_menu():
+        touche(0x5B); time.sleep(3)
+        for c_ in 'ESSAIDROITS': touche(ord(c_))
+        time.sleep(4); photo('uac-menu'); touche(0x0D)
+    if not lire_('EnableLUA'): dire('IMPOSSIBLE : le contrôle de compte est éteint sur cette machine, il faudrait redémarrer')
+    poser_('ConsentPromptBehaviorAdmin',5)
+    for bureau in (0,1):
+        poser_('PromptOnSecureDesktop',bureau); b_='bureau sécurisé' if bureau else 'bureau ordinaire'; titre('Avec l\'Explorateur, '+b_)
+        for oui in ((True,False) if not bureau else (False,)):
+            for q in ('direct','aide'): une(f'explorateur {b_} {q} {oui}',lambda: relais(q),oui)
+        titre('Sans l\'Explorateur, '+b_); ecrire_ini(Remplacer=1,Fenetres=0); relais('barre',D); verifier('place prise',prise(45)); time.sleep(6); explorateurs()
+        for oui in ((True,False) if not bureau else (False,)):
+            for q in ('direct','aide'): une(f'barre {b_} {q} {oui}',lambda: relais(q),oui)
+            une(f'barre {b_} menu {oui}',par_le_menu,oui); explorateurs()
+        journal(12); commande('--quitter'); attendre(explorateur_la,15); time.sleep(5)
 if ETAPE=='plateau':
     # Deux programmes avec une icône près de l'heure : l'un écoute l'annonce de la barre, l'autre non.
     V=[S.Popen([sys.executable,os.path.abspath('outils/faux_plateau.py'),x,os.path.abspath(os.path.join(sys.argv[1],f'plateau-{x}.txt'))],creationflags=0x08000000) for x in ('sourd','poli')]; time.sleep(12)

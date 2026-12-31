@@ -38,8 +38,8 @@ def montrer(quoi):
 def preparer():
     titre('Préparer la machine'); [os.makedirs(x,exist_ok=True) for x in (Q,F,MQ,O)]; [shutil.copy(x,O) for x in glob.glob(os.path.join(ICI,'*.py'))]
     cmd('icacls',T,'/grant','*S-1-5-32-545:(OI)(CI)M','/T'); cmd('icacls',os.path.dirname(sys.executable),'/grant','*S-1-5-32-545:(OI)(CI)RX','/T',t=120)
-    dire('déjà ouvertes',sessions(),'compte',os.environ['USERNAME'],'admin',sh.IsUserAnAdmin()); mdp='Aa1!'+secrets.token_urlsafe(14)
-    dire('compte',cmd('net','user',QUI,mdp,'/add')[0],cmd('net','localgroup','Remote Desktop Users',QUI,'/add'),cmd('setx','/M','GITHUB_ACTIONS','true')[0])
+    dire('déjà ouvertes',sessions(),'compte',os.environ['USERNAME'],'admin',sh.IsUserAnAdmin()); mdp='Aa1!'+secrets.token_hex(4)
+    dire('compte',cmd('net','user',QUI,mdp,'/add','/y')[0],cmd('net','localgroup','Remote Desktop Users',QUI,'/add'),cmd('setx','/M','GITHUB_ACTIONS','true')[0])
     cle(LM,r'SYSTEM\CurrentControlSet\Control\Terminal Server','fDenyTSConnections',0); cle(LM,r'SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp','UserAuthentication',0)
     cle(LM,r'SOFTWARE\Policies\Microsoft\Windows\OOBE','DisablePrivacyExperience',1); cle(LM,r'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System','EnableFirstLogonAnimation',0); cle(LM,r'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System','SoftwareSASGeneration',1)
     cle(CU,r'Software\Microsoft\Terminal Server Client','AuthenticationLevelOverride',0); cle(CU,r'Software\Microsoft\Terminal Server Client\LocalDevices','127.0.0.2',0x4c)
@@ -55,7 +55,13 @@ def ouvrir_session(t=90):
         for f in fenetres():
             if nom_de(pid_de(f)).lower()=='mstsc.exe':
                 c=(classe(f),texte(f))
-                if c not in vu: vu.add(c); dire('   mstsc :',c)
+                if c not in vu:
+                    vu.add(c); dits=[]; h=None
+                    while True:
+                        h=u.FindWindowExW(f,h,None,None)
+                        if not h: break
+                        dits.append((classe(h),texte(h)[:160]))
+                    dire('   mstsc :',c,dits); photo(f'mstsc-{len(vu)}')
                 if classe(f)=='#32770':
                     for b in ('&Yes','Co&nnect','&Connect'):
                         h=u.FindWindowExW(f,None,'Button',b); h and u.PostMessageW(h,0xF5,0,0)
