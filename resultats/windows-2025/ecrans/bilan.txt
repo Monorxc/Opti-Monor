@@ -1,0 +1,32 @@
+début ecrans
+00:27:33 ProductName    : Windows Server 2025 Datacenter
+DisplayVersion : 24H2
+CurrentBuild   : 26100
+UBR            : 34034
+
+
+
+
+Name             Source                                                         
+----             ------                                                         
+SnippingTool.exe C:\Windows\system32\SnippingTool.exe                           
+wt.exe           C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps\wt.exe
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\raccourcis.py", line 305, in <module>
+    try: f_()
+         ^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\raccourcis.py", line 259, in essai_ecrans
+    app=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); attendre(lambda: len(ecrans())>1,25); time.sleep(3)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1538, in _execute_child
+    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [WinError 2] The system cannot find the file specified
+00:27:34 ECHEC  ecrans est allé au bout 
+00:27:34 photo erreur
+
+===== BILAN ecrans
+0 réussis, 1 ratés ['ecrans est allé au bout']
+code de fin : 0
