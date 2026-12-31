@@ -283,12 +283,12 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
     *g = None;
     let _ = KillTimer(None, moi);
 }
-/// Rien devant, ou une fenêtre de l'Explorateur qui n'est pas un dossier.
+/// Rien devant, une fenêtre de l'Explorateur qui n'est pas un dossier, ou le menu Démarrer : vu sur Windows 11, il s'ouvre parfois avec lui.
 fn au_bureau(f: HWND) -> bool {
     f.is_invalid() || {
         let mut n = [0u16; 32];
         let l = unsafe { GetClassNameW(f, &mut n) } as usize;
-        matches!(String::from_utf16_lossy(&n[..l]).as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd")
+        matches!(String::from_utf16_lossy(&n[..l]).as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Windows.UI.Core.CoreWindow")
     }
 }
 /// Une touche qui n'existe pas.
