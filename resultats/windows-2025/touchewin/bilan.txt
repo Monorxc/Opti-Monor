@@ -1,9 +1,193 @@
 début touchewin
-sortie/touchewin/fabrication.txt:error[E0616]: field `couverte` of struct `Barre` is private
-sortie/touchewin/fabrication.txt-  --> src\jeu.rs:65:47
-sortie/touchewin/fabrication.txt-   |
-sortie/touchewin/fabrication.txt-65 |             self.sortie.demandee = Some((self.couverte, Instant::now()));
-sortie/touchewin/fabrication.txt-   |                                               ^^^^^^^^ private field
-sortie/touchewin/fabrication.txt-
-sortie/touchewin/fabrication.txt-For more information about this error, try `rustc --explain E0616`.
-sortie/touchewin/fabrication.txt:error: could not compile `opti-barre` (bin "Barre") due to 1 previous error
+00:01:22 OK     machine propre 
+00:01:26 photo touchewin-0-avant
+00:01:26     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1408, 42)] | nos programmes [] | notes []
+00:01:26    explorateurs : [(1408, 'de', 'parti', 1420)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Sa barre remontrée exprès à chaque appui, avant
+00:01:51 AVANT bon avant : trente remontrées en cinq secondes, 1 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:01:51 AVANT bon avant : trente remontrées en cinq secondes, 1 : elle ne se voit presque pas {'visible_ms': 2158, 'fois': 14, 'plus_long_ms': 156, 'mesures': 3363} pendant 5.2 s, processeur 0.06 s
+00:02:01 AVANT bon avant : trente remontrées en cinq secondes, 2 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:02:01 AVANT bon avant : trente remontrées en cinq secondes, 2 : elle ne se voit presque pas {'visible_ms': 2095, 'fois': 16, 'plus_long_ms': 155, 'mesures': 3421} pendant 5.2 s, processeur 0.06 s
+00:02:11 AVANT bon avant : trente remontrées en cinq secondes, 3 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:02:11 AVANT bon avant : trente remontrées en cinq secondes, 3 : elle ne se voit presque pas {'visible_ms': 2003, 'fois': 16, 'plus_long_ms': 155, 'mesures': 3430} pendant 5.2 s, processeur 0.08 s
+00:02:21 AVANT bon avant : trente remontrées en cinq secondes, 4 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:02:21 AVANT bon avant : trente remontrées en cinq secondes, 4 : elle ne se voit presque pas {'visible_ms': 2196, 'fois': 16, 'plus_long_ms': 160, 'mesures': 3419} pendant 5.2 s, processeur 0.06 s
+00:02:31 AVANT bon avant : trente remontrées en cinq secondes, 5 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:02:31 AVANT bon avant : trente remontrées en cinq secondes, 5 : elle ne se voit presque pas {'visible_ms': 2110, 'fois': 15, 'plus_long_ms': 155, 'mesures': 3424} pendant 5.2 s, processeur 0.11 s
+00:02:41 AVANT bon avant : trente remontrées en cinq secondes, 6 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:02:41 AVANT bon avant : trente remontrées en cinq secondes, 6 : elle ne se voit presque pas {'visible_ms': 2032, 'fois': 16, 'plus_long_ms': 155, 'mesures': 3423} pendant 5.2 s, processeur 0.09 s
+00:02:52 AVANT bon avant : trente remontrées en cinq secondes, 7 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 394}
+00:02:52 AVANT bon avant : trente remontrées en cinq secondes, 7 : elle ne se voit presque pas {'visible_ms': 2190, 'fois': 15, 'plus_long_ms': 158, 'mesures': 3409} pendant 5.2 s, processeur 0.06 s
+00:03:02 AVANT bon avant : trente remontrées en cinq secondes, 8 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:03:02 AVANT bon avant : trente remontrées en cinq secondes, 8 : elle ne se voit presque pas {'visible_ms': 1957, 'fois': 16, 'plus_long_ms': 151, 'mesures': 3413} pendant 5.2 s, processeur 0.23 s
+00:03:12 AVANT bon avant : trente remontrées en cinq secondes, 9 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:03:12 AVANT bon avant : trente remontrées en cinq secondes, 9 : elle ne se voit presque pas {'visible_ms': 2031, 'fois': 16, 'plus_long_ms': 157, 'mesures': 3427} pendant 5.2 s, processeur 0.06 s
+00:03:22 AVANT bon avant : trente remontrées en cinq secondes, 10 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:03:22 AVANT bon avant : trente remontrées en cinq secondes, 10 : elle ne se voit presque pas {'visible_ms': 2140, 'fois': 16, 'plus_long_ms': 157, 'mesures': 3417} pendant 5.2 s, processeur 0.09 s
+00:03:48 AVANT bon avant : dix par seconde pendant vingt secondes : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:03:48 AVANT bon avant : dix par seconde pendant vingt secondes : elle ne se voit presque pas {'visible_ms': 8858, 'fois': 103, 'plus_long_ms': 92, 'mesures': 8483} pendant 21.0 s, processeur 0.52 s
+00:03:48 photo remontree-avant
+00:03:52 AVANT bon la barre de Windows est revenue, visible et opaque 
+
+===== Sa barre remontrée exprès à chaque appui, après
+00:04:17 OK     après : trente remontrées en cinq secondes, 1 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:04:17 OK     après : trente remontrées en cinq secondes, 1 : elle ne se voit presque pas {'visible_ms': 228, 'fois': 22, 'plus_long_ms': 10, 'mesures': 3516} pendant 5.4 s, processeur 0.06 s
+00:04:27 OK     après : trente remontrées en cinq secondes, 2 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:04:27 OK     après : trente remontrées en cinq secondes, 2 : elle ne se voit presque pas {'visible_ms': 256, 'fois': 22, 'plus_long_ms': 9, 'mesures': 3520} pendant 5.4 s, processeur 0.11 s
+00:04:38 OK     après : trente remontrées en cinq secondes, 3 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:04:38 OK     après : trente remontrées en cinq secondes, 3 : elle ne se voit presque pas {'visible_ms': 277, 'fois': 21, 'plus_long_ms': 11, 'mesures': 3509} pendant 5.4 s, processeur 0.12 s
+00:04:48 OK     après : trente remontrées en cinq secondes, 4 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:04:48 OK     après : trente remontrées en cinq secondes, 4 : elle ne se voit presque pas {'visible_ms': 327, 'fois': 24, 'plus_long_ms': 10, 'mesures': 3498} pendant 5.4 s, processeur 0.19 s
+00:04:58 OK     après : trente remontrées en cinq secondes, 5 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:04:58 OK     après : trente remontrées en cinq secondes, 5 : elle ne se voit presque pas {'visible_ms': 292, 'fois': 22, 'plus_long_ms': 9, 'mesures': 3521} pendant 5.4 s, processeur 0.11 s
+00:05:09 OK     après : trente remontrées en cinq secondes, 6 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 398}
+00:05:09 OK     après : trente remontrées en cinq secondes, 6 : elle ne se voit presque pas {'visible_ms': 324, 'fois': 22, 'plus_long_ms': 10, 'mesures': 3501} pendant 5.4 s, processeur 0.19 s
+00:05:19 OK     après : trente remontrées en cinq secondes, 7 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 393}
+00:05:19 OK     après : trente remontrées en cinq secondes, 7 : elle ne se voit presque pas {'visible_ms': 334, 'fois': 25, 'plus_long_ms': 11, 'mesures': 3505} pendant 5.4 s, processeur 0.17 s
+00:05:30 OK     après : trente remontrées en cinq secondes, 8 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 387}
+00:05:30 OK     après : trente remontrées en cinq secondes, 8 : elle ne se voit presque pas {'visible_ms': 383, 'fois': 22, 'plus_long_ms': 11, 'mesures': 3440} pendant 5.4 s, processeur 0.09 s
+00:05:40 OK     après : trente remontrées en cinq secondes, 9 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:05:40 OK     après : trente remontrées en cinq secondes, 9 : elle ne se voit presque pas {'visible_ms': 607, 'fois': 29, 'plus_long_ms': 14, 'mesures': 3392} pendant 5.4 s, processeur 0.12 s
+00:05:50 OK     après : trente remontrées en cinq secondes, 10 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:05:50 OK     après : trente remontrées en cinq secondes, 10 : elle ne se voit presque pas {'visible_ms': 292, 'fois': 26, 'plus_long_ms': 12, 'mesures': 3521} pendant 5.4 s, processeur 0.05 s
+00:06:18 OK     après : dix par seconde pendant vingt secondes : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 393}
+00:06:18 OK     après : dix par seconde pendant vingt secondes : elle ne se voit presque pas {'visible_ms': 2198, 'fois': 163, 'plus_long_ms': 14, 'mesures': 9164} pendant 22.5 s, processeur 0.62 s
+   journal de la barre :
+       31/12 00:05:07 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:17 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:27 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:38 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:48 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:06:17 la barre de Windows s'est remontrée 200 fois de suite : elle a été recachée à chaque fois
+00:06:18 photo remontree-après
+00:06:30 OK     la barre de Windows est revenue, visible et opaque 
+
+===== Explorateur gardé, fenêtres sous la barre
+00:06:41      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 768) | explorateurs [(1408, 39)] | nos programmes [(9064, 15, 8368), (9860, 1, 5172), (7336, 1, 9064)] | notes ['coupe', 'etat\t0']
+00:06:41 photo touche-0-0
+00:06:46 OK     au repos : la barre de Windows ne reste pas visible après 1 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 393}
+00:06:46 OK     au repos : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1575} pendant 3.0 s, processeur 0.00 s
+00:06:56 OK     trente appuis en cinq secondes, 1 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 394}
+00:06:56 OK     trente appuis en cinq secondes, 1 : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3182} pendant 5.0 s, processeur 0.05 s
+00:06:56 photo touche-0-1
+00:07:06 OK     trente appuis en cinq secondes, 2 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:07:06 OK     trente appuis en cinq secondes, 2 : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3183} pendant 5.0 s, processeur 0.05 s
+00:07:16 OK     trente appuis en cinq secondes, 3 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:07:16 OK     trente appuis en cinq secondes, 3 : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3367} pendant 5.0 s, processeur 0.05 s
+00:07:26 OK     rafale : douze en une demi-seconde, trois fois : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:07:26 OK     rafale : douze en une demi-seconde, trois fois : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3129} pendant 4.6 s, processeur 0.05 s
+00:07:26 photo touche-0-2
+00:07:32 OK     un seul appui : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:07:32 OK     un seul appui : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1969} pendant 1.0 s, processeur 0.00 s
+00:07:38 OK     Windows + B : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:07:38 OK     Windows + B : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1582} pendant 0.0 s, processeur 0.00 s
+00:07:43 OK     Windows + T : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:07:43 OK     Windows + T : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1577} pendant 0.0 s, processeur 0.02 s
+00:07:49 OK     Windows + T, dix fois : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:07:49 OK     Windows + T, dix fois : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 2179} pendant 1.5 s, processeur 0.00 s
+00:08:05 OK     un programme demande l'attention : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:08:05 OK     un programme demande l'attention : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3957} pendant 6.0 s, processeur 0.02 s
+00:08:06 notification An error occurred while enumerating through a collection: Collection was modified; enumeration operation may not 
+execute..
+At line:1 char:189
++ ... eContent(1);$x.GetElementsByTagName('text')[0].AppendChild($x.CreateT ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (System.Runtime....l.Dom.IXmlNode]:IteratorToEnumeratorAdapter`1) [],  
+   RuntimeException
+    + FullyQualifiedErrorId : BadEnumeration
+00:08:11 OK     une notification : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:08:11 OK     une notification : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1885} pendant 0.8 s, processeur 0.00 s
+00:08:11 photo touche-0-3
+00:08:20 OK     sortie d'un jeu en plein écran : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:08:20 OK     sortie d'un jeu en plein écran : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3170} pendant 4.0 s, processeur 0.00 s
+   journal de la barre :
+       31/12 00:04:35 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:46 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:56 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:07 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:17 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:27 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:38 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:48 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:06:17 la barre de Windows s'est remontrée 200 fois de suite : elle a été recachée à chaque fois
+       31/12 00:06:42 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+00:08:22 OK     Windows + R marche toujours 
+
+===== Explorateur gardé, fenêtres arrêtées à la barre
+00:08:30 REMISE par l'essai
+00:08:55      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(1904, 35)] | nos programmes [(7740, 15, 8368), (2680, 1, 8340), (3588, 1, 7740)] | notes ['coupe', 'place\t196690']
+00:08:55 photo touche-1-0
+00:09:00 OK     au repos : la barre de Windows ne reste pas visible après 1 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:09:00 OK     au repos : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1582} pendant 3.0 s, processeur 0.00 s
+00:09:10 OK     trente appuis en cinq secondes, 1 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 398}
+00:09:10 OK     trente appuis en cinq secondes, 1 : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3451} pendant 5.0 s, processeur 0.03 s
+00:09:10 photo touche-1-1
+00:09:20 OK     trente appuis en cinq secondes, 2 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:09:20 OK     trente appuis en cinq secondes, 2 : elle ne se voit presque pas {'visible_ms': 3, 'fois': 1, 'plus_long_ms': 0, 'mesures': 3486} pendant 5.0 s, processeur 0.03 s
+00:09:30 OK     trente appuis en cinq secondes, 3 : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:09:30 OK     trente appuis en cinq secondes, 3 : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3492} pendant 5.0 s, processeur 0.06 s
+00:09:39 OK     rafale : douze en une demi-seconde, trois fois : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:09:39 OK     rafale : douze en une demi-seconde, trois fois : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3288} pendant 4.5 s, processeur 0.05 s
+00:09:40 photo touche-1-2
+00:09:46 OK     un seul appui : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:09:46 OK     un seul appui : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1971} pendant 1.0 s, processeur 0.00 s
+00:09:52 OK     Windows + B : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:09:52 OK     Windows + B : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1581} pendant 0.0 s, processeur 0.00 s
+00:09:57 OK     Windows + T : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:09:57 OK     Windows + T : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1583} pendant 0.0 s, processeur 0.00 s
+00:10:03 OK     Windows + T, dix fois : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 396}
+00:10:03 OK     Windows + T, dix fois : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 2178} pendant 1.5 s, processeur 0.02 s
+00:10:19 OK     un programme demande l'attention : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 397}
+00:10:19 OK     un programme demande l'attention : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3958} pendant 6.0 s, processeur 0.00 s
+00:10:19 notification An error occurred while enumerating through a collection: Collection was modified; enumeration operation may not 
+execute..
+At line:1 char:189
++ ... eContent(1);$x.GetElementsByTagName('text')[0].AppendChild($x.CreateT ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (System.Runtime....l.Dom.IXmlNode]:IteratorToEnumeratorAdapter`1) [],  
+   RuntimeException
+    + FullyQualifiedErrorId : BadEnumeration
+00:10:24 OK     une notification : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 398}
+00:10:24 OK     une notification : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 1689} pendant 0.3 s, processeur 0.00 s
+00:10:24 photo touche-1-3
+00:10:33 OK     sortie d'un jeu en plein écran : la barre de Windows ne reste pas visible après 4 s de calme : {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 395}
+00:10:33 OK     sortie d'un jeu en plein écran : elle ne se voit presque pas {'visible_ms': 0, 'fois': 0, 'plus_long_ms': 0, 'mesures': 3172} pendant 4.0 s, processeur 0.02 s
+   journal de la barre :
+       31/12 00:04:35 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:46 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:56 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:07 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:17 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:27 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:38 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:48 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:06:17 la barre de Windows s'est remontrée 200 fois de suite : elle a été recachée à chaque fois
+       31/12 00:06:42 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+00:10:35 OK     Windows + R marche toujours 
+
+===== Fin
+00:10:48 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+00:10:48 réglages relus après 0.0 s
+00:10:48 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+00:10:48 photo touchewin-99-fin
+00:10:48    explorateurs : [(1904, 'de', 'python.exe', 8368)] | fenêtres [('ThumbnailDeviceHelperWnd', ''), ('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 00:04:04 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+       31/12 00:04:15 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:25 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:35 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:46 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:04:56 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:07 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:17 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:27 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:38 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:05:48 la barre de Windows s'est remontrée 30 fois de suite : elle a été recachée à chaque fois
+       31/12 00:06:17 la barre de Windows s'est remontrée 200 fois de suite : elle a été recachée à chaque fois
+       31/12 00:06:42 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+00:10:49 PLANTAGES 
+
+===== BILAN touchewin
+76 réussis, 0 ratés
+code de fin : 0
