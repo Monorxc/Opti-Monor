@@ -56,6 +56,34 @@ n'est gardé par Windows, sauf « se cacher toute seule » quand la nôtre est e
 À chaque ouverture, une barre de Windows restée vide est remise, même sans rien de noté, sauf celles que les logos cachent parce qu'on
 le leur a demandé (`Application\Donnees\barres.txt`).
 
+## Ouvrir Windows sans l'Explorateur (éteint au départ)
+
+Modifier la barre, « Plus de réglages », onglet Écrans, « Ouvrir Windows sans l'Explorateur ». Montré seulement quand la barre tient déjà la
+place ; un premier clic explique le risque, un second allume. Il faut `Depart.exe` à côté de `Barre.exe`.
+
+Windows ouvre alors `Depart.exe` à la place d'`explorer.exe`, par la valeur `Shell` de la personne
+(`HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon`). Rien n'est écrit pour tout le PC. L'ancienne valeur est notée avant.
+
+- **La valeur n'est là que quand tout va bien.** `Depart.exe` commence par la retirer, confie la suite à un interpréteur de commandes sans
+  fenêtre, ouvre la barre, attend la preuve qu'elle tient la place (30 secondes au plus), puis remet la valeur et s'en va.
+- Les programmes du démarrage s'ouvrent comme avec l'Explorateur, une seule fois (`ouverture.rs`) ; ceux éteints dans le Gestionnaire des
+  tâches restent éteints. Pas ceux du Store, ni ceux qui demandent les droits d'administrateur.
+- Une installation qui attend la prochaine ouverture (`RunOnce` du PC, « Active Setup ») : l'Explorateur a son tour, une fois.
+- Mode sans échec, ou Maj gardée enfoncée pendant l'ouverture : l'Explorateur, cette fois-ci.
+
+| Ce qui arrive | Ce qui se passe |
+| --- | --- |
+| `Depart.exe` absent, déplacé, refusé ou abîmé | Windows ouvre l'Explorateur de lui-même |
+| `Depart.exe` arrêté net | l'interpréteur de commandes retire la valeur et ouvre l'Explorateur |
+| La barre manque, plante, est refusée ou ne répond pas | l'Explorateur s'ouvre ; un autre essai la fois suivante |
+| Deux ouvertures ratées de suite | tout est rendu à Windows, et le panneau le dit |
+| Le PC s'éteint au milieu | l'ouverture suivante est celle de Windows |
+
+**Pour revenir** : le même interrupteur, ne plus remplacer la barre de Windows, Ctrl + Alt + Maj + B, ou `Depart.exe --revenir`. Sans aucun de nos programmes :
+Ctrl + Maj + Échap, « Exécuter une nouvelle tâche », `explorer.exe`, puis effacer cette valeur `Shell`.
+
+Le journal est dans `Donnees\barre\depart.log`. `Depart.exe --etat` : 0 éteint, 1 allumé, 2 allumé mais la dernière ouverture n'a pas fini.
+
 ## Commandes
 
 | Commande | Effet | Code |
@@ -227,9 +255,10 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + Maj + haut ou bas** | étire la fenêtre en hauteur, par Windows |
 | **Windows + Alt + haut ou bas** | moitié du haut, moitié du bas |
 | **Windows + Alt + gauche ou droite** | moitié gauche, moitié droite |
-| **Windows + Ctrl + D** | bureaux virtuels : impossible sans l'Explorateur, la barre le dit |
-| **Windows + Ctrl + gauche ou droite** | pareil |
-| **Windows + Ctrl + F4** | pareil |
+| **Windows + Ctrl + D** | un bureau virtuel de plus (ceux de la barre, voir plus bas) |
+| **Windows + Ctrl + gauche ou droite** | le bureau d'à côté |
+| **Windows + Ctrl + F4** | fermer ce bureau : ses fenêtres passent sur le voisin |
+| **Windows + Ctrl + Maj + gauche ou droite** | emporter la fenêtre de devant sur le bureau d'à côté |
 | **Windows + Espace** | langue du clavier suivante |
 | **Windows + Maj + Espace** | la précédente |
 | **Windows + Ctrl + Espace** | la suivante aussi |
@@ -242,6 +271,27 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Ctrl + Maj + Échap** | Gestionnaire des tâches, par Windows |
 | **Touches Calculatrice, Courrier, Navigateur, Musique et Ce PC** | le programme demandé |
 | **Touches de volume et de lecture** | volume et musique de la barre |
+
+## Bureaux virtuels pendant le remplacement
+
+Ceux de Windows partent avec l'Explorateur : la barre a les siens, neuf au plus. Un repère montre leurs numéros dès qu'il y en a deux ; un clic
+change de bureau, un clic droit en ouvre un autre ou ferme celui-là. Clic droit sur un programme, « Envoyer vers » : un autre bureau, un nouveau,
+ou tous les bureaux. La barre et Alt + Tab ne montrent que le bureau à l'écran, sauf avec « Montrer les fenêtres de tous les bureaux »
+(Personnaliser, Programmes). Un programme qui passe devant depuis un autre bureau y emmène.
+
+Aucune fenêtre ne doit se perdre :
+
+- Une fenêtre d'un autre bureau est seulement cachée, comme par `ShowWindow`. Elle porte une marque, et la liste est écrite dans
+  `bureaux-<session>.tsv` avant de rien cacher. Si la liste ne peut pas s'écrire, le bureau ne change pas.
+- Tout revient à l'écran, sur un seul bureau, quand la barre se ferme, rend la place ou se met à jour, quand la session se termine, et quand elle
+  plante (son second programme s'en occupe). `Barre.exe --remontrer` le fait à la main quand plus aucune barre n'est ouverte.
+- Une fenêtre que son programme garde cachée n'est jamais montrée. Une fenêtre réduite reste réduite.
+- Les fenêtres rangées sur un autre bureau de Windows : sans l'Explorateur, plus personne ne pourrait les montrer. Avant son départ, la barre les
+  cache un tiers de seconde puis les remontre, ce qui les ramène à l'écran, et les range ensuite sur ses propres bureaux. Si l'une refuse (un
+  programme en administrateur, un programme figé), l'Explorateur reste et la barre dit laquelle.
+- Restent sur tous les bureaux : les programmes ouverts en administrateur, ceux qui ne répondent plus, le plein écran et les applications du Store.
+  Pendant un jeu en plein écran, les raccourcis de bureau ne font rien.
+- Limite : si un programme cache lui-même une fenêtre pendant qu'elle est sur un autre bureau, la barre ne peut pas le savoir et la remontre.
 
 ## Émojis et presse-papiers pendant le remplacement
 
@@ -282,7 +332,7 @@ Windows ne laisse pas écrire dans une fenêtre ouverte en administrateur : la b
 - Changer « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
   la page ou le volet de Windows.
 - Sans l'Explorateur, et sans remplaçant : la fenêtre « Choisis quoi faire » quand on branche une clé (elle apparaît dans la barre), le choix d'une
-  seconde fenêtre après avoir tiré la première contre un bord, les bureaux virtuels, « Windows à la une » (la dernière image reste), les boutons
+  seconde fenêtre après avoir tiré la première contre un bord, « Windows à la une » (la dernière image reste), les boutons
   qu'un programme met sous sa miniature, les alertes de sécurité et de synchronisation, l'association d'un appareil Bluetooth ou d'un téléphone
   hors des Paramètres, et les groupes du menu Démarrer des très vieux installateurs (DDE).
 - Notifications : pas de réponse rapide ni de « Rappeler plus tard ». Une application du Store passe devant au clic, sans aller au bon endroit.

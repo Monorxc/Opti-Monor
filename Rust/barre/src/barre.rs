@@ -62,6 +62,9 @@ pub enum Cible {
     Rechercher,
     Taches,
     Bureau,
+    /// Un bureau virtuel ; le repère entier, quand il est derrière « … ».
+    Virtuel(usize),
+    Virtuels,
     Programme(usize),
     Avis(usize),
     /// La flèche : les icônes que Windows range derrière la sienne.
@@ -210,6 +213,8 @@ pub struct Barre {
     /// Milieu et demi-largeur des cases près de l'heure, puis des boutons de la musique, dans leur élément, en unités.
     pub places_avis: Vec<(f32, f32, Cible)>,
     pub places_musique: Vec<(f32, f32, Cible)>,
+    /// Le milieu de chaque numéro.
+    places_bureaux: Vec<f32>,
     pub vignettes: HashMap<String, Vignette>,
     boite_icones: ContainerVisual,
     pub panneau: Panneau,
@@ -397,6 +402,7 @@ impl Barre {
             tenue: Tenue::default(),
             places_avis: vec![],
             places_musique: vec![],
+            places_bureaux: vec![],
             vignettes: HashMap::new(),
             k: 1.0,
             ecran: RECT::default(),
@@ -698,7 +704,8 @@ impl Barre {
         let anime = !self.mouvement.reduced;
         let (k, serie, pal) = (self.k, self.decor.serie, self.palette);
         let mut encore = false;
-        let trait_de = self.repli.trait_de;
+        // Pas encore dépliée, mais déjà rappelée : ce n'est plus un trait.
+        let trait_de = self.repli.trait_de.filter(|_| self.retiree);
         let appelle = self.appelle();
         let coin = (self.coin.0 as f32, self.coin.1 as f32);
         let (doux, net) = self.decor.vue(coin);
@@ -708,6 +715,11 @@ impl Barre {
             let r = i.verre.target();
             // Repliée, il ne reste que le trait ; il se teinte tant qu'un programme appelle.
             if trait_de.is_some_and(|t| t != n) {
+                continue;
+            }
+            // Elle garde sa couleur tant qu'elle rapetisse : une grande barre sombre ne devient pas blanche d'un coup.
+            if trait_de.is_some() && anime && !i.verre.left(Instant::now()).is_zero() {
+                encore = true;
                 continue;
             }
             let place = if trait_de.is_some() { r.rect } else { i.place };
@@ -950,6 +962,7 @@ impl Barre {
             Genre::Micro if self.etats.micro.is_empty() => vec![],
             Genre::Micro => vec![Icone('\u{E720}', 14.0, Ton::Texte)],
             Genre::Fenetre => self.contenu_fenetre(),
+            Genre::Bureaux => self.contenu_bureaux(),
             Genre::Langue => crate::materiel::langue(self.devant).map(|l| vec![mot(&l, Ton::Texte)]).unwrap_or_default(),
             Genre::Heure => {
                 let h = unsafe { GetLocalTime() };
@@ -986,6 +999,17 @@ impl Barre {
         }
     }
 
+    /// Un numéro par bureau virtuel. Un seul : rien à montrer.
+    fn contenu_bureaux(&self) -> Vec<Morceau> {
+        let (nombre, ici) = crate::bureaux_ici::etat();
+        #[cfg(feature = "scenario")]
+        let (nombre, ici) = crate::scenario::bureaux().unwrap_or((nombre, ici));
+        if nombre < 2 {
+            return vec![];
+        }
+        let appelle = |n: usize| n != ici && self.alertes.iter().any(|f| crate::bureaux_ici::ailleurs(*f) && crate::bureaux_ici::de(*f) == crate::bureaux::Ou::Sur(n));
+        (0..nombre).flat_map(|n| [(n > 0).then_some(Espace(2.0)), Some(Morceau::Numero(n + 1, n == ici, appelle(n)))]).flatten().collect()
+    }
     /// La barre le montre elle-même, en élément ou dans la pilule : l'icône de Windows ferait double.
     fn montre_deja(&self, g: Genre) -> bool {
         let pilule = |w| self.reglages.pose(Genre::Pilule).montre && self.reglages.pilule.a(false, w);
@@ -1142,6 +1166,7 @@ impl Barre {
                 let cible = |c: usize| if c < nombre { Cible::Avis(c) } else { Cible::Caches };
                 self.places_avis = places.iter().enumerate().map(|(c, p)| (p.0, p.1, cible(c))).collect();
             }
+            Genre::Bureaux => self.places_bureaux = places.iter().map(|p| p.0).collect(),
             Genre::Musique => {
                 // Sans la pochette ni le volume : les icônes du bout, lecture puis suivant.
                 let debut = places.iter().rposition(|p| !p.2).map_or(places.len(), |d| d + 1);
@@ -1447,6 +1472,8 @@ impl Barre {
             Genre::Programmes => self.plan.cases.iter().position(|c| x >= c.0 && x < c.0 + c.1).map_or(Cible::Ilot(genre), Cible::Programme),
             Genre::Avis => self.places_avis.iter().min_by(|a, b| ((a.0 - x).abs() - a.1).total_cmp(&((b.0 - x).abs() - b.1))).map_or(Cible::Ilot(genre), |p| p.2),
             Genre::Musique => self.places_musique.iter().find(|p| (p.0 - x).abs() <= p.1 + 6.0).map_or(Cible::Ilot(genre), |p| p.2),
+            // Le plus proche : entre deux numéros, il n'y a rien à cliquer.
+            Genre::Bureaux => self.places_bureaux.iter().enumerate().min_by(|a, b| (a.1 - x).abs().total_cmp(&(b.1 - x).abs())).map_or(Cible::Virtuels, |p| Cible::Virtuel(p.0)),
             g => Barre::cible_de(g),
         }
     }
@@ -1463,6 +1490,7 @@ impl Barre {
             Genre::Micro => Cible::Micro,
             Genre::Langue => Cible::Langue,
             Genre::Reste => Cible::Reste,
+            Genre::Bureaux => Cible::Virtuels,
             g => Cible::Ilot(g),
         }
     }
@@ -1491,6 +1519,9 @@ impl Barre {
             Cible::Rechercher => self.ilot(Genre::Recherche).place,
             Cible::Taches => self.ilot(Genre::Taches).place,
             Cible::Bureau => self.ilot(Genre::Bureau).place,
+            Cible::Virtuels | Cible::Virtuel(_) if self.replie(Genre::Bureaux) => self.ilot(Genre::Reste).place,
+            Cible::Virtuels => self.ilot(Genre::Bureaux).place,
+            Cible::Virtuel(n) => self.places_bureaux.get(n).map_or(self.ilot(Genre::Bureaux).place, |x| dans(Genre::Bureaux, x - 11.0, 22.0)),
             Cible::Rapides => self.ilot(Genre::Reseau).place,
             Cible::Son if self.replie(Genre::Son) => self.ilot(Genre::Reste).place,
             Cible::Son => self.ilot(Genre::Son).place,
@@ -1634,6 +1665,11 @@ impl Barre {
             Cible::Rechercher => return self.basculer_recherche(),
             Cible::Taches => windows_et(Some(VK_TAB)),
             Cible::Bureau => windows_et(Some(VK_D)),
+            Cible::Virtuel(n) => {
+                self.fermer_apercu()?;
+                crate::bureaux_ici::changer(n);
+            }
+            Cible::Virtuels => _ = unsafe { PostMessageW(Some(self.s.f), crate::M_MENU, WPARAM(crate::bureaux_menu::DEMANDE), LPARAM(0)) },
             Cible::Rapides => windows_et(Some(VK_A)),
             Cible::Micro => self.ouvrir_programme("ms-settings:privacy-microphone"),
             // Leur menu attend une réponse : il s'ouvre une fois la barre libre.
@@ -1888,8 +1924,8 @@ impl Barre {
         self.arreter(T_RETRAIT);
         if self.facon() == crate::repli::SE_REPLIE {
             self.souris(true)?;
-            self.replier(true)?;
             (self.retrait_compte, self.retiree) = (false, true);
+            self.replier(true)?;
             self.prendre_la_souris();
             self.compter(T_PARTIE, if self.mouvement.reduced { 10 } else { 700 });
             self.dire_vue();

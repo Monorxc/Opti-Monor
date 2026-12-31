@@ -28,6 +28,8 @@ pub enum Genre {
     Son,
     /// Le nom du programme de devant, et le titre de sa fenêtre.
     Fenetre,
+    /// Les bureaux virtuels : rien tant qu'il n'y en a qu'un.
+    Bureaux,
     /// « … » : ce qui n'a pas la place. La barre le pose elle-même, il ne se choisit pas : il n'est pas dans `TOUS`.
     Reste,
 }
@@ -36,7 +38,7 @@ use Genre::*;
 const DISSOCIES: [Genre; 5] = [Cles, Micro, Langue, Reseau, Son];
 
 impl Genre {
-    pub const TOUS: [Genre; 18] = [Demarrer, Recherche, Taches, Bureau, Mode, Programmes, Musique, Systeme, Batteries, Avis, Heure, Pilule, Cles, Micro, Langue, Reseau, Son, Fenetre];
+    pub const TOUS: [Genre; 19] = [Demarrer, Recherche, Taches, Bureau, Mode, Programmes, Musique, Systeme, Batteries, Avis, Heure, Pilule, Cles, Micro, Langue, Reseau, Son, Fenetre, Bureaux];
     pub fn nom(self) -> &'static str {
         match self {
             Demarrer => "Logo Windows",
@@ -57,6 +59,7 @@ impl Genre {
             Reseau => "Réseau",
             Son => "Volume",
             Fenetre => "Fenêtre de devant",
+            Bureaux => "Bureaux virtuels",
             Reste => "Le reste de la barre",
         }
     }
@@ -127,6 +130,8 @@ champs! {
     Ligne 0 0 1,
     // Pilule
     AltTab 1 0 1,
+    // Bureaux virtuels : la barre et Alt + Tab montrent aussi les fenêtres des autres.
+    ToutBureau 0 0 1,
     PSurvol 1 0 1, PSeul 1 0 1,
     // Recherche
     Recherche 0 0 1, Web 0 0 3, Raccourci 0 0 1,
@@ -156,13 +161,13 @@ pub struct Reglages {
 }
 
 /// Ce qui vaut pour toutes les barres, même quand chacune a ses réglages.
-const COMMUNS: [Champ; 13] = [Champ::Tinte, Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
+const COMMUNS: [Champ; 14] = [Champ::ToutBureau, Champ::Tinte, Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
 /// Les tailles prêtes : hauteur, icônes, écart entre elles.
 pub const TAILLES: [(&str, [i32; 3]); 3] = [("Petite", [40, 20, 10]), ("Normale", [48, 24, 12]), ("Grande", [58, 34, 14])];
 const TAILLE: [Champ; 3] = [Champ::Hauteur, Champ::Cote, Champ::Serre];
 
 /// Des îlots séparés : à gauche la recherche et la musique, au milieu le logo de Windows et les programmes, à droite l'état du PC et l'heure.
-const DEPART: &str = "g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure";
+const DEPART: &str = "g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Bureaux,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure";
 fn poses_de_depart() -> Vec<Pose> {
     DEPART.split(',').filter_map(lire_pose).collect()
 }
@@ -642,7 +647,7 @@ mod essais {
         assert_eq!((r.de(Champ::Hauteur), r.de(Champ::Rond), r.de(Champ::Jour)), (48, 45, 10));
         assert_eq!((r.pose(Programmes).cote, r.pose(Musique).montre, r.pose(Systeme).couleur), (Cote::Milieu, false, 3));
         let r = de("Ilots=g:Mode,m:Programmes,m:Musique,d:Systeme,d:Batteries,d:Avis,d:Heure\n");
-        assert_eq!(r.ilots.iter().filter(|p| p.montre).take(6).map(|p| (p.genre, p.cote as u8, p.colle)).collect::<Vec<_>>(), [(Mode, 0, false), (Demarrer, 1, false), (Recherche, 1, true), (Taches, 1, true), (Programmes, 1, true), (Musique, 1, false)]);
+        assert_eq!(r.ilots.iter().filter(|p| p.montre).take(7).map(|p| (p.genre, p.cote as u8, p.colle)).collect::<Vec<_>>(), [(Mode, 0, false), (Bureaux, 0, false), (Demarrer, 1, false), (Recherche, 1, true), (Taches, 1, true), (Programmes, 1, true), (Musique, 1, false)]);
         let r = de("Rechercher=0\nBureau=1\nIcones=140\nHauteur=50\n");
         assert_eq!((r.pose(Recherche).montre, r.pose(Bureau).montre, r.pose(Taches).montre, r.de(Champ::Cote)), (false, true, true, 35), "ses boutons et la taille de ses icônes");
         assert_eq!(de(&r.texte()), r);
@@ -698,9 +703,9 @@ mod essais {
         let mut r = de("");
         let ou = |r: &Reglages, g| (r.ilots.iter().position(|p| p.genre == g).unwrap(), r.pose(g).cote);
         r.deplacer(Musique, true);
-        assert_eq!(ou(&r, Musique), (5, Cote::Milieu), "au bout de son groupe, il passe dans le suivant");
+        assert_eq!(ou(&r, Musique), (6, Cote::Milieu), "au bout de son groupe, il passe dans le suivant");
         r.deplacer(Musique, true);
-        assert_eq!(ou(&r, Musique), (6, Cote::Milieu));
+        assert_eq!(ou(&r, Musique), (7, Cote::Milieu));
         assert!(r.pose(Musique).colle && r.pose(Programmes).colle, "il entre dans l'îlot qu'il traverse");
         (0..9).for_each(|_| r.deplacer(Mode, false));
         assert_eq!(ou(&r, Mode), (0, Cote::Gauche), "rien au-delà du bord");
@@ -710,7 +715,7 @@ mod essais {
         // Un élément qui traverse un îlot en fait partie, puis en ressort.
         let mut r = de("");
         (0..2).for_each(|_| r.deplacer(Avis, false));
-        assert!(r.pose(Avis).colle && r.pose(Batteries).colle && ou(&r, Avis).0 == 9, "{:?}", r.ilots);
+        assert!(r.pose(Avis).colle && r.pose(Batteries).colle && ou(&r, Avis).0 == 10, "{:?}", r.ilots);
         r.deplacer(Avis, false);
         assert!(!r.pose(Avis).colle && !r.pose(Systeme).colle && r.pose(Batteries).colle, "{:?}", r.ilots);
         // Le premier d'un îlot s'en va : le suivant le remplace.
@@ -721,12 +726,12 @@ mod essais {
     fn programmes_au_centre() {
         let mut r = de("");
         r.ranger(Programmes, Cote::Gauche);
-        assert_eq!(r.ilots.iter().take(8).map(|p| p.genre).collect::<Vec<_>>(), [Recherche, Taches, Bureau, Mode, Musique, Fenetre, Demarrer, Programmes], "le logo suit");
+        assert_eq!(r.ilots.iter().take(9).map(|p| p.genre).collect::<Vec<_>>(), [Recherche, Taches, Bureau, Mode, Bureaux, Musique, Fenetre, Demarrer, Programmes], "le logo suit");
         assert!(r.logo_avec());
         r.ranger(Programmes, Cote::Milieu);
         assert_eq!(r.ilots, de("").ilots, "et comme avant");
         r.ranger(Mode, Cote::Droite);
-        assert_eq!((r.ilots.len(), r.ilots[7].genre, r.pose(Mode).cote), (Genre::TOUS.len(), Mode, Cote::Droite));
+        assert_eq!((r.ilots.len(), r.ilots[8].genre, r.pose(Mode).cote), (Genre::TOUS.len(), Mode, Cote::Droite));
     }
     #[test]
     fn poser_un_element() {

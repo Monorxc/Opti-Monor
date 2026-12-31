@@ -124,7 +124,7 @@ impl Barre {
         if fenetres::compte(fenetres::h(devant)) {
             self.c.passee_devant(devant);
         }
-        let toutes = fenetres::toutes().into_iter().filter(|f| fenetres::compte(fenetres::h(*f)) && !fenetres::a_nous(fenetres::h(*f))).collect();
+        let toutes = fenetres::toutes().into_iter().filter(|f| fenetres::listee(fenetres::h(*f)) && !fenetres::a_nous(fenetres::h(*f))).collect();
         #[cfg(feature = "scenario")]
         let toutes = self.faux.3.as_ref().map_or(toutes, |p| p.iter().flat_map(|p| p.fenetres.clone()).collect());
         let f = recentes(toutes, &self.c.recentes.borrow());

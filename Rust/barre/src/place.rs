@@ -99,7 +99,7 @@ enum Effort {
 use Effort::*;
 /// Ce qu'on cède, dans l'ordre : d'abord les textes et les chiffres, puis les boutons qui ont un raccourci.
 /// L'heure et le logo de Windows n'y sont pas : ils restent toujours.
-const EFFORTS: [Effort; 18] = [
+const EFFORTS: [Effort; 19] = [
     Replier(Genre::Fenetre),
     Reduire(Genre::Musique),
     Reduire(Genre::Batteries),
@@ -112,6 +112,7 @@ const EFFORTS: [Effort; 18] = [
     Replier(Genre::Batteries),
     Replier(Genre::Musique),
     Replier(Genre::Avis),
+    Replier(Genre::Bureaux),
     Replier(Genre::Micro),
     Replier(Genre::Reseau),
     Replier(Genre::Son),

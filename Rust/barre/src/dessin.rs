@@ -82,6 +82,8 @@ pub enum Morceau {
     Signe(Img, f32),
     /// Deux lignes : celle du haut, celle du bas, contre le bord droit ou non, largeur au plus (0 : libre).
     Double(String, String, bool, f32),
+    /// Un bureau virtuel : son numéro, s'il est à l'écran, si une de ses fenêtres appelle.
+    Numero(usize, bool, bool),
     Espace(f32),
 }
 use Morceau::*;
@@ -105,6 +107,7 @@ impl Morceau {
             Image(_, l) | Signe(_, l) | Espace(l) | Pile(_, _, _, l) | Rond(_, _, _, l, _) | Jauge(_, _, l, _) | Dessus(_, _, _, l, _) => *l,
             Icone(_, t, _) | Logo(t) => *t + 2.0,
             Anneau(..) => 16.0,
+            Numero(..) => 22.0,
         }
     }
     fn peindre(&self, p: &mut Painter, a: Rect, pal: &Palette) {
@@ -150,6 +153,16 @@ impl Morceau {
             }
             Image(i, l) => p.image(&i.0, a.center(*l, *l), if *l > 30.0 { 9.0 } else { 5.0 }, 1.0),
             Signe(i, l) => p.image(&crate::encre::pour(&i.0, pal.dark), a.center(*l, *l), 5.0, 1.0),
+            Numero(n, ici, appelle) => {
+                let c = a.center(22.0, 22.0);
+                if *ici {
+                    p.fill(c, 8.0, pal.accent);
+                }
+                p.text(&n.to_string(), c, TextStyle { size: 12.5, weight: if *ici { 700 } else { 600 }, align: Align::Center, color: if *ici { pal.on_accent } else { pal.text }, wrap: false });
+                if *appelle {
+                    p.circle(c.right() - 2.0, c.y + 3.0, 3.0, pal.warn);
+                }
+            }
             Espace(_) => {}
         }
     }

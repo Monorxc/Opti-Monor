@@ -310,6 +310,8 @@ pub fn rendre(ms: u64) -> bool {
     if !actif() {
         return true;
     }
+    // Avant tout le reste : rien ne doit rester caché, même si l'Explorateur tarde.
+    crate::bureaux_ici::tout_remontrer();
     let Some((auto, premiere)) = ICI.with(|i| {
         let mut i = i.try_borrow_mut().ok()?;
         let r = i.as_mut()?;

@@ -95,6 +95,17 @@ pub fn noter_ancien(a: Option<(u32, u64, bool)>) {
     }
     changer(|x| !est_l_ancien(x), l);
 }
+/// Le programme de Windows qui montre les applications du Store, ouvert par nous : son numéro et sa naissance. Il tient la place du bureau :
+/// celui qui remet l'Explorateur l'arrête d'abord.
+pub fn noter_hote(h: Option<(u32, u64)>) {
+    changer(|l| !l.starts_with("hote\t"), h.map(|(pid, ne)| format!("hote\t{pid}\t{ne}")));
+}
+pub fn hote_note() -> Option<(u32, u64)> {
+    lignes().iter().find_map(|l| {
+        let (pid, ne) = l.strip_prefix("hote\t")?.split_once('\t')?;
+        Some((pid.parse().ok()?, ne.parse().ok()?))
+    })
+}
 fn est_l_ancien(l: &str) -> bool {
     l.starts_with("ancien\t") || l.starts_with("occupe\t")
 }
@@ -237,7 +248,7 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
     let langue = if langue::anglais() { "en" } else { "fr" };
     // Les chemins passent par l'environnement : aucun de leurs caractères n'est alors compris comme une commande.
     let quoi = format!(
-        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in (1,1,6) do (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) && %SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul) & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || ((for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==ancien %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq explorer.exe\" >>\"!OM_DONNEES!\\garde.txt\" 2>&1) & start \"\" \"!OM_EXPLORATEUR!\"))\""
+        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in (1,1,6) do (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) && %SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul) & (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || (if exist \"!OM_BARRE!\" start \"\" /b \"!OM_BARRE!\" --remontrer --donnees \"!OM_DONNEES!\") & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || ((for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==ancien %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq explorer.exe\" >>\"!OM_DONNEES!\\garde.txt\" 2>&1) & (for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==hote %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq ShellAppRuntime.exe\" >>\"!OM_DONNEES!\\garde.txt\" 2>&1) & start \"\" \"!OM_EXPLORATEUR!\"))\""
     );
     let mut garde = Command::new(dossier.join("System32").join("cmd.exe"))
         .raw_arg(quoi)
@@ -309,8 +320,8 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
                         break;
                     }
                     // Notre bureau aussi. Arrêté de cette façon, Windows ne relance pas l'Explorateur : la barre en rouvre un.
-                    let bureau = GetShellWindow();
-                    fige = if bureau.is_invalid() || !crate::interface::a_nous(bureau) || repond(bureau, 4000) { 0 } else { fige + 1 };
+                    let bureau = crate::interface::nos_bureaux().into_iter().find(|b| !repond(*b, 4000)).unwrap_or_default();
+                    fige = if bureau.is_invalid() { 0 } else { fige + 1 };
                     if fige >= 2 {
                         let arrete = crate::interface::arreter_le_notre(crate::interface::programme(bureau));
                         noter(if arrete { "notre bureau ne répond plus : arrêté par le secours" } else { "notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé" });
@@ -392,6 +403,13 @@ pub fn remettre_tout(ms: u64) -> bool {
     remettre_ce_qui_reste(ms, &[]) && crate::interface::reveiller(ms, false)
 }
 fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
+    // Les fenêtres des autres bureaux d'abord : elles n'attendent personne. Une barre qui tient la place garde les siennes.
+    if !remplacer::tenue() {
+        match crate::cachette::tout_remontrer() {
+            0 => {}
+            n => noter(&format!("bureaux : {n} fenêtres remontrées")),
+        }
+    }
     // L'Explorateur n'était plus là : il revient d'abord, avec sa barre et son bureau. Même sans l'avoir noté, s'il manque depuis un moment.
     if interface_notee() {
         if !crate::interface::remettre_l_explorateur(ms) {

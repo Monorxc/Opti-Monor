@@ -67,6 +67,14 @@ fn temps(p: HANDLE) -> (u64, u64) {
     let n = |f: FILETIME| (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64;
     (n(t[0]), n(t[2]) + n(t[3]))
 }
+/// La naissance de ce programme ; zéro : il n'est plus là. Un numéro resservi n'a pas la même.
+pub fn ne_le(pid: u32) -> u64 {
+    unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.map_or(0, |p| {
+        let n = naissance(p);
+        let _ = unsafe { CloseHandle(p) };
+        n
+    })
+}
 fn vivant(p: HANDLE) -> bool {
     unsafe { WaitForSingleObject(p, 0) == WAIT_TIMEOUT }
 }
@@ -160,7 +168,7 @@ pub fn occupation(pid: u32) -> Option<Occupe> {
     for f in fenetres::toutes() {
         let h = HWND(f as _);
         // Même sur un autre bureau virtuel. Sa fenêtre de copie, une fois vide, reste ouverte mais invisible : elle ne compte pas.
-        if interface::programme(h) != pid || !unsafe { IsWindowVisible(h) }.as_bool() || interface::a_nous(h) {
+        if interface::programme(h) != pid || !crate::cachette::ouverte(h) || interface::a_nous(h) {
             continue;
         }
         let titree = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32 & WS_CAPTION.0 == WS_CAPTION.0 && !fenetres::titre(f).is_empty();

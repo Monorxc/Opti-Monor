@@ -291,6 +291,7 @@ impl Barre {
                     Choix("Sur le Web avec", Champ::Web, vec![("Google", 0), ("Duck", 1), ("Brave", 2), ("Bing", 3)]),
                     Bascule("Alt + Espace ouvre la recherche", Champ::Raccourci),
                     Bascule("Alt + Tab de la barre, sans l'Explorateur", Champ::AltTab),
+                    Bascule("Montrer les fenêtres de tous les bureaux", Champ::ToutBureau),
                 ];
                 if self.panneau.dossiers {
                     v.extend([Dossiers, Note("Dossiers, l'explorateur de fichiers d'Opti Monor, pour ce que la barre ouvre. Windows + E aussi, quand elle remplace celle de Windows.")]);
@@ -641,7 +642,7 @@ impl Barre {
             }
             Action::OuvrirOpti => {
                 if let Some(d) = &self.opti {
-                    self.ouvrir_programme(&d.join("Opti Monor.exe").to_string_lossy());
+                    self.ouvrir_programme(&crate::donnees::application(d).to_string_lossy());
                 }
                 return self.fermer_panneau();
             }

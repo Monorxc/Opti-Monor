@@ -11,6 +11,7 @@
 //!   Barre.exe --etat                  0 fermée, 1 ouverte à côté, 2 ouverte à la place de celle de Windows
 //!   Barre.exe --sans-explorateur      ouverte par `Depart.exe` à la place de l'Explorateur (voir `depart`) ; 20 si elle ne doit pas le remplacer
 //!   --langue fr|en, --donnees <dossier> avec chacune
+//!   Barre.exe --remontrer             remontre les fenêtres des autres bureaux, si plus aucune barre ne les garde
 //!   --aide, --bureau, --secours et --capture : pour elle-même (voir `aide`, `bureau`, `secours` et `capture`)
 #![windows_subsystem = "windows"]
 mod aide;
@@ -24,6 +25,11 @@ mod barre;
 mod batterie;
 mod bords;
 mod bureau;
+mod bureaux;
+mod bureaux_ici;
+mod bureaux_menu;
+mod bureaux_windows;
+mod cachette;
 mod capture;
 mod centre;
 mod clavier;
@@ -61,6 +67,7 @@ mod epingles;
 mod jeu;
 mod langue;
 mod lieux;
+mod magasin;
 mod materiel;
 mod memoire;
 mod menu_x;
@@ -626,6 +633,7 @@ fn fenetres() -> Option<Result<()>> {
     evenements::relu();
     let _ = unsafe { KillTimer(Some(chef()), T_FENETRES) };
     remplacer::rester_devant();
+    bureaux_ici::regarder();
     let r = BARRES.with(|b| {
         let mut b = b.try_borrow_mut().ok()?;
         Some((|| {
@@ -647,6 +655,7 @@ fn fenetres() -> Option<Result<()>> {
             if !ouverte && b.iter().all(|b| b.cachee || b.retiree && b.facon() == repli::TOUJOURS_CACHEE) {
                 return Ok(());
             }
+            bureaux_ici::tout_montrer(b[0].reglages.oui(Champ::ToutBureau));
             let p = b[0].c.programmes();
             b.iter_mut().try_for_each(|b| b.regarder(p.clone()))
         })())
@@ -850,7 +859,7 @@ const C_LARGE: usize = 9;
 
 /// Le menu du clic droit. La barre n'est pas empruntée pendant qu'il est ouvert : il fait tourner sa propre boucle.
 fn menu(ici: HWND) -> Result<()> {
-    let (mut element, mut cloche) = (None, false);
+    let (mut element, mut cloche, mut vise) = (None, false, None);
     let Some((f, programme)) = avec(ici, |b| {
         let p = match b.vise {
             Some(Cible::Programme(n)) => b.entrees.get(n).cloned().map(|e| {
@@ -863,10 +872,12 @@ fn menu(ici: HWND) -> Result<()> {
         let _ = b.fermer_apercu();
         cloche = b.reglages.oui(Champ::Cloche);
         element = b.sous_la_souris().map(|g| (g, b.reglages.taille()));
+        vise = b.vise;
         (b.s.saisie, p)
     }) else {
         return Ok(());
     };
+    let bureaux = bureaux_menu::pour(vise, programme.as_ref().map_or(&[], |p| &p.1.fenetres));
     unsafe {
         let m = CreatePopupMenu()?;
         if let Some((_, e, nom, epingle)) = &programme {
@@ -879,6 +890,7 @@ fn menu(ici: HWND) -> Result<()> {
             }
             AppendMenuW(m, MF_SEPARATOR, 0, None)?;
         }
+        bureaux.ajouter(m)?;
         if let Some((g, taille)) = element {
             if g == Genre::Heure {
                 AppendMenuW(m, if cloche { MF_CHECKED } else { MF_STRING }, C_CLOCHE, &HSTRING::from(t("Cloche à côté de l'heure")))?;
@@ -916,6 +928,7 @@ fn menu(ici: HWND) -> Result<()> {
         avec(ici, |b| {
             b.compter(T_SOURIS_VIDE, 60);
             match (c, &programme) {
+                (c, _) if bureaux.faire(c) => Ok(()),
                 (C_PERSONNALISER, _) if b.panneau.ouvert == Some(Detail::Reglages) => Ok(()),
                 (C_PERSONNALISER, _) => b.agir(panneau::Action::Personnaliser),
                 (C_RETIRER, _) => element.map_or(Ok(()), |(g, _)| b.agir(panneau::Action::Montrer(g))),
@@ -1347,7 +1360,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }))
         }
         M_MENU => {
-            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else if w.0 >= DU_RESTE { menu_du_reste(f, w.0 - DU_RESTE) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
+            verifier("menu", if w.0 == bureaux_menu::DEMANDE { bureaux_menu::ouvrir(f) } else if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else if w.0 >= DU_RESTE { menu_du_reste(f, w.0 - DU_RESTE) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
             return LRESULT(0);
         }
         // Une clé USB arrive ou s'en va.
@@ -1404,9 +1417,18 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         M_SECOURS => return fait("secours", accorder()),
         M_BUREAU if premier => {
+            if w.0 == bureau::PLUS_D_HOTE {
+                magasin::mort();
+                return LRESULT(0);
+            }
             if interface::le_bureau_dit(w.0, l.0) {
-                noter(if ancien::la() { "l'Explorateur a laissé sa place, mais son programme tourne encore" } else { "l'Explorateur a laissé sa place : sa mémoire est rendue" });
+                noter(if magasin::reprise() { "notre bureau a repris sa place" } else if ancien::la() { "l'Explorateur a laissé sa place, mais son programme tourne encore" } else { "l'Explorateur a laissé sa place : sa mémoire est rendue" });
+                bureaux_ici::reprendre_ceux_de_windows();
                 unsafe { SetTimer(Some(f), T_ECRANS, 50, None) };
+                // Une application du Store était déjà ouverte : elle continue avec le programme de Windows fait pour ça.
+                if !magasin::pretee() && magasin::servi() {
+                    magasin::ouvrir(None);
+                }
                 demander_encore();
                 depart_panneau::apres_une_coupure();
             }
@@ -1624,6 +1646,11 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             return LRESULT(0);
         }
+        // Un programme peut encore demander d'enregistrer : aucune fenêtre ne doit rester cachée à ce moment-là.
+        WM_QUERYENDSESSION if premier => {
+            bureaux_ici::tout_remontrer();
+            return LRESULT(1);
+        }
         // La session se ferme : tout est rendu avant, sinon Windows garderait « se cacher toute seule ».
         WM_ENDSESSION if premier && w.0 != 0 => {
             // Une installation veut seulement nous fermer : la session continue, et l'Explorateur doit revenir. C'est une fermeture ordinaire.
@@ -1787,6 +1814,8 @@ fn demander(f: HWND, quoi: usize, ms: u32) -> Option<usize> {
 }
 /// Au plus, pour chaque commande.
 const DELAI: Duration = Duration::from_secs(8);
+/// Le temps laissé à ceux qui finissent après la barre : le secours, les icônes, une copie du bureau.
+const FINIR: Duration = Duration::from_secs(20);
 /// Rouverte juste après une fermeture : l'ancienne n'a plus de fenêtre, mais rend encore l'interface à Windows. Faux : une autre est déjà là.
 fn attendre_la_precedente(seule: HANDLE) -> bool {
     (0..100).any(|_| ouverte().is_none() && matches!(unsafe { WaitForSingleObject(seule, 100) }, WAIT_OBJECT_0 | WAIT_ABANDONED)) && ouverte().is_none()
@@ -1814,7 +1843,8 @@ fn quitter() -> i32 {
         if let Some(i) = icones.as_ref().filter(|_| debut.elapsed() + Duration::from_millis(700) > DELAI) {
             i.finir();
         }
-        if debut.elapsed() > DELAI {
+        // La barre est fermée, et le reste finit : sur un PC très occupé, c'est seulement plus long. Une barre figée, elle, ne se fermera pas.
+        if debut.elapsed() > if ouverte().is_none() { FINIR } else { DELAI } {
             return 1;
         }
         std::thread::sleep(Duration::from_millis(40));
@@ -1920,6 +1950,13 @@ fn main() {
     langue::choisir(apres(&args, "--langue"), std::env::current_exe().ok().and_then(|e| donnees::dossier_opti(&e)).as_deref());
     if let Some(quoi) = apres(&args, capture::COMMANDE) {
         std::process::exit(capture::tenir(quoi));
+    }
+    // Demandé par le gardien de Windows quand plus aucun de nos programmes ne tourne : les fenêtres des autres bureaux reviennent.
+    if demande("--remontrer") {
+        if !remplacer::tenue() {
+            cachette::tout_remontrer();
+        }
+        return;
     }
     if demande("--ouvrir-secours") {
         std::process::exit(secours::ouvrir(&args));

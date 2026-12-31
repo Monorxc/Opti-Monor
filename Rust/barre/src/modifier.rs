@@ -109,6 +109,7 @@ pub fn dessin(g: Genre) -> char {
         Genre::Reseau => '\u{E701}',
         Genre::Son => '\u{E995}',
         Genre::Fenetre => '\u{E737}',
+        Genre::Bureaux => '\u{F0E2}',
         Genre::Heure => '\u{E823}',
         Genre::Pilule => '\u{E9E9}',
         Genre::Reste => '\u{E712}',

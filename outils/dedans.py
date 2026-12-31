@@ -21,8 +21,9 @@ def etat():
     return dict(session=s,interface=[classe(f),nom_de(pid_de(f)),'le nôtre' if u.GetPropW(f,'OptiMonor.Bureau') else ''] if f else None,barre=[nom_de(pid_de(b)),bool(u.IsWindowVisible(b)),repond(b)] if b else None,notre=[bool(u.IsWindowVisible(n)),repond(n)] if n else None,
         programmes=[(x['nom'],N.get(x['pere'],'parti'),x['privee']//1024) for x in P if x['ses']==s and x['nom'].lower() not in('python.exe',)],fenetres=vus,devant=texte(u.GetForegroundWindow()) if u.GetForegroundWindow() else None)
 def touches(*v):
-    for x in v: u.keybd_event(x,0,0,0); time.sleep(.04)
-    for x in reversed(v): u.keybd_event(x,0,2,0); time.sleep(.04)
+    e=lambda x: 1 if x in(0x5b,0x25,0x26,0x27,0x28) else 0
+    for x in v: u.keybd_event(x,0,e(x),0); time.sleep(.04)
+    for x in reversed(v): u.keybd_event(x,0,2|e(x),0); time.sleep(.04)
 def ecrire(cle,nom,val,genre='1'):
     try:
         with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,cle,0,winreg.KEY_SET_VALUE|winreg.KEY_WOW64_64KEY) as c:
@@ -71,6 +72,7 @@ def faire():
     if O=='lancer': p=S.Popen(A,stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL,creationflags=8); return p.pid
     if O=='commande': p=S.run(A,stdin=S.DEVNULL,stdout=S.PIPE,stderr=S.STDOUT,timeout=60); return [p.returncode,p.stdout.decode('utf-8','replace')[:3000]]
     if O=='tuer': return [k.TerminateProcess(k.OpenProcess(1,False,x['pid']),int(A[1]) if len(A)>1 else 1) for x in des(A[0]) if x['ses']==ma_session()]
+    if O=='tuer_barre': p=pid_de(u.FindWindowW(None,'Barre Opti Monor')); return [p,nom_de(p),k.TerminateProcess(k.OpenProcess(1,False,p),1)]
     if O=='maj':
         f=time.time()+float(A[0])
         while time.time()<f: u.keybd_event(0x10,0,0,0); time.sleep(.05)
