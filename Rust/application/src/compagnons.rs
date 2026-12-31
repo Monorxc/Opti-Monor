@@ -76,6 +76,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("En ce moment, celui d'Opti Monor s'ouvre.", "Right now, the Opti Monor one opens."),
     ("Celui d'Opti Monor s'ouvre. Il marche, mais une version plus récente est prête.", "The Opti Monor one opens. It works, but a newer version is ready."),
     ("Un fichier de celui d'Opti Monor a disparu, sans doute à cause d'un antivirus. Remets-le en place, ou rends celui de Windows.", "A file of the Opti Monor one is gone, probably because of an antivirus. Put it back in place, or give the Windows one back."),
+    ("Les fichiers de celui d'Opti Monor ont disparu, sans doute à cause d'un antivirus. Rends celui de Windows, ou mets Opti Monor à jour.", "The files of the Opti Monor one are gone, probably because of an antivirus. Give the Windows one back, or update Opti Monor."),
     ("Un autre programme a déjà cette place : %1. Opti Monor n'y touche pas.", "Another program already has this place: %1. Opti Monor does not touch it."),
     ("Un programme qui n'est plus là tient encore cette place : %1. Le raccourci n'ouvre plus rien.", "A program that is gone still holds this place: %1. The shortcut no longer opens anything."),
     ("Rendre celui de Windows", "Give the Windows one back"),
@@ -469,8 +470,13 @@ fn effacer_le_reglage() -> Rendu<Value> {
         Some(_) => pc::ecrire(GESTIONNAIRE, "Debugger", &Reg::Texte(avant))?,
         None => pc::enlever(GESTIONNAIRE, "Debugger")?,
     }
+    // La clé n'existait pas avant nous : elle s'en va si elle est vide.
+    let neuve = pc::lire_nombre(GESTIONNAIRE, "OptiMonorCle") == Some(1);
     for n in ["OptiMonorAvant", "OptiMonorCle"] {
         pc::enlever(GESTIONNAIRE, n)?;
+    }
+    if neuve && pc::noms(GESTIONNAIRE).is_empty() && pc::cles(GESTIONNAIRE).is_empty() {
+        let _ = pc::enlever_cle(GESTIONNAIRE);
     }
     for n in [RELAIS, "Taches.exe"] {
         let _ = effet(&format!("effacer {n}"), || std::fs::remove_file(relais.with_file_name(n)));
@@ -568,7 +574,7 @@ impl Ici {
                 boutons(Ligne::nouvelle(t("Le gestionnaire des tâches"), t("Ce qui occupe ton PC, ce qui part avec Windows, et de quoi arrêter un programme figé."))).mots("processus task manager processes ram cpu"),
                 self.raccourci(v),
                 menu,
-            ]),
+            ].into_iter().take(if v.present { 3 } else { 2 }).collect()),
             Melangeur => Partie::lignes(self.lequel.titre(), vec![
                 boutons(Ligne::nouvelle(t("Le mélangeur"), t("Le volume de chaque programme, à côté de l'horloge. Chacun peut avoir sa sortie et son micro."))).mots("son volume micro audio sound mixer casque"),
                 demarrage,
@@ -590,6 +596,7 @@ impl Ici {
             Place::Windows => (t("En ce moment, celui de Windows s'ouvre."), Ton::Discret, Some(("Remplacer celui de Windows", "voir-compagnon"))),
             Place::Nous => (t("En ce moment, celui d'Opti Monor s'ouvre."), Ton::Bien, None),
             Place::Ancienne => (t("Celui d'Opti Monor s'ouvre. Il marche, mais une version plus récente est prête."), Ton::Discret, Some(("Le mettre à jour", "compagnon-remplacer"))),
+            Place::Abimee if !v.present => (t("Les fichiers de celui d'Opti Monor ont disparu, sans doute à cause d'un antivirus. Rends celui de Windows, ou mets Opti Monor à jour."), Ton::Alerte, None),
             Place::Abimee => (t("Un fichier de celui d'Opti Monor a disparu, sans doute à cause d'un antivirus. Remets-le en place, ou rends celui de Windows."), Ton::Alerte, Some(("Le remettre en place", "compagnon-remplacer"))),
             Place::Autre(p) => (tf("Un autre programme a déjà cette place : %1. Opti Monor n'y touche pas.", &[p]), Ton::Discret, None),
             Place::Perdue(p) => (tf("Un programme qui n'est plus là tient encore cette place : %1. Le raccourci n'ouvre plus rien.", &[p]), Ton::Alerte, Some(("Remplacer celui de Windows", "voir-compagnon"))),
@@ -783,7 +790,7 @@ mod essais {
         assert!([Place::Ancienne, Place::Abimee].into_iter().all(|p| { let v = dit(true, p); v.contains(rendre) && v.contains("compagnon-remplacer-Taches") }));
         let v = dit(true, Place::Autre("procexp64.exe".into()));
         assert!(v.contains("procexp64.exe") && !v.contains(prendre) && !v.contains(rendre), "celui d'un autre ne bouge pas");
-        assert!(dit(false, Place::Abimee).contains(rendre) && !dit(false, Place::Abimee).contains("Le remettre en place"), "effacé par un antivirus : la place se rend quand même");
+        assert!(dit(false, Place::Abimee).contains(rendre) && !dit(false, Place::Abimee).contains("Le remettre en place") && !dit(false, Place::Abimee).contains("compagnon-menu"), "effacé par un antivirus : la place se rend quand même");
         assert_eq!(dit(false, Place::Windows), "None");
         let f = format!("{:?}", Ici::avant_de_prendre_la_place());
         assert!(f.contains("Windows va te demander ton accord") && f.contains("Pour revenir en arrière") && f.contains("compagnon-remplacer-Taches"));

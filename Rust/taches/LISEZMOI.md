@@ -31,6 +31,7 @@ Comme Process Explorer : la valeur `Debugger` de `Image File Execution Options\t
 
 - `Taches.exe --installer` : copie `Taches.exe` et `Taches-relais.exe` dans `Program Files\Opti Monor\Gestionnaire`, où un programme sans droits ne peut pas les changer, puis écrit la valeur. Refuse si un autre programme encore présent tient la place.
 - `Taches.exe --retirer` : remet la valeur d'avant, ou l'enlève, puis efface la copie. Ne touche pas à la valeur d'un autre.
+- Dans Opti Monor (`Rust/application/src/compagnons.rs`) : « Nos programmes » dit qui tient la place, la prend après une fiche claire et la rend. Après une mise à jour, la copie de Program Files continue de marcher et l'onglet propose de la changer. « Retirer Opti Monor » rend la place en premier, et s'arrête si la personne refuse. Si nos deux fichiers ont disparu, l'application efface elle-même le réglage.
 - `Taches.exe --etat` : 0, la place est à nous ; 1, à Windows ; 2, à un autre ; 3, à nous mais abîmée.
 
 Windows ouvre le relais, qui ouvre la fenêtre et attend qu'elle se montre. Si elle est absente, abîmée, plante ou ne se montre pas en huit secondes, il ouvre celui de Windows. Il s'en va quelques secondes après.
