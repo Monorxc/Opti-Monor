@@ -50,7 +50,7 @@ fn lire(j: HANDLE) -> Option<Qui> {
         Some(Qui { personne, session: nombre(TokenSessionId)?, niveau, enferme: nombre(TokenIsAppContainer)? != 0 })
     }
 }
-fn nous() -> Option<Qui> {
+fn notre_jeton<T>(lire: impl Fn(HANDLE) -> Option<T>) -> Option<T> {
     let mut j = HANDLE::default();
     unsafe {
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut j).ok()?;
@@ -58,6 +58,13 @@ fn nous() -> Option<Qui> {
         let _ = CloseHandle(j);
         q
     }
+}
+fn nous() -> Option<Qui> {
+    notre_jeton(lire)
+}
+/// Des droits d'administrateur demandés, alors que la personne en a de plus petits. Sans le contrôle de compte de Windows, il n'y en a qu'une sorte.
+fn au_dessus() -> bool {
+    notre_jeton(|j| information(j, TokenElevationType)).is_none_or(|b| b[0] as u32 == TokenElevationTypeFull.0 as u32)
 }
 /// Le programme qui est en train de nous appeler. Rien : on ne sait pas, donc non.
 fn demandeur() -> Option<Qui> {
@@ -185,7 +192,7 @@ struct Guichet {
 }
 impl Guichet {
     fn ouvrir(f: HWND) -> Option<Guichet> {
-        if crate::droits::trop() {
+        if au_dessus() {
             noter("bureau ouvert en administrateur : les installateurs ne passent pas par lui");
             return None;
         }

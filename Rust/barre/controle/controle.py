@@ -62,13 +62,13 @@ boite_ouvrir|Fenêtre « Ouvrir »
 corbeille|Mettre à la Corbeille'''.split('\n')]
 silence('reg','add',r'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE','/v','DisablePrivacyExperience','/t','REG_DWORD','/d','1','/f')
 silence('reg','add',r'HKLM\SOFTWARE\Policies\Microsoft\Edge','/v','HideFirstRunExperience','/t','REG_DWORD','/d','1','/f')
-titre('Avec l\'Explorateur'); sonde('diaporama_choisir')
+titre('Avec l\'Explorateur'); dire('un diaporama est choisi',json.dumps(sonde('diaporama_choisir'),ensure_ascii=False)[:900])
 [u.PostMessageW(f,0x10,0,0) for f in fenetres() if classe(f)=='CabinetWClass']; time.sleep(2)
 open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n'); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
 titre('Sans lui')
-if verifier('La barre prend sa place',attendre(lambda: bureau_a_nous() and not barre_windows(),180)):
+if verifier('La barre prend sa place',attendre(lambda: bureau_a_nous() and not barre_windows(),180) is not None):
     time.sleep(5); [essayer(*x) for x in LISTE]; journal()
-titre('Son retour'); commande('--rendre'); verifier('L\'Explorateur revient',attendre(explorateur_la,40)); time.sleep(8)
+titre('Son retour'); commande('--rendre'); verifier('L\'Explorateur revient',attendre(explorateur_la,40) is not None); time.sleep(8)
 q=sonde('annonces'); verifier('Ses annonces de fichiers aussi',q.get('ok') and q.get('tenues_par')=='explorer.exe',json.dumps(q,ensure_ascii=False)[:300]); commande('--quitter')
 verifier('Il ne reste rien de nous',not [f for f in fenetres(False) if classe(f).startswith('OptiMonor')] and not des('Barre.exe'))
 titre('BILAN'); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('   raté :',x[1]) for x in BILAN if not x[0]]

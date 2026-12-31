@@ -113,6 +113,10 @@ Tant que son bureau tient la place, la barre reprend aussi ceci (`coulisses.rs`)
 - **Diaporama du fond d'écran** choisi dans les Paramètres, le même sur tous les écrans, arrêté sur batterie et pendant un jeu (`diaporama.rs`).
 - **Retirer une clé USB** : clic sur l'îlot des clés, puis Retirer (`ejection.rs`).
 - **Variables d'environnement** changées en route : les programmes ouverts ensuite par la barre les ont (`environnement.rs`).
+- **Installateurs** qui ouvrent leur programme sans droits d'administrateur : ils passent par notre bureau (`guichet.rs`). Le programme a les
+  droits ordinaires de la personne, jamais plus. Refusé à une autre personne, une autre session, une page Internet ou une application du Store.
+- **Programmes du démarrage** : l'Explorateur les ouvre un par un, et perdrait les derniers s'il était fermé trop tôt. La barre attend au moins
+  90 secondes, puis 25 secondes sans nouveau programme, 10 minutes au plus (`demarrage.rs`).
 - **Programmes qui cherchent la barre ou l'heure de Windows** pour y poser leur menu : ils trouvent les nôtres (`repere.rs`).
 
 ## Raccourcis de Windows pendant le remplacement

@@ -27,7 +27,15 @@ const REGLAGES: PCWSTR = w!("Control Panel\\Personalization\\Desktop Slideshow")
 const FONDS: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Wallpapers");
 /// Image, couleur, diaporama, Windows à la une.
 fn choisi() -> bool {
-    nombre(FONDS, w!("BackgroundType")) == Some(2)
+    match nombre(FONDS, w!("BackgroundType")) {
+        Some(n) => n == 2,
+        // Choisi par un programme et non dans les Paramètres : Windows montre alors sa copie, et garde la liste des images.
+        None => {
+            let ici = crate::fond::commune();
+            let la_notre = || std::fs::read_to_string(temoin()).is_ok_and(|t| t == ici);
+            (ici.to_lowercase().ends_with("\\transcodedwallpaper") || la_notre()) && !source().is_empty()
+        }
+    }
 }
 fn themes() -> Option<PathBuf> {
     Some(PathBuf::from(std::env::var_os("APPDATA")?).join("Microsoft\\Windows\\Themes"))

@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['permanent 1500','reprises 1400','unites 1']
+        lot: ['permanent 1800','poids 1300','refus 300']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     env:
@@ -40,6 +40,12 @@ jobs:
           cd Rust/barre
           sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml; cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
+      - name: Fabriquer celle d'avant
+        if: startsWith(matrix.lot, 'poids')
+        timeout-minutes: 14
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+          cd avant/Rust/barre; sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml; cargo build --release 2>&1 | tail -3; cp target/release/Barre.exe ../../../prog/avant.exe
       - name: Essais du code
         if: startsWith(matrix.lot, 'unites')
         timeout-minutes: 14

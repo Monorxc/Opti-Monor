@@ -86,11 +86,10 @@ fn rectangle(h: HWND) -> RECT {
     let _ = unsafe { GetWindowRect(h, &mut r) };
     r
 }
-fn par_le_titre(h: HWND, p: POINT) -> bool {
-    let mut r = 0;
-    let l = LPARAM((p.y as u16 as u32 as isize) << 16 | p.x as u16 as isize);
-    unsafe { SendMessageTimeoutW(h, WM_NCHITTEST, WPARAM(0), l, SMTO_ABORTIFHUNG, 100, Some(&mut r)) };
-    r == HTCAPTION as usize
+/// Le curseur le dit : une double flèche, elle est étirée. Regarder où on l'a prise ne suffit pas, la souris est déjà plus loin.
+fn en_double_fleche() -> bool {
+    let mut c = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
+    unsafe { GetCursorInfo(&mut c) }.is_ok() && [IDC_SIZEWE, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZENESW].iter().any(|n| unsafe { LoadCursorW(None, *n) }.is_ok_and(|n| n == c.hCursor))
 }
 fn voulu() -> bool {
     lire(SPI_GETWINARRANGING) && lire(SPI_GETDOCKMOVING)
@@ -110,10 +109,6 @@ fn commencer(h: HWND) {
     }
     let grande = unsafe { IsZoomed(h) }.as_bool();
     let contour = (!lire(SPI_GETDRAGFULLWINDOWS)).then(souris);
-    // Rien ne dira si elle est déplacée ou étirée : c'est l'endroit où on l'a prise qui le dit.
-    if contour.is_some_and(|p| !par_le_titre(h, p)) {
-        return;
-    }
     let minuterie = unsafe { SetTimer(None, 0, 30, Some(regarder)) };
     ICI.with(|i| i.borrow_mut().tirage = Some(Tirage { h, pris: ecrans_pris(), depart: (!grande).then(|| fenetres::place(h.0 as isize)), contour, taille: rectangle(h), lachee: None, rangee: !grande && ranger::rangee(h), minuterie, visee: None, montree: false }));
 }
@@ -171,6 +166,10 @@ extern "system" fn regarder(_: HWND, _: u32, _: usize, _: u32) {
         match depart {
             // Pas encore bougée.
             _ if contour.is_some_and(|c| (c.x - p.x).abs() + (c.y - p.y).abs() < 8) => return,
+            _ if contour.is_some() && en_double_fleche() => {
+                finir();
+                return;
+            }
             _ if contour.is_some() => {}
             None if IsZoomed(h).as_bool() => return,
             None => return ICI.with(|i| _ = i.borrow_mut().tirage.as_mut().map(|t| (t.depart, t.taille) = (Some(place), rectangle(h)))),

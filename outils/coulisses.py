@@ -167,14 +167,32 @@ if ETAPE=='moment':
         lire=lambda: [(a,round(float(b)-d,2)) for a,b in (l.split() for l in open(T))] if os.path.exists(T) else []
         dire(cas,'| fermé à',ferme,'| marques',{m:t for m,t in vues.items() if 'Has' in m or 'Tasks' in m},'| partis',lire())
         if ferme: explorateur_la() or S.Popen([r'C:\Windows\explorer.exe'],**RIEN); time.sleep(40); dire('   après le retour',lire())
-if ETAPE=='reprises':
-    poser(['diaporama_choisir','ancrage_coins'],'avec'); place(); poser(['ancrage_coins','ancrage_contour','appel_repliee','icone_qui_bouge','annonces','dossier_ouvert','transferts','bureau_com','choisir_programme','diaporama'],'sans'); photo('fin'); journal(40)
-    commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(6); poser(['annonces','diaporama','ancrage_coins','bureau_com'],'apres'); commande('--quitter'); time.sleep(2); dire('restes',[(classe(f),nom_de(pid_de(f))) for f in fenetres(False) if classe(f).startswith('OptiMonor')],nos())
-if ETAPE=='controle':
-    # La liste qui reste : chaque fonction reprise à l'Explorateur, essayée sans lui. Une seule perdue, et l'essai échoue.
-    ps1("$i=0") ; sonde('diaporama_choisir','avec'); place()
-    for n in 'annonces dossier_ouvert tache appel_repliee lien_cmd lien_explorer dossier_explorer dossier_select dossier_montrer fichier_associe executer executer_ou place32 shell_tout_reduire ancrage ancrage_coins environnement diaporama boite_ouvrir corbeille'.split():
-        q,t=sonde(n,'controle'); verifier(f'sans l\'Explorateur : {n}',q.pop('ok',False),json.dumps(q,ensure_ascii=False)[:500]); verifier('   il n\'est pas revenu',bureau_a_nous()); fermer(fen('CabinetWClass'))
-    journal(30); commande('--rendre'); verifier('l\'Explorateur revient',attendre(explorateur_la,40)); time.sleep(8); q,t=sonde('annonces','controle'); verifier('ses annonces de fichiers aussi',q.get('ok') and q.get('tenues_par')=='explorer.exe',json.dumps(q)[:300]); commande('--quitter')
+if ETAPE=='refus':
+    # Un dossier ouvert puis fermé avec l'Explorateur : pourquoi garde-t-il ensuite sa place ?
+    def tout():
+        N={x['pid']:x['nom'] for x in processus()}
+        for f in fenetres():
+            if N.get(pid_de(f),'').lower()=='explorer.exe': print('     ',classe(f),repr(texte(f)[:40]),rect(f),'masquée' if masquee(f) else '',pid_de(f))
+    poser(['dossier_ouvert'],'avec'); time.sleep(3); tout(); place(); tout(); photo('refus')
+    if not bureau_a_nous(): time.sleep(60); dire('après une minute',bureau_a_nous()); tout(); journal(30)
+    commande('--rendre'); commande('--quitter')
+if ETAPE=='poids':
+    AVANT=os.path.abspath('prog/avant.exe'); APRES=BARRE; V={}
+    def releve_nos():
+        P=processus(); n=[x for x in P if x['nom'] in('Barre.exe','avant.exe')]; r=[x for x in P if x['nom'].lower()=='rundll32.exe']
+        return sum(x['privee'] for x in n)/1024,sum(x['privee'] for x in r)/1024,len(n)
+    def temps():
+        s_=0; k.GetProcessTimes.argtypes=[C.c_void_p]+[C.c_void_p]*4
+        for x in processus():
+            if x['nom'] in('Barre.exe','avant.exe'):
+                h=k.OpenProcess(0x1000,False,x['pid']); t=[C.c_ulonglong() for _ in range(4)]; k.GetProcessTimes(h,*[C.byref(y) for y in t]); k.CloseHandle(h); s_+=(t[2].value+t[3].value)/1e7
+        return s_
+    time.sleep(100)
+    for tour_ in range(3):
+        for nom,exe in (('avant',AVANT),('après',APRES)):
+            BARRE=exe; fermer(fen('CabinetWClass')); place(); time.sleep(45); a=temps(); m=[]
+            for _ in range(6): time.sleep(10); m.append(releve_nos())
+            c=(temps()-a)/60*100; m.sort(); V.setdefault(nom,[]).append((round(m[3][0],1),round(m[3][1],1),round(c,2))); dire(nom,'privée Mo, rundll32 Mo, processeur % :',V[nom][-1],m[3][2],'programmes'); commande('--rendre'); attendre(explorateur_la,40); commande('--quitter'); time.sleep(8)
+    dire('RESUME',{n:[sorted(x[i_] for x in v)[1] for i_ in range(3)] for n,v in V.items()})
 titre('BILAN '+ETAPE); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('   raté :',x[1]) for x in BILAN if not x[0]]
 os._exit(1 if ETAPE=='controle' and any(not x[0] for x in BILAN) else 0)
