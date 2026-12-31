@@ -46,7 +46,7 @@ def groupe(sid):
 def preparer(admin=False):
     titre('Préparer la machine'); [os.makedirs(x,exist_ok=True) for x in (Q,F,MQ,O,X)]; [shutil.copy(x,O) for x in glob.glob(os.path.join(ICI,'*.py'))]
     cmd('icacls',T,'/grant','*S-1-5-32-545:(OI)(CI)M','/T'); cmd('icacls',os.path.dirname(sys.executable),'/grant','*S-1-5-32-545:(OI)(CI)RX','/T',t=120)
-    dire('déjà ouvertes',sessions(),'moi',os.environ['USERNAME'],'admin',sh.IsUserAnAdmin()); mdp='Aa1!'+secrets.token_hex(12); print('::add-mask::'+mdp)
+    dire('déjà ouvertes',sessions(),'moi',os.environ['USERNAME'],'admin',sh.IsUserAnAdmin()); mdp='Aa1!'+secrets.token_hex(12)
     x=W.DWORD(); r=a_.NetUserAdd(None,1,C.byref(U1(QUI,mdp,0,1,None,None,0x10201,None)),C.byref(x)); m=M3(os.environ['COMPUTERNAME']+'\\'+QUI)
     dire('compte',r,x.value,[(n,a_.NetLocalGroupAddMembers(None,n,3,C.byref(m),1)) for n in [groupe('S-1-5-32-545'),groupe('S-1-5-32-555')]+([groupe('S-1-5-32-544')] if admin else [])],cmd('setx','/M','GITHUB_ACTIONS','true')[0])
     cle(LM,r'SYSTEM\CurrentControlSet\Control\Terminal Server','fDenyTSConnections',0)
@@ -57,8 +57,12 @@ def preparer(admin=False):
     dire('service',cmd('powershell','-NoProfile','-Command','Set-Service TermService -StartupType Manual; Start-Service TermService; (Get-Service TermService).Status'),'identité',cmd('cmdkey','/generic:TERMSRV/127.0.0.2','/user:'+os.environ['COMPUTERNAME']+'\\'+QUI,'/pass:'+mdp)[0])
     dire('SYSTEM',cmd('schtasks','/create','/f','/tn','essai-systeme','/ru','SYSTEM','/sc','once','/st','00:00','/tr',f'"{sys.executable}" {O}\\systeme.py {Q}')[0],cmd('schtasks','/run','/tn','essai-systeme')[0])
 CLIENT=sys.getwindowsversion().product_type==1
+def liberer_la_console():
+    # Windows 11 n'accepte qu'une personne à la fois : celle de la machine de GitHub laisse l'écran, ses programmes continuent.
+    s=W.DWORD(); k.ProcessIdToSessionId(k.GetCurrentProcessId(),C.byref(s)); dire('ma session',s.value,[(x[0],cmd('tsdiscon',str(x[0]))) for x in sessions() if x[3]==0 and x[1].lower()!=QUI]); time.sleep(2); dire(sessions())
 def ouvrir_session(t=75,guet=0):
     """Ouvre la session ; rend l'heure où elle a commencé et ce qu'a vu le guetteur."""
+    if CLIENT: any(x[3]==0 and x[1].lower()!=QUI for x in sessions()) and liberer_la_console()
     p=S.Popen(['mstsc.exe','/v:127.0.0.2','/w:1024','/h:700'],**RIEN); d=time.time(); vu=set(); g_=None
     while time.time()-d<t:
         s=la_session()

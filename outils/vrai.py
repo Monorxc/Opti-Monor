@@ -1,8 +1,12 @@
 """La vraie barre et le vrai Depart.exe, de vraies ouvertures de session : vrai.py <sortie> <prog> <lot> <délai>"""
 from session import *
 import faulthandler; PROG=os.path.abspath(sys.argv[2]); LOT=sys.argv[3]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr); LIMITE=time.time()+int(sys.argv[4])-50
-APP=T+r'\Opti Monor\Application'; LAN=APP+r'\Lanceur'; DON=APP+r'\Donnees\barre'; DEP=LAN+r'\Depart.exe'; BAR=LAN+r'\Barre.exe'; NOTES=r'Software\Opti Monor\Depart'
+APP=T+r'\Opti Monor\Application'; W32=r'Software\WOW6432Node\Microsoft\Windows\CurrentVersion'; LAN=APP+r'\Lanceur'; DON=APP+r'\Donnees\barre'; DEP=LAN+r'\Depart.exe'; BAR=LAN+r'\Barre.exe'; NOTES=r'Software\Opti Monor\Depart'
 ATT={'U-Run','U-RunOnce','U-RunOnce-point','M-Run','M-Run32','U-Demarrage','M-Demarrage','U-Demarrage-lnk','M-Demarrage-lnk'}  # attendus d'un compte ordinaire ; M-RunOnce : comme Windows, comparé au témoin
+UNE=('U-RunOnce','U-RunOnce-point'); POSE=[False]
+def poser_une_fois():
+    # « Une seule fois » se consomme à chaque ouverture : remis avant la suivante, si une session est là pour l'écrire.
+    POSE[0]=la_session() is not None and all(dedans('ecrire',R_+r'\RunOnce',n,f'cmd.exe /d /c cd>>{MQ}\\{f}.txt')=='écrit' for n,f in(('em',UNE[0]),('!em2',UNE[1])))
 def reste(): return LIMITE-time.time()
 def installer():
     os.makedirs(LAN,exist_ok=True); os.makedirs(DON,exist_ok=True)
@@ -24,7 +28,8 @@ def attendre_etat(f,t):
         if 'erreur' not in e and f(e): return round(time.time()-d,1)
         time.sleep(.7)
     return None
-def une_fois(nom,m,att=ATT):
+def une_fois(nom,m):
+    att=ATT if POSE[0] else ATT-set(UNE)
     v={k:len(x.split('C:\\'))-1 if 'C:\\' in x else x for k,x in m.items()}; manque=att-set(v); double={k:n for k,n in v.items() if n!=1}; trop={k for k in v if 'COUPE' in k}
     verifier(nom+' : chaque programme du démarrage une seule fois',not manque and not double and not trop,dict(manque=sorted(manque),double=double,éteints=sorted(trop),vus=sorted(v)))
 def tenir_d_abord():
@@ -35,7 +40,7 @@ def tenir_d_abord():
     c=depart('--activer'); verifier('activer',c==0 and valeur() and '--ouvrir-la-session' in valeur(),(c,valeur(),depart('--etat'))); return True
 def ouverture(nom,cond,t=60,guet=40,calme=0):
     if reste()<90: dire('plus le temps :',nom); return None,None,0
-    titre(nom); fermer_session(); marques(); d=time.time(); h,g_=ouvrir_session(guet=guet)
+    titre(nom); poser_une_fois(); fermer_session(); marques(); d=time.time(); h,g_=ouvrir_session(guet=guet)
     if not h: verifier(nom+' : session ouverte',False); return None,None,d
     r=attendre_etat(cond,t); time.sleep(calme); e=montrer(nom); return e if r is not None else None,(g_(guet+15) if g_ else None),d
 def nous(nom,n=0,calme=20,photo_=True):
@@ -51,11 +56,12 @@ def windows(nom,arme=None,t=100,calme=25,demarrages=True):
     v=valeur(); n=notes(); verifier(nom+' : valeur '+('remise' if arme else 'retirée'),bool(v)==bool(arme),(v and v[:60],n)); journal(6); return e
 preparer(); h,_=ouvrir_session(150); verifier("une vraie session s'ouvre",h)
 if not h: bilan(); fin(); os._exit(0)
-time.sleep(25); installer(); poser_marques(); base=dict(attendu=None)
+time.sleep(25); installer(); poser_marques(); [cmd('reg','delete','HKLM\\'+c,'/v',n,'/f') for c,n in ((R_+r'\RunOnce','em'),(W32+r'\RunOnce','em32'))]; base=dict(attendu=None)
 if not tenir_d_abord(): bilan(); fin(); os._exit(0)
 if LOT=='ouvre':
     for i in range(1,5): nous(f'{i}-ouverture',i)
-    titre("L'Explorateur rappelé dans cette session"); marques(); dire('rendre',depart('--etat'),dedans('commande',BAR,'--remplacer','non')); r=attendre_etat(a_windows,60); time.sleep(25); montrer('rappelé'); verifier("l'Explorateur rappelé tient la place",r is not None,r); m=marques(); verifier('rien relancé au retour',not m,m)
+    titre("Fermer la barre : l'Explorateur revient alors que la valeur nomme un autre programme"); marques(); dire(dedans('commande',BAR,'--quitter'),'valeur',valeur()); r=attendre_etat(a_windows,60); time.sleep(20); montrer('fermée'); verifier("l'Explorateur tient la place",r is not None,r); m=marques(); verifier('rien relancé',not m,m); dedans('lancer',BAR); r=attendre_etat(a_nous,200); verifier('la barre reprend la place',r is not None,r)
+    titre("L'Explorateur rappelé pour de bon"); marques(); dire('rendre',depart('--etat'),dedans('commande',BAR,'--remplacer','non')); r=attendre_etat(a_windows,60); time.sleep(25); montrer('rappelé'); verifier("l'Explorateur rappelé tient la place",r is not None,r); m=marques(); verifier('rien relancé au retour',not m,m)
     verifier('ne plus remplacer rend aussi l\'ouverture à Windows',valeur() is None and notes()['Voulu'] is None,(valeur(),notes())); journal(20); windows('5-normale',False)
 if LOT=='temps':
     import statistics
@@ -86,8 +92,35 @@ if LOT=='barre1':
 if LOT=='barre2':
     deux('3-barre qui ne répond jamais',lambda: bouchon('Thread.Sleep(600000);return 0;'),remettre)
     deux('4-barre refusée',lambda: refuser(BAR,True),lambda: refuser(BAR,False))
+def remettre_ligne(L): dedans('shell',L); dedans('ecrire',NOTES,'Rates','-')
+def ligne(): return valeur()[1:-1].replace('\\\\','\\')
 if LOT=='lanceur':
+    # Windows ouvre lui-même l'Explorateur : la valeur reste, sans mal.
     for i,(nom,casser,reparer) in enumerate([('lanceur absent',lambda: os.replace(DEP,DEP+'.vrai'),lambda: os.replace(DEP+'.vrai',DEP)),('lanceur refusé',lambda: refuser(DEP,True),lambda: refuser(DEP,False)),('lanceur abîmé',lambda: (os.replace(DEP,DEP+'.vrai'),open(DEP,'wb').write(b'MZ abime')),lambda: os.replace(DEP+'.vrai',DEP)),('dossier déplacé',lambda: os.replace(T+r'\Opti Monor',T+r'\Ailleurs'),lambda: os.replace(T+r'\Ailleurs',T+r'\Opti Monor'))]*2):
-        if reste()<150: dire('plus le temps :',nom); break
-        L=valeur()[1:-1].replace('\\\\','\\'); fermer_session(); casser(); windows(f'{i}-{nom}',False); reparer(); dedans('shell',L)
+        if reste()<130: dire('plus le temps :',nom); break
+        fermer_session(); casser(); windows(f'{i}-{nom}',True,calme=14); reparer()
+def pendant(nom,geste,arme,bouche='Thread.Sleep(600000);return 0;'):
+    """Une vraie ouverture où la barre ne répond pas, et un accident au milieu."""
+    if reste()<150: dire('plus le temps :',nom); return
+    titre(nom); L=ligne(); poser_une_fois(); fermer_session(); bouche and bouchon(bouche); marques(); d=time.time(); h,_=ouvrir_session()
+    if not h: verifier(nom+' : session ouverte',False)
+    else:
+        attendre(lambda: any(x['nom'].lower()=='depart.exe' for x in processus()),15); time.sleep(4); dire('valeur pendant ce temps',valeur()); geste(); r=attendre_etat(a_windows,100); time.sleep(14); montrer(nom); verifier(nom+" : l'Explorateur est là",r is not None,r); une_fois(nom,marques()); arbre(d,20); v=valeur(); verifier(nom+' : valeur',bool(v)==bool(arme),(v,notes())); journal(6)
+    remettre(); return L
+if LOT=='accident':
+    for i in range(2):
+        L=pendant(f'{i}-lanceur arrêté net',lambda: dire('arrêt',dedans('tuer','Depart.exe','1')),False); L and remettre_ligne(L)
+        L=pendant(f'{i}-tout arrêté net',lambda: dire('arrêt',dedans('tuer','Depart.exe','1'),dedans('tuer','Barre.exe','1')),False); L and remettre_ligne(L)
+        if reste()>200:
+            titre(f'{i}-coupure au milieu'); fermer_session(); bouchon('Thread.Sleep(600000);return 0;'); ouvrir_session(); attendre(lambda: any(x['nom'].lower()=='depart.exe' for x in processus()),15); time.sleep(3); v=valeur(); verifier('la valeur est déjà retirée au milieu',v is None,v); fermer_session(); remettre(); windows(f'{i}-après la coupure',False,calme=14); remettre_ligne(L)
+if LOT=='divers':
+    nous('1-ouverture')
+    titre('La barre entière arrêtée net en pleine session (code 5)'); marques(); dire(dedans('tuer','Barre.exe','5')); r=attendre_etat(a_windows,60); time.sleep(10); montrer('après'); verifier("l'Explorateur revient",r is not None,r); m=marques(); verifier('rien relancé',not m,m); dire('valeur',valeur()); journal()
+    titre('Maj tenue'); L=ligne() if valeur() else None
+    if L:
+        fermer_session(); d=time.time(); ouvrir_session(); dedans('maj','20',attente=1); r=attendre_etat(a_windows,60); time.sleep(5); montrer('Maj'); verifier("Maj tenue : l'Explorateur",r is not None,r); verifier('Maj tenue : la prochaine fois reste la nôtre',valeur()); journal(5)
+        nous('3-après Maj')
+    titre("Le bureau arrêté net : Windows redemande un shell"); f=dedans('tuer_bureau'); dire(f); time.sleep(25); e=montrer('après'); verifier('un bureau est là',a_nous(e) or a_windows(e),(e['notre'],e['barre'],e['interface'])); journal(25); dire('valeur',valeur(),notes())
+    if valeur():
+        titre('Une installation attend Windows (RunOnce du PC)'); cle(LM,R_+r'\RunOnce','essai-installation','cmd.exe /d /c exit',1); windows('4-installation',True); nous('5-la fois suivante')
 bilan(); fermer_session(); fin(); os._exit(0)

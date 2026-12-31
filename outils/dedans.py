@@ -71,6 +71,11 @@ def faire():
     if O=='lancer': p=S.Popen(A,stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL,creationflags=8); return p.pid
     if O=='commande': p=S.run(A,stdin=S.DEVNULL,stdout=S.PIPE,stderr=S.STDOUT,timeout=60); return [p.returncode,p.stdout.decode('utf-8','replace')[:3000]]
     if O=='tuer': return [k.TerminateProcess(k.OpenProcess(1,False,x['pid']),int(A[1]) if len(A)>1 else 1) for x in des(A[0]) if x['ses']==ma_session()]
+    if O=='maj':
+        f=time.time()+float(A[0])
+        while time.time()<f: u.keybd_event(0x10,0,0,0); time.sleep(.05)
+        u.keybd_event(0x10,0,2,0); return True
+    if O=='tuer_bureau': f=u.GetShellWindow(); p=pid_de(f); return [p,nom_de(p),k.TerminateProcess(k.OpenProcess(1,False,p),5)]
     if O=='quitter': return quitter_explorateur()
     if O=='python': v={**globals()}; exec(open(A[0],encoding='utf-8').read(),v); return v.get('r')
 try: r=faire()
