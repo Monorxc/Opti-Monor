@@ -605,7 +605,7 @@ if ETAPE=='fondanime':
     time.sleep(75); verifier('il y est encore après une minute',fond_la() and not bureau_a_nous()); verifier('la barre de Windows est cachée',not explorateur_la()); x.kill(); t=attendre(bureau_a_nous,45); verifier("fermé : l'Explorateur repart",t is not None,t)
     titre('Reconnu à son nom, sans fenêtre accrochée'); shutil.copyfile(os.environ['SystemRoot']+'\\System32\\PING.EXE','prog/wallpaper64.exe'); touche(0x5B,0x49); attendre(parametres,25); y=S.Popen([os.path.abspath('prog/wallpaper64.exe'),'-n','60','127.0.0.1'],creationflags=0x08000000,**RIEN); silence('taskkill /im SystemSettings.exe /f'); time.sleep(40); verifier("l'Explorateur reste",not bureau_a_nous()); t=attendre(bureau_a_nous,60); verifier('puis repart',t is not None,t)
     print(open(os.path.join(D,'fond.txt')).read()); journal(20); commande('--quitter')
-if ETAPE in ('jeualt','jeutouche'):
+if ETAPE in ('jeualt','jeutouche','jeumenu'):
     bas=lambda *v: [u.keybd_event(x,0,1 if x==0x5B else 0,0) or time.sleep(.012) for x in v]
     haut=lambda *v: [u.keybd_event(x,0,3 if x==0x5B else 2,0) or time.sleep(.012) for x in v]
     devant=lambda: u.GetForegroundWindow(); liste=lambda: visible('alt-tab') or (lambda f: f and u.IsWindowVisible(f))(u.FindWindowW('#32771',None)); menu=lambda: visible('recherche')
@@ -627,7 +627,17 @@ if ETAPE in ('jeualt','jeutouche'):
         verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
         for mode in (('lent','bord','exclusif','brut') if ETAPE=='jeualt' else ('bord','exclusif','lent')):
             j=jeu(mode); aller(note); aller(j); time.sleep(1); dire(mode,'jeu devant',devant()==j,'barre visible',bool(barre_visible()))
-            if ETAPE=='jeualt':
+            if ETAPE=='jeumenu':
+                import random; h=random.Random(11); rates=[]; fermes=0
+                for n in range(60):
+                    aller(j); time.sleep(h.choice((.3,.5,.9))); v=((0x5B,),(0x11,0x1B),(0x5B,0x53))[n%3]; bas(*v); haut(*reversed(v)); t=attendre(menu,2,.02); time.sleep(h.choice((1.0,1.3))); la=bool(menu()); d_='recherche' in texte(devant())
+                    if not la: fermes+=1
+                    if not(la and d_): rates.append((n,'menu ouvert' if la else 'menu fermé',texte(devant())[:30]))
+                    if la: bas(0x1B); haut(0x1B)
+                    attendre(lambda: not menu(),2,.02) is None and [u.PostMessageW(f,0x111,0,0) for f in ()]
+                    if menu(): aller(note); time.sleep(.6)
+                verifier(f'{quel}, {mode} : soixante fois le menu, avec le clavier',not rates,f'{len(rates)} ratées, dont {fermes} où il s\'est refermé ; {rates[:8]}')
+            elif ETAPE=='jeualt':
                 import random; h=random.Random(3); rates=[]; temps=[]; quelle={}; sorte_d=lambda f: 'depuis le jeu' if f==j else 'depuis le bureau'; combien={'lent':200,'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'lent':80,'bord':60,'exclusif':60,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
                 for n in range(combien):
                     d0=devant()

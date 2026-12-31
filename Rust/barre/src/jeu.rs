@@ -125,8 +125,9 @@ impl Barre {
         };
         if self.recherche.p.ouverte {
             // Le jeu l'a repris pendant qu'il lâchait l'écran : le menu le redemande. Un clic, lui, vient de la personne.
-            if !self.recherche.active && !bouton_appuye() {
-                let f = self.recherche.p.s.saisie;
+            // Regardé pour de vrai : quand le jeu se réduit, une autre fenêtre passe parfois devant sans que le menu en soit prévenu.
+            let f = self.recherche.p.s.saisie;
+            if (!self.recherche.active || !est_devant(f.0 as isize)) && !bouton_appuye() {
                 if quand.elapsed() < LACHER && donner_le_clavier(f) {
                     let _ = unsafe { SetFocus(Some(f)) };
                     self.recherche.active = true;

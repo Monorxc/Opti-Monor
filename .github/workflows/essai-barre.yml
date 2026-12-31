@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025]
-        lot: ['vite 1200','vite-b 1200','vite-c 1200','jeutouche 1200','commandes 600','coupure 600','retours 900','pannes 800','garde 1000','icones 1650','unites 60']
+        lot: ['jeumenu 1500','jeumenu-b 1500','jeumenu-c 1500','jeumenu-d 1500','jeutouche 1200','jeutouche-b 1200','jeutouche-c 1200','jeualt 1500','gestes 420','ecransicones 1300']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -39,7 +39,7 @@ jobs:
         if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu')
         timeout-minutes: 8
         run: |
-          git fetch -q --depth 1 origin 0e4878f7fcb43e26c975f438c67fe666aecddb34 && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          case '${{ matrix.lot }}' in jeumenu*) A=893296d00ea821e08221d5bc15c2602c143d7c49;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
       - name: Écrans virtuels
         if: startsWith(matrix.lot, 'ecrans')
