@@ -1,0 +1,66 @@
+début permanent
+
+===== Avec l'Explorateur
+
+===== Sans lui
+04:34:08 OK     La barre prend sa place 
+04:34:21 OK     Annonces de fichiers entre programmes {"tenues_par": "Barre.exe", "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
+04:34:21 OK        sans rappeler l'Explorateur 
+04:34:27 OK     Un dossier ouvert se rafraîchit {"depart": 3, "ajoute": [1.02, 4], "enleve": [0.51, 3]}
+04:34:27 OK        sans rappeler l'Explorateur 
+04:34:34 OK     Avancement et pastille d'un programme {"cree": 1, "creer": "0x0", "TaskbandHWND": [["0x20172", "OptiMonor.Taches"]], "HrInit": "0x0", "progression": "0x0", "etat": "0x0", "pastille": "0x0", "reduite": [-32000, -32000, -31840, -31972]}
+04:34:34 OK        sans rappeler l'Explorateur 
+04:34:44 OK     Repliée, un programme qui appelle l'ouvre {"devant": true, "depart": false, "repliee": 0.0, "appelee": 0.58, "se_replie_seule": 4.34}
+04:34:44 OK        sans rappeler l'Explorateur 
+04:35:09 OK     Rien ne s'accumule, ni chez nous ni chez les autres {"atomes": [100, 100, 100, 100, 100, 100, 100], "poignees_en_plus": {"Barre.exe 2840": 0, "Barre.exe 10232": 0, "Barre.exe 6808": -79, "explorer.exe 1340": -25}, "memoire": {"Barre.exe 2840": [21, 21, 20, 21, 21, 21, 21], "Barre.exe 10232": [1, 1, 1, 1, 1, 1, 1], "Barre.exe 6808": [7, 7, 7, 7, 7, 7, 7], "explorer.exe 1340": [43, 43, 42, 42, 42, 42, 42]}, "etapes": ["départ 0", "3000 changements d'icône, 3001 acceptés 0.3", "2000 questions sur la barre, réponse [0, 0.2", "300 services demandés (W
+04:35:09 OK        sans rappeler l'Explorateur 
+04:35:19 OK     Place de la barre et de l'heure, 32 et 64 bits {"reponses": ["32 bits: rend 1 bord 3 place 0,730,1024,768 | fenetre 0,730,1024,768 | horloge True 815,730,860,768", "64 bits: rend 1 bord 3 place 0,730,1024,768 | fenetre 0,730,1024,768 | horloge True 815,730,860,768"]}
+04:35:19 OK        sans rappeler l'Explorateur 
+04:35:34 OK     Fenêtre tirée sur un côté, dans un coin, reprise, Échap {"cadre": 1, "coin": [-7, 0, 519, 391], "cadre_apres": 0, "reprise": [416, 279], "echap": true, "cadre_etiree": 0, "etiree": [-4, 370, 770, 649], "droite": [505, 0, 1031, 775], "gauche": [-7, 0, 519, 775], "juge": {"coin": true, "reprise": true, "echap": true, "etiree": true, "cadre": true, "droite": true, "gauche": true}, "depart": [416, 279]}
+04:35:34 OK        sans rappeler l'Explorateur 
+04:36:08 ECHEC  La même chose quand Windows ne montre qu'un contour {"cadre": 0, "coin": [-200, 0, 216, 279], "cadre_apres": 0, "reprise": [416, 279], "echap": true, "cadre_etiree": 0, "etiree": [-4, 370, 728, 649], "droite": [505, 0, 1031, 775], "gauche": [-7, 0, 519, 775], "juge": {"coin": false, "reprise": true, "echap": true, "etiree": true, "cadre": true, "droite": true, "gauche": true}, "depart": [416, 279]}
+04:36:08 OK        sans rappeler l'Explorateur 
+04:37:28 OK     Une icône qui change sans arrêt ne prend pas la mémoire {"memoire": [21, 21, 21, 23, 21], "processeur_pour_cent": 2.4, "changements": 1164, "detail": {"Barre.exe 2840": [21, 396], "Barre.exe 10232": [1, 114], "Barre.exe 6808": [6, 492], "explorer.exe 1340": [41, 946]}}
+04:37:28 OK        sans rappeler l'Explorateur 
+04:37:32 ECHEC  Un installateur lance un programme sans ses droits {"fenetres": "0x0", "trouver": "0x1", "f": ["0x0", null]}
+04:37:32 OK        sans rappeler l'Explorateur 
+04:37:36 OK     « Tout réduire » demandé par un programme {"reduites": true, "remises": true, "rend": [[0, ""], [0, ""]]}
+04:37:36 OK        sans rappeler l'Explorateur 
+04:39:31 ECHEC  Diaporama du fond d'écran {"vus": ["TranscodedWallpaper"], "quand": [0.0], "registre": "C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Windows\\Themes\\TranscodedWallpaper"}
+04:39:31 OK        sans rappeler l'Explorateur 
+04:40:01 ECHEC  Variables d'environnement neuves {"vue": null, "voulue": "1798691988"}
+04:40:01 OK        sans rappeler l'Explorateur 
+04:40:02 OK     Fenêtre « Exécuter » {"delai": 0.1, "rend": 3036, "vu": [["#32770", "Run", "rundll32.exe"]]}
+04:40:02 OK        sans rappeler l'Explorateur 
+04:40:06 OK     Un lien, depuis un autre programme {"delai": 1.82, "rend": 0, "vu": [["Chrome_WidgetWin_1", "essai coulisses - Profile 1 - Microsoft​ Edge", "msedge.exe"]]}
+04:40:06 OK        sans rappeler l'Explorateur 
+04:40:07 OK     Un fichier, avec son programme {"delai": 0.1, "rend": 42, "vu": [["Notepad", "essai-associe.txt - Notepad", "notepad.exe"]]}
+04:40:07 OK        sans rappeler l'Explorateur 
+04:40:09 OK     Un dossier, demandé à explorer.exe {"delai": 0.71, "rend": 3560, "vu": [["CabinetWClass", "Web - File Explorer", "explorer.exe"]]}
+04:40:09 OK        sans rappeler l'Explorateur 
+04:40:11 OK     Un fichier montré dans son dossier (/select) {"delai": 0.81, "rend": 6716, "vu": [["CabinetWClass", "Windows - File Explorer", "explorer.exe"]]}
+04:40:11 OK        sans rappeler l'Explorateur 
+04:40:12 OK     Un fichier montré dans son dossier, par un programme {"delai": 0.0, "rend": "0x0", "vu": [["CabinetWClass", "Windows - File Explorer", "explorer.exe"]]}
+04:40:12 OK        sans rappeler l'Explorateur 
+04:40:16 OK     Fenêtre « Ouvrir » {"delai": 0.31, "fenetres": 48, "rendue": true}
+04:40:16 OK        sans rappeler l'Explorateur 
+04:40:18 OK     Mettre à la Corbeille {"rend": [0, ""]}
+04:40:18 OK        sans rappeler l'Explorateur 
+   journal de la barre :
+       31/12 04:34:08 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:34:08 annonces de fichiers : elles circulent
+       31/12 04:34:09 bureau ouvert en administrateur : les installateurs ne passent pas par lui
+       31/12 04:34:48 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+
+===== Son retour
+04:40:20 OK     L'Explorateur revient 
+04:40:36 OK     Ses annonces de fichiers aussi {"tenues_par": "explorer.exe", "ok": true, "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
+04:40:36 OK     Il ne reste rien de nous 
+
+===== BILAN
+42 réussis, 4 ratés
+   raté : La même chose quand Windows ne montre qu'un contour
+   raté : Un installateur lance un programme sans ses droits
+   raté : Diaporama du fond d'écran
+   raté : Variables d'environnement neuves
+code de fin : 1
