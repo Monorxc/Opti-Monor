@@ -588,7 +588,8 @@ impl Page for Presse {
             }
             let ici = n == self.choisi;
             let dessus = survol.is_some_and(|s| s % 100 == n as u32 && s < TOUT);
-            p.fill(r, 12.0, if ici || dessus { pal.raised } else { pal.track });
+            // Plus claires que le verre, jamais plus sombres.
+            p.fill(r, 12.0, if ici || dessus { pal.raised } else { pal.raised.alpha(pal.raised.a * 0.45) });
             if ici {
                 p.stroke(r, 12.0, 2.0, pal.accent);
             }

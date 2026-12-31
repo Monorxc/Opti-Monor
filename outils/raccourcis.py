@@ -269,7 +269,7 @@ def colle():
         time.sleep(.05)
     q=u.GetClipboardData(8); 
     if not q: u.CloseClipboard(); return None
-    b=C.string_at(k.GlobalLock(q),k.GlobalSize(q)); k.GlobalUnlock(q); u.CloseClipboard(); l,h=struct.unpack('<ii',b[4:12]); return l,h,b[40:40+l*h*4]
+    b=C.string_at(k.GlobalLock(q),k.GlobalSize(q)); k.GlobalUnlock(q); u.CloseClipboard(); l,h=struct.unpack('<ii',b[4:12]); m=struct.unpack('<HHI',b[12:20]); dire('tête',l,h,m); d=struct.unpack('<I',b[:4])[0]+(12 if m[2]==3 else 0); v=b[d:d+l*abs(h)*4]; return l,h,v
 def pareil(quoi,r,avant):
     c=colle(); l,h=r[2]-r[0],r[3]-r[1]
     if not c or c[:2]!=(l,h): return verifier(quoi+' : la bonne taille',False,(c and c[:2],(l,h)))

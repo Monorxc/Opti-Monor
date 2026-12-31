@@ -7,9 +7,9 @@ def panneau(nom): return next((f for f in fenetres() if classe(f)=='OptiMonor.Ba
 EMO,PRE='émojis','presse-papiers'
 def ouvrir_panneau(vk,nom,s=3):
     """En millisecondes, de l'appui à la fenêtre montrée."""
-    ke(0x5B,0); time.sleep(.04); d=time.perf_counter(); ke(vk,0); f=None
+    global AVANT_; AVANT_=devant_classe(); ke(0x5B,0); time.sleep(.04); d=time.perf_counter(); ke(vk,0); f=None
     while time.perf_counter()-d<s and not f: f=panneau(nom); time.sleep(.001)
-    t=(time.perf_counter()-d)*1000; ke(vk,1); ke(0x5B,1); time.sleep(.12); return round(t) if f else None
+    t=(time.perf_counter()-d)*1000; ke(vk,1); ke(0x5B,1); time.sleep(.12); globals()['DEVANT_']=devant_classe(); return round(t) if f else None
 def vider():
     f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None); u.SendMessageW(H(h),0x0C,0,C.c_wchar_p(''))
 def edit(): f=fen('Notepad'); return u.FindWindowExW(H(f[0]),None,'Edit',None) if f else None
@@ -82,11 +82,13 @@ MARGE_PX=36
 def essai_emojis():
     ecarter_wsl(); historique_windows(None); place(); time.sleep(12); mem('au repos, jamais ouvert'); time.sleep(5); m0=mem('au repos, jamais ouvert')
     devant_note(); vider(); ecrire('bonjour '); n0=u.GetClipboardSequenceNumber()
-    t=ouvrir_panneau(0xBE,EMO); verifier('Windows + point ouvre le panneau',t,f'{t} ms'); time.sleep(.5); photo('emojis-1-ouvert'); r=cote(); n=rect(fen('Notepad')[0]); dire('panneau',r,'Bloc-notes',n); mem('ouvert'); verifier('il a le clavier',devant_classe()=='OptiMonor.Barre',devant_classe())
+    t=ouvrir_panneau(0xBE,EMO); verifier('Windows + point ouvre le panneau',t,f'{t} ms'); r=cote(); d=time.perf_counter(); vues=[]
+    while time.perf_counter()-d<1.5: vues.append((time.perf_counter()-d,hash(lire_ecran(r[0]+50,r[1]+130,330,260)))); time.sleep(.01)
+    fini=next(t for t,x in vues if x==vues[-1][1]); dire('REMPLI en',round(fini*1000)+120,'ms après l\'ouverture, en',len({x for _,x in vues}),'images'); photo('emojis-1-ouvert'); n=rect(fen('Notepad')[0]); dire('panneau',r,'Bloc-notes',n); mem('ouvert'); verifier('il a le clavier',devant_classe()=='OptiMonor.Barre',devant_classe())
     verifier("l'Explorateur n'est pas revenu",bureau_a_nous() and not barre_windows()); ecrire('fusee'); time.sleep(.3); photo('emojis-2-recherche'); presser(0,0x0D); time.sleep(.6); verifier('écrit dans le Bloc-notes',texte_note()=='bonjour \U0001F680',ascii(texte_note())); verifier('qui a de nouveau le clavier',devant_classe()=='Notepad',devant_classe()); verifier('le presse-papiers n\'a pas changé',u.GetClipboardSequenceNumber()==n0)
     MOTS=[('coeur rouge','\u2764\uFE0F'),('licorne','\U0001F984'),('pizza','\U0001F355'),('fire','\U0001F525'),('chat noir','\U0001F408\u200D\u2B1B'),('pompier femme','\U0001F469\u200D\U0001F692')]; bons=0; temps=[]
     for i in range(30):
-        devant_note(); vider(); q,e=MOTS[i%len(MOTS)]; t=ouvrir_panneau(0xBE,EMO); ecrire(q); presser(0,0x0D); a=attendre(lambda: texte_note()==e,2); bons+=a is not None; temps.append(t); a is None and dire('raté',i,q,ascii(texte_note()),devant_classe())
+        devant_note(); vider(); q,e=MOTS[i%len(MOTS)]; t=ouvrir_panneau(0xBE,EMO); ecrire(q); presser(0,0x0D); a=attendre(lambda: texte_note()==e,2); bons+=a is not None; temps.append(t); a is None and (dire('raté',i,q,ascii(texte_note()),devant_classe(),'à l\'appui',AVANT_,'une fois ouvert',DEVANT_,t),photo(f'rate-emoji-{i}'))
     verifier('trente fois de suite',bons==30,(bons,'ouverture en ms',sorted(temps,key=lambda x:x or 9999)))
     time.sleep(8); mem('après 31 ouvertures')
     devant_note(); vider(); ouvrir_panneau(0xBE,EMO); photo('emojis-3-recents')
@@ -113,6 +115,8 @@ def essai_emojis():
         if v:
             f=v[0]; ke(0xE8,0); ke(0xE8,1); u.SetForegroundWindow(H(f)); time.sleep(.6); r=rect(f); souris(r[0]+200,r[1]+200); bouton(2); bouton(4); time.sleep(.3); ecrire('abc'); time.sleep(.4); t=ouvrir_panneau(0xBE,EMO); time.sleep(.3); photo('emojis-navigateur'); ecrire('fusee'); presser(0,0x0D); a=attendre(lambda: '1f680' in texte(f),3); photo('emojis-navigateur-ecrit'); verifier('dans un navigateur',a,(t,texte(f)))
             u.PostMessageW(f,0x10,0,0); time.sleep(1)
+    # Un terminal : ce qu'il lit va dans un fichier.
+    lu=os.path.abspath('terminal.txt'); T=S.Popen(['conhost.exe',sys.executable,'-X','utf8','-c',f"import sys;open(r'{lu}','w',encoding='utf-8').write(ascii(input('ici> ')))"],creationflags=0x10); time.sleep(4); photo('terminal-avant'); f=u.GetForegroundWindow(); dire('terminal',devant_classe()); t=ouvrir_panneau(0xBE,EMO); photo('emojis-terminal'); ecrire('fusee'); presser(0,0x0D); time.sleep(1); photo('emojis-terminal-ecrit'); presser(0,0x0D); time.sleep(1); v=open(lu).read() if os.path.exists(lu) else None; verifier('dans un terminal',v and '1f680' in v.lower(),v); T.kill(); silence('taskkill /f /im conhost.exe') if 0 else None
     time.sleep(20); m1=mem('à la fin, fermé'); devant_note(); ouvrir_panneau(0xBE,EMO); time.sleep(1); mem('à la fin, ouvert'); presser(0,0x1B); time.sleep(8); mem('à la fin, refermé'); verifier('saisie.tsv',os.path.exists(os.path.join(D,'saisie.tsv')),ascii(open(os.path.join(D,'saisie.tsv'),encoding='utf-8').read()))
     verifier("l'Explorateur n'est jamais revenu",bureau_a_nous() and not barre_windows()); journal(20); commande('--quitter'); attendre(explorateur_la,20); time.sleep(3)
     ecrire_ini(Remplacer=1); S.Popen([BARRE,'--langue','en','--donnees',D],creationflags=0x8,**RIEN); prise(60); time.sleep(4); devant_note(); ouvrir_panneau(0xBE,EMO); ecrire('smile'); time.sleep(.3); photo('emojis-anglais'); presser(0,0x1B)
@@ -127,7 +131,7 @@ def essai_presse():
     time.sleep(6); mem('allumé, une entrée')
     bons=0; temps=[]
     for i in range(20):
-        copier(f'premier{i}'); copier(f'second{i}'); a,t=coller_n(1); bons+=a==f'premier{i}'; temps.append(t); a!=f'premier{i}' and dire('raté',i,a,devant_classe())
+        copier(f'premier{i}'); copier(f'second{i}'); a,t=coller_n(1); bons+=a==f'premier{i}'; temps.append(t); a!=f'premier{i}' and (dire('raté',i,a,devant_classe(),'à l\'appui',AVANT_,'une fois ouvert',DEVANT_,t,'copié',(texte_copie() or '')[:20]),photo(f'rate-presse-{i}'))
     verifier('vingt fois : la deuxième entrée est collée',bons==20,(bons,'ouverture en ms',sorted(temps,key=lambda x:x or 9999)))
     # Ce qui ne doit jamais entrer.
     copier('SECRETEXCLU',ExcludeClipboardContentFromMonitorProcessing=b'\0'); copier('SECRETZERO',CanIncludeInClipboardHistory=b'\0\0\0\0'); copier('SECRETVIEUX',Clipboard_Viewer_Ignore=b'\0'); copier('PERMISUN',CanIncludeInClipboardHistory=b'\1\0\0\0')
@@ -139,7 +143,7 @@ def essai_presse():
     copier('GARDE'); devant_note(); ouvrir_panneau(0x56,PRE); presser(0,0x20); time.sleep(.2); photo('presse-3-epingle'); presser(0,0x1B); copier('EFFACE'); copier("Un texte plus long, sur deux lignes : on y voit les premiers mots, puis trois points, parce que tout le reste ne tiendrait pas dans cette petite place, même en serrant bien les lettres les unes contre les autres."); devant_note(); ouvrir_panneau(0x56,PRE); time.sleep(.3); photo('presse-4-liste'); presser(0,0x28); presser(0,0x2E); time.sleep(.2); presser(MA,0x2E); time.sleep(.3); photo('presse-5-efface'); presser(0,0x0D); time.sleep(.8); verifier('après « tout effacer », il ne reste que l\'épinglé',texte_note().endswith('GARDE'),texte_note())
     # Une image.
     lignes="Add-Type -AssemblyName System.Drawing,System.Windows.Forms;$i=New-Object Drawing.Bitmap 1600,900;$g=[Drawing.Graphics]::FromImage($i);$b=New-Object Drawing.Drawing2D.LinearGradientBrush((New-Object Drawing.Rectangle 0,0,1600,900),[Drawing.Color]::Orange,[Drawing.Color]::SteelBlue,30);$g.FillRectangle($b,0,0,1600,900);$g.FillEllipse([Drawing.Brushes]::White,600,250,400,400);[Windows.Forms.Clipboard]::SetImage($i);Start-Sleep 1"
-    ps1(lignes,40); time.sleep(1.5); avant=colle(); copier('entre deux'); devant_note(); ouvrir_panneau(0x56,PRE); time.sleep(.3); photo('presse-6-image'); presser(0,0x28); presser(0,0x0D); time.sleep(1.5); apres=colle(); dire('image',avant and avant[:2],apres and apres[:2]); ok=avant and apres and avant[:2]==apres[:2]
+    ps1(lignes,40); time.sleep(1.5); avant=colle(); print(formats()); copier('entre deux'); devant_note(); ouvrir_panneau(0x56,PRE); time.sleep(.3); photo('presse-6-image'); presser(0,0x28); presser(0,0x0D); time.sleep(1.5); apres=colle(); dire('image',avant and avant[:2],apres and apres[:2]); ok=avant and apres and avant[:2]==apres[:2]
     if ok: n=len(avant[2]); verifier('la même image, point par point',all(avant[2][i:i+3]==apres[2][i:i+3] for i in range(0,n,4*37)))
     else: verifier('la même image, point par point',False,(avant and avant[:2],apres and apres[:2]))
     photo('presse-7-image-collee')
@@ -161,11 +165,16 @@ def essai_presse():
     r=cote(); souris(r[2]-MARGE_PX-14-30,r[1]+MARGE_PX+27); time.sleep(.2); bouton(2); bouton(4); time.sleep(.3); photo('presse-11-eteindre'); bouton(2); bouton(4); time.sleep(.6); photo('presse-12-eteint'); presser(0,0x1B); copier('APRESETEINT'); time.sleep(.5); verifier('éteint : plus rien n\'est lu',not dans_la_memoire(['APRESETEINT']))
     commande('--quitter'); attendre(explorateur_la,20); time.sleep(3); os.remove(os.path.join(D,'saisie.tsv')); historique_windows(1); lancer_fr(); prise(60); time.sleep(4); copier('dejaallume'); a,_=coller_n(0); verifier("historique de Windows déjà allumé : pas de question",a=='dejaallume',a[:30]); presser(0,0x1B)
     verifier("l'Explorateur n'est jamais revenu pour une touche",bureau_a_nous() and not barre_windows()); journal(20)
+def niveau(pid):
+    """8192 : ordinaire, 12288 : administrateur."""
+    a=C.WinDLL('advapi32'); k.OpenProcess.restype=C.c_void_p; h=k.OpenProcess(0x1000,False,pid); j=C.c_void_p(); a.OpenProcessToken(C.c_void_p(h),8,C.byref(j)); n=W.DWORD(); b=C.create_string_buffer(200); a.GetTokenInformation(j,25,b,200,C.byref(n)); a.GetSidSubAuthority.restype=C.POINTER(W.DWORD); a.GetSidSubAuthority.argtypes=[C.c_void_p,W.DWORD]; v=a.GetSidSubAuthority(C.c_void_p(struct.unpack('<Q',b.raw[:8])[0]),0)[0]; k.CloseHandle(j); k.CloseHandle(C.c_void_p(h)); return v
 def essai_admin():
-    """La barre sans droits, le Bloc-notes avec : Windows doit refuser nos touches, et la barre le dire."""
-    ecarter_wsl(); historique_windows(1); ecrire_ini(Remplacer=1); dire('UAC',ps1('(Get-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System).EnableLUA'))
-    r=S.run(['runas','/trustlevel:0x20000',f'"{os.path.abspath(BARRE)}" --langue fr --donnees "{D}"'],stdin=S.DEVNULL,stdout=S.PIPE,stderr=S.STDOUT,timeout=60); dire('runas',r.returncode,r.stdout[-300:]); t=prise(60); dire('prise',t,nos()); time.sleep(4); journal(20)
-    devant_note(); vider(); t=ouvrir_panneau(0xBE,EMO); dire('ouvert',t); ecrire('fusee'); presser(0,0x0D); time.sleep(1); photo('admin-emoji'); dire('écrit',ascii(texte_note())); time.sleep(2.5); copier('pour admin'); copier('autre'); ouvrir_panneau(0x56,PRE); presser(0,0x28); presser(0,0x0D); time.sleep(1); photo('admin-presse'); dire('collé',ascii(texte_note()),'copié',texte_copie()); journal(20)
+    """La barre ordinaire, le Bloc-notes administrateur : Windows doit refuser nos touches, et la barre le dire."""
+    global BARRE
+    ecarter_wsl(); historique_windows(1); ecrire_ini(Remplacer=1); d=os.path.abspath('ordinaire'); os.makedirs(d,exist_ok=True); import shutil; shutil.copy(BARRE,os.path.join(d,'Barre.exe')); BARRE=os.path.join(d,'Barre.exe')
+    print(S.run(['icacls',BARRE,'/setintegritylevel','Medium'],stdin=S.DEVNULL,stdout=S.PIPE,stderr=S.STDOUT).stdout[-200:]); S.run(['icacls',D,'/setintegritylevel','(OI)(CI)Medium','/T'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
+    lancer_fr(); dire('prise',prise(60)); time.sleep(4); devant_note(); n=pid_de(fen('Notepad')[0]); dire('niveaux : barre',[niveau(p) for p,*_ in nos()],'Bloc-notes',niveau(n)); verifier('la barre a moins de droits que le Bloc-notes',max(niveau(p) for p,*_ in nos())<niveau(n))
+    vider(); t=ouvrir_panneau(0xBE,EMO); dire('ouvert',t,devant_classe()); ecrire('fusee'); presser(0,0x0D); time.sleep(1); photo('admin-emoji'); verifier('émoji : rien d\'écrit',texte_note()=='',ascii(texte_note())); time.sleep(2.5); copier('pour admin'); copier('autre'); ouvrir_panneau(0x56,PRE); presser(0,0x28); presser(0,0x0D); time.sleep(1); photo('admin-presse'); verifier('texte : copié seulement',texte_note()=='' and texte_copie()=='pour admin',(texte_note(),texte_copie())); journal(20)
 def essai_ecrans_saisie():
     app=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); attendre(lambda: len(ecrans())>1,25); time.sleep(3)
     if len(ecrans())<2: silence('DisplaySwitch.exe /extend'); time.sleep(6)
@@ -179,6 +188,6 @@ def essai_ecrans_saisie():
             for coin in 'haut','bas':
                 k_=x/100; y=e[1]+40 if coin=='haut' else e[3]-330; u.SetWindowPos(H(n),None,e[0]+60,y,500,300,0x14); time.sleep(.8); devant_note(); vider(); ecrire('ici '); souris(E_[(num+1)%len(E_)][1][0]+50,E_[(num+1)%len(E_)][1][1]+50); t=ouvrir_panneau(0xBE,EMO); time.sleep(.4); r=cote()
                 if not r: verifier(f'écran {num} {x} % {coin}',False); continue
-                m=round(MARGE_PX*k_); q=(r[0]+m,r[1]+m,r[2]-m,r[3]-m); w=rect(n); photo(f'ecran-{tous}-{num}-{coin}'); verifier(f'barres {"partout" if tous else "une seule"}, écran {num} ({x} %), {coin} : en entier sur cet écran, à sa taille, près de la ligne',q[0]>=e[0] and q[1]>=e[1] and q[2]<=e[2] and q[3]<=e[3] and abs(q[2]-q[0]-384*k_)<3 and abs(q[0]-w[0])<120*k_ and min(abs(q[1]-w[1]),abs(q[3]-w[1]))<140*k_,(t,q,e,w))
+                m=round(MARGE_PX*k_); q=(r[0]+m,r[1]+m,r[2]-m,r[3]-m); w=rect(n); photo(f'ecran-{tous}-{num}-{coin}'); verifier(f'barres {"partout" if tous else "une seule"}, écran {num} ({x} %), {coin} : en entier sur cet écran, à sa taille, près de la ligne',q[0]>=e[0] and q[1]>=e[1] and q[2]<=e[2] and q[3]<=e[3] and abs(q[2]-q[0]-384*k_)<3 and abs(q[0]-w[0])<120*k_ and not (q[0]<=w[0]+30*k_<=q[2] and q[1]<=w[1]+62*k_<=q[3]),(t,q,e,w))
                 ecrire('fusee'); presser(0,0x0D); a=attendre(lambda: texte_note()=='ici \U0001F680',2); verifier('   et écrit',a is not None,ascii(texte_note()))
         commande('--quitter'); attendre(explorateur_la,20); time.sleep(4)

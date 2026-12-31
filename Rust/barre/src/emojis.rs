@@ -3,16 +3,29 @@
 //!
 //! `emojis.tsv` : l'émoji, ses marques, le français, l'anglais. Avant la virgule, son nom ; après, d'autres mots pour le trouver. Les marques :
 //! `p` prend une teinte de peau, `g` existe aussi en femme et en homme, `m` pareil, pour un métier. La liste n'est lue qu'à l'ouverture.
+//!
+//! Un émoji de Windows 11 se dessine en 4 ms environ : une page entière figerait la barre. Deux fils les dessinent donc à part, ceux qui se voient
+//! d'abord, chacun une seule fois. Ils s'en vont avec le panneau, et leur mémoire avec eux (mesuré : 30 Mo au plus fort, contre 150 en les
+//! dessinant avec le reste).
 use crate::index::simplifier;
 use crate::langue::{anglais, t};
 use crate::panneau::style;
-use crate::saisie::{garde, garder, Envoi, Page, Suite};
-use smooth_compose::painter::SCRIPT;
+use crate::saisie::{self, garde, garder, Envoi, Page, Suite};
 use smooth_compose::*;
 use smooth_shapes::color::Palette;
 use smooth_shapes::{rect, Rect};
+use std::cell::Cell;
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 use windows::core::*;
+use windows::Win32::Graphics::Direct2D::Common::*;
+use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
+use windows::Win32::Graphics::Imaging::*;
+use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 
 const LISTE: &str = include_str!("emojis.tsv");
@@ -20,6 +33,8 @@ const POLICE: &str = "Segoe UI Emoji";
 const COLONNES: usize = 8;
 const RANGS: usize = 6;
 const CASE: f32 = 44.0;
+/// Le côté du dessin d'un émoji de 24.
+const IMAGE: f32 = 40.0;
 const BORD: f32 = 16.0;
 const L: f32 = 2.0 * BORD + COLONNES as f32 * CASE;
 const GRILLE: f32 = 98.0;
@@ -43,6 +58,8 @@ struct Un {
     peau: bool,
     genre: Genre,
     onglet: usize,
+    /// La police sait-elle le dessiner ? Demandé seulement quand il va se montrer.
+    connu: Cell<Option<bool>>,
     fr: &'static str,
     en: &'static str,
 }
@@ -69,7 +86,7 @@ fn liste() -> Vec<Un> {
         }
         let mut c = l.split('\t');
         let (Some(e), Some(marques), Some(fr), Some(en)) = (c.next(), c.next(), c.next(), c.next()) else { continue };
-        let mut un = |e: String, genre| v.push(Un { e, peau: marques.contains('p'), genre, onglet, fr, en });
+        let mut un = |e: String, genre| v.push(Un { e, peau: marques.contains('p'), genre, onglet, connu: Cell::new(None), fr, en });
         un(e.into(), Genre::Tous);
         for (genre, signe, adulte) in [(Genre::Femme, "\u{2640}", "👩"), (Genre::Homme, "\u{2642}", "👨")] {
             if marques.contains('g') {
@@ -136,21 +153,155 @@ fn chercher(tout: &[Un], q: &str) -> Vec<usize> {
     v.into_iter().map(|x| x.1).collect()
 }
 /// Ce que la police de ce PC sait dessiner.
-fn connus() -> Option<IDWriteFont> {
+struct Police {
+    u: IDWriteFactory,
+    font: IDWriteFont,
+    format: IDWriteTextFormat,
+    /// La largeur d'un seul émoji.
+    un: f32,
+}
+fn format(u: &IDWriteFactory, taille: f32) -> Result<IDWriteTextFormat> {
     unsafe {
-        let u: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED).ok()?;
-        let (mut c, mut n, mut la) = (None, 0, BOOL(0));
-        u.GetSystemFontCollection(&mut c, false).ok()?;
-        let c = c?;
-        c.FindFamilyName(&HSTRING::from(POLICE), &mut n, &mut la).ok()?;
-        c.GetFontFamily(n).ok()?.GetFirstMatchingFont(DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL).ok()
+        let f = u.CreateTextFormat(&HSTRING::from(POLICE), None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, taille, w!("fr-FR"))?;
+        f.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
+        f.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+        f.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+        Ok(f)
+    }
+}
+impl Police {
+    fn nouvelle() -> Result<Police> {
+        unsafe {
+            let u: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
+            let (mut c, mut n, mut la) = (None, 0, BOOL(0));
+            u.GetSystemFontCollection(&mut c, false)?;
+            let c = c.ok_or_else(Error::empty)?;
+            c.FindFamilyName(&HSTRING::from(POLICE), &mut n, &mut la)?;
+            let font = c.GetFontFamily(n)?.GetFirstMatchingFont(DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL)?;
+            let format = format(&u, 24.0)?;
+            let mut p = Police { u, font, format, un: 0.0 };
+            p.un = p.large("😀");
+            Ok(p)
+        }
+    }
+    fn large(&self, e: &str) -> f32 {
+        let mut m = DWRITE_TEXT_METRICS::default();
+        let _ = unsafe { self.u.CreateTextLayout(&e.encode_utf16().collect::<Vec<_>>(), &self.format, 1e4, 1e4).and_then(|l| l.GetMetrics(&mut m)) };
+        m.width
+    }
+    fn connait(&self, e: &str) -> bool {
+        // Une suite que la police ne connaît pas se dessine en morceaux : elle est plus large qu'un seul émoji.
+        unsafe { self.font.HasCharacter(e.chars().next().map_or(0, u32::from)) }.is_ok_and(|b| b.as_bool()) && (!e.contains('\u{200d}') || self.large(e) < self.un * 1.4)
+    }
+}
+
+/// Ceux qui dessinent les émojis à part.
+#[derive(Default)]
+struct Atelier {
+    commande: Arc<(Mutex<Commande>, Condvar)>,
+    /// Déjà dessinés. Aucun des deux fils n'y touche.
+    faits: HashMap<String, Rc<Bitmap>>,
+}
+#[derive(Default)]
+struct Commande {
+    /// Le prochain d'abord. Refaite à chaque image : ce qui ne se voit plus n'est plus dessiné.
+    voulus: Vec<String>,
+    en_main: Vec<String>,
+    finis: Vec<(String, u32, Vec<u8>)>,
+    /// Le côté d'un dessin, en points de l'écran. 0 : pas encore commencé.
+    cote: u32,
+    repeint: Option<Instant>,
+    fin: bool,
+}
+/// Ce qui est gardé tant que le panneau est ouvert : les dernières pages vues.
+const GARDES: usize = 400;
+impl Atelier {
+    fn tenir(&self) -> MutexGuard<'_, Commande> {
+        self.commande.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    /// Reçoit ce qui est fait, et demande ce qui manque.
+    fn suivre(&mut self, cote: u32, visibles: Vec<String>, bientot: Vec<String>) {
+        let mut c = self.commande.0.lock().unwrap_or_else(|e| e.into_inner());
+        if self.faits.len() > GARDES {
+            self.faits.retain(|e, _| visibles.contains(e));
+        }
+        for (e, l, v) in c.finis.drain(..) {
+            self.faits.insert(e, Bitmap::new(l, l, v));
+        }
+        c.voulus.clear();
+        for e in visibles.into_iter().chain(bientot) {
+            if !self.faits.contains_key(&e) && !c.en_main.contains(&e) && !c.voulus.contains(&e) {
+                c.voulus.push(e);
+            }
+        }
+        let premiere = std::mem::replace(&mut c.cote, cote) == 0;
+        drop(c);
+        if premiere {
+            for _ in 0..2 {
+                let c = self.commande.clone();
+                std::thread::spawn(move || {
+                    let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+                    if let Err(e) = dessiner(&c, cote) {
+                        crate::noter(&format!("émojis non dessinés : {e}"));
+                    }
+                    unsafe { CoUninitialize() };
+                });
+            }
+        }
+        self.commande.1.notify_all();
+    }
+}
+impl Drop for Atelier {
+    fn drop(&mut self) {
+        self.tenir().fin = true;
+        self.commande.1.notify_all();
+    }
+}
+/// Un des fils : il dessine tant que le panneau est ouvert.
+fn dessiner(c: &(Mutex<Commande>, Condvar), cote: u32) -> Result<()> {
+    unsafe {
+        let w: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let u: ID2D1Factory = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
+        let f = format(&DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?, cote as f32 * 24.0 / IMAGE)?;
+        let b = w.CreateBitmap(cote, cote, &GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad)?;
+        let genre = D2D1_RENDER_TARGET_PROPERTIES { r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE, pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED }, dpiX: 96.0, dpiY: 96.0, ..Default::default() };
+        let r = u.CreateWicBitmapRenderTarget(&b, &genre)?;
+        let noir = r.CreateSolidColorBrush(&D2D1_COLOR_F { a: 1.0, ..Default::default() }, None)?;
+        let tout = D2D_RECT_F { left: 0.0, top: 0.0, right: cote as f32, bottom: cote as f32 };
+        let mut m = c.0.lock().unwrap_or_else(|e| e.into_inner());
+        loop {
+            if m.fin {
+                return Ok(());
+            }
+            if m.voulus.is_empty() {
+                m = c.1.wait(m).unwrap_or_else(|e| e.into_inner());
+                continue;
+            }
+            let e = m.voulus.remove(0);
+            m.en_main.push(e.clone());
+            drop(m);
+            r.BeginDraw();
+            r.Clear(None);
+            r.DrawText(&e.encode_utf16().collect::<Vec<_>>(), &f, &tout, &noir, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, DWRITE_MEASURING_MODE_NATURAL);
+            r.EndDraw(None, None)?;
+            let mut v = vec![0u8; (cote * cote * 4) as usize];
+            b.CopyPixels(std::ptr::null(), cote * 4, &mut v)?;
+            m = c.0.lock().unwrap_or_else(|e| e.into_inner());
+            m.en_main.retain(|x| *x != e);
+            m.finis.push((e, cote, v));
+            // Montrés par petits groupes, puis dès que tout est là.
+            if m.voulus.is_empty() && m.en_main.is_empty() || m.repeint.is_none_or(|t| t.elapsed() > Duration::from_millis(40)) {
+                m.repeint = Some(Instant::now());
+                saisie::repeindre();
+            }
+        }
     }
 }
 
 pub struct Emojis {
     tout: Vec<Un>,
-    /// Pas encore vérifié avec la police : il faut de quoi dessiner.
-    trier: bool,
+    police: Option<Police>,
+    atelier: Atelier,
     q: String,
     onglet: usize,
     /// Ce qui est montré : l'émoji, et sa place dans la liste.
@@ -167,21 +318,29 @@ impl Emojis {
     pub fn nouveau() -> Emojis {
         let recents: Vec<String> = garde("recents").unwrap_or_default().split(' ').filter(|e| !e.is_empty()).take(RECENTS).map(str::to_string).collect();
         let teinte = garde("teinte").and_then(|t| t.parse().ok()).filter(|t| *t <= 5).unwrap_or(0);
-        let mut e = Emojis { tout: liste(), trier: true, q: String::new(), onglet: recents.is_empty() as usize, vus: vec![], choisi: 0, haut: 0, teinte, recents, prets: vec![] };
+        let mut e = Emojis { tout: liste(), police: Police::nouvelle().ok(), atelier: Atelier::default(), q: String::new(), onglet: recents.is_empty() as usize, vus: vec![], choisi: 0, haut: 0, teinte, recents, prets: vec![] };
         e.proposer();
         e
     }
     fn proposer(&mut self) {
+        // Sans réponse de la police, tout est montré.
+        let connu = |n: &usize| {
+            let u = &self.tout[*n];
+            self.police.as_ref().is_none_or(|p| u.connu.get().unwrap_or_else(|| {
+                u.connu.set(Some(p.connait(&u.e)));
+                u.connu.get() == Some(true)
+            }))
+        };
         let teinte = |n: usize| {
             let u = &self.tout[n];
             (if u.peau { teindre(&u.e, self.teinte) } else { u.e.clone() }, n)
         };
         self.vus = if !self.q.trim().is_empty() {
-            chercher(&self.tout, &self.q).into_iter().map(teinte).collect()
+            chercher(&self.tout, &self.q).into_iter().filter(connu).map(teinte).collect()
         } else if self.onglet == 0 {
             self.recents.iter().filter_map(|r| self.tout.iter().position(|u| nu(&u.e) == nu(r)).map(|n| (r.clone(), n))).collect()
         } else {
-            (0..self.tout.len()).filter(|n| self.tout[*n].onglet == self.onglet).map(teinte).collect()
+            (0..self.tout.len()).filter(|n| self.tout[*n].onglet == self.onglet).filter(connu).map(teinte).collect()
         };
         (self.choisi, self.haut) = (0, 0);
     }
@@ -276,22 +435,28 @@ impl Page for Emojis {
         Suite::Peindre
     }
     fn peindre(&mut self, p: &mut Painter, pal: &Palette, survol: Option<u32>) -> Vec<(Rect, u32)> {
-        let dessin = |taille: f32| TextStyle { size: taille, weight: SCRIPT + 400, align: Align::Center, color: pal.text, wrap: false };
-        if std::mem::take(&mut self.trier) {
-            p.shared().set_extra(&["Segoe UI"], &[POLICE]);
-            // Une suite que la police ne connaît pas se dessine en morceaux : elle est plus large qu'un seul émoji.
-            let large = |e: &str| p.shared().measure(e, 24.0, SCRIPT + 400, Some(1e4)).0;
-            let (f, un) = (connus(), large("😀") * 1.4);
-            self.tout.retain(|u| f.as_ref().is_none_or(|f| unsafe { f.HasCharacter(u.e.chars().next().map_or(0, u32::from)) }.is_ok_and(|b| b.as_bool())) && (!u.e.contains('\u{200d}') || large(&u.e) < un));
-            self.proposer();
-        }
+        let main = teindre("✋", self.teinte);
+        let cases = |rangs: std::ops::Range<usize>| self.vus.iter().skip(rangs.start * COLONNES).take(rangs.len() * COLONNES).map(|v| v.0.clone());
+        let visibles = cases(self.haut..self.haut + RANGS).chain(ONGLETS[1..].iter().map(|o| o.to_string())).chain([main.clone()]).chain(self.prets.clone()).collect();
+        // Puis deux rangs d'avance : la molette les trouve prêts.
+        let bientot = cases(self.haut + RANGS..self.haut + RANGS + 2).collect();
+        self.atelier.suivre((IMAGE * p.scale).round() as u32, visibles, bientot);
+        // Au centre de cette case, sur des points entiers : à sa taille, chaque point est montré tel quel.
+        let faits = &self.atelier.faits;
+        let dessin = |p: &Painter, e: &str, r: Rect, taille: f32| {
+            if let Some(b) = faits.get(e) {
+                let l = IMAGE * taille / 24.0;
+                let entier = |v: f32| (v * p.scale).round() / p.scale;
+                p.image_fit(b, rect(entier(r.cx() - l / 2.0), entier(r.y + (r.h - l) / 2.0), if taille == 24.0 { b.w as f32 / p.scale } else { l }, if taille == 24.0 { b.h as f32 / p.scale } else { l }), 1.0);
+            }
+        };
         let mut zones = vec![];
         // La recherche, et la teinte de peau.
         let champ = rect(BORD, 14.0, L - 2.0 * BORD - 44.0, 36.0);
         p.fill(champ, 18.0, pal.track);
         p.icon('\u{E721}', rect(champ.x + 11.0, champ.y, 18.0, champ.h), 13.0, pal.dim);
-        let prets = self.prets.concat();
-        let large = if prets.is_empty() { 0.0 } else { (p.shared().measure(&prets, 17.0, SCRIPT + 400, Some(1e4)).0 + 8.0).min(130.0) };
+        const PRET: f32 = 24.0;
+        let large = (self.prets.len() as f32 * PRET).min(5.0 * PRET);
         let ecrit = rect(champ.x + 36.0, champ.y, champ.w - 46.0 - large, champ.h);
         let trait_ = |p: &mut Painter, x: f32| p.fill(rect(x, champ.y + 9.0, 1.5, 18.0), 0.7, pal.accent);
         if self.q.is_empty() {
@@ -305,13 +470,15 @@ impl Page for Emojis {
         if large > 0.0 {
             let r = rect(champ.right() - 10.0 - large, champ.y, large, champ.h);
             p.clip(r);
-            // Les derniers choisis d'abord, s'il n'y a pas la place.
-            p.text(&prets, r, TextStyle { align: Align::Right, ..dessin(17.0) });
+            // Les derniers choisis, s'il n'y a pas la place.
+            for (n, e) in self.prets.iter().rev().take(5).enumerate() {
+                dessin(p, e, rect(r.right() - (n + 1) as f32 * PRET, r.y, PRET, r.h), 17.0);
+            }
             p.unclip();
         }
         let peau = rect(L - BORD - 36.0, 14.0, 36.0, 36.0);
         p.fill(peau, 18.0, if survol == Some(TEINTE) { pal.raised } else { pal.track });
-        p.text(&teindre("✋", self.teinte), peau, dessin(17.0));
+        dessin(p, &main, peau, 17.0);
         zones.push((peau, TEINTE));
         // Les catégories.
         let l = (L - 2.0 * BORD) / ONGLETS.len() as f32;
@@ -324,7 +491,7 @@ impl Page for Emojis {
             if n == 0 {
                 p.icon('\u{E823}', r, 15.0, pal.text);
             } else {
-                p.text(o, r, dessin(16.0));
+                dessin(p, o, r, 16.0);
             }
             if ici {
                 p.fill(rect(r.cx() - 8.0, r.bottom() - 2.0, 16.0, 2.5), 1.2, pal.accent);
@@ -341,7 +508,7 @@ impl Page for Emojis {
             } else if survol == Some(n as u32) {
                 p.fill(c, 11.0, pal.raised);
             }
-            p.text(e, r, dessin(24.0));
+            dessin(p, e, r, 24.0);
             zones.push((r, n as u32));
         }
         let rangs = self.vus.len().div_ceil(COLONNES);
@@ -363,7 +530,7 @@ impl Page for Emojis {
             p.text(t("Teinte de peau"), ligne(6.0, BORD + 4.0), style(12.5, 600, pal.text, Align::Left));
             p.text(t("Un clic, ou Ctrl + T, passe à la suivante"), ligne(23.0, BORD + 4.0), style(11.0, 400, pal.dim, Align::Left));
         } else if let Some((e, n)) = self.vus.get(vu) {
-            p.text(e, rect(BORD, bas + 5.0, 36.0, 38.0), dessin(24.0));
+            dessin(p, e, rect(BORD, bas + 5.0, 36.0, 38.0), 24.0);
             p.text(&self.tout[*n].nom(), ligne(6.0, BORD + 44.0), style(12.5, 600, pal.text, Align::Left));
             p.text(t("Entrée l'écrit, Maj + Entrée pour plusieurs"), ligne(23.0, BORD + 44.0), style(11.0, 400, pal.dim, Align::Left));
         }
@@ -411,7 +578,7 @@ mod essais {
     }
     #[test]
     fn au_clavier() {
-        let mut e = Emojis { tout: liste(), trier: false, q: String::new(), onglet: 1, vus: vec![], choisi: 0, haut: 0, teinte: 0, recents: vec![], prets: vec![] };
+        let mut e = Emojis { tout: liste(), police: None, atelier: Atelier::default(), q: String::new(), onglet: 1, vus: vec![], choisi: 0, haut: 0, teinte: 0, recents: vec![], prets: vec![] };
         e.proposer();
         let n = e.vus.len();
         e.touche(VK_UP, false, false);

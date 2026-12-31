@@ -15,6 +15,7 @@ use smooth_compose::*;
 use smooth_shapes::color::Palette;
 use smooth_shapes::{rect, Rect};
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
@@ -64,6 +65,8 @@ struct Ouvert {
     p: Plaquette,
     /// La fenêtre où l'on écrivait. 0 : aucune.
     cible: isize,
+    /// La ligne où l'on écrivait, à l'écran.
+    ancre: RECT,
     k: f32,
     pal: Palette,
     zones: Vec<(Rect, u32)>,
@@ -74,6 +77,16 @@ struct Ouvert {
     molette: i32,
     /// Elle a eu le clavier : si une autre fenêtre le prend, elle se ferme.
     active: bool,
+}
+/// La fenêtre du panneau ouvert, pour les fils qui préparent ce qu'il montre.
+static OUVERTE: AtomicIsize = AtomicIsize::new(0);
+const M_PEINDRE: u32 = WM_APP + 1;
+/// Quelque chose est arrivé d'un autre fil.
+pub fn repeindre() {
+    let f = OUVERTE.load(Ordering::Relaxed);
+    if f != 0 {
+        let _ = unsafe { PostMessageW(Some(h(f)), M_PEINDRE, WPARAM(0), LPARAM(0)) };
+    }
 }
 thread_local! {
     static ICI: RefCell<Option<Ouvert>> = const { RefCell::new(None) };
@@ -93,12 +106,12 @@ pub fn basculer(sorte: Sorte) -> Result<()> {
     if au_bureau(h(cible)) || !fenetres::existe(cible) {
         cible = 0;
     }
-    montrer(sorte, cible)
+    montrer(sorte, cible, None)
 }
-fn montrer(sorte: Sorte, cible: isize) -> Result<()> {
+fn montrer(sorte: Sorte, cible: isize, ancre: Option<RECT>) -> Result<()> {
     let mut souris = POINT::default();
     let _ = unsafe { GetCursorPos(&mut souris) };
-    let ancre = curseur(cible).unwrap_or(RECT { left: souris.x, top: souris.y, right: souris.x, bottom: souris.y + 18 });
+    let ancre = ancre.or_else(|| curseur(cible)).unwrap_or(RECT { left: souris.x, top: souris.y, right: souris.x, bottom: souris.y + 18 });
     let ici = POINT { x: ancre.left, y: (ancre.top + ancre.bottom) / 2 };
     let m = unsafe { MonitorFromPoint(ici, MONITOR_DEFAULTTONEAREST) };
     let (k, e) = (capture::echelle(m), en_rect(infos(m).rcWork));
@@ -145,7 +158,10 @@ fn montrer(sorte: Sorte, cible: isize) -> Result<()> {
     p.bord.suivre(&p.verre, false)?;
     p.ouverte = true;
     p.s.montrer(true);
-    ICI.with(|i| *i.borrow_mut() = Some(Ouvert { sorte, page, p, cible, k, pal, zones, survol: None, appui: None, souris: Some(souris), molette: 0, active: false }));
+    ICI.with(|i| *i.borrow_mut() = Some(Ouvert { sorte, page, p, cible, ancre, k, pal, zones, survol: None, appui: None, souris: Some(souris), molette: 0, active: false }));
+    OUVERTE.store(f.0 as isize, Ordering::Relaxed);
+    // Ce qui est arrivé avant que la fenêtre soit connue.
+    repeindre();
     #[cfg(feature = "scenario")]
     if crate::scenario::SOUS.load(std::sync::atomic::Ordering::Relaxed) {
         return Ok(());
@@ -158,10 +174,17 @@ fn montrer(sorte: Sorte, cible: isize) -> Result<()> {
     }
     Ok(())
 }
-/// Sous la ligne où l'on écrit, au-dessus s'il n'y a pas la place, et toujours en entier sur l'écran.
+/// Sous la ligne où l'on écrit, au-dessus s'il n'y a pas la place, à côté si l'écran est trop petit, et toujours en entier dessus.
 fn poser(ancre: (f32, f32, f32), dim: (f32, f32), e: Rect, k: f32) -> (f32, f32) {
     let jour = 8.0 * k;
-    let y = if ancre.2 + jour + dim.1 <= e.bottom() - jour || ancre.1 - jour - dim.1 < e.y + jour { ancre.2 + jour } else { ancre.1 - jour - dim.1 };
+    let (dessous, dessus) = (ancre.2 + jour + dim.1 <= e.bottom() - jour, ancre.1 - jour - dim.1 >= e.y + jour);
+    if !dessous && !dessus {
+        // La ligne reste lisible : ce qui vient d'être écrit est à gauche du trait.
+        let droite = ancre.0 + 3.0 * jour;
+        let x = if droite + dim.0 + jour <= e.right() { droite } else { ancre.0 - 3.0 * jour - dim.0 };
+        return (entre(x, e.x + jour, e.right() - dim.0 - jour).round(), entre(ancre.2 - dim.1 / 2.0, e.y + jour, e.bottom() - dim.1 - jour).round());
+    }
+    let y = if dessous { ancre.2 + jour } else { ancre.1 - jour - dim.1 };
     (entre(ancre.0 - 20.0 * k, e.x + jour, e.right() - dim.0 - jour).round(), entre(y, e.y + jour, e.bottom() - dim.1 - jour).round())
 }
 /// Le trait qui clignote dans cette fenêtre, à l'écran. Beaucoup de programmes le dessinent eux-mêmes, et ne le disent pas toujours.
@@ -201,6 +224,7 @@ fn peindre(p: &Plaquette, page: &mut dyn Page, k: f32, pal: &Palette, survol: Op
 /// Referme, et rend le clavier si on le demande. Donne ce qui était ouvert, et la fenêtre où l'on écrivait.
 fn fermer(rendre: bool) -> Option<(Sorte, isize)> {
     let mut o = ICI.with(|i| i.try_borrow_mut().ok()?.take())?;
+    OUVERTE.store(0, Ordering::Relaxed);
     // D'abord l'autre fenêtre : tant que nous sommes devant, Windows nous laisse la choisir.
     if rendre && o.cible != 0 && unsafe { GetForegroundWindow() } == o.p.s.saisie {
         let _ = unsafe { SetForegroundWindow(h(o.cible)) };
@@ -222,7 +246,10 @@ fn suivre(s: Suite) -> Result<()> {
             }
             _ => Ok(()),
         }),
-        Suite::Refaire => fermer(true).map_or(Ok(()), |(sorte, cible)| montrer(sorte, cible)),
+        Suite::Refaire => {
+            let ancre = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|o| o.ancre)));
+            fermer(true).map_or(Ok(()), |(sorte, cible)| montrer(sorte, cible, ancre))
+        }
         Suite::Fermer => {
             fermer(true);
             Ok(())
@@ -260,8 +287,15 @@ fn envoyer(e: Envoi, cible: isize) {
 fn attendre(cible: isize) -> bool {
     let fin = Instant::now() + Duration::from_millis(1500);
     let devant = || unsafe { GetForegroundWindow() }.0 as isize == cible;
+    // Elle est devant avant que son champ de texte ait repris le clavier : ce qui part entre les deux se perd. Quelques programmes ne disent
+    // jamais où il est : ils ne sont pas attendus longtemps.
+    let assez = Instant::now() + Duration::from_millis(300);
+    let champ = || {
+        let mut g = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+        Instant::now() > assez || unsafe { GetGUIThreadInfo(0, &mut g) }.is_ok() && !g.hwndFocus.is_invalid()
+    };
     while Instant::now() < fin {
-        if devant() && ![VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN].iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0) {
+        if devant() && champ() && ![VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN].iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0) {
             // Le temps que son champ de texte reprenne le clavier.
             std::thread::sleep(Duration::from_millis(60));
             return devant();
@@ -328,6 +362,7 @@ extern "system" fn fenetre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             unsafe { SetCursor(LoadCursorW(None, IDC_ARROW).ok()) };
             return LRESULT(1);
         }
+        M_PEINDRE => Some(Suite::Peindre),
         // L'écran a changé : il n'est plus à sa place.
         WM_DISPLAYCHANGE | WM_DPICHANGED | WM_CLOSE => Some(Suite::Fermer),
         _ => return unsafe { DefWindowProcW(f, m, w, l) },
@@ -364,6 +399,10 @@ mod essais {
         // Sous la ligne, puis au-dessus près du bas.
         assert_eq!(poser((500.0, 300.0, 320.0), d, e, 1.0), (480.0, 328.0));
         assert_eq!(poser((500.0, 900.0, 920.0), d, e, 1.0), (480.0, 472.0));
+        // Trop petit pour les deux : à côté, la ligne reste visible.
+        let petit = rect(0.0, 0.0, 1366.0, 720.0);
+        assert_eq!(poser((300.0, 360.0, 380.0), d, petit, 1.0), (324.0, 170.0));
+        assert_eq!(poser((1200.0, 360.0, 380.0), d, petit, 1.0), (792.0, 170.0));
         for (x, y) in [(-50.0, -50.0), (1915.0, 1035.0), (0.0, 500.0), (900.0, 2000.0)] {
             for e in [e, rect(-1280.0, 200.0, 1280.0, 440.0)] {
                 let (a, b) = poser((x, y, y + 20.0), d, e, 1.0);
