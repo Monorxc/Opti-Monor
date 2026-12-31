@@ -46,7 +46,7 @@ def groupe(sid):
 def preparer(admin=False):
     titre('Préparer la machine'); [os.makedirs(x,exist_ok=True) for x in (Q,F,MQ,O,X)]; [shutil.copy(x,O) for x in glob.glob(os.path.join(ICI,'*.py'))]
     cmd('icacls',T,'/grant','*S-1-5-32-545:(OI)(CI)M','/T'); cmd('icacls',os.path.dirname(sys.executable),'/grant','*S-1-5-32-545:(OI)(CI)RX','/T',t=120)
-    dire('déjà ouvertes',sessions(),'moi',os.environ['USERNAME'],'admin',sh.IsUserAnAdmin()); mdp='Aa1!'+secrets.token_hex(12)
+    dire('déjà ouvertes',sessions(),'moi',os.environ['USERNAME'],'admin',sh.IsUserAnAdmin()); mdp='Aa1!'+secrets.token_hex(12); SECRET.append(mdp)
     x=W.DWORD(); r=a_.NetUserAdd(None,1,C.byref(U1(QUI,mdp,0,1,None,None,0x10201,None)),C.byref(x)); m=M3(os.environ['COMPUTERNAME']+'\\'+QUI)
     dire('compte',r,x.value,[(n,a_.NetLocalGroupAddMembers(None,n,3,C.byref(m),1)) for n in [groupe('S-1-5-32-545'),groupe('S-1-5-32-555')]+([groupe('S-1-5-32-544')] if admin else [])],cmd('setx','/M','GITHUB_ACTIONS','true')[0])
     cle(LM,r'SYSTEM\CurrentControlSet\Control\Terminal Server','fDenyTSConnections',0)
@@ -57,12 +57,30 @@ def preparer(admin=False):
     dire('service',cmd('powershell','-NoProfile','-Command','Set-Service TermService -StartupType Manual; Start-Service TermService; (Get-Service TermService).Status'),'identité',cmd('cmdkey','/generic:TERMSRV/127.0.0.2','/user:'+os.environ['COMPUTERNAME']+'\\'+QUI,'/pass:'+mdp)[0])
     dire('SYSTEM',cmd('schtasks','/create','/f','/tn','essai-systeme','/ru','SYSTEM','/sc','once','/st','00:00','/tr',f'"{sys.executable}" {O}\\systeme.py {Q}')[0],cmd('schtasks','/run','/tn','essai-systeme')[0])
 CLIENT=sys.getwindowsversion().product_type==1
-def liberer_la_console():
-    # Windows 11 n'accepte qu'une personne à la fois : celle de la machine de GitHub laisse l'écran, ses programmes continuent.
-    s=W.DWORD(); k.ProcessIdToSessionId(k.GetCurrentProcessId(),C.byref(s)); dire('ma session',s.value,[(x[0],cmd('tsdiscon',str(x[0]))) for x in sessions() if x[3]==0 and x[1].lower()!=QUI]); time.sleep(2); dire(sessions())
+# Windows 11 n'accepte qu'une personne à la fois, et demande à celle de la console. Là, la session s'ouvre donc sur la console elle-même, par
+# l'ouverture automatique de Windows ; la personne de la machine de GitHub laisse l'écran, ses programmes continuent.
+SECRET=[]
+def ouverture_auto(oui):
+    for n,v in (('AutoAdminLogon','1' if oui else '0'),('ForceAutoLogon','1' if oui else '0'),('DefaultUserName',QUI),('DefaultDomainName',os.environ['COMPUTERNAME']),('DefaultPassword',SECRET[0])): cle(LM,r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon',n,v,1)
+    cmd('reg','delete',r'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon','/v','AutoLogonCount','/f')
+def console(): k.WTSGetActiveConsoleSessionId.restype=W.DWORD; return k.WTSGetActiveConsoleSessionId()
+def ouvrir_console(t,guet):
+    ouverture_auto(True); d=time.time(); g_=None; essais=0; dernier=0
+    while time.time()-d<t:
+        s=la_session()
+        if s is not None:
+            if guet and g_ is None:
+                x=dedans('guetter',guet,suivre=True)
+                if callable(x): g_=x
+            if any(x['ses']==s and x['nom'].lower() in('userinit.exe','explorer.exe','cmd.exe','depart.exe','barre.exe') for x in processus()): break
+        elif time.time()-dernier>20 and essais<6: essais+=1; c=console(); r=cmd('tsdiscon',str(c)); dernier=time.time(); dire('   console laissée',c,r,sessions()) if essais>1 or len(MSTSC)<2 else 0; MSTSC.append(1)
+        time.sleep(.1)
+    s=la_session(); ouverture_auto(False)
+    if s is None: dire('PAS DE SESSION',f'{time.time()-d:.1f} s',sessions()); return None,None
+    dire('session',s,f'sur la console, en {time.time()-d:.1f} s'); return time.time(),g_
 def ouvrir_session(t=75,guet=0):
     """Ouvre la session ; rend l'heure où elle a commencé et ce qu'a vu le guetteur."""
-    if CLIENT: any(x[3]==0 and x[1].lower()!=QUI for x in sessions()) and liberer_la_console()
+    if CLIENT: return ouvrir_console(t,guet)
     p=S.Popen(['mstsc.exe','/v:127.0.0.2','/w:1024','/h:700'],**RIEN); d=time.time(); vu=set(); g_=None
     while time.time()-d<t:
         s=la_session()

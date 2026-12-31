@@ -53,6 +53,7 @@ def nous(nom,n=0,calme=20,photo_=True):
 def windows(nom,arme=None,t=100,calme=25,demarrages=True):
     e,g,d=ouverture(nom,a_windows,t=t,guet=0,calme=calme); verifier(nom+" : l'Explorateur est là, bureau et barre",e); arbre(d,25); photo_session(nom.split()[0])
     if demarrages: une_fois(nom,marques())
+    b=[x for x in (e or dict(fenetres=[]))['fenetres'] if x[0]=='Shell_TrayWnd' and x[3]=='explorer.exe']; verifier(nom+' : sa barre est entière, pas cachée au bord',b and b[0][2][3]<=max([x[2][3] for x in e['fenetres'] if x[0]=='Progman'] or [0]),b)
     v=valeur(); n=notes(); verifier(nom+' : valeur '+('remise' if arme else 'retirée'),bool(v)==bool(arme),(v and v[:60],n)); journal(6); return e
 preparer(); h,_=ouvrir_session(150); verifier("une vraie session s'ouvre",h)
 if not h: bilan(); fin(); os._exit(0)
@@ -61,7 +62,7 @@ if not tenir_d_abord(): bilan(); fin(); os._exit(0)
 if LOT=='ouvre':
     for i in range(1,5): nous(f'{i}-ouverture',i)
     titre("Fermer la barre : l'Explorateur revient alors que la valeur nomme un autre programme"); marques(); dire(dedans('commande',BAR,'--quitter'),'valeur',valeur()); r=attendre_etat(a_windows,60); time.sleep(20); montrer('fermée'); verifier("l'Explorateur tient la place",r is not None,r); m=marques(); verifier('rien relancé',not m,m); dedans('lancer',BAR); r=attendre_etat(a_nous,200); verifier('la barre reprend la place',r is not None,r)
-    titre("L'Explorateur rappelé pour de bon"); marques(); dire('rendre',depart('--etat'),dedans('commande',BAR,'--remplacer','non')); r=attendre_etat(a_windows,60); time.sleep(25); montrer('rappelé'); verifier("l'Explorateur rappelé tient la place",r is not None,r); m=marques(); verifier('rien relancé au retour',not m,m)
+    titre("L'Explorateur rappelé pour de bon"); marques(); dire('rendre',depart('--etat'),dedans('commande',BAR,'--remplacer','non')); r=attendre_etat(lambda e: a_windows({**e,'notre':None}),60); time.sleep(25); montrer('rappelé'); verifier("l'Explorateur rappelé tient la place",r is not None,r); m=marques(); verifier('rien relancé au retour',not m,m)
     verifier('ne plus remplacer rend aussi l\'ouverture à Windows',valeur() is None and notes()['Voulu'] is None,(valeur(),notes())); journal(20); windows('5-normale',False)
 if LOT=='temps':
     import statistics
