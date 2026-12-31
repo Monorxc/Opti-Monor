@@ -1,40 +1,46 @@
 début mesures
-19:48:39 trop long
+20:20:10 ProductName    : Windows 10 Enterprise
+DisplayVersion : 25H2
+CurrentBuild   : 26200
+UBR            : 10251
 
 ===== Sondes, avec
-19:48:47 oui annonces                 8.3 s {"tenues_par": "explorer.exe", "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
-19:48:54 oui dossier_ouvert           6.1 s {"depart": 3, "ajoute": [1.01, 4], "enleve": [0.51, 3], "explorateurs_venus": 1}
-19:48:59 oui echelle                  4.2 s {"premiere": true, "HrInit": "0x0", "messages": {"valeur 1/100": [[64, 656]], "valeur 40/100": [[64, 26213]], "valeur 100/100": [[64, 65534]], "état 1": [[65, 1]], "état 2": [[65, 2]], "état 4": [[65, 4]], "état 8": [[65, 8]], "état 0": [[65, 0]], "supprimer": [], "ajouter": [], "plein écran": [[60, 262890]], "info-bulle": [[80, 2736281320704]], "boutons": [[76, 2736293323120]]}}
-19:49:03 oui executer_ou              4.1 s {"delai": 0.0, "vu": [["#32770", "Run", "explorer.exe"]], "dossier": "C:\\Windows\\System32"}
-19:50:04 NON place32                 60.4 s {"erreur": " extern IntPtr FindWindowEx(IntPtr a,IntPtr c,string n,string t);[StructLayout(LayoutKind.Sequential)]public struct R{public int l,h,r,b;}[DllImport(\"user32\")]public static extern bool GetWindowRect(IntPtr a,out R r);public static string V(){D d=new D();d.t=Marshal.SizeOf(d);IntPtr x=SHAppBarMessage(5,ref d);IntPtr s=FindWindow(\"Shell_TrayWnd\",null);IntPtr n=FindWindowEx(s,IntPtr.Zero,\"TrayNotifyWnd\",null);R a,b;GetWindowRect(s,out a);GetWindowRect(n,out b);return IntPtr.Size*8+\" bits: rend \"+x+\" bord \"+d.e+\" place \"+d.l+\",\"+d.h+\",\"+d.r+\",\"+d.b+\" | fenetre \"+a.l+\",\"+a.h+\",\"+a.r+\",\"+a.b+\" | horloge \"+(n!=IntPtr.Zero)+\" \"+b.l+\",\"+b.h+\",\"+b.r+\",\"+b.b;}}\\';[A]::V()']' timed out after 60 seconds\n"}
-19:50:35 oui transferts              29.7 s {"atomes": [134, 134, 133, 133, 133, 133, 133], "detail": [["départ", 0, "atomes", 134, {"explorer.exe 7644": [73, 3347, 126, 259], "moi": [164, 0, 4]}], ["3000 changements d'icône, 3001 acceptés", 0.9, "atomes", 134, {"explorer.exe 7644": [73, 3309, 126, 252], "moi": [164, 0, 4]}], ["2000 questions sur la barre, réponse [0, 720, 1024, 768]", 0.8, "atomes", 133, {"explorer.exe 7644": [74, 3302, 123, 251], "moi": [164, 0, 4]}], ["300 services demandés (WM_USER + 238), rend 0x0", 0.1, "atomes", 133, {"explorer.exe 7644": [70, 3312, 118, 249], "moi": [164, 0, 4]}], ["1000 pastilles et avancements, HrInit 0x0, rend {'0x0'}", 6.0, "atomes", 133, {"explorer.exe 7644": [74, 3335, 125, 257], "moi": [220, 9, 12]}], ["2000 annonces de fichiers", 0.5, "atomes", 133, {"explorer.exe 7644": [73, 3333, 125, 255], "moi": [223, 9, 12]}], ["tout retiré", 0, "atomes", 133, {"explorer.exe 7644": [70, 3327, 121, 254], "moi": [223, 9, 11]}]]}
-19:51:36 ECHEC  la place est prise None
-19:51:41 photo place
+20:20:19 oui annonces                 8.3 s {"tenues_par": "explorer.exe", "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
+20:20:25 oui dossier_ouvert           6.0 s {"depart": 3, "ajoute": [1.01, 4], "enleve": [0.46, 3], "explorateurs_venus": 1}
+20:20:55 oui transferts              29.4 s {"atomes": [128, 128, 128, 128, 128, 128, 128], "detail": [["départ", 0, "atomes", 128, {"explorer.exe 7652": [68, 3296, 110, 263], "explorer.exe 1728": [40, 1075, 79, 50], "moi": [164, 0, 4]}], ["3000 changements d'icône, 3001 acceptés", 0.9, "atomes", 128, {"explorer.exe 7652": [68, 3297, 110, 261], "explorer.exe 1728": [40, 1074, 79, 50], "moi": [164, 0, 4]}], ["2000 questions sur la barre, réponse [0, 720, 1024, 768]", 0.8, "atomes", 128, {"explorer.exe 7652": [68, 3287, 110, 258], "explorer.exe 1728": [40, 1074, 79, 50], "moi": [164, 0, 4]}], ["300 services demandés (WM_USER + 238), rend 0x0", 0.1, "atomes", 128, {"explorer.exe 7652": [68, 3287, 110, 257], "explorer.exe 1728": [40, 1075, 79, 50], "moi": [164, 0, 4]}], ["1000 pastilles et avancements, HrInit 0x0, rend {'0x0'}", 5.7, "atomes", 128, {"explorer.exe 7652": [71, 3293, 118, 263], "explorer.exe 1728": [40, 1075, 79, 50], "moi": [220, 9, 12]}], ["2000 annonces de fichiers", 0.5, "atomes", 128, {"explorer.exe 7652": [71, 3277, 114, 259], "explorer.exe 1728": [40, 1068, 79, 49], "moi": [223, 9, 12]}], ["tout retiré", 0, "atomes", 128, {"explorer.exe 7652": [71, 3272, 115, 259], "explorer.exe 1728": [40, 1055, 79, 46], "m
+20:21:58 ECHEC  la place est prise None
+   journal de la barre :
+       30/12 20:20:58 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 20:21:38 icônes près de l'heure : les 1 de Windows sont là
+20:22:03 photo refus
+20:22:03 photo place
 
 ===== Sondes, sans
-19:53:03    la place nous revient en None
-19:53:11 oui annonces                 8.2 s {"tenues_par": "explorer.exe", "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
-19:53:11    L'EXPLORATEUR EST REVENU
-19:54:34    la place nous revient en None
-19:54:39 oui dossier_ouvert           4.7 s {"depart": 3, "ajoute": [1.01, 4], "enleve": [0.46, 3], "explorateurs_venus": 1}
-19:54:39    L'EXPLORATEUR EST REVENU
-19:56:02    la place nous revient en None
-19:56:06 oui echelle                  4.1 s {"premiere": true, "HrInit": "0x0", "messages": {"valeur 1/100": [[64, 656]], "valeur 40/100": [[64, 26213]], "valeur 100/100": [[64, 65534]], "état 1": [[65, 1]], "état 2": [[65, 2]], "état 4": [[65, 4]], "état 8": [[65, 8]], "état 0": [[65, 0]], "supprimer": [], "ajouter": [], "plein écran": [[60, 394070]], "info-bulle": [[80, 49292]], "boutons": [[76, 49286]]}}
-19:56:06    L'EXPLORATEUR EST REVENU
-19:57:28    la place nous revient en None
-19:57:31 oui executer_ou              2.7 s {"delai": 0.0, "vu": [["#32770", "Run", "explorer.exe"]], "dossier": "C:\\Windows\\System32"}
-19:57:31    L'EXPLORATEUR EST REVENU
-19:58:54    la place nous revient en None
-19:59:54 NON place32                 60.2 s {"erreur": " extern IntPtr FindWindowEx(IntPtr a,IntPtr c,string n,string t);[StructLayout(LayoutKind.Sequential)]public struct R{public int l,h,r,b;}[DllImport(\"user32\")]public static extern bool GetWindowRect(IntPtr a,out R r);public static string V(){D d=new D();d.t=Marshal.SizeOf(d);IntPtr x=SHAppBarMessage(5,ref d);IntPtr s=FindWindow(\"Shell_TrayWnd\",null);IntPtr n=FindWindowEx(s,IntPtr.Zero,\"TrayNotifyWnd\",null);R a,b;GetWindowRect(s,out a);GetWindowRect(n,out b);return IntPtr.Size*8+\" bits: rend \"+x+\" bord \"+d.e+\" place \"+d.l+\",\"+d.h+\",\"+d.r+\",\"+d.b+\" | fenetre \"+a.l+\",\"+a.h+\",\"+a.r+\",\"+a.b+\" | horloge \"+(n!=IntPtr.Zero)+\" \"+b.l+\",\"+b.h+\",\"+b.r+\",\"+b.b;}}\\';[A]::V()']' timed out after 60 seconds\n"}
-19:59:54    L'EXPLORATEUR EST REVENU
-20:01:16    la place nous revient en None
-20:01:49 oui transferts              32.4 s {"atomes": [138, 138, 138, 138, 138, 138, 138], "detail": [["départ", 0, "atomes", 138, {"explorer.exe 7644": [72, 2991, 130, 234], "Barre.exe 1400": [18, 363, 1, 28], "Barre.exe 8760": [1, 96, 0, 1], "moi": [164, 0, 4]}], ["3000 changements d'icône, 3001 acceptés", 1.9, "atomes", 138, {"explorer.exe 7644": [72, 2974, 130, 231], "Barre.exe 1400": [19, 363, 1, 28], "Barre.exe 8760": [1, 96, 0, 1], "moi": [164, 0, 4]}], ["2000 questions sur la barre, réponse [0, 720, 1024, 768]", 1.4, "atomes", 138, {"explorer.exe 7644": [72, 2970, 130, 230], "Barre.exe 1400": [19, 363, 1, 28], "Barre.exe 8760": [1, 96, 0, 1], "moi": [164, 0, 4]}], ["300 services demandés (WM_USER + 238), rend 0x0", 0.1, "atomes", 138, {"explorer.exe 7644": [72, 2970, 130, 230], "Barre.exe 1400": [19, 363, 1, 28], "Barre.exe 8760": [1, 96, 0, 1], "moi": [164, 0, 4]}], ["1000 pastilles et avancements, HrInit 0x0, rend {'0x0'}", 7.2, "atomes", 138, {"explorer.exe 7644": [72, 2978, 133, 233], "Barre.exe 1400": [257, 431, 1, 29], "Barre.exe 8760": [1, 96, 0, 1], "moi": [220, 9, 12]}], ["2000 annonces de fichiers", 0.5, "atomes", 138, {"explorer.exe 7644": [75, 3049, 134, 239], "Barre.exe 1400": [221, 384, 1, 29], "Barre.
-20:01:49    L'EXPLORATEUR EST REVENU
-Timeout (0:15:00)!
-Thread 0x00001838 (most recent call first):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\commun.py", line 77 in attendre
-  File "D:\a\Opti-Monor\Opti-Monor\outils\coulisses.py", line 49 in en_attente
-  File "D:\a\Opti-Monor\Opti-Monor\outils\coulisses.py", line 53 in tour
-  File "D:\a\Opti-Monor\Opti-Monor\outils\coulisses.py", line 113 in poser
-  File "D:\a\Opti-Monor\Opti-Monor\outils\coulisses.py", line 116 in <module>
-code de fin : 1
+20:23:25    la place nous revient en None
+20:23:32 oui tache                    6.9 s {"cree": 1, "creer": "0x0", "TaskbandHWND": [["0x20320", "OptiMonor.Taches"]], "HrInit": "0x0", "progression": "0x0", "etat": "0x0", "pastille": "0x0", "reduite": [-32000, -32000, -31840, -31972]}
+20:23:32    L'EXPLORATEUR EST REVENU
+20:24:55    la place nous revient en None
+20:25:03 oui annonces                 8.2 s {"tenues_par": "explorer.exe", "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
+20:25:03    L'EXPLORATEUR EST REVENU
+20:26:26    la place nous revient en None
+20:26:30 oui dossier_ouvert           4.8 s {"depart": 3, "ajoute": [1.03, 4], "enleve": [0.46, 3], "explorateurs_venus": 1}
+20:26:30    L'EXPLORATEUR EST REVENU
+20:27:53    la place nous revient en None
+20:28:25 oui transferts              31.8 s {"atomes": [133, 133, 133, 133, 133, 133, 133], "detail": [["départ", 0, "atomes", 133, {"explorer.exe 7652": [69, 2990, 122, 229], "Barre.exe 5968": [19, 388, 1, 31], "Barre.exe 2280": [1, 109, 0, 1], "moi": [164, 0, 4]}], ["3000 changements d'icône, 3001 acceptés", 1.9, "atomes", 133, {"explorer.exe 7652": [69, 3000, 122, 232], "Barre.exe 5968": [19, 388, 1, 31], "Barre.exe 2280": [1, 109, 0, 1], "moi": [164, 0, 4]}], ["2000 questions sur la barre, réponse [0, 720, 1024, 768]", 1.4, "atomes", 133, {"explorer.exe 7652": [69, 3000, 122, 232], "Barre.exe 5968": [20, 388, 1, 31], "Barre.exe 2280": [1, 109, 0, 1], "moi": [164, 0, 4]}], ["300 services demandés (WM_USER + 238), rend 0x0", 0.1, "atomes", 133, {"explorer.exe 7652": [69, 3000, 122, 232], "Barre.exe 5968": [19, 388, 1, 31], "Barre.exe 2280": [1, 109, 0, 1], "moi": [164, 0, 4]}], ["1000 pastilles et avancements, HrInit 0x0, rend {'0x0'}", 6.5, "atomes", 133, {"explorer.exe 7652": [69, 3009, 125, 235], "Barre.exe 5968": [21, 384, 1, 32], "Barre.exe 2280": [1, 109, 0, 1], "moi": [220, 9, 12]}], ["2000 annonces de fichiers", 0.5, "atomes", 133, {"explorer.exe 7652": [72, 3078, 126, 241], "Barre.exe 5968": [21, 384, 1, 32], "Bar
+20:28:25    L'EXPLORATEUR EST REVENU
+   journal de la barre :
+       30/12 20:20:58 l'Explorateur garde sa place pour l'instant : Dossiers
+       30/12 20:21:38 icônes près de l'heure : les 1 de Windows sont là
+
+===== Le retour de l'Explorateur
+20:28:26 revenu en 0.0
+20:28:34 programmes {'explorer.exe': 7652, 'Barre.exe': 3048}
+
+===== Sondes, après
+20:28:42 oui annonces                 8.2 s {"tenues_par": "explorer.exe", "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
+20:28:48 oui dossier_ouvert           5.2 s {"depart": 3, "ajoute": [1.01, 4], "enleve": [0.51, 3], "explorateurs_venus": 1}
+
+===== BILAN mesures
+0 réussis, 1 ratés
+   raté : la place est prise
+code de fin : 0
