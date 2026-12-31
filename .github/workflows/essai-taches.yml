@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025, windows-11-arm]
-        lot: [unites, place, gestes, mesures, charge]
+        lot: [unites, place, gestes, mesures, charge, reseau]
         exclude:
           - {machine: windows-11-arm, lot: gestes}
           - {machine: windows-11-arm, lot: mesures}

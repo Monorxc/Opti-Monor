@@ -42,6 +42,14 @@ def sorte(quoi,s=14):
         time.sleep(.02)
     return None,s
 def ouvre(f,mots=''): return lambda: C.windll.shell32.ShellExecuteW(None,None,f,mots or None,None,1)
+def options():
+    r=[]
+    for n in ('Taches.exe','Taches-relais.exe'):
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,CLE[:-11]+n) as c: r.append(n)
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,CLE[:-11]+n+'\\PerfOptions') as c: r.append(winreg.QueryValueEx(c,'CpuPriorityClass')[0])
+        except OSError: pass
+    return r
 def ligne_de(nom):
     return ps1(f"(Get-CimInstance Win32_Process -Filter \"Name='{nom}'\").CommandLine")
 def touches(*v):
@@ -57,7 +65,7 @@ def place():
     verifier('--etat : un autre',lancer(T,'--etat')[0]==2); c,_=lancer(T,'--retirer'); verifier('--retirer ne touche pas celui d\'un autre',cle()=={'Debugger':'"C:\\Windows\\System32\\notepad.exe" /x'},(c,cle())); oter()
     titre('Installer'); os.makedirs('Dossier à moi/Opti Monor/Application/Lanceur'); L=os.path.abspath('Dossier à moi/Opti Monor/Application/Lanceur')
     for f in ('Taches.exe','Taches-relais.exe'): shutil.copy(os.path.join(PROG,f),L)
-    E=os.path.join(L,'Taches.exe'); c,s=lancer(E,'--installer','--langue','fr'); verifier('--installer',c==0 and lancer(E,'--etat')[0]==0,(c,s,cle())); dire(os.listdir(PF)); dire(ps1(f"(Get-Acl '{PF}\\Taches.exe').Access | % {{ $_.IdentityReference.Value + ' ' + $_.FileSystemRights }}"))
+    E=os.path.join(L,'Taches.exe'); c,s=lancer(E,'--installer','--langue','fr'); verifier('--installer',c==0 and lancer(E,'--etat')[0]==0,(c,s,cle())); verifier('priorité haute dès la création',options()==['Taches.exe',3,'Taches-relais.exe',3],options()); dire(os.listdir(PF)); dire(ps1(f"(Get-Acl '{PF}\\Taches.exe').Access | % {{ $_.IdentityReference.Value + ' ' + $_.FileSystemRights }}"))
     for nom,q in [('ouvert comme depuis le menu Démarrer',ouvre('taskmgr.exe')),('par LaunchTM, comme Ctrl + Alt + Suppr',ouvre('LaunchTM.exe')),('Ctrl + Maj + Échap',lambda:touches(0x11,0x10,0x1B)),('par une ligne de commande',lambda:S.Popen('cmd /c start taskmgr',stdin=S.DEVNULL))]:
         n,t=sorte(q); time.sleep(1.2); verifier(nom,n=='Taches.exe' and not des('Taskmgr.exe'),(n,f'{t} s')); 
         if 'Échap' in nom: photo('ctrl-maj-echap'); dire(ligne_de('Taches.exe'))
@@ -92,7 +100,7 @@ def place():
     titre('Celui de Windows, demandé'); c,_=lancer(E,'--celui-de-windows'); verifier('il s\'ouvre malgré le remplacement',c==0 and attendre(lambda:visible('Taskmgr.exe'),10) is not None); time.sleep(5); verifier('il vit sa vie',bool(visible('Taskmgr.exe'))); vider()
     titre('Compte ordinaire, sans droits'); sans_droits(E)
     titre('Rendre, le programme ouvert'); sorte(ouvre('taskmgr.exe')); time.sleep(5); dire('mémoire du nôtre',des('Taches.exe'))
-    c,s=lancer(E,'--retirer','--langue','fr'); verifier('--retirer',c==0 and cle() is None and lancer(E,'--etat')[0]==1,(c,s,cle())); reste=os.listdir(PF) if os.path.exists(PF) else []; dire('restes',reste); verifier('aucun fichier à son vrai nom',not any(x.endswith('.exe') for x in reste))
+    c,s=lancer(E,'--retirer','--langue','fr'); verifier('--retirer',c==0 and cle() is None and options()==[] and lancer(E,'--etat')[0]==1,(c,s,cle())); reste=os.listdir(PF) if os.path.exists(PF) else []; dire('restes',reste); verifier('aucun fichier à son vrai nom',not any(x.endswith('.exe') for x in reste))
     c,_=lancer(E,'--installer'); verifier('remis avant tout redémarrage',c==0)
     att=ps1("(Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager').PendingFileRenameOperations | Select-String 'Gestionnaire'"); dire('à effacer au redémarrage :',att); verifier('le redémarrage n\'effacera pas les nouveaux',not any(l.strip().lower().endswith(('taches.exe','relais.exe')) for l in att.splitlines()))
     vider(); c,_=lancer(E,'--retirer'); n,t=sorte(ouvre('taskmgr.exe')); verifier('celui de Windows est revenu',c==0 and n=='Taskmgr.exe' and cle() is None,(n,t)); vider()
@@ -194,20 +202,35 @@ def mesures():
     for i in range(4):
         for n,e in ([('Taches.exe',T),('Taskmgr.exe',W_)] if i%2==0 else [('Taskmgr.exe',W_),('Taches.exe',T)]): v[n].append(un(n,e))
     tableau(v); vider()
+def priorite(pid):
+    k.GetPriorityClass.argtypes=[C.c_void_p]; h=k.OpenProcess(0x1000,False,pid); p=k.GetPriorityClass(h); k.CloseHandle(h); return {0x20:'normale',0x80:'haute',0x8000:'au-dessus'}.get(p,p)
 def charge():
-    """Un faux jeu prend tous les cœurs. Il s'arrête seul : la machine doit pouvoir rendre son résultat."""
-    k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; un('Taches.exe',T,True); un('Taskmgr.exe',W_,True)
+    """Un faux jeu prend tous les cœurs. Il s'arrête seul : la machine doit pouvoir rendre son résultat. Le même geste pour les deux : ouvrir taskmgr.exe, avec et sans le remplacement."""
+    k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; un('Taches.exe',T,True); un('Taskmgr.exe',W_,True); vider()
     for prio,nom in [(0x20,'normale'),(0x8000,'au-dessus de la normale'),(0x80,'haute')]:
         titre(f'Un faux jeu prend tous les cœurs, trois fois, priorité {nom}'); v={'Taches.exe':[],'Taskmgr.exe':[]}
-        for i in range(3):
-            for n,e in ([('Taches.exe',T),('Taskmgr.exe',W_)] if i%2==0 else [('Taskmgr.exe',W_),('Taches.exe',T)]):
-                vider(); k.SetPriorityClass(k.GetCurrentProcess(),0x100) # celui qui chronomètre passe devant tout
-                b=[S.Popen([sys.executable,'-c','import time\nd=time.time()\nwhile time.time()-d<22: pass'],stdin=S.DEVNULL,creationflags=prio) for _ in range(os.cpu_count()*3)]; time.sleep(3)
-                d=time.time(); q=S.Popen([e],stdin=S.DEVNULL,creationflags=0x20) if n=='Taches.exe' else ouvre(e)()
-                t=attendre(lambda:visible(n),16,.02); v[n].append(dict(ouverture_ms=t*1000) if t else None); dire(n,f'{t} s' if t else 'pas ouvert en 16 s')
+        for i in range(4):
+            for n in (['Taches.exe','Taskmgr.exe'] if i%2==0 else ['Taskmgr.exe','Taches.exe']):
+                lancer(T,'--installer' if n=='Taches.exe' else '--retirer'); time.sleep(2); k.SetPriorityClass(k.GetCurrentProcess(),0x100) # celui qui chronomètre passe devant tout
+                b=[S.Popen([sys.executable,'-c','import time\nd=time.time()\nwhile time.time()-d<18: pass'],stdin=S.DEVNULL,creationflags=prio) for _ in range(os.cpu_count()*3)]; time.sleep(3)
+                d=time.time(); ouvre('taskmgr.exe')(); q=time.time()-d
+                t=attendre(lambda:visible('Taches.exe') or visible('Taskmgr.exe'),12,.02); vu=[x for x in('Taches.exe','Taskmgr.exe') if visible(x)]; v[n].append(dict(ouverture_ms=(t+q)*1000) if t is not None and vu==[n] else None); dire(n,f'{t+q:.2f} s' if t is not None else 'pas ouvert en 12 s',vu,[priorite(x['pid']) for x in des('Taches.exe')+des('Taches-relais.exe')+des('Taskmgr.exe')])
                 k.SetPriorityClass(k.GetCurrentProcess(),0x20)
                 for x in b: x.wait()
+                vider()
+        for n in v: dire(n,'ouvert',sum(x is not None for x in v[n]),'fois sur',len(v[n]))
         if all(any(l) for l in v.values()): tableau(v)
-    vider()
-{'place':place,'gestes':gestes,'mesures':mesures,'charge':charge}[LOT]()
+    lancer(T,'--retirer')
+def reseau():
+    """Le compteur de Windows par programme : suit-il vraiment un téléchargement régulier ?"""
+    nt.NtQueryInformationProcess.argtypes=[C.c_void_p,C.c_ulong,C.c_void_p,C.c_ulong,C.c_void_p]; f=os.path.join(R,'gros')
+    U='https://nodejs.org/dist/v20.11.0/node-v20.11.0-win-x64.zip'
+    for nom,ligne in [('curl à 4 Mo/s, une connexion',['--limit-rate','4M','-o',f,U]),('curl à fond, dix fois de suite',sum([['-o',f,U] for _ in range(10)],[])),('curl, une connexion par mégaoctet',sum([['-r',f'{i}000000-{i}999999','--no-keepalive','-H','Connection: close','-o',f,U] for i in range(1,24)],[]))]:
+        titre(nom); q=S.Popen(['curl.exe','-sL',*ligne],stdin=S.DEVNULL); h=k.OpenProcess(0x1000,False,q.pid); d=time.time(); v=[]
+        while q.poll() is None and time.time()-d<16:
+            b=(C.c_ulonglong*2)(); r=nt.NtQueryInformationProcess(h,114,b,16,None); io=(C.c_ulonglong*6)(); k.GetProcessIoCounters(C.c_void_p(h),io); v.append((round(time.time()-d,2),r&0xffffffff,b[0],b[1],io[4])); time.sleep(.25)
+        q.kill(); av=0
+        for i,x in enumerate(v):
+            if i%2==0: print(f'{x[0]:6} s | code {x[1]:x} | compteur {x[2]/1e6:9.3f} + {x[3]/1e6:9.3f} Mo | écrit {x[4]/1e6:9.3f} Mo')
+{'place':place,'gestes':gestes,'mesures':mesures,'charge':charge,'reseau':reseau}[LOT]()
 dire('RATÉS :',RATES or 'aucun')
