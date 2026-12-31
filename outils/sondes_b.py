@@ -1,4 +1,5 @@
 # Suite de sondes.py, lue par lui : ce qui se mesure avant et après chaque reprise.
+import struct
 k.GlobalGetAtomNameW.argtypes=[W.WORD,W.LPWSTR,C.c_int]; u.GetPropW.restype=C.c_void_p; u.GetPropW.argtypes=[H,W.LPCWSTR]
 WP_=C.WINFUNCTYPE(C.c_ssize_t,H,W.UINT,W.WPARAM,W.LPARAM)
 class WC_(C.Structure): _fields_=[('style',W.UINT),('proc',WP_),('a',C.c_int),('b',C.c_int),('inst',C.c_void_p),('ico',C.c_void_p),('cur',C.c_void_p),('br',C.c_void_p),('menu',W.LPCWSTR),('nom',W.LPCWSTR)]
@@ -60,7 +61,7 @@ def s_transferts():
     noter('1000 pastilles et avancements, HrInit %s, rend %s'%(hex(h),e),time.time()-t); t=time.time(); sh.SHChangeNotify.argtypes=[C.c_long,C.c_uint,C.c_wchar_p,C.c_wchar_p]
     for n in range(2000): sh.SHChangeNotify(0x2000,5,os.path.abspath(f'rien-{n}.txt'),None)
     noter('2000 annonces de fichiers',time.time()-t); sh.Shell_NotifyIconW(2,C.byref(q)); u.DestroyWindow(w); noter('tout retiré')
-    A=[x[3] for x in d]; return dict(ok=A[-1]-A[0]<50,atomes=A,detail=d)
+    A=[x[3] for x in d]; G={n:d[-1][4][n][1]-v[1] for n,v in d[0][4].items() if n!='moi' and n in d[-1][4]}; return dict(ok=A[-1]-A[0]<50 and all(x<120 for x in G.values()),atomes=A,poignees_en_plus=G,detail=d)
 def s_echelle():
     """Les vrais messages d'ITaskbarList3, lus par une fausse barre à nous devant toutes les autres."""
     R=[]; b=fenetre_a_moi('EssaiBande',lambda f,m,w,l: (R.append((m-0x400,l)),0)[1] if 0x400<=m<0x500 else u.DefWindowProcW(f,m,w,l)); s=fenetre_a_moi('Shell_TrayWnd',ex=0x88); u.SetPropW.argtypes=[H,W.LPCWSTR,C.c_void_p]; u.SetPropW(s,'TaskbandHWND',C.c_void_p(b)); u.SetWindowPos.argtypes=[H,H,C.c_int,C.c_int,C.c_int,C.c_int,W.UINT]; u.SetWindowPos(s,H(-1),0,0,0,0,0x13); u.FindWindowW.restype=H; premiere=u.FindWindowW('Shell_TrayWnd',None)==s
