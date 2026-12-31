@@ -41,7 +41,10 @@ def dossiers_ouverts():
 DOSSIERS=[]
 def prendre(garder=False,*args):
     """La barre à la place de l'Explorateur, sans souvenir des arrêts d'avant ; `garder` : comme après une coupure, tout ce qu'elle avait noté est là."""
-    if garder: S.Popen([BARRE,'--langue','fr','--donnees',D,*args],creationflags=0x8,**RIEN); r=attendre(lambda: bureau_a_nous() and not expl(),180,.2); time.sleep(2.5); return r
+    if garder:
+        d=time.time(); p=S.Popen([BARRE,'--langue','fr','--donnees',D,*args],creationflags=0x8,**RIEN); revenues=attendre(lambda: not ecarts({},0),20,.05); r=attendre(lambda: bureau_a_nous() and not expl(),160,.2)
+        if r is None: note('LA BARRE N\'A PAS REPRIS : code de sortie, fenêtres revenues en, Explorateur, barres, dossiers',(args,p.poll(),revenues,len(des('explorer.exe')),len(des('Barre.exe')),dossiers_ouverts())); journal()
+        time.sleep(2.5); return r
     commande('--quitter',s=30); DOSSIERS.append(dossiers_ouverts())
     for x in os.listdir(D):
         if x.startswith('secours') or x=='barre.ini':
