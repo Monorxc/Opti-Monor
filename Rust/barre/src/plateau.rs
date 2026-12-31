@@ -95,43 +95,89 @@ pub fn ouvert() -> Option<HWND> {
     }
     None
 }
-pub struct Plateau {
-    f: HWND,
-}
+/// Tant qu'il existe, les icônes sont suivies.
+pub struct Plateau(());
+// La fenêtre, ou zéro : effacée le temps qu'un Explorateur neuf s'installe.
+thread_local! { static FENETRE: Cell<isize> = const { Cell::new(0) }; }
 impl Plateau {
     pub fn ouvrir(chef: HWND) -> Result<Plateau> {
         // Tant que c'est encore elle qui répond. Celles de l'Explorateur (son, réseau) sont déjà dans la barre.
         let avant = if crate::interface::tenue() || barres().is_empty() { None } else { crate::avis::chez_windows(600) };
         let avant = avant.unwrap_or_default().into_iter().filter(|(a, ..)| a.double.is_none()).map(|(avis, f, i)| Connue { f, numero: i.numero, guid: i.guid, avis: Avis { rangee: !i.montree, ..avis } }).collect();
-        unsafe {
-            let module = GetModuleHandleW(None)?;
-            let c = WNDCLASSW { lpfnWndProc: Some(recevoir), hInstance: module.into(), lpszClassName: w!("Shell_TrayWnd"), ..Default::default() };
-            RegisterClassW(&c); // déjà connue si on a déjà remplacé une fois
-            let r = barres().first().and_then(|f| { let mut r = RECT::default(); GetWindowRect(HWND(*f as _), &mut r).ok().map(|_| r) }).unwrap_or_default();
-            let f = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("Shell_TrayWnd"), None, WS_POPUP, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(module.into()), None)?;
-            // Un programme ordinaire doit pouvoir nous parler même si Opti Monor a été ouvert en administrateur.
-            let _ = ChangeWindowMessageFilterEx(f, WM_COPYDATA, MSGFLT_ALLOW, None);
-            let p = Plateau { f };
-            // Sans cette marque, notre fenêtre passerait pour la barre de Windows.
-            SetPropW(f, MARQUE, Some(HANDLE(1 as _)))?;
-            ICI.with(|i| *i.borrow_mut() = Etat { chef: chef.0 as isize, avant, ..Default::default() });
-            MANQUES.store(0, Ordering::Relaxed);
-            p.rester_devant();
-            Ok(p)
-        }
+        ouvrir_la_fenetre()?;
+        ICI.with(|i| *i.borrow_mut() = Etat { chef: chef.0 as isize, avant, ..Default::default() });
+        MANQUES.store(0, Ordering::Relaxed);
+        Ok(Plateau(()))
     }
     /// Les programmes parlent à la première fenêtre de ce nom : elle doit rester devant celle de l'Explorateur.
     pub fn rester_devant(&self) {
-        if unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }.is_ok_and(|f| f != self.f) {
-            let _ = unsafe { SetWindowPos(self.f, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+        let ici = HWND(FENETRE.get() as _);
+        if !ici.is_invalid() && unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }.is_ok_and(|f| f != ici) {
+            let _ = unsafe { SetWindowPos(ici, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
         }
+    }
+}
+fn ouvrir_la_fenetre() -> Result<()> {
+    unsafe {
+        let module = GetModuleHandleW(None)?;
+        let c = WNDCLASSW { lpfnWndProc: Some(recevoir), hInstance: module.into(), lpszClassName: w!("Shell_TrayWnd"), ..Default::default() };
+        RegisterClassW(&c); // déjà connue si on a déjà remplacé une fois
+        let r = barres().first().and_then(|f| { let mut r = RECT::default(); GetWindowRect(HWND(*f as _), &mut r).ok().map(|_| r) }).unwrap_or_default();
+        let f = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("Shell_TrayWnd"), None, WS_POPUP, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(module.into()), None)?;
+        // Un programme ordinaire doit pouvoir nous parler même si Opti Monor a été ouvert en administrateur.
+        let _ = ChangeWindowMessageFilterEx(f, WM_COPYDATA, MSGFLT_ALLOW, None);
+        FENETRE.set(f.0 as isize);
+        // Sans cette marque, notre fenêtre passerait pour la barre de Windows.
+        if let Err(e) = SetPropW(f, MARQUE, Some(HANDLE(1 as _))) {
+            fermer_la_fenetre();
+            return Err(e);
+        }
+    }
+    Ok(())
+}
+fn fermer_la_fenetre() {
+    let f = HWND(FENETRE.replace(0) as _);
+    if !f.is_invalid() {
+        let _ = unsafe { DestroyWindow(f) };
+    }
+    EN_ATTENTE.with(|e| *e.borrow_mut() = EnAttente::default());
+}
+/// Un Explorateur neuf va s'ouvrir. En s'installant, il se parle à lui-même par la première fenêtre de ce nom : si c'est la nôtre, il lui
+/// arrive de ne jamais finir (ni son, ni réseau, ni bureau connu des autres programmes). La nôtre s'efface donc, et revient ensuite.
+pub fn laisser_naitre() {
+    if FENETRE.get() == 0 {
+        return;
+    }
+    fermer_la_fenetre();
+    let depuis = Instant::now();
+    DEPUIS.set(Some(depuis));
+    unsafe { SetTimer(None, 0, 250, Some(revenir)) };
+}
+// Quand la nôtre s'est effacée.
+thread_local! { static DEPUIS: Cell<Option<Instant>> = const { Cell::new(None) }; }
+const INSTALLE: i64 = 6;
+extern "system" fn revenir(_: HWND, _: u32, minuterie: usize, _: u32) {
+    let Some(depuis) = DEPUIS.get() else {
+        let _ = unsafe { KillTimer(None, minuterie) };
+        return;
+    };
+    let pret = barres().first().is_some_and(|f| crate::traycompact::age(crate::interface::programme(HWND(*f as _))).is_some_and(|a| a >= INSTALLE));
+    if !pret && !crate::interface::tenue() && depuis.elapsed() < Duration::from_secs(30) {
+        return;
+    }
+    let _ = unsafe { KillTimer(None, minuterie) };
+    DEPUIS.set(None);
+    match ouvrir_la_fenetre() {
+        // Ce que les programmes ont dit entre-temps est allé à lui seul.
+        Ok(()) => demander_les_icones(),
+        Err(e) => noter(&format!("icônes près de l'heure : {e}")),
     }
 }
 impl Drop for Plateau {
     fn drop(&mut self) {
-        let _ = unsafe { DestroyWindow(self.f) };
+        fermer_la_fenetre();
+        DEPUIS.set(None);
         ICI.with(|i| *i.borrow_mut() = Etat::default());
-        EN_ATTENTE.with(|e| *e.borrow_mut() = EnAttente::default());
     }
 }
 /// Le message par lequel Windows dit aux programmes que la barre vient de naître : chacun redonne ses icônes.
