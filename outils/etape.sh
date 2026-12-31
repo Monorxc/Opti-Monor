@@ -18,3 +18,5 @@ taskkill //im Barre.exe //f > /dev/null 2>&1 < /dev/null
 sleep 6; tasklist //fi "imagename eq explorer.exe" 2>/dev/null | grep -qi explorer.exe || { echo "REMISE : l'Explorateur manquait encore" >> "$S/bilan.txt"; cmd //c "start explorer.exe" > /dev/null 2>&1 < /dev/null; sleep 5; }
 rm -rf donnees-barre
 cat "$S/bilan.txt"; envoyer
+# Le contrôle permanent doit se voir en rouge.
+[ "$E" != controle ] || grep -q "code de fin : 0" "$S/bilan.txt" || exit 1

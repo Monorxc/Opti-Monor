@@ -136,5 +136,35 @@ if ETAPE=='runtime':
         for n in('reglages','magasin','serveurs','changements','virtuels'): q,t=sonde(n,'runtime'); dire(n,t,json.dumps(q,ensure_ascii=False)[:900])
         photo('runtime-apres'); b=instant(); dire('programmes venus',{n:c for n,c in b['programmes'].items() if n not in a['programmes']}); dire('mémoire de tout',mem()); p.kill(); time.sleep(3); dire('arrêté : bureau',qui_(u.GetShellWindow()),'touche',qui_(u.GetTaskmanWindow()),'mémoire',mem()); poser(['reglages'],'sans')
     commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(5); poser(['reglages'],'avec'); commande('--quitter'); journal(30)
+if ETAPE=='moment':
+    # À la première ouverture de session : quand les marques arrivent-elles, par rapport aux programmes du démarrage ?
+    R=r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'; T=os.path.abspath('departs.txt'); I=os.path.abspath('marque.py'); open(I,'w').write(f'import time,sys;open(r"{T}","a").write(sys.argv[1]+" %.2f\\n"%time.time())')
+    for i in range(12): silence(f'reg add {R} /v essai{i:02} /d "\\"{sys.executable}\\" \\"{I}\\" run{i}" /f')
+    ST=os.path.join(os.environ['APPDATA'],r'Microsoft\Windows\Start Menu\Programs\Startup'); os.makedirs(ST,exist_ok=True); [open(os.path.join(ST,f'essai{n}.cmd'),'w').write(f'@"{sys.executable}" "{I}" dossier{n}\n') for n in range(3)]
+    import winreg
+    def marques():
+        v=[]; b=r'Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo'
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,b) as c:
+                for n in range(20):
+                    try: s_=winreg.EnumKey(c,n)
+                    except OSError: break
+                    with winreg.OpenKey(c,s_) as d:
+                        for m in range(60):
+                            try: v.append(winreg.EnumKey(d,m))
+                            except OSError: break
+        except OSError: pass
+        return set(v)
+    for cas in('laissé finir','fermé à la marque RunStuff','fermé au milieu'):
+        silence('taskkill /im explorer.exe /f'); time.sleep(2); [silence(f'taskkill /pid {x["pid"]} /f') for x in des('explorer.exe')]; os.path.exists(T) and os.remove(T)
+        ps1(r"Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse -Force"); d=time.time(); S.Popen([r'C:\Windows\explorer.exe'],**RIEN); vues={}; ferme=None
+        while time.time()-d<45:
+            for m in marques(): vues.setdefault(m,round(time.time()-d,2))
+            lus=[l.split() for l in open(T)] if os.path.exists(T) else []
+            if not ferme and (cas=='fermé à la marque RunStuff' and 'RunStuffHasBeenRun' in vues or cas=='fermé au milieu' and len(lus)>=4): ferme=round(time.time()-d,2); silence('taskkill /im explorer.exe /f')
+            time.sleep(.04)
+        lire=lambda: [(a,round(float(b)-d,2)) for a,b in (l.split() for l in open(T))] if os.path.exists(T) else []
+        dire(cas,'| fermé à',ferme,'| marques',{m:t for m,t in vues.items() if 'Has' in m or 'Tasks' in m},'| partis',lire())
+        if ferme: explorateur_la() or S.Popen([r'C:\Windows\explorer.exe'],**RIEN); time.sleep(40); dire('   après le retour',lire())
 titre('BILAN '+ETAPE); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('   raté :',x[1]) for x in BILAN if not x[0]]
 os._exit(1 if ETAPE=='controle' and any(not x[0] for x in BILAN) else 0)
