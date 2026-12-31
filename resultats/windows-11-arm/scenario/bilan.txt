@@ -1,0 +1,95 @@
+début scenario
+11:55:11 OK     machine propre 
+11:55:34 photo scenario-0-avant
+11:55:34     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7552, 43)] | nos programmes [] | notes []
+11:55:34    explorateurs : [(7552, 'de', 'parti', 7524)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Version d'essai --repli
+fini 0x0
+OK     sur le bureau, elle reste ouverte []
+OK     elle ne se replie pas d'un coup []
+OK     une fenêtre dessous : il ne reste que le trait, plus rien n'est mesuré [Rect { x: 446.0, y: 84.0, w: 132.0, h: 6.0 } px, Rien]
+OK     là où étaient les îlots, le clic va à la fenêtre []
+ECHEC  le trait ne couvre presque rien [1.61 % de la bande]
+OK     la bande du bord attend la souris []
+OK     la souris arrivée, un clic au bord va à la fenêtre []
+OK     passer au bord ne l'ouvre pas []
+OK     la souris repartie, la bande attend de nouveau []
+OK     la souris reste au bord : elle s'ouvre, chaque îlot à sa place [retirée false]
+OK     en moins d'une seconde [encore Some(0ns)]
+OK     tant que la souris est au bord, elle reste []
+OK     au clavier, elle est là tout de suite []
+OK     la recherche ouverte la retient []
+OK     un programme appelle : elle s'ouvre []
+OK     et reste un moment []
+OK     et reste un moment []
+OK     puis se replie toute seule []
+OK     repliée, une fenêtre fermée quitte la liste d'Alt + Tab [4 puis 3]
+OK     cachée par un jeu aussi [2]
+OK     le programme qui appelait est fermé : le trait reprend sa couleur [true {}]
+OK     une fenêtre d'un autre écran ne le teinte pas []
+OK     une icône arrivée pendant le repli est là à la réouverture [true]
+OK     un fichier tiré vers elle l'ouvre []
+OK     au-dessus d'un programme, sa fenêtre vient devant [601f2]
+OK     le fichier reparti, elle se replie []
+OK     le repli s'interrompt à tout moment []
+OK     l'écran tourne pendant qu'elle est repliée : le trait suit [Some(Rect { x: 474.0, y: 84.0, w: 132.0, h: 6.0 })]
+OK     appelée au moment où le jeu prend l'écran, elle ne passe pas devant [cachée true visible false]
+OK     en jeu, même le trait s'en va [visible false]
+OK     et rien ne le rappelle []
+OK     après le jeu, elle est là ; la fenêtre d'un autre écran ne la replie pas [retirée false]
+OK     sur un fond sombre, elle se replie sans devenir blanche [clarté la plus haute 0.27 : 0ms 100% 0.27 | 33ms 100% 0.22 | 65ms 100% 0.18 | 97ms 100% 0.14 | 126ms 100% 0.10 | 158ms 100% 0.07 | 205ms 100% 0.05 | 237ms 100% 0.05 | 268ms 100% 0.05 | 300ms 100% 0.00 | 331ms 100% 0.00 | 363ms 100% 0.00 | 410ms 100% 0.00 | 458ms 100% 0.00 | 506ms 100% 0.00 | 553ms 100% 0.00]
+OK     un programme fermé pendant le repli : elle revient de sa couleur [clarté la plus haute 0.29, là en Some(0) ms : 0ms 100% 0.23 | 34ms 100% 0.28 | 67ms 100% 0.29 | 99ms 100% 0.29 | 130ms 100% 0.29 | 161ms 100% 0.29 | 193ms 100% 0.29 | 256ms 100% 0.29 | 288ms 100% 0.29 | 320ms 100% 0.29 | 351ms 100% 0.29 | 383ms 100% 0.29 | 414ms 100% 0.29 | 446ms 100% 0.29 | 477ms 100% 0.29 | 509ms 100% 0.29 | 540ms 100% 0.29]
+OK     la fenêtre s'écarte : elle revient []
+OK     aucune erreur notée []
+
+
+11:55:59 ECHEC  --repli : tout est OK (35, 1)
+
+===== Version d'essai --scenario
+fini 0xc0000409
+ECHEC  entre deux îlots, le clic va à la fenêtre de derrière [500c0]
+OK     sur un îlot, le clic va à la barre [OptiMonor.Barre]
+OK     la souris trouve la bonne icône [Some(Programme(1))]
+OK     une seule icône grossit sous la souris [5 icônes]
+OK     chaque case répond à sa place [8 cases]
+OK     au survol, les trois fenêtres s'affichent [3 cartes]
+OK     les images en direct marchent []
+OK     d'une icône à l'autre, sans attendre [2 cartes en 6.8 ms]
+OK     l'aperçu reçoit les clics [OptiMonor.Barre]
+OK     chaque image a la taille de Windows [Rect { x: 226.0, y: 36.0, w: 200.0, h: 112.0 }]
+OK     la fenêtre survolée se montre en vraie grandeur, à sa place [RECT { left: 207, top: 120, right: 1173, bottom: 625 }]
+OK     elle reste sous l'aperçu et laisse passer la souris [OptiMonor.Barre]
+OK     l'aperçu reste tant que la souris est dessus []
+OK     la croix ferme cette fenêtre, l'aperçu reste [["fermer 328166"]]
+OK     la vraie grandeur s'en va avec l'aperçu []
+OK     un clic sur l'image montre cette fenêtre [devant 401e8]
+OK     l'aperçu fermé n'est plus à l'écran []
+OK     l'icône cliquée change dans la même image [0.5 ms]
+OK     un second clic la réduit, et ça se voit tout de suite [devant 0]
+OK     une fenêtre qui clignote est signalée []
+OK     la fenêtre est bien réduite []
+OK     le signal part quand on la regarde []
+OK     Démarrer et la vue des tâches []
+ECHEC  avec les titres, un bouton par fenêtre [8 boutons]
+OK     ou le titre de celle de devant seulement []
+OK     soixante programmes, aucun perdu, rien l'un sur l'autre [19 montrés, icônes de 24, îlot jusqu'à 670 sur 680, None]
+ECHEC  sur un écran debout, rien ne se chevauche [None, replié [Taches, Systeme], 0 programmes en trop]
+OK     « … » montre tout ce qui manque [2 choses pour 2, dans 94 px : true]
+
+
+11:56:04 ECHEC  --scenario : tout est OK (25, 3)
+
+===== Fin
+11:56:07 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+11:56:07 réglages relus après 0.0 s
+11:56:07 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+11:56:07 photo scenario-99-fin
+11:56:07    explorateurs : [(7552, 'de', 'parti', 7524)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+11:56:35 PLANTAGES 
+
+===== BILAN scenario
+3 réussis, 2 ratés
+   raté : --repli : tout est OK
+   raté : --scenario : tout est OK
+code de fin : 0
