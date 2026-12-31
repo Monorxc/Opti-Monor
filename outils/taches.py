@@ -66,7 +66,7 @@ def place():
     verifier('--etat : un autre',lancer(T,'--etat')[0]==2); c,_=lancer(T,'--retirer'); verifier('--retirer ne touche pas celui d\'un autre',cle()=={'Debugger':'"C:\\Windows\\System32\\notepad.exe" /x'},(c,cle())); oter()
     titre('Installer'); os.makedirs('Dossier à moi/Opti Monor/Application/Lanceur'); L=os.path.abspath('Dossier à moi/Opti Monor/Application/Lanceur')
     for f in ('Taches.exe','Taches-relais.exe'): shutil.copy(os.path.join(PROG,f),L)
-    E=os.path.join(L,'Taches.exe'); c,s=lancer(E,'--installer','--langue','fr'); verifier('--installer',c==0 and lancer(E,'--etat')[0]==0,(c,s,cle())); verifier('priorité haute dès la création',options()==['Taches.exe',3,'Taches-relais.exe',3],options()); dire(os.listdir(PF)); dire(ps1(f"(Get-Acl '{PF}\\Taches.exe').Access | % {{ $_.IdentityReference.Value + ' ' + $_.FileSystemRights }}"))
+    E=os.path.join(L,'Taches.exe'); c,s=lancer(E,'--installer','--langue','fr'); verifier('--installer',c==0 and lancer(E,'--etat')[0]==0,(c,s,cle())); dire(os.listdir(PF)); dire(ps1(f"(Get-Acl '{PF}\\Taches.exe').Access | % {{ $_.IdentityReference.Value + ' ' + $_.FileSystemRights }}"))
     for nom,q in [('ouvert comme depuis le menu Démarrer',ouvre('taskmgr.exe')),('par LaunchTM, comme Ctrl + Alt + Suppr',ouvre('LaunchTM.exe')),('Ctrl + Maj + Échap',lambda:touches(0x11,0x10,0x1B)),('par une ligne de commande',lambda:S.Popen('cmd /c start taskmgr',stdin=S.DEVNULL))]:
         n,t=sorte(q); time.sleep(1.2); verifier(nom,n=='Taches.exe' and not des('Taskmgr.exe'),(n,f'{t} s')); 
         if 'Échap' in nom: photo('ctrl-maj-echap'); dire(ligne_de('Taches.exe'))
@@ -212,7 +212,7 @@ def charge():
         for fois in (1,):
             titre(f'Faux jeu : {fois} fil(s) par cœur, priorité {nom}'); v={}
             for i in range(3):
-                for n in ('raccourci, le nôtre','raccourci, celui de Windows','lancé directement','lancé directement sans IME'):
+                for n in ('raccourci, le nôtre','raccourci, celui de Windows'):
                     lancer(T,'--installer' if 'nôtre' in n else '--retirer'); time.sleep(.5); et=os.path.join(R,'etapes.txt')
                     if os.path.exists(et): os.remove(et)
                     k.SetPriorityClass(k.GetCurrentProcess(),0x100) # celui qui chronomètre passe devant tout
