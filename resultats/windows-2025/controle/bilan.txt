@@ -1,17 +1,211 @@
 début controle
-03:32:00 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
-03:32:04 son : The command was successfully executed.
+03:34:54 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
+03:34:57 son : The command was successfully executed.
 1
 Running
-Traceback (most recent call last):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\controle.py", line 13, in <module>
-    etat('au départ'); ok=simple('départ',4)
-    ^^^^^^^^^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\controle.py", line 6, in etat
-    def etat(q): dire('  ',q,'| shell',etat_shell(),'| calme',calme_wnf(),'| officiel',mode_neuf(),'| dessinateur',modules('NotificationController'))
-                                                                                       ^^^^^^^^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\controle.py", line 5, in mode_neuf
-    r=subprocess.run([sys.executable,'-c','from winrt.windows.ui.notifications import ToastNotificationManager as T;print(int(T.get_default().notification_mode))'],capture_output=True,text=True); return (r.stdout or r.stderr[-200:]).strip()
-      ^^^^^^^^^^
-NameError: name 'subprocess' is not defined. Did you forget to import 'subprocess'?
-code de fin : 1
+03:34:59    au départ | shell ('0x0', 6, '0x4EF ->', 6) | calme ('0x0', '01000000', 5) | officiel 1 | dessinateur explorer 4884, svchost 6692
+
+===== départ
+03:35:00       évènement Dismissed +0.05 2
+03:35:02 photo départ
+03:35:04    RIEN DE NOUVEAU à l'écran
+03:35:04    dans la base : 1
+       {'Order': 1, 'Id': 2, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>départ</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434209004248831, 'ArrivalTime': 134431617004248831, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263997512, 'ExpiresOnReboot': 0}
+      prévenus : {'registre PushNotifications': [0.02, 0.02, 0.02, 0.02], 'base (2, 1)': [0.03], 'registre Settings': [0.05, 0.05], 'dossier écriture': [4.06], 'dossier taille': [4.06]}
+03:35:05    SON lu par : personne
+03:35:19    Explorateur relancé | shell ('0x0', 6, '0x4EF ->', 6) | calme ('0x0', '01000000', 5) | officiel 1 | dessinateur explorer 2956, svchost 6692
+
+===== relancé
+03:35:20       évènement Dismissed +0.01 2
+03:35:22 photo relancé
+03:35:27    RIEN DE NOUVEAU à l'écran
+03:35:27    dans la base : 1
+       {'Order': 2, 'Id': 3, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>relancé</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434209202338628, 'ArrivalTime': 134431617202338628, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263997512, 'ExpiresOnReboot': 0}
+      prévenus : {'base (3, 2)': [0.01], 'registre Settings': [0.01], 'dossier écriture': [7.11], 'dossier taille': [7.11]}
+03:35:28    SON lu par : personne
+03:35:28    réglage du calme : 0x0
+03:35:28    mis Unrestricted 0x0
+03:35:33    calme Unrestricted | shell ('0x0', 6, '0x4EF ->', 6) | calme ('0x0', '00000000', 7) | officiel 0 | dessinateur explorer 2956, svchost 3268
+
+===== calme Unrestricted
+03:35:35 photo calme-Unrestricted
+03:35:38    RIEN DE NOUVEAU à l'écran
+03:35:38    dans la base : 1
+       {'Order': 3, 'Id': 4, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>calme Unrestricted</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434209335708454, 'ArrivalTime': 134431617335708454, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263997512, 'ExpiresOnReboot': 0}
+      prévenus : {'base (4, 3)': [0.01], 'registre Settings': [0.01, 0.93], 'dossier taille': [1.08]}
+03:35:39    SON lu par : personne
+03:35:39    réglage du calme : 0x0
+03:35:39    mis PriorityOnly 0x0
+03:35:44    calme PriorityOnly | shell ('0x0', 6, '0x4EF ->', 6) | calme ('0x0', '01000000', 8) | officiel 1 | dessinateur explorer 2956, ShellExperienceHost 9300, svchost 8408
+03:35:44    réglage du calme : 0x0
+03:35:44    mis Unrestricted 0x0
+03:35:49    calme Unrestricted | shell ('0x0', 6, '0x4EF ->', 6) | calme ('0x0', '01000000', 8) | officiel 0 | dessinateur explorer 2956, ShellExperienceHost 9300, svchost 9012
+
+===== calme Unrestricted
+03:35:51 photo calme-Unrestricted
+03:35:54    RIEN DE NOUVEAU à l'écran
+03:35:54    dans la base : 1
+       {'Order': 4, 'Id': 5, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>calme Unrestricted</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434209497625643, 'ArrivalTime': 134431617497625643, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263997512, 'ExpiresOnReboot': 0}
+      prévenus : {'base (5, 4)': [0.01], 'registre Settings': [0.01, 0.04], 'base changée ailleurs': [0.03], 'dossier taille': [5.12]}
+03:35:55    SON lu par : personne
+03:35:55       évènement Dismissed +6.13 2
+03:36:09    sans heures calmes | shell ('0x0', 5, '0x4EF ->', 5) | calme ('0x0', '00000000', 9) | officiel 0 | dessinateur explorer 8324, ShellExperienceHost 8980, svchost 9012
+
+===== sans heures calmes
+03:36:12 photo sans-heures-calmes
+03:36:16       évènement Dismissed +6.29 2
+03:36:17    RIEN DE NOUVEAU à l'écran
+03:36:17    dans la base : 1
+       {'Order': 5, 'Id': 6, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>sans heures calmes</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434209704385247, 'ArrivalTime': 134431617704385247, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263997512, 'ExpiresOnReboot': 0}
+      prévenus : {'base (6, 5)': [0.01], 'registre Settings': [0.01, 0.02], 'dossier taille': [7.12]}
+03:36:18    SON lu par : personne
+03:36:18    WNF écrit 0x0
+03:36:21    WNF à zéro | shell ('0x0', 5, '0x4EF ->', 5) | calme ('0x0', '00000000', 10) | officiel 0 | dessinateur explorer 8324, ShellExperienceHost 8980, svchost 9012
+
+===== WNF à zéro
+03:36:24 photo WNF-à-zéro
+03:36:28       évènement Dismissed +6.13 2
+03:36:29    RIEN DE NOUVEAU à l'écran
+03:36:29    dans la base : 1
+       {'Order': 6, 'Id': 7, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>WNF à zéro</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434209820870952, 'ArrivalTime': 134431617820870952, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263997512, 'ExpiresOnReboot': 0}
+      prévenus : {'dossier taille': [0.01], 'base (7, 6)': [0.01], 'registre Settings': [0.01, 0.03]}
+03:36:30    SON lu par : personne
+
+===== urgente
+03:36:32 photo urgente
+03:36:36       évènement Dismissed +6.24 2
+03:36:37    RIEN DE NOUVEAU à l'écran
+03:36:37    dans la base : 1
+       {'Order': 7, 'Id': 8, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast scenario="urgent"><visual><binding template="ToastGeneric"><text>urgente</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434209906460456, 'ArrivalTime': 134431617906460456, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263997512, 'ExpiresOnReboot': 0}
+      prévenus : {'base (8, 7)': [0.01], 'registre Settings': [0.01, 0.04, 0.04], 'dossier taille': [7.01]}
+03:36:38    SON lu par : personne
+08:36:59    cinq heures plus tard | shell ('0x0', 5, '0x4EF ->', 5) | calme ('0x0', '00000000', 10) | officiel 0 | dessinateur explorer 8832, ShellExperienceHost 1336, svchost 9012
+
+===== plus tard
+08:37:02 photo plus-tard
+08:37:06       évènement Dismissed +6.56 2
+08:37:07    RIEN DE NOUVEAU à l'écran
+08:37:07    dans la base : 1
+       {'Order': 8, 'Id': 9, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>plus tard</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434390202149929, 'ArrivalTime': 134431798202149929, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431792263607625, 'ExpiresOnReboot': 0}
+      prévenus : {'dossier écriture': [0.01, 0.01], 'dossier taille': [0.01, 0.01, 1.28], 'registre Settings': [0.02, 0.09], 'base (9, 8)': [0.02]}
+08:37:09    SON lu par : personne
+03:37:10 LE TÉMOIN MONTRE UNE BANNIÈRE : False
+
+===== rappel avec
+03:37:13 photo rappel-avec
+03:37:14    RIEN DE NOUVEAU à l'écran
+03:37:14    dans la base : 1
+       {'Order': 9, 'Id': 10, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast scenario="reminder" launch="r=1"><visual><binding template="ToastGeneric"><text>rappel avec</text><text>Un texte</text><text placement="attribution">par essai</text><image placement="appLogoOverride" hint-crop="circle" src="file:///D:\\a\\Opti-Monor\\Opti-Monor\\fond.png"/></binding></visual><actions><action content="Fermer" arguments="dismiss" activationType="system"/></actions></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434210308810707, 'ArrivalTime': 134431618308810707, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'registre Settings': [0.17, 0.17], 'base (10, 9)': [0.17], 'dossier taille': [4.1]}
+03:37:16    SON lu par : personne
+03:37:19    avant le départ | shell ('0x0', 5, '0x4EF ->', 5) | calme ('0x0', '00000000', 10) | officiel 0 | dessinateur explorer 8832, ShellExperienceHost 1336, svchost 9012
+
+===== ### LA PLACE EST PRISE
+03:38:00 ECHEC  départ : la place est prise None s
+03:38:04      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(8832, 34)] | nos programmes [(4856, 15, 7760), (7796, 1, 8020)] | notes ['coupe', 'place\t655968']
+03:38:06    sans | shell ('0x0', 5, '0x4EF ->', 5) | calme ('0x0', '00000000', 10) | officiel 0 | dessinateur explorer 8832, ShellExperienceHost 1336, svchost 9012
+
+===== sans, simple
+03:38:09 photo sans,-simple
+03:38:13       évènement Dismissed +6.16 2
+03:38:14    RIEN DE NOUVEAU à l'écran
+03:38:14    dans la base : 1
+       {'Order': 10, 'Id': 11, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>sans, simple</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434210872902924, 'ArrivalTime': 134431618872902924, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (11, 10)': [0.01], 'registre Settings': [0.01, 0.03], 'dossier taille': [0.93, 7.15], 'registre PushNotifications': [1.66, 1.66, 1.66, 1.66], 'base changée ailleurs': [1.66]}
+03:38:15    SON lu par : personne
+
+===== sans, muette
+03:38:18 photo sans,-muette
+03:38:20    RIEN DE NOUVEAU à l'écran
+03:38:20    dans la base : 1
+       {'Order': 11, 'Id': 12, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>sans, muette</text><text>Un texte</text></binding></visual><audio silent="true"/></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434210964986876, 'ArrivalTime': 134431618964986876, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (12, 11)': [0.01], 'registre Settings': [0.01, 0.02], 'dossier taille': [4.07]}
+03:38:21    SON lu par : personne
+
+===== sans, rappel
+03:38:22       évènement Dismissed +6.12 2
+03:38:24 photo sans,-rappel
+03:38:27    RIEN DE NOUVEAU à l'écran
+03:38:27    dans la base : 1
+       {'Order': 12, 'Id': 13, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast scenario="reminder" launch="r=1"><visual><binding template="ToastGeneric"><text>sans, rappel</text><text>Un texte</text><text placement="attribution">par essai</text><image placement="appLogoOverride" hint-crop="circle" src="file:///D:\\a\\Opti-Monor\\Opti-Monor\\fond.png"/></binding></visual><actions><action content="Fermer" arguments="dismiss" activationType="system"/></actions></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434211023080231, 'ArrivalTime': 134431619023080231, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (13, 12)': [0.01], 'registre Settings': [0.01, 0.02], 'dossier taille': [5.15]}
+03:38:28    SON lu par : personne
+
+===== sans, urgente
+03:38:31 photo sans,-urgente
+03:38:34    RIEN DE NOUVEAU à l'écran
+03:38:34    dans la base : 1
+       {'Order': 13, 'Id': 14, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast scenario="urgent"><visual><binding template="ToastGeneric"><text>sans, urgente</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434211091603936, 'ArrivalTime': 134431619091603936, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (14, 13)': [0.01], 'registre Settings': [0.01, 0.02], 'dossier taille': [1.85]}
+03:38:35       évènement Dismissed +6.23 2
+03:38:35    SON lu par : personne
+
+===== ### LE RETOUR
+03:39:00 photo retour
+03:39:02    au retour | shell ('0x0', 5, '0x4EF ->', 5) | calme ('0x0', '00000000', 10) | officiel 0 | dessinateur explorer 8832, ShellExperienceHost 1336, svchost 9012
+03:39:03    SON lu par : personne
+
+===== après le retour
+03:39:05 photo après-le-retour
+03:39:09       évènement Dismissed +6.14 2
+03:39:10    RIEN DE NOUVEAU à l'écran
+03:39:10    dans la base : 1
+       {'Order': 14, 'Id': 15, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>après le retour</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434211437258775, 'ArrivalTime': 134431619437258775, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (15, 14)': [0.01], 'registre Settings': [0.01, 0.01], 'dossier taille': [7.12]}
+03:39:12    SON lu par : personne
+
+===== réglages : lesquels empêchent une notification d'entrer dans la base ?
+
+===== ShowBanner=0
+03:39:14 photo ShowBanner=0
+03:39:16    RIEN DE NOUVEAU à l'écran
+03:39:16    dans la base : 1
+       {'Order': 15, 'Id': 16, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>ShowBanner</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434211525638176, 'ArrivalTime': 134431619525638176, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (16, 15)': [0.01], 'registre Settings': [0.01, 0.01], 'dossier taille': [1.85]}
+
+===== ShowInActionCenter=0
+03:39:18       évènement Dismissed +6.03 2
+03:39:19 photo ShowInActionCenter=0
+03:39:21    RIEN DE NOUVEAU à l'écran
+03:39:21    dans la base : 1
+       {'Order': 16, 'Id': 17, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>ShowInActionCenter</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434211577278585, 'ArrivalTime': 134431619577278585, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (17, 16)': [0.01], 'registre Settings': [0.01, 0.87], 'dossier taille': [4.05]}
+
+===== SoundFile=''
+03:39:24       évènement Dismissed +6.97 2
+03:39:24       évènement Dismissed +6.97 0
+03:39:25 photo SoundFile=''
+03:39:26    RIEN DE NOUVEAU à l'écran
+03:39:26    dans la base : 1
+       {'Order': 17, 'Id': 18, 'HandlerId': 157, 'ActivityId': '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'Type': 'toast', 'Payload': '<toast><visual><binding template="ToastGeneric"><text>SoundFile</text><text>Un texte</text></binding></visual></toast>', 'Tag': '', 'Group': '', 'ExpiryTime': 134434211628871444, 'ArrivalTime': 134431619628871444, 'DataVersion': 0, 'PayloadType': 'Xml', 'BootId': 134431612263316719, 'ExpiresOnReboot': 0}
+      prévenus : {'base (18, 17)': [0.01], 'registre Settings': [0.01, 1.81], 'base (18, 16)': [1.81], 'dossier taille': [4.05]}
+
+===== Enabled=0
+03:39:28       évènement Dismissed +5.17 0
+03:39:28       évènement Dismissed +15.50 0
+03:39:28       évènement Dismissed +24.34 0
+03:39:28       évènement Dismissed +58.90 0
+03:39:28       évènement Dismissed +65.76 0
+03:39:28       évènement Dismissed +71.57 0
+03:39:28       évènement Dismissed +137.19 003:39:28
+ 03:39:28 03:39:28      évènement Dismissed +80.78       évènement Dismissed +218.30        évènement Dismissed +-17852.150 
+0
+003:39:28
+       évènement Dismissed +177.42 0
+03:39:28       évènement Dismissed +185.98 03:39:28 0      évènement Dismissed +197.63
+ 0
+03:39:28       évènement Failed +0.02 -2143420143
+03:39:30 photo Enabled=0
+03:39:32    RIEN DE NOUVEAU à l'écran
+03:39:32    dans la base : 0
+      prévenus : {'base (19, 17)': [0.01], 'base (None, 0)': [0.03], 'dossier taille': [4.07]}
+
+===== tout remis
+03:39:33       évènement Failed +0.00 -2143420143
+03:39:35 photo tout-remis
+03:39:37    RIEN DE NOUVEAU à l'écran
+03:39:37    dans la base : 0
+      prévenus : {'base changée ailleurs': [0.01], 'dossier taille': [2.15]}
+   journal de la barre :
+       31/12 03:38:01 icônes près de l'heure : les 1 de Windows sont là
+code de fin : 0
