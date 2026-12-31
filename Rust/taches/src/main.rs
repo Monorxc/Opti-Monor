@@ -164,10 +164,13 @@ fn main() {
             #[cfg(feature = "scenario")]
             "--essai" => scenario::dossier(mots.next().unwrap_or_default().into()),
             #[cfg(feature = "scenario")]
+            "--etapes" => drop(aide::ETAPES.set(mots.next().unwrap_or_default().into())),
+            #[cfg(feature = "scenario")]
             "--faux" => scenario::inventer(),
             _ => {}
         }
     }
+    aide::etape("lancé");
     let (chez_nous, choix_langue) = reglages::places(&exe, CHEZ.get().map(PathBuf::as_path));
     d.donnees = donnees.unwrap_or(chez_nous);
     langue::charger(&choix_langue, langue.as_deref());
