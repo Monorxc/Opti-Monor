@@ -166,5 +166,15 @@ if ETAPE=='moment':
         lire=lambda: [(a,round(float(b)-d,2)) for a,b in (l.split() for l in open(T))] if os.path.exists(T) else []
         dire(cas,'| fermé à',ferme,'| marques',{m:t for m,t in vues.items() if 'Has' in m or 'Tasks' in m},'| partis',lire())
         if ferme: explorateur_la() or S.Popen([r'C:\Windows\explorer.exe'],**RIEN); time.sleep(40); dire('   après le retour',lire())
+if ETAPE=='reprises':
+    poser(['diaporama_choisir','ancrage_coins','environnement'],'avec'); garde=S.Popen([sys.executable,'-c',"import ctypes as C,time,ctypes.wintypes as W\nu=C.windll.user32;t=time.time()\nwhile time.time()-t<240 and not u.RegisterHotKey(None,1,8,0x45): time.sleep(.002)\nprint('pris',flush=True);time.sleep(28)"],stdout=S.PIPE)
+    place(); poser(['diaporama','ancrage_coins','ancrage','shell_tout_reduire','environnement','place32'],'sans'); dire('Windows + E avait été',garde.poll() is not None and garde.stdout.read()); photo('fin'); journal(30)
+    commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(6); poser(['diaporama','ancrage'],'apres'); dire('restes',[(classe(f),nom_de(pid_de(f))) for f in fenetres(False) if classe(f).startswith('OptiMonor')]); commande('--quitter')
+if ETAPE=='controle':
+    # La liste qui reste : chaque fonction reprise à l'Explorateur, essayée sans lui. Une seule perdue, et l'essai échoue.
+    ps1("$i=0") ; sonde('diaporama_choisir','avec'); place()
+    for n in 'annonces dossier_ouvert tache lien_cmd lien_explorer dossier_explorer dossier_select dossier_montrer fichier_associe executer executer_ou place32 shell_tout_reduire ancrage ancrage_coins environnement diaporama boite_ouvrir corbeille'.split():
+        q,t=sonde(n,'controle'); verifier(f'sans l\'Explorateur : {n}',q.pop('ok',False),json.dumps(q,ensure_ascii=False)[:500]); verifier('   il n\'est pas revenu',bureau_a_nous()); fermer(fen('CabinetWClass'))
+    journal(30); commande('--rendre'); verifier('l\'Explorateur revient',attendre(explorateur_la,40)); time.sleep(8); q,t=sonde('annonces','controle'); verifier('ses annonces de fichiers aussi',q.get('ok') and q.get('tenues_par')=='explorer.exe',json.dumps(q)[:300]); commande('--quitter')
 titre('BILAN '+ETAPE); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('   raté :',x[1]) for x in BILAN if not x[0]]
 os._exit(1 if ETAPE=='controle' and any(not x[0] for x in BILAN) else 0)

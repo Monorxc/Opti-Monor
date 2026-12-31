@@ -92,3 +92,36 @@ def s_touche_rendue():
     return dict(ok=not u.RegisterHotKey(None,9,8,0x45))
 def s_magasin_marche():
     return dict(reglages=s_reglages(),calculatrice=apparait(lambda: ouvrir('shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App'),lambda f: 'alcul' in texte(f),25),ok=True)
+def carte(f,rvb):
+    l,h=200,120; open(f,'wb').write(b'BM'+struct.pack('<IHHI',54+l*h*3,0,0,54)+struct.pack('<IiiHHIIiiII',40,l,h,1,24,0,0,0,0,0,0)+bytes(reversed(rvb))*(l*h))
+def fond_actuel(): b=C.create_unicode_buffer(600); u.SystemParametersInfoW(0x73,600,b,0); return b.value
+def s_diaporama_choisir():
+    """Avec l'Explorateur : la personne choisit un diaporama de trois images, toutes les dix secondes."""
+    d=os.path.abspath('essai-fonds'); os.makedirs(d,exist_ok=True); [carte(os.path.join(d,f'fond{n}.bmp'),c) for n,c in enumerate([(150,40,40),(40,150,40),(40,40,150)],1)]
+    o.CoInitializeEx(None,2); V=C.c_void_p; i=V(); a=sh.SHCreateItemFromParsingName(C.c_wchar_p(d),None,C.byref(gu('{43826D1E-E718-42EE-BC55-A1E261C37BFE}')),C.byref(i))&0xffffffff; l=V(); b=sh.SHCreateShellItemArrayFromShellItem(i,C.byref(gu('{B63EA76D-1F85-456F-A19C-48159EFA858B}')),C.byref(l))&0xffffffff
+    r,p=creer('{C2CF3110-460E-4FC1-B9D0-8A1C0C9CC4BD}','{B92B56A9-8B55-4E14-9A89-0199BBB6F93B}'); x=hex(appel(p,12,l)); y=hex(appel(p,14,0,10000,types=[W.DWORD,W.UINT])); vus=[]; t=time.time()
+    while time.time()-t<32: f=fond_actuel(); f in vus or vus.append(f); time.sleep(.5)
+    ini=os.path.join(os.environ['APPDATA'],r'Microsoft\Windows\Themes\slideshow.ini'); return dict(ok=x=='0x0' and os.path.exists(ini),rend=[hex(a),hex(b),x,y],vus=vus,ini=open(ini,'rb').read()[:120].hex() if os.path.exists(ini) else None)
+def s_diaporama():
+    """Sans l'Explorateur : l'image du bureau change-t-elle encore ?"""
+    vus=[]; t=time.time(); quand=[]
+    while time.time()-t<55:
+        f=os.path.basename(fond_actuel())
+        if not vus or vus[-1]!=f: vus.append(f); quand.append(round(time.time()-t,1)); len(vus)==2 and photo_ici('diaporama')
+        time.sleep(.3)
+    r=S.run('reg query "HKCU\\Control Panel\\Desktop" /v WallPaper',shell=True,stdout=S.PIPE).stdout.decode('mbcs','replace').split('REG_SZ')[-1].strip(); return dict(ok=len(set(x for x in vus if x.startswith('fond')))>=3,vus=vus,quand=quand,registre=r)
+def s_ancrage_coins():
+    """Moitié, coin, puis tirée ailleurs : elle reprend sa taille. Échap : elle revient. Étirée au bord : rien. Au milieu : rien."""
+    p=S.Popen([sys.executable,'-c',"import tkinter as t;r=t.Tk();r.title('essai coins');r.geometry('500x300+300+200');r.mainloop()"]); attendre(lambda: fen(t='essai coins'),15); time.sleep(1); f=fen(t='essai coins')[0]; u.SetForegroundWindow(f); L_,HA=u.GetSystemMetrics(0),u.GetSystemMetrics(1); v={}
+    lacher=lambda: (u.mouse_event(4,0,0,0,0),time.sleep(.9)); prendre_=lambda b: (lambda r: tirer((r[0]+200,r[1]+14),b))(rect(f)); taille=lambda r:(r[2]-r[0],r[3]-r[1]); d=taille(rect(f))
+    prendre_((0,2)); time.sleep(.5); photo_ici('coin'); v['cadre']=len(fen('OptiMonor.Ancrage')); lacher(); v['coin']=rect(f); v['cadre_apres']=len(fen('OptiMonor.Ancrage'))
+    prendre_((L_//2,HA//2)); lacher(); v['reprise']=taille(rect(f)); a=rect(f); prendre_((L_-1,HA//2)); time.sleep(.4); touche_(0x1B); time.sleep(.3); lacher(); v['echap']=rect(f)==a or [a,rect(f)]
+    r=rect(f); tirer((r[0]+4,r[1]+150),(0,r[1]+150),20); time.sleep(.4); v['cadre_etiree']=len(fen('OptiMonor.Ancrage')); lacher(); v['etiree']=rect(f); u.MoveWindow(f,300,200,d[0],d[1],True); time.sleep(.3)
+    prendre_((L_-1,HA//2)); time.sleep(.4); lacher(); v['droite']=rect(f); p.kill(); c=v['coin']; e=v['etiree']
+    v['ok']=c[0]<=2 and c[1]<=2 and abs(taille(c)[0]-L_/2)<30 and abs(taille(c)[1]-HA/2)<60 and abs(v['reprise'][0]-d[0])<4 and abs(v['reprise'][1]-d[1])<4 and v['echap'] is True and v['cadre_etiree']==0 and v['cadre_apres']==0 and abs(taille(v['droite'])[0]-L_/2)<30; v['depart']=d; return v
+def s_environnement():
+    """Une variable changée dans les Paramètres : les programmes ouverts ensuite par la barre la voient-ils ?"""
+    n='OPTI_ESSAI'; w=str(int(time.time())); S.run(['setx',n,w],stdout=S.DEVNULL); time.sleep(3); c=os.path.abspath('var.cmd'); r=os.path.abspath('var.txt'); open(c,'w').write(f'@echo %{n}%> "{r}"\n'); os.path.exists(r) and os.remove(r)
+    a=set(fenetres()); touche_(0x5B,0x52); attendre(lambda: [f for f in neuves(a) if classe(f)=='#32770'],8); time.sleep(1); v=[f for f in neuves(a) if classe(f)=='#32770']
+    if not v: return dict(ok=False,erreur='Exécuter ne s\'ouvre pas')
+    e=u.FindWindowExW(v[0],None,'ComboBox',None); u.SendMessageW.argtypes=[H,W.UINT,W.WPARAM,C.c_void_p]; b=C.create_unicode_buffer(f'"{c}"'); u.SendMessageW(e,0xC,0,C.cast(b,C.c_void_p)); time.sleep(.4); u.PostMessageW(v[0],0x111,1,0); attendre(lambda: os.path.exists(r),8); time.sleep(.5); q=open(r).read().strip() if os.path.exists(r) else None; return dict(ok=q==w,vue=q,voulue=w)
