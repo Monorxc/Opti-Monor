@@ -1,6 +1,6 @@
 """Sans l'Explorateur, rien ne se perd : chaque fonction que la barre a reprise est essayée pour de vrai, notre barre à sa place.
 Une seule perdue, et l'essai échoue. Machines de GitHub seulement : ce programme ferme l'Explorateur et prend la souris.
-    controle.py <dossier de sortie> <Barre.exe>"""
+    controle.py <dossier de sortie> <Barre.exe> [seulement ces lignes…]"""
 from commun import *
 import json, faulthandler
 faulthandler.dump_traceback_later(2400,exit=True,file=sys.stderr)
@@ -62,6 +62,7 @@ dossier_montrer|Un fichier montré dans son dossier, par un programme
 boite_ouvrir|Fenêtre « Ouvrir »
 corbeille|Mettre à la Corbeille
 bureaux|Bureaux virtuels de la barre, au clavier'''.split('\n')]
+LISTE=[x for x in LISTE if x[0] in sys.argv[3:] or not sys.argv[3:]]
 silence('reg','add',r'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE','/v','DisablePrivacyExperience','/t','REG_DWORD','/d','1','/f')
 silence('reg','add',r'HKLM\SOFTWARE\Policies\Microsoft\Edge','/v','HideFirstRunExperience','/t','REG_DWORD','/d','1','/f')
 titre('Avec l\'Explorateur'); dire('un diaporama est choisi',json.dumps(sonde('diaporama_choisir'),ensure_ascii=False)[:900])

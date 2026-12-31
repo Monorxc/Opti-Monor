@@ -327,7 +327,7 @@ def s_bureaux():
     d=dict(prets=attendre(lambda: len(ou())==3,15)); time.sleep(1); vues=lambda: sorted(n for n,x in ou().items() if u.IsWindowVisible(x)); voir=lambda v: attendre(lambda: vues()==sorted(v),6)
     G,D_=(0x11,0x5b,0x25),(0x11,0x5b,0x27)
     try:
-        t=time.time(); d['depart']=voir(noms[:2]); frapper(0x11,0x5b,0x44); d['un_de_plus']=voir([]); frapper(*G); d['revenir']=voir(noms[:2]); frapper(*D_); d['aller']=voir([])
+        t=time.time(); d['depart']=voir(noms[:2]); frapper(0x11,0x5b,0x44); d['un_de_plus']=voir([]); frapper(*G); d['revenir']=voir(noms[:2]); frapper(*D_); d['aller']=voir([]); u.AllowSetForegroundWindow(-1) # comme après un clic de la personne : Windows laisse le programme passer devant
         d['rappelle']=attendre(lambda: vues()==sorted(noms[:2]),14); u.SetForegroundWindow.argtypes=[H]; u.SetForegroundWindow(ou()['essai un']); time.sleep(.5); frapper(0x11,0x5b,0x10,0x27); d['emporter']=voir(['essai un']); frapper(0x11,0x5b,0x73); d['fermer']=voir(noms[:2])
         d['ok']=all(v is not None for v in d.values()); d['vues']=vues()
     finally: [p.kill() for p in P]
