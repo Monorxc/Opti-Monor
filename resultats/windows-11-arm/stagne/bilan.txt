@@ -1,55 +1,350 @@
 début stagne
-09:29:36 OK     machine propre 
-09:29:58 photo stagne-0-avant
-09:29:58     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7656, 43)] | nos programmes [] | notes []
-09:29:58    explorateurs : [(7656, 'de', 'parti', 7632)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+10:06:05 OK     machine propre 
+10:06:28 photo stagne-0-avant
+10:06:28     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7552, 43)] | nos programmes [] | notes []
+10:06:28    explorateurs : [(7552, 'de', 'parti', 7528)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
 
 ===== Stagne 0, --rendre
-09:30:21 OK     stagne 0 : la place est prise 
-09:30:53 arrêtée à [True, False, False] fenêtres []
-09:30:57 (0, 3.51)
-09:31:18 elle reprend False
-09:31:21 ECHEC  stagne 0, --rendre : la copie est entière (False, 0.0, [])
-09:31:21     ensuite bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6552, 54)] | nos programmes [(1420, 21, 8048)] | notes []
-09:31:21 OK     stagne 0, --rendre : un bureau et une barre 0.0
+10:06:45 OK     stagne 0 : la place est prise 
+10:07:16 octets 77676954 arrêtée à [True, False, False] fenêtres []
+10:07:26 (1, 9.48)
+10:07:41 elle reprend True
+10:08:05 OK     stagne 0, --rendre : la copie est entière (True, 18.67, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:08:05     ensuite bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10604, 61)] | nos programmes [(1608, 19, 9092), (2376, 2, 1608)] | notes []
+10:08:05 OK     stagne 0, --rendre : un bureau et une barre 0.0
    journal de la barre :
-       31/12 09:30:18 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 09:30:18 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 09:30:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 09:30:20 annonces de fichiers : elles circulent
-       31/12 09:30:56 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:06:42 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 10:06:43 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 10:06:44 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:06:44 annonces de fichiers : elles circulent
+       31/12 10:07:18 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:07:27 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:07:41 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:07:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:07:59 la copie ou la question du bureau est finie
 
 ===== Stagne 1, barre arrêtée net
-09:31:39 OK     stagne 1 : la place est prise 
-09:32:07 arrêtée à [True, True, False] fenêtres []
-09:32:32 elle reprend True
-09:32:45 OK     stagne 1, barre arrêtée net : la copie est entière (True, 7.06, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
-09:32:45     ensuite bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(8152, 48)] | nos programmes [(5780, 2, 1088), (8520, 16, 1088), (4036, 1, 9004), (888, 6, 8520)] | notes ['arret\t1798738357', 'coupe', 'place\t393236', 'ancien\t8152\t134432119540819086', 'interface\t1']
-09:32:45 OK     stagne 1, barre arrêtée net : un bureau et une barre 0.0
+10:08:40 OK     stagne 1 : la place est prise 
+10:09:08 octets 1856064604 arrêtée à [True, True, False] fenêtres []
+10:09:33 elle reprend True
+10:09:43 OK     stagne 1, barre arrêtée net : la copie est entière (True, 6.39, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:09:43     ensuite bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4512, 67)] | nos programmes [(1028, 2, 1704), (9480, 2, 1028)] | notes ['place\t131874']
+10:09:43 OK     stagne 1, barre arrêtée net : un bureau et une barre 0.0
    journal de la barre :
-       31/12 09:30:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 09:30:20 annonces de fichiers : elles circulent
-       31/12 09:30:56 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 09:31:24 l'Explorateur garde sa place pour l'instant : Demarrage
-       31/12 09:31:38 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 09:31:39 annonces de fichiers : elles circulent
-       31/12 09:32:09 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 09:32:33 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 09:32:37 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 09:32:39 la copie ou la question du bureau est finie
+       31/12 10:07:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:07:59 la copie ou la question du bureau est finie
+       31/12 10:08:06 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:08:08 l'Explorateur garde sa place pour l'instant : Demarrage
+       31/12 10:08:18 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:08:39 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:08:39 annonces de fichiers : elles circulent
+       31/12 10:09:10 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 10:09:34 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:09:40 la copie ou la question du bureau est finie
 
 ===== Stagne 2, rien
-09:32:59 OK     stagne 2 : la place est prise 
-09:33:29 arrêtée à [True, False, False] fenêtres []
-09:33:54 elle reprend True
-Traceback (most recent call last):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 1258, in <module>
-    time.sleep(3); tout=[x for x in GROS if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
-                                                                                    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.13.17\arm64\Lib\filecmp.py", line 64, in cmp
-    outcome = _do_cmp(f1, f2)
-  File "C:\hostedtoolcache\windows\Python\3.13.17\arm64\Lib\filecmp.py", line 77, in _do_cmp
-    with open(f1, 'rb') as fp1, open(f2, 'rb') as fp2:
-                                ~~~~^^^^^^^^^^
-PermissionError: [Errno 13] Permission denied: 'C:\\Users\\runneradmin\\Desktop\\gros 2.bin'
-code de fin : 1
+10:09:53 OK     stagne 2 : la place est prise 
+10:10:20 octets 1543586202 arrêtée à [True, True, False] fenêtres []
+10:10:45 elle reprend True
+10:10:48 OK     stagne 2, rien : la copie est entière (True, 0.3, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:10:48     ensuite bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(10712, 19, 9092), (7004, 1, 2912), (2412, 12, 10712)] | notes ['coupe', 'interface\t1', 'place\t197512']
+10:10:48 OK     stagne 2, rien : un bureau et une barre 0.0
+   journal de la barre :
+       31/12 10:09:34 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:09:40 la copie ou la question du bureau est finie
+       31/12 10:09:44 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:09:45 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 10:09:47 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:09:52 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:09:52 annonces de fichiers : elles circulent
+       31/12 10:10:29 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:10:32 icônes près de l'heure : les 2 de Windows sont là
+       31/12 10:10:43 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+
+===== Stagne 3, --rendre
+10:11:01 OK     stagne 3 : la place est prise 
+10:11:28 octets 1543586202 arrêtée à [True, True, False] fenêtres []
+10:11:37 (1, 9.48)
+10:11:53 elle reprend True
+10:12:02 OK     stagne 3, --rendre : la copie est entière (True, 5.96, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:12:02     ensuite bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2784, 52)] | nos programmes [(7372, 25, 9092), (6468, 2, 7372)] | notes []
+10:12:02 OK     stagne 3, --rendre : un bureau et une barre 0.0
+   journal de la barre :
+       31/12 10:10:49 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:10:54 la copie ou la question du bureau est finie
+       31/12 10:10:55 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:11:00 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:11:01 annonces de fichiers : elles circulent
+       31/12 10:11:30 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:11:40 icônes près de l'heure : les 2 de Windows sont là
+       31/12 10:11:41 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:11:54 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:11:59 la copie ou la question du bureau est finie
+
+===== Stagne 4, barre arrêtée net
+10:12:07 OK     stagne 4 : la place est prise 
+10:12:34 octets 1537294746 arrêtée à [True, True, False] fenêtres []
+10:12:59 elle reprend True
+10:13:08 OK     stagne 4, barre arrêtée net : la copie est entière (True, 6.35, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:13:08     ensuite bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 700) | explorateurs [(9440, 57)] | nos programmes [(3264, 2, 10644), (11212, 16, 10644), (5388, 1, 2940)] | notes ['arret\t1798740780', 'coupe', 'place\t525030']
+10:13:08 OK     stagne 4, barre arrêtée net : un bureau et une barre 0.0
+   journal de la barre :
+       31/12 10:11:41 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:11:54 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:11:59 la copie ou la question du bureau est finie
+       31/12 10:12:03 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:12:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:12:06 annonces de fichiers : elles circulent
+       31/12 10:12:36 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 10:13:00 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:13:00 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 10:13:05 la copie ou la question du bureau est finie
+
+===== Stagne 5, rien
+10:13:14 OK     stagne 5 : la place est prise 
+10:13:41 octets 1575043482 arrêtée à [True, True, False] fenêtres []
+10:14:06 elle reprend True
+10:14:09 OK     stagne 5, rien : la copie est entière (True, 0.3, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:14:09     ensuite bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(9592, 18, 9092), (6900, 1, 1464), (7548, 12, 9592)] | notes ['coupe', 'interface\t1', 'place\t459656']
+10:14:09 OK     stagne 5, rien : un bureau et une barre 0.0
+   journal de la barre :
+       31/12 10:12:36 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 10:13:00 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:13:00 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 10:13:05 la copie ou la question du bureau est finie
+       31/12 10:13:10 Windows avait déplacé des icônes du bureau : 14 déplacements défaits
+       31/12 10:13:13 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:13:14 annonces de fichiers : elles circulent
+       31/12 10:13:52 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:13:53 icônes près de l'heure : les 1 de Windows sont là
+       31/12 10:14:06 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+
+===== Stagne 6, dossier, --rendre
+10:14:20 OK     stagne 6 : la place est prise 
+10:14:32 fils arrêtés 4 sur 22 [True, True, False]
+10:14:36 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres []
+10:14:36 notre bureau fermé en 0.04 encore là après 3.5 s True
+10:14:46 OK     stagne 6, dossier, --rendre : la copie est entière (True, 9.13, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:14:46 OK     stagne 6 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:14:09 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:14:14 la copie ou la question du bureau est finie
+       31/12 10:14:15 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:14:19 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:14:20 annonces de fichiers : elles circulent
+       31/12 10:14:33 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:14:33 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:14:42 la copie ou la question du bureau est finie
+
+===== Stagne 7, dossier, --quitter
+10:14:51 OK     stagne 7 : la place est prise 
+10:15:04 fils arrêtés 4 sur 22 [True, True, False]
+10:15:07 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres []
+10:15:07 notre bureau fermé en 0.04 encore là après 3.5 s True
+10:15:15 OK     stagne 7, dossier, --quitter : la copie est entière (True, 6.4, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:15:15 OK     stagne 7 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:14:33 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:14:42 la copie ou la question du bureau est finie
+       31/12 10:14:47 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:14:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:14:51 annonces de fichiers : elles circulent
+       31/12 10:15:04 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:15:10 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:15:13 la copie ou la question du bureau est finie
+
+===== Stagne 8, dossier, --rendre
+10:15:19 OK     stagne 8 : la place est prise 
+10:15:32 fils arrêtés 4 sur 22 [True, True, False]
+10:15:35 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres []
+10:15:35 notre bureau fermé en 0.07 encore là après 3.5 s True
+10:15:52 OK     stagne 8, dossier, --rendre : la copie est entière (True, 15.58, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:15:52 OK     stagne 8 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:15:10 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:15:13 la copie ou la question du bureau est finie
+       31/12 10:15:18 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:15:19 annonces de fichiers : elles circulent
+       31/12 10:15:32 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:15:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:15:46 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:15:51 la copie ou la question du bureau est finie
+
+===== Stagne 9, dossier, --quitter
+10:15:56 OK     stagne 9 : la place est prise 
+10:16:09 fils arrêtés 4 sur 23 [True, True, False]
+10:16:12 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres []
+10:16:12 notre bureau fermé en 0.06 encore là après 3.5 s True
+10:16:20 OK     stagne 9, dossier, --quitter : la copie est entière (True, 6.87, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:16:20 OK     stagne 9 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:15:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:15:46 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:15:51 la copie ou la question du bureau est finie
+       31/12 10:15:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:15:56 annonces de fichiers : elles circulent
+       31/12 10:16:09 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:16:15 Windows avait déplacé des icônes du bureau : 10 déplacements défaits
+       31/12 10:16:19 la copie ou la question du bureau est finie
+
+===== Stagne 10, dossier, --rendre
+10:16:25 OK     stagne 10 : la place est prise 
+10:16:37 fils arrêtés 1 sur 22 [True, True, False]
+10:16:52 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres ['OperationStatusWindow']
+10:16:52 notre bureau fermé en 0.07 encore là après 15 s True
+10:16:59 OK     stagne 10, dossier, --rendre : la copie est entière (True, 6.06, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:16:59 OK     stagne 10 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:16:15 Windows avait déplacé des icônes du bureau : 10 déplacements défaits
+       31/12 10:16:19 la copie ou la question du bureau est finie
+       31/12 10:16:24 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:16:24 annonces de fichiers : elles circulent
+       31/12 10:16:37 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:16:38 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:16:52 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:16:58 la copie ou la question du bureau est finie
+
+===== Stagne 11, dossier, --quitter
+10:17:04 OK     stagne 11 : la place est prise 
+10:17:16 fils arrêtés 1 sur 23 [True, True, False]
+10:17:31 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres ['OperationStatusWindow']
+10:17:31 notre bureau fermé en 0.06 encore là après 15 s True
+10:17:38 OK     stagne 11, dossier, --quitter : la copie est entière (True, 6.36, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:17:38 OK     stagne 11 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:16:38 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:16:52 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:16:58 la copie ou la question du bureau est finie
+       31/12 10:17:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:17:03 annonces de fichiers : elles circulent
+       31/12 10:17:16 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:17:23 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:17:37 la copie ou la question du bureau est finie
+
+===== Stagne 12, dossier, --rendre
+10:17:43 OK     stagne 12 : la place est prise 
+10:17:55 fils arrêtés 1 sur 22 [True, True, False]
+10:18:10 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres ['OperationStatusWindow']
+10:18:10 notre bureau fermé en 0.04 encore là après 15 s True
+10:18:17 OK     stagne 12, dossier, --rendre : la copie est entière (True, 6.06, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:18:17 OK     stagne 12 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:17:23 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:17:37 la copie ou la question du bureau est finie
+       31/12 10:17:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:17:42 annonces de fichiers : elles circulent
+       31/12 10:17:56 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:17:56 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:18:10 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:18:16 la copie ou la question du bureau est finie
+
+===== Stagne 13, dossier, --quitter
+10:18:22 OK     stagne 13 : la place est prise 
+10:18:34 fils arrêtés 1 sur 22 [True, True, False]
+10:18:49 vraiment à l'arrêt True [671088640, 671088640, -1] fenêtres ['OperationStatusWindow']
+10:18:49 notre bureau fermé en 0.05 encore là après 15 s True
+10:18:57 OK     stagne 13, dossier, --quitter : la copie est entière (True, 6.06, ['gros 0.bin', 'gros 1.bin', 'gros 2.bin'])
+10:18:57 OK     stagne 13 : l'Explorateur est là 0.0
+   journal de la barre :
+       31/12 10:17:56 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:18:10 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:18:16 la copie ou la question du bureau est finie
+       31/12 10:18:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:18:21 annonces de fichiers : elles circulent
+       31/12 10:18:35 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:18:41 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:18:55 la copie ou la question du bureau est finie
+10:20:23 OK     sans copie, tout se ferme vite [((0, 5.98), False), ((0, 5.79), False), ((0, 5.69), False), ((0, 5.83), False), ((0, 6.67), False), ((0, 6.7), False)]
+
+===== Fin
+10:20:26 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+10:20:26 réglages relus après 0.0 s
+10:20:26 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+10:20:26 photo stagne-99-fin
+10:20:26    explorateurs : [(10228, 'de', 'parti', 3444)] | fenêtres [('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 10:11:54 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:11:59 la copie ou la question du bureau est finie
+       31/12 10:12:03 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:12:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:12:06 annonces de fichiers : elles circulent
+       31/12 10:12:36 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 10:13:00 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:13:00 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 10:13:05 la copie ou la question du bureau est finie
+       31/12 10:13:10 Windows avait déplacé des icônes du bureau : 14 déplacements défaits
+       31/12 10:13:13 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:13:14 annonces de fichiers : elles circulent
+       31/12 10:13:52 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:13:53 icônes près de l'heure : les 1 de Windows sont là
+       31/12 10:14:06 notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé
+       31/12 10:14:09 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:14:14 la copie ou la question du bureau est finie
+       31/12 10:14:15 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:14:19 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:14:20 annonces de fichiers : elles circulent
+       31/12 10:14:33 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:14:33 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:14:42 la copie ou la question du bureau est finie
+       31/12 10:14:47 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:14:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:14:51 annonces de fichiers : elles circulent
+       31/12 10:15:04 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:15:10 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:15:13 la copie ou la question du bureau est finie
+       31/12 10:15:18 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:15:19 annonces de fichiers : elles circulent
+       31/12 10:15:32 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:15:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:15:46 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:15:51 la copie ou la question du bureau est finie
+       31/12 10:15:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:15:56 annonces de fichiers : elles circulent
+       31/12 10:16:09 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:16:15 Windows avait déplacé des icônes du bureau : 10 déplacements défaits
+       31/12 10:16:19 la copie ou la question du bureau est finie
+       31/12 10:16:24 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:16:24 annonces de fichiers : elles circulent
+       31/12 10:16:37 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:16:38 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:16:52 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:16:58 la copie ou la question du bureau est finie
+       31/12 10:17:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:17:03 annonces de fichiers : elles circulent
+       31/12 10:17:16 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:17:23 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:17:37 la copie ou la question du bureau est finie
+       31/12 10:17:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:17:42 annonces de fichiers : elles circulent
+       31/12 10:17:56 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:17:56 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 10:18:10 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:18:16 la copie ou la question du bureau est finie
+       31/12 10:18:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:18:21 annonces de fichiers : elles circulent
+       31/12 10:18:35 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 10:18:41 Windows avait déplacé des icônes du bureau : 9 déplacements défaits
+       31/12 10:18:55 la copie ou la question du bureau est finie
+       31/12 10:19:00 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:19:00 annonces de fichiers : elles circulent
+       31/12 10:19:09 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:19:14 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:19:14 annonces de fichiers : elles circulent
+       31/12 10:19:23 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:19:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:19:28 annonces de fichiers : elles circulent
+       31/12 10:19:37 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:19:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:19:42 annonces de fichiers : elles circulent
+       31/12 10:19:51 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:19:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:19:57 annonces de fichiers : elles circulent
+       31/12 10:20:06 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+       31/12 10:20:11 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 10:20:12 annonces de fichiers : elles circulent
+       31/12 10:20:21 Windows avait déplacé des icônes du bureau : 7 déplacements défaits
+10:20:50 PLANTAGES 
+
+===== BILAN stagne
+46 réussis, 0 ratés
+code de fin : 0
