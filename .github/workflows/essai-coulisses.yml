@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['mesures 1200','reprises 1400','moment 600','unites 1']
+        lot: ['permanent 1500','reprises 1400','unites 1']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     env:

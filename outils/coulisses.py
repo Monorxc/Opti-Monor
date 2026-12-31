@@ -168,9 +168,8 @@ if ETAPE=='moment':
         dire(cas,'| fermé à',ferme,'| marques',{m:t for m,t in vues.items() if 'Has' in m or 'Tasks' in m},'| partis',lire())
         if ferme: explorateur_la() or S.Popen([r'C:\Windows\explorer.exe'],**RIEN); time.sleep(40); dire('   après le retour',lire())
 if ETAPE=='reprises':
-    poser(['bureau_com','choisir_programme','proprietes_nous','diaporama_choisir','ancrage_coins','environnement'],'avec'); garde=S.Popen([sys.executable,'-c',"import ctypes as C,time,ctypes.wintypes as W\nu=C.windll.user32;t=time.time()\nwhile time.time()-t<240 and not u.RegisterHotKey(None,1,8,0x45): time.sleep(.002)\nprint('pris',flush=True);time.sleep(28)"],stdout=S.PIPE)
-    place(); poser(['diaporama','ancrage_coins','ancrage','shell_tout_reduire','environnement','place32','annonces','dossier_ouvert','transferts','bureau_com','choisir_programme','proprietes_nous'],'sans'); dire('Windows + E avait été',garde.poll() is not None and garde.stdout.read()); photo('fin'); journal(30)
-    commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(6); poser(['diaporama','ancrage'],'apres'); dire('restes',[(classe(f),nom_de(pid_de(f))) for f in fenetres(False) if classe(f).startswith('OptiMonor')]); commande('--quitter')
+    poser(['diaporama_choisir','ancrage_coins'],'avec'); place(); poser(['ancrage_coins','ancrage_contour','appel_repliee','icone_qui_bouge','annonces','dossier_ouvert','transferts','bureau_com','choisir_programme','diaporama'],'sans'); photo('fin'); journal(40)
+    commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(6); poser(['annonces','diaporama','ancrage_coins','bureau_com'],'apres'); commande('--quitter'); time.sleep(2); dire('restes',[(classe(f),nom_de(pid_de(f))) for f in fenetres(False) if classe(f).startswith('OptiMonor')],nos())
 if ETAPE=='controle':
     # La liste qui reste : chaque fonction reprise à l'Explorateur, essayée sans lui. Une seule perdue, et l'essai échoue.
     ps1("$i=0") ; sonde('diaporama_choisir','avec'); place()

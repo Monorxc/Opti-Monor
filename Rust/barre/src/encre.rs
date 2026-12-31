@@ -1,6 +1,6 @@
 //! L'encre des icônes qui ne sont pas à nous. Beaucoup de programmes dessinent la leur toute blanche, pour une barre sombre, ou toute noire :
-//! sur un verre qui a changé de clarté, elle disparaît. Une icône sans couleur qui ne se lirait pas y est retournée, du clair au foncé.
-//! Une icône en couleurs reste telle quelle, et une pochette aussi.
+//! sur un verre qui a changé de clarté, elle disparaît. Une icône dessinée d'une seule encre, qui ne se lirait pas, y est retournée, du clair
+//! au foncé. Tout le reste n'est jamais touché : plusieurs couleurs, du noir et du blanc ensemble, un fond plein, une pochette.
 use smooth_compose::Bitmap;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -14,8 +14,10 @@ const VISIBLE: f32 = 2.2;
 /// La part d'une icône qui doit se détacher.
 const ASSEZ: f32 = 0.35;
 
-/// Au moins cette part sans couleur : une icône blanche à quatre carreaux de couleur garde son blanc.
-const SANS_COULEUR: f32 = 0.85;
+/// Au moins cette part de l'icône est de la même encre grise : le reste n'est que le flou de ses bords.
+const UNE_ENCRE: f32 = 0.97;
+/// À partir de cette part de son carré, elle a un fond, qui se voit tout seul.
+const PLEIN: f32 = 0.70;
 
 type Retournees = [Option<Option<Rc<Bitmap>>>; 2];
 thread_local! {
@@ -40,15 +42,19 @@ fn au_pire(l: f32, nuit: bool) -> f32 {
 fn pixels(b: &Bitmap) -> impl Iterator<Item = ([f32; 3], f32)> + '_ {
     b.bgra.chunks_exact(4).filter(|p| p[3] > 24).map(|p| ([0, 1, 2].map(|i| (p[i] as f32 / p[3] as f32).min(1.0)), p[3] as f32 / 255.0))
 }
-/// La part de l'icône qui se détache d'un verre pâle ou sombre, et la part qui n'a pas de couleur.
-fn regarder(b: &Bitmap, nuit: bool) -> (f32, f32) {
-    let (mut tout, mut net, mut gris) = (0.0f32, 0.0, 0.0);
-    for (c, a) in pixels(b) {
-        tout += a;
-        net += if au_pire(clarte(c), nuit) >= VISIBLE { a } else { 0.0 };
-        gris += if c.iter().copied().fold(0.0, f32::max) - c.iter().copied().fold(1.0, f32::min) < 0.16 { a } else { 0.0 };
+/// La part de l'icône qui se détache d'un verre pâle ou sombre.
+fn nette(b: &Bitmap, nuit: bool) -> f32 {
+    let (tout, net) = pixels(b).fold((0.0, 0.0), |(t, n), (c, a)| (t + a, n + if au_pire(clarte(c), nuit) >= VISIBLE { a } else { 0.0 }));
+    if tout == 0.0 { 1.0 } else { net / tout }
+}
+/// Un simple dessin d'une seule encre, blanche, grise ou noire, sans fond.
+fn une_encre(b: &Bitmap) -> bool {
+    let (tout, somme) = pixels(b).fold((0.0f32, 0.0), |(t, s), (c, a)| (t + a, s + a * (c[0] + c[1] + c[2]) / 3.0));
+    if tout == 0.0 || tout > PLEIN * (b.w * b.h) as f32 {
+        return false;
     }
-    if tout == 0.0 { (1.0, 0.0) } else { (net / tout, gris / tout) }
+    let encre = somme / tout;
+    pixels(b).filter(|(c, _)| c.iter().all(|v| (v - encre).abs() < 0.14)).map(|p| p.1).sum::<f32>() >= UNE_ENCRE * tout
 }
 /// Du clair au foncé, ou l'inverse, sans changer la couleur.
 fn retourner(b: &Bitmap, nuit: bool) -> Rc<Bitmap> {
@@ -79,8 +85,7 @@ pub fn pour(b: &Rc<Bitmap>, nuit: bool) -> Rc<Bitmap> {
         let retournee = v.get_mut(&cle).and_then(|x| {
             x.1[nuit as usize]
                 .get_or_insert_with(|| {
-                    let (net, gris) = regarder(b, nuit);
-                    (net < ASSEZ && gris > SANS_COULEUR).then(|| retourner(b, nuit))
+                    (nette(b, nuit) < ASSEZ && une_encre(b)).then(|| retourner(b, nuit))
                 })
                 .clone()
         });
@@ -112,7 +117,7 @@ mod essais {
             let b = rond(c);
             for nuit in [false, true] {
                 let p = pour(&b, nuit);
-                let (net, _) = regarder(&p, nuit);
+                let net = nette(&p, nuit);
                 assert!(net > 0.95, "{c:?} sur un verre {} : {:.0} % se voit", if nuit { "sombre" } else { "pâle" }, net * 100.0);
                 // Le trait du milieu, bien plus que le minimum.
                 let m = pixels(&p).map(|p| au_pire(clarte(p.0), nuit)).fold(f32::MAX, f32::min);
@@ -122,29 +127,71 @@ mod essais {
             assert!(change(&b));
         }
     }
-    /// Celle de la capture : un boîtier blanc avec un voyant bleu, presque invisible sur un verre pâle.
-    #[test]
-    fn son_boitier_blanc() {
-        let b = icone(|x, y| match (x, y) {
-            (2..=4, 6..=9) => [255, 200, 90, 255],
-            (1..=14, 4..=11) => [224, 224, 224, 255],
-            _ => [0; 4],
-        });
-        assert!(regarder(&b, false).0 < 0.05, "invisible avant");
-        let p = pour(&b, false);
-        assert!(regarder(&p, false).0 > 0.95);
-        // Le voyant reste bleu.
-        let v = &p.bgra[(7 * 16 + 3) * 4..][..3];
-        assert!(v[0] > v[1] && v[1] > v[2], "{v:?}");
-        assert!(Rc::ptr_eq(&pour(&b, true), &b), "sur un verre sombre, elle est très bien");
-    }
     #[test]
     fn les_couleurs_restent() {
-        // Un dossier jaune, un logo rouge, un damier noir et blanc : reconnaissables tels quels.
-        for b in [rond([60, 200, 255]), rond([30, 30, 230]), icone(|x, _| if x < 8 { [0, 0, 0, 255] } else { [255; 4] })] {
+        let carre = |c: [u8; 4], trait_: [u8; 4]| icone(move |x, y| if (6..10).contains(&x) && y > 3 { trait_ } else { c });
+        let (blanc, noir, vide) = ([255; 4], [0, 0, 0, 255], [0; 4]);
+        for b in [
+            // Un dossier jaune, un logo rouge, un damier noir et blanc.
+            rond([60, 200, 255]),
+            rond([30, 30, 230]),
+            icone(|x, _| if x < 8 { noir } else { blanc }),
+            // Un fond plein, avec un dessin noir, coloré ou découpé dedans.
+            carre(blanc, noir),
+            carre(blanc, [200, 120, 20, 255]),
+            carre(blanc, vide),
+            carre(noir, blanc),
+            // Un dessin blanc, avec un peu de noir ou une petite touche de couleur.
+            icone(|x, y| if y < 6 { vide } else if x == 8 { noir } else { blanc }),
+            icone(|x, y| if y < 6 { vide } else if x == 8 { [255, 200, 90, 255] } else { blanc }),
+        ] {
             assert!([false, true].iter().all(|n| Rc::ptr_eq(&pour(&b, *n), &b)));
             assert!(!change(&b));
         }
         assert!(!change(&icone(|_, _| [0; 4])), "une icône vide ne gêne personne");
+    }
+    /// Toutes les vraies icônes de ce PC. Avec `ICONES=<fichier.bmp>`, une planche : chaque ligne, une icône telle quelle sur un verre pâle et sur
+    /// un verre sombre, puis avec la première règle (six dixièmes de gris), puis avec celle d'aujourd'hui.
+    #[test]
+    #[ignore = "lit les applications de ce PC"]
+    fn vraies_icones() {
+        let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) };
+        let avant = |b: &Rc<Bitmap>, nuit: bool| {
+            let (tout, gris) = pixels(b).fold((0.0, 0.0), |(t, g), (c, a)| (t + a, g + if c.iter().copied().fold(0.0, f32::max) - c.iter().copied().fold(1.0, f32::min) < 0.16 { a } else { 0.0 }));
+            if nette(b, nuit) < ASSEZ && gris > 0.6 * tout { retourner(b, nuit) } else { b.clone() }
+        };
+        const C: usize = 48;
+        const L: usize = 6 * (C + 12);
+        let (mut lignes, mut n): (Vec<u8>, usize) = (vec![], 0);
+        for (nom, ouvrir) in crate::index::applications() {
+            let cle = ouvrir.strip_prefix("shell:AppsFolder\\").unwrap_or(&ouvrir).to_string();
+            let Some((l, h, px)) = crate::fenetres::icone(&cle, "", C as i32).filter(|i| (i.0, i.1) == (C as u32, C as u32)) else { continue };
+            n += 1;
+            let b = Bitmap::new(l, h, px);
+            let v = [b.clone(), b.clone(), avant(&b, false), avant(&b, true), pour(&b, false), pour(&b, true)];
+            let nommee = ["7-Zip File Manager", "A propos de Java", "Microsoft Store"].contains(&nom.as_str());
+            if !nommee && v.iter().all(|x| Rc::ptr_eq(x, &b)) {
+                continue;
+            }
+            println!("{nom} : première règle {}, aujourd'hui {}", if Rc::ptr_eq(&v[2], &b) && Rc::ptr_eq(&v[3], &b) { "telle quelle" } else { "retournée" }, if change(&b) { "retournée" } else { "telle quelle" });
+            assert!(!nommee || !change(&b), "{nom} a plusieurs couleurs ou un fond");
+            for y in 0..C + 12 {
+                for x in 0..L {
+                    let (i, dx) = (x / (C + 12), x % (C + 12));
+                    let fond = if i % 2 == 0 { [232.0, 214.0, 226.0] } else { [58.0, 44.0, 40.0] };
+                    let dans = (6..C + 6).contains(&dx) && (6..C + 6).contains(&y);
+                    let p = if dans { let o = ((y - 6) * C + dx - 6) * 4; &v[i].bgra[o..o + 4] } else { &[0; 4][..] };
+                    lignes.extend([0, 1, 2].map(|k| (p[k] as f32 + fond[k] * (1.0 - p[3] as f32 / 255.0)).round() as u8).into_iter().chain([255]));
+                }
+            }
+        }
+        println!("{n} icônes lues");
+        if let Ok(f) = std::env::var("ICONES") {
+            let h = (lignes.len() / 4 / L) as i32;
+            let mut o = b"BM".to_vec();
+            [54 + lignes.len() as u32, 0, 54, 40, L as u32, (-h) as u32, 1 | 32 << 16, 0, 0, 0, 0, 0, 0].iter().for_each(|v| o.extend(v.to_le_bytes()));
+            o.extend(lignes);
+            std::fs::write(f, o).unwrap();
+        }
     }
 }

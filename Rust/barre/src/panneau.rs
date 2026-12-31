@@ -8,6 +8,7 @@ use crate::langue::{anglais, t, tf, virgule};
 use crate::maintenant;
 use crate::clavier::windows_et;
 use crate::musique::Ordre;
+use crate::repli::FACONS;
 use crate::reglages::{Champ, Cote, Genre, CHAMPS, TAILLES};
 use crate::son::{Demande, Son, Table};
 use crate::surface::{Plaquette, MARGE};
@@ -48,6 +49,8 @@ pub enum Action {
     Personnaliser,
     Onglet(usize),
     Regler(Champ, i32),
+    /// Ce que devient la barre quand une fenêtre passe dessous (`repli::FACONS`).
+    Facon(usize),
     Glisser(Champ),
     Montrer(Genre),
     /// Une taille prête.
@@ -135,7 +138,7 @@ impl Panneau {
 }
 
 /// Place de la fenêtre du panneau : le plus grand qu'il puisse être.
-const FENETRE: (f32, f32) = (460.0, 640.0);
+pub const FENETRE: (f32, f32) = (460.0, 640.0);
 /// « Modifier la barre » : sa largeur, ses marges, et où commencent ses lignes.
 pub const REGLAGES: f32 = 440.0;
 pub const COTE: f32 = 18.0;
@@ -173,6 +176,10 @@ pub enum Croquis {
     /// La barre par-dessus la fenêtre agrandie, la fenêtre arrêtée à la barre, la fenêtre devant la barre.
     Flotte,
     Arretee,
+    /// Repliée en un trait, partie le temps de la fenêtre, partie tout le temps.
+    Repliee,
+    Effacee,
+    Cachee,
     Derriere,
     /// Où sont le logo de Windows et les programmes, de 0 (gauche) à 1 (droite).
     Places(f32, f32),
@@ -362,10 +369,13 @@ impl Barre {
                         v.push(Note(if self.reglages.oui(Champ::Explorateur) { "Les autres écrans gardent la barre de Windows." } else { "Sans l'Explorateur, les autres écrans n'ont pas de barre." }));
                     }
                 }
-                v.push(Ligne::Croquis("Les fenêtres agrandies", vec![(self::Croquis::Flotte, "Sous la barre", Action::Regler(Champ::Fenetres, 0)), (self::Croquis::Arretee, "Arrêtées à la barre", Action::Regler(Champ::Fenetres, crate::barre::ARRETEES)), (self::Croquis::Derriere, "Devant la barre", Action::Regler(Champ::Fenetres, crate::barre::DEVANT_ELLE))]));
-                v.push(Choix("Se cacher", Champ::Cacher, vec![("Non", 0), ("Toujours", 1), ("Si une fenêtre la touche", 2)]));
-                if self.reglages.de(Champ::Fenetres) == 0 && !self.se_cache() {
-                    v.push(Note("Elle peut couvrir le bas d'une fenêtre. « Si une fenêtre la touche » : elle s'efface, et revient quand la souris va au bord."));
+                let facons = |de: std::ops::Range<usize>| de.map(|n| (FACONS[n].0, FACONS[n].1, Action::Facon(n))).collect();
+                v.push(Ligne::Croquis("Quand une fenêtre va jusqu'en bas", facons(0..3)));
+                v.push(Ligne::Croquis("Ou encore", facons(3..6)));
+                match (self.facon(), self.reglages.de(Champ::Fenetres)) {
+                    (crate::repli::SE_REPLIE, _) => v.push(Note("Il ne reste qu'un petit trait. Elle s'ouvre quand la souris va au bord, avec la touche Windows, ou si un programme t'appelle.")),
+                    (crate::repli::RESTE, 0) => v.push(Note("Elle peut couvrir le bas d'une fenêtre. « Se replie » : il ne reste qu'un petit trait.")),
+                    _ => {}
                 }
                 v
             }
@@ -727,6 +737,11 @@ impl Barre {
                 self.reglages.mettre(Champ::Remplacer, 1);
                 self.appliquer(true)?;
                 return self.replacer_panneau();
+            }
+            Action::Facon(n) => {
+                self.reglages.mettre(Champ::Cacher, FACONS[n].2);
+                self.reglages.mettre(Champ::Fenetres, FACONS[n].3);
+                return self.appliquer(true);
             }
             Action::Regler(c, v) => {
                 self.reglages.mettre(c, v);
@@ -1172,6 +1187,7 @@ impl Barre {
                     for (z, (c, nom, a)) in cartes.into_iter().zip(options) {
                         let ici = match a {
                             Action::Regler(c, v) => self.reglages.de(c) == v,
+                            Action::Facon(n) => (self.facon(), self.reglages.de(Champ::Fenetres)) == (FACONS[n].2, FACONS[n].3) || FACONS[n].2 > 0 && self.facon() == FACONS[n].2,
                             Action::Disposer(n) => self.reglages.disposition() == Some(n),
                             Action::Disposition(Geste::Prete(n)) => self.reglages.a_la_disposition(PRETES[n].1),
                             _ => false,
@@ -1524,6 +1540,15 @@ fn dessiner(p: &Painter, c: Croquis, e: Rect, pal: &Palette) {
             p.fill(dedans, 3.0, fenetre);
             en_barre(p);
         }
+        Croquis::Repliee => {
+            p.fill(dedans, 3.0, fenetre);
+            p.fill(rect(dedans.cx() - 8.0, dedans.bottom() - 4.5, 16.0, 2.5), 1.2, pal.text);
+        }
+        Croquis::Effacee => {
+            p.fill(dedans, 3.0, fenetre);
+            p.icon('\u{E74B}', rect(dedans.cx() - 6.0, dedans.bottom() - 13.0, 12.0, 12.0), 9.0, pal.text);
+        }
+        Croquis::Cachee => p.icon('\u{E74B}', rect(dedans.cx() - 6.0, dedans.bottom() - 13.0, 12.0, 12.0), 9.0, pal.text),
         Croquis::Arretee => {
             p.fill(rect(dedans.x, dedans.y, dedans.w, dedans.h - 9.5), 3.0, fenetre);
             en_barre(p);

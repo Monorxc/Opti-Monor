@@ -146,7 +146,7 @@ impl IShellBrowser_Impl for Hote_Impl {
         Err(E_NOTIMPL.into())
     }
     fn QueryActiveShellView(&self) -> Result<IShellView> {
-        ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().and_then(|b| b.vue.clone()))).ok_or(E_FAIL.into())
+        vue().ok_or(E_FAIL.into())
     }
     fn OnViewWindowActive(&self, _: Ref<IShellView>) -> Result<()> {
         Ok(())
@@ -171,6 +171,10 @@ impl IServiceProvider_Impl for Hote_Impl {
         }
         Err(E_NOINTERFACE.into())
     }
+}
+/// La vue du bureau, celle de Windows.
+pub fn vue() -> Option<IShellView> {
+    ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().and_then(|b| b.vue.clone())))
 }
 fn ouvrir(quoi: &str) {
     let r = crate::reglages::Reglages::lire(lieux::reglages());
@@ -349,11 +353,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 }
                 if ok {
                     crate::annonces::tenir(f);
+                    crate::guichet::tenir(f);
                 }
                 dire(chef, if ok { TENU } else { REFUSE }, f);
                 return LRESULT(0);
             }
-            m if crate::annonces::recevoir(f, m, w) => return LRESULT(0),
+            m if crate::annonces::recevoir(f, m, w, l) || crate::guichet::recevoir(f, m, w) => return LRESULT(0),
             // La touche Windows seule : Windows la donne au bureau. C'est la barre qui a le menu.
             // Alt + F4 sur le bureau : elle propose d'éteindre le PC, comme Windows. Sans ça, c'est le bureau qui se fermerait.
             WM_SYSCOMMAND if matches!(w.0 as u32 & 0xfff0, SC_TASKLIST | SC_CLOSE) => {
@@ -458,6 +463,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             WM_CLOSE => {
+                crate::guichet::fermer(f);
                 let b = ICI.with(|i| i.borrow_mut().take());
                 if let Some(mut b) = b {
                     b.garder();
@@ -529,7 +535,7 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
                 if m.message == WM_QUIT {
                     return Ok(());
                 }
-                let vue = if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) { ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().and_then(|b| b.vue.clone()))) } else { None };
+                let vue = if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) { vue() } else { None };
                 // F2, Suppr, F5, Ctrl + C… sont ceux de la vue.
                 if vue.is_some_and(|v| v.TranslateAccelerator(&m) == S_OK) {
                     continue;

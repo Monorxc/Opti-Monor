@@ -30,8 +30,6 @@ const FANTOME: Duration = Duration::from_secs(6);
 /// La nouvelle barre de Windows, muette depuis ce temps : quelqu'un la retient. Plus longtemps encore, elle ne s'en remettra pas.
 const MUETTE: Duration = Duration::from_secs(4);
 const PERDUE: Duration = Duration::from_secs(25);
-/// Après une ouverture de session, il lance d'abord les programmes de démarrage.
-const DEMARRAGE: u64 = 90;
 /// L'Explorateur absent depuis ce temps ne reviendra pas seul : Windows ne relance pas celui que nous avons ouvert.
 const ABSENT: Duration = Duration::from_secs(4);
 /// Le temps, une fois l'Explorateur revenu, avant qu'il sache ouvrir une application du Store.
@@ -227,7 +225,7 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
         }
     }
     if r.is_none() && !deja_parti {
-        r = age_de_la_session().is_some_and(|a| a < DEMARRAGE).then_some(Pourquoi::Demarrage);
+        r = age_de_la_session().is_some_and(|a| crate::demarrage::en_cours(a, lui)).then_some(Pourquoi::Demarrage);
     }
     // En dernier : c'est ce qui dure.
     r.or_else(|| crate::fond::anime().then_some(Pourquoi::Fond))

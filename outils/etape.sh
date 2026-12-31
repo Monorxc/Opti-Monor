@@ -11,7 +11,7 @@ envoyer() {
 git config --global user.name essai; git config --global user.email essai@users.noreply.github.com
 echo "début $E" > "$S/bilan.txt"
 [ -f prog/Barre.exe ] || { [ "$E" = unites ] || cp sortie/commun/fabrication.txt "$S/"; grep -aE "^error|^warning: unused|test result|FAILED|panicked" -A6 "$S"/*.txt | head -150 >> "$S/bilan.txt"; envoyer; exit 0; }
-timeout -k 5 $((D + 20)) python -u outils/$(case "$E" in demarrage*) echo ouverture2.py;; *) echo coulisses.py;; esac) "$S" prog/Barre.exe "$E" "$D" >> "$S/bilan.txt" 2>&1 < /dev/null; echo "code de fin : $?" >> "$S/bilan.txt"
+timeout -k 5 $((D + 20)) python -u outils/$(case "$E" in demarrage*) echo ouverture2.py;; permanent) echo ../Rust/barre/controle/controle.py;; *) echo coulisses.py;; esac) "$S" prog/Barre.exe "$E" "$D" >> "$S/bilan.txt" 2>&1 < /dev/null; echo "code de fin : $?" >> "$S/bilan.txt"
 [ -f prog/Barre.exe ] || cp prog/copie.exe prog/Barre.exe
 # Remise garantie : plus aucun des nôtres, et un Explorateur.
 taskkill //im Barre.exe //f > /dev/null 2>&1 < /dev/null
@@ -19,4 +19,4 @@ sleep 6; tasklist //fi "imagename eq explorer.exe" 2>/dev/null | grep -qi explor
 rm -rf donnees-barre
 cat "$S/bilan.txt"; envoyer
 # Le contrôle permanent doit se voir en rouge.
-[ "$E" != controle ] || grep -q "code de fin : 0" "$S/bilan.txt" || exit 1
+[ "$E" != permanent ] || grep -q "code de fin : 0" "$S/bilan.txt" || exit 1

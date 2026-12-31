@@ -61,7 +61,7 @@ def s_transferts():
     noter('1000 pastilles et avancements, HrInit %s, rend %s'%(hex(h),e),time.time()-t); t=time.time(); sh.SHChangeNotify.argtypes=[C.c_long,C.c_uint,C.c_wchar_p,C.c_wchar_p]
     for n in range(2000): sh.SHChangeNotify(0x2000,5,os.path.abspath(f'rien-{n}.txt'),None)
     noter('2000 annonces de fichiers',time.time()-t); sh.Shell_NotifyIconW(2,C.byref(q)); u.DestroyWindow(w); noter('tout retiré')
-    A=[x[3] for x in d]; G={n:d[-1][4][n][1]-v[1] for n,v in d[0][4].items() if n!='moi' and n in d[-1][4]}; return dict(ok=A[-1]-A[0]<50 and all(x<120 for x in G.values()),atomes=A,poignees_en_plus=G,detail=d)
+    A=[x[3] for x in d]; G={n:d[-1][4][n][1]-v[1] for n,v in d[0][4].items() if n!='moi' and n in d[-1][4]}; return dict(ok=A[-1]-A[0]<50 and all(x<120 for x in G.values()),atomes=A,poignees_en_plus=G,memoire={n:[x[4].get(n,[0])[0] for x in d] for n in d[0][4] if n!='moi'},etapes=[x[0][:40]+' '+str(x[1]) for x in d])
 def s_echelle():
     """Les vrais messages d'ITaskbarList3, lus par une fausse barre à nous devant toutes les autres."""
     R=[]; b=fenetre_a_moi('EssaiBande',lambda f,m,w,l: (R.append((m-0x400,l)),0)[1] if 0x400<=m<0x500 else u.DefWindowProcW(f,m,w,l)); s=fenetre_a_moi('Shell_TrayWnd',ex=0x88); u.SetPropW.argtypes=[H,W.LPCWSTR,C.c_void_p]; u.SetPropW(s,'TaskbandHWND',C.c_void_p(b)); u.SetWindowPos.argtypes=[H,H,C.c_int,C.c_int,C.c_int,C.c_int,W.UINT]; u.SetWindowPos(s,H(-1),0,0,0,0,0x13); u.FindWindowW.restype=H; premiere=u.FindWindowW('Shell_TrayWnd',None)==s
@@ -111,15 +111,36 @@ def s_diaporama():
         if not vus or vus[-1]!=f: vus.append(f); quand.append(round(time.time()-t,1)); len(vus)==2 and photo_ici('diaporama')
         time.sleep(.3)
     r=S.run('reg query "HKCU\\Control Panel\\Desktop" /v WallPaper',shell=True,stdout=S.PIPE).stdout.decode('mbcs','replace').split('REG_SZ')[-1].strip(); return dict(ok=len(set(x for x in vus if x.startswith('fond')))>=3,vus=vus,quand=quand,registre=r)
-def s_ancrage_coins():
+def glisser_plein(oui): u.SystemParametersInfoW(37,int(oui),None,0) # montrer la fenêtre pendant qu'on la tire, ou seulement son contour
+def s_ancrage_coins(plein=True):
     """Moitié, coin, puis tirée ailleurs : elle reprend sa taille. Échap : elle revient. Étirée au bord : rien. Au milieu : rien."""
-    p=S.Popen([sys.executable,'-c',"import tkinter as t;r=t.Tk();r.title('essai coins');r.geometry('500x300+300+200');r.mainloop()"]); attendre(lambda: fen(t='essai coins'),15); time.sleep(1); f=fen(t='essai coins')[0]; u.SetForegroundWindow(f); L_,HA=u.GetSystemMetrics(0),u.GetSystemMetrics(1); v={}
-    lacher=lambda: (u.mouse_event(4,0,0,0,0),time.sleep(.9)); prendre_=lambda b: (lambda r: tirer((r[0]+200,r[1]+14),b))(rect(f)); taille=lambda r:(r[2]-r[0],r[3]-r[1]); d=taille(rect(f))
-    prendre_((0,2)); time.sleep(.5); photo_ici('coin'); v['cadre']=len(fen('OptiMonor.Ancrage')); lacher(); v['coin']=rect(f); v['cadre_apres']=len(fen('OptiMonor.Ancrage'))
+    glisser_plein(plein); p=S.Popen([sys.executable,'-c',"import tkinter as t;r=t.Tk();r.title('essai coins');r.geometry('400x240+300+200');r.mainloop()"]); attendre(lambda: fen(t='essai coins'),15); time.sleep(1); f=fen(t='essai coins')[0]; u.SetForegroundWindow(f); L_,HA=u.GetSystemMetrics(0),u.GetSystemMetrics(1); v={}
+    lacher=lambda: (u.mouse_event(4,0,0,0,0),time.sleep(.9)); prendre_=lambda b: (lambda r: tirer((r[0]+200,r[1]+14),b))(rect(f)); taille=lambda r:(r[2]-r[0],r[3]-r[1]); d=taille(rect(f)); cadres=lambda: len(fen('OptiMonor.Ancrage')); pres=lambda a,b,e=30: abs(a-b)<e
+    prendre_((0,2)); time.sleep(.5); photo_ici('coin'); v['cadre']=cadres(); lacher(); v['coin']=rect(f); v['cadre_apres']=cadres()
     prendre_((L_//2,HA//2)); lacher(); v['reprise']=taille(rect(f)); a=rect(f); prendre_((L_-1,HA//2)); time.sleep(.4); touche_(0x1B); time.sleep(.3); lacher(); v['echap']=rect(f)==a or [a,rect(f)]
-    r=rect(f); tirer((r[0]+4,r[1]+150),(0,r[1]+150),20); time.sleep(.4); v['cadre_etiree']=len(fen('OptiMonor.Ancrage')); lacher(); v['etiree']=rect(f); u.MoveWindow(f,300,200,d[0],d[1],True); time.sleep(.3)
-    prendre_((L_-1,HA//2)); time.sleep(.4); lacher(); v['droite']=rect(f); p.kill(); c=v['coin']; e=v['etiree']
-    v['ok']=c[0]<=2 and c[1]<=2 and abs(taille(c)[0]-L_/2)<30 and abs(taille(c)[1]-HA/2)<60 and abs(v['reprise'][0]-d[0])<4 and abs(v['reprise'][1]-d[1])<4 and v['echap'] is True and v['cadre_etiree']==0 and v['cadre_apres']==0 and abs(taille(v['droite'])[0]-L_/2)<30; v['depart']=d; return v
+    r=rect(f); tirer((r[0]+4,r[1]+150),(0,r[1]+150),20); time.sleep(.4); v['cadre_etiree']=cadres(); lacher(); v['etiree']=rect(f); u.MoveWindow(f,300,200,d[0],d[1],True); time.sleep(.3)
+    for nom,x in (('droite',L_-1),('gauche',0)): prendre_((x,HA//2)); time.sleep(.4); lacher(); v[nom]=rect(f); u.MoveWindow(f,300,200,d[0],d[1],True); time.sleep(.3)
+    p.kill(); glisser_plein(True); c=v['coin']; h=taille(v['droite'])[1]
+    v['juge']=dict(coin=c[0]<=2 and c[1]<=2 and pres(taille(c)[0],L_/2) and pres(taille(c)[1],h/2),reprise=pres(v['reprise'][0],d[0],3) and pres(v['reprise'][1],d[1],3),echap=v['echap'] is True,etiree=not v['cadre_etiree'],cadre=not v['cadre_apres'],droite=pres(taille(v['droite'])[0],L_/2) and pres(v['droite'][0],L_/2) and h>HA*.8,gauche=pres(taille(v['gauche'])[0],L_/2) and v['gauche'][0]<=2 and taille(v['gauche'])[1]>HA*.8)
+    v['ok']=all(v['juge'].values()); v['depart']=d; return v
+def s_ancrage_contour(): return s_ancrage_coins(False)
+def s_icone_qui_bouge():
+    """Une icône près de l'heure qui change vingt fois par seconde pendant une minute, comme pendant une synchronisation : la mémoire de la barre."""
+    f=fenetre_a_moi('EssaiBouge'); u.LoadIconW.restype=C.c_void_p; u.LoadIconW.argtypes=[C.c_void_p,C.c_void_p]; I=[u.LoadIconW(None,n) for n in(32512,32513,32514,32515,32516)]; sh.Shell_NotifyIconW.argtypes=[W.DWORD,C.c_void_p]
+    q=NID_(); q.t=C.sizeof(NID_); q.f=f; q.n=9; q.q=7; q.m=0x500; q.i=I[0]; q.texte='essai'; sh.Shell_NotifyIconW(0,C.byref(q)); tourner_(4); v=[]
+    def noter(): R=ressources(); v.append({n:x[:2] for n,x in R.items() if n!='moi'})
+    noter(); d=time.time(); n=0; c0=cpu_()
+    while time.time()-d<60:
+        q.i=I[n%5]; sh.Shell_NotifyIconW(1,C.byref(q)); n+=1; tourner_(.05)
+        if n in(200,500): noter()
+    noter(); c1=cpu_(); tourner_(15); noter(); sh.Shell_NotifyIconW(2,C.byref(q)); m=lambda x: max([y[0] for n,y in x.items() if n.startswith('Barre')] or [0]); return dict(ok=m(v[-2])-m(v[0])<60,memoire=[m(x) for x in v],processeur_pour_cent=round((c1-c0)/.6,1),changements=n,detail=v[-1])
+def cpu_():
+    """Secondes de processeur de tous nos programmes."""
+    s=0
+    for x in processus():
+        if x['nom']=='Barre.exe':
+            h=C.c_void_p(k.OpenProcess(0x1000,False,x['pid'])); t=[C.c_ulonglong() for _ in range(4)]; k.GetProcessTimes(h,*[C.byref(y) for y in t]); k.CloseHandle(h); s+=(t[2].value+t[3].value)/1e7
+    return s
 def s_environnement():
     """Une variable changée dans les Paramètres : les programmes ouverts ensuite par la barre la voient-ils ?"""
     n='OPTI_ESSAI'; w=str(int(time.time())); S.run(['setx',n,w],stdout=S.DEVNULL); time.sleep(3); c=os.path.abspath('var.cmd'); r=os.path.abspath('var.txt'); open(c,'w').write(f'@echo %{n}%> "{r}"\n'); os.path.exists(r) and os.remove(r)

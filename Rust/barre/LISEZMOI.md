@@ -16,9 +16,16 @@ Si on éteint ensuite « Une barre sur chaque écran », les autres écrans retr
 - Au départ, l'Explorateur se ferme et rend sa mémoire ; la barre dessine le bureau et ses icônes. Il revient un moment pour les Paramètres et
   les applications du Store. Rien n'est changé dans son démarrage : Windows l'ouvre comme d'habitude.
 - « Garder le bureau de Windows » : il reste, et sa barre est découpée jusqu'au vide (`SetWindowRgn`), comme le font déjà les logos des batteries.
-- Les fenêtres agrandies, au choix : **sous la barre** (au départ : elles vont jusqu'au bas de l'écran, aucune place n'est réservée),
-  **arrêtées à la barre** (place demandée par `SHAppBarMessage`), ou **devant la barre**.
-  « Se cacher si une fenêtre la touche » évite de couvrir le bas d'une fenêtre. L'annonce `SPI_SETWORKAREA` n'est jamais envoyée.
+- Quand une fenêtre va jusqu'en bas (Paramètres, Écrans), un croquis par possibilité :
+  - **Se replie** (au départ, quand la barre remplace celle de Windows) : les îlots se rejoignent en un petit trait au milieu du bord, et la
+    fenêtre se voit jusqu'en bas. La souris qui reste un quart de seconde au bord, un clic sur le trait, la touche Windows, un fichier qu'on y
+    tire ou un programme qui appelle la rouvrent. Une bande de deux pixels attend la souris, et s'enlève dès qu'elle arrive : un clic tout en
+    bas va à la fenêtre. Repliée, aucune minuterie ne tourne. Sur le bureau, elle reste ouverte. Le trait est toujours clair, avec un cerne
+    (`Decor::matiere_du_trait`) : on ne sait rien de la fenêtre dessous. Tout est dans `repli.rs`, les fichiers tirés dans `depot.rs`.
+  - **Reste devant** (au départ, à côté de celle de Windows) : la fenêtre va jusqu'en bas, la barre la couvre.
+  - **Arrête la fenêtre** : place demandée par `SHAppBarMessage`.
+  - **Passe derrière**, **S'efface** (elle glisse hors de l'écran), **Toujours cachée**.
+  L'annonce `SPI_SETWORKAREA` n'est jamais envoyée.
 - **Alt + Tab** : celui de Windows 11 part avec l'Explorateur, la barre a le sien. La touche est demandée à Windows (`RegisterHotKey`), sans
   écouter le clavier ; Windows la reprend dès que la barre s'arrête, même net. Il ne la donne à personne tant que l'Explorateur est là.
 - Si l'Explorateur redémarre ou remontre sa barre, elle est cachée à nouveau et la place redemandée.

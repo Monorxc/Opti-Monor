@@ -28,6 +28,8 @@ mod clavier;
 mod commun;
 mod coulisses;
 mod decor;
+mod demarrage;
+mod depot;
 mod dessin;
 mod diaporama;
 mod dispositions;
@@ -41,6 +43,7 @@ mod explorateur;
 mod fenetres;
 mod fond;
 mod grandeur;
+mod guichet;
 mod hdr;
 mod icones;
 mod index;
@@ -66,6 +69,8 @@ mod recherche;
 mod reglages;
 mod remplacer;
 mod repere;
+mod repli;
+mod rythme;
 #[cfg(feature = "scenario")]
 mod scenario;
 mod secours;
@@ -126,10 +131,12 @@ pub const M_SON: u32 = WM_APP + 12;
 pub const M_BUREAU: u32 = WM_APP + 13;
 /// Le petit menu des clés USB (0) ou des claviers (1) ; à partir de deux, celui d'une tuile ; à partir de `DU_RESTE`, celui d'un programme.
 pub const M_MENU: u32 = WM_APP + 14;
+/// Un fichier est tiré au-dessus de la barre.
+pub const M_DEPOT: u32 = WM_APP + 15;
 /// Un programme derrière « … » a le même menu que sur la barre.
 pub const DU_RESTE: usize = 1000;
 /// Un programme change son avancement ou sa pastille (`taches`).
-pub const M_TACHES: u32 = WM_APP + 15;
+pub const M_TACHES: u32 = WM_APP + 18;
 /// La souris est-elle encore là ? Vérifié après un menu.
 pub const T_SOURIS_VIDE: usize = 1;
 /// Relire les fenêtres : posée par `evenements::bientot`, une seule fois pour toute une rafale.
@@ -184,6 +191,8 @@ pub const T_GUET: usize = 26;
 pub const T_PARTIE: usize = 27;
 /// L'Explorateur s'en va ou revient : le pas suivant (voir `interface`).
 pub const T_INTERFACE: usize = 28;
+/// Un fichier attend au-dessus d'un programme : sa fenêtre va venir devant.
+pub const T_DEPOT: usize = 45;
 /// La barre a renoncé à remplacer celle de Windows : le panneau s'ouvre pour le dire.
 const T_DIRE: usize = 31;
 const T_ALLUMES: usize = 32;
@@ -287,11 +296,18 @@ fn ou(b: &Barre, f: HWND) -> Option<Ou> {
 
 // ------------------------------------------------------------ Toutes les barres ------
 
+/// Un fichier tiré vers la barre l'ouvre. Sans ça, elle marche quand même.
+fn ecouter_les_fichiers(s: &Surface) {
+    if let Err(e) = depot::ecouter(s.saisie) {
+        noter(&format!("fichiers tirés vers la barre : {e}"));
+    }
+}
 /// Une barre de plus, pour l'écran suivant.
 fn ajouter(b: &mut Vec<Barre>) -> Result<()> {
     let (c, n) = (b[0].c.clone(), b.len());
     let titre = HSTRING::from(format!("Barre Opti Monor - {}", n + 1));
     let s = Surface::nouvelle(&c.gfx, PCWSTR(titre.as_ptr()), false)?;
+    ecouter_les_fichiers(&s);
     let mut x = Barre::nouvelle(&c, s, n)?;
     x.reglages = b[0].reglages.pour(n);
     #[cfg(feature = "scenario")]
@@ -588,7 +604,7 @@ fn fenetres() -> Option<Result<()>> {
                 b[0].c.passee_devant(devant.0 as isize);
             }
             // Toujours retirée, elle n'a que faire des fenêtres ; si elle attend qu'une fenêtre s'écarte, si.
-            if b.iter().all(|b| b.cachee || b.retiree && b.reglages.de(Champ::Cacher) == 1) {
+            if b.iter().all(|b| b.cachee || b.retiree && b.facon() == repli::TOUJOURS_CACHEE) {
                 return Ok(());
             }
             let p = b[0].c.programmes();
@@ -1225,6 +1241,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     T_AILLEURS => clic_ailleurs(b),
                     T_RETRAIT => b.se_retirer(),
                     T_GUET => b.guetter(),
+                    T_DEPOT => b.devant_pour_deposer(),
                     T_PARTIE => {
                         b.partie();
                         Ok(())
@@ -1241,6 +1258,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     scenario::DISPOSITIONS => scenario::dispositions(b),
                     #[cfg(feature = "scenario")]
                     scenario::LARGEURS => scenario::largeurs(b),
+                    #[cfg(feature = "scenario")]
+                    scenario::REPLI => scenario::replier(b),
                     #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
                     #[cfg(feature = "scenario")]
@@ -1351,6 +1370,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             return LRESULT(if remplacer::actif() { 2 } else { 1 });
         }
+        M_DEPOT => return fait("fichier tiré", avec(f, |b| b.tiree(depot::point(w, l)))),
         WM_MOUSEMOVE | WM_MOUSELEAVE => {
             if m == WM_MOUSEMOVE {
                 let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: f, dwHoverTime: 0 };
@@ -1597,6 +1617,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
         scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
+        ecouter_les_fichiers(&s);
         let f = s.f;
         CHEF.store(f.0 as isize, Ordering::Relaxed);
         VIE.store(RegisterWindowMessageW(w!("SHELLHOOK")), Ordering::Relaxed);
@@ -1653,7 +1674,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--repli", scenario::REPLI, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }

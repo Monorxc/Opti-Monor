@@ -5,7 +5,7 @@
 //! rend sa place, aucune icône ne manque. La forme de ces messages est décrite par ManagedShell (Apache-2.0) ; aucun code n'en vient.
 use crate::avis::{fiches_de_windows, Avis, Clic, Fiche, Source};
 use crate::explorateur::barres;
-use crate::{noter, M_AVIS};
+use crate::noter;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -241,7 +241,7 @@ pub fn comparer() {
         neuf.then(|| prevenir(&mut e)).flatten()
     });
     if let Some(chef) = dire {
-        let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
+        crate::rythme::prevenir(chef);
     }
 }
 
@@ -617,7 +617,7 @@ fn appliquer(d: Demande) -> bool {
         (d.quoi != AJOUTER || neuve, if change { prevenir(&mut e) } else { None })
     });
     if let Some(chef) = dire.or(otee) {
-        let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
+        crate::rythme::prevenir(chef);
     }
     r
 }
@@ -679,7 +679,7 @@ pub fn verifier(fiches: bool) {
         (balayer(&mut e) || fiches && !e.icones.is_empty()).then(|| prevenir(&mut e)).flatten()
     });
     if let Some(chef) = dire {
-        let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
+        crate::rythme::prevenir(chef);
     }
 }
 

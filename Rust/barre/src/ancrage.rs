@@ -25,6 +25,12 @@ struct Tirage {
     pris: Vec<RECT>,
     /// Sa place au départ ; agrandie, celle qu'elle reprend en se décollant.
     depart: Option<RECT>,
+    /// Windows réglé pour ne montrer qu'un contour : la fenêtre ne bouge qu'à la fin. Sinon, on attend de la voir bouger.
+    contour: Option<POINT>,
+    /// La même avec ses bords invisibles : c'est elle qui lui sera rendue.
+    taille: RECT,
+    /// La souris vient d'être lâchée, et Windows ne l'a pas encore annoncé.
+    lachee: Option<Instant>,
     /// Rangée par nous avant ce geste.
     rangee: bool,
     minuterie: usize,
@@ -65,12 +71,28 @@ unsafe extern "system" fn bouge(_: HWINEVENTHOOK, quoi: u32, h: HWND, objet: i32
         lacher(t);
     }
 }
+fn lire(q: SYSTEM_PARAMETERS_INFO_ACTION) -> bool {
+    let mut oui = BOOL(1);
+    let _ = unsafe { SystemParametersInfoW(q, 0, Some(&mut oui as *mut _ as _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) };
+    oui.as_bool()
+}
+fn souris() -> POINT {
+    let mut p = POINT::default();
+    let _ = unsafe { GetCursorPos(&mut p) };
+    p
+}
+fn rectangle(h: HWND) -> RECT {
+    let mut r = RECT::default();
+    let _ = unsafe { GetWindowRect(h, &mut r) };
+    r
+}
+fn par_le_titre(h: HWND, p: POINT) -> bool {
+    let mut r = 0;
+    let l = LPARAM((p.y as u16 as u32 as isize) << 16 | p.x as u16 as isize);
+    unsafe { SendMessageTimeoutW(h, WM_NCHITTEST, WPARAM(0), l, SMTO_ABORTIFHUNG, 100, Some(&mut r)) };
+    r == HTCAPTION as usize
+}
 fn voulu() -> bool {
-    let lire = |q| {
-        let mut oui = BOOL(1);
-        let _ = unsafe { SystemParametersInfoW(q, 0, Some(&mut oui as *mut _ as _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0)) };
-        oui.as_bool()
-    };
     lire(SPI_GETWINARRANGING) && lire(SPI_GETDOCKMOVING)
 }
 fn ecrans_pris() -> Vec<RECT> {
@@ -87,8 +109,13 @@ fn commencer(h: HWND) {
         return;
     }
     let grande = unsafe { IsZoomed(h) }.as_bool();
+    let contour = (!lire(SPI_GETDRAGFULLWINDOWS)).then(souris);
+    // Rien ne dira si elle est déplacée ou étirée : c'est l'endroit où on l'a prise qui le dit.
+    if contour.is_some_and(|p| !par_le_titre(h, p)) {
+        return;
+    }
     let minuterie = unsafe { SetTimer(None, 0, 30, Some(regarder)) };
-    ICI.with(|i| i.borrow_mut().tirage = Some(Tirage { h, pris: ecrans_pris(), depart: (!grande).then(|| fenetres::place(h.0 as isize)), rangee: !grande && ranger::rangee(h), minuterie, visee: None, montree: false }));
+    ICI.with(|i| i.borrow_mut().tirage = Some(Tirage { h, pris: ecrans_pris(), depart: (!grande).then(|| fenetres::place(h.0 as isize)), contour, taille: rectangle(h), lachee: None, rangee: !grande && ranger::rangee(h), minuterie, visee: None, montree: false }));
 }
 /// Le geste est fini, ou abandonné : plus de cadre, plus de minuterie.
 fn finir() -> Option<Tirage> {
@@ -127,28 +154,33 @@ fn viser(p: POINT, m: RECT, k: f32, ailleurs: impl Fn(i32) -> bool) -> Option<(Z
     Some(((col, rang), partage))
 }
 extern "system" fn regarder(_: HWND, _: u32, _: usize, _: u32) {
-    let Some((h, depart, avant, montree)) = ICI.with(|i| i.borrow().tirage.as_ref().map(|t| (t.h, t.depart, t.visee, t.montree))) else { return };
+    let Some((h, depart, contour, avant, montree)) = ICI.with(|i| i.borrow().tirage.as_ref().map(|t| (t.h, t.depart, t.contour, t.visee, t.montree))) else { return };
     unsafe {
         let mut g = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
         // Programme figé ou fermé en route : rien ne doit rester à l'écran.
         if GetGUIThreadInfo(GetWindowThreadProcessId(h, None), &mut g).is_err() || g.flags.0 & GUI_INMOVESIZE.0 == 0 {
-            finir();
+            // Lâchée : l'annonce de Windows, qui la range, arrive juste après.
+            let depuis = ICI.with(|i| i.borrow_mut().tirage.as_mut().map(|t| *t.lachee.get_or_insert_with(Instant::now)));
+            if depuis.is_some_and(|d| d.elapsed() > Duration::from_millis(500)) {
+                finir();
+            }
             return;
         }
         let place = fenetres::place(h.0 as isize);
+        let p = souris();
         match depart {
+            // Pas encore bougée.
+            _ if contour.is_some_and(|c| (c.x - p.x).abs() + (c.y - p.y).abs() < 8) => return,
+            _ if contour.is_some() => {}
             None if IsZoomed(h).as_bool() => return,
-            None => return ICI.with(|i| _ = i.borrow_mut().tirage.as_mut().map(|t| t.depart = Some(place))),
+            None => return ICI.with(|i| _ = i.borrow_mut().tirage.as_mut().map(|t| (t.depart, t.taille) = (Some(place), rectangle(h)))),
             Some(d) if etiree(d, place) => {
                 finir();
                 return;
             }
-            // Pas encore bougée.
             Some(d) if d == place => return,
             _ => {}
         }
-        let mut p = POINT::default();
-        let _ = GetCursorPos(&mut p);
         let e = MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST);
         let mut m = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
         let (mut dx, mut dy) = (96, 96);
@@ -213,11 +245,9 @@ fn lacher(t: Tirage) {
     }
     if let Some((z, ..)) = t.visee.filter(|_| t.montree) {
         // Sa taille d'avant est celle du départ, pas celle qu'elle a au bord de l'écran.
-        ranger::zone_depuis(t.h, z, t.depart.filter(|_| !t.rangee));
+        ranger::zone_depuis(t.h, z, t.depart.filter(|_| !t.rangee).map(|_| t.taille));
     } else if t.rangee && t.depart.is_some_and(|d| !etiree(d, place)) && !unsafe { IsZoomed(t.h) }.as_bool() {
-        let mut p = POINT::default();
-        let _ = unsafe { GetCursorPos(&mut p) };
-        ranger::reprendre_sa_taille(t.h, place, p.x);
+        ranger::reprendre_sa_taille(t.h, rectangle(t.h), souris().x);
     }
 }
 

@@ -168,6 +168,8 @@ pub struct Matiere {
     pub contraste: f32,
     /// La lumière sur le bord.
     pub reflet: f32,
+    /// Un fin trait tout autour, pour ce qui est trop petit pour se voir sans lui. Transparent : aucun.
+    pub filet: Color,
 }
 
 /// Tout ce qui se calcule pour une plaque, sans rien de Windows : plusieurs peuvent se faire en même temps.
@@ -245,6 +247,18 @@ impl Calcul {
             let (o, e) = (*o as usize, *e as u32);
             px[o..o + 4].iter_mut().for_each(|v| *v = (*v as u32 * (255 - e) / 255 + e).min(255) as u8);
         }
+        if m.filet.a > 0.0 {
+            let c = bvr(m.filet);
+            for (n, o) in px.chunks_exact_mut(4).enumerate().filter(|(_, o)| o[3] > 0) {
+                let bord = forme.dedans((n % large) as f32 + 0.5, (n / large) as f32 + 0.5);
+                let a = m.filet.a * (1.5 - bord).clamp(0.0, 1.0);
+                (0..3).for_each(|i| o[i] = (o[i] as f32 * (1.0 - a) + c[i] * a * o[3] as f32 / 255.0) as u8);
+            }
+        }
+    }
+    /// L'image calculée : bleu, vert, rouge et transparence, déjà multipliés.
+    pub fn image(&self) -> &[u8] {
+        &self.px
     }
 }
 /// Éclaire plusieurs plaques d'un coup, sur quatre cœurs au plus.
@@ -349,7 +363,7 @@ mod essais {
             for (fond, teinte) in [([20.0, 14.0, 12.0], rgb(0x40424c)), ([250.0; 3], rgb(0xf4f6fa)), ([120.0, 55.0, 44.0], rgb(0x4860a0))] {
                 let bord = (l.min(h) as f32 * 0.34).min(16.0);
                 let forme = Forme { l, h, rayon, bord, force: bord * 2.3 };
-                let m = Matiere { teinte, mini: 0.4, bord: 1.0, texte: if clarte(bvr(teinte)) < 0.4 { Color::WHITE } else { Color::BLACK }, contraste: 4.5, reflet: 0.0 };
+                let m = Matiere { teinte, mini: 0.4, bord: 1.0, texte: if clarte(bvr(teinte)) < 0.4 { Color::WHITE } else { Color::BLACK }, contraste: 4.5, reflet: 0.0, filet: Color::BLACK.alpha(0.0) };
                 let mut c = Calcul::default();
                 c.faire(forme, (0.0, 0.0), &uni(fond), &uni(fond), &m);
                 let point = |x: u32, y: u32| &c.px[((y * l + x) * 4) as usize..][..4];

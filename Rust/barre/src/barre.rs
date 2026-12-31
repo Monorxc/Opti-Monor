@@ -234,7 +234,7 @@ pub struct Barre {
     pub epingles: Vec<Epingle>,
     pub devant: isize,
     /// Fenêtres qui demandent qu'on les regarde.
-    alertes: HashSet<isize>,
+    pub alertes: HashSet<isize>,
     pub batteries: Vec<Batterie>,
     pub jeu: bool,
     pub suivi: Arc<systeme::Suivi>,
@@ -256,6 +256,7 @@ pub struct Barre {
     pub cachee: bool,
     /// Elle s'est glissée hors de l'écran, en attendant la souris.
     pub retiree: bool,
+    pub repli: crate::repli::Repli,
     /// Le moment de se retirer est déjà compté.
     retrait_compte: bool,
     /// Regards de suite où la souris était au bord.
@@ -418,6 +419,7 @@ impl Barre {
             appuye: None,
             cachee: false,
             retiree: false,
+            repli: Default::default(),
             retrait_compte: false,
             au_bord: 0,
             menu: false,
@@ -515,7 +517,7 @@ impl Barre {
         self.reglages.oui(Champ::Colle)
     }
     pub fn se_cache(&self) -> bool {
-        self.reglages.oui(Champ::Cacher)
+        self.facon() != crate::repli::RESTE
     }
     /// Les fenêtres agrandies vont jusqu'au bord de l'écran : elle ne leur prend rien.
     pub fn sans_place(&self) -> bool {
@@ -684,7 +686,7 @@ impl Barre {
         self.ilots[n].verre.smoke(if dessus { self.palette_de(g).track } else { RIEN })
     }
     /// Une fenêtre passe-t-elle sous cet endroit ?
-    fn couvert(dessous: &[RECT], r: Rect, coin: (f32, f32)) -> bool {
+    pub fn couvert(dessous: &[RECT], r: Rect, coin: (f32, f32)) -> bool {
         let (x, y) = (r.x + coin.0, r.y + coin.1);
         dessous.iter().any(|d| (d.left as f32) < x + r.w && d.right as f32 > x && (d.top as f32) < y + r.h && d.bottom as f32 > y)
     }
@@ -696,15 +698,21 @@ impl Barre {
         let anime = !self.mouvement.reduced;
         let (k, serie, pal) = (self.k, self.decor.serie, self.palette);
         let mut encore = false;
+        let trait_de = self.repli.trait_de;
         let coin = (self.coin.0 as f32, self.coin.1 as f32);
         let (doux, net) = self.decor.vue(coin);
         let mut travaux = vec![];
         let mut neufs = vec![];
         for (n, i) in self.iles.iter_mut().enumerate().filter(|(_, i)| !i.genres.is_empty()) {
             let r = i.verre.target();
-            i.bord.couvert = Self::couvert(&self.dessous, i.place, coin);
+            // Repliée, il ne reste que le trait ; il se teinte tant qu'un programme appelle.
+            if trait_de.is_some_and(|t| t != n) {
+                continue;
+            }
+            let place = if trait_de.is_some() { r.rect } else { i.place };
+            i.bord.couvert = Self::couvert(&self.dessous, place, coin);
             encore |= i.bord.voiler(anime);
-            let m = self.decor.matiere(i.bord.voile, false, &i.accord.palette(self.accent));
+            let m = if trait_de.is_some() { Decor::matiere_du_trait(&i.accord, (!self.alertes.is_empty()).then_some(self.accent)) } else { self.decor.matiere(i.bord.voile, false, &i.accord.palette(self.accent)) };
             if let Some(t) = i.bord.travail(r.rect, r.radius, k, serie, m) {
                 neufs.push((n, r.rect, m));
                 travaux.push(t);
@@ -715,7 +723,7 @@ impl Barre {
             let i = &self.iles[n];
             i.bord.poser(&i.verre, r, &m)?;
         }
-        for i in self.iles.iter_mut().filter(|i| !i.genres.is_empty()) {
+        for (_, i) in self.iles.iter_mut().enumerate().filter(|(n, i)| !i.genres.is_empty() && trait_de.is_none_or(|t| t == *n)) {
             encore |= i.bord.suivre(&i.verre, anime)?;
         }
         // Sous les images des fenêtres, un fond uni.
@@ -1264,7 +1272,7 @@ impl Barre {
         self.refaire(true)?;
         self.ranger(true)
     }
-    fn ranger(&mut self, doux: bool) -> Result<()> {
+    pub fn ranger(&mut self, doux: bool) -> Result<()> {
         let (k, h) = (self.k, (self.taille.barre * self.k).round());
         let jour = self.ecarts().0 * k;
         let haut = self.reglages.oui(Champ::Haut);
@@ -1309,7 +1317,12 @@ impl Barre {
                 let seul = genres.len() == 1 && !collee;
                 let largeur = genres.iter().map(|g| self.ilots[*g as usize].place.w).sum::<f32>() + serre * (genres.len() - 1) as f32;
                 // Un chiffre de plus ou de moins : inutile de faire glisser l'îlot pour si peu.
-                let ressort = |avant: Rect, but: Rect| if doux && (avant.w - but.w).abs() + (avant.x - but.x).abs() > 26.0 * k { self.mouvement.panel() } else { None };
+                let ressort = |avant: Rect, but: Rect| match (avant.w - but.w).abs() + (avant.x - but.x).abs() > 26.0 * k {
+                    // Repliée, on l'attend : elle s'ouvre plus vite.
+                    _ if doux && self.repli.ouvre => self.mouvement.follow(),
+                    true if doux => self.mouvement.panel(),
+                    _ => None,
+                };
                 if !collee {
                     let mut i = prendre(self, &genres)?;
                     let but = Shape { rect: rect(debut.round(), y, largeur.round(), h), radius: rayon };
@@ -1350,6 +1363,10 @@ impl Barre {
         }
         self.iles = iles;
         self.accorder()?;
+        if self.repliee() {
+            // L'écran ou un réglage a changé pendant qu'elle est repliée : le trait suit, sans bouger.
+            return self.replier(false);
+        }
         (0..self.ilots.len()).try_for_each(|n| self.fumer(n))?;
         self.prendre_la_souris();
         if remplacer::actif() && self.numero == 0 {
@@ -1358,9 +1375,9 @@ impl Barre {
         self.eclairer()
     }
     /// La souris est prise sur chaque îlot ; collée au bord, sur toute la barre ; retirée, nulle part.
-    fn prendre_la_souris(&self) {
+    pub fn prendre_la_souris(&self) {
         if self.retiree {
-            return self.s.prendre(&[]);
+            return self.s.prendre(&if self.repliee() { self.prises_du_trait() } else { vec![] });
         }
         let rayon = if self.collee() { 0.0 } else { self.taille.barre * self.k / 2.0 * self.reglages.de(Champ::Rond) as f32 / 100.0 };
         let prises: Vec<(Rect, f32)> = self.iles.iter().filter(|i| !i.genres.is_empty()).map(|i| (self.prise_de(i.place), rayon)).collect();
@@ -1483,6 +1500,9 @@ impl Barre {
 
     /// La souris a bougé sur la barre, ou l'a quittée.
     pub fn souris(&mut self, dehors: bool) -> Result<()> {
+        if self.repliee() {
+            return if dehors { Ok(()) } else { self.frolee() };
+        }
         let (x, y) = self.curseur();
         let dessus = if dehors { None } else { self.ilots.iter().position(|i| i.place.w > 0.0 && self.prise_de(i.place).contains(x, y)) };
         if dessus != self.dessus {
@@ -1570,6 +1590,9 @@ impl Barre {
         Ok(())
     }
     pub fn appuyer(&mut self) -> Result<()> {
+        if self.repliee() {
+            return self.revenir_au_bord(true);
+        }
         self.souris(false)?;
         if let Some(g) = self.sous_la_souris().filter(|_| self.modifiable()) {
             self.prendre(g, false);
@@ -1731,6 +1754,7 @@ impl Barre {
     /// Windows prévient : une fenêtre demande de l'attention, ou vient de passer devant.
     pub fn nouvelle_de_windows(&mut self, quoi: u32, f: isize) -> Result<()> {
         if quoi == FLASH && f != self.devant && self.alertes.insert(f) {
+            self.appelee_par(f)?;
             self.refaire_programmes(false)?;
         }
         if DEVANT.contains(&quoi) {
@@ -1814,9 +1838,10 @@ impl Barre {
         }
     }
     fn doit_se_retirer(&self) -> bool {
-        match self.reglages.de(Champ::Cacher) {
-            0 => false,
-            1 => true,
+        match self.facon() {
+            crate::repli::RESTE => false,
+            crate::repli::TOUJOURS_CACHEE => true,
+            crate::repli::SE_REPLIE => self.un_ilot_couvert(),
             // À deux pixels près : une fenêtre rangée tout contre elle ne la touche pas.
             _ => Self::couvert(&self.dessous, self.bande().inset(0.0, 2.0), (0.0, 0.0)),
         }
@@ -1824,7 +1849,7 @@ impl Barre {
     /// On s'en sert : la souris est dessus, ou quelque chose est ouvert.
     fn occupee(&self) -> bool {
         let p = self.pointeur();
-        self.menu || self.modifiable() || self.appuye.is_some() || self.panneau.ouvert.is_some() || self.recherche.p.ouverte || self.apercu.p.ouverte || self.bande().contains(p.x as f32, p.y as f32)
+        self.menu || self.modifiable() || self.appuye.is_some() || self.panneau.ouvert.is_some() || self.recherche.p.ouverte || self.apercu.p.ouverte || if self.facon() == crate::repli::SE_REPLIE { self.trait_occupe(p) } else { self.bande().contains(p.x as f32, p.y as f32) }
     }
     /// Appelée dès que quelque chose a pu changer. Le départ attend un peu, et ne repart pas de zéro à chaque nouvelle.
     pub fn songer_a_se_retirer(&mut self) -> Result<()> {
@@ -1853,6 +1878,15 @@ impl Barre {
             return Ok(()); // la minuterie repasse
         }
         self.arreter(T_RETRAIT);
+        if self.facon() == crate::repli::SE_REPLIE {
+            self.souris(true)?;
+            self.replier(true)?;
+            (self.retrait_compte, self.retiree) = (false, true);
+            self.prendre_la_souris();
+            self.compter(T_PARTIE, if self.mouvement.reduced { 10 } else { 700 });
+            self.dire_vue();
+            return Ok(());
+        }
         (self.retrait_compte, self.retiree, self.au_bord) = (false, true, 0);
         self.souris(true)?;
         self.prendre_la_souris();
@@ -1867,7 +1901,7 @@ impl Barre {
     /// Elle a fini de glisser : ses fenêtres se ferment, plus rien d'elle n'est à l'écran.
     pub fn partie(&mut self) {
         self.arreter(T_PARTIE);
-        if self.retiree && !self.cachee {
+        if self.retiree && !self.cachee && !self.repliee() {
             self.s.montrer(false);
         }
     }
@@ -1876,6 +1910,9 @@ impl Barre {
         if !self.retiree || self.cachee {
             self.arreter(T_GUET);
             return Ok(());
+        }
+        if self.repliee() {
+            return self.guetter_au_trait();
         }
         let (p, e) = (self.pointeur(), self.ecran);
         let y = if self.reglages.oui(Champ::Haut) { p.y - e.top } else { e.bottom - 1 - p.y };
@@ -1891,12 +1928,14 @@ impl Barre {
             return Ok(());
         }
         self.retiree = false;
+        self.repli.ouvre = doux && self.repli.trait_de.is_some();
         self.arreter(T_GUET);
         self.arreter(T_PARTIE);
         self.dire_vue();
         self.lire_musique()?;
         self.rattraper()?;
         self.fenetres()?;
+        self.deplier(doux)?;
         self.prendre_la_souris();
         self.s.montrer(true);
         glass::go(&self.s.racine, h!("Offset.Y"), None, 0.0, self.mouvement.panel().filter(|_| doux), Duration::ZERO)?;
@@ -1909,6 +1948,7 @@ impl Barre {
         }
         self.retrait_compte = false;
         if std::mem::take(&mut self.retiree) {
+            self.deplier(false)?;
             glass::put(&self.s.racine, h!("Offset.Y"), 0.0)?;
             self.prendre_la_souris();
         }
@@ -1969,7 +2009,7 @@ impl Barre {
             self.c.oublier_icones(|c| self.entrees.iter().any(|e| e.cle == c));
         }
         // Quand les fenêtres passent devant elle, il n'y a que le bureau dessous.
-        let dessous = if self.derriere() { vec![] } else { fenetres::places(&self.programmes) };
+        let dessous = if self.derriere() || self.se_cache() && crate::repli::sans_fenetre(vraie, &self.s) { vec![] } else { fenetres::places(&self.programmes) };
         #[cfg(feature = "scenario")]
         let dessous = self.faux.2.clone().unwrap_or(dessous);
         let bouge = dessous != self.dessous;

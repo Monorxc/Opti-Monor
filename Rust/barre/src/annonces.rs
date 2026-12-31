@@ -29,6 +29,8 @@ const T_VEILLE: usize = 21;
 thread_local! {
     /// Le numéro de notre inscription, le temps de la vérification.
     static ATTENDUE: Cell<u32> = const { Cell::new(0) };
+    /// La pièce s'arrête avec sa dernière inscription (mesuré) : celle-ci reste tant que le bureau est là. Elle attend une nouvelle qui ne vient jamais.
+    static GARDIENNE: Cell<u32> = const { Cell::new(0) };
     /// Combien de fois on a regardé si l'Explorateur avait lâché la sienne.
     static REGARDS: Cell<u32> = const { Cell::new(0) };
 }
@@ -59,15 +61,16 @@ fn regarder(f: HWND) {
     let n = REGARDS.replace(REGARDS.get() + 1);
     match tenues_par() {
         0 => {
-            let _ = unsafe { KillTimer(Some(f), T_VEILLE) };
-            if ouvrir() {
-                verifier(f);
+            if !ouvrir() {
+                let _ = unsafe { KillTimer(Some(f), T_VEILLE) };
+                return;
             }
+            verifier(f);
         }
-        p if p == std::process::id() => _ = unsafe { KillTimer(Some(f), T_VEILLE) },
-        // Un dossier resté ouvert peut la garder longtemps : elle marche, il suffit d'être là quand il la lâchera.
-        _ => _ = unsafe { SetTimer(Some(f), T_VEILLE, if n < 20 { 1000 } else { 20_000 }, None) },
+        _ => {}
     }
+    // La nôtre peut s'arrêter ; un dossier resté ouvert peut garder la sienne longtemps : il suffit d'être là quand elle manquera.
+    unsafe { SetTimer(Some(f), T_VEILLE, if n < 20 { 1000 } else { 30_000 }, None) };
 }
 fn verifier(f: HWND) {
     unsafe {
@@ -76,7 +79,9 @@ fn verifier(f: HWND) {
             return;
         }
         let e = SHChangeNotifyEntry { pidl: p, fRecursive: false.into() };
-        ATTENDUE.set(SHChangeNotifyRegister(f, SHCNRF_ShellLevel | SHCNRF_NewDelivery, SHCNE_UPDATEITEM.0 as i32, ARRIVEE, 1, &e));
+        let inscrire = |quoi: SHCNE_ID| SHChangeNotifyRegister(f, SHCNRF_ShellLevel | SHCNRF_NewDelivery, quoi.0 as i32, ARRIVEE, 1, &e);
+        GARDIENNE.set(inscrire(SHCNE_SERVERDISCONNECT));
+        ATTENDUE.set(inscrire(SHCNE_UPDATEITEM));
         ILFree(Some(p));
         SetTimer(Some(f), T_ARRIVEE, 5000, None);
         // L'annonce, faite par la barre et non par nous : c'est ce qui prouve que ça marche d'un programme à l'autre.
@@ -111,13 +116,22 @@ pub fn eprouver() {
     unsafe { SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, Some(c.as_ptr() as _), None) };
 }
 /// Vrai : ce message était pour la vérification.
-pub fn recevoir(f: HWND, m: u32, w: WPARAM) -> bool {
+pub fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> bool {
     let n = match m {
         WM_TIMER if w.0 == T_VEILLE => {
             regarder(f);
             return true;
         }
-        ARRIVEE => ATTENDUE.take(),
+        ARRIVEE => {
+            // Chaque nouvelle arrive dans une mémoire partagée, à rendre.
+            unsafe {
+                let c = SHChangeNotification_Lock(HANDLE(w.0 as _), l.0 as u32, None, None);
+                if !c.is_invalid() {
+                    let _ = SHChangeNotification_Unlock(HANDLE(c.0));
+                }
+            }
+            ATTENDUE.take()
+        }
         WM_TIMER if w.0 == T_ARRIVEE => ATTENDUE.take(),
         _ => return false,
     };

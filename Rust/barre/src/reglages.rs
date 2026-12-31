@@ -110,7 +110,7 @@ champs! {
     // Écrans
     Remplacer 0 0 1, Explorateur 0 0 1, Tous 0 0 1, Siennes 0 0 1, Pareil 1 0 1,
     // Allure
-    Centre 0 0 3, Haut 0 0 1, Ecran 0 0 3, Verre 20 0 100, Couleur 0 0 8, Colle 0 0 1, Reunis 0 0 1, Cacher 0 0 2, Fenetres 0 0 2,
+    Centre 0 0 3, Haut 0 0 1, Ecran 0 0 3, Verre 20 0 100, Couleur 0 0 8, Colle 0 0 1, Reunis 0 0 1, Cacher 4 0 4, Fenetres 0 0 2,
     // Hauteur et icônes à zéro : celles de TrayCompact.
     Hauteur 48 0 72, Cote 24 0 44, Serre 12 2 30, Jour 10 2 24, Rond 70 0 100,
     // Programmes
@@ -165,7 +165,7 @@ fn poses_de_depart() -> Vec<Pose> {
     DEPART.split(',').filter_map(lire_pose).collect()
 }
 /// Change avec l'allure de départ : un fichier plus ancien garde ce que la personne a choisi, et prend la nouvelle allure pour le reste.
-pub const VERSION: i32 = 7;
+pub const VERSION: i32 = 8;
 /// La disposition en îlots date de celle-ci.
 const ILOTS_DEPUIS: i32 = 5;
 const DISSOCIES_DEPUIS: i32 = 6;
@@ -194,7 +194,7 @@ fn sans_double(v: &mut [Pose], p: &crate::widgets::Pilule) {
     }
 }
 /// Ce qui a changé de valeur de départ : depuis quelle version, et l'ancienne valeur.
-const AVANT: [(i32, Champ, i32); 4] = [(5, Champ::Hauteur, 0), (5, Champ::Jour, 8), (5, Champ::Rond, 100), (6, Champ::Cloche, 1)];
+const AVANT: [(i32, Champ, i32); 5] = [(8, Champ::Cacher, 0), (5, Champ::Hauteur, 0), (5, Champ::Jour, 8), (5, Champ::Rond, 100), (6, Champ::Cloche, 1)];
 const ORDRE_AVANT: [(Genre, Cote); 7] = [(Mode, Cote::Gauche), (Programmes, Cote::Gauche), (Musique, Cote::Milieu), (Systeme, Cote::Droite), (Batteries, Cote::Droite), (Avis, Cote::Droite), (Heure, Cote::Droite)];
 
 /// Change seulement « remplacer la barre de Windows », sans toucher au reste : pour le secours et les commandes.
@@ -642,6 +642,10 @@ mod essais {
         assert_eq!((r.pose(Recherche).montre, r.pose(Bureau).montre, r.pose(Taches).montre, r.de(Champ::Cote)), (false, true, true, 35), "ses boutons et la taille de ses icônes");
         assert_eq!(de(&r.texte()), r);
         assert_eq!(de("Version=5\nHauteur=0\nRond=100\n").de(Champ::Rond), 100, "un choix fait depuis reste");
+        // La barre qui se replie : pour qui n'avait rien choisi, jamais à la place d'un choix.
+        let cacher = |t: &str| de(t).de(Champ::Cacher);
+        assert_eq!((cacher(""), cacher("Version=7\nCacher=0\n")), (crate::repli::AU_CHOIX, crate::repli::AU_CHOIX));
+        assert_eq!((cacher("Version=7\nCacher=1\n"), cacher("Version=7\nCacher=2\n"), cacher("Version=8\nCacher=0\n")), (1, 2, 0));
     }
     #[test]
     fn aller_retour() {
