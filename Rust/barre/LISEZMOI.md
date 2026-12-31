@@ -19,6 +19,7 @@ Si on éteint ensuite « Une barre sur chaque écran », les autres écrans retr
   de Windows que Microsoft ne documente pas, et lui prête la place du bureau (`magasin.rs`) ; elle la reprend trente secondes après la dernière.
   Il prend environ 100 Mo pendant ce temps, et la touche Windows seule ouvre alors le menu Démarrer de Windows. Une copie en cours sur le bureau se
   finit d'abord. S'il ne s'ouvre pas, l'Explorateur revient un moment, comme avant.
+  Déjà ouvertes, elles retiennent l'Explorateur : il les fermerait en partant. Il s'en va une fois la dernière fermée.
   Limite : quand un autre programme les demande lui-même et qu'aucune n'est ouverte, rien ne s'affiche.
 - « Garder le bureau de Windows » : il reste, et sa barre est découpée jusqu'au vide (`SetWindowRgn`), comme le font déjà les logos des batteries.
 - Quand une fenêtre va jusqu'en bas (Paramètres, Écrans), un croquis par possibilité :

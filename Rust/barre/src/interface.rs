@@ -167,6 +167,7 @@ struct Interface {
     /// Celui d'avant, tant que le second s'ouvre devant lui (voir `magasin`), et quand le second a été prêt.
     premier: Option<Bureau>,
     second_pret: Option<Instant>,
+    second_peint: bool,
     explorateur: HANDLE,
     /// Quand notre bureau s'est arrêté ; départs qui ont mal fini.
     chutes: Vec<Instant>,
@@ -179,7 +180,7 @@ struct Interface {
     /// Quand un fond animé a demandé le bureau de Windows, et combien de fois.
     fond: (Option<Instant>, u32),
 }
-thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, premier: None, second_pret: None, explorateur: HANDLE::default(), chutes: vec![], echecs: 0, a_ouvrir: None, guet: None, arrets: vec![], fond: (None, 0) }); }
+thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, premier: None, second_pret: None, second_peint: false, explorateur: HANDLE::default(), chutes: vec![], echecs: 0, a_ouvrir: None, guet: None, arrets: vec![], fond: (None, 0) }); }
 
 /// Au-delà, l'Explorateur revenu pour un moment est là pour longtemps.
 const RETOUR_COURT: Duration = Duration::from_secs(10);
@@ -311,9 +312,8 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
             "CabinetWClass" | "ExploreWClass" => r = Some(Pourquoi::Dossiers),
             // Les propriétés d'un fichier, une question posée par l'Explorateur.
             "#32770" if programme(h) == lui => r = Some(Pourquoi::Dossiers),
-            // Masquée, elle est sur un autre bureau de Windows, et ne se laisse pas ramener (mesuré) : l'Explorateur reste jusqu'à ce qu'elle soit
-            // fermée ou de retour.
-            "ApplicationFrameWindow" if !crate::magasin::capable() || fenetres::masquee(h) => r = r.or(Some(Pourquoi::Magasin)),
+            // L'Explorateur les ferme en partant (mesuré), avec ce qui n'y est pas enregistré. Masquée, elle est sur un autre bureau de Windows.
+            "ApplicationFrameWindow" => r = r.or(Some(Pourquoi::Magasin)),
             _ => {}
         }
     }
@@ -720,6 +720,7 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                 bords::verifier();
                 return true;
             }
+            bureau::PEINT => i.second_peint = true,
             bureau::PLUS_D_HOTE => return false, // voir `magasin::mort`
             bureau::FOND_ANIME if i.etat == Etat::Tenue => {
                 i.fond = (Some(Instant::now()), i.fond.1 + 1);
@@ -771,16 +772,16 @@ pub fn second_bureau() -> bool {
             unsafe { SendMessageTimeoutW(b.f, bureau::GARDER, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 500, None) };
         }
         i.premier = i.bureau.take();
-        i.second_pret = None;
+        (i.second_pret, i.second_peint) = (None, false);
         i.ouvrir_le_bureau() || {
             i.bureau = i.premier.take();
             false
         }
     })
 }
-/// Depuis quand le second est ouvert.
-pub fn second_pret() -> Option<Duration> {
-    ICI.with(|i| i.try_borrow().ok().and_then(|i| i.second_pret).map(|t| t.elapsed()))
+/// Depuis quand le second est ouvert, et s'il se voit déjà.
+pub fn second_pret() -> Option<(Duration, bool)> {
+    ICI.with(|i| i.try_borrow().ok().and_then(|i| Some((i.second_pret?.elapsed(), i.second_peint))))
 }
 /// Le premier s'en va : la place du bureau de Windows se libère. Sa copie en cours, elle, continue.
 pub fn premier_parti() -> bool {
@@ -818,7 +819,7 @@ pub fn reprendre_la_place() {
 }
 /// Ouvre ce qui ne se montre pas sans l'Explorateur : avec le programme de Windows fait pour ça, sinon avec lui.
 pub fn faire_revenir_pour(quoi: &str) {
-    if quoi.starts_with("touche:") || !crate::magasin::ouvrir(Some(quoi)) {
+    if quoi.starts_with("touche:") || !crate::magasin::ouvrir(quoi) {
         par_l_explorateur(quoi);
     }
 }

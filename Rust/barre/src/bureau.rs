@@ -13,7 +13,6 @@ use std::sync::atomic::{AtomicI32, Ordering};
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Graphics::Dwm::{DwmFlush, DwmSetWindowAttribute, DWMWA_CLOAK};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_HIDDEN;
@@ -39,6 +38,8 @@ pub const PLUS_D_EXPLORATEUR: usize = 4;
 pub const FOND_ANIME: usize = 5;
 /// De Windows aussi : le programme qui montre les applications du Store s'est arrêté.
 pub const PLUS_D_HOTE: usize = 6;
+/// Ses icônes et son fond sont dessinés pour la première fois : jusque-là, sa fenêtre est ouverte et Windows n'en montre rien.
+pub const PEINT: usize = 7;
 /// Ce que ces programmes envoient tous au bureau de l'Explorateur, pour qu'il leur fasse une place derrière les icônes.
 const FAIS_UNE_PLACE: u32 = 0x052C;
 /// Windows relance l'Explorateur quand le programme qui tient l'interface s'arrête, sauf s'il finit avec ce code, comme l'Explorateur
@@ -58,6 +59,7 @@ const PAS_UN_PLEIN_ECRAN: PCWSTR = w!("NonRudeHWND");
 const CLASSE: PCWSTR = w!("Progman");
 const T_OUBLIER: usize = 1;
 const T_RANGER: usize = 2;
+const T_PEINT: usize = 5;
 const T_GARDER: usize = 3;
 const T_NEUFS: usize = 4;
 /// Windows remplit la vue petit à petit : les icônes sont remises à leur place plusieurs fois, en millisecondes.
@@ -339,7 +341,13 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
         match m {
             WM_ERASEBKGND | WM_PRINTCLIENT => {
-                avec(&mut |b| b.peindre(HDC(w.0 as _)));
+                let dc = HDC(w.0 as _);
+                avec(&mut |b| b.peindre(dc));
+                // La liste des icônes demande son fond : elle se dessine, ce qu'elle ne fait qu'une fois remplie. Encore deux images d'écran.
+                let qui = WindowFromDC(dc);
+                if (qui.is_invalid() || crate::fenetres::classe(qui) == "SysListView32") && !PEINTE.with(|p| p.replace(true)) {
+                    SetTimer(Some(f), T_PEINT, 40, None);
+                }
                 return LRESULT(1);
             }
             // Toujours tout au fond, quoi qu'on demande.
@@ -392,6 +400,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             FAIS_UNE_PLACE => {
                 let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
                 dire(chef, FOND_ANIME, f);
+                return LRESULT(0);
+            }
+            WM_TIMER if w.0 == T_PEINT => {
+                let _ = KillTimer(Some(f), T_PEINT);
+                let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
+                dire(chef, PEINT, f);
                 return LRESULT(0);
             }
             WM_TIMER if w.0 == T_OUBLIER => {
@@ -534,6 +548,8 @@ fn reperer(r: Option<Reperes>, t: Instant, la: u64) -> Reperes {
     }
 }
 thread_local! {
+    /// Ses icônes se sont dessinées une première fois.
+    static PEINTE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static REPERES: std::cell::Cell<Option<Reperes>> = const { std::cell::Cell::new(None) };
     /// Un message est en train d'être traité : Windows y fait parfois toute une copie, avec sa propre boucle.
     static DEDANS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -639,11 +655,6 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         r
     }
 }
-/// Windows garde la fenêtre et son dessin, mais ne la montre pas.
-unsafe fn masquer(f: HWND, oui: bool) {
-    let oui = BOOL::from(oui);
-    let _ = DwmSetWindowAttribute(f, DWMWA_CLOAK, &oui as *const _ as _, size_of::<BOOL>() as u32);
-}
 fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
     unsafe {
         let barre = OpenProcess(PROCESS_SYNCHRONIZE, false, pid)?;
@@ -673,14 +684,9 @@ fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
             // Sans icônes, le bureau reste utile : le fond, et la place de l'interface.
             Err(e) => noter(&format!("les icônes du bureau ne s'affichent pas : {e}")),
         }
-        // Montré dès maintenant, juste au-dessus de celui de l'Explorateur : quand il s'en va, rien ne clignote. Masqué jusqu'à ce que le fond
-        // soit peint : lire l'image prend un dixième de seconde ou deux, et l'écran serait noir pendant ce temps (mesuré).
-        masquer(f, true);
+        // Montré dès maintenant, juste au-dessus de celui de l'Explorateur : quand il s'en va, rien ne clignote.
         let _ = ShowWindow(f, SW_SHOWNA);
         let _ = SetWindowPos(f, Some(HWND_BOTTOM), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-        let _ = RedrawWindow(Some(f), None, None, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
-        let _ = DwmFlush();
-        masquer(f, false);
         SetTimer(Some(f), T_RANGER, RANGEMENTS[0], None);
         DOSSIERS.with(|d| *d.borrow_mut() = Some(Dossiers::suivre(f, &les_deux())));
         dire(chef, PRET, f);

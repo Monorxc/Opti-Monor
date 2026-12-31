@@ -162,7 +162,7 @@ pub fn enfant_de(pere: u32, fichier: &std::ffi::OsStr) -> Option<u32> {
     }
 }
 /// L'identité que certains programmes donnent à leurs fenêtres (applications du Store surtout).
-pub fn identite(f: HWND) -> Option<String> {
+fn identite(f: HWND) -> Option<String> {
     unsafe {
         identite_de(&SHGetPropertyStoreForWindow::<IPropertyStore>(f).ok()?)
     }

@@ -31,8 +31,9 @@ const NOM: &str = "ShellAppRuntime.exe";
 const BUREAU: Duration = Duration::from_secs(8);
 const PLACE: Duration = Duration::from_secs(4);
 const NAISSANCE: Duration = Duration::from_secs(8);
-/// Notre second bureau est ouvert, son fond dessiné : le temps que les icônes le soient aussi, avant que l'ancien ne s'en aille.
-const SE_DESSINER: Duration = Duration::from_millis(150);
+/// Notre second bureau est ouvert, mais Windows n'en montre rien tant que ses icônes ne sont pas lues : l'ancien s'en va après, sinon l'écran est
+/// noir pendant ce temps (mesuré). Au plus ce temps-là, s'il ne le dit pas.
+const SE_DESSINER: Duration = Duration::from_millis(1500);
 /// Il tient la place, mais n'a pas fini de s'installer : une application demandée à cet instant démarre et ne se montre pas, une fois sur
 /// deux (mesuré ; jamais une seconde plus tard). Le temps laissé après ses deux dernières fenêtres, et au plus si elles ne viennent pas.
 const S_INSTALLER: Duration = Duration::from_millis(600);
@@ -44,8 +45,6 @@ const REDEMANDER: u8 = 2;
 const APRES_LA_DERNIERE: Duration = Duration::from_secs(30);
 /// Il s'est mal ouvert ou s'est arrêté seul tant de fois : l'Explorateur fait de nouveau le travail pendant un moment.
 const ECHECS: usize = 3;
-/// Tout ce temps après son arrivée, une application ouverte avant lui est encore surveillée.
-const DEJA: Duration = Duration::from_secs(8);
 static RATES: Mutex<Vec<Instant>> = Mutex::new(vec![]);
 /// Passé ce temps, un échec est oublié : trois pannes en un mois ne sont pas trois pannes de suite.
 const OUBLI: Duration = Duration::from_secs(600);
@@ -72,8 +71,6 @@ enum Etape {
     La,
 }
 struct Hote {
-    /// Les applications déjà ouvertes quand l'Explorateur est parti : leur fenêtre, leur identité, et si elle a été redemandée.
-    deja: Vec<(isize, String, bool)>,
     etape: Etape,
     depuis: Instant,
     lui: Option<(Child, Option<Attente>)>,
@@ -87,7 +84,7 @@ struct Hote {
     a_revoir: Option<(Vec<String>, Instant, u8, Vec<isize>)>,
     minuterie: usize,
 }
-thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { deja: vec![], etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
+thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
 /// Ce qui attend qu'il soit là.
 static A_OUVRIR: Mutex<Vec<String>> = Mutex::new(vec![]);
 /// Notre bureau vient de reprendre sa place : l'Explorateur n'y est pour rien.
@@ -118,16 +115,15 @@ fn demarrage_fait() -> bool {
     unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, &ou, None, KEY_READ, &mut cle).is_ok() && RegCloseKey(cle).is_ok() }
 }
 /// Il pourra montrer les applications du Store quand l'Explorateur sera parti.
-pub fn capable() -> bool {
+fn capable() -> bool {
     interface::le_vrai_bureau() && rates(false) < ECHECS && programme().is_file() && demarrage_fait()
 }
 fn possible() -> bool {
     interface::etat() == interface::Etat::Tenue && capable()
 }
 
-/// Ouvre ceci une fois qu'il est là. Faux : c'est à l'Explorateur de le faire. Rien à ouvrir : qu'il soit là, pour ce qu'un autre
-/// programme va demander.
-pub fn ouvrir(quoi: Option<&str>) -> bool {
+/// Ouvre ceci une fois qu'il est là. Faux : c'est à l'Explorateur de le faire.
+pub fn ouvrir(quoi: &str) -> bool {
     ICI.with(|i| {
         let Ok(mut h) = i.try_borrow_mut() else { return false };
         if h.etape == Etape::Rien {
@@ -135,13 +131,13 @@ pub fn ouvrir(quoi: Option<&str>) -> bool {
                 return false;
             }
             PRETEE.store(true, Ordering::Relaxed);
-            h.deja = cadres().into_iter().filter(|f| unsafe { IsWindowVisible(fenetres::h(*f)).as_bool() && !IsIconic(fenetres::h(*f)).as_bool() }).filter_map(|f| Some((f, fenetres::identite(fenetres::h(f))?, false))).collect();
             h.passer(Etape::Bureau);
         }
         // Redemandée par impatience, la même touche n'en ouvre qu'une.
         let mut v = A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner());
-        let neuf = quoi.filter(|q| !v.iter().any(|x| x == q));
-        v.extend(neuf.map(str::to_string));
+        if !v.iter().any(|x| x == quoi) {
+            v.push(quoi.into());
+        }
         drop(v);
         h.vide = None;
         h.revenir(15);
@@ -157,7 +153,6 @@ impl Hote {
         self.minuterie = unsafe { SetTimer(None, self.minuterie, ms, Some(un_pas)) };
     }
     fn arreter(&mut self) -> bool {
-        self.deja.clear();
         let Some((mut p, veille)) = self.lui.take() else { return true };
         drop(veille);
         let h = HANDLE(p.as_raw_handle() as _);
@@ -192,7 +187,7 @@ fn cadres() -> Vec<isize> {
     fenetres::toutes().into_iter().filter(|f| fenetres::classe(fenetres::h(*f)) == "ApplicationFrameWindow" && unsafe { GetWindowTextLengthW(fenetres::h(*f)) } > 0).collect()
 }
 /// Une application du Store a une fenêtre, même réduite.
-pub fn servi() -> bool {
+fn servi() -> bool {
     fenetres::toutes().into_iter().map(fenetres::h).any(|f| unsafe { IsWindowVisible(f).as_bool() && fenetres::classe(f) == "ApplicationFrameWindow" && (IsIconic(f).as_bool() || !fenetres::masquee(f)) })
 }
 unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
@@ -205,7 +200,10 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
         match h.etape {
             Etape::Rien => return None,
             Etape::Bureau => match interface::second_pret() {
-                Some(t) if t >= SE_DESSINER => {
+                Some((t, peint)) if peint || t >= SE_DESSINER => {
+                    if !peint {
+                        noter("applications du Store : notre second bureau n'a pas dit qu'il était dessiné");
+                    }
                     h.passer(Etape::Place);
                     h.revenir(15);
                 }
@@ -266,7 +264,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     h.passer(Etape::La);
                     h.revenir(500);
                     let v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
-                    h.a_revoir = (!v.is_empty()).then(|| (v.clone(), Instant::now(), 0, cadres()));
+                    h.a_revoir = Some((v.clone(), Instant::now(), 0, cadres()));
                     return Some(v);
                 } else {
                     h.revenir(15);
@@ -287,19 +285,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                         h.a_revoir = Some((quoi, Instant::now(), fois + 1, avant));
                     }
                 }
-                // Ouverte avant lui, elle s'est effacée à son arrivée : la redemander la remontre.
-                if depuis > DEJA {
-                    h.deja.clear();
-                }
-                for (f, id, fait) in h.deja.iter_mut().filter(|d| !d.2) {
-                    let f = fenetres::h(*f);
-                    if unsafe { IsWindow(Some(f)) }.as_bool() && fenetres::masquee(f) {
-                        noter("une application du Store déjà ouverte s'est effacée : remontrée");
-                        v.push(format!("shell:AppsFolder\\{id}"));
-                        *fait = true;
-                    }
-                }
-                if !v.is_empty() || !h.deja.is_empty() || servi() {
+                if !v.is_empty() || servi() {
                     h.vide = None;
                 } else if h.vide.get_or_insert_with(Instant::now).elapsed() > APRES_LA_DERNIERE {
                     if !h.arreter() {
@@ -308,7 +294,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     h.passer(Etape::Rien);
                     return Some(vec![]);
                 }
-                let ms = if h.a_revoir.is_some() || !h.deja.is_empty() { 500 } else { 2000 };
+                let ms = if h.a_revoir.is_some() { 500 } else { 2000 };
                 h.revenir(ms);
                 return Some(v);
             }
@@ -509,6 +495,6 @@ mod essais {
     }
     #[test]
     fn rien_ne_s_ouvre_pendant_un_essai() {
-        assert!(!possible() && !ouvrir(Some("ms-settings:")) && !pretee() && !la());
+        assert!(!possible() && !ouvrir("ms-settings:") && !pretee() && !la());
     }
 }
