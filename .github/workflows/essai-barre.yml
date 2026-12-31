@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['place 900 plateau 500','winr 400 place-b 900 capture 900']
+        lot: ['place 900','place-b 900','prises-va 1600','prises-vb 1600','prises-d 1600']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}

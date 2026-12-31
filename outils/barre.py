@@ -271,7 +271,7 @@ if ETAPE=='place':
     def verre():
         s_=visible('détail - souris'); o=rect(s_[0]); r=W.RECT(); u.GetWindowRgnBox(C.c_void_p(s_[0]),C.byref(r)); return o[0]+r.left,o[1]+r.top,o[0]+r.right,o[1]+r.bottom
     clic=lambda x,y: (souris(x,y,4),time.sleep(.3),bouton(2),bouton(4),time.sleep(1.2))
-    def carte(n,note): p=verre(); cx,cy={1:(356,235),2:(83,143),0:(220,235)}[n]; clic(p[0]+cx,p[3]-cy); time.sleep(2)
+    def carte(n,note): p=verre(); cx,cy={1:(356,235),2:(83,143),0:(220,235)}[n]; cy-=0 if p[3]-p[1]>545 else 40; dire('   carte',n,p,(p[0]+cx,p[3]-cy)); clic(p[0]+cx,p[3]-cy); time.sleep(2)
     if modifier(B):
         p=verre(); dire('panneau',p); clic(p[2]-100,p[3]-76); p=verre(); clic(p[2]-97,p[1]+31); photo('3-ecrans')
         carte(1,True); t=travail(); photo('4-arretee'); verifier('« Arrêtées à la barre » : la place est réservée tout de suite',ini('Fenetres')=='1' and t[3]<e[3]-30,(ini('Fenetres'),t)); verifier('... et la fenêtre déjà agrandie remonte',abs(rect(w)[3]-t[3])<=13,(rect(w),t))
