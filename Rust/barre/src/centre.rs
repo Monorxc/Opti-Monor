@@ -40,6 +40,8 @@ pub struct Centre {
     choisie: Option<usize>,
     calme: bool,
     active: bool,
+    /// La fenêtre qui a le clavier.
+    devant: isize,
     teint: Teint,
     /// Du bord de l'écran à la plaque.
     ecart: f32,
@@ -80,6 +82,7 @@ impl Etat {
         // Demandée par la personne : elle a le clavier, pour Échap et les flèches.
         c.active = donner_le_clavier(c.p.s.saisie);
         let _ = unsafe { SetFocus(Some(c.p.s.saisie)) };
+        c.devant = unsafe { GetForegroundWindow() }.0 as isize;
         self.ecouter_echap(true);
         a_clique();
         self.regarder_bientot(150);
@@ -95,7 +98,7 @@ impl Etat {
             None => {
                 let p = Plaquette::nouvelle(&b.gfx, w!("Barre Opti Monor - liste des notifications"), true)?;
                 inscrire(&p.s, true);
-                Centre { p, chez: b.s.f, mises: vec![], long: 0.0, cache: 0.0, dim: (LARGE, TETE), sur: None, choisie: None, calme, active: false, teint: teint(b), ecart: 0.0 }
+                Centre { p, chez: b.s.f, mises: vec![], long: 0.0, cache: 0.0, dim: (LARGE, TETE), sur: None, choisie: None, calme, active: false, devant: 0, teint: teint(b), ecart: 0.0 }
             }
         };
         let recolore = c.teint.1 != b.palette;
@@ -219,11 +222,14 @@ impl Etat {
             return Ok(());
         }
         let mut p = POINT::default();
-        let (dehors, devant) = unsafe {
+        let (dessous, f) = unsafe {
             let _ = GetCursorPos(&mut p);
-            (!c.p.s.a_moi(WindowFromPoint(p)), GetForegroundWindow() == c.p.s.saisie)
+            (WindowFromPoint(p), GetForegroundWindow())
         };
-        if a_clique() && dehors || c.active && !devant {
+        let (dehors, devant) = (!c.p.s.a_moi(dessous), f == c.p.s.saisie);
+        // Windows nous cache le clic au-dessus d'un programme administrateur : il vient alors devant, sous la souris.
+        let venu = std::mem::replace(&mut c.devant, f.0 as isize) != f.0 as isize && !f.is_invalid() && f == unsafe { GetAncestor(dessous, GA_ROOT) };
+        if (a_clique() || venu) && dehors || c.active && !devant {
             return self.fermer_le_centre();
         }
         c.active |= devant;

@@ -51,7 +51,7 @@ for i in range(3): touche(0x5B,0x4E); d=attendre(lambda:la(LISTE),3); time.sleep
 
 titre('4. la barre repliée'); commande('--quitter'); time.sleep(3); ecrire_ini(Remplacer=1,Fenetres=0); lancer(); verifier('la place est prise',prise()); time.sleep(5); remettre('après un aller-retour'); L,H=E_(); ouverte=forme(BARRE_S); dire('   ouverte',ouverte); remettre('après un aller-retour')
 toast(rappel('Barre ouverte')); attendre(lambda:la(CARTE),3); time.sleep(1.2); c=forme(CARTE_S); photo('barre-ouverte'); verifier('la carte est au-dessus de la barre',c and ouverte and c[3]<=ouverte[1]+2,(c,ouverte)); cliquer(0x208); time.sleep(1)
-z=tk("r.title('grande');r.state('zoomed');r.configure(bg='white');r.focus_force()"); u.SetCursorPos(300,300); time.sleep(5); pliee=forme(BARRE_S); dire('   grande',rect(u.GetForegroundWindow()),'repliée',pliee); photo('repliee'); verifier('elle se replie',pliee!=ouverte,pliee)
+silence('taskkill /im wsl.exe /f'); time.sleep(3); z=tk("r.title('grande');r.state('zoomed');r.configure(bg='white');r.focus_force()"); u.SetCursorPos(300,300); time.sleep(5); pliee=forme(BARRE_S); dire('   grande',rect(u.GetForegroundWindow()),'repliée',pliee); photo('repliee'); verifier('elle se replie',pliee!=ouverte,pliee)
 toast(rappel('Barre repliée')); d=attendre(lambda:la(CARTE),3,.02); vues=[]
 for _ in range(30): vues.append(forme(BARRE_S)); time.sleep(.1)
 c=forme(CARTE_S); photo('repliee-carte'); verifier('la carte arrive',d,d); verifier('la barre reste repliée',all(x==pliee for x in vues),[x for x in vues if x!=pliee][:3]); verifier('la carte est au bord de l\'écran',c and 6<=H-c[3]<=20,(c,H))
