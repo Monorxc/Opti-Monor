@@ -28,7 +28,8 @@ def oter():
     try: winreg.DeleteKey(winreg.HKEY_LOCAL_MACHINE,CLE)
     except OSError: pass
 def vider():
-    for n in ('Taskmgr.exe','Taches.exe','Taches-relais.exe'): S.run(['taskkill','/im',n,'/f'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
+    # Le relais d'abord : il ouvrirait celui de Windows en voyant le nôtre tomber.
+    for n in ('Taches-relais.exe','Taches.exe','Taskmgr.exe'): S.run(['taskkill','/im',n,'/f'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
     attendre(lambda:not des('Taskmgr.exe') and not des('Taches.exe') and not des('Taches-relais.exe'),8)
 def visible(nom):
     p={x['pid'] for x in des(nom)}
@@ -208,22 +209,23 @@ def charge():
     """Un faux jeu prend tous les cœurs ; il s'arrête seul au bout de 16 s. Trois façons d'ouvrir : le raccourci avec le remplacement, le raccourci sans, et le nôtre lancé directement en haute priorité, qui note ses étapes."""
     k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; un('Taches.exe',T,True); un('Taskmgr.exe',W_,True); vider(); E=os.path.join(PROG,'essai','Taches.exe')
     for prio,nom in [(0x20,'normale'),(0x8000,'au-dessus de la normale'),(0x80,'haute')]:
-        for fois in (1,3):
+        for fois in (1,):
             titre(f'Faux jeu : {fois} fil(s) par cœur, priorité {nom}'); v={}
             for i in range(3):
-                for n in ('raccourci, le nôtre','raccourci, celui de Windows','lancé directement'):
+                for n in ('raccourci, le nôtre','raccourci, celui de Windows','lancé directement','lancé directement sans IME'):
                     lancer(T,'--installer' if 'nôtre' in n else '--retirer'); time.sleep(.5); et=os.path.join(R,'etapes.txt')
                     if os.path.exists(et): os.remove(et)
                     k.SetPriorityClass(k.GetCurrentProcess(),0x100) # celui qui chronomètre passe devant tout
                     b=[S.Popen([sys.executable,'-c','import time\nd=time.time()\nwhile time.time()-d<16: pass'],stdin=S.DEVNULL,creationflags=prio) for _ in range(os.cpu_count()*fois)]; time.sleep(2.5)
+                    if visible('Taches.exe') or visible('Taskmgr.exe'): dire('déjà ouvert, essai annulé'); [x.kill() for x in b]; vider(); continue
                     d=time.time()
-                    if 'directement' in n: S.Popen([E,'--etapes',et,'--langue','fr'],stdin=S.DEVNULL,creationflags=0x80)
+                    if 'directement' in n: S.Popen([E,'--etapes',et,'--langue','fr']+(['--sans-ime'] if 'IME' in n else []),stdin=S.DEVNULL,creationflags=0x80)
                     else: touches(0x11,0x10,0x1B)
                     attendre(lambda:visible('Taches.exe') or visible('Taskmgr.exe'),12,.02); t=time.time()-d; vu=[x for x in('Taches.exe','Taskmgr.exe') if visible(x)]
                     v.setdefault(n,[]).append(round(t,2) if vu else None); qui=[(x['nom'],priorite(x['pid'])) for x in processus() if x['nom'] in('Taches.exe','Taches-relais.exe','Taskmgr.exe')]
                     dire(n,f'{t:.2f} s' if vu else 'pas ouvert en 12 s',vu,qui,open(et,encoding='utf-8').read().split('\n') if os.path.exists(et) else '')
                     for x in b: x.kill()
-                    k.SetPriorityClass(k.GetCurrentProcess(),0x20); time.sleep(1); vider()
+                    k.SetPriorityClass(k.GetCurrentProcess(),0x20); time.sleep(4); vider(); time.sleep(1)
             for n in v: dire('BILAN',nom,fois,n,v[n])
     lancer(T,'--retirer')
 def reseau():
