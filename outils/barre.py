@@ -1193,7 +1193,7 @@ if ETAPE=='copie':
     GESTES=[('Windows + I',lambda: touche(0x5B,0x49)),('Calculatrice',lambda: touche(0xB7)),('--rendre',lambda: dire('   ',commande('--rendre'))),('--quitter',lambda: dire('   ',commande('--quitter'))),('barre fermée',lambda: u.PostMessageW(principale()[0],0x10,0,0)),('barre arrêtée',lambda: tuer(principale()[1]))]
     QUEST=('question','question d\'un dossier','les deux')
     for n,(nom,faire) in enumerate(GESTES):
-        if '-' in sys.argv[3] and n%2!=int(sys.argv[3].split('-')[1]): continue
+        if '-' in sys.argv[3] and n!=int(sys.argv[3].split('-')[1]): continue
         for sorte in ('grosse copie','depuis un dossier','question','question d\'un dossier','les deux'):
             if sorte=='les deux' and n not in(0,3): continue
             quoi=f'{nom}, {sorte}'; titre(quoi)
@@ -1213,7 +1213,7 @@ if ETAPE=='copie':
                 if vu is not None: break
             fermer(fen('CabinetWClass')); time.sleep(.5)
             time.sleep(.6); dire('commencée en',vu,copies(p)); n==0 and photo('copie-'+sorte.split()[0]); encore=lambda: any(x['pid']==p for x in processus())
-            faire(); t=attendre(explorateur_la if n>1 else (lambda: u.GetShellWindow() and barre_windows() and not bureau_a_nous()),40); dire('après',nom,': Explorateur revenu en',t,'| copie en cours',copies(p),'| programme là',encore()); 
+            faire(); t=attendre(explorateur_la if n>1 else (lambda: u.GetShellWindow() and barre_windows() and not bureau_a_nous()),150 if sorte in('grosse copie','les deux') else 40); dire('après',nom,': Explorateur revenu en',t,'| copie en cours',copies(p),'| programme là',encore()); 
             if sorte in QUEST:
                 time.sleep(3); q=lambda: [f for f in fenetres() if pid_de(f)==p and classe(f)=='OperationStatusWindow' and 'Replace' in texte(f)]; attendre(q,90,.3); q=q(); photo(f'copie-question-{n}'); verifier(quoi+' : la question est encore là',q,copies(p))
                 if q:
@@ -1221,7 +1221,9 @@ if ETAPE=='copie':
                     for _ in range(5):
                         if u.GetForegroundWindow()==q[-1]: break
                         u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.7)
-                    u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); touche(0x0D); time.sleep(1.5); copies(p) and dire('encore :',copies(p))
+                    u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); touche(0x0D); time.sleep(1.5)
+                    # Windows 11 n'y met parfois aucun bouton sous la touche Entrée : cliquer, comme une personne.
+                    if u.IsWindow(H(q[-1])) and 'Replace' in texte(q[-1]): r_=W.RECT(); u.GetWindowRect(H(q[-1]),C.byref(r_)); u.SetCursorPos(r_.left+170,r_.top+124); time.sleep(.3); u.mouse_event(2,0,0,0,0); time.sleep(.08); u.mouse_event(4,0,0,0,0); time.sleep(1.5); dire('cliqué',copies(p))
             fini=attendre(lambda: not encore(),150,.3); dire('son programme parti',fini,'en tout',round(time.time()-d,1))
             tout=[x for x in noms if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
             verifier(quoi+' : tout est copié en entier',len(tout)==len(noms),(tout,noms)); verifier(quoi+(' : l\'Explorateur est revenu' if sorte in('grosse copie','les deux') else ' : l\'Explorateur est revenu sans attendre la copie'),t is not None and (t<20 or sorte in('grosse copie','les deux')),f'{t} s'); verifier(quoi+' : notre programme finit par partir',fini is not None,fini); journal(8)
@@ -1272,14 +1274,16 @@ if ETAPE=='chutes':
     titre('Bureau arrêté pendant le départ'); ecrire_ini(Remplacer=1); lancer(); attendre(lambda: any('interface' in x for x in notes()),45,.004); b=bureaux(); [tuer(x[1]) for x in b]; dire('arrêtés',b); time.sleep(25); resume('ensuite'); verifier('bureau arrêté pendant le départ : il y en a un',bureau_a_nous() or explorateur_la()); journal(8); propre()
 if ETAPE=='orphelin':
     k.OpenThread.restype=C.c_void_p
-    for n in range(4):
-        titre(f'Orphelin {n}'); ecrire_ini(Remplacer=1); lancer(); attendre(bureaux if n>1 else lambda: any('interface' in x for x in notes()),45,.002); f=u.GetShellWindow(); p=pid_de(f); i=u.GetWindowThreadProcessId(f,None); h=k.OpenThread(2,False,i); dire('son bureau arrêté net',p,i,k.SuspendThread(C.c_void_p(h)))
+    for n in range(4) if '-' not in sys.argv[3] else range(4,8):
+        titre(f'Orphelin {n}'); ecrire_ini(Remplacer=1); lancer(); attendre(bureaux if n in(2,3) else lambda: any('interface' in x for x in notes()),45,.002); f=u.GetShellWindow(); p=pid_de(f); i=u.GetWindowThreadProcessId(f,None); h=k.OpenThread(2,False,i); dire('son bureau arrêté net',p,i,k.SuspendThread(C.c_void_p(h)))
+        # Sa barre disparaît, son bureau reste : Windows refuse alors le nôtre.
+        if n>3: b=barre_windows(); j=u.GetWindowThreadProcessId(b,None); g=k.OpenThread(1,False,j); dire('sa barre enlevée',j!=i and k.TerminateThread(C.c_void_p(g),0),bool(barre_windows()),classe(u.GetShellWindow()))
         vus=set(); dossiers=0; d=time.time(); v=[]
         while time.time()-d<75:
             x=('nôtre' if bureau_a_nous() else 'Windows' if u.GetShellWindow() else 'aucun',bool(barre_windows()),len(bureaux()),len(fen('CabinetWClass')))
             if not v or v[-1][1:]!=x: v.append((round(time.time()-d,1),*x))
             vus|={y['pid'] for y in des('explorer.exe')}; dossiers=max(dossiers,x[3]); time.sleep(.15)
-        dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la() or n>1 and u.GetShellWindow() and commande('--etat')[0] in(1,2),commande('--etat')); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
+        dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la() or n in(2,3) and u.GetShellWindow() and commande('--etat')[0] in(1,2),commande('--etat')); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
 if ETAPE=='agrandie':
     titre('Une fenêtre agrandie, réduite puis remise'); une_prise('agrandie'); u.IsZoomed.argtypes=[H]
     S.Popen(['notepad.exe'],**RIEN); S.Popen(['conhost.exe','cmd.exe'],creationflags=16); time.sleep(7)

@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['copie-0 1700','copie-1 1700','orphelin-avant 650','prises-va 1600','prises-vb 1600','prises-vc 1600','prises-vd 1600','controle 1600','coupure 600 commandes 600 pannes 800 traycompact 660','refus 1000 refusb 1000 garde 1000','vite 1200 place 900','usage 700 memoire 540','revient 900 emojis 700','menu 900 capture 900 autres 900','iconesplus 1200 fondanime 900 retours 900','finsession 700 chutes 700 orphelin 650']
+        lot: ['copie-0 1500','copie-1 1500','copie-2 1500','copie-3 1500','copie-4 1500','orphelin-b-avant 450','orphelin-b 450','controle 1600','jeutard 1750','jeumenu 1500','jeutouche 1200 alttab 900','jeualt 1500','touchewin 1300 plateau 500 gestes 420','icones 1650','suite 1200','vrai 1200','servi 1080','presse 900 admin 150','agrandie 400']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
