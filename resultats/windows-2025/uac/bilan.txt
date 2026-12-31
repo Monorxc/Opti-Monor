@@ -1,79 +1,88 @@
 début uac
-02:34:00 OK     machine propre 
-02:34:06 photo uac-0-avant
-02:34:06     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(6444, 42)] | nos programmes [] | notes []
-02:34:06    explorateurs : [(6444, 'de', 'parti', 6340)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-02:34:06 réglages de la machine {'EnableLUA': 1, 'ConsentPromptBehaviorAdmin': 0, 'PromptOnSecureDesktop': 1, 'FilterAdministratorToken': None} essai élevé 1
-02:34:08 programme b''
+02:51:38 OK     machine propre 
+02:51:42 photo uac-0-avant
+02:51:42     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7264, 44)] | nos programmes [] | notes []
+02:51:42    explorateurs : [(7264, 'de', 'parti', 7404)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+02:51:42 réglages de la machine {'EnableLUA': 1, 'ConsentPromptBehaviorAdmin': 0, 'PromptOnSecureDesktop': 1, 'FilterAdministratorToken': None} essai élevé 1
+02:51:43 programme b''
 
 ===== Avec l'Explorateur, bureau ordinaire
-02:34:32 photo uac-explorateur-bureau-ordinaire-direct-True
-02:34:47 MESURE explorateur bureau ordinaire direct True oui | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse ok
-02:35:11 photo uac-explorateur-bureau-ordinaire-aide-True
-02:35:26 MESURE explorateur bureau ordinaire aide True oui | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse 01
-02:35:49 photo uac-explorateur-bureau-ordinaire-direct-False
-02:36:04 MESURE explorateur bureau ordinaire direct False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse ok
-02:36:27 photo uac-explorateur-bureau-ordinaire-aide-False
-02:36:42 MESURE explorateur bureau ordinaire aide False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse 01
+02:51:47 photo uac-explorateur-bureau-ordinaire-direct-True
+02:51:53 pas de réponse prise : arrêt de consent.exe [1]
+02:52:08 MESURE explorateur bureau ordinaire direct True oui | consent.exe [[0.12, 9.7]] | fenêtres {(9132, 'Credential Dialog Xaml Host', ''): 0.36, (9132, 'Credential Dialog Xaml Host', 'User Account Control'): 0.41} | démarrages 0 | eleve 0 reponse 1
+02:52:11 photo uac-explorateur-bureau-ordinaire-aide-True
+02:52:18 pas de réponse prise : arrêt de consent.exe [1]
+02:52:33 MESURE explorateur bureau ordinaire aide True oui | consent.exe [[0.1, 9.61]] | fenêtres {(9948, 'Credential Dialog Xaml Host', ''): 0.19, (9948, 'Credential Dialog Xaml Host', 'User Account Control'): 0.21} | démarrages 0 | eleve 0 reponse 00
+02:52:36 photo uac-explorateur-bureau-ordinaire-direct-False
+02:52:42 pas de réponse prise : arrêt de consent.exe [1]
+02:52:57 MESURE explorateur bureau ordinaire direct False non | consent.exe [[0.08, 9.57]] | fenêtres {(10008, 'Credential Dialog Xaml Host', ''): 0.17, (10008, 'Credential Dialog Xaml Host', 'User Account Control'): 0.2} | démarrages 0 | eleve 0 reponse 1
+02:53:00 photo uac-explorateur-bureau-ordinaire-aide-False
+02:53:07 pas de réponse prise : arrêt de consent.exe [1]
+02:53:22 MESURE explorateur bureau ordinaire aide False non | consent.exe [[0.09, 9.54]] | fenêtres {(7256, 'Credential Dialog Xaml Host', ''): 0.18, (7256, 'Credential Dialog Xaml Host', 'User Account Control'): 0.21} | démarrages 0 | eleve 0 reponse 00
 
 ===== Sans l'Explorateur, bureau ordinaire
-02:36:44 OK     place prise 
-02:36:50    explorateurs : [] | fenêtres []
-02:37:13 photo uac-barre-bureau-ordinaire-direct-True
-02:37:28 MESURE barre bureau ordinaire direct True oui | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse ok
-02:37:52 photo uac-barre-bureau-ordinaire-aide-True
-02:38:07 MESURE barre bureau ordinaire aide True oui | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse 01
-02:38:18 photo uac-menu
-02:38:42 photo uac-barre-bureau-ordinaire-menu-True
-02:38:57 MESURE barre bureau ordinaire menu True oui | consent.exe [] | fenêtres {} | démarrages 1 | 
-02:38:57    explorateurs : [] | fenêtres []
-02:39:20 photo uac-barre-bureau-ordinaire-direct-False
-02:39:35 MESURE barre bureau ordinaire direct False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse ok
-02:39:58 photo uac-barre-bureau-ordinaire-aide-False
-02:40:13 MESURE barre bureau ordinaire aide False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse 01
-02:40:24 photo uac-menu
-02:40:48 photo uac-barre-bureau-ordinaire-menu-False
-02:41:03 MESURE barre bureau ordinaire menu False non | consent.exe [] | fenêtres {} | démarrages 1 | 
-02:41:03    explorateurs : [] | fenêtres []
+02:53:24 OK     place prise 
+02:53:30    explorateurs : [] | fenêtres []
+02:53:33 photo uac-barre-bureau-ordinaire-direct-True
+02:53:40 pas de réponse prise : arrêt de consent.exe [1]
+02:53:55 MESURE barre bureau ordinaire direct True oui | consent.exe [[0.09, 9.6]] | fenêtres {(5576, 'Credential Dialog Xaml Host', ''): 0.17, (5576, 'Credential Dialog Xaml Host', 'User Account Control'): 0.2} | démarrages 0 | eleve 0 reponse 1
+02:53:58 photo uac-barre-bureau-ordinaire-aide-True
+02:54:04 pas de réponse prise : arrêt de consent.exe [1]
+02:54:19 MESURE barre bureau ordinaire aide True oui | consent.exe [[0.1, 9.61]] | fenêtres {(10140, 'Credential Dialog Xaml Host', ''): 0.18, (10140, 'Credential Dialog Xaml Host', 'User Account Control'): 0.2} | démarrages 0 | eleve 0 reponse 00
+02:54:31 photo uac-menu
+02:54:54 photo uac-barre-bureau-ordinaire-menu-True
+02:55:09 MESURE barre bureau ordinaire menu True oui | consent.exe [] | fenêtres {} | démarrages 1 | 
+02:55:12 photo uac-barre-bureau-ordinaire-direct-False
+02:55:19 pas de réponse prise : arrêt de consent.exe [1]
+02:55:34 MESURE barre bureau ordinaire direct False non | consent.exe [[0.09, 9.58]] | fenêtres {(7384, 'Credential Dialog Xaml Host', ''): 0.16, (7384, 'Credential Dialog Xaml Host', 'User Account Control'): 0.19} | démarrages 0 | eleve 0 reponse 1
+02:55:37 photo uac-barre-bureau-ordinaire-aide-False
+02:55:43 pas de réponse prise : arrêt de consent.exe [1]
+02:55:58 MESURE barre bureau ordinaire aide False non | consent.exe [[0.09, 9.55]] | fenêtres {(6504, 'Credential Dialog Xaml Host', ''): 0.18, (6504, 'Credential Dialog Xaml Host', 'User Account Control'): 0.21} | démarrages 0 | eleve 0 reponse 00
+02:56:10 photo uac-menu
+02:56:33 photo uac-barre-bureau-ordinaire-menu-False
+02:56:48 MESURE barre bureau ordinaire menu False non | consent.exe [] | fenêtres {} | démarrages 1 | 
    journal de la barre :
-       31/12 02:36:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 02:37:23 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 02:53:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 02:54:03 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
 
 ===== Avec l'Explorateur, bureau sécurisé
-02:41:39 photo uac-explorateur-bureau-sécurisé-direct-False
-02:41:54 MESURE explorateur bureau sécurisé direct False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse ok
-02:42:17 photo uac-explorateur-bureau-sécurisé-aide-False
-02:42:32 MESURE explorateur bureau sécurisé aide False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse 01
+02:57:04 photo uac-explorateur-bureau-sécurisé-direct-False
+02:57:11 pas de réponse prise : arrêt de consent.exe [1]
+02:57:26 MESURE explorateur bureau sécurisé direct False non | consent.exe [[0.11, 9.57]] | fenêtres {} | démarrages 0 | eleve 0 reponse 1
+02:57:29 photo uac-explorateur-bureau-sécurisé-aide-False
+02:57:35 pas de réponse prise : arrêt de consent.exe [1]
+02:57:50 MESURE explorateur bureau sécurisé aide False non | consent.exe [[0.09, 9.53]] | fenêtres {} | démarrages 0 | eleve 0 reponse 00
 
 ===== Sans l'Explorateur, bureau sécurisé
-02:42:35 OK     place prise 
-02:42:41    explorateurs : [] | fenêtres []
-02:43:04 photo uac-barre-bureau-sécurisé-direct-False
-02:43:19 MESURE barre bureau sécurisé direct False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse ok
-02:43:42 photo uac-barre-bureau-sécurisé-aide-False
-02:43:57 MESURE barre bureau sécurisé aide False non | consent.exe [] | fenêtres {} | démarrages 1 | eleve 1 reponse 01
-02:44:08 photo uac-menu
-02:44:32 photo uac-barre-bureau-sécurisé-menu-False
-02:44:47 MESURE barre bureau sécurisé menu False non | consent.exe [] | fenêtres {} | démarrages 1 | 
-02:44:47    explorateurs : [] | fenêtres []
+02:57:52 OK     place prise 
+02:57:58    explorateurs : [] | fenêtres []
+02:58:02 photo uac-barre-bureau-sécurisé-direct-False
+02:58:08 pas de réponse prise : arrêt de consent.exe [1]
+02:58:23 MESURE barre bureau sécurisé direct False non | consent.exe [[0.08, 9.53]] | fenêtres {} | démarrages 0 | eleve 0 reponse 1
+02:58:26 photo uac-barre-bureau-sécurisé-aide-False
+02:58:33 pas de réponse prise : arrêt de consent.exe [1]
+02:58:48 MESURE barre bureau sécurisé aide False non | consent.exe [[0.09, 9.53]] | fenêtres {} | démarrages 0 | eleve 0 reponse 00
+02:58:59 photo uac-menu
+02:59:22 photo uac-barre-bureau-sécurisé-menu-False
+02:59:37 MESURE barre bureau sécurisé menu False non | consent.exe [] | fenêtres {} | démarrages 1 | 
    journal de la barre :
-       31/12 02:36:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 02:37:23 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
-       31/12 02:42:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 02:43:14 icônes près de l'heure : les 1 de Windows sont là
+       31/12 02:53:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 02:54:03 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 02:57:51 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 02:58:32 icônes près de l'heure : les 1 de Windows sont là
 
 ===== Fin
-02:45:03 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-02:45:03 réglages relus après 0.0 s
-02:45:03 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-02:45:03 photo uac-99-fin
-02:45:03    explorateurs : [(6224, 'de', 'parti', 8400)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+02:59:55 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+02:59:55 réglages relus après 0.0 s
+02:59:55 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+02:59:55 photo uac-99-fin
+02:59:55    explorateurs : [(2512, 'de', 'parti', 388)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       31/12 02:36:43 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 02:37:23 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
-       31/12 02:42:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 02:43:14 icônes près de l'heure : les 1 de Windows sont là
-02:45:04 PLANTAGES 
+       31/12 02:53:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 02:54:03 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 02:57:51 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 02:58:32 icônes près de l'heure : les 1 de Windows sont là
+02:59:56 PLANTAGES 
 
 ===== BILAN uac
 5 réussis, 0 ratés
