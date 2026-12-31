@@ -1,102 +1,108 @@
 début appli
 
 ===== L'onglet, sans rien toucher
-21:48:39 application voir code 0
+22:08:19 application voir code 0
 
-21:48:39 OK    regarder ne change rien None
-21:48:40 OK    Ctrl + Maj + Échap, avant : Taskmgr.exe ('Taskmgr.exe', '1.04 s')
+22:08:19 OK    regarder ne change rien None
+22:08:20 OK    Ctrl + Maj + Échap, avant : Taskmgr.exe ('Taskmgr.exe', '0.72 s')
 
 ===== Remplacer, la personne dit non
-21:49:11 application refus code 0
+22:08:46 application refus code 0
 message : Tu n'as pas donné ton accord à Windows : rien n'a changé.
-21:49:11 OK    rien n'a changé, et c'est dit None
-21:49:12 OK    Ctrl + Maj + Échap, après un refus : Taskmgr.exe ('Taskmgr.exe', '0.56 s')
+22:08:46 OK    rien n'a changé, et c'est dit None
+22:08:47 OK    Ctrl + Maj + Échap, après un refus : Taskmgr.exe ('Taskmgr.exe', '0.33 s')
 
 ===== Remplacer
-21:49:49 application remplacer code 0
+22:09:20 application remplacer code 0
 message : « Gestionnaire des tâches d'Opti Monor » est dans le menu Démarrer.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
 message : 
-21:49:49 ECHEC c'est dit 
-21:49:49 OK    dans le menu Démarrer ['Accessibility', 'Accessories', 'Administrative Tools', 'Administrative Tools.lnk', 'desktop.ini', 'File Explorer.lnk', "Gestionnaire des tâches d'Opti Monor.lnk", 'Maintenance', 'Startup', 'System Tools', 'Windows PowerShell']
-21:49:49 OK    les deux fichiers sont copiés 
-21:49:49 OK    Ctrl + Maj + Échap, après « Remplacer » : Taches.exe ('Taches.exe', '0.26 s')
-21:50:13    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
+22:09:20 OK    c'est dit 
+22:09:20 OK    dans le menu Démarrer ['Accessibility', 'Accessories', 'Administrative Tools', 'Administrative Tools.lnk', 'desktop.ini', 'File Explorer.lnk', "Gestionnaire des tâches d'Opti Monor.lnk", 'Maintenance', 'Startup', 'System Tools', 'Windows PowerShell']
+22:09:20 OK    les deux fichiers sont copiés 
+22:09:21 OK    Ctrl + Maj + Échap, après « Remplacer » : Taches.exe ('Taches.exe', '0.19 s')
+22:09:39    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
 
 ===== Mise à jour, le gestionnaire ouvert
-running 2 tests
-
-thread 'eteints::essais::pour_de_vrai' (5252) panicked at src\eteints.rs:378:56:
-called `Result::unwrap()` on an `Err` value: NotPresent
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-test eteints::essais::pour_de_vrai ... FAILED
+running 1 test
 {"Avant":"0.8.22","Ok":true,"Liste":false,"Message":""}
 test remplacer::essais::pour_de_vrai ... ok
 
-failures:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 343 filtered out; finished in 5.92s
+22:09:50 OK    mise à jour faite 0
+22:09:50 OK    l'ancien fermé, le nouveau rouvert (9100, [1304])
+22:09:50 OK    la copie de Program Files n'a pas bougé 
+22:09:50 OK    la nouvelle application s'est ouverte 
+22:10:08 photo apres-maj {X=0,Y=0,Width=1024,Height=768}
+22:10:10 OK    Ctrl + Maj + Échap, juste après la mise à jour : Taches.exe ('Taches.exe', '0.18 s')
+22:10:28    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
+22:10:55 application ancienne code 0
 
-failures:
-    eteints::essais::pour_de_vrai
-
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 342 filtered out; finished in 5.47s
-21:50:24 ECHEC mise à jour faite 101
-21:50:24 OK    l'ancien fermé, le nouveau rouvert (8820, [1544])
-21:50:24 OK    la copie de Program Files n'a pas bougé 
-21:50:24 OK    la nouvelle application s'est ouverte 
-21:50:46 photo apres-maj {X=0,Y=0,Width=1024,Height=768}
-21:50:48 OK    Ctrl + Maj + Échap, juste après la mise à jour : Taches.exe ('Taches.exe', '0.23 s')
-21:51:10    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
-21:51:42 application ancienne code 0
-
-21:51:42 ECHEC l'onglet dit qu'une version plus récente est prête 
-21:51:42 OK    ouvrir l'application ne force rien 
-21:51:55 application mettre-a-jour code 0
+22:10:55 OK    l'onglet dit qu'une version plus récente est prête 
+22:10:55 OK    ouvrir l'application ne force rien 
+22:11:08 application mettre-a-jour code 0
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
 message : 
-21:51:55 OK    « Le mettre à jour » copie les nouveaux 
-21:51:55 OK    Ctrl + Maj + Échap, après « Le mettre à jour » : Taches.exe ('Taches.exe', '0.25 s')
-21:52:18    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
+message : 
+22:11:08 OK    « Le mettre à jour » copie les nouveaux 
+22:11:09 OK    Ctrl + Maj + Échap, après « Le mettre à jour » : Taches.exe ('Taches.exe', '0.18 s')
+22:11:27    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
 
 ===== Le dossier d'Opti Monor disparaît sans prévenir
-21:52:18 OK    Ctrl + Maj + Échap, sans le dossier : Taches.exe ('Taches.exe', '0.22 s')
-21:52:41    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
+22:11:27 OK    Ctrl + Maj + Échap, sans le dossier : Taches.exe ('Taches.exe', '0.19 s')
+22:11:45    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
 
 ===== Retirer Opti Monor, la personne dit non
-21:53:48 application retirer-refus code 0
+22:12:43 application retirer-refus code 0
 
-21:53:48 ECHEC arrêté, et dit    occupée 40.7 ms : nouvelles
-   occupée 48.8 ms : nouvelles
-   occupée 4.5 ms : nouvelles
-   occupée 4.6 ms : nouvelles
-   occupée 5.9 ms : nouvelles
-   occupée 12.9 ms : nouvelles
-   occupée 12.3 ms : nouvelles
+22:12:43 OK    arrêté, et dit t d'abord que Ctrl + Maj + Échap ouvre de nouveau le Gestionnaire de Windows. Le reste n'a pas bougé : garde le dossier, recommence, et réponds « Oui » à la question de Windows.
+Garder Opti Monor
+Recommencer
+----
+Gestionnaire des tâches
+Tu n'as pas donné ton accord à Windows : rien n'a changé.
+----
 
-21:53:48 OK    rien d'autre n'a bougé 
-21:53:48 OK    Ctrl + Maj + Échap, après ce refus : Taches.exe ('Taches.exe', '0.23 s')
-21:54:11    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
+22:12:43 OK    rien d'autre n'a bougé 
+22:12:43 OK    Ctrl + Maj + Échap, après ce refus : Taches.exe ('Taches.exe', '0.19 s')
+22:13:01    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
 
 ===== Retirer Opti Monor
-21:54:58 application retirer code 0
+22:13:44 application retirer code 0
 
-21:54:58 OK    plus rien à nous (None, [])
-21:54:58 OK    plus aucun des nôtres ouvert 
-21:54:59 OK    Ctrl + Maj + Échap, après « Retirer », dossier supprimé : Taskmgr.exe ('Taskmgr.exe', '0.61 s')
+22:13:44 OK    plus rien à nous (None, [])
+22:13:44 OK    plus aucun des nôtres ouvert 
+22:13:44 OK    Ctrl + Maj + Échap, après « Retirer », dossier supprimé : Taskmgr.exe ('Taskmgr.exe', '0.33 s')
 
 ===== Un antivirus efface tout, puis « Rendre »
-21:55:12 application encore code 0
+22:13:58 application encore code 0
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
+message : Ctrl + Maj + Échap ouvre maintenant celui d'Opti Monor.
 message : 
-21:55:12 OK    Ctrl + Maj + Échap, remis : Taches.exe ('Taches.exe', '0.23 s')
-21:55:35    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
-21:55:40 LIMITE : les deux fichiers effacés, il s'ouvre None
-21:56:18 application casse code 0
+message : 
+22:13:58 OK    Ctrl + Maj + Échap, remis : Taches.exe ('Taches.exe', '0.18 s')
+22:14:17    ouvert depuis C:\Program Files\Opti Monor\Gestionnaire\Taches.exe
+22:14:22 LIMITE : les deux fichiers effacés, il s'ouvre None
+22:14:57 application casse code 0
 message : Le Gestionnaire des tâches d'Opti Monor a perdu un fichier : Ctrl + Maj + Échap peut ne plus rien ouvrir. Va dans « Nos programmes ».
+message : Ctrl + Maj + Échap ouvre de nouveau celui de Windows.
+message : Ctrl + Maj + Échap ouvre de nouveau celui de Windows.
+message : Ctrl + Maj + Échap ouvre de nouveau celui de Windows.
 message : 
-21:56:18 OK    l'application le dit en s'ouvrant 
-21:56:18 ECHEC rendu sans nos programmes {}
-21:56:19 OK    Ctrl + Maj + Échap, après « Rendre » : Taskmgr.exe ('Taskmgr.exe', '0.52 s')
+message : 
+22:14:57 OK    l'application le dit en s'ouvrant 
+22:14:57 OK    rendu sans nos programmes None
+22:14:58 OK    Ctrl + Maj + Échap, après « Rendre » : Taskmgr.exe ('Taskmgr.exe', '0.33 s')
 
 ===== Un autre programme tient la place
-21:56:41 application autre code 0
+22:15:20 application autre code 0
 
-21:56:41 ECHEC dit, et jamais touché {'Debugger': '"C:\\Windows\\System32\\notepad.exe" /x'}
-21:56:41 RATÉS : ["c'est dit", 'mise à jour faite', "l'onglet dit qu'une version plus récente est prête", 'arrêté, et dit', 'rendu sans nos programmes', 'dit, et jamais touché']
+22:15:20 OK    dit, et jamais touché {'Debugger': '"C:\\Windows\\System32\\notepad.exe" /x'}
+22:15:20 RATÉS : aucun
 code de fin : 0
