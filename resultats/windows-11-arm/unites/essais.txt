@@ -2,8 +2,8 @@
    Compiling quote v1.0.47
    Compiling unicode-ident v1.0.27
    Compiling windows-link v0.2.1
-   Compiling windows-result v0.4.1
    Compiling windows-strings v0.5.1
+   Compiling windows-result v0.4.1
    Compiling serde_core v1.0.230
    Compiling serde v1.0.230
    Compiling windows-threading v0.2.1
@@ -16,25 +16,26 @@
    Compiling windows-implement v0.60.2
    Compiling windows-core v0.62.2
    Compiling windows-future v0.3.2
-   Compiling windows-collections v0.3.2
    Compiling windows-numerics v0.3.1
+   Compiling windows-collections v0.3.2
    Compiling windows v0.62.2
    Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
    Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
    Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
-    Finished `essai` profile [optimized] target(s) in 54.33s
+    Finished `essai` profile [optimized] target(s) in 1m 56s
      Running unittests src\main.rs (target\essai\build\opti-barre/429fe54a41d15a62\out\Barre-429fe54a41d15a62.exe)
 
-running 159 tests
+running 160 tests
 test alttab::essais::fait_le_tour ... ok
 test aide::essais::dessins ... ok
 test aide::essais::aller_retour ... ok
-test alttab::essais::haut_et_bas ... ok
 test alttab::essais::la_derniere_utilisee_d_abord ... ok
+test alttab::essais::haut_et_bas ... ok
+test ancrage::essais::au_contour_l_endroit_le_dit ... ok
 test ancrage::essais::bords_et_coins ... ok
 test ancrage::essais::entre_deux_ecrans ... ok
-test ancrage::essais::etirer_n_est_pas_deplacer ... ok
 test apercu::essais::a_la_taille_de_windows ... ok
+test ancrage::essais::etirer_n_est_pas_deplacer ... ok
 test apercu::essais::une_ligne ... ok
 test apercu::essais::beaucoup_de_fenetres ... ok
 test avis::essais::icones_deja_dans_la_barre ... ok
@@ -46,12 +47,12 @@ test avis::essais::chemins_de_windows ... ok
 test batterie::essais::un_jeu_le_retarde ... ok
 test batterie::essais::une_fois_par_seuil ... ok
 test bords::essais::aller_retour_des_octets ... ok
+test batterie::essais::seuils_de_windows ... ok
 test bords::essais::ce_qui_reste ... ok
 test bords::essais::chacun_contre_le_precedent ... ok
 test bords::essais::les_agrandies_suivent ... ok
-test bureau::essais::seulement_le_bureau ... ok
 test capture::essais::ce_qui_est_vise ... ok
-test batterie::essais::seuils_de_windows ... ok
+test bureau::essais::seulement_le_bureau ... ok
 test avis::essais::vraies_icones ... ok
 test capture::essais::plus_clair_et_sans_deborder ... ok
 test decor::essais::bande_coupee ... ok
@@ -65,30 +66,30 @@ test dessin::essais::tons ... ok
 test diaporama::essais::listes_ecrites_par_windows ... ok
 test diaporama::essais::ordre_et_melange ... ok
 test demarrage::essais::le_dernier_ouvert_se_lit ... ok
-test dispositions::essais::noms_de_fichiers ... ok
 test dispositions::essais::les_pretes_se_prennent ... ok
 test dispositions::essais::rien_de_personnel_et_rien_de_casse ... ok
 test donnees::essais::ages ... ok
 test donnees::essais::batteries_du_vrai_fichier ... ok
 test donnees::essais::calendrier ... ok
+test dispositions::essais::noms_de_fichiers ... ok
 test donnees::essais::profils_de_traycompact ... ok
 test dossier::essais::dossier_ou_non ... ok
 test donnees::essais::demande_de_mode ... ok
 test droits::essais::se_rouvrir_une_seule_fois ... ok
+test dossier::essais::trouve_celui_d_opti_monor ... ok
 test ejection::essais::le_disque_se_retrouve ... ok
 test ejection::essais::une_lettre_sans_disque ... ok
 test encre::essais::les_couleurs_restent ... ok
-test dossier::essais::trouve_celui_d_opti_monor ... ok
 test encre::essais::une_icone_sans_couleur_se_lit_partout ... ok
 test encre::essais::vraies_icones ... ignored, lit les applications de ce PC
 test environnement::essais::seulement_ce_qui_change ... ok
 test environnement::essais::celles_de_ce_pc_se_lisent ... ok
 test epingles::essais::la_liste_de_la_barre ... ok
+test epingles::essais::celles_de_ce_pc ... ok
 test epingles::essais::la_liste_du_menu ... ok
 test etats::essais::dessins ... ok
-test epingles::essais::celles_de_ce_pc ... ok
-test etats::essais::vrais_etats ... ok
 test explorateur::essais::a_cheval_sur_deux_ecrans ... ok
+test etats::essais::vrais_etats ... ok
 test fenetres::essais::epingles_et_ouverts ... ok
 test fenetres::essais::jeu_ou_fenetre_agrandie ... ok
 test fenetres::essais::noms_et_raccourcis ... ok
@@ -113,9 +114,9 @@ test index::essais::calculs ... ok
 test index::essais::les_habitudes_comptent ... ok
 test index::essais::trouver ... ok
 test index::essais::usages_gardes ... ok
-test decor::essais::texte_toujours_lisible ... ok
-test jeu::essais::trace_d_une_bascule_ratee ... ok
 test explorateur::essais::rien_n_attend_sans_fin ... ok
+test jeu::essais::trace_d_une_bascule_ratee ... ok
+test langue::essais::rien_d_oublie ... ok
 test langue::essais::table_en_ordre ... ok
 test langue::essais::textes_trouves ... ok
 test lieux::essais::a_sa_place ... ok
@@ -129,8 +130,8 @@ test modifier::essais::viser_un_ilot ... ok
 test panneau::essais::entre_deux_bords ... ok
 test place::essais::au_milieu_quand_il_y_a_la_place ... ok
 test place::essais::couche_puis_debout ... ok
-test langue::essais::rien_d_oublie ... ok
 test place::essais::son_cas ... ok
+test decor::essais::texte_toujours_lisible ... ok
 test index::essais::vraies_applications ... ok
 test place::essais::un_panneau_s_ouvre_au_milieu ... ok
 test plateau::essais::budget_commun ... ok
@@ -182,9 +183,9 @@ test widgets::essais::jamais_de_trou ... ok
 test widgets::essais::ranger_retirer_remettre ... ok
 test widgets::essais::reprend_les_choix_d_avant ... ok
 test widgets::essais::viser_une_place ... ok
-test systeme::essais::vraie_carte_graphique ... ok
 test aide::essais::une_aide_muette_est_arretee ... ok
+test systeme::essais::vraie_carte_graphique ... ok
 test place::essais::toutes_les_largeurs ... ok
 
-test result: ok. 154 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.92s
+test result: ok. 155 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.25s
 
