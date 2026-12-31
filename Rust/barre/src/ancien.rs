@@ -85,9 +85,17 @@ fn ouvrir(pid: u32) -> Option<Lui> {
     let lui = Lui { pid, p };
     vivant(p).then_some(lui)
 }
-/// Tient-il encore une barre ou le bureau de Windows ? Alors ce n'est pas un ancien.
-fn en_place(pid: u32) -> bool {
-    explorateur::barres().iter().any(|f| interface::programme(HWND(*f as _)) == pid) || interface::programme(unsafe { GetShellWindow() }) == pid
+/// Un Explorateur qui s'ouvre a parfois sa barre avant son bureau. Plus longtemps après, c'est qu'il est resté à mi-chemin.
+const AGE: u64 = 20 * 10_000_000;
+fn assez_vieux(ne: u64) -> bool {
+    let f = unsafe { windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime() };
+    ne + AGE < ((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64)
+}
+/// Tient-il encore le bureau de Windows ? Alors ce n'est pas un ancien. Sa barre seule ne suffit pas : prié de partir, il lui arrive de fermer
+/// son bureau et d'en rester là.
+fn en_place(l: &Lui) -> bool {
+    interface::programme(unsafe { GetShellWindow() }) == l.pid
+        || explorateur::barres().iter().any(|f| interface::programme(HWND(*f as _)) == l.pid) && !assez_vieux(naissance(l.p)) && secours::ancien_note().is_none_or(|a| a.0 != l.pid)
 }
 
 /// Il va partir : son numéro est gardé jusqu'à sa vraie fin.
@@ -105,7 +113,7 @@ pub fn oublier() {
 fn lui() -> Option<Lui> {
     let (pid, ne) = secours::ancien_note()?;
     match ouvrir(pid).filter(|l| naissance(l.p) == ne) {
-        Some(l) => (!en_place(pid)).then_some(l),
+        Some(l) => (!en_place(&l)).then_some(l),
         None => {
             oublier();
             None
@@ -174,7 +182,7 @@ impl Lui {
     }
     /// Avec le code d'une fin voulue : Windows n'en relance pas un autre.
     fn arreter(&self) -> bool {
-        interface::le_vrai_bureau() && !en_place(self.pid) && unsafe { TerminateProcess(self.p, bureau::FIN_VOULUE as u32) }.is_ok() && self.fini(2000)
+        interface::le_vrai_bureau() && !en_place(self) && unsafe { TerminateProcess(self.p, bureau::FIN_VOULUE as u32) }.is_ok() && self.fini(2000)
     }
 }
 
@@ -231,7 +239,7 @@ pub fn ecarter_les_autres(neuf: u32) -> bool {
     let Some(n) = ouvrir(neuf) else { return false };
     let mut fait = false;
     for pid in fenetres::du_nom_de("explorer.exe") {
-        let Some(l) = ouvrir(pid).filter(|l| pid != neuf && naissance(l.p) < naissance(n.p) && !en_place(pid)) else { continue };
+        let Some(l) = ouvrir(pid).filter(|l| pid != neuf && naissance(l.p) < naissance(n.p) && !en_place(l)) else { continue };
         if l.occupation().is_none() && !l.copie() && l.arreter() {
             noter(&format!("la nouvelle barre de Windows était figée : un Explorateur plus ancien ({pid}) est arrêté"));
             fait = true;
@@ -241,13 +249,10 @@ pub fn ecarter_les_autres(neuf: u32) -> bool {
 }
 /// L'Explorateur relancé ne vient pas : ceux qui n'ont ni barre, ni bureau, ni rien d'ouvert depuis vingt secondes lui prennent sa place.
 pub fn ecarter_les_fantomes() {
-    const AGE: u64 = 20 * 10_000_000;
-    let f = unsafe { windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime() };
-    let la = (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64;
     for pid in fenetres::du_nom_de("explorer.exe") {
-        let Some(l) = ouvrir(pid).filter(|l| naissance(l.p) + AGE < la && !en_place(pid)) else { continue };
+        let Some(l) = ouvrir(pid).filter(|l| assez_vieux(naissance(l.p)) && !en_place(l)) else { continue };
         if l.occupation().is_none() && !l.copie() && l.arreter() {
-            noter(&format!("un Explorateur sans barre ni bureau ({pid}) gardait la place : il est arrêté"));
+            noter(&format!("un Explorateur sans bureau ({pid}) gardait la place : il est arrêté"));
         }
     }
 }

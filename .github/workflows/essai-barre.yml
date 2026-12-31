@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm]
-        lot: ['prises 1600','prises-b 1600','prises-c 1600','prises-d 1600','prises-e 1600','prises-f 1600']
+        lot: ['jeumoitie 1700','jeumoitie-b 1700','prises-va 1600','prises-vb 1600','prises-vc 1600','prises-vd 1600','prises-ve 1600','prises-vf 1600','prises-vg 1600','prises-vh 1600','unites 60']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -39,7 +39,7 @@ jobs:
         if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu')
         timeout-minutes: 8
         run: |
-          case '${{ matrix.lot }}' in jeumenu*|jeutard*) A=893296d00ea821e08221d5bc15c2602c143d7c49;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          case '${{ matrix.lot }}' in jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
       - name: Écrans virtuels
         if: startsWith(matrix.lot, 'ecrans')

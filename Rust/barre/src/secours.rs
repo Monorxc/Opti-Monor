@@ -394,7 +394,7 @@ fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
             return false;
         }
         noter_interface(false);
-    } else if explorateur::barres().is_empty() && !crate::interface::relancer_si_absent(ms) {
+    } else if !crate::interface::relancer_si_absent(ms) {
         return false;
     }
     let fait = remplacer::remettre(etat_note(), ms, sauf);

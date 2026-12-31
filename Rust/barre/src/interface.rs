@@ -27,6 +27,7 @@ const QUITTER: u32 = WM_USER + 436;
 /// Le temps laissé à l'Explorateur pour partir ; sans barre ni bureau après `FANTOME`, il ne tient plus rien même s'il tourne encore.
 const DEPART: Duration = Duration::from_secs(15);
 const FANTOME: Duration = Duration::from_secs(6);
+const MI_CHEMIN: Duration = Duration::from_secs(10);
 /// La nouvelle barre de Windows, muette depuis ce temps : quelqu'un la retient. Plus longtemps encore, elle ne s'en remettra pas.
 const MUETTE: Duration = Duration::from_secs(4);
 const PERDUE: Duration = Duration::from_secs(25);
@@ -505,6 +506,10 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                         let _ = unsafe { PostMessageW(Some(b.f), bureau::PRENDRE, WPARAM(0), LPARAM(0)) };
                     }
                     return (None, None);
+                }
+                // Son bureau est fermé, mais pas sa barre : il est resté à mi-chemin, et la personne n'aurait plus ni l'un ni l'autre.
+                if i.depuis.elapsed() > MI_CHEMIN && unsafe { GetShellWindow() }.is_invalid() && ancien::ecarter() {
+                    return (Some(60), None);
                 }
                 if i.depuis.elapsed() > DEPART {
                     i.renoncer("l'Explorateur ne part pas");
