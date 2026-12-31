@@ -218,10 +218,13 @@ fn reduite(f: isize) -> bool {
 // ------------------------------------------------------------ La touche rejouée ------
 
 const TOUCHE: &str = "touche:";
-/// La fenêtre où la personne écrivait en appuyant : c'est là que l'émoji ou le texte collé doit aller.
+/// La fenêtre où la personne écrivait ou jouait en appuyant : c'est là que l'émoji ou le texte collé doit aller.
 static ECRIVAIT: AtomicIsize = AtomicIsize::new(0);
 fn rendre_et_rejouer(m: u32, k: u16) {
-    ECRIVAIT.store(unsafe { GetForegroundWindow() }.0 as isize, Ordering::Relaxed);
+    // Seulement pour ce qui sert à cette fenêtre : devant elle, l'aide ou les widgets s'ouvriraient cachés.
+    let touche = VIRTUAL_KEY(k);
+    let pour_elle = m == (MOD_WIN | MOD_ALT).0 && touche != VK_F || m == MOD_WIN.0 && [VK_V, VK_OEM_PERIOD, VK_OEM_1, VK_H, VK_G].contains(&touche);
+    ECRIVAIT.store(if pour_elle { unsafe { GetForegroundWindow() }.0 as isize } else { 0 }, Ordering::Relaxed);
     interface::faire_revenir_pour(&format!("{TOUCHE}{m}:{k}"));
 }
 /// Ce que `Commun::ouvrir` va ouvrir, ou rien si c'est déjà fait autrement.

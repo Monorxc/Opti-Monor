@@ -231,6 +231,7 @@ def essai_revient():
     for nom,m,vk,_ in choisis:
         devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom))
         if nom in('Win+V','Win+.','Win+H'): verifier(nom+' : la fenêtre où on écrit a gardé le clavier',classe(u.GetForegroundWindow() or 0)=='Notepad',classe(u.GetForegroundWindow() or 0))
+        if nom in('Win+F1','Win+W','Win+I','Win+Pause'): verifier(nom+' : ce qui s\'ouvre est devant',classe(u.GetForegroundWindow() or 0) not in('Notepad','Progman'),classe(u.GetForegroundWindow() or 0))
         if nom=='Win+.': [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); photo('revient-emoji-cherche'); presser(0,0x0D); time.sleep(1.5); presser(0,0x1B); time.sleep(.5); verifier('un émoji arrive dans le Bloc-notes',any(ord(c)>0x2000 for c in texte_note()),ascii(texte_note())); photo('revient-emoji-mis')
         nettoyer(a); t=en_attente(90); dire('      reparti',t)
     commande('--quitter'); t=attendre(explorateur_la,15); time.sleep(8); r=table('barre fermée'); verifier('toutes les touches sont rendues à Windows',[n for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R') if r[n]=='prise']==['Win+X','Win+D','Win+E','Win+Tab','Win+R'],{n:r[n] for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R','Impr')})
