@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025, windows-11-arm]
-        lot: ['cartes 700']
+        lot: ['souris 500']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:
@@ -39,7 +39,7 @@ jobs:
           mkdir -p prog sortie/commun; cd Rust/barre
           cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           case "${{ matrix.lot }}" in cartes*) cargo build --profile essai --features scenario --bin Barre --target-dir target/scenario >> ../../sortie/commun/fabrication.txt 2>&1; cp target/scenario/essai/Barre.exe ../../prog/scenario.exe;; esac
-          case "${{ matrix.lot }}" in vrai*) cargo build --release --example temoin >> ../../sortie/commun/fabrication.txt 2>&1; cp target/release/examples/temoin.exe ../../prog/;; esac
+          case "${{ matrix.lot }}" in vrai*|souris*) cargo build --release --example temoin >> ../../sortie/commun/fabrication.txt 2>&1; cp target/release/examples/temoin.exe ../../prog/;; esac
           case "${{ matrix.lot }}" in poids*) (cd ../barre-avant && cargo build --release --target-dir ../barre/target/avant >> ../../sortie/commun/fabrication.txt 2>&1; cp ../barre/target/avant/release/Barre.exe ../../prog/avant.exe);; esac
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
       - name: Outils
