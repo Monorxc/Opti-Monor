@@ -91,7 +91,7 @@ def fermer_session(t=60):
     r=attendre(lambda: la_session() is None,t); dire('session fermée',r); cmd('taskkill','/im','mstsc.exe','/f'); time.sleep(2); return r
 def marques(vider=True):
     """Quels programmes de démarrage ont tourné, combien de fois."""
-    v=sorted(glob.glob(MQ+r'\*.txt'),key=os.path.getmtime); r={os.path.basename(x)[:-4]:len(open(x).read().split()) for x in v}; vider and [os.remove(x) for x in v]; return r
+    v=sorted(glob.glob(MQ+r'\*.txt'),key=os.path.getmtime); r={os.path.basename(x)[:-4]:' '.join(open(x,errors='replace').read().split()) for x in v}; vider and [os.remove(x) for x in v]; return r
 def evenements(depuis,combien=70):
     """Les programmes ouverts depuis cette heure, d'après le journal de Windows : (secondes, nom, commande, père)."""
     ms=int((time.time()-depuis)*1000); c,b=cmd('wevtutil','qe','Security',f'/q:*[System[(EventID=4688) and TimeCreated[timediff(@SystemTime) <= {ms}]]]','/f:xml',long=1<<26); r=[]
@@ -106,7 +106,7 @@ def arbre(depuis,combien=45,ignorer=IGNORES):
     print('   programmes ouverts, en secondes après userinit :'); [print(f'      {q-z:7.2f} {n:28} < {p:18} {c[:230]}') for q,n,c,p,_,_ in v if n not in ignorer][:combien]; return z,v
 def poser_marques(mien=True):
     """Un petit programme dans chaque endroit que l'Explorateur lit à l'ouverture. « COUPE » : éteint dans le Gestionnaire des tâches."""
-    m=lambda n: f'cmd.exe /d /c echo x>>{MQ}\\{n}.txt'; non=bytes([3]+[0]*11); W32=r'Software\WOW6432Node\Microsoft\Windows\CurrentVersion'
+    m=lambda n: f'cmd.exe /d /c cd>>{MQ}\\{n}.txt'; non=bytes([3]+[0]*11); W32=r'Software\WOW6432Node\Microsoft\Windows\CurrentVersion'
     if mien: dire('marques',[dedans('ecrire',R_+c,n,m(f)) for c,n,f in ((r'\Run','em','U-Run'),(r'\Run','coupe','U-Run-COUPE'),(r'\RunOnce','em','U-RunOnce'),(r'\RunOnce','!em2','U-RunOnce-point'))],dedans('ecrire',R_+r'\Explorer\StartupApproved\Run','coupe',non.hex(),'3'),dedans('ecrire',R_+r'\Explorer\StartupApproved\StartupFolder','U-Demarrage-COUPE.cmd',non.hex(),'3'))
     cle(LM,R_+r'\Run','em',m('M-Run'),1); cle(LM,R_+r'\RunOnce','em',m('M-RunOnce'),1); cle(LM,W32+r'\Run','em32',m('M-Run32'),1); cle(LM,W32+r'\RunOnce','em32',m('M-RunOnce32'),1)
     cle(LM,R_+r'\Run','coupe',m('M-Run-COUPE'),1); cle(LM,R_+r'\Explorer\StartupApproved\Run','coupe',non,3); cle(LM,W32+r'\Run','coupe32',m('M-Run32-COUPE'),1); cle(LM,R_+r'\Explorer\StartupApproved\Run32','coupe32',non,3); cle(LM,R_+r'\Explorer\StartupApproved\StartupFolder','M-Demarrage-COUPE.cmd',non,3)
@@ -114,7 +114,7 @@ def poser_marques(mien=True):
     for q,d in D.items():
         os.makedirs(d,exist_ok=True)
         for n in ('Demarrage','Demarrage-COUPE'): open(rf'{d}\{q}-{n}.cmd','w').write('@'+m(f'{q}-{n}')+'\n')
-        ps1(f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{d}\\{q}-raccourci.lnk');$s.TargetPath='cmd.exe';$s.Arguments='/d /c echo x>>{MQ}\\{q}-Demarrage-lnk.txt';$s.Save()")
+        ps1(f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{d}\\{q}-raccourci.lnk');$s.TargetPath='cmd.exe';$s.Arguments='/d /c cd>>{MQ}\\{q}-Demarrage-lnk.txt';$s.Save()")
 def programme(ou,corps):
     f=T+r'\p.cs'; open(f,'w').write('using System;using System.Threading;using System.IO;using System.Diagnostics;using System.Runtime.InteropServices;class P{[DllImport("user32.dll")]static extern bool SetShellWindow(IntPtr f);[DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern IntPtr CreateWindowExW(int e,string c,string t,int s,int x,int y,int l,int h,IntPtr p,IntPtr m,IntPtr i,IntPtr z);static int Main(string[] a){'+corps+'}}'); r=os.path.join(os.environ['SystemRoot'],'Microsoft.NET')
     c=[os.path.join(r,a,'v4.0.30319','csc.exe') for a in('Framework64','FrameworkArm64','Framework')]; return cmd([x for x in c if os.path.exists(x)][0],'/nologo','/target:winexe','/out:'+ou,f)
