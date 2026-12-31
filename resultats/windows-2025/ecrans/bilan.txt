@@ -1,5 +1,5 @@
 début ecrans
-00:27:33 ProductName    : Windows Server 2025 Datacenter
+00:41:38 ProductName    : Windows Server 2025 Datacenter
 DisplayVersion : 24H2
 CurrentBuild   : 26100
 UBR            : 34034
@@ -11,22 +11,61 @@ Name             Source
 ----             ------                                                         
 SnippingTool.exe C:\Windows\system32\SnippingTool.exe                           
 wt.exe           C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps\wt.exe
-Traceback (most recent call last):
-  File "D:\a\Opti-Monor\Opti-Monor\outils\raccourcis.py", line 305, in <module>
-    try: f_()
-         ^^^^
-  File "D:\a\Opti-Monor\Opti-Monor\outils\raccourcis.py", line 259, in essai_ecrans
-    app=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); attendre(lambda: len(ecrans())>1,25); time.sleep(3)
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1026, in __init__
-    self._execute_child(args, executable, preexec_fn, close_fds,
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1538, in _execute_child
-    hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
-                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [WinError 2] The system cannot find the file specified
-00:27:34 ECHEC  ecrans est allé au bout 
-00:27:34 photo erreur
+00:41:42 écrans [('\\\\.\\DISPLAY1', (0, 0, 1024, 768), 100), ('\\\\.\\DISPLAY2', (1024, 0, 2048, 768), 100), ('\\\\.\\DISPLAY3', (2048, 0, 4608, 1440), 100), ('\\\\.\\DISPLAY4', (4608, 0, 8448, 2160), 150)]
+00:41:42 debout 0
+00:41:46 à gauche 0
+00:41:50 échelle \\.\DISPLAY2 2 0
+00:41:50 échelle \\.\DISPLAY3 1 0
+00:41:54 écrans [('\\\\.\\DISPLAY2', (-1024, -120, 0, 648), 125), ('\\\\.\\DISPLAY1', (0, 0, 1024, 768), 100), ('\\\\.\\DISPLAY3', (1024, 0, 2464, 2560), 125), ('\\\\.\\DISPLAY4', (2464, 0, 6304, 2160), 150)]
+00:41:54 OK     un écran à gauche du principal 
+00:41:54 OK     un écran debout 
+00:41:54 OK     des échelles différentes [125, 100, 125, 150]
+00:41:55 photo ecrans-depart
+
+running 1 test
+écrans [RECT { left: 0, top: 0, right: 1024, bottom: 768 }, RECT { left: -1024, top: -120, right: 0, bottom: 648 }, RECT { left: 1024, top: 0, right: 2464, bottom: 2560 }, RECT { left: 2464, top: 0, right: 6304, bottom: 2160 }], lus 4
+ECRAN RECT { left: 0, top: 0, right: 1024, bottom: 768 } : 0 points différents sur 786432
+ECRAN RECT { left: -1024, top: -120, right: 0, bottom: 648 } : 0 points différents sur 786432
+ECRAN RECT { left: 1024, top: 0, right: 2464, bottom: 2560 } : 16 points différents sur 3686400
+ECRAN RECT { left: 2464, top: 0, right: 6304, bottom: 2160 } : 0 points différents sur 8294400
+test hdr::essais::comme_la_copie_ordinaire ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 120 filtered out; finished in 0.34s
+
+
+00:42:02 OK     la place est prise 6.3
+00:42:07 mémoire avant [(19796, 13404, 17)] nos programmes [(7208, 19, 9568), (3248, 1, 9624), (604, 6, 7208), (7104, 5, 7208)]
+00:42:10 OK     écran 1 (-1024, -120, 0, 648) à 125 % : le choix couvre tous les écrans ((-1024, -120, 6304, 2560), (-1024, -120, 6304, 2560))
+00:42:11 photo ecrans-1-zone
+00:42:13 photo ecrans-1-mot
+00:42:13 OK     écran 1 (-1024, -120, 0, 648) à 125 %, une zone : la même image, point par point 401 x 301, 0 points différents
+00:42:16 OK     écran 1 (-1024, -120, 0, 648) à 125 %, Entrée, l'écran entier : la même image, point par point 1024 x 768, 0 points différents
+00:42:20 OK     écran 1 (-1024, -120, 0, 648) à 125 %, un clic, la fenêtre : la même image, point par point 922 x 648, 0 points différents
+00:42:26 OK     écran 2 (0, 0, 1024, 768) à 100 % : le choix couvre tous les écrans ((-1024, -120, 6304, 2560), (-1024, -120, 6304, 2560))
+00:42:27 photo ecrans-2-zone
+00:42:28 photo ecrans-2-mot
+00:42:28 OK     écran 2 (0, 0, 1024, 768) à 100 %, une zone : la même image, point par point 401 x 301, 0 points différents
+00:42:32 OK     écran 2 (0, 0, 1024, 768) à 100 %, Entrée, l'écran entier : la même image, point par point 1024 x 768, 150 points différents
+00:42:36 OK     écran 2 (0, 0, 1024, 768) à 100 %, un clic, la fenêtre : la même image, point par point 466 x 329, 18 points différents
+00:42:41 OK     écran 3 (1024, 0, 2464, 2560) à 125 % : le choix couvre tous les écrans ((-1024, -120, 6304, 2560), (-1024, -120, 6304, 2560))
+00:42:43 photo ecrans-3-zone
+00:42:44 photo ecrans-3-mot
+00:42:44 OK     écran 3 (1024, 0, 2464, 2560) à 125 %, une zone : la même image, point par point 401 x 301, 0 points différents
+00:42:48 OK     écran 3 (1024, 0, 2464, 2560) à 125 %, Entrée, l'écran entier : la même image, point par point 1440 x 2560, 0 points différents
+00:42:52 OK     écran 3 (1024, 0, 2464, 2560) à 125 %, un clic, la fenêtre : la même image, point par point 922 x 648, 0 points différents
+00:42:57 OK     écran 4 (2464, 0, 6304, 2160) à 150 % : le choix couvre tous les écrans ((-1024, -120, 6304, 2560), (-1024, -120, 6304, 2560))
+00:42:59 photo ecrans-4-zone
+00:43:00 photo ecrans-4-mot
+00:43:00 OK     écran 4 (2464, 0, 6304, 2160) à 150 %, une zone : la même image, point par point 401 x 301, 0 points différents
+00:43:05 OK     écran 4 (2464, 0, 6304, 2160) à 150 %, Entrée, l'écran entier : la même image, point par point 3840 x 2160, 0 points différents
+00:43:09 OK     écran 4 (2464, 0, 6304, 2160) à 150 %, un clic, la fenêtre : la même image, point par point 1062 x 747, 26 points différents
+00:43:15 OK     Windows + Impr. écran, tous les écrans : la même image, point par point 7328 x 2680, 178 points différents
+00:43:16 photo ecrans-fin
+00:43:18 photo ecrans-menu-x
+00:43:23 mémoire après [(16888, 12316, 16)] nos programmes [(7208, 16, 9568), (3248, 1, 9624), (604, 6, 7208)]
+   journal de la barre :
+       31/12 00:42:01 l'Explorateur a laissé sa place : sa mémoire est rendue
 
 ===== BILAN ecrans
-0 réussis, 1 ratés ['ecrans est allé au bout']
+21 réussis, 0 ratés []
 code de fin : 0
