@@ -8,9 +8,9 @@
    Compiling serde v1.0.230
    Compiling windows-threading v0.2.1
    Compiling smooth-motion v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\motion)
-   Compiling opti-barre v0.5.3 (D:\a\Opti-Monor\Opti-Monor\Rust\barre)
    Compiling syn v2.0.119
    Compiling syn v3.0.11
+   Compiling opti-barre v0.5.3 (D:\a\Opti-Monor\Opti-Monor\Rust\barre)
    Compiling serde_derive v1.0.230
    Compiling windows-interface v0.59.3
    Compiling windows-implement v0.60.2
@@ -22,23 +22,23 @@
    Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
    Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
    Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
-    Finished `essai` profile [optimized] target(s) in 1m 27s
+    Finished `essai` profile [optimized] target(s) in 1m 46s
      Running unittests src\main.rs (target\essai\build\opti-barre/657c817b81b3c11d\out\Barre-657c817b81b3c11d.exe)
 
-running 153 tests
+running 159 tests
 test aide::essais::dessins ... ok
 test aide::essais::aller_retour ... ok
 test alttab::essais::fait_le_tour ... ok
-test alttab::essais::haut_et_bas ... ok
 test alttab::essais::la_derniere_utilisee_d_abord ... ok
+test alttab::essais::haut_et_bas ... ok
 test ancrage::essais::bords_et_coins ... ok
 test ancrage::essais::entre_deux_ecrans ... ok
 test ancrage::essais::etirer_n_est_pas_deplacer ... ok
 test apercu::essais::a_la_taille_de_windows ... ok
 test apercu::essais::une_ligne ... ok
 test apercu::essais::beaucoup_de_fenetres ... ok
-test avis::essais::icones_deja_dans_la_barre ... ok
 test avis::essais::vrai_bouton ... ignored, demande la vraie barre des tâches
+test avis::essais::icones_deja_dans_la_barre ... ok
 test barre::essais::plan_vide ... ok
 test barre::essais::titres_raccourcis_avant_les_icones ... ok
 test barre::essais::toutes_les_icones_restent_lisibles ... ok
@@ -56,12 +56,15 @@ test capture::essais::jamais_deux_fois_le_meme_nom ... ok
 test capture::essais::plus_clair_et_sans_deborder ... ok
 test decor::essais::bande_coupee ... ok
 test capture::essais::image_relue ... ok
-test decor::essais::verre_plus_clair_que_le_fond ... ok
 test avis::essais::vraies_icones ... ok
+test decor::essais::verre_plus_clair_que_le_fond ... ok
+test demarrage::essais::le_dernier_ouvert_se_lit ... ok
+test demarrage::essais::on_attend_le_dernier_programme ... ok
+test dessin::essais::largeurs ... ok
 test dessin::essais::tons ... ok
 test diaporama::essais::listes_ecrites_par_windows ... ok
 test diaporama::essais::ordre_et_melange ... ok
-test dessin::essais::largeurs ... ok
+test decor::essais::trait_toujours_visible ... ok
 test dispositions::essais::les_pretes_se_prennent ... ok
 test dispositions::essais::noms_de_fichiers ... ok
 test donnees::essais::ages ... ok
@@ -75,8 +78,8 @@ test droits::essais::se_rouvrir_une_seule_fois ... ok
 test dossier::essais::trouve_celui_d_opti_monor ... ok
 test ejection::essais::une_lettre_sans_disque ... ok
 test encre::essais::les_couleurs_restent ... ok
-test encre::essais::son_boitier_blanc ... ok
 test ejection::essais::le_disque_se_retrouve ... ok
+test encre::essais::vraies_icones ... ignored, lit les applications de ce PC
 test encre::essais::une_icone_sans_couleur_se_lit_partout ... ok
 test environnement::essais::seulement_ce_qui_change ... ok
 test environnement::essais::celles_de_ce_pc_se_lisent ... ok
@@ -95,6 +98,8 @@ test fenetres::essais::une_autre_fenetre ... ok
 test fenetres::essais::vraies_fenetres ... ok
 test fond::essais::chaque_ecran_garde_le_sien ... ok
 test fond::essais::comme_l_explorateur ... ignored
+test guichet::essais::sans_appel_personne_ne_demande ... ok
+test guichet::essais::seulement_la_meme_personne ... ok
 test hdr::essais::comme_la_copie_ordinaire ... ignored
 test hdr::essais::ecran_debout ... ok
 test explorateur::essais::rien_n_attend_sans_fin ... ok
@@ -154,6 +159,7 @@ test reglages::essais::une_barre_par_ecran ... ok
 test remplacer::essais::jamais_d_abandon ... ok
 test remplacer::essais::place_tenue ... ok
 test repere::essais::autour_des_icones ... ok
+test repli::essais::le_choix_de_chacun ... ok
 test secours::essais::liste_des_logos ... ok
 test secours::essais::seuls_les_arrets_recents_comptent ... ok
 test son::essais::montre_tout_de_suite ... ok
@@ -162,7 +168,7 @@ test son::vrai::essais::vrai_son ... ok
 test systeme::essais::carte_graphique ... ok
 test systeme::essais::historique_limite ... ok
 test systeme::essais::processeur ... ok
-test place::essais::tous_les_ordres ... ok
+test aide::essais::une_aide_muette_est_arretee ... ok
 test systeme::essais::vraie_chaleur ... ok
 test systeme::essais::vrais_ecrans ... ok
 test taches::essais::l_avancement_suit_ce_que_dit_le_programme ... ok
@@ -176,9 +182,9 @@ test widgets::essais::jamais_de_trou ... ok
 test widgets::essais::ranger_retirer_remettre ... ok
 test widgets::essais::reprend_les_choix_d_avant ... ok
 test widgets::essais::viser_une_place ... ok
-test aide::essais::une_aide_muette_est_arretee ... ok
+test place::essais::tous_les_ordres ... ok
 test systeme::essais::vraie_carte_graphique ... ok
 test place::essais::toutes_les_largeurs ... ok
 
-test result: ok. 149 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.36s
+test result: ok. 154 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.63s
 
