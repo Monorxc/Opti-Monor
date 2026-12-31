@@ -1,230 +1,231 @@
 début pannes
-00:31:38 OK     machine propre 
-00:32:01 photo pannes-0-avant
-00:32:01     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4632, 23)] | nos programmes [] | notes []
-00:32:01    explorateurs : [(4632, 'de', 'parti', 8252)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-00:32:03 OK     avant de figer : la place est prise 1.01 s
+07:16:00 OK     machine propre 
+07:16:22 photo pannes-0-avant
+07:16:22     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2864, 23)] | nos programmes [] | notes []
+07:16:22    explorateurs : [(2864, 'de', 'parti', 5876)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+07:16:24 OK     avant de figer : la place est prise 0.95 s
 
 ===== Panne : barre figée
-00:32:03     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(2044, 17, 10972), (8524, 7, 2044), (1264, 1, 3568), (7724, 11, 2044)] | notes ['coupe', 'interface\t1', 'place\t787080']
-00:32:03 panne faite, demandée à 00:32:03
-00:32:16 OK     barre figée : la barre et le bureau de Windows sont revenus 13.45 s
-00:32:16      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1548, 20)] | nos programmes [(1264, 2, 3568), (7132, 1, 1264)] | notes ['coupe', 'place\t787080']
+07:16:24     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(4404, 16, 10900), (10568, 7, 4404), (7872, 1, 4708), (2724, 11, 4404)] | notes ['coupe', 'interface\t1', 'place\t1311442']
+07:16:24 panne faite, demandée à 07:16:24
+07:16:37 OK     barre figée : la barre et le bureau de Windows sont revenus 13.53 s
+07:16:37      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9812, 19)] | nos programmes [(7872, 2, 4708), (10264, 1, 7872), (8644, 0, 7872)] | notes ['arret\t1798730197']
    journal de la barre :
-       31/12 00:32:01 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:32:01 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:32:02 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:02 annonces de fichiers : elles circulent
-       31/12 00:32:15 la barre ne répond plus : arrêtée par le secours
-00:32:28 OK     avant de figer le bureau : la place est prise 0.99 s
-00:32:40 OK     bureau figé : un neuf le remplace 9.42 s
-00:32:43 OK     ... la barre tient toujours la place, sans Explorateur 
-00:32:43      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(5888, 18, 10972), (2204, 1, 9424), (9592, 11, 5888), (1480, 5, 5888)] | notes ['coupe', 'interface\t1', 'place\t1507656']
-00:32:43 photo bureau-fige
+       31/12 07:16:22 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:16:22 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:16:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:16:23 annonces de fichiers : elles circulent
+       31/12 07:16:36 la barre ne répond plus : arrêtée par le secours
+       31/12 07:16:37 arrêt imprévu : barre de Windows remise, la barre se rouvre
+07:16:50 OK     avant de figer le bureau : la place est prise 0.92 s
+07:17:03 OK     bureau figé : un neuf le remplace 9.66 s
+07:17:06 OK     ... la barre tient toujours la place, sans Explorateur 
+07:17:06      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(11020, 17, 10900), (6756, 1, 3328), (1372, 11, 11020)] | notes ['coupe', 'interface\t1', 'place\t1049060']
+07:17:06 photo bureau-fige
 
 ===== Panne : barre et bureau figés ensemble
-00:32:43     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(5888, 18, 10972), (2204, 1, 9424), (9592, 11, 5888), (1480, 5, 5888)] | notes ['coupe', 'interface\t1', 'place\t1507656']
-00:32:43 panne faite, demandée à 00:32:43
-00:33:01 OK     barre et bureau figés ensemble : la barre et le bureau de Windows sont revenus 18.02 s
-00:33:01      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8396, 19)] | nos programmes [(2204, 1, 9424), (7472, 1, 2204)] | notes ['coupe', 'interface\t1', 'place\t1507656', 'relance\t1798705980']
+07:17:06     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(11020, 17, 10900), (6756, 1, 3328), (1372, 11, 11020)] | notes ['coupe', 'interface\t1', 'place\t1049060']
+07:17:06 panne faite, demandée à 07:17:06
+07:17:24 OK     barre et bureau figés ensemble : la barre et le bureau de Windows sont revenus 18.27 s
+07:17:24      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1488, 15)] | nos programmes [(6756, 1, 3328), (10272, 1, 6756)] | notes ['coupe', 'interface\t1', 'place\t1049060', 'relance\t1798730243']
    journal de la barre :
-       31/12 00:32:01 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:32:02 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:02 annonces de fichiers : elles circulent
-       31/12 00:32:15 la barre ne répond plus : arrêtée par le secours
-       31/12 00:32:18 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:32:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:32:27 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:27 annonces de fichiers : elles circulent
-       31/12 00:32:40 notre bureau ne répond plus : arrêté par le secours
-       31/12 00:32:40 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-       31/12 00:32:40 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:41 annonces de fichiers : elles circulent
-       31/12 00:32:58 la barre ne répond plus : arrêtée par le secours
-       31/12 00:33:01 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-00:33:30 retours : 0.76
-00:33:34 retours : 0.0
-00:33:37 OK     l'Explorateur plante deux fois : la barre renonce, Windows est là (3.19, '0', (1, 0.12))
-00:33:42      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1768, 58), (11148, 25)] | nos programmes [(6512, 25, 10972), (4296, 2, 6512)] | notes []
-00:33:42 photo renonce
+       31/12 07:16:22 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:16:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:16:23 annonces de fichiers : elles circulent
+       31/12 07:16:36 la barre ne répond plus : arrêtée par le secours
+       31/12 07:16:37 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:16:48 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:16:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:16:50 annonces de fichiers : elles circulent
+       31/12 07:17:03 notre bureau ne répond plus : arrêté par le secours
+       31/12 07:17:03 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 07:17:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:17:03 annonces de fichiers : elles circulent
+       31/12 07:17:21 la barre ne répond plus : arrêtée par le secours
+       31/12 07:17:24 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+07:17:53 retours : 0.67
+07:17:58 retours : 1.3
+07:17:59 OK     l'Explorateur plante deux fois : la barre renonce, Windows est là (1.57, '0', (1, 0.04))
+07:18:04      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1636, 58), (10568, 25)] | nos programmes [(8616, 27, 10900), (4160, 2, 8616)] | notes []
+07:18:05 photo renonce
    journal de la barre :
-       31/12 00:32:58 la barre ne répond plus : arrêtée par le secours
-       31/12 00:33:01 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 00:33:03 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:33:23 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
-       31/12 00:33:23 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 00:33:29 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8396, code 0xc0000409)
-       31/12 00:33:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7332, code 0xc0000409)
-       31/12 00:33:35 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-00:33:53 OK     avant le secours tué : la place est prise 1.0 s
-00:33:57 OK     le secours tué se rouvre 
-00:33:57 OK     ... sans déranger 
-00:33:57      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(1768, 40)] | nos programmes [(8644, 17, 10972), (3900, 8, 8644), (1080, 1, 8048)] | notes ['coupe', 'place\t197432', 'interface\t2']
+       31/12 07:17:21 la barre ne répond plus : arrêtée par le secours
+       31/12 07:17:24 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 07:17:26 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:17:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 07:17:46 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 07:17:52 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 1488, code 0xc0000409)
+       31/12 07:17:57 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 10152, code 0xc0000409)
+       31/12 07:17:58 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+07:18:16 OK     avant le secours tué : la place est prise 1.0 s
+07:18:20 OK     le secours tué se rouvre 
+07:18:20 OK     ... sans déranger 
+07:18:20      bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(1636, 40)] | nos programmes [(9720, 16, 10900), (1848, 8, 9720), (4536, 1, 2560)] | notes ['coupe', 'place\t197432', 'interface\t2']
 
 ===== Panne : barre arrêtée après ce secours neuf
-00:33:57     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(1768, 40)] | nos programmes [(8644, 17, 10972), (3900, 8, 8644), (1080, 1, 8048)] | notes ['coupe', 'place\t197432', 'interface\t2']
-00:33:57 panne faite, demandée à 00:33:57
-00:34:01 OK     barre arrêtée après ce secours neuf : la barre et le bureau de Windows sont revenus 3.19 s
-00:34:01      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1768, 40), (9984, 28)] | nos programmes [(1800, 1, 1080), (8384, 1, 1080)] | notes ['arret\t1798706039']
+07:18:20     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(1636, 40)] | nos programmes [(9720, 16, 10900), (1848, 8, 9720), (4536, 1, 2560)] | notes ['coupe', 'place\t197432', 'interface\t2']
+07:18:20 panne faite, demandée à 07:18:20
+07:18:21 OK     barre arrêtée après ce secours neuf : la barre et le bureau de Windows sont revenus 1.18 s
+07:18:23      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(1636, 40), (9444, 15)] | nos programmes [(4536, 2, 2560), (5660, 1, 4536), (5576, 0, 4536)] | notes ['arret\t1798730301']
    journal de la barre :
-       31/12 00:32:40 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:41 annonces de fichiers : elles circulent
-       31/12 00:32:58 la barre ne répond plus : arrêtée par le secours
-       31/12 00:33:01 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 00:33:03 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:33:23 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
-       31/12 00:33:23 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 00:33:29 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8396, code 0xc0000409)
-       31/12 00:33:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7332, code 0xc0000409)
-       31/12 00:33:35 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       31/12 00:33:51 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:33:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:33:53 annonces de fichiers : elles circulent
-       31/12 00:33:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-00:34:12 OK     avant tout arrêter : la place est prise 1.04 s
+       31/12 07:17:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:17:03 annonces de fichiers : elles circulent
+       31/12 07:17:21 la barre ne répond plus : arrêtée par le secours
+       31/12 07:17:24 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 07:17:26 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:17:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 07:17:46 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 07:17:52 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 1488, code 0xc0000409)
+       31/12 07:17:57 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 10152, code 0xc0000409)
+       31/12 07:17:58 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       31/12 07:18:14 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:15 annonces de fichiers : elles circulent
+       31/12 07:18:21 arrêt imprévu : barre de Windows remise, la barre se rouvre
+07:18:35 OK     avant tout arrêter : la place est prise 0.97 s
 
 ===== Panne : tous nos programmes arrêtés d'un coup
-00:34:12     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(8564, 17, 10972), (2984, 7, 8564), (8020, 1, 4156), (8896, 11, 8564)] | notes ['coupe', 'interface\t1', 'place\t2228870']
-00:34:12 panne faite, demandée à 00:34:12
-00:34:14 OK     tous nos programmes arrêtés d'un coup : la barre et le bureau de Windows sont revenus 2.23 s
-00:34:14      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2772, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t2228870']
+07:18:35     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(8844, 16, 10900), (6204, 7, 8844), (8428, 1, 6752), (11064, 11, 8844)] | notes ['coupe', 'interface\t1', 'place\t328600']
+07:18:35 panne faite, demandée à 07:18:35
+07:18:37 OK     tous nos programmes arrêtés d'un coup : la barre et le bureau de Windows sont revenus 2.14 s
+07:18:37      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(9712, 15)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t328600']
    journal de la barre :
-       31/12 00:33:01 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 00:33:03 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:33:23 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
-       31/12 00:33:23 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 00:33:29 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8396, code 0xc0000409)
-       31/12 00:33:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7332, code 0xc0000409)
-       31/12 00:33:35 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       31/12 00:33:51 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:33:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:33:53 annonces de fichiers : elles circulent
-       31/12 00:33:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:34:10 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:34:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:12 annonces de fichiers : elles circulent
-00:34:14 OK     plus aucun des nôtres 
-00:34:26 OK     avant de retirer le programme : la place est prise 8.34 s
+       31/12 07:17:24 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 07:17:26 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:17:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 07:17:46 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 07:17:52 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 1488, code 0xc0000409)
+       31/12 07:17:57 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 10152, code 0xc0000409)
+       31/12 07:17:58 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       31/12 07:18:14 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:15 annonces de fichiers : elles circulent
+       31/12 07:18:21 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:18:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:34 annonces de fichiers : elles circulent
+07:18:37 OK     plus aucun des nôtres 
+07:18:47 OK     avant de retirer le programme : la place est prise 7.25 s
 
 ===== Panne : programme retiré du disque, puis tout arrêté
-00:34:26     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(10736, 19, 10972), (8972, 1, 5236), (8172, 11, 10736)] | notes ['coupe', 'interface\t1', 'place\t1245592']
-00:34:26 panne faite, demandée à 00:34:26
-00:34:28 OK     programme retiré du disque, puis tout arrêté : la barre et le bureau de Windows sont revenus 2.16 s
-00:34:28      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(11088, 15)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t1245592']
+07:18:47     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(5824, 19, 10900), (5672, 1, 2932), (6136, 11, 5824)] | notes ['coupe', 'interface\t1', 'place\t3080552']
+07:18:47 panne faite, demandée à 07:18:47
+07:18:50 OK     programme retiré du disque, puis tout arrêté : la barre et le bureau de Windows sont revenus 2.17 s
+07:18:50      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10384, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t3080552']
    journal de la barre :
-       31/12 00:33:23 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 00:33:29 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8396, code 0xc0000409)
-       31/12 00:33:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7332, code 0xc0000409)
-       31/12 00:33:35 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       31/12 00:33:51 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:33:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:33:53 annonces de fichiers : elles circulent
-       31/12 00:33:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:34:10 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:34:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:12 annonces de fichiers : elles circulent
-       31/12 00:34:18 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 00:34:25 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:26 annonces de fichiers : elles circulent
-00:34:40 OK     avant de retirer le programme, bis : la place est prise 8.22 s
+       31/12 07:17:46 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 07:17:52 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 1488, code 0xc0000409)
+       31/12 07:17:57 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 10152, code 0xc0000409)
+       31/12 07:17:58 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       31/12 07:18:14 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:15 annonces de fichiers : elles circulent
+       31/12 07:18:21 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:18:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:34 annonces de fichiers : elles circulent
+       31/12 07:18:40 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 07:18:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:47 annonces de fichiers : elles circulent
+07:19:00 OK     avant de retirer le programme, bis : la place est prise 7.48 s
 
 ===== Panne : programme retiré, barre seule arrêtée
-00:34:40     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(3972, 19, 10972), (7308, 1, 2804), (3820, 11, 3972)] | notes ['coupe', 'interface\t1', 'place\t1180174']
-00:34:40 panne faite, demandée à 00:34:40
-00:34:41 OK     programme retiré, barre seule arrêtée : la barre et le bureau de Windows sont revenus 1.22 s
-00:34:41      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(10968, 19)] | nos programmes [] | notes ['arret\t1798706081']
+07:19:00     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(8632, 18, 10900), (1348, 1, 5896), (9776, 11, 8632)] | notes ['coupe', 'interface\t1', 'place\t1114718']
+07:19:00 panne faite, demandée à 07:19:00
+07:19:02 OK     programme retiré, barre seule arrêtée : la barre et le bureau de Windows sont revenus 1.2 s
+07:19:02      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(11132, 19)] | nos programmes [] | notes ['arret\t1798730342']
    journal de la barre :
-       31/12 00:33:53 annonces de fichiers : elles circulent
-       31/12 00:33:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:34:10 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:34:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:12 annonces de fichiers : elles circulent
-       31/12 00:34:18 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 00:34:25 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:26 annonces de fichiers : elles circulent
-       31/12 00:34:32 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 00:34:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:39 annonces de fichiers : elles circulent
-       31/12 00:34:40 places des icônes du bureau : The system cannot find the file specified. (os error 2)
-       31/12 00:34:41 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:34:41 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
-00:34:52 OK     avant la main : la place est prise 4.65 s
+       31/12 07:18:15 annonces de fichiers : elles circulent
+       31/12 07:18:21 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:18:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:34 annonces de fichiers : elles circulent
+       31/12 07:18:40 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 07:18:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:47 annonces de fichiers : elles circulent
+       31/12 07:18:53 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 07:18:59 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:59 annonces de fichiers : elles circulent
+       31/12 07:19:01 places des icônes du bureau : The system cannot find the file specified. (os error 2)
+       31/12 07:19:02 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:19:02 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+07:19:13 OK     avant la main : la place est prise 5.48 s
 
 ===== Panne : à la main : arrêt des Barre.exe puis explorer.exe
-00:34:52     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(9324, 20, 10972), (7352, 1, 1732), (1500, 11, 9324)] | notes ['coupe', 'interface\t1', 'place\t1507638']
-00:34:52 panne faite, demandée à 00:34:52
-00:34:53 OK     à la main : arrêt des Barre.exe puis explorer.exe : la barre et le bureau de Windows sont revenus 0.74 s
-00:34:53      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4948, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t1507638']
+07:19:13     avant bureau Progman Barre.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [] | nos programmes [(3980, 17, 10900), (3984, 1, 9736), (8512, 11, 3980)] | notes ['coupe', 'interface\t1', 'place\t1245436']
+07:19:13 panne faite, demandée à 07:19:13
+07:19:14 OK     à la main : arrêt des Barre.exe puis explorer.exe : la barre et le bureau de Windows sont revenus 0.74 s
+07:19:14      bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2116, 19)] | nos programmes [] | notes ['coupe', 'interface\t1', 'place\t1245436']
    journal de la barre :
-       31/12 00:34:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:12 annonces de fichiers : elles circulent
-       31/12 00:34:18 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 00:34:25 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:26 annonces de fichiers : elles circulent
-       31/12 00:34:32 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 00:34:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:39 annonces de fichiers : elles circulent
-       31/12 00:34:40 places des icônes du bureau : The system cannot find the file specified. (os error 2)
-       31/12 00:34:41 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:34:41 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
-       31/12 00:34:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:34:51 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:51 annonces de fichiers : elles circulent
-00:35:14 OK     un dossier ouvert le retient ['coupe', 'place\t1572952']
-00:35:18 OK     fermé, il laisse la place 
+       31/12 07:18:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:34 annonces de fichiers : elles circulent
+       31/12 07:18:40 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 07:18:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:47 annonces de fichiers : elles circulent
+       31/12 07:18:53 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 07:18:59 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:59 annonces de fichiers : elles circulent
+       31/12 07:19:01 places des icônes du bureau : The system cannot find the file specified. (os error 2)
+       31/12 07:19:02 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:19:02 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+       31/12 07:19:07 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:19:12 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:19:13 annonces de fichiers : elles circulent
+07:19:35 OK     un dossier ouvert le retient ['coupe', 'place\t1835072']
+07:19:39 OK     fermé, il laisse la place 
 
 ===== Fin
-00:35:30 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-00:35:30 réglages relus après 0.0 s
-00:35:30 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-00:35:30 photo pannes-99-fin
-00:35:30    explorateurs : [(6352, 'de', 'svchost.exe', 1044), (7056, 'de', 'parti', 5596)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+07:19:51 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+07:19:51 réglages relus après 0.0 s
+07:19:51 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+07:19:51 photo pannes-99-fin
+07:19:51    explorateurs : [(6324, 'de', 'svchost.exe', 1112), (7776, 'de', 'parti', 4036)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
    journal de la barre :
-       31/12 00:32:01 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:32:01 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:32:02 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:02 annonces de fichiers : elles circulent
-       31/12 00:32:15 la barre ne répond plus : arrêtée par le secours
-       31/12 00:32:18 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:32:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:32:27 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:27 annonces de fichiers : elles circulent
-       31/12 00:32:40 notre bureau ne répond plus : arrêté par le secours
-       31/12 00:32:40 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
-       31/12 00:32:40 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:32:41 annonces de fichiers : elles circulent
-       31/12 00:32:58 la barre ne répond plus : arrêtée par le secours
-       31/12 00:33:01 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 00:33:03 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:33:23 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
-       31/12 00:33:23 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 00:33:29 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 8396, code 0xc0000409)
-       31/12 00:33:34 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 7332, code 0xc0000409)
-       31/12 00:33:35 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
-       31/12 00:33:51 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:33:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:33:53 annonces de fichiers : elles circulent
-       31/12 00:33:59 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:34:10 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:34:11 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:12 annonces de fichiers : elles circulent
-       31/12 00:34:18 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 00:34:25 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:26 annonces de fichiers : elles circulent
-       31/12 00:34:32 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 00:34:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:39 annonces de fichiers : elles circulent
-       31/12 00:34:40 places des icônes du bureau : The system cannot find the file specified. (os error 2)
-       31/12 00:34:41 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 00:34:41 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
-       31/12 00:34:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 00:34:51 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:34:51 annonces de fichiers : elles circulent
-       31/12 00:35:02 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
-       31/12 00:35:02 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 00:35:17 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 00:35:17 annonces de fichiers : elles circulent
-00:35:53 PLANTAGES 
+       31/12 07:16:22 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:16:22 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:16:23 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:16:23 annonces de fichiers : elles circulent
+       31/12 07:16:36 la barre ne répond plus : arrêtée par le secours
+       31/12 07:16:37 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:16:48 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:16:49 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:16:50 annonces de fichiers : elles circulent
+       31/12 07:17:03 notre bureau ne répond plus : arrêté par le secours
+       31/12 07:17:03 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 07:17:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:17:03 annonces de fichiers : elles circulent
+       31/12 07:17:21 la barre ne répond plus : arrêtée par le secours
+       31/12 07:17:24 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 07:17:26 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:17:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 07:17:46 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 07:17:52 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 1488, code 0xc0000409)
+       31/12 07:17:57 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 10152, code 0xc0000409)
+       31/12 07:17:58 l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue
+       31/12 07:18:14 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:15 annonces de fichiers : elles circulent
+       31/12 07:18:21 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:18:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:18:33 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:34 annonces de fichiers : elles circulent
+       31/12 07:18:40 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 07:18:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:47 annonces de fichiers : elles circulent
+       31/12 07:18:53 places des icônes du bureau non lues à temps : le dernier relevé sert
+       31/12 07:18:59 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:18:59 annonces de fichiers : elles circulent
+       31/12 07:19:01 places des icônes du bureau : The system cannot find the file specified. (os error 2)
+       31/12 07:19:02 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 07:19:02 la barre n'a pas pu se rouvrir : The system cannot find the file specified. (os error 2)
+       31/12 07:19:07 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:19:12 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:19:13 annonces de fichiers : elles circulent
+       31/12 07:19:23 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 07:19:23 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 07:19:38 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:19:38 annonces de fichiers : elles circulent
+07:20:15 PLANTAGES 
 
 ===== BILAN pannes
 25 réussis, 0 ratés
