@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {machine: windows-2025, lot: 'scenario 400'}
+          - {machine: windows-11-arm, lot: 'scenario 400'}
     concurrency:
       group: ${{ matrix.machine == 'windows-11-arm' && 'barre-arm' || format('scn-{0}', matrix.lot) }}
     runs-on: ${{ matrix.machine }}
