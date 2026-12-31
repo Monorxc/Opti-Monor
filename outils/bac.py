@@ -110,7 +110,10 @@ def nettoyer(d=None):
     d=d or R
     if os.path.exists(L(d)): S.run(['cmd','/c','rd','/s','/q',L(d)],capture_output=True)
     os.makedirs(d,exist_ok=True)
-def au_depart(): S.run(['taskkill','/f','/im','Dossiers.exe'],capture_output=True); windows_vide(); nettoyer()
+def au_depart():
+    S.run(['taskkill','/f','/im','Dossiers.exe'],capture_output=True); windows_vide(); nettoyer()
+    for x in orphelines(): os.remove('C:\\$Recycle.Bin\\'+SID+'\\'+x) # celles que Windows laisse lui-même
+def droits(p): return [x.strip() for x in S.run(['icacls',p],capture_output=True).stdout.decode('mbcs','replace').replace(p,'').splitlines() if ':(' in x]
 SANS=[False]
 def pas_revenu(t):
     if SANS[0]: v=des('explorer.exe'); ok(f'{t} : aucun explorer.exe relancé',not v,len(v)); [S.run(['taskkill','/f','/im','explorer.exe'],capture_output=True)] if v else None

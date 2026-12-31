@@ -1,9 +1,10 @@
 """Le programme arrêté net en plein milieu, puis rouvert."""
 from fenetre import *
+from fenetre import _s,_v
 def coupe(code,corps,attente):
     a=Aide(); a.envoyer(code,corps); time.sleep(attente); a.p.kill(); a.p.wait(); return a
 def tout():
-    au_depart(); N=2500; v=[fichier(R+f'\\{i%40}\\f{i}.txt',b'%d,'%i*40) for i in range(N)]; e={x:un(x) for x in v}; milieu={'restaurer':0,'vider':0,'jeter':0}
+    degager(); au_depart(); N=2500; v=[fichier(R+f'\\{i%40}\\f{i}.txt',b'%d,'%i*40) for i in range(N)]; e={x:un(x) for x in v}; milieu={'restaurer':0,'vider':0,'jeter':0}
     def etat(): return [x for x in v if os.path.exists(x)],dedans()
     def intacts(ici,la): return all(un(x)==e[x] for x in ici) and all(o in e and un(p)[0]==e[o][0] for p,o,_,_ in la)
     for t in(.03,.06,.1,.2,.4):

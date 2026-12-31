@@ -1,5 +1,6 @@
 """D'autres disques (NTFS, exFAT, FAT32, par des VHD), disque plein, disque arraché."""
 from fenetre import *
+from fenetre import _s,_v
 VHD=[('V','ntfs',400),('X','exfat',300),('Y','fat32',200)]
 def dp(*l):
     open('sortie/dp.txt','w').write('\n'.join(l)); r=S.run(['diskpart','/s',os.path.abspath('sortie/dp.txt')],capture_output=True,stdin=S.DEVNULL); return r.returncode,r.stdout.decode('cp437','replace')[-300:]
@@ -11,9 +12,11 @@ def sur(l,qui,jette):
     d=l+':\\essai'; nettoyer(d); v=[fichier(d+f'\\f{i}.txt') for i in range(5)]+[fichier(d+'\\é 🎈.txt'),arbre(d+'\\plein',20) if l=='V' else os.path.dirname(fichier(d+'\\plein\\x.txt'))]
     e={x:empreinte(x) for x in v}; r=jette(v); b=ou(v); dire('   ',l,'éléments',len(b),'dans',{os.path.dirname(x) for x in b},'Windows :',windows_compte(l+':\\'))
     if not b and not any(os.path.exists(x) for x in v): return dire(f'    {l}: effacés pour de bon par {qui}, ce disque n’a pas de Corbeille')
-    if not b: return dire(f'    {l}: {qui} ne les a pas jetés',str(r)[:300])
+    if not b: return ok(f'{l} {qui} : ne les a pas jetés',False,str(r)[:300])
     ok(f'{l} {qui} : tous dans la Corbeille',len(b)==len(v),len(b)); shutil.rmtree(d); r=restaurer(b); diff=[x for x in v if not os.path.exists(x) or empreinte(x)!=e[x]]; ok(f'{l} {qui} : restaurés, identiques, dossier refait',not diff and not r['souci'],r['souci'],[(e[x],os.path.exists(x) and empreinte(x)) for x in diff[:1]])
     jette(v); b=ou(v); r=vider(b[:3]); ok(f'{l} {qui} : trois effacés, les autres là',len(b)==len(v) and ou(v)==b[3:] and not r['souci'],r['souci'],len(ou(v))); r=vider(ou(v)); ok(f'{l} {qui} : vidée',not dedans(l+':\\') and windows_compte(l+':\\')==(0,0),r['souci'],windows_compte(l+':\\'))
+def pour_de_bon(l):
+    d=l+':\\essai'; nettoyer(d); v=[fichier(d+f'\\g{i}.txt') for i in range(3)]; r=faire(5,_v(v[:2])+struct.pack('<I',1)); ok(f'{l} : supprimer pour de bon, seulement ceux-là',[os.path.exists(x) for x in v]==[False,False,True],r['souci'])
 def tous_ensemble():
     """Une seule page pour tous les disques : ce qu'elle montre est ce qu'elle restaure."""
     v=[fichier(d+'\\essai\\ensemble '+d[0]+f' {i}.txt') for d in('C:','V:','X:','Y:') for i in(1,2)]; e={x:un(x) for x in v}
@@ -59,5 +62,6 @@ def tout():
         if t=='sans': dire(quitter_explorateur()); time.sleep(3); SANS[0]=True
         for l,_,_ in VHD:
             for q,j in(('Windows',windows_jette),('nous',jeter)): essaie(f'{l} {q}',lambda:sur(l,q,j))
+            essaie('pour de bon '+l,lambda:pour_de_bon(l))
         essaie('tous',tous_ensemble); pas_revenu('disques '+t)
     titre('Disque plein'); essaie('plein',plein); titre('Disque arraché'); essaie('arraché',arracher); bilan()

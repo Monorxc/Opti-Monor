@@ -36,7 +36,7 @@ jobs:
         if: matrix.lot == 'avec'
         timeout-minutes: 10
         run: |
-          mkdir -p sortie/avec /c/essais; export TEMP='C:\essais' TMP='C:\essais'; cd Rust/explorateur; cargo test 2>&1 | grep -vE "^test .* ok$|Compiling|Download" | tail -80 > ../../sortie/avec/essais.txt || true
+          mkdir -p sortie/avec /c/essais; export TEMP='C:\essais' TMP='C:\essais'; cd Rust/explorateur; cargo test 2>&1 | grep -vE "^test .* ok$|Compiling|Download" | tail -80 > ../../sortie/avec/essais.txt || true; cd ../espace; cargo test 2>&1 | tail -50 > ../../sortie/avec/essais-espace.txt || true
       - name: Essayer
         timeout-minutes: 20
         run: bash outils/etape.sh ${{ matrix.lot }} 1000

@@ -491,7 +491,15 @@ fn vrai_chemin(chemin: &str) -> Option<(String, u32, u32)> {
         let h = CreateFileW(&HSTRING::from(format!("\\\\?\\{chemin}")), FILE_READ_ATTRIBUTES.0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None).ok()?;
         let h = Owned::new(h);
         let mut i = FILE_ATTRIBUTE_TAG_INFO::default();
-        GetFileInformationByHandleEx(*h, FileAttributeTagInfo, (&raw mut i).cast(), size_of_val(&i) as u32).ok()?;
+        if let Err(e) = GetFileInformationByHandleEx(*h, FileAttributeTagInfo, (&raw mut i).cast(), size_of_val(&i) as u32) {
+            // Une clé en FAT ou exFAT ne connaît pas les marques, et refuse la question : ses attributs suffisent.
+            if ![ERROR_INVALID_PARAMETER, ERROR_NOT_SUPPORTED, ERROR_INVALID_FUNCTION].iter().any(|x| x.to_hresult() == e.code()) {
+                return None;
+            }
+            let mut b = BY_HANDLE_FILE_INFORMATION::default();
+            GetFileInformationByHandle(*h, &mut b).ok()?;
+            i.FileAttributes = b.dwFileAttributes;
+        }
         let mut o = vec![0u16; 32768];
         let n = GetFinalPathNameByHandleW(*h, &mut o, GETFINALPATHNAMEBYHANDLE_FLAGS(0)) as usize;
         let s = String::from_utf16(o.get(..n).filter(|_| n > 0)?).ok()?;

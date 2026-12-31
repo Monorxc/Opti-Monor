@@ -1,5 +1,6 @@
 """La vraie fenêtre, au vrai clavier : vider seulement ce qui a été compté."""
 from actions import *
+from actions import _s,_v
 ETENDUES=(0x2E,0x25,0x26,0x27,0x28,0x24,0x23)
 def appuie(*v):
     for x in v: u.keybd_event(x,0,1 if x in ETENDUES else 0,0); time.sleep(.04)
@@ -15,8 +16,12 @@ def sans_annonce(t):
     ok(t+' : la page Corbeille se rafraîchit sans annonce',attendre(lambda:os.path.exists(a),6) is not None and empreinte(a)==e); fermer()
     nettoyer(); ouvrir(R); time.sleep(.5); x=fichier(R+'\\venu sans annonce.txt'); time.sleep(2); photo(t+'-dossier-sans-annonce'); u.SetForegroundWindow(notre()[0]); appuie(0x11,0x41); time.sleep(.3); appuie(0x2E)
     ok(t+' : un dossier ouvert se rafraîchit sans annonce',attendre(lambda:len(ou([x]))==1,8) is not None,len(ou([x])),os.path.exists(x)); fermer()
+def degager():
+    """L'écran de bienvenue d'une machine neuve couvre tout."""
+    S.run(['reg','add',r'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE','/v','DisablePrivacyExperience','/t','REG_DWORD','/d','1','/f'],capture_output=True)
+    for x in('WWAHost.exe','CloudExperienceHostBroker.exe','UserOOBEBroker.exe'): S.run(['taskkill','/f','/im',x],capture_output=True)
 def scene(t):
-    au_depart(); v=[fichier(R+f'\\fichier {i}.txt') for i in range(6)]+[arbre(R+'\\dossier')]; windows_jette(v[:4]); jeter(v[4:])
+    degager(); au_depart(); v=[fichier(R+f'\\fichier {i}.txt') for i in range(6)]+[arbre(R+'\\dossier')]; windows_jette(v[:4]); jeter(v[4:])
     dire('fenêtre :',ouvrir(),'s'); photo(t+'-1-pleine')
     # Un élément arrive pendant la question.
     appuie(0x11,0x10,0x2E); time.sleep(1); photo(t+'-2-question'); tard=fichier(R+'\\arrivé pendant la question.txt'); windows_jette([tard]); time.sleep(1.5); photo(t+'-3-pendant')
@@ -33,4 +38,4 @@ def essaie(n,f):
     except Exception: import traceback; dire(traceback.format_exc()[-900:]); RATES.append(n)
 def tout():
     essaie('avec',lambda:scene('avec')); r=quitter_explorateur(); time.sleep(3); SANS[0]=True; dire('Explorateur quitté :',r,'reste',len(des('explorer.exe'))); essaie('sans',lambda:scene('sans'))
-    ouvrir('shell:RecycleBinFolder'); ok('shell:RecycleBinFolder ouvre la nôtre','Corbeille' in ''.join(texte(f) for f in notre()),[texte(f) for f in notre()]); fermer(); ouvrir('::{645FF040-5081-101B-9F08-00AA002F954E}'); ok('la marque ouvre la nôtre','Corbeille' in ''.join(texte(f) for f in notre()),[texte(f) for f in notre()]); fermer(); pas_revenu('ouvertures'); bilan()
+    ouvrir('shell:RecycleBinFolder'); ok('shell:RecycleBinFolder ouvre la nôtre','Recycle Bin' in ''.join(texte(f) for f in notre()),[texte(f) for f in notre()]); fermer(); ouvrir('::{645FF040-5081-101B-9F08-00AA002F954E}'); ok('la marque ouvre la nôtre','Recycle Bin' in ''.join(texte(f) for f in notre()),[texte(f) for f in notre()]); fermer(); pas_revenu('ouvertures'); bilan()

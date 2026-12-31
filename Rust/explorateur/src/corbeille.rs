@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
+use windows::Win32::Security::Authorization::{ConvertSidToStringSidW, GetNamedSecurityInfoW, SetNamedSecurityInfoW, SE_FILE_OBJECT};
 use windows::Win32::Security::*;
 use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
@@ -391,6 +391,28 @@ fn renommer(de: &Path, vers: &Path) -> Result<()> {
     let (a, b) = (chemins::long(de), chemins::long(vers));
     unsafe { MoveFileExW(PCWSTR(a.as_ptr()), PCWSTR(b.as_ptr()), MOVE_FILE_FLAGS(0)) }
 }
+/// En changeant seulement de nom, il garde les droits de la Corbeille : ceux de la personne seule. Il reprend ceux du dossier où il revient, comme quand Windows restaure. Ce qui lui est propre ne change pas.
+fn reprendre_les_droits(p: &Path, lien: bool) {
+    // Un raccourci vers un autre dossier : ce sont les droits de cet autre dossier qui changeraient.
+    if lien {
+        return;
+    }
+    let n = chemins::long(p);
+    unsafe {
+        let (mut liste, mut tout) = (std::ptr::null_mut(), PSECURITY_DESCRIPTOR::default());
+        if GetNamedSecurityInfoW(PCWSTR(n.as_ptr()), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, None, None, Some(&mut liste), None, &mut tout).is_err() {
+            return;
+        }
+        let (mut c, mut version) = (0u16, 0);
+        let lu = GetSecurityDescriptorControl(tout, &mut c, &mut version).is_ok();
+        // Sans liste (FAT, exFAT), ou réglé pour ne rien reprendre de son dossier : rien à faire.
+        if lu && !liste.is_null() && c & SE_DACL_PROTECTED.0 == 0 {
+            // Refusé, il est revenu quand même : la personne, elle, y a toujours droit.
+            let _ = SetNamedSecurityInfoW(PCWSTR(n.as_ptr()), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | UNPROTECTED_DACL_SECURITY_INFORMATION, None, None, Some(liste), None);
+        }
+        let _ = LocalFree(Some(HLOCAL(tout.0)));
+    }
+}
 /// Tous doivent être dans la Corbeille, sinon rien n'est fait du tout.
 fn refus(v: &[PathBuf]) -> Option<Bilan> {
     let ou = dossiers();
@@ -433,13 +455,14 @@ pub fn restaurer(v: &[PathBuf], cote: bool) -> Bilan {
                 continue;
             }
         };
-        let dossier = std::fs::symlink_metadata(chemins::pour_ouvrir(p)).is_ok_and(|m| std::os::windows::fs::MetadataExt::file_attributes(&m) & liste::DOSSIER != 0);
+        let (dossier, lien) = std::fs::symlink_metadata(chemins::pour_ouvrir(p)).map_or((false, true), |m| (std::os::windows::fs::MetadataExt::file_attributes(&m) & liste::DOSSIER != 0, m.file_type().is_symlink()));
         // Un autre programme peut prendre la place à l'instant : l'essai suivant en trouve une autre.
         for essai in 0.. {
             let vers = if cote { a_cote(&f.origine, dossier) } else { f.origine.clone() };
             match renommer(p, &vers) {
                 Ok(()) => {
                     jeter_la_fiche(p);
+                    reprendre_les_droits(&vers, lien);
                     b.traces.push(Trace::Cree(vers.clone()));
                     b.neufs.push(vers);
                 }
@@ -732,6 +755,42 @@ pub mod essais {
         assert!(existe(&fiche_de(rc)));
         faire(&Op::Annuler { v: j.traces.clone(), quand: i64::MAX, sur: false }, &rien);
         assert!(existe(&c) && plus_rien(rc));
+    }
+    /// Les droits d'un fichier, écrits comme Windows les écrit.
+    fn droits(p: &Path) -> String {
+        use windows::Win32::Security::Authorization::{ConvertSecurityDescriptorToStringSecurityDescriptorW, SDDL_REVISION_1};
+        let n = chemins::long(p);
+        unsafe {
+            let (mut tout, mut s) = (PSECURITY_DESCRIPTOR::default(), PWSTR::null());
+            GetNamedSecurityInfoW(PCWSTR(n.as_ptr()), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION, None, None, None, None, &mut tout).ok().unwrap();
+            ConvertSecurityDescriptorToStringSecurityDescriptorW(tout, SDDL_REVISION_1, DACL_SECURITY_INFORMATION, &mut s, None).unwrap();
+            let r = s.to_string().unwrap();
+            let _ = (LocalFree(Some(HLOCAL(s.0.cast()))), LocalFree(Some(HLOCAL(tout.0))));
+            r
+        }
+    }
+    /// Dans un dossier partagé, le fichier restauré redevient lisible par les autres ; celui qui était fermé le reste.
+    #[test]
+    fn les_droits_du_dossier_reviennent() {
+        let b = bac("corbeille-droits");
+        let ou = b.0.join("partage");
+        std::fs::create_dir_all(&ou).unwrap();
+        let regler = |p: &Path, v: &[&str]| assert!(std::process::Command::new("icacls").arg(p).args(v).output().unwrap().status.success());
+        regler(&ou, &["/grant", "*S-1-5-32-546:(OI)(CI)(M)"]);
+        let (a, d, f) = (b.fichier("partage/a.txt", b"a"), b.fichier("partage/dossier/dedans.txt", b"d"), b.fichier("partage/ferme.txt", b"f"));
+        regler(&f, &["/inheritance:d"]);
+        regler(&f, &["/remove", "*S-1-5-32-546"]);
+        let d_ = d.parent().unwrap().to_path_buf();
+        let avant = [&a, &d_, &d, &f].map(|p| droits(p));
+        assert!(avant[0].contains(";;;BG)") && !avant[3].contains(";;;BG)"), "{avant:?}");
+        let r = [&a, &d_, &f].map(|p| jeter(p, 1, 1));
+        // Ce que fait Windows en jetant : les droits deviennent ceux de la Corbeille.
+        reprendre_les_droits(&r[0], false);
+        reprendre_les_droits(&r[1], false);
+        assert!(!droits(&r[0]).contains(";;;BG)"));
+        let x = restaurer(&[&r[0], &r[1], &r[2]], false);
+        assert_eq!((x.souci.as_str(), x.traces.len()), ("", 3));
+        assert_eq!([&a, &d_, &d, &f].map(|p| droits(p)), avant);
     }
     #[test]
     fn jamais_par_dessus() {
