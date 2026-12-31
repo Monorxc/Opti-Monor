@@ -1,42 +1,102 @@
 début sonde
-05:45:16 OK     machine propre 
-05:45:38 photo sonde-0-avant
-05:45:38     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7656, 42)] | nos programmes [] | notes []
-05:45:38    explorateurs : [(7656, 'de', 'parti', 7632)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-05:45:38 rangement des fenêtres permis (SPI_GETWINARRANGING) 1
-05:45:38 avec l'Explorateur [('Alt+Tab', 1409), ('Alt+Maj+Tab', 1409), ('Alt+Échap', 'libre'), ('Ctrl+Alt+Tab', 1409), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Maj+gauche', 1409), ('Win+Tab', 1409)]
-05:45:44 photo alttab-1
-05:45:44 1 fenêtres : [('XamlExplorerHostIslandWindow', 'Task Switching', (0, 0, 1024, 720)), ('Shell_TrayWnd', '', (0, 720, 1024, 768)), ('Notepad', 'Untitled - Notepad', (78, 78, 846, 597)), ('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', (31, 52, 1024, 571)), ('ConsoleWindowClass', 'C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent', (31, 156, 1024, 675)), ('Shell_OOBEProxy', 'Microsoft account', (0, 0, 1024, 768))]
-05:45:49 photo alttab-2
-05:45:49 2 fenêtres : [('XamlExplorerHostIslandWindow', 'Task Switching', (0, 0, 1024, 720)), ('Shell_TrayWnd', '', (0, 720, 1024, 768)), ('#32770', 'Character Map', (15, 65, 506, 502)), ('Notepad', 'Untitled - Notepad', (78, 78, 846, 597)), ('ConsoleWindowClass', 'C:\\Windows\\system32\\wsl.exe', (31, 52, 1024, 571)), ('ConsoleWindowClass', 'C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent', (31, 156, 1024, 675))]
-05:45:56 photo alttab-6
-05:45:56 6 fenêtres : [('XamlExplorerHostIslandWindow', 'Task Switching', (0, 0, 1024, 720)), ('Shell_TrayWnd', '', (0, 720, 1024, 768)), ('Notepad', 'Untitled - Notepad', (26, 26, 794, 545)), ('Notepad', 'Untitled - Notepad', (156, 156, 924, 675)), ('Notepad', 'Untitled - Notepad', (104, 104, 872, 623)), ('Notepad', 'Untitled - Notepad', (130, 130, 898, 649))]
-05:46:00 OK     la place est prise 
-05:46:05 sans l'Explorateur, la barre là [('Alt+Tab', 'libre'), ('Alt+Maj+Tab', 'libre'), ('Alt+Échap', 'libre'), ('Ctrl+Alt+Tab', 'libre'), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Maj+gauche', 1409), ('Win+Tab', 'libre')]
+04:57:09 OK     machine propre 
+04:57:31 photo sonde-0-avant
+04:57:31     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7604, 43)] | nos programmes [] | notes []
+04:57:31    explorateurs : [(7604, 'de', 'parti', 7580)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+04:57:31 cdb ['C:\\Program Files (x86)\\Windows Kits\\10\\Debuggers\\arm64\\cdb.exe']
+
+===== Chauffe
+04:58:53 OK     chauffe : la place est prise 1.68 s
+04:59:05 piles chauffe 14474
+
+===== Il tarde à partir
+04:59:18 OK     tarde : la place est prise 2.1 s
+04:59:27 encore là après 2 s False
+04:59:27 parti 0.0
    journal de la barre :
-       30/12 05:45:57 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 05:45:59 raccourcis de Windows déjà pris par un autre programme : 6
-       30/12 05:45:59 l'Explorateur a laissé sa place : sa mémoire est rendue
-05:46:05 écoute 1 0xc029
-05:46:07 Windows + gauche (26, 26, 794, 545) -> (26, 26, 794, 545) messages []
-05:46:08 Windows + haut (26, 26, 794, 545) -> (26, 26, 794, 545) messages []
-05:46:10 Windows + bas (26, 26, 794, 545) -> (26, 26, 794, 545) messages []
-05:46:10 barre arrêtée net [('Alt+Tab', 'libre'), ('Alt+Maj+Tab', 'libre'), ('Alt+Échap', 'libre'), ('Ctrl+Alt+Tab', 'libre'), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Maj+gauche', 1409), ('Win+Tab', 'libre')]
-05:46:15 l'Explorateur revenu [('Alt+Tab', 1409), ('Alt+Maj+Tab', 1409), ('Alt+Échap', 'libre'), ('Ctrl+Alt+Tab', 1409), ('Win+gauche', 1409), ('Win+droite', 1409), ('Win+haut', 1409), ('Win+bas', 1409), ('Win+Maj+gauche', 1409), ('Win+Tab', 1409)]
+       31/12 04:58:52 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:58:53 annonces de fichiers : elles circulent
+       31/12 04:59:15 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 04:59:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:59:17 annonces de fichiers : elles circulent
+       31/12 04:59:22 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+
+===== Question
+04:59:39 OK     question : la place est prise 1.05 s
+05:00:11 bureau 0xa0092
+05:00:11    ('0xf00e8', 'OperationStatusWindow', 'Replace or Skip Files', True, '0x0', 7456)
+05:00:11    ('0xa0092', 'Progman', 'Program Manager', True, '0x0', 2100)
+05:00:15 piles question-avant 24747
+05:00:15 0.0 [('OperationStatusWindow', 'Replace or Skip Files', True, '0x0'), ('Progman', 'Program Manager', True, '0x0')]
+05:00:15 0.02 [('OperationStatusWindow', 'Replace or Skip Files', True, '0x0')]
+05:00:15 0.29 [('OperationStatusWindow', '0% complete', True, '0x0')]
+05:00:16 0.53 []
+05:00:21 encore là False
+   journal de la barre :
+       31/12 04:59:17 annonces de fichiers : elles circulent
+       31/12 04:59:22 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:59:37 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 04:59:38 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:59:38 annonces de fichiers : elles circulent
+       31/12 05:00:15 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 05:00:16 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 05:00:16 la copie ou la question du bureau est finie
+
+===== Grosse copie
+05:00:33 OK     copie : la place est prise 0.98 s
+05:00:59 0.0 répond [1280]
+05:01:00 1.43 ne répond pas [1280, 1280]
+05:01:02 piles copie-0 21068
+05:01:05 piles copie-1 20122
+05:01:08 9.6 répond [1280, 1280]
+05:01:14 15.72 ne répond pas [1280, 1280, 1280]
+05:01:14 15.87 répond [1280, 1280, 1280]
+05:01:20 21.07 ne répond pas [1280, 1280, 1280]
+05:01:20 21.49 répond [1280, 1280, 1280]
+05:01:20 21.85 ne répond pas [1280, 1280, 1280]
+05:01:21 22.7 répond [1280, 1280, 1280]
+05:01:30 31.0 ne répond pas [1280, 1280, 1280, 1280]
+05:01:30 31.08 répond [1280, 1280, 1280, 1280]
+05:01:30 31.73 ne répond pas [1280, 1280, 1280, 1280]
+05:01:31 31.97 répond [1280, 1280, 1280, 1280]
+05:01:32 33.29 ne répond pas [1280, 1280, 1280, 1280]
+05:01:32 33.34 répond [1280, 1280, 1280, 1280]
+   journal de la barre :
+       31/12 04:59:38 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:59:38 annonces de fichiers : elles circulent
+       31/12 05:00:15 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 05:00:16 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 05:00:16 la copie ou la question du bureau est finie
+       31/12 05:00:31 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 05:00:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 05:00:32 annonces de fichiers : elles circulent
 
 ===== Fin
-05:46:18 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-05:46:18 réglages relus après 0.0 s
-05:46:18 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-05:46:19 photo sonde-99-fin
-05:46:19    explorateurs : [(10772, 'de', 'parti', 976)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
+05:02:11 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+05:02:11 réglages relus après 0.0 s
+05:02:11 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+05:02:11 photo sonde-99-fin
+05:02:11    explorateurs : [(9148, 'de', 'parti', 9024)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
    journal de la barre :
-       30/12 05:45:57 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 05:45:59 raccourcis de Windows déjà pris par un autre programme : 6
-       30/12 05:45:59 l'Explorateur a laissé sa place : sa mémoire est rendue
-       30/12 05:46:11 arrêt imprévu : barre de Windows remise, la barre se rouvre
-05:46:49 PLANTAGES 
+       31/12 04:58:51 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 04:58:51 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 04:58:52 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:58:53 annonces de fichiers : elles circulent
+       31/12 04:59:15 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 04:59:17 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:59:17 annonces de fichiers : elles circulent
+       31/12 04:59:22 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:59:37 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 04:59:38 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:59:38 annonces de fichiers : elles circulent
+       31/12 05:00:15 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 05:00:16 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 05:00:16 la copie ou la question du bureau est finie
+       31/12 05:00:31 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 05:00:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 05:00:32 annonces de fichiers : elles circulent
+05:02:36 PLANTAGES 
 
 ===== BILAN sonde
-4 réussis, 0 ratés
+7 réussis, 0 ratés
 code de fin : 0
