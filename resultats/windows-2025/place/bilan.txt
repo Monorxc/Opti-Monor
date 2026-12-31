@@ -1,1 +1,67 @@
 début place
+04:16:41 OK     machine propre 
+04:16:45 photo place-0-avant
+04:16:45     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4436, 43)] | nos programmes [] | notes []
+04:16:45    explorateurs : [(4436, 'de', 'parti', 3232)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+04:16:50 avant : agrandie (-8, -8, 1032, 728) travail (0, 0, 1024, 720)
+04:16:52 OK     la place est prise 
+04:16:56 OK     au départ, aucune place réservée (0, 0, 1024, 768)
+04:16:56 OK     la fenêtre déjà agrandie descend jusqu'en bas (-8, -8, 1032, 776)
+04:16:56 photo 1-flotte
+04:16:58 OK     devant, elle ne passe pas pour un jeu : la barre reste visible ('Notepad', True)
+04:16:58 photo 2-devant
+04:16:59 OK     agrandie de nouveau, pareil (-8, -8, 1032, 776)
+04:16:59 OK     entre les îlots, le clic va à la fenêtre dessous 307
+04:17:00 OK     ... pour de bon Notepad
+04:17:01 photo g-menu
+04:17:01 OK     clic droit sur un élément : son menu 
+04:17:03 OK     « Déplacer » ouvre « Modifier la barre » 
+04:17:03 panneau (574, 72, 1014, 702)
+04:17:07 photo 3-ecrans
+04:17:11 photo 4-arretee
+04:17:11 OK     « Arrêtées à la barre » : la place est réservée tout de suite ('1', (0, 0, 1024, 700))
+04:17:11 OK     ... et la fenêtre déjà agrandie remonte ((-8, -8, 1032, 708), (0, 0, 1024, 700))
+04:17:15 photo 5-derriere
+04:17:15 OK     « Devant la barre » : toute la place est rendue ('2', (0, 0, 1024, 768), (-8, -8, 1032, 776))
+04:17:15 OK     ... et la barre est derrière la fenêtre 
+04:17:15 devant avant et après le clic : Notepad notepad.exe puis Notepad notepad.exe
+04:17:16 OK     un clic ailleurs referme « Modifier la barre » 
+04:17:17 photo 6-derriere-bureau
+04:17:17 OK     fenêtre réduite : la barre est là, devant le bureau (734, (0, 0, 1024, 768), (0, 674, 1024, 768), 49, 131232, 'OptiMonor.Barre', 'Barre.exe', [('OptiMonor.Barre', 'Barre Opti Monor - souris', (0, 674, 1024, 768)), ('OptiMonor.Barre', 'Barre Opti Monor', (0, 674, 1024, 768)), ('Progman', 'Program Manager', (0, 0, 1024, 768))])
+04:17:19 OK     fenêtre agrandie : elle passe devant Edit
+04:17:21 photo g-menu
+04:17:21 OK     clic droit sur un élément : son menu 
+04:17:23 OK     « Déplacer » ouvre « Modifier la barre » 
+04:17:31 devant avant et après le clic : CASCADIA_HOSTING_WINDOW_CLASS WindowsTerminal.exe puis CASCADIA_HOSTING_WINDOW_CLASS WindowsTerminal.exe
+04:17:31 OK     un clic ailleurs referme « Modifier la barre » 
+04:17:33 photo 7-retour-flotte
+04:17:33 OK     « Sous la barre » : elle repasse devant ('0', (-8, -8, 1032, 776))
+   journal de la barre :
+       31/12 04:16:51 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:17:31 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+04:17:39 photo 8-rendu
+04:17:39 OK     rendue : la place de la barre de Windows est revenue ((0, 0, 1024, 720), (0, 0, 1024, 720))
+04:17:39 OK     ... et la fenêtre agrandie se remet au-dessus ((-8, -8, 1032, 728), (-8, -8, 1032, 728))
+
+===== En gardant le bureau de Windows
+04:17:53 (2, 0.01) (0, 0, 1024, 768) (-8, -8, 1032, 776)
+04:17:53 OK     Explorateur gardé : aucune place réservée, la fenêtre descend jusqu'en bas ((0, 0, 1024, 768), (-8, -8, 1032, 776))
+04:17:53 photo 9-garde
+04:17:57 OK     ... et tout est rendu ((0, 0, 1024, 720), (-8, -8, 1032, 728))
+
+===== Fin
+04:18:02 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+04:18:02 réglages relus après 0.0 s
+04:18:02 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+04:18:02 photo place-99-fin
+04:18:02    explorateurs : [(8952, 'de', 'parti', 6220)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+   journal de la barre :
+       31/12 04:16:51 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 04:17:31 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 04:17:33 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 04:17:53 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+04:18:03 PLANTAGES 
+
+===== BILAN place
+27 réussis, 0 ratés
+code de fin : 0
