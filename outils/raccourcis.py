@@ -159,6 +159,8 @@ def essai_menu():
     presser(WIN,0x58); attendre(menus,3); presser(WIN,0x58); time.sleep(.6); verifier('un second appui le referme',not menus())
     for _ in range(20): presser(WIN,0x58); attendre(menus,3); presser(0,0x1B); time.sleep(.15)
     time.sleep(8); memoire('après 23 ouvertures du menu seul')
+    for _ in range(80): presser(WIN,0x58); attendre(menus,3); presser(0,0x1B); time.sleep(.1)
+    time.sleep(8); memoire('après 103 ouvertures du menu seul')
     for lettre,nom,la in [('C','Gestionnaire des tâches',lambda:fen('TaskManagerWindow')),('V',"Observateur d'événements",lambda:fen('MMCMainFrame')),('G','Gestionnaire de périphériques',lambda:fen('MMCMainFrame')),('T','Gestion des disques',lambda:fen('MMCMainFrame')),('S',"Gestion de l'ordinateur",lambda:fen('MMCMainFrame')),('I','Terminal',lambda:fen('CASCADIA_HOSTING_WINDOW_CLASS') or des('powershell.exe') or des('pwsh.exe')),('A','Terminal administrateur',lambda:[x for x in processus() if x['nom'] in('consent.exe','WindowsTerminal.exe','powershell.exe')]),('E','Dossiers',lambda:fen('CabinetWClass')),('R','Rechercher',lambda:u.FindWindowW('OptiMonor.Barre',None)),('É','Exécuter',lambda:[f for f in fen('#32770')]),('B','Bureau',lambda:u.IsIconic(H((fen('Notepad') or [0])[0])))]:
         devant_note(); a=vue(); presser(WIN,0x58); attendre(menus,3); time.sleep(.3)
         if lettre=='É': k_=[x for x in menus()]; [u.PostMessageW(H(x),0x102,0xE9,0) for x in k_]
@@ -203,16 +205,18 @@ def essai_capture():
     verifier("l'Explorateur n'est jamais revenu",bureau_a_nous() and not des('explorer.exe'),des('explorer.exe')); time.sleep(8); memoire('après'); journal(20)
     # Le réglage de Windows est respecté.
     commande('--quitter'); attendre(explorateur_la,15); silence('reg add "HKCU\\Control Panel\\Keyboard" /v PrintScreenKeyForSnippingEnabled /t REG_DWORD /d 0 /f'); place(); devant_note(); formats_la(); presser(0,0x2C); time.sleep(1.5); verifier('réglage éteint : Windows copie lui-même',not la() and formats(),formats()); silence('reg delete "HKCU\\Control Panel\\Keyboard" /v PrintScreenKeyForSnippingEnabled /f')
-REVIENNENT={'Win+V','Win+.','Win+;','Win+H','Win+W','Win+F','Win+F1','Win+G','Win+Alt+G','Win+Alt+R','Win+Alt+M','Win+Alt+T','Win+Alt+K','Win+Maj+R','Win+Maj+T','Win+Ctrl+S','Win+Ctrl+C','Win+Ctrl+F','Win+I','Win+Pause','Win+Ctrl+N','Touche Calculatrice','Touche Musique'}
+REVIENNENT={'Win+V','Win+.','Win+;','Win+H','Win+W','Win+F','Win+F1','Win+G','Win+Alt+G','Win+Alt+R','Win+Alt+M','Win+Alt+T','Win+Alt+K','Win+Maj+R','Win+Maj+T','Win+Ctrl+C','Win+Ctrl+F','Win+I','Win+Pause','Win+Ctrl+N','Touche Calculatrice','Touche Musique'}
 def essai_autres():
     place(); memoire('avant'); dire('prises',[n for n,x in table('avec la barre').items() if x=='prise'])
-    PHOTOS.update({'Win+N','Win+B','Win+T','Win+Z','Win+Tab','Ctrl+Alt+Tab','Win+Alt+1','Win+Ctrl+D','Win+,','Win+Origine','Win+Alt+haut','Win+U','Win+Alt+D'})
+    PHOTOS.update({'Win+Ctrl+S','Win+N','Win+B','Win+T','Win+Z','Win+Tab','Ctrl+Alt+Tab','Win+Alt+1','Win+Ctrl+D','Win+,','Win+Origine','Win+Alt+haut','Win+U','Win+Alt+D'})
     tour('barre',[x for x in L if x[0] not in REVIENNENT and x[0] not in('Win+E','Win+Maj+S','Win+Ctrl+F4')])
+    ps1("$l=New-WinUserLanguageList fr-FR; $l.Add('en-US'); Set-WinUserLanguageList $l -Force"); time.sleep(3); devant_note(); f=u.GetForegroundWindow(); q=lambda: hex(u.GetKeyboardLayout(u.GetWindowThreadProcessId(f,None))); u1=q(); presser(WIN|CT|AL,0x20); time.sleep(.9); u2=q(); photo('barre-langue'); time.sleep(2.5); presser(WIN|CT|AL,0x20); time.sleep(1); verifier('Ctrl + Alt + Windows + Espace change la langue du clavier, puis revient',u1!=u2 and q()==u1,(u1,u2,q()))
+    for nom,m,vk in ('Win+Ctrl+L',WIN|CT,0x4C),: devant_note(); a=vue(); presser(m,vk); time.sleep(5); dire(nom,diff(a,vue()) or 'rien'); photo('barre-sous-titres'); nettoyer(a); [tuer(x['pid']) for x in des('LiveCaptions.exe')+des('VoiceAccess.exe')]
     devant_note(); presser(WIN|CT,0x44); time.sleep(.9); photo('barre-bureaux-virtuels')
     devant_note(); n=fen('Notepad')[0]; ke(0x5B,0); time.sleep(.05); ke(0xBC,0); time.sleep(.05); ke(0xBC,1); time.sleep(.8); a=bool(u.IsIconic(H(n))); photo('barre-virgule'); ke(0x5B,1); time.sleep(.8); verifier('Windows + virgule : le bureau tant que la touche est tenue',a and not u.IsIconic(H(n)),(a,bool(u.IsIconic(H(n))))); verifier('et le menu ne s\'ouvre pas en relâchant',not [f for f in fenetres() if 'recherche' in texte(f) and classe(f)=='OptiMonor.Barre'])
     verifier("l'Explorateur n'est jamais revenu",bureau_a_nous(),des('explorer.exe')); time.sleep(8); memoire('après'); journal(20)
 def essai_revient():
-    place(); choisis=[x for x in L if x[0] in('Win+V','Win+.','Win+H','Win+G','Win+I','Win+W','Win+Maj+R','Win+Pause','Win+Ctrl+S','Touche Calculatrice')]
+    place(); choisis=[x for x in L if x[0] in('Win+V','Win+.','Win+H','Win+G','Win+I','Win+W','Win+Maj+R','Win+Pause','Win+F1','Touche Calculatrice')]
     for nom,m,vk,_ in choisis:
         devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom)); nettoyer(a); t=en_attente(90); dire('      reparti',t)
     commande('--quitter'); t=attendre(explorateur_la,15); time.sleep(8); r=table('barre fermée'); verifier('toutes les touches sont rendues à Windows',[n for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R') if r[n]=='prise']==['Win+X','Win+D','Win+E','Win+Tab','Win+R'],{n:r[n] for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R','Impr')}); journal(30)
@@ -300,7 +304,27 @@ def essai_balayage():
     ouvrir('explorer.exe'); time.sleep(8); avant=tout(); dire('avec',len(avant)); r=quitter_explorateur(); verifier("l'Explorateur est parti",r[0],r); time.sleep(5)
     if des('explorer.exe'): dire('un autre Explorateur est resté : arrêté'); [tuer(x['pid']) for x in des('explorer.exe')]; time.sleep(3)
     apres=tout(); dire('sans',len(apres),'explorateurs',len(des('explorer.exe'))); print('MORTES'); [print('   ',x) for x in dit(avant-apres)]; print('TENUES SANS LUI'); [print('   ',x) for x in dit(apres)]
-f_={'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+INCONNUES=[('Win+Retour',WIN,8),('Win+Ctrl+Retour',WIN|CT,8),('Win+Alt+Tab',WIN|AL,9),('Win+Alt+F',WIN|AL,0x46),('Win+Alt+Y',WIN|AL,0x59),('Win+Alt+W',WIN|AL,0x57),('Win+Ctrl+E',WIN|CT,0x45),('Win+Ctrl+L',WIN|CT,0x4C),('Win+Ctrl+M',WIN|CT,0x4D),('Win+Ctrl+T',WIN|CT,0x54),('Win+Maj+A',WIN|MA,0x41),('Win+Maj+C',WIN|MA,0x43),('Win+Maj+V',WIN|MA,0x56),('Win+Maj+W',WIN|MA,0x57),('Win+Maj+Entrée',WIN|MA,0xD),('Win+Ctrl+Maj+T',WIN|CT|MA,0x54),('Win+Maj+P',WIN|MA,0x50),('Win+Ctrl+P',WIN|CT,0x50),('Win+Ctrl+Maj+L',WIN|CT|MA,0x4C),('Win+Ctrl+Maj+X',WIN|CT|MA,0x58)]+[(f'Office+{c}',15,ord(c)) for c in 'DLNOPTWXY']
+MUETTES=[('Win+Espace',WIN,0x20),('Win+Maj+Espace',WIN|MA,0x20),('Win+Ctrl+Espace',WIN|CT,0x20),('Win+gauche',WIN,0x25),('Win+haut',WIN,0x26),('Win+Maj+gauche',WIN|MA,0x25),('Win+U',WIN,0x55),('Win+C',WIN,0x43),('Win+O',WIN,0x4F),('Win+Entrée',WIN,0xD),('Win+Maj+F23',WIN|MA,0x86)]
+def essai_messages():
+    """Ce que faisaient les touches inconnues avec l'Explorateur, puis ce que Windows dit à une fenêtre qui prend la place du bureau."""
+    ps1("$l=New-WinUserLanguageList fr-FR; $l.Add('en-US'); Set-WinUserLanguageList $l -Force"); time.sleep(3)
+    for n,m,vk in INCONNUES: devant_note(); a=vue(); presser(m,vk); time.sleep(3); dire('avec',n,diff(a,vue()) or 'rien'); photo('avec-'+n.replace('+','_')); nettoyer(a)
+    r=quitter_explorateur(); verifier("l'Explorateur est parti",r[0],r); time.sleep(4); [tuer(x['pid']) for x in des('explorer.exe')]; time.sleep(2)
+    import threading
+    vus=[]; PROC=C.WINFUNCTYPE(C.c_ssize_t,H,W.UINT,C.c_size_t,C.c_ssize_t); u.DefWindowProcW.argtypes=[H,W.UINT,C.c_size_t,C.c_ssize_t]; u.DefWindowProcW.restype=C.c_ssize_t; crochet=u.RegisterWindowMessageW('SHELLHOOK')
+    def proc(f,m,w,l): vus.append((classe(f),hex(m) if m!=crochet else 'SHELLHOOK',hex(w),hex(l&0xffffffffffffffff))); return u.DefWindowProcW(f,m,w,l) if m!=0x112 else 0
+    P=PROC(proc)
+    class WC(C.Structure): _fields_=[('s',W.UINT),('p',PROC),('a',C.c_int),('b',C.c_int),('i',C.c_void_p),('ic',C.c_void_p),('cu',C.c_void_p),('br',C.c_void_p),('m',W.LPCWSTR),('n',W.LPCWSTR)]
+    def fil():
+        u.CreateWindowExW.restype=H; u.CreateWindowExW.argtypes=[W.DWORD,W.LPCWSTR,W.LPCWSTR,W.DWORD]+[C.c_int]*4+[H,C.c_void_p,C.c_void_p,C.c_void_p]; F=[]
+        for n in 'Progman','Shell_TrayWnd': c=WC(); c.p=P; c.n=n; u.RegisterClassW(C.byref(c)); F.append(u.CreateWindowExW(0x80,n,'Program Manager' if n=='Progman' else '',0x90000000,0,0 if n=='Progman' else 700,1024,768 if n=='Progman' else 68,None,None,None,None))
+        u.SetShellWindow.argtypes=u.SetTaskmanWindow.argtypes=u.RegisterShellHookWindow.argtypes=[H]; dire('bureau',u.SetShellWindow(F[0]),'tâches',u.SetTaskmanWindow(F[1]),'crochet',u.RegisterShellHookWindow(F[1])); m=W.MSG()
+        while u.GetMessageW(C.byref(m),None,0,0)>0: u.TranslateMessage(C.byref(m)); u.DispatchMessageW(C.byref(m))
+    threading.Thread(target=fil,daemon=True).start(); time.sleep(3); BRUITM={'0x84','0x20','0x200','0xa0','0x2a3','0x2a2','0xf','0x85','0x14','0xd','0xe'}
+    for n,m,vk in MUETTES+[('Win seule',0,0x5B)]:
+        devant_note(); time.sleep(.5); vus.clear(); presser(m,vk); time.sleep(1.5); dire('message',n,[x for x in vus if x[1] not in BRUITM][:14] or 'aucun')
+f_={'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:

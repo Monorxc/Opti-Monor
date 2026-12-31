@@ -139,7 +139,9 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + S** | recherche de la barre |
 | **Windows + Q** | la même |
 | **Windows + Maj + S** | capture de la barre : une zone, une fenêtre ou un écran, copié et gardé dans Captures d'écran |
-| **Windows + Ctrl + S** | accès vocal : l'Explorateur revient un moment |
+| **Windows + Ctrl + S** | accès vocal |
+| **Windows + Ctrl + L** | sous-titres en direct |
+| **Windows + Ctrl + M** | réglages de la loupe : l'Explorateur revient un moment |
 | **Windows + T** | liste des programmes de la barre |
 | **Windows + Maj + T** | texte d'une image : l'Explorateur revient un moment |
 | **Windows + U** | morte : Windows garde la touche, mais sa page ne s'ouvre plus. Chercher « accessibilité » dans le menu |
@@ -160,6 +162,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + Tab** | toutes les fenêtres : flèches et Entrée, ou un clic |
 | **Ctrl + Alt + Tab** | pareil |
 | **Alt + Tab** | la liste des fenêtres de la barre |
+| **Alt + Maj + Tab** | la même, à l'envers |
 | **Alt + Échap** | fenêtre suivante, par Windows |
 | **Alt + F4 sur le bureau** | éteindre, redémarrer, mettre en veille ou se déconnecter |
 | **Windows + Origine** | réduire toutes les autres fenêtres, puis les remettre |
@@ -178,8 +181,10 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + Ctrl + D** | bureaux virtuels : impossible sans l'Explorateur, la barre le dit |
 | **Windows + Ctrl + gauche ou droite** | pareil |
 | **Windows + Ctrl + F4** | pareil |
-| **Windows + Espace** | langue du clavier, par Windows |
-| **Windows + Ctrl + Espace** | pareil |
+| **Windows + Espace** | morte : Windows garde la touche et ne change plus la langue du clavier. À la place : la ligne suivante, Alt + Maj, ou l'élément Langue de la barre |
+| **Ctrl + Alt + Windows + Espace** | langue du clavier suivante |
+| **Windows + Ctrl + Espace** | morte aussi |
+| **Alt + Maj** | langue du clavier suivante, par Windows, si ce raccourci est allumé dans ses réglages |
 | **Windows + plus** | loupe, par Windows |
 | **Windows + Ctrl + Entrée** | Narrateur, par Windows |
 | **Windows + Ctrl + Maj + B** | relance la carte graphique, par Windows |

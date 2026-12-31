@@ -43,6 +43,8 @@ pub enum Autre {
     Derniere(usize),
     Menu(usize),
     Ouvrir(&'static str),
+    /// Le clavier suivant : Windows garde Windows + Espace pour lui, sans plus rien en faire.
+    Langue,
     /// Seul l'Explorateur sait le faire : il revient, puis reçoit la même touche.
     Rejouer(u32, u16),
     /// Les bureaux virtuels.
@@ -75,6 +77,10 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (ctrl, VK_N, Ouvrir("ms-settings:easeofaccess-narrator")),
         (ctrl, VK_O, Ouvrir("osk.exe")),
         (ctrl, VK_Q, Ouvrir("ms-quick-assist:")),
+        (ctrl, VK_L, Ouvrir("LiveCaptions.exe")),
+        (ctrl, VK_S, Ouvrir("voiceaccess.exe")),
+        (ctrl, VK_M, Ouvrir("ms-settings:easeofaccess-magnifier")),
+        (ctrl | MOD_ALT, VK_SPACE, Langue),
         (ctrl, VK_D, Impossible),
         (ctrl, VK_LEFT, Impossible),
         (ctrl, VK_RIGHT, Impossible),
@@ -97,7 +103,6 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (alt, VK_K),
         (maj, VK_R),
         (maj, VK_T),
-        (ctrl, VK_S),
         (ctrl, VK_C),
         (ctrl, VK_F),
     ];
@@ -193,6 +198,10 @@ pub fn faire(a: Autre) -> Option<Result<()>> {
         }),
         Menu(n) => Some(menu_du_programme(ici, n)),
         Ouvrir(q) => avec(ici, |b| if !(jeu && q.starts_with("ms-")) { b.ouvrir_programme(q) }).map(Ok),
+        Langue => {
+            langue_suivante();
+            None
+        }
         Rejouer(_, k) if jeu && ![VK_G.0, VK_R.0, VK_M.0, VK_T.0].contains(&k) => None,
         Rejouer(m, k) => {
             rendre_et_rejouer(m, k);
@@ -377,6 +386,15 @@ fn menu_du_programme(ici: HWND, n: usize) -> Result<()> {
     })
     .unwrap_or(Ok(()))
 }
+fn langue_suivante() {
+    let devant = unsafe { GetForegroundWindow() }.0 as isize;
+    let (v, ici) = (materiel::claviers(), materiel::clavier_de(devant));
+    let n = v.iter().position(|k| *k == ici).map_or(0, |n| (n + 1) % v.len());
+    if let Some(k) = v.get(n).filter(|_| v.len() > 1) {
+        materiel::changer_de_clavier(devant, *k);
+        capture::dire_a_part(&materiel::en_entier(*k));
+    }
+}
 /// Windows + Origine.
 fn une_seule() {
     static REDUITES: Mutex<Vec<isize>> = Mutex::new(vec![]);
@@ -452,6 +470,7 @@ mod essais {
     const A: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_ALT.0);
     const CM: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_CONTROL.0 | MOD_SHIFT.0);
     const RIEN: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(0);
+    const CAW: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_CONTROL.0 | MOD_ALT.0);
     const CA: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0);
     /// Tous les raccourcis de la page de Microsoft que l'Explorateur, Windows ou un de ses programmes tient. Ceux des dossiers, des textes et des
     /// fenêtres (Ctrl + C, Alt + F4…) sont faits par chaque programme.
@@ -532,8 +551,13 @@ mod essais {
         ("Windows + Ctrl + D", Nous(C, VK_D)),
         ("Windows + Ctrl + gauche ou droite", Nous(C, VK_LEFT)),
         ("Windows + Ctrl + F4", Nous(C, VK_F4)),
-        ("Windows + Espace", Windows),
-        ("Windows + Ctrl + Espace", Windows),
+        ("Windows + Espace", Morte),
+        ("Windows + Ctrl + Espace", Morte),
+        ("Ctrl + Alt + Windows + Espace", Nous(CAW, VK_SPACE)),
+        ("Alt + Maj", Windows),
+        ("Windows + Ctrl + L", Nous(C, VK_L)),
+        ("Windows + Ctrl + M", Nous(C, VK_M)),
+        ("Alt + Maj + Tab", Barre),
         ("Windows + plus", Windows),
         ("Windows + Ctrl + Entrée", Windows),
         ("Windows + Ctrl + Maj + B", Windows),

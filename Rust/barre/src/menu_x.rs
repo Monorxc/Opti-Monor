@@ -161,7 +161,7 @@ fn montrer(ici: HWND, m: HMENU, cible: Cible, clavier: bool) -> Result<Option<us
     }
 }
 fn faire(ici: HWND, l: Ligne) -> Result<()> {
-    let ouvrir = |quoi: &str| drop(avec(ici, |b| b.ouvrir_programme(quoi)));
+    let ouvrir = |quoi: &str| _ = avec(ici, |b| b.ouvrir_programme(quoi));
     match l {
         Ouvrir(q) => ouvrir(q),
         Terminal(admin) => {
