@@ -304,7 +304,7 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
             "CabinetWClass" | "ExploreWClass" => r = Some(Pourquoi::Dossiers),
             // Les propriétés d'un fichier, une question posée par l'Explorateur.
             "#32770" if programme(h) == lui => r = Some(Pourquoi::Dossiers),
-            "ApplicationFrameWindow" => r = r.or(Some(Pourquoi::Magasin)),
+            "ApplicationFrameWindow" if !crate::magasin::capable() => r = r.or(Some(Pourquoi::Magasin)),
             _ => {}
         }
     }

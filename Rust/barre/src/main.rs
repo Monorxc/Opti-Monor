@@ -1405,6 +1405,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             if interface::le_bureau_dit(w.0, l.0) {
                 noter(if ancien::la() { "l'Explorateur a laissé sa place, mais son programme tourne encore" } else { "l'Explorateur a laissé sa place : sa mémoire est rendue" });
                 unsafe { SetTimer(Some(f), T_ECRANS, 50, None) };
+                // Une application du Store était déjà ouverte : elle continue avec le programme de Windows fait pour ça.
+                if !magasin::pretee() && magasin::servi() {
+                    magasin::ouvrir(None);
+                }
                 demander_encore();
             }
             return LRESULT(0);

@@ -96,8 +96,12 @@ fn demarrage_fait() -> bool {
     let mut cle = HKEY::default();
     unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, &ou, None, KEY_READ, &mut cle).is_ok() && RegCloseKey(cle).is_ok() }
 }
+/// Il pourra montrer les applications du Store quand l'Explorateur sera parti.
+pub fn capable() -> bool {
+    interface::le_vrai_bureau() && RATES.load(Ordering::Relaxed) < ECHECS && programme().is_file() && demarrage_fait()
+}
 fn possible() -> bool {
-    interface::etat() == interface::Etat::Tenue && interface::le_vrai_bureau() && RATES.load(Ordering::Relaxed) < ECHECS && programme().is_file() && demarrage_fait()
+    interface::etat() == interface::Etat::Tenue && capable()
 }
 
 /// Ouvre ceci une fois qu'il est là. Faux : c'est à l'Explorateur de le faire. Rien à ouvrir : qu'il soit là, pour ce qu'un autre
@@ -165,7 +169,7 @@ fn cadres() -> Vec<isize> {
     fenetres::toutes().into_iter().filter(|f| fenetres::classe(fenetres::h(*f)) == "ApplicationFrameWindow" && unsafe { GetWindowTextLengthW(fenetres::h(*f)) } > 0).collect()
 }
 /// Une application du Store a une fenêtre, même réduite.
-fn servi() -> bool {
+pub fn servi() -> bool {
     fenetres::toutes().into_iter().map(fenetres::h).any(|f| unsafe { IsWindowVisible(f).as_bool() && fenetres::classe(f) == "ApplicationFrameWindow" && (IsIconic(f).as_bool() || !fenetres::masquee(f)) })
 }
 unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
@@ -187,6 +191,8 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
             },
             Etape::Place => {
                 if interface::premier_parti() && a_la_place() == 0 {
+                    // La touche Windows se libère avec le bureau. Reprise avant lui, elle reste à la barre : il ne la prend que si elle est libre.
+                    touches::prendre(crate::chef());
                     // Rien de nous ne doit rester accroché à lui.
                     match Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
                         Ok(p) => {
