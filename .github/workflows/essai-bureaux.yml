@@ -1,0 +1,28 @@
+# Essais jetables des bureaux de la barre, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
+name: Essai des bureaux
+on:
+  push:
+    branches: [essai-bureaux]
+concurrency:
+  group: essai-bureaux
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-11-arm, windows-2025]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    env:
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mesurer
+        timeout-minutes: 10
+        run: python -u outils/mesures.py sortie < /dev/null
