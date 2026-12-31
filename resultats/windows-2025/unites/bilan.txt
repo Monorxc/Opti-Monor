@@ -1,0 +1,16 @@
+début unites
+thread 'actions::essais::priorite_et_coeurs' (6564) panicked at src\actions.rs:300:9:
+assertion `left == right` failed
+  left: PROCESS_CREATION_FLAGS(16384)
+ right: PROCESS_CREATION_FLAGS(32)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test actions::essais::temoin ... ok
+test actions::essais::vitaux_refuses ... ok
+test aide::essais::aller_retour ... ok
+test aide::essais::ce_qui_est_ecrit ... ok
+test appli::essais::demandes_abimees ... ok
+--
+test result: FAILED. 39 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+error: test failed, to rerun pass `--bin Taches`

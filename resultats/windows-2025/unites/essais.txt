@@ -1,0 +1,100 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded windows-future v0.3.2
+  Downloaded windows-numerics v0.3.1
+  Downloaded windows-strings v0.5.1
+  Downloaded windows-interface v0.59.3
+  Downloaded windows-link v0.2.1
+  Downloaded windows-result v0.4.1
+  Downloaded windows-threading v0.2.1
+  Downloaded windows-collections v0.3.2
+  Downloaded windows-implement v0.60.2
+  Downloaded quote v1.0.47
+  Downloaded windows-core v0.62.2
+  Downloaded unicode-ident v1.0.27
+  Downloaded proc-macro2 v1.0.113
+  Downloaded syn v2.0.119
+  Downloaded windows v0.62.2
+   Compiling proc-macro2 v1.0.113
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling windows-link v0.2.1
+   Compiling windows-result v0.4.1
+   Compiling windows-strings v0.5.1
+   Compiling windows-threading v0.2.1
+   Compiling opti-taches v0.1.0 (D:\a\Opti-Monor\Opti-Monor\Rust\taches)
+   Compiling syn v2.0.119
+   Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
+   Compiling windows-core v0.62.2
+   Compiling windows-collections v0.3.2
+   Compiling windows-future v0.3.2
+   Compiling windows-numerics v0.3.1
+   Compiling windows v0.62.2
+    Finished `essai` profile [optimized] target(s) in 42.03s
+     Running unittests src\main.rs (target\essai\build\opti-taches/193211493d996a02\out\Taches-193211493d996a02.exe)
+
+running 40 tests
+test actions::essais::arreter_le_bon ... ok
+test actions::essais::l_arbre ... ok
+test actions::essais::priorite_et_coeurs ... 
+thread 'actions::essais::priorite_et_coeurs' (6564) panicked at src\actions.rs:300:9:
+assertion `left == right` failed
+  left: PROCESS_CREATION_FLAGS(16384)
+ right: PROCESS_CREATION_FLAGS(32)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test actions::essais::temoin ... ok
+test actions::essais::vitaux_refuses ... ok
+test aide::essais::aller_retour ... ok
+test aide::essais::ce_qui_est_ecrit ... ok
+test appli::essais::demandes_abimees ... ok
+test appli::essais::rien_ne_saute_sous_la_souris ... ok
+test appli::essais::sans_accents ... ok
+test demarrage::essais::aller_retour ... ok
+test demarrage::essais::commandes ... ok
+test demarrage::essais::comme_windows ... ok
+test demarrage::essais::vraie_liste ... 4 entrées, 3 actives
+ok
+test droits::essais::la_ligne ... ok
+test fenetre::essais::toujours_dans_l_ecran ... ok
+test fiches::essais::de_windows ... ok
+test fiches::essais::manifeste ... ok
+test groupes::essais::comme_windows ... ok
+test langue::essais::tout_est_traduit ... ok
+test menu::essais::jamais_hors_de_l_ecran ... ok
+test pages::essais::nombres ... ok
+test perf::essais::lignes_de_la_carte ... ok
+test perf::essais::vraies_mesures ... 2 disques en 80.7µs
+2 réseaux
+9 programmes sur la carte, en 128.4µs
+ok
+test reglages::essais::a_leur_place ... ok
+test reglages::essais::aller_retour ... ok
+test releve::essais::reponse_abimee ... ok
+test releve::essais::se_trouve_lui_meme ... premier relevé : 6.9314ms, 147 programmes
+relevé suivant : 1.6972ms
+mesurés au réseau : 147
+ok
+test remplacer::essais::a_qui ... ok
+test remplacer::essais::ce_que_windows_ajoute ... ok
+test services::essais::inconnu ... ok
+test services::essais::vrais_services ... 259 services en 13.6722ms
+ok
+test themes::essais::toujours_lisible ... ok
+test toile::essais::chiffres_alignes ... ok
+test toile::essais::courbes ... ok
+test toile::essais::detoure ... ok
+test toile::essais::formes ... ok
+test toile::essais::textes ... ok
+test vital::essais::demandes ... ok
+test vital::essais::jamais_arretables ... ok
+
+failures:
+
+failures:
+    actions::essais::priorite_et_coeurs
+
+test result: FAILED. 39 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+error: test failed, to rerun pass `--bin Taches`
