@@ -738,7 +738,13 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                     // Windows relance déjà l'Explorateur de lui-même.
                     secours::noter_relance();
                 }
-                if refuse || trop || !plante && !i.ouvrir_le_bureau() {
+                // Après une coupure, Windows relance l'Explorateur de lui-même : il a pu prendre la place juste avant nous. Il finit de
+                // s'ouvrir, puis repart comme d'habitude. Compté avec les arrêts : pas d'allers et retours sans fin.
+                let prise = unsafe { GetShellWindow() };
+                if refuse && !trop && !prise.is_invalid() && !a_nous(prise) {
+                    noter(&format!("la place du bureau est déjà prise (programme {}) : il finit de s'ouvrir, et la barre la reprendra ensuite", programme(prise)));
+                    i.faire_revenir();
+                } else if refuse || trop || !plante && !i.ouvrir_le_bureau() {
                     noter(&format!("notre bureau ne tient pas (code {:#x}) : l'Explorateur revient, et reste", code.unwrap_or(0)));
                     i.echecs = ECHECS;
                     i.faire_revenir();

@@ -168,6 +168,33 @@ if CROISE:
     titre('La barre seule est tuée'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); b=[f for f in fenetres(False) if classe(f)=='OptiMonor.Barre']; dire(ou_en_sont(),etat()); tuer_pids([pid_de(b[0])]); remise('secours'); tout_fermer(); dire('la barre reprend en',prise()); time.sleep(4); atteignables('la barre rouverte seule, tout est là')
     titre('Tous nos programmes sont tués d\'un coup : le gardien de Windows'); bureau_neuf(); bien_rangees('tout est caché'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); dire('avant',ou_en_sont(),etat(),[open(os.path.join(D,x),encoding='utf-8').read().replace('\n',' ; ') for x in os.listdir(D) if x.startswith('secours')]); os.path.exists(os.path.join(D,'garde.txt')) and os.remove(os.path.join(D,'garde.txt')); tuer_pids(barres_()); tuer_pids(barres_()); dire('restent',barres_()); remise('garde'); dire('garde.txt',open(os.path.join(D,'garde.txt'),'rb').read() if os.path.exists(os.path.join(D,'garde.txt')) else None); verifier('la barre n\'est pas revenue à moitié',not barres_(),barres_()); tout_fermer()
     S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); verifier('rouverte ensuite',attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),180) is not None,etat()); time.sleep(4); atteignables('rien de perdu'); bureau_neuf(); bien_rangees('un bureau neuf, tout caché')
+if PARTIE=='tiers':
+    ps1("$null")
+    def lignes(): 
+        try: return {x['ProcessId']:x['CommandLine'] for x in json.loads(ps1("ConvertTo-Json @(Get-CimInstance Win32_Process | select ProcessId,CommandLine)",40))}
+        except Exception as e: return {}
+    def montrer(q,voie,s=6,apres=None):
+        titre(f'{q} ({voie})'); P0={x['pid'] for x in processus()}; F0={f:(bool(u.IsWindowVisible(f)),masquee(f),texte(f)) for f in fenetres(False)}; rep=os.path.abspath('rep-tiers.txt'); os.path.exists(rep) and os.remove(rep)
+        d=time.time(); p=S.Popen([sys.executable,'-S',LANCEUR,voie,q,rep],**RIEN); VP=set(); VF=dict(F0); fait=False
+        while time.time()-d<s:
+            for x in processus():
+                if x['pid'] not in P0 and x['pid'] not in VP and x['nom'] not in('python.exe','conhost.exe'): VP.add(x['pid']); dire(f'{time.time()-d:.2f} programme',x['nom'],x['pid'],'père',nom_de(x['pere']))
+            for f in fenetres(False):
+                e=(bool(u.IsWindowVisible(f)),masquee(f),texte(f))
+                if VF.get(f)!=e: VF[f]=e; dire(f'{time.time()-d:.2f} fenêtre',f,classe(f),e,nom_de(pid_de(f)),pid_de(f))
+            if not fait and p.poll() is not None: fait=True; dire(f'{time.time()-d:.2f} réponse',open(rep).read() if os.path.exists(rep) else None)
+            time.sleep(.02)
+        L=lignes(); [dire('commande',i,L.get(i)) for i in VP if L.get(i)]
+        if apres:
+            dire('puis',apres); r=ouvrir(apres,GESTES[apres],garder=True); time.sleep(4); dire({x:y for x,y in r.items() if x!='f'},'à l\'écran',decrire(cadre_ouvert())); photo('tiers-'+re.sub('[^a-z]','',q)[:12]); tout_fermer(); dire('repos',repos())
+        silence('taskkill','/f','/im','SystemSettings.exe'); time.sleep(1); dire(etat())
+    c=de('WindowsCalculator'); montrer('ms-settings:display','execute'); montrer('ms-settings:','execute',6,'Paramètres'); 
+    if c: montrer('calculator:','execute'); montrer(c['id'],'active'); montrer('ms-settings:display','execute',6,'Calculatrice'); montrer('ms-windows-store:','execute')
+    montrer('ms-settings:about','alias')
+    titre('Touche Windows et hôte : la fenêtre prise, le reste suivi'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); rep=os.path.abspath('rep-task.txt'); p=S.Popen([sys.executable,os.path.join(ICI,'taskman.py'),rep,'25'],**RIEN); time.sleep(3)
+    touches(0x5B); time.sleep(2); dire('devant après la touche',court_nom(u.GetForegroundWindow()),texte(u.GetForegroundWindow() or 0)); touches(0x1B); time.sleep(1); tout_fermer(); time.sleep(2); r=ouvrir('Paramètres',GESTES['Paramètres']); dire('Paramètres ensuite',r['t'],r['vu'])
+    if c: r=ouvrir('Calculatrice',GESTES['Calculatrice']); dire('Calculatrice ensuite',r['t'],r['vu'])
+    p.wait(40); print(open(rep).read()); tout_fermer(); dire('repos',repos())
 if PARTIE=='cas':
     titre('Deux d\'un coup, rien d\'ouvert avant'); avant=montrees(); touches(0x5B,0x49); time.sleep(.15); GESTES['Calculatrice' if 'Calculatrice' in GESTES else 'Terminal'](); d=time.time(); q=lambda: [f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]; attendre(lambda: len(q())>1,30); verifier('les deux sont là',len(q())>1,(round(time.time()-d,2),decrire(q()),etat())); photo('deux'); fermer(q()); repos()
     titre('Une grosse copie vers le Bureau, faite par notre bureau')
