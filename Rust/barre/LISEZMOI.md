@@ -93,6 +93,21 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - **Jeux** : la barre s'efface sur l'écran d'un programme en plein écran, et lit moins souvent les mesures.
 - Lit sans y écrire : `Donnees\batteries.tsv` et `etat.json` d'Opti Monor, `TrayCompact.ini`.
 
+## Ce que l'Explorateur faisait en coulisses
+
+Tant que son bureau tient la place, la barre reprend aussi ceci (`coulisses.rs`), et le rend quand l'Explorateur revient :
+
+- **Avancement et pastilles** des programmes sur leur icône : téléchargement, copie, messages non lus (`taches.rs`).
+- **Annonces de fichiers** d'un programme à l'autre : un dossier ouvert se met à jour tout seul (`annonces.rs`). C'est une pièce de Windows que
+  Microsoft ne décrit pas : elle est essayée à chaque fois, et `barre.log` dit si elle ne marche plus.
+- **Tirer une fenêtre** contre un bord ou dans un coin : moitié ou quart de l'écran, avec un cadre clair avant de lâcher. Le réglage « Ancrer les
+  fenêtres » de Windows est respecté (`ancrage.rs`).
+- **Batterie faible ou critique** : un mot et un son, une fois par seuil, aux pourcentages choisis dans Windows. Pendant un jeu, il attend (`batterie.rs`).
+- **Diaporama du fond d'écran** choisi dans les Paramètres, le même sur tous les écrans, arrêté sur batterie et pendant un jeu (`diaporama.rs`).
+- **Retirer une clé USB** : clic sur l'îlot des clés, puis Retirer (`ejection.rs`).
+- **Variables d'environnement** changées en route : les programmes ouverts ensuite par la barre les ont (`environnement.rs`).
+- **Programmes qui cherchent la barre ou l'heure de Windows** pour y poser leur menu : ils trouvent les nôtres (`repere.rs`).
+
 ## Raccourcis de Windows pendant le remplacement
 
 Sans l'Explorateur, une bonne partie des raccourcis de Windows ne répond plus. La barre les demande à Windows un par un (`RegisterHotKey`, jamais
@@ -207,6 +222,10 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
   de Windows (54 Mo ouverte, sans sa barre) : sous Windows 11 il s'arrête une demi-minute après la fermeture, sous Windows Server 2025 il reste.
 - Lire les notifications, « Ne pas déranger » et Lumière nocturne : aucune voie officielle pour un programme comme celui-ci. Les boutons ouvrent
   la page ou le volet de Windows.
+- Sans l'Explorateur, et sans remplaçant : la fenêtre « Choisis quoi faire » quand on branche une clé (elle apparaît dans la barre), le choix d'une
+  seconde fenêtre après avoir tiré la première contre un bord, les bureaux virtuels, « Windows à la une » (la dernière image reste), les boutons
+  qu'un programme met sous sa miniature, les alertes de sécurité et de synchronisation, l'association d'un appareil Bluetooth ou d'un téléphone
+  hors des Paramètres, et les groupes du menu Démarrer des très vieux installateurs (DDE).
 - Une fenêtre réduite n'a pas toujours d'image à jour dans son aperçu : Windows garde la dernière.
 - Sans remplacement, seules les icônes que la barre de Windows montre sont reprises.
 - Barre en haut et celle de Windows en bas : celle-ci passe en « se cacher toute seule » le temps du remplacement, puis retrouve son réglage.

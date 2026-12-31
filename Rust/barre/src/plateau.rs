@@ -127,7 +127,7 @@ fn ouvrir_la_fenetre() -> Result<()> {
         // Un programme ordinaire doit pouvoir nous parler même si Opti Monor a été ouvert en administrateur.
         let _ = ChangeWindowMessageFilterEx(f, WM_COPYDATA, MSGFLT_ALLOW, None);
         FENETRE.set(f.0 as isize);
-        let _ = crate::taches::ouvrir(f);
+        let _ = (crate::taches::ouvrir(f), crate::repere::ouvrir(f));
         // Sans cette marque, notre fenêtre passerait pour la barre de Windows.
         if let Err(e) = SetPropW(f, MARQUE, Some(HANDLE(1 as _))) {
             fermer_la_fenetre();
@@ -275,6 +275,7 @@ fn repondre_nous(f: HWND, o: &[u8]) -> Option<LRESULT> {
     let (quoi, la, pour) = (n4(o, 40), u64::from_le_bytes(o[48..56].try_into().unwrap()), n4(o, 56));
     let mut q = crate::bords::Question::lire(o)?;
     let mut nous = RECT::default();
+    reperer();
     let _ = unsafe { GetWindowRect(f, &mut nous) };
     let r = crate::bords::repondre(quoi, &mut q, nous);
     if la != 0 {
@@ -462,7 +463,16 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             LRESULT(0)
         }
         // Ce que des programmes envoient à la barre de Windows elle-même.
+        WM_COMMAND if crate::interface::tenue() && crate::coulisses::commande(w.0 & 0xffff) => LRESULT(0),
         WM_COMMAND | WM_SYSCOMMAND => transmettre(f, m, w, l),
+        crate::annonces::EPROUVER => {
+            crate::annonces::eprouver();
+            LRESULT(0)
+        }
+        SERVICE => {
+            servir(f, w, l);
+            LRESULT(0)
+        }
         m if a_transmettre(m) => transmettre(f, m, w, l),
         WM_TIMER if w.0 == T_ATTENTE => {
             rendre_les_gardes(f);
@@ -470,6 +480,33 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         WM_CLOSE => LRESULT(0),
         _ => unsafe { DefWindowProcW(f, m, w, l) },
+    }
+}
+/// `SHEnableServiceObject` : un programme demande à la barre de Windows d'ouvrir ou de fermer un de ses services. La demande voyage dans une
+/// mémoire faite pour nous, et que nous devons rendre : 300 demandes laissaient 300 noms dans une table commune à tout Windows, qui n'en a
+/// que 16 000 (mesuré le 31/12/2026). L'Explorateur, s'il est là, en reçoit une à lui.
+const SERVICE: u32 = WM_USER + 238;
+fn servir(ici: HWND, w: WPARAM, l: LPARAM) {
+    const TAILLE: u32 = 20;
+    let (la, nous) = (HANDLE(l.0 as _), std::process::id());
+    if l.0 == 0 {
+        return;
+    }
+    unsafe {
+        let p = SHLockShared(la, nous);
+        if p.is_null() {
+            return; // pas pour nous, ou n'importe quoi
+        }
+        if !crate::interface::tenue() {
+            if let Some(b) = barres().first() {
+                let neuve = SHAllocShared(Some(p), TAILLE, crate::interface::programme(HWND(*b as _)));
+                if !neuve.is_invalid() {
+                    transmettre(ici, SERVICE, w, LPARAM(neuve.0 as isize));
+                }
+            }
+        }
+        let _ = SHUnlockShared(p);
+        let _ = SHFreeShared(la, nous);
     }
 }
 /// Les messages enregistrés par leur nom (à partir de 0xC000) sont envoyés à toutes les fenêtres : l'Explorateur les a déjà reçus.
@@ -615,6 +652,13 @@ pub fn placer(v: &[(isize, u32, RECT)]) {
             e.places = v.iter().map(|(f, n, r)| ((*f, *n), *r)).collect();
         }
     });
+    reperer();
+}
+/// Les programmes qui cherchent la barre de Windows ou l'heure trouvent la nôtre.
+pub fn reperer() {
+    let autour = |a: RECT, b: RECT| RECT { left: a.left.min(b.left), top: a.top.min(b.top), right: a.right.max(b.right), bottom: a.bottom.max(b.bottom) };
+    let icones = ICI.with(|i| i.try_borrow().ok().and_then(|e| e.places.values().copied().reduce(autour)));
+    crate::repere::suivre(HWND(FENETRE.get() as _), icones);
 }
 
 /// Un programme arrêté de force ne retire pas son icône. Vrai s'il y en avait.

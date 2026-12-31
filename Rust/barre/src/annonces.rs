@@ -21,10 +21,17 @@ windows_core::link!("user32.dll" "system" fn GetShellChangeNotifyWindow() -> HWN
 const CONTRAT: PCWSTR = w!("api-ms-win-shell-changenotify-l1-1-1.dll");
 const OUVRIR: usize = 1002;
 /// Libre dans `bureau` : 1 et 2 y sont pris.
+/// Demandé à la fenêtre d'icônes de la barre.
+pub const EPROUVER: u32 = WM_APP + 21;
 const ARRIVEE: u32 = WM_APP + 20;
 const T_ARRIVEE: usize = 20;
-// Le numéro de notre inscription, le temps de la vérification.
-thread_local! { static ATTENDUE: Cell<u32> = const { Cell::new(0) }; }
+const T_VEILLE: usize = 21;
+thread_local! {
+    /// Le numéro de notre inscription, le temps de la vérification.
+    static ATTENDUE: Cell<u32> = const { Cell::new(0) };
+    /// Combien de fois on a regardé si l'Explorateur avait lâché la sienne.
+    static REGARDS: Cell<u32> = const { Cell::new(0) };
+}
 
 fn essai() -> PathBuf {
     lieux::donnees().join("annonces.essai")
@@ -41,10 +48,28 @@ pub fn tenues_par() -> u32 {
     pid
 }
 /// Le bureau vient de devenir celui de Windows : la pièce s'ouvre, puis attend une annonce de la barre pour être sûre.
+///
+/// L'Explorateur met parfois quelques secondes à finir, et garde la sienne jusque-là : l'ouvrir trop tôt ne servirait à rien, et croire que la
+/// sienne va rester laisserait tout le monde sans annonces ensuite. On regarde donc jusqu'à ce qu'elle soit à nous.
 pub fn tenir(f: HWND) {
-    if tenues_par() == 0 && !ouvrir() {
-        return;
+    REGARDS.set(0);
+    regarder(f);
+}
+fn regarder(f: HWND) {
+    let n = REGARDS.replace(REGARDS.get() + 1);
+    match tenues_par() {
+        0 => {
+            let _ = unsafe { KillTimer(Some(f), T_VEILLE) };
+            if ouvrir() {
+                verifier(f);
+            }
+        }
+        p if p == std::process::id() => _ = unsafe { KillTimer(Some(f), T_VEILLE) },
+        // Un dossier resté ouvert peut la garder longtemps : elle marche, il suffit d'être là quand il la lâchera.
+        _ => _ = unsafe { SetTimer(Some(f), T_VEILLE, if n < 20 { 1000 } else { 20_000 }, None) },
     }
+}
+fn verifier(f: HWND) {
     unsafe {
         let mut p = std::ptr::null_mut();
         if SHParseDisplayName(&HSTRING::from(lieux::donnees().as_os_str()), None, &mut p, 0, None).is_err() {
@@ -54,6 +79,8 @@ pub fn tenir(f: HWND) {
         ATTENDUE.set(SHChangeNotifyRegister(f, SHCNRF_ShellLevel | SHCNRF_NewDelivery, SHCNE_UPDATEITEM.0 as i32, ARRIVEE, 1, &e));
         ILFree(Some(p));
         SetTimer(Some(f), T_ARRIVEE, 5000, None);
+        // L'annonce, faite par la barre et non par nous : c'est ce qui prouve que ça marche d'un programme à l'autre.
+        let _ = PostMessageW(Some(crate::plateau::ouvert().unwrap_or_default()), EPROUVER, WPARAM(0), LPARAM(0));
     }
 }
 fn ouvrir() -> bool {
@@ -78,7 +105,7 @@ fn ouvrir() -> bool {
     }
     bien
 }
-/// La barre, dès que le bureau tient sa place : l'annonce qui doit lui arriver.
+/// La barre, quand le bureau le lui demande : l'annonce qui doit lui arriver.
 pub fn eprouver() {
     let c = HSTRING::from(essai().as_os_str());
     unsafe { SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, Some(c.as_ptr() as _), None) };
@@ -86,6 +113,10 @@ pub fn eprouver() {
 /// Vrai : ce message était pour la vérification.
 pub fn recevoir(f: HWND, m: u32, w: WPARAM) -> bool {
     let n = match m {
+        WM_TIMER if w.0 == T_VEILLE => {
+            regarder(f);
+            return true;
+        }
         ARRIVEE => ATTENDUE.take(),
         WM_TIMER if w.0 == T_ARRIVEE => ATTENDUE.take(),
         _ => return false,

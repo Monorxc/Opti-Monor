@@ -13,6 +13,7 @@ use smooth_shapes::rect;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Instant;
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -92,7 +93,13 @@ struct Suivi {
     /// Les fenêtres dont la pastille a changé depuis la dernière lecture.
     pastilles: Vec<isize>,
     prevenu: bool,
+    /// La dernière fois que la barre a été réveillée.
+    dit: Option<Instant>,
 }
+/// Un programme qui change de pastille sans arrêt ne fait pas repeindre la barre plus souvent : mille changements de suite lui prenaient
+/// plus de 200 Mo (mesuré le 31/12/2026). En millisecondes.
+const ENTRE_DEUX: u128 = 250;
+const T_DIRE: usize = 1;
 thread_local! { static ICI: RefCell<Suivi> = RefCell::default(); }
 
 /// Avec la fenêtre du plateau : la marque qui mène à la nôtre s'en va avec elle.
@@ -111,19 +118,24 @@ pub fn ouvrir(plateau: HWND) -> Result<()> {
 }
 
 extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if m == WM_TIMER && w.0 == T_DIRE {
+        let _ = unsafe { KillTimer(Some(f), T_DIRE) };
+        reveiller();
+        return LRESULT(0);
+    }
     if !(WM_USER..WM_USER + 200).contains(&m) {
         return unsafe { DefWindowProcW(f, m, w, l) };
     }
     if matches!(m, VALEUR | ETAT | PASTILLE) {
-        noter(m, w.0 as isize, l.0);
+        noter(f, m, w.0 as isize, l.0);
     }
     transmettre(m, w, l);
     LRESULT(0)
 }
-fn noter(m: u32, f: isize, l: isize) {
+fn noter(ici: HWND, m: u32, f: isize, l: isize) {
     let image = if m == PASTILLE { pixels(HICON(l as _)) } else { None };
     let dire = ICI.with(|i| {
-        let Ok(mut i) = i.try_borrow_mut() else { return false };
+        let Ok(mut i) = i.try_borrow_mut() else { return None };
         let t = i.taches.entry(f).or_default();
         let change = if m == PASTILLE {
             let change = t.pastille != image;
@@ -139,11 +151,19 @@ fn noter(m: u32, f: isize, l: isize) {
             i.pastilles.push(f);
         }
         // Un programme qui copie mille fichiers ne réveille la barre que si quelque chose se voit.
-        change && !std::mem::replace(&mut i.prevenu, true)
+        let dire = change && !std::mem::replace(&mut i.prevenu, true);
+        let attendre = i.dit.map_or(0, |d| ENTRE_DEUX.saturating_sub(d.elapsed().as_millis()));
+        dire.then_some(attendre as u32)
     });
-    if dire {
-        let _ = unsafe { PostMessageW(Some(chef()), M_TACHES, WPARAM(0), LPARAM(0)) };
+    match dire {
+        Some(0) => reveiller(),
+        Some(ms) => _ = unsafe { SetTimer(Some(ici), T_DIRE, ms, None) },
+        None => {}
     }
+}
+fn reveiller() {
+    ICI.with(|i| _ = i.try_borrow_mut().map(|mut i| i.dit = Some(Instant::now())));
+    let _ = unsafe { PostMessageW(Some(chef()), M_TACHES, WPARAM(0), LPARAM(0)) };
 }
 /// La même chose à la barre de l'Explorateur, s'il est encore là. L'image d'une pastille ne vit que le temps de l'appel : il faut l'attendre un peu.
 fn transmettre(m: u32, w: WPARAM, l: LPARAM) {

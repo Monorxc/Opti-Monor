@@ -314,7 +314,7 @@ impl Interface {
                 return false;
             }
             TENUE.store(false, Ordering::Relaxed);
-            crate::touches::rendre(self.chef);
+            crate::coulisses::rendre(self.chef);
             self.fermer_le_bureau();
             self.lacher_l_explorateur();
         }
@@ -350,7 +350,7 @@ pub fn vouloir(chef: HWND, oui: bool) {
             Etat::Tenue if explorateur_la() => {
                 noter("l'Explorateur est revenu tout seul");
                 TENUE.store(false, Ordering::Relaxed);
-                crate::touches::rendre(chef);
+                crate::coulisses::rendre(chef);
                 i.fermer_le_bureau();
                 bords::oublier();
                 secours::noter_interface(false);
@@ -535,8 +535,7 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                 }
             }
             bureau::TENU => {
-                crate::touches::prendre(i.chef);
-                crate::annonces::eprouver();
+                crate::coulisses::prendre(i.chef);
                 bords::verifier();
                 return true;
             }

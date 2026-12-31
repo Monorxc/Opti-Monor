@@ -132,7 +132,7 @@ fn fichier() -> std::path::PathBuf {
 fn garde() -> Option<Garde> {
     Garde::lire(&std::fs::read_to_string(fichier()).ok()?)
 }
-fn commune() -> String {
+pub fn commune() -> String {
     let mut t = [0u16; 1024];
     let _ = unsafe { SystemParametersInfoW(SPI_GETDESKWALLPAPER, t.len() as u32, Some(t.as_mut_ptr() as _), Default::default()) };
     jusqu_au_bout(&t)

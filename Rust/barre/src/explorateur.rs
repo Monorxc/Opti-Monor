@@ -102,13 +102,34 @@ pub fn barres() -> Vec<isize> {
         let mut f = HWND::default();
         while let Ok(x) = unsafe { FindWindowExW(None, Some(f), classe, None) } {
             // La fenêtre de nos icônes a la même classe : vue depuis le secours, elle est à un autre programme que lui.
-            if !a_ce_programme(x) && !crate::plateau::a_nous(x) {
+            if !a_ce_programme(x) && !crate::plateau::a_nous(x) && de_windows(x) {
                 v.push(x.0 as isize);
             }
             f = x;
         }
     }
     v
+}
+/// D'autres barres prennent le même nom pour recevoir les icônes : les cacher ou leur parler comme à celle de Windows les abîmerait. Un
+/// programme qui ne dit pas son nom est cru : mieux vaut ça que perdre la vraie.
+fn de_windows(f: HWND) -> bool {
+    use std::sync::Mutex;
+    static CONNUES: Mutex<Vec<(isize, u32, bool)>> = Mutex::new(vec![]);
+    if cfg!(any(test, feature = "scenario")) {
+        return true; // le faux Explorateur des essais
+    }
+    let mut pid = 0;
+    unsafe { GetWindowThreadProcessId(f, Some(&mut pid)) };
+    let mut c = CONNUES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(x) = c.iter().find(|x| (x.0, x.1) == (f.0 as isize, pid)) {
+        return x.2;
+    }
+    let oui = crate::fenetres::chemin(pid).is_none_or(|p| p.to_lowercase().ends_with("\\explorer.exe"));
+    if c.len() > 16 {
+        c.clear();
+    }
+    c.push((f.0 as isize, pid, oui));
+    oui
 }
 fn a_ce_programme(f: HWND) -> bool {
     let mut pid = 0;

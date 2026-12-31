@@ -14,18 +14,22 @@
 #![windows_subsystem = "windows"]
 mod aide;
 mod ancien;
+mod ancrage;
 mod annonces;
 mod alttab;
 mod apercu;
 mod avis;
 mod barre;
+mod batterie;
 mod bords;
 mod bureau;
 mod capture;
 mod clavier;
 mod commun;
+mod coulisses;
 mod decor;
 mod dessin;
+mod diaporama;
 mod dispositions;
 mod donnees;
 mod dossier;
@@ -41,6 +45,7 @@ mod hdr;
 mod icones;
 mod index;
 mod interface;
+mod ejection;
 mod environnement;
 mod epingles;
 mod jeu;
@@ -60,6 +65,7 @@ mod ranger;
 mod recherche;
 mod reglages;
 mod remplacer;
+mod repere;
 #[cfg(feature = "scenario")]
 mod scenario;
 mod secours;
@@ -435,7 +441,12 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
         }
         Executer => {
             // La fenêtre « Exécuter » de Windows elle-même.
-            if let Err(e) = std::process::Command::new("rundll32.exe").arg("shell32.dll,#61").spawn() {
+            // Depuis le dossier de la personne, comme sous Windows : c'est là que s'ouvre une invite de commandes.
+            let mut c = std::process::Command::new("rundll32.exe");
+            if let Some(d) = std::env::var_os("USERPROFILE").filter(|d| std::path::Path::new(d).is_dir()) {
+                c.current_dir(d);
+            }
+            if let Err(e) = c.arg("shell32.dll,#61").spawn() {
                 noter(&format!("Exécuter : {e}"));
             }
             None
@@ -647,6 +658,7 @@ fn battre(tout: bool) -> Option<Result<()>> {
         if remplacer::actif() {
             if interface::tenue() {
                 bords::verifier();
+                plateau::reperer();
             }
             plateau::verifier(false);
             plateau::redemander_les_manquantes(false);
@@ -768,6 +780,8 @@ fn dossiers(c: &Commun) -> Vec<PathBuf> {
 const C_PERSONNALISER: usize = 1;
 const C_TACHES: usize = 2;
 const C_RETIRER: usize = 20;
+/// Au-dessus des lettres de A à Z.
+const C_EJECTER: usize = 40;
 const C_TAILLE: usize = 21;
 const C_FERMER: usize = 3;
 const C_NOUVELLE: usize = 4;
@@ -931,7 +945,9 @@ fn petit_menu(ici: HWND, langue: bool, devant: isize) -> Result<()> {
         }
         if !langue {
             AppendMenuW(m, MF_SEPARATOR, 0, None)?;
-            AppendMenuW(m, MF_STRING, C_RETIRER, &HSTRING::from(t("Retirer en toute sécurité…")))?;
+            for (n, c) in cles.iter().enumerate() {
+                AppendMenuW(m, MF_STRING, C_EJECTER + n, &HSTRING::from(tf("Retirer %1", &[&dire_cle(c)]).replace('&', "&&")))?;
+            }
         }
         let avant = GetForegroundWindow();
         let _ = SetForegroundWindow(f);
@@ -946,10 +962,9 @@ fn petit_menu(ici: HWND, langue: bool, devant: isize) -> Result<()> {
             b.compter(T_SOURIS_VIDE, 60);
             match c {
                 0 => {}
-                // La fenêtre de Windows elle-même, qui marche aussi sans l'Explorateur.
-                C_RETIRER => {
-                    if let Err(e) = std::process::Command::new("rundll32.exe").args(["shell32.dll,Control_RunDLL", "hotplug.dll"]).spawn() {
-                        noter(&format!("retirer un disque : {e}"));
+                n if (C_EJECTER..C_EJECTER + 26).contains(&n) && !langue => {
+                    if let Some(k) = cles.get(n - C_EJECTER) {
+                        ejection::retirer(k.0, dire_cle(k));
                     }
                 }
                 n if langue => {
@@ -1483,6 +1498,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_DISPLAYCHANGE | WM_SETTINGCHANGE | WM_DPICHANGED if premier || barre && m == WM_DPICHANGED => {
             if m == WM_SETTINGCHANGE {
                 environnement::change(l);
+                coulisses::reglage();
             }
             // Les écrans mettent un instant à se ranger.
             let place = m == WM_SETTINGCHANGE && w.0 as u32 == SPI_SETWORKAREA.0;
@@ -1513,9 +1529,12 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     if l.0 != 0 && s.PowerSetting == ECRANS_ALLUMES {
                         ETEINTS.store(s.Data[0] == 0, Ordering::Relaxed);
                         unsafe { SetTimer(Some(f), T_ALLUMES, 10, None) };
+                    } else if coulisses::energie(l) {
+                        avec(f, |b| b.c.etats.pile());
                     }
                 }
                 _ => {
+                    coulisses::energie(LPARAM(0));
                     avec(f, |b| b.c.etats.pile());
                 }
             }

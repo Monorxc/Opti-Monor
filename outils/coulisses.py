@@ -36,6 +36,7 @@ def comparer(a,b):
     print('   fenêtres venues :'); [print('      ',*x) for x in sorted(fb-fa)]
     print('   objets nommés partis :',len(a['objets']-b['objets'])); [print('      ',x) for x in sorted(a['objets']-b['objets'])]
 def sonde(nom,phase,s=75):
+    if nom=='place32': s=280
     r=os.path.abspath(f'rep-{nom}.json'); os.path.exists(r) and os.remove(r); avant={x['pid'] for x in des('explorer.exe')}; d=time.time()
     p=S.Popen([sys.executable,'-u',os.path.join(ICI,'sondes.py'),SORTIE,nom,r],env={**os.environ,'PHASE':phase},**RIEN)
     try: p.wait(s)
@@ -55,7 +56,7 @@ def tour(phase,noms):
         if phase=='sans' and not bureau_a_nous(): dire('   L\'EXPLORATEUR EST REVENU'); 
         silence('taskkill /im SystemSettings.exe /f'); fermer(fen('CabinetWClass')); time.sleep(.5)
     return R
-def place(**k_): ecrire_ini(Remplacer=1,**k_); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); t=prise(60); verifier('la place est prise',t,t); time.sleep(5); return t
+def place(**k_): fermer(fen('CabinetWClass')); attendre(lambda: not fen('CabinetWClass'),10); time.sleep(1); dire('dossiers encore ouverts',[(texte(f),rect(f)) for f in fen('CabinetWClass')]) if fen('CabinetWClass') else None; ecrire_ini(Remplacer=1,**k_); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); t=prise(60); verifier('la place est prise',t,t); time.sleep(5); t or (journal(30),photo('refus')); return t
 silence('reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OOBE" /v DisablePrivacyExperience /t REG_DWORD /d 1 /f')
 silence('reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge" /v HideFirstRunExperience /t REG_DWORD /d 1 /f')
 silence('reg add "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement" /v ScoobeSystemSettingEnabled /t REG_DWORD /d 0 /f')
@@ -112,8 +113,8 @@ if ETAPE=='run':
         dire(cas,[(a,round(float(b)-d,1)) for a,b in (l.split() for l in open(T))] if os.path.exists(T) else 'aucun départ'); dire(ps1(r"Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse | % { $_.Name; $_.Property }"))
 def poser(noms,phase): return tour(phase,noms)
 if ETAPE=='mesures':
-    N_='annonces dossier_ouvert echelle executer_ou place32 transferts'.split()
-    poser(N_,'avec'); place(); photo('place'); poser(N_+['tache'],'sans'); journal(30)
+    N_='annonces dossier_ouvert transferts'.split()
+    poser(N_,'avec'); place(); photo('place'); poser(['tache']+N_,'sans'); journal(30)
     titre('Le retour de l\'Explorateur'); commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(8); dire('programmes',{x['nom']:x['pid'] for x in processus() if x['nom'] in('explorer.exe','Barre.exe')}); poser(['annonces','dossier_ouvert'],'après'); commande('--quitter')
 if ETAPE=='marques':
     R=r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'; T=os.path.abspath('departs.txt'); I=os.path.abspath('marque.py'); open(I,'w').write(f'import time,sys;open(r"{T}","a").write(sys.argv[1]+" %.1f\\n"%time.time())')
