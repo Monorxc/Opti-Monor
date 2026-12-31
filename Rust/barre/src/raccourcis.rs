@@ -274,6 +274,12 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
             noter(&format!("{} : Windows n'a rien pour cette touche sur ce PC", nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k))));
         } else {
             appuyer(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k));
+            static FOIS: AtomicIsize = AtomicIsize::new(0);
+            let ecart = essai_de("OM_DEUX", 0);
+            if ecart > 0 && FOIS.fetch_xor(1, Ordering::Relaxed) == 0 {
+                *PRETE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + Duration::from_millis(ecart) - calme);
+                return;
+            }
         }
     }
     *g = None;

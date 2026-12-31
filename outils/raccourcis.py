@@ -397,18 +397,19 @@ def essai_remedes():
     def essayer():
         [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); presser(0,0x0D); time.sleep(1.2); presser(0,0x1B); time.sleep(.4); t=texte_note(); return any(ord(c)>0x2000 for c in t),ascii(t)
     place()
-    for remede in {'remedesA':['rien','fermer'],'remedesB':['deux','fermer-pendant']}[ETAPE]:
-        bons=0
+    commande('--quitter'); attendre(explorateur_la,15); time.sleep(6)
+    for remede in {'remedesA':[(0,700),(0,1500)],'remedesB':[(0,3000),(5000,0)],'remedesC':[(1500,1500),(2500,3000)]}[ETAPE]:
+        os.environ.update(OM_REPOS=str(remede[0]),OM_DEUX=str(remede[1])); place(); bons=0
         for n in range(6):
             devant_note(); f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None); u.SendMessageW(H(h),0x0C,0,C.c_wchar_p('')); a=hote()
             if remede=='fermer': silence('taskkill /f /im TextInputHost.exe'); time.sleep(1)
             presser(WIN,0xBE); attendre(barre_windows,25)
             if remede=='fermer-pendant': time.sleep(1); silence('taskkill /f /im TextInputHost.exe')
-            time.sleep(9); b=hote()
+            time.sleep(12); b=hote()
             if remede=='deux': presser(WIN,0xBE); time.sleep(3)
             ok,t=essayer(); bons+=ok; dire('REMEDE',remede,n,ok,t,'avant',a,'ensuite',b); presser(0,0x1B); en_attente(90); dire('   parti',hote())
-        dire('PANNEAU remède',remede,bons,'sur 6')
-f_={'remedesA':essai_remedes,'remedesB':essai_remedes,'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+        dire('PANNEAU remède',remede,bons,'sur 6'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(6)
+f_={'remedesC':essai_remedes,'remedesA':essai_remedes,'remedesB':essai_remedes,'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:
