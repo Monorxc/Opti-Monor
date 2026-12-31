@@ -1565,9 +1565,9 @@ impl Barre {
         }
         self.fermer_apercu()
     }
-    /// Celles de Windows. Sans l'Explorateur, son volet n'existe plus : sa page de réglages le fait revenir un moment.
+    /// Celles de Windows. Sans l'Explorateur, son volet n'existe plus : la liste de la barre prend sa place.
     pub fn ouvrir_les_notifications(&self) {
-        if crate::interface::tenue() { self.ouvrir_programme(crate::pilule::DERANGER) } else { windows_et(Some(VK_N)) }
+        if crate::interface::tenue() { crate::notifications::basculer(self.s.f) } else { windows_et(Some(VK_N)) }
     }
     pub fn ouvrir_programme(&self, quoi: &str) {
         #[cfg(feature = "scenario")]

@@ -21,6 +21,7 @@ mod barre;
 mod bords;
 mod bureau;
 mod capture;
+mod centre;
 mod clavier;
 mod commun;
 mod decor;
@@ -47,6 +48,7 @@ mod memoire;
 mod menu_x;
 mod modifier;
 mod musique;
+mod notifications;
 mod panneau;
 mod pilule;
 mod plateau;
@@ -61,6 +63,9 @@ mod secours;
 mod son;
 mod surface;
 mod systeme;
+mod toast;
+mod toast_base;
+mod toast_clic;
 mod touches;
 mod traycompact;
 mod widgets;
@@ -702,6 +707,7 @@ fn recevoir_aide() -> Option<Result<()>> {
         }
         if !a.icones.is_empty() {
             b.icones_pretes(&a.icones)?;
+            notifications::icones_arrivees();
             b.peindre_bascule()?;
             if b.panneau.ouvert == Some(Detail::Son) {
                 b.repeindre_panneau()?;
@@ -1000,8 +1006,12 @@ fn clic_ailleurs(b: &mut Barre) -> Result<()> {
 }
 
 extern "system" fn fenetre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if let Some(r) = notifications::message(f, m, w, l) {
+        return r;
+    }
     let r = traiter(f, m, w, l);
     suivre_les_reglages();
+    notifications::suivre();
     r
 }
 fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -1205,6 +1215,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     scenario::DISPOSITIONS => scenario::dispositions(b),
                     #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
+                    #[cfg(feature = "scenario")]
+                    scenario::CARTES => scenario::cartes(b),
                     #[cfg(feature = "scenario")]
                     scenario::GLISSER => scenario::glisser(b),
                     _ => Ok(()),
@@ -1535,7 +1547,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--cartes"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
         let f = s.f;
@@ -1594,7 +1606,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--cartes", scenario::CARTES, 100), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }

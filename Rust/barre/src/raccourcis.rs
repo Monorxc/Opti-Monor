@@ -28,6 +28,8 @@ pub enum Autre {
     /// Toutes les fenêtres, et la liste reste ouverte.
     Fenetres,
     Calendrier,
+    /// La liste des notifications récentes.
+    Notifications,
     Icones,
     Programmes,
     Zones,
@@ -59,7 +61,7 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (w, VK_X, MenuX),
         (w, VK_TAB, Fenetres),
         (MOD_CONTROL | MOD_ALT, VK_TAB, Fenetres),
-        (w, VK_N, Calendrier),
+        (w, VK_N, Notifications),
         (alt, VK_D, Calendrier),
         (w, VK_B, Icones),
         (w, VK_T, Programmes),
@@ -146,6 +148,11 @@ pub fn faire(a: Autre) -> Option<Result<()>> {
             None
         }
         Fenetres => avec(ici, |b| toutes_les_fenetres(b)),
+        Notifications if jeu => None,
+        Notifications => {
+            crate::notifications::basculer(ici);
+            None
+        }
         Calendrier if jeu => None,
         Calendrier => {
             let montre = avec(ici, |b| {
