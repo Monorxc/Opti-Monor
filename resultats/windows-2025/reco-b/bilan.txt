@@ -1,0 +1,300 @@
+début reco b, essai 1
+
+===== Préparer la machine
+17:59:42 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+::add-mask::Aa1!e590f0b15b8df4775021d4cf
+17:59:42 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+17:59:42 audit (0, 'The command was successfully executed.') (0, '')
+17:59:45 service (0, 'Running') identité 0
+17:59:45 SYSTEM 0 0
+17:59:46    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Initiating remote connection...')]
+18:00:04 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+18:00:04    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+18:00:05 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+18:00:07 session 1 en 21.4 s
+18:00:07 OK     une vraie session s'ouvre 
+18:00:07 [(0, '', 'Services', 4), (1, 'essai', 'RDP-Tcp#0', 0), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+18:00:42 ÉTAT première ouverture, Windows normal
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:7 svchost.exe<services.exe:8 explorer.exe<parti:42 ShellHost.exe<sihost.exe:7 taskhostw.exe<svchost.exe:4 SystemPropertiesPerformance.exe<parti:2 smartscreen.exe<svchost.exe:2 SearchHost.exe<svchost.exe:35 StartMenuExperienceHost.exe<svchost.exe:47 RuntimeBroker.exe<svchost.exe:8 svchost.exe<services.exe:4 RuntimeBroker.exe<svchost.exe:4 backgroundTaskHost.exe<svchost.exe:9 backgroundTaskHost.exe<svchost.exe:3 backgroundTaskHost.exe<svchost.exe:3 backgroundTaskHost.exe<svchost.exe:8 backgroundTaskHost.exe<svchost.exe:2 backgroundTaskHost.exe<svchost.exe:3 backgroundTaskHost.exe<svchost.exe:6 backgroundTaskHost.exe<svchost.exe:3 ctfmon.exe<svchost.exe:3 UserOOBEBroker.exe<svchost.exe:1 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+18:00:42 photo 0-normal [True, 1024, 700, 'couleurs', 476, 'noir', 0.0]
+   programmes ouverts, en secondes après userinit :
+        -0.29 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.29 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.23 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.16 sihost.exe                   < svchost.exe        sihost.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+        -0.01 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.10 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.24 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.59 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+         0.85 smartscreen.exe              < svchost.exe        C:\Windows\System32\smartscreen.exe -Embedding
+         0.90 unregmp2.exe                 < explorer.exe       "C:\Windows\System32\unregmp2.exe" /FirstLogon
+         0.93 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+         0.94 ie4uinit.exe                 < explorer.exe       "C:\Windows\System32\ie4uinit.exe" -UserConfig
+         1.01 ie4uinit.exe                 < ie4uinit.exe       C:\Windows\System32\ie4uinit.exe -ClearIconCache
+         1.42 unregmp2.exe                 < explorer.exe       "C:\Windows\System32\unregmp2.exe" /FirstLogon
+         1.70 chrmstp.exe                  < explorer.exe       "C:\Program Files\Google\Chrome\Application\159.0.8154.59\Installer\chrmstp.exe" --configure-user-settings --verbose-logging --system-level
+         1.72 chrmstp.exe                  < chrmstp.exe        "C:\Program Files\Google\Chrome\Application\159.0.8154.59\Installer\chrmstp.exe" --type=crashpad-handler /prefetch:4 --monitor-self-annotation=ptype=crashpad-handler --database=C:\Windows\TEMP\Crashpad --url=https://clients2.googl
+         1.74 chrmstp.exe                  < chrmstp.exe        "C:\Program Files\Google\Chrome\Application\159.0.8154.59\Installer\chrmstp.exe" --system-level --verbose-logging --installerdata="C:\Program Files\Google\Chrome\Application\initial_preferences" --create-shortcuts=1 --install-leve
+         1.75 chrmstp.exe                  < chrmstp.exe        "C:\Program Files\Google\Chrome\Application\159.0.8154.59\Installer\chrmstp.exe" --type=crashpad-handler /prefetch:4 --monitor-self-annotation=ptype=crashpad-handler --database=C:\Windows\TEMP\Crashpad --url=https://clients2.googl
+         1.82 setup.exe                    < explorer.exe       "C:\Program Files (x86)\Microsoft\Edge\Application\159.0.4402.55\Installer\setup.exe" --configure-user-settings --verbose-logging --system-level --msedge
+         1.85 setup.exe                    < setup.exe          "C:\Program Files (x86)\Microsoft\Edge\Application\159.0.4402.55\Installer\setup.exe" --msedge --system-level --verbose-logging --installerdata="C:\Program Files (x86)\Microsoft\Edge\Application\master_preferences" --create-shortc
+         1.92 setup.exe                    < setup.exe          "C:\Program Files (x86)\Microsoft\Edge\Application\159.0.4402.55\Installer\setup.exe" --msedge --launch-msedge-after-unlock --verbose-logging --system-level
+         1.96 msedge.exe                   < setup.exe          "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --continue-active-setup
+         2.11 msedge.exe                   < msedge.exe         "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=crashpad-handler "--user-data-dir=C:\Users\essai\AppData\Local\Microsoft\Edge\User Data" /prefetch:4 --monitor-self-annotation=ptype=crashpad-handler --user-str
+         2.21 msedge.exe                   < msedge.exe         "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=gpu-process --gpu-recent-crash-count=0 --gpu-preferences=WAAAAAAAAABgAACBAAAAAAAAAAAAAGAAQAAAAAAAAAADAAAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKAAAAAA
+         2.21 msedge.exe                   < msedge.exe         "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --ssd-skip-read-main-dll --metrics-shmem-handle=2128,i,13845456
+         2.24 msedge.exe                   < msedge.exe         "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --ssd-skip-read-main-dll --metrics-shmem-handle=2916,i,16485
+         2.43 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         2.47 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         2.57 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         2.97 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\BackgroundTaskHost.exe" -ServerName:BackgroundTaskHost.WebAccountProvider
+         3.02 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         3.68 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.Accounts.AppXqe94epy97qwa6w3j6w132e8zvcs117nd.mca
+         3.69 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:OobeHost.AppXdcwkjpb46w3zw4hbmx5jfxajhymjka0d.mca
+         3.71 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.DesktopSpotlight.AppXz2j21w56bgxkgsjhtn7zkjsepq96erz2.mca
+         3.71 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.RulesEngine.AppXgphnekvm0vv49drvfehh4b6kyf6ckafp.mca
+         3.72 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.wsw.AppXcx5gg4ftq7samr2je0nxerebxpgp1v9j.mca
+         3.74 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:WebExperienceHost.AppXt2rk6m02ana976jna04hdq35jfnzy7f7.mca
+         3.75 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:Global.IrisService.AppXwt29n3t7x7q6fgyrrbbqxwzkqjfjaw4y.mca
+         3.76 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:WindowsBackup.AppXg20mfg639r98zjt111v82s19ze9v9t09.mca
+         3.86 fsquirt.exe                  < explorer.exe       "C:\Windows\System32\fsquirt.exe" -Register
+         4.10 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000002F4;0000000000000318; 
+         4.41 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\BackgroundTaskHost.exe" -ServerName:BackgroundTaskHost.WebAccountProvider
+         4.76 useroobebroker.exe           < svchost.exe        C:\Windows\System32\oobe\UserOOBEBroker.exe -Embedding
+         6.58 mobsync.exe                  < svchost.exe        C:\Windows\System32\mobsync.exe -Embedding
+         6.79 azurearcsystray.exe          < explorer.exe       "C:\Windows\AzureArcSetup\Systray\AzureArcSysTray.exe" 
+         7.10 securityhealthsystray.exe    < explorer.exe       "C:\Windows\System32\SecurityHealthSystray.exe" 
+         7.45 servicefabriclocalclustermanager.exe < explorer.exe       "C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager\ServiceFabricLocalClusterManager.exe" 
+        29.78 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        29.81 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.40 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+18:00:43 Defender AMRunningMode             : Normal
+RealTimeProtectionEnabled : False
+AMProductVersion          : 4.18.26110.10
+18:00:44 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+18:00:46 (0, '')
+
+===== 6-présent seul
+18:00:46 Shell = C:\essai-session\prog\Depart.exe -> écrit
+18:00:47 session fermée 0.0
+18:00:49    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+18:00:50 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+18:00:50 session 3 en 1.6 s
+18:01:05 ÉTAT 6-présent seul
+   interface None | barre de Windows None | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:16 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:2 taskhostw.exe<svchost.exe:2 Depart.exe<userinit.exe:8 ShellHost.exe<sihost.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+18:01:05 photo 6-présent [True, 1024, 700, 'couleurs', 12, 'noir', 0.0]
+   programmes ouverts, en secondes après userinit :
+        -0.22 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.22 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.19 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.14 sihost.exe                   < svchost.exe        sihost.exe
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.01 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.02 depart.exe                   < userinit.exe       C:\essai-session\prog\Depart.exe
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.19 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         2.92 ctfmon.exe                   < svchost.exe        /QuitInfo:000000000000033C;000000000000035C; 
+18:01:05 démarrages {'Depart': 'x'} | valeur 'C:\\essai-session\\prog\\Depart.exe'
+18:01:11 ÉTAT arrêté, code 5
+   interface None | barre de Windows None | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:19 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 ShellHost.exe<sihost.exe:6 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+   programmes ouverts, en secondes après userinit :
+
+===== 7-ligne de secours présent
+18:01:11 Shell = cmd.exe /d /c "C:\essai-session\prog\Depart.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> écrit
+18:01:12 session fermée 0.0
+18:01:14    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+18:01:15 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+18:01:15 session 4 en 1.4 s
+18:01:29 ÉTAT 7-ligne de secours présent
+   interface None | barre de Windows None | la nôtre None | devant explorer.exe)
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:19 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 userinit.exe<winlogon.exe:2 taskhostw.exe<svchost.exe:2 cmd.exe<userinit.exe:8 conhost.exe<cmd.exe:1 ShellHost.exe<sihost.exe:6 OpenConsole.exe<svchost.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 WindowsTerminal.exe<svchost.exe:18 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'explorer.exe)', [218, 249, 790, 389], 'cmd.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'cmd.exe /d /c "C:\\essai-session\\prog\\Depart.exe" || (reg.exe', [70, 78, 1114, 713], 'WindowsTerminal.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+18:01:29 photo 7-ligne [True, 1024, 700, 'couleurs', 17, 'noir', 0.0]
+   programmes ouverts, en secondes après userinit :
+        -0.21 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.20 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.17 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.13 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.01 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.02 cmd.exe                      < userinit.exe       cmd.exe /d /c "C:\essai-session\prog\Depart.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe)
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.05 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         0.19 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.22 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         2.91 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000358;0000000000000344; 
+18:01:30 démarrages {} | valeur 'cmd.exe /d /c "C:\\essai-session\\prog\\Depart.exe" || (reg.exe delete "HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon" /v Shell /f & start explorer.exe)'
+18:01:30 []
+18:01:42 ÉTAT Depart arrêté de force
+   interface None | barre de Windows None | la nôtre None | devant explorer.exe)
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:22 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 taskhostw.exe<svchost.exe:2 cmd.exe<parti:8 conhost.exe<cmd.exe:1 ShellHost.exe<sihost.exe:6 OpenConsole.exe<svchost.exe:2 SystemPropertiesPerformance.exe<parti:2 WindowsTerminal.exe<svchost.exe:18 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'explorer.exe)', [218, 249, 790, 389], 'cmd.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'cmd.exe /d /c "C:\\essai-session\\prog\\Depart.exe" || (reg.exe', [70, 78, 1114, 713], 'WindowsTerminal.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+18:01:42 ECHEC  la barre et le bureau de Windows sont là (None, None)
+18:01:42 (0, '')
+
+===== 8-tient l'interface
+18:01:42 Shell = C:\essai-session\prog\Tient.exe -> écrit
+18:01:43 session fermée 0.0
+18:01:45    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', '')]
+18:01:46 photo mstsc-5 {X=0,Y=0,Width=1024,Height=768}
+18:01:46    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+18:01:46 photo mstsc-6 {X=0,Y=0,Width=1024,Height=768}
+18:01:47 session 5 en 1.9 s
+18:01:51 ÉTAT 8-tient l'interface
+   interface ['Static', 'Tient.exe', ''] | barre de Windows None | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:16 TSTheme.exe<svchost.exe:1 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 userinit.exe<winlogon.exe:2 Tient.exe<userinit.exe:9 taskhostw.exe<svchost.exe:2 ShellHost.exe<sihost.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+18:01:51 photo 8-tient [True, 1024, 700, 'couleurs', 12, 'noir', 0.0]
+   programmes ouverts, en secondes après userinit :
+        -0.21 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.21 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.18 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.13 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.08 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 tient.exe                    < userinit.exe       C:\essai-session\prog\Tient.exe
+         0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.19 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         2.92 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000002FC;00000000000002D8; 
+18:01:51 démarrages {'Tient': 'x', 'Tenu-True': 'x'} | valeur 'C:\\essai-session\\prog\\Tient.exe'
+18:01:59 ÉTAT l'interface arrêtée net, code 5
+   interface ['Static', 'Tient.exe', ''] | barre de Windows None | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:19 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 userinit.exe<winlogon.exe:2 taskhostw.exe<svchost.exe:2 ShellHost.exe<sihost.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 ctfmon.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 Tient.exe<userinit.exe:8 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+   programmes ouverts, en secondes après userinit :
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.01 tient.exe                    < userinit.exe       C:\essai-session\prog\Tient.exe
+18:01:59 démarrages {'Tient': 'x', 'Tenu-True': 'x'}
+
+===== 9-tient l'interface, ligne de secours
+18:01:59 Shell = cmd.exe /d /c "C:\essai-session\prog\Tient.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> écrit
+18:02:00 session fermée 0.0
+18:02:04 session 6 en 1.6 s
+18:02:08 ÉTAT 9-tient l'interface, ligne de secours
+   interface None | barre de Windows None | la nôtre None | devant explorer.exe)
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:20 TSTheme.exe<svchost.exe:1 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 userinit.exe<winlogon.exe:2 cmd.exe<userinit.exe:8 conhost.exe<cmd.exe:1 ShellHost.exe<sihost.exe:6 OpenConsole.exe<svchost.exe:2 taskhostw.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:17 SystemPropertiesPerformance.exe<userinit.exe:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'explorer.exe)', [218, 249, 790, 389], 'cmd.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'cmd.exe /d /c "C:\\essai-session\\prog\\Tient.exe" || (reg.exe ', [70, 78, 1114, 713], 'WindowsTerminal.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+18:02:08 photo 9-tient [True, 1024, 700, 'couleurs', 17, 'noir', 0.0]
+   programmes ouverts, en secondes après userinit :
+        -0.21 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.21 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.17 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.13 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.00 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.02 cmd.exe                      < userinit.exe       cmd.exe /d /c "C:\essai-session\prog\Tient.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe)
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.05 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         0.11 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.12 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.19 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         0.24 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         2.91 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000330;0000000000000320; 
+18:02:08 démarrages {} | valeur 'cmd.exe /d /c "C:\\essai-session\\prog\\Tient.exe" || (reg.exe delete "HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon" /v Shell /f & start explorer.exe)'
+18:02:17 ÉTAT l'interface arrêtée net, code 5
+   interface None | barre de Windows None | la nôtre None | devant explorer.exe)
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:23 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 userinit.exe<winlogon.exe:2 cmd.exe<userinit.exe:8 conhost.exe<cmd.exe:1 ShellHost.exe<sihost.exe:6 OpenConsole.exe<svchost.exe:2 taskhostw.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:17 SystemPropertiesPerformance.exe<userinit.exe:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'explorer.exe)', [218, 249, 790, 389], 'cmd.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'cmd.exe /d /c "C:\\essai-session\\prog\\Tient.exe" || (reg.exe ', [70, 78, 1114, 713], 'WindowsTerminal.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+   programmes ouverts, en secondes après userinit :
+18:02:17 démarrages {}
+18:02:17 interdit (0, 'processed file: C:\\essai-session\\prog\\Depart.exe\r\nSuccessfully processed 1 files; Failed processing 0 files')
+
+===== 10-ligne de secours refusé
+18:02:17 Shell = cmd.exe /d /c "C:\essai-session\prog\Depart.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> écrit
+18:02:17 session fermée 0.0
+18:02:21 session 7 en 1.5 s
+18:02:41 ÉTAT 10-ligne de secours refusé
+   interface None | barre de Windows None | la nôtre None | devant explorer.exe)
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:21 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 taskhostw.exe<svchost.exe:2 cmd.exe<parti:8 conhost.exe<cmd.exe:1 ShellHost.exe<sihost.exe:6 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:17 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'explorer.exe)', [218, 249, 790, 389], 'cmd.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'cmd.exe /d /c "C:\\essai-session\\prog\\Depart.exe" || (reg.exe', [70, 78, 1114, 713], 'WindowsTerminal.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+18:02:41 photo 10-ligne [True, 1024, 700, 'couleurs', 17, 'noir', 0.0]
+   programmes ouverts, en secondes après userinit :
+        -0.22 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.21 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.18 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.12 sihost.exe                   < svchost.exe        sihost.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.02 cmd.exe                      < userinit.exe       cmd.exe /d /c "C:\essai-session\prog\Depart.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe)
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.06 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.17 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         0.26 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         2.91 ctfmon.exe                   < svchost.exe        /QuitInfo:000000000000030C;0000000000000334; 
+18:02:41 démarrages {} | valeur 'cmd.exe /d /c "C:\\essai-session\\prog\\Depart.exe" || (reg.exe delete "HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon" /v Shell /f & start explorer.exe)'
+18:02:41 ECHEC  la barre et le bureau de Windows sont là (None, None)
+
+===== 11-ligne de secours abîmé
+18:02:41 Shell = cmd.exe /d /c "C:\essai-session\prog\Abime.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe) -> écrit
+18:02:42 session fermée 0.0
+18:02:45 session 8 en 1.5 s
+18:03:06 ÉTAT 11-ligne de secours abîmé
+   interface None | barre de Windows None | la nôtre None | devant explorer.exe)
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:20 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:6 taskhostw.exe<svchost.exe:2 cmd.exe<parti:8 conhost.exe<cmd.exe:1 ShellHost.exe<sihost.exe:6 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:17 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'explorer.exe)', [218, 249, 790, 389], 'cmd.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'cmd.exe /d /c "C:\\essai-session\\prog\\Abime.exe" || (reg.exe ', [70, 78, 1114, 713], 'WindowsTerminal.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+18:03:06 photo 11-ligne [True, 1024, 700, 'couleurs', 17, 'noir', 0.0]
+   programmes ouverts, en secondes après userinit :
+        -0.22 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.21 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.18 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.14 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 cmd.exe                      < userinit.exe       cmd.exe /d /c "C:\essai-session\prog\Abime.exe" || (reg.exe delete "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /f & start explorer.exe)
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.06 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         0.17 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         0.24 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         2.91 ctfmon.exe                   < svchost.exe        /QuitInfo:000000000000036C;0000000000000304; 
+18:03:06 démarrages {} | valeur 'cmd.exe /d /c "C:\\essai-session\\prog\\Abime.exe" || (reg.exe delete "HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon" /v Shell /f & start explorer.exe)'
+18:03:06 ECHEC  la barre et le bureau de Windows sont là (None, None)
+18:03:06 session fermée 0.0
+
+===== BILAN
+1 réussis, 3 ratés
+   raté : la barre et le bureau de Windows sont là
+   raté : la barre et le bureau de Windows sont là
+   raté : la barre et le bureau de Windows sont là
+code de fin : 0
