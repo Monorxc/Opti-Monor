@@ -2,7 +2,16 @@
 from actions import *
 from actions import _s,_v
 ETENDUES=(0x2E,0x25,0x26,0x27,0x28,0x24,0x23)
+def devant():
+    """Une machine neuve ouvre d'elle-même le menu Démarrer, puis Edge : le clavier n'est donné qu'à notre fenêtre."""
+    for i in range(60):
+        f=notre()
+        if not f or u.GetForegroundWindow()==f[0]: return
+        for x in('msedge.exe','WWAHost.exe','StartMenuExperienceHost.exe','SearchHost.exe'): S.run(['taskkill','/f','/im',x],capture_output=True)
+        u.keybd_event(0x12,0,0,0); u.keybd_event(0x12,0,2,0); u.SetForegroundWindow(f[0]); time.sleep(.4)
+    dire('    PAS DEVANT')
 def appuie(*v):
+    devant()
     for x in v: u.keybd_event(x,0,1 if x in ETENDUES else 0,0); time.sleep(.04)
     for x in reversed(v): u.keybd_event(x,0,(1 if x in ETENDUES else 0)|2,0); time.sleep(.04)
 def notre(): return [f for f in fenetres() if classe(f)=='OptiMonorDossiers']

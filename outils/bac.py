@@ -43,6 +43,13 @@ def annuler(tr): return faire(6,struct.pack('<I',len(tr))+b''.join(struct.pack('
 class FO(C.Structure): _fields_=[('h',P),('f',W.UINT),('de',W.LPCWSTR),('vers',W.LPCWSTR),('d',W.WORD),('a',W.BOOL),('n',P),('t',W.LPCWSTR)]
 sh.SHFileOperationW.argtypes=[P]
 def windows_jette(v):
+    """Redemandé si un autre programme (l'antivirus) tenait un fichier à cet instant."""
+    for i in range(5):
+        r=_windows_jette([x for x in v if os.path.lexists(L(x))]); reste=[x for x in v if os.path.lexists(L(x))]
+        if not reste: return r
+        dire('    Windows en a laissé',len(reste),'sur',len(v),': code',r,reste[:2]); time.sleep(1)
+    return r
+def _windows_jette(v):
     b=C.create_unicode_buffer('\0'.join(v)+'\0\0'); f=FO(None,3,C.cast(b,W.LPCWSTR),None,0x40|0x10|0x4|0x400,0,None,None); return sh.SHFileOperationW(C.byref(f)),f.a
 class QI(C.Structure): _fields_=[('cb',W.DWORD),('taille',C.c_longlong),('n',C.c_longlong)]
 def windows_compte(d=None): q=QI(C.sizeof(QI)); sh.SHQueryRecycleBinW.argtypes=[W.LPCWSTR,P]; r=sh.SHQueryRecycleBinW(d,C.byref(q)); return (q.n,q.taille) if r==0 else hex(r&0xffffffff)
@@ -75,7 +82,7 @@ def dedans(seulement=None):
                 try:
                     b=open(d+'\\$I'+x[2:],'rb').read(); q=struct.unpack_from('<qqq',b); o=(b[28:28+2*struct.unpack_from('<I',b,24)[0]] if q[0]==2 else b[24:]).decode('utf-16-le','surrogatepass').split('\0')[0]
                     v.append((p,o,q[1],q[2]))
-                except (OSError,struct.error): v.append((p,None,0,0))
+                except (OSError,struct.error) as e: v.append((p,None,0,0)); dire('    fiche illisible :',x,repr(e)[:200],'winerror',getattr(e,'winerror',None),'là :',os.path.exists(d+'\\$I'+x[2:]))
     return v
 def orphelines(r='C:\\'):
     d=r+'$Recycle.Bin\\'+SID; n=os.listdir(d) if os.path.isdir(d) else []; return [x for x in n if x[:2]=='$I' and '$R'+x[2:] not in n]
