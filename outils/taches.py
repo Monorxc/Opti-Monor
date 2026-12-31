@@ -239,5 +239,49 @@ def reseau():
         q.kill(); av=0
         for i,x in enumerate(v):
             if i%2==0: print(f'{x[0]:6} s | code {x[1]:x} | compteur {x[2]/1e6:9.3f} + {x[3]/1e6:9.3f} Mo | écrit {x[4]/1e6:9.3f} Mo')
-{'place':place,'gestes':gestes,'mesures':mesures,'charge':charge,'reseau':reseau}[LOT]()
+def appli():
+    """L'application elle-même : ses boutons, une mise à jour, « Retirer Opti Monor ». Après chaque étape, Ctrl + Maj + Échap doit ouvrir quelque chose."""
+    M=os.path.abspath('Dossier à moi'); A=os.path.join(M,'Opti Monor'); L=os.path.join(A,'Application','Lanceur'); X=os.path.join(A,'OptiMonorRust.exe')
+    shutil.copytree('Appli',A); [shutil.copy(os.path.join(PROG,f),L) for f in ('Taches.exe','Taches-relais.exe')]; shutil.copy(os.path.join(PROG,'essai','OptiMonorRust.exe'),X)
+    if not os.path.exists(os.path.join(A,'Opti Monor.exe')): open(os.path.join(A,'Opti Monor.exe'),'w').write('témoin')
+    MENU=os.path.join(os.environ['APPDATA'],r'Microsoft\Windows\Start Menu\Programs',"Gestionnaire des tâches d'Opti Monor.lnk")
+    def joue(nom,*ordres,refus=False,taille='1180x1000'):
+        d=os.path.join(R,'jeu',nom); os.makedirs(d); open(os.path.join(d,'ordres.txt'),'w',encoding='utf-8').write('\n'.join(('attendre 2500',)+ordres)+'\n')
+        if refus: os.environ['OPTI_ESSAI_REFUS']='1'
+        c,_=lancer(X,'--scenario',os.path.join(d,'ordres.txt'),'--dossier',A,'--taille',taille,t=120); os.environ.pop('OPTI_ESSAI_REFUS',None)
+        n=os.path.join(d,'notes.txt'); s=open(n,encoding='utf-8').read() if os.path.exists(n) else 'pas de notes'
+        for b in os.listdir(d):
+            if b.endswith('.bmp'): ps1(f"Add-Type -AssemblyName System.Drawing;$i=[Drawing.Image]::FromFile('{d}\\{b}');$i.Save('{os.path.abspath(SORTIE)}\\{b[:-4]}.png')")
+        dire('application',nom,'code',c); print('\n'.join(l for l in s.splitlines() if 'occupée' not in l)); return s
+    def echap(quoi,veut):
+        vider(); n,t=sorte(lambda:touches(0x11,0x10,0x1B),20); verifier(f'Ctrl + Maj + Échap, {quoi} : {veut}',n==veut,(n,f'{t} s')); q=des(n)[0]['pid'] if n else 0
+        if n=='Taches.exe': dire('   ouvert depuis',ps1(f"(Get-CimInstance Win32_Process -Filter 'ProcessId={q}').ExecutablePath"))
+        vider()
+    lu=lambda *p: open(os.path.join(*p),'rb').read(); pareil=lambda: all(lu(L,f)==lu(PF,f) for f in ('Taches.exe','Taches-relais.exe'))
+    langue=os.path.join(A,'Application','Donnees'); os.makedirs(langue,exist_ok=True); open(os.path.join(langue,'langue.txt'),'w').write('fr')
+    titre('L\'onglet, sans rien toucher'); joue('voir','aller NosProgrammes','attendre 2500','photo onglet','defiler 620','attendre 1500','photo onglet-bas','faire NosProgrammes voir-compagnon-Taches null','attendre 1500','photo fiche','theme Clair','attendre 1500','photo fiche-claire'); verifier('regarder ne change rien',cle() is None and not os.path.exists(PF),cle()); echap('avant','Taskmgr.exe')
+    titre('Remplacer, la personne dit non'); s=joue('refus','aller NosProgrammes','attendre 1500','faire NosProgrammes compagnon-remplacer-Taches true','attendre 1500','message','photo refus',refus=True); verifier('rien n\'a changé, et c\'est dit','rien n\'a changé' in s and cle() is None and not os.path.exists(PF),cle()); echap('après un refus','Taskmgr.exe')
+    titre('Remplacer'); s=joue('remplacer','aller NosProgrammes','attendre 1500','faire NosProgrammes compagnon-menu-Taches true','attendre 1500','message','faire NosProgrammes compagnon-remplacer-Taches true','attendre 6000','message','photo a-nous'); verifier('c\'est dit','ouvre maintenant celui d\'Opti Monor' in s); verifier('dans le menu Démarrer',os.path.exists(MENU),os.listdir(os.path.dirname(MENU))); verifier('les deux fichiers sont copiés',os.path.exists(PF) and pareil()); echap('après « Remplacer »','Taches.exe')
+    titre('Mise à jour, le gestionnaire ouvert'); neuf=os.path.join(R,'neuf','Opti Monor Rust'); shutil.copytree('Appli',neuf); nl=os.path.join(neuf,'Application','Lanceur')
+    for src,dst in [(os.path.join(PROG,'Taches.exe'),nl),(os.path.join(PROG,'Taches-relais.exe'),nl),(X,neuf)]:
+        f=shutil.copy(src,dst); open(f,'ab').write(b'version suivante')
+    open(os.path.join(neuf,'Opti Monor.exe'),'w').write('suivante')
+    os.makedirs(os.path.join(langue,'maj'),exist_ok=True); shutil.make_archive(os.path.join(langue,'maj','Opti-Monor-Rust-0.8.4'),'zip',os.path.join(R,'neuf'),'Opti Monor Rust')
+    bon=lu(X); shutil.copy(os.path.join(PROG,'essai','unites.exe'),X); S.Popen([os.path.join(L,'Taches.exe')],stdin=S.DEVNULL,cwd=L); attendre(lambda:visible('Taches.exe'),10); a=des('Taches.exe')[0]['pid']
+    os.environ['OPTI_ESSAI_DOSSIER']=A; c,s=lancer(X,'pour_de_vrai','--ignored','--nocapture',t=150); print(s[-900:]); time.sleep(4)
+    verifier('mise à jour faite',c==0 and lu(X)==bon+b'version suivante' and lu(L,'Taches.exe').endswith(b'suivante') and lu(L,'Taches-relais.exe').endswith(b'suivante'),c)
+    b=[x['pid'] for x in des('Taches.exe')]; verifier('l\'ancien fermé, le nouveau rouvert',len(b)==1 and b[0]!=a,(a,b)); verifier('la copie de Program Files n\'a pas bougé',not pareil() and lancer(os.path.join(PF,'Taches.exe'),'--etat')[0]==0); verifier('la nouvelle application s\'est ouverte',bool(visible('OptiMonorRust.exe'))); photo('apres-maj')
+    S.run(['taskkill','/im','OptiMonorRust.exe','/f'],stdin=S.DEVNULL,stdout=S.DEVNULL); time.sleep(1); echap('juste après la mise à jour','Taches.exe')
+    s=joue('ancienne','aller NosProgrammes','attendre 2500','textes','defiler 620','attendre 1500','photo ancienne'); verifier('l\'onglet dit qu\'une version plus récente est prête','version plus récente est prête' in s); verifier('ouvrir l\'application ne force rien',not pareil())
+    s=joue('mettre-a-jour','aller NosProgrammes','attendre 1500','faire NosProgrammes compagnon-remplacer-Taches true','attendre 6000','message'); verifier('« Le mettre à jour » copie les nouveaux',pareil()); echap('après « Le mettre à jour »','Taches.exe')
+    titre('Le dossier d\'Opti Monor disparaît sans prévenir'); os.rename(A,A+' parti'); echap('sans le dossier','Taches.exe'); os.rename(A+' parti',A)
+    titre('Retirer Opti Monor, la personne dit non'); av=cle(); s=joue('retirer-refus','aller OptiMonor','attendre 1500','faire OptiMonor retirer true','attendre 9000','photo retirer','faire OptiMonor remettre null','attendre 6000','textes','photo retirer-refus',refus=True)
+    verifier('arrêté, et dit','Opti Monor n\'est pas retiré' in s,s[-300:]); verifier('rien d\'autre n\'a bougé',cle()==av and pareil() and os.path.exists(MENU)); echap('après ce refus','Taches.exe')
+    titre('Retirer Opti Monor'); s=joue('retirer','aller OptiMonor','attendre 1500','faire OptiMonor retirer true','attendre 9000','faire OptiMonor remettre null','attendre 9000','textes','photo retire'); reste=os.listdir(PF) if os.path.exists(PF) else []
+    verifier('plus rien à nous',cle() is None and not any(x.endswith('.exe') for x in reste) and not os.path.exists(MENU),(cle(),reste)); verifier('plus aucun des nôtres ouvert',not des('Taches.exe')); os.rename(A,A+' supprimé'); echap('après « Retirer », dossier supprimé','Taskmgr.exe'); os.rename(A+' supprimé',A)
+    titre('Un antivirus efface tout, puis « Rendre »'); joue('encore','aller NosProgrammes','attendre 1500','faire NosProgrammes compagnon-remplacer-Taches true','attendre 6000','message'); echap('remis','Taches.exe')
+    [os.remove(os.path.join(d,f)) for d in (PF,L) for f in ('Taches.exe','Taches-relais.exe')]; n,t=sorte(lambda:touches(0x11,0x10,0x1B),5); dire('LIMITE : les deux fichiers effacés, il s\'ouvre',n); vider()
+    s=joue('casse','attendre 1500','message','aller NosProgrammes','attendre 2500','photo casse-haut','textes','faire NosProgrammes compagnon-remplacer-Taches false','attendre 6000','message'); verifier('l\'application le dit en s\'ouvrant','a perdu un fichier' in s); verifier('rendu sans nos programmes',cle() is None and not os.path.exists(PF) and 'ouvre de nouveau celui de Windows' in s,cle()); echap('après « Rendre »','Taskmgr.exe')
+    titre('Un autre programme tient la place'); poser('"C:\\Windows\\System32\\notepad.exe" /x'); [shutil.copy(os.path.join(PROG,f),L) for f in ('Taches.exe','Taches-relais.exe')]; s=joue('autre','aller NosProgrammes','attendre 2500','textes','faire OptiMonor retirer true','attendre 9000','faire OptiMonor remettre null','attendre 6000'); verifier('dit, et jamais touché','Un autre programme a déjà cette place : notepad.exe' in s and cle()=={'Debugger':'"C:\\Windows\\System32\\notepad.exe" /x'},cle()); oter()
+{'appli':appli,'place':place,'gestes':gestes,'mesures':mesures,'charge':charge,'reseau':reseau}[LOT]()
 dire('RATÉS :',RATES or 'aucun')

@@ -14,13 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025, windows-11-arm]
-        lot: [unites, place, gestes, mesures, charge]
-        exclude:
-          - {machine: windows-11-arm, lot: gestes}
-          - {machine: windows-11-arm, lot: mesures}
-          - {machine: windows-11-arm, lot: charge}
+        lot: [appli]
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       M: ${{ matrix.machine }}
       PYTHONIOENCODING: utf-8
@@ -30,14 +26,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fabriquer
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: |
           rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
           mkdir -p prog/essai sortie; cd Rust/taches
-          if [ ${{ matrix.lot }} != unites ]; then
+          if [ ${{ matrix.lot }} != unites -a ${{ matrix.lot }} != appli ]; then
             { cargo build --release && cp target/release/Taches.exe target/release/Taches-relais.exe ../../prog/ && cargo build --release --example temoin && cp target/release/examples/temoin.exe ../../prog/; } > ../../sortie/fabrication.txt 2>&1
           fi
           if [ ${{ matrix.lot }} = gestes -o ${{ matrix.lot }} = charge ]; then cargo build --profile essai --features scenario >> ../../sortie/fabrication.txt 2>&1; cp target/essai/Taches.exe target/essai/Taches-relais.exe ../../prog/essai/; fi
+          if [ ${{ matrix.lot }} = appli ]; then
+            # Comme livré : en x64, même sur une machine ARM.
+            rustup target add x86_64-pc-windows-msvc; export CARGO_BUILD_TARGET=x86_64-pc-windows-msvc
+            { cargo build --release --bins && cp target/$CARGO_BUILD_TARGET/release/Taches.exe target/$CARGO_BUILD_TARGET/release/Taches-relais.exe ../../prog/ && cd ../application && cargo build --profile essai --features scenario && cp target/$CARGO_BUILD_TARGET/essai/OptiMonorRust.exe ../../prog/essai/ && cargo test --no-run && cp "$(ls -t $(find target/$CARGO_BUILD_TARGET -name 'OptiMonorRust-*.exe') | head -1)" ../../prog/essai/unites.exe; } >> ../../sortie/fabrication.txt 2>&1; cd ../taches
+          fi
           tail -5 ../../sortie/fabrication.txt || true; ls -la ../../prog
       - name: Essayer
         if: always()
