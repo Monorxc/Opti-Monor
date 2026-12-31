@@ -1,0 +1,43 @@
+début controle, essai 12
+
+===== Avec l'Explorateur
+22:38:18 un diaporama est choisi {"ok": true, "rend": ["0x0", "0x0", "0x0", "0x0"], "vus": ["C:\\Windows\\web\\wallpaper\\Windows\\img0.jpg", "C:\\Users\\runneradmin\\AppData\\Roaming\\Microsoft\\Windows\\Themes\\TranscodedWallpaper"], "ini": 574, "registre": "BackgroundHistoryPath0 : C:\\Windows\\web\\wallpaper\\Windows\\img0.jpg\r\nPSPath                 : Microsoft.PowerShell.Core\\Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersio\r\n                         n\\Explorer\\Wallpapers\r\nPSParentPath           : Microsoft.PowerShell.Core\\Registry::HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersio\r\n                         n\\Explorer\r\nPSChildName            : Wallpapers\r\nPSDrive                : HKCU\r\nPSProvider             : Microsoft.PowerShell.Core\\RegistryInterval     : 10000\r\nLastTickLow  : 0\r\nLastTickHigh : 0\r\nShuffle      : 0\r\nPSPath       : Microsoft.PowerShe
+
+===== Sans lui
+22:38:21 OK     La barre prend sa place 
+22:38:29 OK     Windows + I ouvre les Paramètres {"delai": 1.93, "rend": null, "vu": [["ApplicationFrameWindow", "Settings", "ApplicationFrameHost.exe"], ["Progman", "Program Manager", "Barre.exe"], ["Progman", "Program Manager", "ShellAppRuntime.exe"]], "explorateur_vu": 0}
+22:38:29 ECHEC     sans rappeler l'Explorateur 
+22:39:34 ECHEC  La touche du clavier ouvre la Calculatrice {"delai": null, "rend": null, "vu": [["CalcFrame", "Calculator", "win32calc.exe"], ["CalcFrame", "Calculator", "win32calc.exe"], ["CalcFrame", "Calculator", "win32calc.exe"], ["Progman", "Program Manager", "Barre.exe"], ["Progman", "Program Manager", "ShellAppRuntime.exe"]], "explorateur_vu": 0}
+22:39:34 ECHEC     sans rappeler l'Explorateur 
+22:39:41 OK     Ces applications fermées, notre bureau reprend sa place {"delai": 6.4, "explorateur": 0}
+22:39:41 OK        sans rappeler l'Explorateur 
+22:39:53 OK     Bureaux virtuels de la barre, au clavier {"prets": 1.11, "depart": 0.0, "un_de_plus": 0.0, "revenir": 0.0, "aller": 0.0, "rappelle": 7.42, "emporter": 0.0, "fermer": 0.0, "vues": ["essai rappelle", "essai un"]}
+22:39:53 OK        sans rappeler l'Explorateur 
+   journal de la barre :
+       31/12 22:38:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 22:38:21 annonces de fichiers : elles circulent
+       31/12 22:38:29 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 22:39:01 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 22:39:02 notre bureau a repris sa place
+       31/12 22:39:02 annonces de fichiers : elles circulent
+       31/12 22:39:08 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 22:39:11 applications du Store : rien ne s'est montré, demandée de nouveau
+       31/12 22:39:34 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 22:39:41 notre bureau a repris sa place
+       31/12 22:39:42 annonces de fichiers : elles circulent
+
+===== Son retour
+22:39:56 OK     Une fenêtre d'un autre bureau revient 0.05
+22:39:56 OK     L'Explorateur revient 
+22:40:12 OK     Ses annonces de fichiers aussi {"tenues_par": "explorer.exe", "ok": true, "inscrit": 1, "fichier_neuf": [["0x2", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"]], "annonce_d_un_autre": [["0x2000", "or\\Opti-Monor\\essai-changements\\seul.txt"], ["0x8000000", ""]]}
+22:40:13 OK     Il ne reste rien de nous 
+
+===== BILAN
+10 réussis, 3 ratés
+   raté :    sans rappeler l'Explorateur
+   raté : La touche du clavier ouvre la Calculatrice
+   raté :    sans rappeler l'Explorateur
+::error title=Perdu sans l'Explorateur::sans rappeler l'Explorateur 
+::error title=Perdu sans l'Explorateur::La touche du clavier ouvre la Calculatrice {"delai": null, "rend": null, "vu": [["CalcFrame", "Calculator", "win32calc.exe"], ["CalcFrame", "Calculator", "win32calc.exe"], ["CalcFrame", "Calculator", "win32calc.exe"], ["Progman", "Program Manager", "Barre.exe"], ["Progman", "Program Manager", "ShellAppRuntime.exe"]], "explorateur_vu": 0}
+::error title=Perdu sans l'Explorateur::sans rappeler l'Explorateur 
+code de fin : 1
