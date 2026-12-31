@@ -12,8 +12,8 @@
    Compiling syn v3.0.11
    Compiling opti-barre v0.5.3 (D:\a\Opti-Monor\Opti-Monor\Rust\barre)
    Compiling serde_derive v1.0.230
-   Compiling windows-implement v0.60.2
    Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
    Compiling windows-core v0.62.2
    Compiling windows-collections v0.3.2
    Compiling windows-numerics v0.3.1
@@ -22,7 +22,7 @@
    Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
    Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
    Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
-    Finished `essai` profile [optimized] target(s) in 1m 21s
+    Finished `essai` profile [optimized] target(s) in 1m 20s
      Running unittests src\main.rs (target\essai\build\opti-barre/657c817b81b3c11d\out\Barre-657c817b81b3c11d.exe)
 
 running 160 tests
@@ -38,40 +38,40 @@ test ancrage::essais::etirer_n_est_pas_deplacer ... ok
 test apercu::essais::a_la_taille_de_windows ... ok
 test apercu::essais::une_ligne ... ok
 test apercu::essais::beaucoup_de_fenetres ... ok
-test avis::essais::vrai_bouton ... ignored, demande la vraie barre des tâches
 test avis::essais::icones_deja_dans_la_barre ... ok
+test avis::essais::vrai_bouton ... ignored, demande la vraie barre des tâches
 test barre::essais::plan_vide ... ok
 test barre::essais::titres_raccourcis_avant_les_icones ... ok
 test barre::essais::toutes_les_icones_restent_lisibles ... ok
 test avis::essais::chemins_de_windows ... ok
-test batterie::essais::seuils_de_windows ... ok
 test batterie::essais::un_jeu_le_retarde ... ok
 test batterie::essais::une_fois_par_seuil ... ok
 test bords::essais::aller_retour_des_octets ... ok
 test bords::essais::ce_qui_reste ... ok
+test batterie::essais::seuils_de_windows ... ok
 test bords::essais::chacun_contre_le_precedent ... ok
 test bords::essais::les_agrandies_suivent ... ok
-test bureau::essais::seulement_le_bureau ... ok
 test capture::essais::ce_qui_est_vise ... ok
+test bureau::essais::seulement_le_bureau ... ok
 test capture::essais::jamais_deux_fois_le_meme_nom ... ok
-test capture::essais::image_relue ... ok
 test capture::essais::plus_clair_et_sans_deborder ... ok
 test decor::essais::bande_coupee ... ok
+test capture::essais::image_relue ... ok
 test avis::essais::vraies_icones ... ok
 test decor::essais::verre_plus_clair_que_le_fond ... ok
 test demarrage::essais::le_dernier_ouvert_se_lit ... ok
 test demarrage::essais::on_attend_le_dernier_programme ... ok
 test decor::essais::trait_toujours_visible ... ok
 test dessin::essais::tons ... ok
+test dessin::essais::largeurs ... ok
 test diaporama::essais::listes_ecrites_par_windows ... ok
 test diaporama::essais::ordre_et_melange ... ok
-test dessin::essais::largeurs ... ok
-test dispositions::essais::les_pretes_se_prennent ... ok
+test dispositions::essais::noms_de_fichiers ... ok
 test dispositions::essais::rien_de_personnel_et_rien_de_casse ... ok
 test donnees::essais::ages ... ok
 test donnees::essais::batteries_du_vrai_fichier ... ok
-test dispositions::essais::noms_de_fichiers ... ok
 test donnees::essais::calendrier ... ok
+test dispositions::essais::les_pretes_se_prennent ... ok
 test donnees::essais::profils_de_traycompact ... ok
 test dossier::essais::dossier_ou_non ... ok
 test donnees::essais::demande_de_mode ... ok
@@ -103,7 +103,7 @@ test guichet::essais::sans_appel_personne_ne_demande ... ok
 test guichet::essais::seulement_la_meme_personne ... ok
 test hdr::essais::comme_la_copie_ordinaire ... ignored
 test hdr::essais::ecran_debout ... ok
-test hdr::essais::une_couleur_ordinaire_revient_la_meme ... ok
+test explorateur::essais::rien_n_attend_sans_fin ... ok
 test icones::essais::ce_qu_il_faut_deplacer ... ok
 test icones::essais::releve_du_vrai_bureau ... ignored, demande le vrai bureau de Windows
 test icones::essais::releve_garde ... ok
@@ -114,7 +114,7 @@ test index::essais::calculs ... ok
 test index::essais::les_habitudes_comptent ... ok
 test index::essais::trouver ... ok
 test index::essais::usages_gardes ... ok
-test explorateur::essais::rien_n_attend_sans_fin ... ok
+test hdr::essais::une_couleur_ordinaire_revient_la_meme ... ok
 test jeu::essais::trace_d_une_bascule_ratee ... ok
 test langue::essais::rien_d_oublie ... ok
 test langue::essais::table_en_ordre ... ok
@@ -187,5 +187,5 @@ test aide::essais::une_aide_muette_est_arretee ... ok
 test systeme::essais::vraie_carte_graphique ... ok
 test place::essais::toutes_les_largeurs ... ok
 
-test result: ok. 155 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.26s
+test result: ok. 155 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 1.28s
 
