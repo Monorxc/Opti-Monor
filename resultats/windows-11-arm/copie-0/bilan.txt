@@ -1,309 +1,285 @@
 début copie-0
-05:35:25 OK     machine propre 
-05:35:47 photo copie-0-avant
-05:35:47     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7572, 43)] | nos programmes [] | notes []
-05:35:47    explorateurs : [(7572, 'de', 'parti', 7548)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+06:20:48 OK     machine propre 
+06:21:11 photo copie-0-avant
+06:21:11     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7680, 44)] | nos programmes [] | notes []
+06:21:11    explorateurs : [(7680, 'de', 'parti', 7656)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
 
 ===== Windows + I, grosse copie
-05:36:53 OK     Windows + I, grosse copie : la place est prise 
-05:37:24 devant OperationStatusWindow
-05:37:24 commencée en 0.0 []
-05:37:24 photo copie-grosse
-05:37:54 après Windows + I : Explorateur revenu en 29.84 | copie en cours [] | programme là False
-05:37:54 son programme parti 0.0 en tout 58.5
-05:38:07 OK     Windows + I, grosse copie : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
-05:38:07 OK     Windows + I, grosse copie : l'Explorateur est revenu 29.84 s
-05:38:07 OK     Windows + I, grosse copie : notre programme finit par partir 0.0
+06:22:49 OK     Windows + I, grosse copie : la place est prise 
+06:23:32 devant Progman
+06:23:35 commencée en 1.53 []
+06:23:35 photo copie-grosse
+06:24:06 après Windows + I : Explorateur revenu en 31.34 | copie en cours [] | programme là True
+06:24:06 son programme parti 0.0 en tout 74.5
+06:24:17 OK     Windows + I, grosse copie : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
+06:24:17 OK     Windows + I, grosse copie : l'Explorateur est revenu 31.34 s
+06:24:17 OK     Windows + I, grosse copie : notre programme finit par partir 0.0
    journal de la barre :
-       31/12 05:36:50 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:36:51 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:36:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:36:52 annonces de fichiers : elles circulent
-05:38:38 REMISE par l'essai
+       31/12 06:22:48 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:22:48 annonces de fichiers : elles circulent
+       31/12 06:23:28 icônes près de l'heure : les 1 de Windows sont là
+       31/12 06:24:06 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:24:06 la copie ou la question du bureau est finie
+06:25:15 REMISE par l'essai False [] 0
 
 ===== Windows + I, depuis un dossier
-05:38:58 OK     Windows + I, depuis un dossier : la place est prise 
-05:39:27 copiés 4
-05:39:28 devant Windows.UI.Core.CoreWindow
-05:39:42 copiés 4
-05:39:43 devant Windows.UI.Core.CoreWindow
-05:39:57 copiés 4
-05:39:58 devant Windows.UI.Core.CoreWindow
-05:40:11 commencée en None []
-05:40:11 photo copie-depuis
-05:40:51 après Windows + I : Explorateur revenu en None | copie en cours [] | programme là False
-05:40:51 son programme parti 0.0 en tout 110.0
-05:40:51 ECHEC  Windows + I, depuis un dossier : tout est copié en entier ([], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
-05:40:51 ECHEC  Windows + I, depuis un dossier : l'Explorateur est revenu sans attendre la copie None s
-05:40:51 OK     Windows + I, depuis un dossier : notre programme finit par partir 0.0
+06:25:36 OK     Windows + I, depuis un dossier : la place est prise 
+06:25:44 dossier devant CabinetWClass
+06:25:48 devant Progman
+06:25:49 commencée en 0.0 []
+06:25:49 photo copie-depuis
+06:25:50 après Windows + I : Explorateur revenu en 0.34 | copie en cours [('OperationStatusWindow', '6% complete')] | programme là True
+06:26:26 son programme parti 36.61 en tout 47.4
+06:26:26 OK     Windows + I, depuis un dossier : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'])
+06:26:26 OK     Windows + I, depuis un dossier : l'Explorateur est revenu sans attendre la copie 0.34 s
+06:26:26 OK     Windows + I, depuis un dossier : notre programme finit par partir 36.61
    journal de la barre :
-       31/12 05:36:52 annonces de fichiers : elles circulent
-       31/12 05:38:23 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 05:38:29 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:38:54 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:38:57 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:38:57 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:38:57 annonces de fichiers : elles circulent
-       31/12 05:40:41 l'Explorateur garde sa place pour l'instant : Magasin
-05:41:00 REMISE par l'essai
+       31/12 06:24:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:25:32 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:25:35 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:25:35 annonces de fichiers : elles circulent
+       31/12 06:25:49 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:26:18 l'Explorateur garde sa place pour l'instant : Copie
+       31/12 06:26:21 la copie ou la question du bureau est finie
+       31/12 06:26:23 l'Explorateur garde sa place pour l'instant : Magasin
 
 ===== Windows + I, question
-05:41:21 OK     Windows + I, question : la place est prise 
-05:41:25 devant Windows.UI.Core.CoreWindow
-05:41:38 devant Windows.UI.Core.CoreWindow
-05:41:52 devant Windows.UI.Core.CoreWindow
-05:42:04 commencée en None []
-05:42:04 photo copie-question
-05:42:05 après Windows + I : Explorateur revenu en 0.82 | copie en cours [] | programme là False
-05:42:09 photo copie-question-0
-05:42:09 ECHEC  Windows + I, question : la question est encore là []
-05:42:09 son programme parti 0.01 en tout 45.0
-05:42:09 ECHEC  Windows + I, question : tout est copié en entier ([], ['conflit.txt'])
-05:42:09 OK     Windows + I, question : l'Explorateur est revenu sans attendre la copie 0.82 s
-05:42:09 OK     Windows + I, question : notre programme finit par partir 0.01
+06:27:04 OK     Windows + I, question : la place est prise 
+06:27:31 devant OperationStatusWindow
+06:27:32 commencée en 0.0 [('OperationStatusWindow', 'Replace or Skip Files')]
+06:27:32 photo copie-question
+06:27:33 après Windows + I : Explorateur revenu en 0.35 | copie en cours [('OperationStatusWindow', 'Replace or Skip Files')] | programme là True
+06:27:36 photo copie-question-0
+06:27:36 OK     Windows + I, question : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
+06:27:38 devant OperationStatusWindow
+06:27:40 son programme parti 0.0 en tout 32.2
+06:27:40 OK     Windows + I, question : tout est copié en entier (['conflit.txt'], ['conflit.txt'])
+06:27:40 OK     Windows + I, question : l'Explorateur est revenu sans attendre la copie 0.35 s
+06:27:40 OK     Windows + I, question : notre programme finit par partir 0.0
    journal de la barre :
-       31/12 05:38:57 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:38:57 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:38:57 annonces de fichiers : elles circulent
-       31/12 05:40:41 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 05:40:52 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:41:16 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:41:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:41:20 annonces de fichiers : elles circulent
+       31/12 06:26:23 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 06:26:29 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:26:53 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:27:02 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:27:03 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:27:03 annonces de fichiers : elles circulent
+       31/12 06:27:38 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:27:39 la copie ou la question du bureau est finie
+06:28:10 REMISE par l'essai False [] 0
+
+===== Windows + I, question d'un dossier
+06:28:31 OK     Windows + I, question d'un dossier : la place est prise 
+06:28:40 dossier devant CabinetWClass
+06:28:43 devant Progman
+06:28:44 commencée en 0.0 [('OperationStatusWindow', '5% complete')]
+06:28:44 photo copie-question
+06:28:45 après Windows + I : Explorateur revenu en 0.33 | copie en cours [('OperationStatusWindow', '10% complete')] | programme là True
+06:29:17 photo copie-question-0
+06:29:17 OK     Windows + I, question d'un dossier : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
+06:29:18 devant OperationStatusWindow
+06:29:20 encore : [('OperationStatusWindow', 'Replace or Skip Files')]
+06:31:50 son programme parti None en tout 195.9
+06:31:50 ECHEC  Windows + I, question d'un dossier : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'])
+06:31:50 OK     Windows + I, question d'un dossier : l'Explorateur est revenu sans attendre la copie 0.33 s
+06:31:50 ECHEC  Windows + I, question d'un dossier : notre programme finit par partir None
+   journal de la barre :
+       31/12 06:27:38 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:27:39 la copie ou la question du bureau est finie
+       31/12 06:28:02 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 06:28:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:28:31 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:28:31 annonces de fichiers : elles circulent
+       31/12 06:28:45 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:29:14 l'Explorateur garde sa place pour l'instant : Copie
+06:32:24 REMISE par l'essai False [] 1
 
 ===== Windows + I, les deux
-05:42:22 OK     Windows + I, les deux : la place est prise 
-05:42:26 devant Progman
-05:42:27 commencée en 0.0 []
-05:42:27 photo copie-les
-05:42:56 après Windows + I : Explorateur revenu en 28.74 | copie en cours [('OperationStatusWindow', 'Replace or Skip Files')] | programme là True
-05:42:59 photo copie-question-0
-05:42:59 OK     Windows + I, les deux : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
-05:43:02 encore : [('OperationStatusWindow', 'Replace or Skip Files')]
-05:45:32 son programme parti None en tout 186.8
-05:45:32 ECHEC  Windows + I, les deux : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'])
-05:45:32 OK     Windows + I, les deux : l'Explorateur est revenu 28.74 s
-05:45:32 ECHEC  Windows + I, les deux : notre programme finit par partir None
+06:32:44 OK     Windows + I, les deux : la place est prise 
+06:33:11 devant Progman
+06:33:12 commencée en 0.0 [('OperationStatusWindow', '26% complete')]
+06:33:12 photo copie-les
+06:33:41 après Windows + I : Explorateur revenu en 27.98 | copie en cours [('OperationStatusWindow', 'Replace or Skip Files')] | programme là True
+06:33:44 photo copie-question-0
+06:33:44 OK     Windows + I, les deux : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
+06:33:46 devant OperationStatusWindow
+06:33:47 son programme parti 0.0 en tout 60.0
+06:33:47 OK     Windows + I, les deux : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'])
+06:33:47 OK     Windows + I, les deux : l'Explorateur est revenu 27.98 s
+06:33:47 OK     Windows + I, les deux : notre programme finit par partir 0.0
    journal de la barre :
-       31/12 05:41:16 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:41:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:41:20 annonces de fichiers : elles circulent
-       31/12 05:42:20 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:42:21 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:42:22 annonces de fichiers : elles circulent
-       31/12 05:43:25 l'Explorateur garde sa place pour l'instant : Copie
-       31/12 05:43:35 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-05:45:41 REMISE par l'essai
+       31/12 06:28:31 annonces de fichiers : elles circulent
+       31/12 06:28:45 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:29:14 l'Explorateur garde sa place pour l'instant : Copie
+       31/12 06:32:40 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:32:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:32:44 annonces de fichiers : elles circulent
+       31/12 06:33:46 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:33:47 la copie ou la question du bureau est finie
+06:34:19 REMISE par l'essai False [] 0
 
 ===== --rendre, grosse copie
-05:46:01 OK     --rendre, grosse copie : la place est prise 
-05:46:06 devant Windows.UI.Core.CoreWindow
-05:46:19 devant Windows.UI.Core.CoreWindow
-05:46:32 devant Windows.UI.Core.CoreWindow
-05:46:45 commencée en None []
-05:46:48     (0, 3.54)
-05:46:48 après --rendre : Explorateur revenu en 0.0 | copie en cours [] | programme là False
-05:46:48 son programme parti 0.0 en tout 44.1
-05:46:48 ECHEC  --rendre, grosse copie : tout est copié en entier ([], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
-05:46:48 OK     --rendre, grosse copie : l'Explorateur est revenu 0.0 s
-05:46:48 OK     --rendre, grosse copie : notre programme finit par partir 0.0
+06:34:40 OK     --rendre, grosse copie : la place est prise 
+06:35:06 devant Progman
+06:35:07 commencée en 0.0 [('OperationStatusWindow', '28% complete')]
+06:35:17     (1, 9.47)
+06:35:36 après --rendre : Explorateur revenu en 18.9 | copie en cours [] | programme là False
+06:35:36 son programme parti 0.0 en tout 53.1
+06:35:36 OK     --rendre, grosse copie : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
+06:35:36 OK     --rendre, grosse copie : l'Explorateur est revenu 18.9 s
+06:35:36 OK     --rendre, grosse copie : notre programme finit par partir 0.0
    journal de la barre :
-       31/12 05:42:21 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:42:22 annonces de fichiers : elles circulent
-       31/12 05:43:25 l'Explorateur garde sa place pour l'instant : Copie
-       31/12 05:43:35 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:45:57 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:46:00 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:46:01 annonces de fichiers : elles circulent
-       31/12 05:46:45 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 06:33:47 la copie ou la question du bureau est finie
+       31/12 06:34:10 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 06:34:35 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:34:39 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:34:39 annonces de fichiers : elles circulent
+       31/12 06:35:09 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 06:35:35 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:35:35 la copie ou la question du bureau est finie
 
 ===== --rendre, depuis un dossier
-05:46:56 OK     --rendre, depuis un dossier : la place est prise 
-05:47:01 copiés 4
-05:47:02 devant Progman
-05:47:03 commencée en 0.0 [('OperationStatusWindow', '27% complete')]
-05:47:12     (1, 9.47)
-05:47:33 après --rendre : Explorateur revenu en 20.53 | copie en cours [] | programme là False
-05:47:33 son programme parti 0.01 en tout 33.7
-05:47:33 OK     --rendre, depuis un dossier : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
-05:47:33 ECHEC  --rendre, depuis un dossier : l'Explorateur est revenu sans attendre la copie 20.53 s
-05:47:33 OK     --rendre, depuis un dossier : notre programme finit par partir 0.01
+06:36:08 OK     --rendre, depuis un dossier : la place est prise 
+06:36:16 dossier devant CabinetWClass
+06:36:19 devant Progman
+06:36:20 commencée en 0.0 [('OperationStatusWindow', '27% complete')]
+06:36:23     (0, 2.33)
+06:36:23 après --rendre : Explorateur revenu en 0.03 | copie en cours [('OperationStatusWindow', '29% complete')] | programme là True
+06:36:50 son programme parti 27.19 en tout 39.3
+06:36:50 OK     --rendre, depuis un dossier : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'])
+06:36:50 OK     --rendre, depuis un dossier : l'Explorateur est revenu sans attendre la copie 0.03 s
+06:36:50 OK     --rendre, depuis un dossier : notre programme finit par partir 27.19
    journal de la barre :
-       31/12 05:46:01 annonces de fichiers : elles circulent
-       31/12 05:46:45 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:46:52 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:46:55 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:46:56 annonces de fichiers : elles circulent
-       31/12 05:47:05 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:47:31 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:47:32 la copie ou la question du bureau est finie
+       31/12 06:35:35 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:35:35 la copie ou la question du bureau est finie
+       31/12 06:36:06 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:36:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:36:07 annonces de fichiers : elles circulent
+       31/12 06:36:21 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:36:21 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 06:36:48 la copie ou la question du bureau est finie
 
 ===== --rendre, question
-05:47:48 OK     --rendre, question : la place est prise 
-05:47:52 devant OperationStatusWindow
-05:47:53 commencée en 0.0 [('OperationStatusWindow', 'Replace or Skip Files')]
-05:47:56     (0, 3.47)
-05:47:56 après --rendre : Explorateur revenu en 0.0 | copie en cours [('OperationStatusWindow', 'Replace or Skip Files')] | programme là True
-05:47:59 photo copie-question-2
-05:47:59 OK     --rendre, question : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
-05:48:02 encore : [('OperationStatusWindow', 'Replace or Skip Files')]
-05:50:32 son programme parti None en tout 160.8
-05:50:32 ECHEC  --rendre, question : tout est copié en entier ([], ['conflit.txt'])
-05:50:32 OK     --rendre, question : l'Explorateur est revenu sans attendre la copie 0.0 s
-05:50:32 ECHEC  --rendre, question : notre programme finit par partir None
+06:37:17 OK     --rendre, question : la place est prise 
+06:37:44 devant OperationStatusWindow
+06:37:45 commencée en 0.0 [('OperationStatusWindow', 'Replace or Skip Files')]
+06:37:48     (0, 2.98)
+06:37:48 après --rendre : Explorateur revenu en 0.0 | copie en cours [('OperationStatusWindow', 'Replace or Skip Files')] | programme là True
+06:37:51 photo copie-question-2
+06:37:51 OK     --rendre, question : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
+06:37:52 devant OperationStatusWindow
+06:37:54 son programme parti 0.0 en tout 33.7
+06:37:54 OK     --rendre, question : tout est copié en entier (['conflit.txt'], ['conflit.txt'])
+06:37:54 OK     --rendre, question : l'Explorateur est revenu sans attendre la copie 0.0 s
+06:37:54 OK     --rendre, question : notre programme finit par partir 0.0
    journal de la barre :
-       31/12 05:47:05 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:47:31 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:47:32 la copie ou la question du bureau est finie
-       31/12 05:47:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:47:47 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:47:48 annonces de fichiers : elles circulent
-       31/12 05:47:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:48:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:36:48 la copie ou la question du bureau est finie
+       31/12 06:37:01 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:37:16 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:37:16 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:37:17 annonces de fichiers : elles circulent
+       31/12 06:37:46 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 06:37:53 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:37:54 la copie ou la question du bureau est finie
+
+===== --rendre, question d'un dossier
+06:38:21 OK     --rendre, question d'un dossier : la place est prise 
+06:38:29 dossier devant CabinetWClass
+06:38:32 devant Progman
+06:38:33 commencée en 0.0 [('OperationStatusWindow', '9% complete')]
+06:38:36     (0, 3.09)
+06:38:36 après --rendre : Explorateur revenu en 0.01 | copie en cours [('OperationStatusWindow', '13% complete')] | programme là True
+06:39:01 photo copie-question-2
+06:39:01 OK     --rendre, question d'un dossier : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
+06:39:02 devant OperationStatusWindow
+06:39:04 encore : [('OperationStatusWindow', 'Replace or Skip Files')]
+06:41:34 son programme parti None en tout 190.0
+06:41:34 ECHEC  --rendre, question d'un dossier : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'])
+06:41:34 OK     --rendre, question d'un dossier : l'Explorateur est revenu sans attendre la copie 0.01 s
+06:41:34 ECHEC  --rendre, question d'un dossier : notre programme finit par partir None
+   journal de la barre :
+       31/12 06:37:17 annonces de fichiers : elles circulent
+       31/12 06:37:46 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 06:37:53 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:37:54 la copie ou la question du bureau est finie
+       31/12 06:38:20 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:38:20 annonces de fichiers : elles circulent
+       31/12 06:38:34 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:38:34 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+06:41:56 REMISE par l'essai True [] 1
 
 ===== barre fermée, grosse copie
-05:50:36 OK     barre fermée, grosse copie : la place est prise 
-05:50:41 devant Progman
-05:50:41 commencée en 0.0 []
-05:51:10 après barre fermée : Explorateur revenu en 28.69 | copie en cours [] | programme là False
-05:51:10 son programme parti 0.01 en tout 30.6
-05:51:10 OK     barre fermée, grosse copie : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
-05:51:10 OK     barre fermée, grosse copie : l'Explorateur est revenu 28.69 s
-05:51:10 OK     barre fermée, grosse copie : notre programme finit par partir 0.01
+06:42:16 OK     barre fermée, grosse copie : la place est prise 
+06:42:43 devant Progman
+06:42:44 commencée en 0.0 [('OperationStatusWindow', '27% complete')]
+06:43:12 après barre fermée : Explorateur revenu en 28.14 | copie en cours [] | programme là True
+06:43:12 son programme parti 0.31 en tout 53.1
+06:43:12 OK     barre fermée, grosse copie : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
+06:43:12 OK     barre fermée, grosse copie : l'Explorateur est revenu 28.14 s
+06:43:12 OK     barre fermée, grosse copie : notre programme finit par partir 0.31
    journal de la barre :
-       31/12 05:48:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:50:34 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:50:35 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:50:35 annonces de fichiers : elles circulent
-       31/12 05:50:43 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:50:45 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 05:51:06 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:51:06 la copie ou la question du bureau est finie
+       31/12 06:38:34 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 06:42:12 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:42:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:42:15 annonces de fichiers : elles circulent
+       31/12 06:42:46 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 06:42:48 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 06:43:12 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:43:12 la copie ou la question du bureau est finie
 
 ===== barre fermée, depuis un dossier
-05:51:25 OK     barre fermée, depuis un dossier : la place est prise 
-05:51:30 copiés 4
-05:51:31 devant Progman
-05:51:32 commencée en 0.0 []
-05:52:01 après barre fermée : Explorateur revenu en 29.31 | copie en cours [] | programme là False
-05:52:01 son programme parti 0.01 en tout 33.0
-05:52:01 OK     barre fermée, depuis un dossier : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin'])
-05:52:01 ECHEC  barre fermée, depuis un dossier : l'Explorateur est revenu sans attendre la copie 29.31 s
-05:52:01 OK     barre fermée, depuis un dossier : notre programme finit par partir 0.01
+06:43:51 OK     barre fermée, depuis un dossier : la place est prise 
+06:43:59 dossier devant CabinetWClass
+06:44:03 devant Progman
+06:44:04 commencée en 0.0 [('OperationStatusWindow', '29% complete')]
+06:44:04 après barre fermée : Explorateur revenu en 0.78 | copie en cours [('OperationStatusWindow', '31% complete')] | programme là True
+06:44:32 son programme parti 27.44 en tout 38.0
+06:44:32 OK     barre fermée, depuis un dossier : tout est copié en entier (['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'], ['gros 0.bin', 'gros 1.bin', 'gros 2.bin', 'gros 3.bin', 'conflit.txt'])
+06:44:32 OK     barre fermée, depuis un dossier : l'Explorateur est revenu sans attendre la copie 0.78 s
+06:44:32 OK     barre fermée, depuis un dossier : notre programme finit par partir 27.44
    journal de la barre :
-       31/12 05:51:06 la copie ou la question du bureau est finie
-       31/12 05:51:23 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:51:24 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:51:25 annonces de fichiers : elles circulent
-       31/12 05:51:34 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:51:36 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 05:51:58 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:51:58 la copie ou la question du bureau est finie
+       31/12 06:42:48 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 06:43:12 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:43:12 la copie ou la question du bureau est finie
+       31/12 06:43:49 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:43:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:43:50 annonces de fichiers : elles circulent
+       31/12 06:44:04 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:44:31 la copie ou la question du bureau est finie
 
 ===== barre fermée, question
-05:52:17 OK     barre fermée, question : la place est prise 
-05:52:21 devant OperationStatusWindow
-05:52:21 commencée en 0.0 [('OperationStatusWindow', 'Replace or Skip Files')]
-05:52:23 après barre fermée : Explorateur revenu en 1.33 | copie en cours [('OperationStatusWindow', 'Replace or Skip Files')] | programme là True
-05:52:26 photo copie-question-4
-05:52:26 OK     barre fermée, question : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
-05:52:28 encore : [('OperationStatusWindow', 'Replace or Skip Files')]
-05:54:58 son programme parti None en tout 158.8
-05:54:58 ECHEC  barre fermée, question : tout est copié en entier ([], ['conflit.txt'])
-05:54:58 OK     barre fermée, question : l'Explorateur est revenu sans attendre la copie 1.33 s
-05:54:58 ECHEC  barre fermée, question : notre programme finit par partir None
+06:44:59 OK     barre fermée, question : la place est prise 
+06:45:27 devant OperationStatusWindow
+06:45:28 commencée en 0.0 [('OperationStatusWindow', 'Replace or Skip Files')]
+06:45:29 après barre fermée : Explorateur revenu en 0.77 | copie en cours [('OperationStatusWindow', 'Replace or Skip Files')] | programme là True
+06:45:32 photo copie-question-4
+06:45:32 OK     barre fermée, question : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
+06:45:33 devant OperationStatusWindow
+06:45:35 son programme parti 0.0 en tout 32.3
+06:45:35 OK     barre fermée, question : tout est copié en entier (['conflit.txt'], ['conflit.txt'])
+06:45:35 OK     barre fermée, question : l'Explorateur est revenu sans attendre la copie 0.77 s
+06:45:35 OK     barre fermée, question : notre programme finit par partir 0.0
    journal de la barre :
-       31/12 05:51:34 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:51:36 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 05:51:58 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:51:58 la copie ou la question du bureau est finie
-       31/12 05:52:15 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:52:16 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:52:16 annonces de fichiers : elles circulent
-       31/12 05:53:02 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 06:44:04 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:44:31 la copie ou la question du bureau est finie
+       31/12 06:44:44 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:44:58 icônes du bureau : l'Explorateur n'annonce pas son bureau (1 fenêtres connues) (0x80004005)
+       31/12 06:44:58 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 06:44:59 annonces de fichiers : elles circulent
+       31/12 06:45:33 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 06:45:34 la copie ou la question du bureau est finie
 
-===== Presse-papiers
-05:55:03 OK     presse-papiers : la place est prise 1.02 s
-05:55:18 OK     copié depuis le bureau, il se colle encore après ('1', '1')
-
-===== Fin
-05:55:23 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-05:55:23 réglages relus après 0.0 s
-05:55:23 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-05:55:24 photo copie-99-fin
-05:55:24    explorateurs : [(8108, 'de', 'parti', 9460)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('Progman', 'Program Manager')]
-   journal de la barre :
-       31/12 05:36:50 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:36:51 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:36:52 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:36:52 annonces de fichiers : elles circulent
-       31/12 05:38:23 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 05:38:29 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:38:54 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:38:57 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:38:57 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:38:57 annonces de fichiers : elles circulent
-       31/12 05:40:41 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 05:40:52 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:41:16 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:41:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:41:20 annonces de fichiers : elles circulent
-       31/12 05:42:20 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:42:21 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:42:22 annonces de fichiers : elles circulent
-       31/12 05:43:25 l'Explorateur garde sa place pour l'instant : Copie
-       31/12 05:43:35 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:45:57 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:46:00 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:46:01 annonces de fichiers : elles circulent
-       31/12 05:46:45 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:46:52 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:46:55 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:46:56 annonces de fichiers : elles circulent
-       31/12 05:47:05 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:47:31 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:47:32 la copie ou la question du bureau est finie
-       31/12 05:47:46 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:47:47 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:47:48 annonces de fichiers : elles circulent
-       31/12 05:47:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:48:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:50:34 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:50:35 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:50:35 annonces de fichiers : elles circulent
-       31/12 05:50:43 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:50:45 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 05:51:06 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:51:06 la copie ou la question du bureau est finie
-       31/12 05:51:23 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:51:24 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:51:25 annonces de fichiers : elles circulent
-       31/12 05:51:34 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 05:51:36 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
-       31/12 05:51:58 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 05:51:58 la copie ou la question du bureau est finie
-       31/12 05:52:15 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:52:16 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:52:16 annonces de fichiers : elles circulent
-       31/12 05:53:02 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:55:01 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 05:55:02 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 05:55:02 annonces de fichiers : elles circulent
-05:55:26 PLANTAGES 
-
-===== BILAN copie
-36 réussis, 13 ratés
-   raté : Windows + I, depuis un dossier : tout est copié en entier
-   raté : Windows + I, depuis un dossier : l'Explorateur est revenu sans attendre la copie
-   raté : Windows + I, question : la question est encore là
-   raté : Windows + I, question : tout est copié en entier
-   raté : Windows + I, les deux : tout est copié en entier
-   raté : Windows + I, les deux : notre programme finit par partir
-   raté : --rendre, grosse copie : tout est copié en entier
-   raté : --rendre, depuis un dossier : l'Explorateur est revenu sans attendre la copie
-   raté : --rendre, question : tout est copié en entier
-   raté : --rendre, question : notre programme finit par partir
-   raté : barre fermée, depuis un dossier : l'Explorateur est revenu sans attendre la copie
-   raté : barre fermée, question : tout est copié en entier
-   raté : barre fermée, question : notre programme finit par partir
-code de fin : 0
+===== barre fermée, question d'un dossier
+06:46:01 OK     barre fermée, question d'un dossier : la place est prise 
+06:46:09 dossier devant CabinetWClass
+06:46:12 devant Progman
+06:46:13 commencée en 0.0 [('OperationStatusWindow', '10% complete')]
+06:46:14 après barre fermée : Explorateur revenu en 0.77 | copie en cours [('OperationStatusWindow', '13% complete')] | programme là True
+06:46:42 photo copie-question-4
+06:46:42 OK     barre fermée, question d'un dossier : la question est encore là [('OperationStatusWindow', 'Replace or Skip Files')]
+06:46:43 devant OperationStatusWindow
+06:46:45 encore : [('OperationStatusWindow', 'Replace or Skip Files')]
+Timeout (0:28:20)!
+Thread 0x0000188c (most recent call first):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\commun.py", line 77 in attendre
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 1220 in <module>
+code de fin : 1
