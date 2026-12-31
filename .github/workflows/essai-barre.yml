@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['stagne-avant 900','stagne 900','orphelin-b 450','copie-0 1500','copie-1 1500','copie-2 1500','copie-3 1500','copie-4 1500','copie-5 1500']
+        lot: ['stagne 900','copie-0 1500','copie-3 1500','rendreb-rendre 1600','rendreb-quitter 1600','rendreb-fermer 1600','chutes 700 finsession 700','orphelin-b 450 orphelin 650','pannes 800 coupure 600','refus 1000','prises-va 1600','prises-vb 1600','prises-vc 1600','unites 60']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}

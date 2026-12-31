@@ -337,7 +337,7 @@ impl Interface {
                 return true;
             }
         }
-        if ancien::occupation(b.enfant.id()).is_some() || ancien::copie(HANDLE(b.enfant.as_raw_handle() as _)) {
+        if travaille(b.enfant.id(), HANDLE(b.enfant.as_raw_handle() as _)) {
             self.bureau = Some(b);
             return false;
         }
@@ -779,6 +779,11 @@ pub fn reveiller(ms: u64, la_notre: bool) -> bool {
     *m = Some((lui, depuis, cherche || chercher));
     false
 }
+/// Notre bureau, figé, finit-il une copie ou attend-il une réponse ?
+fn travaille(pid: u32, p: HANDLE) -> bool {
+    let f = unsafe { GetShellWindow() };
+    ancien::occupation(pid).is_some() || programme(f) == pid && bureau::copie_figee(f, p) || ancien::copie(p)
+}
 /// Un programme figé, seulement si c'est le nôtre. Faux : une copie ou une question y est en cours, il est laissé.
 pub fn arreter_le_notre(pid: u32) -> bool {
     let nous = std::env::current_exe().unwrap_or_default();
@@ -787,8 +792,7 @@ pub fn arreter_le_notre(pid: u32) -> bool {
     }
     unsafe {
         let Ok(p) = OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return true };
-        let bureau = GetShellWindow();
-        let libre = ancien::occupation(pid).is_none() && !(programme(bureau) == pid && bureau::copie_figee(bureau, p)) && !ancien::copie(p);
+        let libre = !travaille(pid, p);
         if libre {
             let _ = TerminateProcess(p, bureau::FIN_VOULUE as u32);
         }
