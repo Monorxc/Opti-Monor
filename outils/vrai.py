@@ -1,6 +1,6 @@
 """La vraie barre et le vrai Depart.exe, de vraies ouvertures de session : vrai.py <sortie> <prog> <lot> <délai>"""
 from session import *
-import faulthandler; PROG=os.path.abspath(sys.argv[2]); LOT=sys.argv[3]; faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr); LIMITE=time.time()+int(sys.argv[4])-50
+import faulthandler; PROG=os.path.abspath(sys.argv[2]); LOT=sys.argv[3]; ADMIN=LOT.endswith('-admin'); LOT=LOT.replace('-admin',''); faulthandler.dump_traceback_later(int(sys.argv[4]),exit=True,file=sys.stderr); LIMITE=time.time()+int(sys.argv[4])-50
 APP=T+r'\Opti Monor\Application'; W32=r'Software\WOW6432Node\Microsoft\Windows\CurrentVersion'; LAN=APP+r'\Lanceur'; DON=APP+r'\Donnees\barre'; DEP=LAN+r'\Depart.exe'; BAR=LAN+r'\Barre.exe'; NOTES=r'Software\Opti Monor\Depart'
 ATT={'U-Run','U-RunOnce','U-RunOnce-point','M-Run','M-Run32','U-Demarrage','M-Demarrage','U-Demarrage-lnk','M-Demarrage-lnk'}  # attendus d'un compte ordinaire ; M-RunOnce : comme Windows, comparé au témoin
 UNE=('U-RunOnce','U-RunOnce-point'); POSE=[False]
@@ -29,7 +29,10 @@ def attendre_etat(f,t):
         time.sleep(.7)
     return None
 def une_fois(nom,m):
-    att=ATT if POSE[0] else ATT-set(UNE)
+    att=ATT if POSE[0] else ATT-set(UNE); d=time.time()
+    # Sous Windows 11, l'Explorateur met jusqu'à 40 secondes à tous les ouvrir.
+    while att-set(m) and time.time()-d<50: time.sleep(2); m={**m,**marques(False)}
+    time.sleep(2); m={**m,**marques()}
     v={k:len(x.split('C:\\'))-1 if 'C:\\' in x else x for k,x in m.items()}; manque=att-set(v); double={k:n for k,n in v.items() if n!=1}; trop={k for k in v if 'COUPE' in k}
     verifier(nom+' : chaque programme du démarrage une seule fois',not manque and not double and not trop,dict(manque=sorted(manque),double=double,éteints=sorted(trop),vus=sorted(v)))
 def tenir_d_abord():
@@ -47,15 +50,15 @@ def nous(nom,n=0,calme=20,photo_=True):
     e,g,d=ouverture(nom,a_nous,calme=calme); verifier(nom+" : la barre tient la place, sans l'Explorateur",e,g)
     z,v=arbre(d); verifier(nom+" : explorer.exe n'a jamais été ouvert",not any(x[1]=='explorer.exe' for x in v),[x[2] for x in v if x[1]=='explorer.exe'])
     if photo_: photo_session(nom.split()[0])
-    une_fois(nom,marques()); verifier(nom+' : prêt pour la prochaine fois',valeur() and '--ouvrir-la-session' in valeur() and notes()['Rates'] is None,notes()); 
+    une_fois(nom,marques(False)); verifier(nom+' : prêt pour la prochaine fois',valeur() and '--ouvrir-la-session' in valeur() and notes()['Rates'] is None,notes()); 
     if not e: journal(40)
     return z,g
 def windows(nom,arme=None,t=100,calme=25,demarrages=True):
     e,g,d=ouverture(nom,a_windows,t=t,guet=0,calme=calme); verifier(nom+" : l'Explorateur est là, bureau et barre",e); arbre(d,25); photo_session(nom.split()[0])
-    if demarrages: une_fois(nom,marques())
+    if demarrages: une_fois(nom,marques(False))
     b=[x for x in (e or dict(fenetres=[]))['fenetres'] if x[0]=='Shell_TrayWnd' and x[3]=='explorer.exe']; verifier(nom+' : sa barre est entière, pas cachée au bord',b and b[0][2][3]<=max([x[2][3] for x in e['fenetres'] if x[0]=='Progman'] or [0]),b)
     v=valeur(); n=notes(); verifier(nom+' : valeur '+('remise' if arme else 'retirée'),bool(v)==bool(arme),(v and v[:60],n)); journal(6); return e
-preparer(); h,_=ouvrir_session(150); verifier("une vraie session s'ouvre",h)
+preparer(ADMIN); h,_=ouvrir_session(150); verifier("une vraie session s'ouvre",h)
 if not h: bilan(); fin(); os._exit(0)
 time.sleep(25); installer(); poser_marques(); [cmd('reg','delete','HKLM\\'+c,'/v',n,'/f') for c,n in ((R_+r'\RunOnce','em'),(W32+r'\RunOnce','em32'))]; base=dict(attendu=None)
 if not tenir_d_abord(): bilan(); fin(); os._exit(0)
@@ -68,7 +71,7 @@ if LOT=='temps':
     import statistics
     R={'sans':[], 'avec':[]}
     L=valeur()[1:-1].replace('\\\\','\\')
-    for i in range(6):
+    for i in range(8):
         for q in('sans','avec'):
             if reste()<110: break
             dedans('shell',L if q=='sans' else '-'); fermer_session(); marques(); d=time.time(); h,g_=ouvrir_session(guet=60); w=g_(80) if g_ else None
@@ -80,11 +83,11 @@ if LOT=='temps':
     for q,v in R.items(): v and verifier(f'{q} explorer.exe : bureau et barre qui répondent',True,f'médiane {statistics.median(v):.2f} s sur {len(v)}, de {min(v):.2f} à {max(v):.2f}')
 def refuser(f,oui): dire('refus',oui,cmd('icacls',f,'/deny',QUI+':(X)') if oui else cmd('icacls',f,'/remove:d',QUI))
 def bouchon(corps): os.replace(BAR,BAR+'.vrai'); dire('bouchon',programme(BAR,corps))
-def remettre(): [os.path.exists(BAR+'.vrai') and os.replace(BAR+'.vrai',BAR)]
+def remettre(): cmd('taskkill','/im','Barre.exe','/f'); time.sleep(1.5); [os.path.exists(BAR+'.vrai') and os.replace(BAR+'.vrai',BAR)]
 def deux(nom,casser,reparer):
     """Deux ouvertures ratées de suite : la première laisse sa chance, la seconde rend tout, et la troisième est celle de Windows même réparée."""
     if reste()<260: dire('plus le temps :',nom); return
-    fermer_session(); casser(); windows(nom+' (1re fois)',True); windows(nom+' (2e fois)',False); n=notes(); verifier(nom+' : éteint pour de bon, avec la raison',n['Voulu'] is None and n['Raison'],n); reparer(); dedans('ecrire',NOTES,'Voulu','1','4'); rallumer()
+    fermer_session(); casser(); windows(nom+' (1re fois)',True); windows(nom+' (2e fois)',False); n=notes(); verifier(nom+' : éteint pour de bon, avec la raison',n['Voulu'] is None and n['Raison'],n); reparer(); rallumer()
 def rallumer():
     dedans('lancer',BAR); t=attendre_etat(a_nous,200); c=depart('--activer'); verifier('rallumé',t is not None and c==0,(t,c))
 if LOT=='barre1':
@@ -106,7 +109,7 @@ def pendant(nom,geste,arme,bouche='Thread.Sleep(600000);return 0;'):
     titre(nom); L=ligne(); poser_une_fois(); fermer_session(); bouche and bouchon(bouche); marques(); d=time.time(); h,_=ouvrir_session()
     if not h: verifier(nom+' : session ouverte',False)
     else:
-        attendre(lambda: any(x['nom'].lower()=='depart.exe' for x in processus()),15); time.sleep(4); dire('valeur pendant ce temps',valeur()); geste(); r=attendre_etat(a_windows,100); time.sleep(14); montrer(nom); verifier(nom+" : l'Explorateur est là",r is not None,r); une_fois(nom,marques()); arbre(d,20); v=valeur(); verifier(nom+' : valeur',bool(v)==bool(arme),(v,notes())); journal(6)
+        attendre(lambda: any(x['nom'].lower()=='depart.exe' for x in processus()),15); time.sleep(4); dire('valeur pendant ce temps',valeur()); geste(); r=attendre_etat(a_windows,100); time.sleep(14); montrer(nom); verifier(nom+" : l'Explorateur est là",r is not None,r); une_fois(nom,marques(False)); arbre(d,20); v=valeur(); verifier(nom+' : valeur',bool(v)==bool(arme),(v,notes())); journal(6)
     remettre(); return L
 if LOT=='accident':
     for i in range(2):
