@@ -5,6 +5,7 @@
 use crate::fenetres::{self, h};
 use windows::core::*;
 use windows::Win32::Foundation::HWND;
+use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWM_CLOAKED_SHELL};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
 use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_BINARY};
 use windows::Win32::UI::Shell::{IVirtualDesktopManager, VirtualDesktopManager};
@@ -65,9 +66,22 @@ pub fn lire() -> Option<Anciens> {
     let vu = || v.iter().find(|(f, _)| !fenetres::masquee(h(*f))).map(|x| x.1);
     ranger(&tous, courant.or_else(vu), &v)
 }
+/// Les fenêtres ouvertes que Windows masque parce qu'elles sont sur un autre de ses bureaux. Mesuré : si l'Explorateur partait maintenant, elles
+/// resteraient masquées, et aucun programme n'a le droit de retirer ce masque.
+pub fn masquees() -> Vec<isize> {
+    let v: Vec<isize> = fenetres::toutes().into_iter().filter(|f| unsafe { IsWindowVisible(h(*f)) }.as_bool() && par_windows(h(*f))).collect();
+    let Some(d) = (!v.is_empty()).then(directeur).flatten() else { return vec![] };
+    v.into_iter().filter(|f| unsafe { d.IsWindowOnCurrentVirtualDesktop(h(*f)) }.is_ok_and(|ici| !ici.as_bool())).collect()
+}
+/// Masquée par l'Explorateur, et pas par son propre programme.
+pub fn par_windows(f: HWND) -> bool {
+    let mut m = 0u32;
+    let _ = unsafe { DwmGetWindowAttribute(f, DWMWA_CLOAKED, &mut m as *mut _ as _, 4) };
+    m & DWM_CLOAKED_SHELL != 0
+}
 /// Cette fenêtre masquée l'est parce qu'elle est sur un autre bureau de Windows, et pas parce que son programme dort.
 pub fn sur_un_autre(f: HWND) -> bool {
-    valeur(w!("VirtualDesktopIDs")).is_some_and(|v| v.len() > 16) && directeur().and_then(|d| unsafe { d.IsWindowOnCurrentVirtualDesktop(f) }.ok()).is_some_and(|ici| !ici.as_bool())
+    directeur().and_then(|d| unsafe { d.IsWindowOnCurrentVirtualDesktop(f) }.ok()).is_some_and(|ici| !ici.as_bool())
 }
 
 #[cfg(test)]

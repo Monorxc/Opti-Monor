@@ -20,6 +20,9 @@ thread_local! {
     static ICI: RefCell<(Bureaux, Reel)> = RefCell::default();
     /// Ceux de Windows, lus juste avant le départ de l'Explorateur.
     static ANCIENS: RefCell<Option<Anciens>> = RefCell::default();
+    static RAMENER: RefCell<Etape> = RefCell::default();
+    /// Celles que Windows n'a pas voulu nous laisser ramener : l'Explorateur garde sa place tant qu'elles sont masquées.
+    static RETIVES: RefCell<Vec<isize>> = RefCell::default();
 }
 /// Les fenêtres des autres bureaux, pour qui les demande de n'importe quel fil. `UN_SEUL` évite de regarder pour rien.
 static AILLEURS: Mutex<Option<HashSet<isize>>> = Mutex::new(None);
@@ -220,10 +223,89 @@ pub fn rejoindre(f: isize) {
         }
     }
 }
-/// L'Explorateur va partir : ses bureaux, s'il en a plusieurs et que nous n'en avons pas déjà.
-pub fn retenir_ceux_de_windows() {
-    let v = if PLUSIEURS.load(Ordering::Relaxed) { None } else { bureaux_windows::lire() };
-    ANCIENS.with(|a| *a.borrow_mut() = v);
+#[derive(Default)]
+enum Etape {
+    #[default]
+    Rien,
+    /// Une autre s'est ouverte là-bas pendant ce temps : ce qui a déjà été lu reste vrai.
+    Suite,
+    Montrees(Vec<isize>, Instant),
+}
+#[derive(Debug, PartialEq)]
+pub enum Ramenees {
+    /// Plus aucune fenêtre n'est sur un autre bureau de Windows.
+    Toutes,
+    Encore(u32),
+    Jamais,
+}
+/// L'Explorateur va partir, et les fenêtres de ses autres bureaux resteraient masquées. Cachées puis montrées pendant qu'il est encore là, elles
+/// reviennent sur le bureau à l'écran. À rappeler jusqu'à une réponse ; une seule qui refuse, et rien n'est touché.
+pub fn ramener_celles_de_windows() -> Ramenees {
+    RAMENER.with(|r| {
+        let mut r = r.borrow_mut();
+        match std::mem::take(&mut *r) {
+            e @ (Etape::Rien | Etape::Suite) => {
+                let v = bureaux_windows::masquees();
+                // Avec leurs bureaux d'abord : une fois ramenées, Windows aurait oublié où elles étaient.
+                if matches!(e, Etape::Rien) {
+                    let anciens = if PLUSIEURS.load(Ordering::Relaxed) { None } else { bureaux_windows::lire() };
+                    ANCIENS.with(|a| *a.borrow_mut() = anciens);
+                }
+                if v.is_empty() {
+                    return Ramenees::Toutes;
+                }
+                let retives: Vec<isize> = v.iter().copied().filter(|f| unsafe { IsHungAppWindow(h(*f)) }.as_bool() || !cachette::a_nous_de_cacher(*f)).collect();
+                let fiches: Vec<Fiche> = v.iter().filter_map(|f| Fiche::de(*f)).collect();
+                if !retives.is_empty() || fiches.len() < v.len() || !cachette::ajouter(&fiches) {
+                    noter(&format!("bureaux : {} fenêtres d'un autre bureau de Windows ne se laissent pas ramener, l'Explorateur reste", retives.len().max(1)));
+                    RETIVES.with(|x| *x.borrow_mut() = if retives.is_empty() { v } else { retives });
+                    return Ramenees::Jamais;
+                }
+                noter(&format!("bureaux : {} fenêtres ramenées d'un autre bureau de Windows", v.len()));
+                // D'un seul tenant : rien ne peut s'intercaler et les laisser cachées.
+                v.iter().for_each(|f| _ = cachette::cacher(*f));
+                let limite = Instant::now() + Duration::from_millis(300);
+                while Instant::now() < limite && v.iter().any(|f| unsafe { IsWindowVisible(h(*f)) }.as_bool()) {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                std::thread::sleep(Duration::from_millis(60)); // le temps que l'Explorateur l'apprenne
+                v.iter().rev().for_each(|f| _ = cachette::montrer(*f));
+                cachette::retirer(&v);
+                *r = Etape::Montrees(v, Instant::now());
+                Ramenees::Encore(150)
+            }
+            Etape::Montrees(v, depuis) => {
+                let reste: Vec<isize> = v.iter().copied().filter(|f| bureaux_windows::par_windows(h(*f))).collect();
+                if reste.is_empty() {
+                    // Une autre a pu s'ouvrir là-bas entre-temps.
+                    if bureaux_windows::masquees().is_empty() {
+                        return Ramenees::Toutes;
+                    }
+                    *r = Etape::Suite;
+                    return Ramenees::Encore(50);
+                }
+                if depuis.elapsed() > Duration::from_secs(3) {
+                    noter(&format!("bureaux : {} fenêtres restent masquées par Windows, l'Explorateur reste", reste.len()));
+                    RETIVES.with(|x| *x.borrow_mut() = reste);
+                    return Ramenees::Jamais;
+                }
+                *r = Etape::Montrees(v, depuis);
+                Ramenees::Encore(150)
+            }
+        }
+    })
+}
+/// L'une de celles qui ont refusé est encore masquée : essayer encore les ferait clignoter pour rien.
+pub fn retives() -> bool {
+    RETIVES.with(|r| {
+        let mut r = r.borrow_mut();
+        r.retain(|f| unsafe { IsWindowVisible(h(*f)) }.as_bool() && bureaux_windows::par_windows(h(*f)));
+        !r.is_empty()
+    })
+}
+/// Il est parti, et une fenêtre qu'il avait sur un autre bureau est encore masquée : il doit revenir.
+pub fn perdue() -> bool {
+    ANCIENS.with(|a| a.borrow().as_ref().is_some_and(|a| a.ou.iter().any(|(f, _)| unsafe { IsWindowVisible(h(*f)) }.as_bool() && bureaux_windows::par_windows(h(*f)))))
 }
 /// Il est parti, notre bureau tient : les mêmes, avec les mêmes fenêtres.
 pub fn reprendre_ceux_de_windows() {

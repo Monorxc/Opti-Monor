@@ -83,6 +83,18 @@ fn noter_dans(ou: &std::path::Path, v: &[Fiche]) -> bool {
         r().is_ok()
     })
 }
+/// Ajoute à la liste, ou en retire, sans toucher au reste.
+pub fn ajouter(v: &[Fiche]) -> bool {
+    let mut t = lues();
+    t.retain(|x| !v.iter().any(|n| n.f == x.f));
+    t.extend_from_slice(v);
+    noter(&t)
+}
+pub fn retirer(v: &[isize]) {
+    let mut t = lues();
+    t.retain(|x| !v.contains(&x.f));
+    noter(&t);
+}
 fn lues() -> Vec<Fiche> {
     std::fs::read_to_string(fichier()).unwrap_or_default().lines().filter_map(Fiche::lire).collect()
 }
@@ -98,6 +110,10 @@ pub fn marquee(f: isize) -> bool {
 /// Visible, ou seulement cachée par la barre : pour qui veut savoir ce qu'un programme a d'ouvert.
 pub fn ouverte(f: HWND) -> bool {
     unsafe { IsWindowVisible(f) }.as_bool() || marquee(f.0 as isize)
+}
+/// Windows nous laisserait-il la cacher ? Rien n'est changé : la marque est posée, puis retirée.
+pub fn a_nous_de_cacher(f: isize) -> bool {
+    marquee(f) || unsafe { SetPropW(h(f), MARQUE, Some(HANDLE(1 as _))).is_ok() && RemovePropW(h(f), MARQUE).is_ok() }
 }
 /// Faux si Windows le refuse : un programme administrateur. Rien n'a alors changé.
 pub fn cacher(f: isize) -> bool {

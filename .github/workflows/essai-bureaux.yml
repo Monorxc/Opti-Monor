@@ -15,7 +15,7 @@ jobs:
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['mesures', 'changements 260', 'arrets 20']
+        lot: ['reprise', 'prises 9', 'changements 260', 'arrets 20']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
@@ -27,29 +27,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Mesurer
-        if: matrix.lot == 'mesures'
+        if: matrix.lot == 'reprise'
         timeout-minutes: 10
-        run: python -u outils/mesures.py sortie < /dev/null
+        run: python -u outils/reprise.py sortie < /dev/null
       - name: Déjà fabriquée ?
-        if: matrix.lot != 'mesures'
+        if: matrix.lot != 'reprise'
         id: garde
         uses: actions/cache/restore@v4
         with:
           path: prog
           key: prog-${{ matrix.machine }}-${{ hashFiles('Rust/barre/src/**') }}
       - name: Fabriquer
-        if: matrix.lot != 'mesures' && steps.garde.outputs.cache-hit != 'true'
+        if: matrix.lot != 'reprise' && steps.garde.outputs.cache-hit != 'true'
         timeout-minutes: 9
         run: |
           mkdir -p prog; rustup toolchain install 1.101.0 --profile minimal --no-self-update && rustup default 1.101.0
           cd Rust/barre; sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml; cargo build --release 2>&1 | tail -5; cp target/release/Barre.exe ../../prog/
       - name: Garder la barre
-        if: matrix.lot != 'mesures' && steps.garde.outputs.cache-hit != 'true'
+        if: matrix.lot != 'reprise' && steps.garde.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: prog
           key: prog-${{ matrix.machine }}-${{ hashFiles('Rust/barre/src/**') }}
       - name: Endurance
-        if: matrix.lot != 'mesures'
+        if: matrix.lot != 'reprise'
         run: python -u outils/endurance.py sortie prog/Barre.exe ${{ matrix.lot }} < /dev/null

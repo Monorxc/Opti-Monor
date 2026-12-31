@@ -110,6 +110,8 @@ pub enum Pourquoi {
     Copie,
     Magasin,
     Fond,
+    /// Une fenêtre d'un autre bureau de Windows resterait masquée sans lui.
+    Bureaux,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Etat {
@@ -182,6 +184,7 @@ pub fn mot() -> Option<&'static str> {
         Etat::Attend(Some(Pourquoi::Copie)) => "Une copie de fichiers est en cours. L'Explorateur laissera sa place quand elle sera finie.",
         Etat::Attend(Some(Pourquoi::Magasin)) => "Une application du Store ou les Paramètres sont ouverts. L'Explorateur laissera sa place ensuite.",
         Etat::Attend(Some(Pourquoi::Fond)) => "Un fond d'écran animé est ouvert : le bureau de Windows reste, et sa mémoire n'est pas rendue. L'Explorateur laissera sa place quand tu le fermeras.",
+        Etat::Attend(Some(Pourquoi::Bureaux)) => "Une fenêtre est sur un autre bureau de Windows, et son programme ne se laisse pas déplacer. Ramène-la ici ou ferme-la : l'Explorateur laissera alors sa place.",
         Etat::Garde => "L'Explorateur n'a pas pu laisser sa place : sa barre est seulement cachée, sa mémoire n'est pas rendue.",
         _ => return None,
     })
@@ -276,6 +279,7 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
     if r.is_none() && !deja_parti {
         r = age_de_la_session().is_some_and(|a| crate::demarrage::en_cours(a, lui)).then_some(Pourquoi::Demarrage);
     }
+    let r = r.or_else(|| crate::bureaux_ici::retives().then_some(Pourquoi::Bureaux));
     // En dernier : c'est ce qui dure.
     r.or_else(|| crate::fond::anime().then_some(Pourquoi::Fond))
 }
@@ -513,7 +517,15 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                     i.renoncer("la barre de l'Explorateur a disparu");
                     return (None, None);
                 };
-                crate::bureaux_ici::retenir_ceux_de_windows();
+                match crate::bureaux_ici::ramener_celles_de_windows() {
+                    crate::bureaux_ici::Ramenees::Toutes => {}
+                    crate::bureaux_ici::Ramenees::Encore(ms) => return (Some(ms), None),
+                    crate::bureaux_ici::Ramenees::Jamais => {
+                        i.fermer_le_bureau();
+                        i.passer(Etat::Attend(Some(Pourquoi::Bureaux)));
+                        return (Some(2000), None);
+                    }
+                }
                 i.explorateur = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, programme(HWND(barre as _))) }.unwrap_or_default();
                 ancien::noter_le_depart(programme(HWND(barre as _)));
                 // Noté avant de le demander : si tout s'arrête là, le secours sait qu'il faut le relancer.
@@ -619,6 +631,11 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                 } else {
                     unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 10, None) };
                 }
+            }
+            bureau::TENU if crate::bureaux_ici::perdue() => {
+                noter("une fenêtre d'un autre bureau de Windows est restée masquée : l'Explorateur revient, et reste");
+                i.echecs = ECHECS;
+                i.faire_revenir();
             }
             bureau::TENU => {
                 crate::coulisses::prendre(i.chef);

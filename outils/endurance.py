@@ -80,8 +80,9 @@ def etats_gardes(quoi):
 def tout_visible(s=40):
     r=attendre(lambda: not ecarts({},0),s,.05); return r,ecarts({},0)
 u.SystemParametersInfoW(0x2001,0,None,0)
-r=random.Random(20261231); note('la barre prend la place, secondes',prendre())
-if not bureau_a_nous(): rate('la barre n\'a pas pris la place'); journal()
+r=random.Random(20261231)
+if LOT!='prises': note('la barre prend la place, secondes',prendre())
+if LOT!='prises' and not bureau_a_nous(): rate('la barre n\'a pas pris la place'); journal()
 [ouvrir(*x) for x in SORTES]; souvenir(); OU=placer(); ici=0; nb=1
 
 def aller(n):
@@ -136,6 +137,49 @@ def changements():
     prendre(); touches(CTRL,WIN,0x44); time.sleep(2); v=len(ecarts({},0)); a=time.time(); commande('--rendre'); q,e=tout_visible(); (rate if e or not v else note)('place rendue : tout revient',e or f'{v} cachées, {time.time()-a:.1f} s')
     attendre(expl,40); prendre(); touches(CTRL,WIN,0x44); time.sleep(2); v=len(ecarts({},0))
     [u.PostMessageW(f,0x11,0,0) for f in fenetres(False) if classe(f)=='OptiMonor.Barre']; q,e=tout_visible(10); (rate if e or not v else note)('fin de session demandée : tout revient',e or f'{v} cachées, {q} s')
+dw=C.WinDLL('dwmapi'); dw.DwmGetWindowAttribute.argtypes=[H,W.DWORD,V,W.DWORD]
+def masque(f): m=W.DWORD(); dw.DwmGetWindowAttribute(f,14,C.byref(m),4); return m.value
+def natifs():
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops') as c: return len(winreg.QueryValueEx(c,'VirtualDesktopIDs')[0])//16
+    except OSError: return 1
+def masquees(): return sorted(n for n,f in temoins().items() if masque(f))
+def prises():
+    """Des fenêtres sur un autre bureau de Windows au moment où la barre prend la place : aucune ne doit rester masquée."""
+    LA=['b1','c1','d1','e1','f1','a3']; bons=0; faits=0; durees=[]
+    def installer():
+        """Trois bureaux au plus dans Windows ; ces témoins sur le dernier, la personne sur le premier."""
+        if natifs()<2: touches(CTRL,WIN,0x44); attendre(lambda: natifs()>1,8)
+        if natifs()<2: raise SystemError('Windows n\'a pas créé de second bureau : ce lot ne prouve rien ici')
+        for _ in range(3): touches(*GAUCHE); time.sleep(.8)
+        for n in LA:
+            if n in PROCS: PROCS[n].kill()
+        attendre(lambda: not set(LA)&set(temoins()),8); touches(*DROITE); time.sleep(1.5); [ouvrir(n,dict(SORTES)[n]) for n in LA]; touches(*GAUCHE); time.sleep(1.5); souvenir(); m=masquees()
+        if m!=sorted(LA): raise SystemError(f'mise en place : masquées {m}')
+    for i in range(N):
+        if time.time()>FIN: break
+        commande('--quitter',s=40); attendre(expl,40); time.sleep(3); installer(); tue=i%3!=0; faits+=1
+        open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n'); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours')]
+        a=time.time(); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
+        if tue:
+            # Au plus délicat : dès que la première fenêtre bouge, puis un peu plus tard à chaque fois.
+            attendre(lambda: any(not vu(f) or not masque(f) for n,f in temoins().items() if n in LA),60,.001); time.sleep(r.choice([0,.02,.06,.1,.3,.8,1.5])); tuer([x['pid'] for x in des('Barre.exe')] if i%3==2 else [pid_de(f) for f in fenetres(False) if classe(f)=='OptiMonor.Barre'][:1]); time.sleep(1)
+            if i%3==2: commande('--rendre') # tout est mort : la réouverture rattrape
+            ok=attendre(lambda: expl() or bureau_a_nous(),60); time.sleep(4); commande('--rendre'); attendre(expl,40); time.sleep(2)
+            # Avec l'Explorateur : visible, ou encore sur son bureau de Windows, où la personne la retrouve.
+            e=[x for x in ecarts({},0)]; d='arrêt pendant la prise'
+        else:
+            q=attendre(lambda: bureau_a_nous() and not expl(),120,.1); time.sleep(3); d='prise'; durees.append(round(time.time()-a-3,1)); OU={**placer(),**{n:1 for n in LA if n not in('c1','f1')}}
+            e=juste(OU,0); m=masquees(); e+=[('masquées par Windows',m)] if m else []
+            touches(*DROITE); e+=juste(OU,1); time.sleep(.3); m=masquees(); e+=[('masquées sur le second',m)] if m else []
+            touches(*GAUCHE); e+=juste(OU,0); commande('--rendre'); attendre(expl,40); q,x=tout_visible(); e+=x; m=masquees(); e+=[('masquées après',m)] if m else []
+        if e: rate(f'{d} {i+1}',e[:8]); journal(25)
+        else: bons+=1
+        etats_gardes(f'{d} {i+1}')
+    note('prises de place avec deux bureaux de Windows',f'{bons} / {faits}'); note('secondes pour prendre la place',durees)
+    # Un programme au-dessus de la barre sur l'autre bureau : l'Explorateur doit rester, rien ne doit bouger.
+    commande('--quitter',s=40); attendre(expl,40); time.sleep(3); installer(); touches(*DROITE); time.sleep(1.5); ouvrir('s1','normale',True); touches(*GAUCHE); time.sleep(1.5); m=masquees(); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); time.sleep(45)
+    x=(bool(expl()),bureau_a_nous(),masquees()==m); (note if x==(True,False,True) else rate)('programme protégé sur l\'autre bureau : l\'Explorateur reste, rien n\'a bougé',x); journal(8)
 def tuer(pids):
     for p in pids: h=k.OpenProcess(1,False,p); h and k.TerminateProcess(h,9)
 def arrets():
@@ -159,7 +203,7 @@ def arrets():
         else: bons+=1
         dire('arrêt',i+1,sorte,len(caches)-1,'cachées',e or 'tout est revenu',temps[sorte][-1],'s')
     note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); etats_gardes('Après les arrêts')
-try: changements() if LOT=='changements' else arrets()
+try: {'changements':changements,'arrets':arrets,'prises':prises}[LOT]()
 except Exception as e:
     import traceback; traceback.print_exc(); rate('le banc s\'est arrêté',traceback.format_exc()[-600:]); journal()
 c1=temoins().get('g1'); note('la fenêtre cachée par son programme : fois où elle a été montrée',u.GetPropW(c1,'Temoin.Vues') or 0 if c1 else 'disparue')
