@@ -254,20 +254,22 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
         if libre && depuis.elapsed() < TROP {
             return;
         }
-        const CALME: Duration = Duration::from_millis(0);
+        let calme = Duration::from_millis(essai_de("OM_REPOS", 0));
         static PRETE: Mutex<Option<Instant>> = Mutex::new(None);
-        if PRETE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Instant::now).elapsed() < CALME {
+        if PRETE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Instant::now).elapsed() < calme {
             return;
         }
         // En revenant, l'Explorateur met son bureau devant. Un tour de plus, pour que l'autre fenêtre ait repris le clavier.
         let avant = ECRIVAIT.swap(0, Ordering::Relaxed);
-        if avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
+        if essai_de("OM_RENDRE", 1) == 1 && avant != 0 && au_bureau(GetForegroundWindow()) && !au_bureau(fenetres::h(avant)) && IsWindow(Some(fenetres::h(avant))).as_bool() {
             #[cfg(not(feature = "scenario"))]
             taper(&[une(PERSONNE, false), une(PERSONNE, true)]); // Windows laisse passer devant qui vient d'appuyer
             let _ = SetForegroundWindow(fenetres::h(avant));
+            *PRETE.lock().unwrap_or_else(|e| e.into_inner()) = None;
             return;
         }
         *PRETE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        noter(&format!("rejouée, devant {:?}", GetForegroundWindow()));
         if libre {
             noter(&format!("{} : Windows n'a rien pour cette touche sur ce PC", nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k))));
         } else {
@@ -284,6 +286,9 @@ fn au_bureau(f: HWND) -> bool {
         let l = unsafe { GetClassNameW(f, &mut n) } as usize;
         matches!(String::from_utf16_lossy(&n[..l]).as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd")
     }
+}
+fn essai_de(nom: &str, sinon: u64) -> u64 {
+    std::env::var(nom).ok().and_then(|v| v.parse().ok()).unwrap_or(sinon)
 }
 /// Une touche qui n'existe pas.
 #[cfg(not(feature = "scenario"))]
@@ -304,7 +309,7 @@ fn appuyer(avec: HOT_KEY_MODIFIERS, k: VIRTUAL_KEY) {
     {
         let tenues: Vec<_> = [(MOD_WIN, VK_LWIN), (MOD_CONTROL, VK_CONTROL), (MOD_ALT, VK_MENU), (MOD_SHIFT, VK_SHIFT)].into_iter().filter(|m| avec.contains(m.0)).map(|m| m.1).chain([k]).collect();
         // `PERSONNE` avant de relâcher Windows : sinon, son menu Démarrer s'ouvre parfois en plus.
-        let monter = tenues.iter().rev().enumerate().flat_map(|(n, k)| [(n == 1).then(|| une(PERSONNE, false)), (n == 1).then(|| une(PERSONNE, true)), Some(une(*k, true))]).flatten();
+        let monter = tenues.iter().rev().enumerate().flat_map(|(n, k)| [(n == 1 && essai_de("OM_FAUX", 1) == 1).then(|| une(PERSONNE, false)), (n == 1 && essai_de("OM_FAUX", 1) == 1).then(|| une(PERSONNE, true)), Some(une(*k, true))]).flatten();
         let v: Vec<INPUT> = tenues.iter().map(|k| une(*k, false)).chain(monter).collect();
         taper(&v);
     }

@@ -368,7 +368,27 @@ def essai_panneau():
     for n in range(5):
         silence('taskkill /f /im TextInputHost.exe'); time.sleep(2); devant_note(); vider(); presser(WIN,0xBE); time.sleep(5); ok,t=ecrit(); bons+=ok; dire('Explorateur, panneau à froid',n,ok,t); presser(0,0x1B); time.sleep(2)
     dire('PANNEAU Explorateur seul, à froid',bons,'sur 5')
-f_={'panneau0':essai_panneau,'panneau1200':essai_panneau,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+def essai_variantes():
+    def ecarter():
+        while True: silence('taskkill /f /im wsl.exe'); time.sleep(.7)
+    import threading; threading.Thread(target=ecarter,daemon=True).start()
+    V={'variantesA':[(1,0,1),(1,0,0)],'variantesB':[(1,1500,1),(1,1500,0)],'variantesC':[(0,0,0),(0,0,1)]}[ETAPE]
+    for rendre,repos,faux in V:
+        os.environ.update(OM_RENDRE=str(rendre),OM_REPOS=str(repos),OM_FAUX=str(faux)); nom=f'rendre{rendre}-repos{repos}-faux{faux}'; place(); bons=0
+        for n in range(6):
+            devant_note(); f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None); u.SendMessageW(H(h),0x0C,0,C.c_wchar_p(''))
+            presser(WIN,0xBE); attendre(barre_windows,25); d=time.time(); suite=[]
+            for k in range(1,13):
+                while time.time()<d+k:
+                    c=classe(u.GetForegroundWindow() or 0)
+                    if not suite or suite[-1][1]!=c: suite.append((round(time.time()-d,1),c))
+                    time.sleep(.05)
+                if n in(1,2): photo(f'{nom}-{n}-{k:02}')
+            [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); presser(0,0x0D); time.sleep(1.2); presser(0,0x1B); time.sleep(.4); t=texte_note(); ok=any(ord(c)>0x2000 for c in t); bons+=ok
+            dire(nom,n,ok,ascii(t),suite); presser(0,0x1B); en_attente(90)
+        dire('VARIANTE',nom,bons,'sur 6'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(6)
+    journal(30)
+f_={'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:
