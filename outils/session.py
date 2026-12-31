@@ -74,6 +74,7 @@ def ouvrir_console(t,guet):
     while time.time()-d<t:
         s=la_session()
         if s is not None:
+            if MAJ[0]: MAJ[0]=False; dedans('maj','20',suivre=True)
             if guet and g_ is None:
                 x=dedans('guetter',guet,suivre=True)
                 if callable(x): g_=x
@@ -90,6 +91,7 @@ def ouvrir_session(t=75,guet=0):
     while time.time()-d<t:
         s=la_session()
         if s is not None:
+            if MAJ[0]: MAJ[0]=False; dedans('maj','20',suivre=True)
             if guet and g_ is None:
                 x=dedans('guetter',guet,suivre=True)
                 if callable(x): g_=x
@@ -111,7 +113,7 @@ def ouvrir_session(t=75,guet=0):
     s=la_session()
     if s is None: dire('PAS DE SESSION',f'{time.time()-d:.1f} s',sessions()); photo('sans-session'); return None,None
     dire('session',s,f'en {time.time()-d:.1f} s'); return time.time(),g_
-MSTSC=[]
+MSTSC=[]; MAJ=[False] # tenir Maj dès que la session existe
 def fermer_session(t=60):
     s=la_session()
     if s is not None: cmd('logoff',str(s),t=t)

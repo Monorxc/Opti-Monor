@@ -39,7 +39,7 @@ def une_fois(nom,m):
     for q,n,c,p,_,_ in evenements(DEBUT[0]):
         k=re.search(r'marques\\([\w-]+)\.txt|Startup\\([\w-]+)\.cmd',c) if n=='cmd.exe' else None
         if k: l.setdefault(k[1] or k[2],[]).append((round(q-DEBUT[0],1),p))
-    sans={k for k in manque if len(l.get(k,()))==1}; plus={k:x for k,x in l.items() if len(x)>1}; trop|={k for k in l if 'COUPE' in k}
+    sans={k for k in manque if len(l.get(k,()))==1}; plus={k:x for k,x in l.items() if len(x)>1 and v.get(k)!=1}; trop|={k for k in l if 'COUPE' in k}
     if sans: dire('   ouverts une fois selon Windows, mais sans trace :',sorted(sans))
     dire('   selon Windows',l,'attente',round(time.time()-d))
     verifier(nom+' : chaque programme du démarrage une seule fois',not manque-sans and not double and not plus and not trop,dict(manque=sorted(manque-sans),sans_trace=sorted(sans),double=double or plus,éteints=sorted(trop),vus=sorted(v)))
@@ -138,14 +138,14 @@ if LOT=='divers':
     titre('La barre entière arrêtée net en pleine session (code 5)'); marques(); dire(dedans('tuer','Barre.exe','5')); r=attendre_etat(a_windows,60); time.sleep(10); montrer('après'); verifier("l'Explorateur revient",r is not None,r); m=marques(); verifier('rien relancé',not m,m); dire('valeur',valeur()); journal()
     titre('Maj tenue'); L=ligne() if valeur() else None
     if L:
-        fermer_session(); d=time.time(); ouvrir_session(); dedans('maj','20',attente=1); r=attendre_etat(a_windows,60); time.sleep(5); montrer('Maj'); verifier("Maj tenue : l'Explorateur",r is not None,r); verifier('Maj tenue : la prochaine fois reste la nôtre',valeur()); journal(5)
+        fermer_session(); d=time.time(); MAJ[0]=True; ouvrir_session(); r=attendre_etat(a_windows,60); time.sleep(5); montrer('Maj'); verifier("Maj tenue : l'Explorateur",r is not None,r); verifier('Maj tenue : la prochaine fois reste la nôtre',valeur()); journal(5)
         nous('3-après Maj')
     titre("Le bureau arrêté net : Windows redemande un shell"); f=dedans('tuer_bureau'); dire(f); time.sleep(25); e=montrer('après'); verifier('un bureau est là',a_nous(e) or a_windows(e),(e['notre'],e['barre'],e['interface'])); journal(25); dire('valeur',valeur(),notes())
     if valeur():
         titre('Une installation attend Windows (RunOnce du PC)'); cle(LM,R_+r'\RunOnce','essai-installation','cmd.exe /d /c exit',1); windows('4-installation',True); nous('5-la fois suivante')
 if LOT.startswith('traces'):
     # Beaucoup d'ouvertures à la suite : chaque programme du démarrage est-il ouvert, et va-t-il au bout ?
-    nous_=LOT=='traces-nous'; vus=perdus=muets=n=0; codes={}
+    nous_=LOT.startswith('traces-nous'); redem=vus=perdus=muets=n=0; codes={}
     if not nous_: dire('rendu à Windows',depart('--revenir'),dedans('commande',BAR,'--remplacer','non',attente=70)); attendre_etat(lambda e: a_windows({**e,'notre':None}),60); dedans('commande',BAR,'--quitter',attente=70)
     while reste()>(150 if n else 200):
         n+=1; e,g,d=ouverture(f'{n}-traces',a_nous if nous_ else a_windows,t=100,guet=0,calme=8); att=ATT if POSE[0] else ATT-set(UNE)
@@ -154,14 +154,16 @@ if LOT.startswith('traces'):
         while time.time()<f and att-set(m): time.sleep(2); m=marques(False)
         time.sleep(1.5); m=marques(False); v=vies(d)
         for k_ in sorted(att):
-            x=[y for y in v if y['nom']=='cmd.exe' and re.search(r'(marques\\'+k_+r'\.txt|Startup\\'+k_+r'\.cmd)',y['commande'])]; vus+=len(x)
+            x=[y for y in v if y['nom']=='cmd.exe' and re.search(r'(marques\\'+k_+r'\.txt|Startup\\'+k_+r'\.cmd)',y['commande'])]; vus+=1
+            if len(x)>1 and m.get(k_,'').count('C:\\')==1 and all(y['code'] in ('0xc0000142',None) for y in x[:-1]): redem+=1; dire('   REDEMANDÉ, et ouvert une fois',k_,[(round(y['ne']-d,1),y['code']) for y in x]); x=x[-1:]
             if len(x)!=1: perdus+=1; dire('   PAS OUVERT UNE FOIS',k_,len(x))
             for y in x: codes[y['code']]=codes.get(y['code'],0)+1
             if len(x)==1 and k_ not in m:
                 y=x[0]; muets+=1; dire('   SANS TRACE',k_,'né à',round(y['ne']-d,2),'fini en',y['fin'] and round(y['fin']-y['ne'],3),'code',y['code'],y['commande'][:120])
                 for z in v:
                     if z['pere']==y['pid'] or z['fin'] and y['fin'] and abs(z['fin']-y['fin'])<.4 or abs(z['ne']-y['ne'])<.4: print('        ',round(z['ne']-y['ne'],3),z['nom'],'<',z['de'],'fini',z['fin'] and round(z['fin']-y['ne'],3),z['code'],z['commande'][:110])
-    dire(LOT,n,'ouvertures,',vus,'programmes ouverts,',perdus,'pas ouverts une fois,',muets,'sans trace ; codes de fin',codes)
+    dire(LOT,n,'ouvertures,',vus,'programmes ouverts,',perdus,'pas ouverts une fois,',muets,'sans trace,',redem,'redemandés ; codes de fin',codes)
+    x=open(os.path.join(DON,'depart.log'),encoding='utf-8',errors='replace').read().splitlines(); print(*[l for l in x if 'redemandé' in l or 'non ouvert' in l],sep='\n      ')
     verifier('chacun ouvert une fois',not perdus,(vus,perdus)); verifier('chacun va au bout',not muets,(vus,muets))
 CR=os.path.join(O,'croise.py')
 def cr(*a,attente=120): return dedans('python',CR,*a,attente=attente)

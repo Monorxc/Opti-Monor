@@ -31,8 +31,8 @@ jobs:
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['vrai traces-nous 1020','vrai divers 1020','vrai traces-windows 1020']
-        exclude: [{machine: windows-2025, lot: 'vrai divers 1020'}]
+        lot: ['vrai traces-nous-a 1020','vrai divers 1020','vrai traces-nous-b 1020','vrai traces-nous-c 1020','vrai ouvre 1020']
+        exclude: [{machine: windows-11-arm, lot: 'vrai traces-nous-b 1020'}, {machine: windows-11-arm, lot: 'vrai traces-nous-c 1020'}]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
