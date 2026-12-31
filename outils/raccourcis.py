@@ -388,7 +388,27 @@ def essai_variantes():
             dire(nom,n,ok,ascii(t),suite); presser(0,0x1B); en_attente(90)
         dire('VARIANTE',nom,bons,'sur 6'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(6)
     journal(30)
-f_={'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+def essai_remedes():
+    # Le panneau ne s'ouvre qu'une fois : est-ce son programme, resté de l'Explorateur d'avant ?
+    def ecarter():
+        while True: silence('taskkill /f /im wsl.exe'); time.sleep(.7)
+    import threading; threading.Thread(target=ecarter,daemon=True).start()
+    def hote(): return [(i,n) for i,n in vue()['p'].items() if n=='TextInputHost.exe']
+    def essayer():
+        [presser(0,k) for k in (0x53,0x4D,0x49,0x4C,0x45)]; time.sleep(2); presser(0,0x0D); time.sleep(1.2); presser(0,0x1B); time.sleep(.4); t=texte_note(); return any(ord(c)>0x2000 for c in t),ascii(t)
+    place()
+    for remede in {'remedesA':['rien','fermer'],'remedesB':['deux','fermer-pendant']}[ETAPE]:
+        bons=0
+        for n in range(6):
+            devant_note(); f=fen('Notepad'); h=u.FindWindowExW(H(f[0]),None,'Edit',None); u.SendMessageW(H(h),0x0C,0,C.c_wchar_p('')); a=hote()
+            if remede=='fermer': silence('taskkill /f /im TextInputHost.exe'); time.sleep(1)
+            presser(WIN,0xBE); attendre(barre_windows,25)
+            if remede=='fermer-pendant': time.sleep(1); silence('taskkill /f /im TextInputHost.exe')
+            time.sleep(9); b=hote()
+            if remede=='deux': presser(WIN,0xBE); time.sleep(3)
+            ok,t=essayer(); bons+=ok; dire('REMEDE',remede,n,ok,t,'avant',a,'ensuite',b); presser(0,0x1B); en_attente(90); dire('   parti',hote())
+        dire('PANNEAU remède',remede,bons,'sur 6')
+f_={'remedesA':essai_remedes,'remedesB':essai_remedes,'variantesA':essai_variantes,'variantesB':essai_variantes,'variantesC':essai_variantes,'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:
