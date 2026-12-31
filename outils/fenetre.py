@@ -17,7 +17,14 @@ def noter(quoi):
 def proc(f,m,w,l):
     if m==0x11:
         noter('question')
-        if sorte=='retient': time.sleep(1.5); noter('question, 1,5 s après')
+        if sorte=='retient':
+            # Comme un programme qui demande d'enregistrer : il ne répond pas encore à Windows, mais sa fenêtre vit.
+            fin=time.time()+1.5; x=W.MSG(); u.PeekMessageW.argtypes=[C.POINTER(W.MSG),H,W.UINT,W.UINT,W.UINT]; dit=False
+            while time.time()<fin:
+                while u.PeekMessageW(C.byref(x),None,0,0,1): u.DispatchMessageW(C.byref(x))
+                if not dit and u.IsWindowVisible(f): dit=True; noter('elle est à l\'écran')
+                time.sleep(.01)
+            noter('question, 1,5 s après')
         return 1
     if m==0x16: noter(f'fin {w}'); return 0
     if m==2: u.PostQuitMessage(0); return 0

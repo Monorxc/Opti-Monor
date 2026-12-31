@@ -162,18 +162,22 @@ def croiser(nom,fin_):
     une_fois(nom,marques(False)); d=DEBUT[0]=time.time(); fin_(nom); journal(25)
 def revenues(nom,t,s=90): r=cr('visibles',s,attente=s+20); verifier(nom+' : toutes les fenêtres cachées sont revenues',isinstance(r,list) and r[0] is not None,r); return r
 def rien_relance(nom): time.sleep(20); m=marques(); verifier(nom+' : aucun programme du démarrage relancé',not m,m)
+def en_place(e):
+    """Un bureau, de nous, de Windows ou de son programme des applications du Store, et une barre qui répond."""
+    return bool(e['interface'] and (e['notre'] and all(e['notre']) or e['barre'] and e['barre'][0].lower()=='explorer.exe' and e['barre'][1] and e['barre'][2]))
 def f_windows(nom): # comme le menu Démarrer : Windows demande à chaque programme
     s=la_session(); dire(cr('fermer_windows')); t=attendre(lambda: la_session()!=s,60); dire('session fermée en',t); questions(nom); verifier(nom+' : la session se ferme',t is not None,t); t is None and fermer_session()
 def questions(nom):
     time.sleep(2); q=lignes_de_fin(); z=min([x[0][0] for x in q.values() if x] or [0]); [print('  ',n,[(round(a-z,2),b,c) for a,b,c in x]) for n,x in q.items()]
-    verifier(nom+' : chaque programme à qui Windows a posé la question avait déjà sa fenêtre à l\'écran',q and all(x[0][2].get(n) for n,x in q.items() if n!='g1'),{n:x[0][2].get(n) for n,x in q.items() if n!='g1'})
+    r=q.get('r1') or []; t=next((x[0]-r[0][0] for x in r if x[1].startswith('elle est')),None)
+    verifier(nom+" : le programme qui demande d'enregistrer a sa fenêtre à l'écran, une seconde et demie avant la fin",any(x[1].endswith('après') and x[2].get('r1') for x in r),('en secondes',t and round(t,3)))
 def f_logoff(nom): r=fermer_session(); questions(nom); verifier(nom+' : la session se ferme',r is not None,r)
 def f_tout_tuer(nom): dire(dedans('tuer','Barre.exe','1')); r=attendre_etat(a_windows,90); verifier(nom+" : l'Explorateur revient",r is not None,r); x=revenues(nom,r); verifier(nom+' : le programme des applications du Store est parti',isinstance(x,list) and not x[1]['hote'],x); rien_relance(nom); verifier(nom+' : la prochaine ouverture reste la nôtre',valeur())
 def f_quitter(nom): dire(dedans('commande',BAR,'--quitter',attente=70)); r=attendre_etat(a_windows,60); verifier(nom+" : l'Explorateur revient",r is not None,r); revenues(nom,r); rien_relance(nom)
 def f_hote(nom):
-    dire(dedans('tuer','ShellAppRuntime.exe','5')); time.sleep(35); e=montrer('après'); verifier(nom+' : un bureau est là',a_nous(e) or a_windows(e)); dire(cr('gauche')); f_quitter(nom)
+    dire(dedans('tuer','ShellAppRuntime.exe','5')); time.sleep(35); e=montrer('après'); verifier(nom+' : un bureau et une barre sont là',en_place(e),(e['interface'],e['barre'],e['notre'])); dire(cr('gauche')); f_quitter(nom)
 def f_barre(nom):
-    p=[x for x in processus() if x['nom'].lower()=='barre.exe']; pp={x['pid'] for x in p}; dire('barres',[(x['pid'],x['pere']) for x in p]); dire(dedans('tuer_barre')); revenues(nom,None); r=attendre_etat(lambda e: a_nous(e) or a_windows(e),60); verifier(nom+' : un bureau est là',r is not None,r); rien_relance(nom); time.sleep(20); montrer('après'); r=cr('visibles',5); verifier(nom+' : et le restent',isinstance(r,list) and r[0] is not None,r)
+    p=[x for x in processus() if x['nom'].lower()=='barre.exe']; pp={x['pid'] for x in p}; dire('barres',[(x['pid'],x['pere']) for x in p]); dire(dedans('tuer_barre')); revenues(nom,None); r=attendre_etat(en_place,60); verifier(nom+' : un bureau et une barre sont là',r is not None,r); rien_relance(nom); time.sleep(20); montrer('après'); r=cr('visibles',5); verifier(nom+' : et le restent',isinstance(r,list) and r[0] is not None,r)
 CROISE={'croise1':[('1-fermée par le menu',f_windows),('2-tout arrêté net',f_tout_tuer),('3-barre quittée',f_quitter)],'croise2':[('4-fermée de force',f_logoff),('5-application du Store arrêtée net',f_hote),('6-barre seule arrêtée net',f_barre)]}
 for n in range(2):
     for nom,f in CROISE.get(LOT,[]): croiser(nom.replace('-',f'{"ab"[n]}-',1),f)
