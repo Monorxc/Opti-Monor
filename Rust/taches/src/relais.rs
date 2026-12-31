@@ -49,7 +49,15 @@ fn ouvrir(chez: &str, de_windows: &[String]) -> bool {
     if let Some(p) = remplacer::page_voulue(de_windows) {
         avec.extend(["--page".into(), p.into()]);
     }
-    let Some(p) = droits::avec_les_miens(&exe, &avec) else { return false };
+    let fin = Instant::now() + PATIENCE;
+    // Dans un fil à part : devant un fichier abîmé, Windows peut poser une question et ne rendre la main qu'après la réponse.
+    let (dire, savoir) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        use windows::Win32::System::Diagnostics::Debug::*;
+        let _ = unsafe { SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, None) };
+        let _ = dire.send(droits::avec_les_miens(&exe, &avec));
+    });
+    let Ok(Some(p)) = savoir.recv_timeout(PATIENCE) else { return false };
     unsafe {
         let _ = AllowSetForegroundWindow(GetProcessId(p.0));
         let code = || {
@@ -57,15 +65,11 @@ fn ouvrir(chez: &str, de_windows: &[String]) -> bool {
             let _ = GetExitCodeProcess(p.0, &mut c);
             c
         };
-        let fin = Instant::now() + PATIENCE;
-        loop {
-            let reste = fin.saturating_duration_since(Instant::now());
-            match WaitForMultipleObjects(&[pret, p.0], false, reste.as_millis() as u32) {
-                WAIT_OBJECT_0 => break,
-                // Parti tout de suite : il a passé la main à celui déjà ouvert (0), ou il est tombé.
-                x if x.0 == WAIT_OBJECT_0.0 + 1 => return code() == 0,
-                _ => return false,
-            }
+        match WaitForMultipleObjects(&[pret, p.0], false, fin.saturating_duration_since(Instant::now()).as_millis() as u32) {
+            WAIT_OBJECT_0 => {}
+            // Parti tout de suite : il a passé la main à celui déjà ouvert (0), ou il est tombé.
+            x if x.0 == WAIT_OBJECT_0.0 + 1 => return code() == 0,
+            _ => return false,
         }
         // Ouvert. S'il tombe dans les premières secondes, il tomberait aussi la prochaine fois.
         WaitForSingleObject(p.0, VEILLE.as_millis() as u32) != WAIT_OBJECT_0 || code() == 0

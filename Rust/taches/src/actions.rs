@@ -297,7 +297,10 @@ mod essais {
     #[test]
     fn priorite_et_coeurs() {
         let x = Temoin::nouveau();
-        assert_eq!(PRIORITES[priorite(x.1).unwrap()].0, NORMAL_PRIORITY_CLASS);
+        // Un programme lancé par un autre en priorité basse en hérite : on part d'une valeur choisie.
+        let normale = PRIORITES.iter().position(|p| p.0 == NORMAL_PRIORITY_CLASS).unwrap();
+        donner_priorite(x.1, normale).unwrap();
+        assert_eq!(priorite(x.1), Some(normale));
         donner_priorite(x.1, 4).unwrap();
         assert_eq!(priorite(x.1), Some(4));
         let (_, s) = affinite(x.1).unwrap();
