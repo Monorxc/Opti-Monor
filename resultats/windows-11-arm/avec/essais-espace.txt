@@ -1,0 +1,50 @@
+test carte::essais::un_disque ... ok
+test carte::essais::surfaces_justes ... ok
+test chercher::essais::reconnaitre ... ok
+test corbeille::essais::a_la_fin ... ok
+test corbeille::essais::ce_que_disent_les_autres ... ok
+test corbeille::essais::ce_qui_ne_se_jette_pas ... ok
+test chercher::essais::dans_un_dossier ... ok
+test corbeille::essais::en_partie_en_ligne ... ok
+test corbeille::essais::la_place_dans_la_corbeille ... ok
+test corbeille::essais::jusqu_au_bout ... ok
+test corbeille::essais::par_un_detour ... ok
+test corbeille::essais::ici ... ok
+test lire::essais::apres_la_corbeille ... ok
+test corbeille::essais::plus_long_que_sa_place ... ok
+test lire::essais::en_vrai ... ignored, lit ce PC
+test corbeille::essais::les_installes_d_ici ... ok
+test lire::essais::dossier_ferme ... FAILED
+test carte::essais::les_petits ... ok
+test lire::essais::les_pieges ... ok
+test lire::essais::relire_un_dossier ... ok
+test lire::essais::un_dossier ... ok
+test lire::essais::pendant ... ok
+test mft::essais::fiches_abimees ... ok
+test mft::essais::la_vraie_taille ... ok
+test mft::essais::memoire_bornee ... ok
+test mft::essais::mesure ... ignored, écrit plus d'un gigaoctet
+test mft::essais::montrer_image ... ignored, écrit OPTI_IMAGE
+test mft::essais::une_image ... ok
+test mft::essais::vrai_disque ... ignored, lit le disque de Windows, en administrateur
+test lire::essais::relire_sans_se_tromper ... ok
+test lire::essais::passer ... ok
+test mft::essais::abimee ... ok
+
+failures:
+
+---- lire::essais::dossier_ferme stdout ----
+
+thread 'lire::essais::dossier_ferme' (9684) panicked at src\lire.rs:529:9:
+assertion `left == right` failed
+  left: (0, true, 1)
+ right: (1, true, 1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    lire::essais::dossier_ferme
+
+test result: FAILED. 28 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 3.48s
+
+error: test failed, to rerun pass `--lib`
