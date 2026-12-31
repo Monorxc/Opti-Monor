@@ -281,7 +281,10 @@ pub fn mettre_etat(e: u32) -> bool {
         la if voulu(la) => true,
         _ => {
             let f = barres().first().copied().unwrap_or(0);
-            demander(ABM_SETSTATE, f, 0, RECT::default(), e as isize).is_some() && (0..5).any(|n| {
+            let fait = demander(ABM_SETSTATE, f, 0, RECT::default(), e as isize).is_some();
+            // La place libre change : l'Explorateur va raccrocher les icônes du bureau à une autre grille.
+            crate::icones::remettre();
+            fait && (0..5).any(|n| {
                 if n > 0 {
                     std::thread::sleep(Duration::from_millis(40));
                 }

@@ -82,7 +82,12 @@ impl Aide {
             }
             let (b, (f, m)) = (self.boite.clone(), self.prevenir);
             let _ = std::thread::Builder::new().stack_size(256 << 10).spawn(move || {
-                let r = Ouverte::ouvrir().and_then(|mut o| o.demander(&d, INFINITE).ok()).unwrap_or_else(|| if choix || d == Demande::EpinglesMenu { Reponse::Rien } else { ici(&d) });
+                let r = match Ouverte::ouvrir() {
+                    // Partie, une demande d'ouverture n'est jamais refaite : Windows poserait sa question deux fois.
+                    Some(mut o) => o.demander(&d, INFINITE).unwrap_or(Reponse::Rien),
+                    None if choix || d == Demande::EpinglesMenu => Reponse::Rien,
+                    None => ici(&d),
+                };
                 if choix {
                     CHOIX.store(false, Ordering::Release);
                 }

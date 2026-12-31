@@ -115,7 +115,12 @@ import commun
 # WWAHost : l'écran « Compte Microsoft » d'une machine neuve, absent d'un PC normal.
 def net(quoi): silence('taskkill /im WWAHost.exe /f'); time.sleep(3); r=releve(quoi,5,2); return r+(commun.TOUS,)
 def une_prise(quoi):
-    ecrire_ini(Remplacer=1); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s'); return t
+    ecrire_ini(Remplacer=1); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s')
+    if not t:
+        try: photo('place-pas-prise')
+        except Exception as e: dire('   photo',repr(e))
+        dire('   programmes',[(p.get('nom'),p.get('pid')) for p in processus() if any(x in str(p.get('nom')).lower() for x in('explorer','barre','shell','werfault','sihost','winlogon'))]); dire('   fenêtre du bureau',u.GetShellWindow(),classe(u.GetShellWindow()) if u.GetShellWindow() else None,'barre de Windows',barre_windows()); journal(80)
+    return t
 def remise():
     """Après une panne non rattrapée : plus aucun des nôtres, un Explorateur neuf. Sinon l'essai suivant serait faussé."""
     if explorateur_la() and not nos() and not fen('CabinetWClass') and u.SendMessageTimeoutW(barre_windows(),0,0,0,2,3000,None): return

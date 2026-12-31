@@ -55,7 +55,7 @@ pub fn trop_recent(explorateur: u32) -> bool {
     age(explorateur).is_some_and(|a| a < LE_TEMPS_DE_NAITRE || lui != 0 && a.min(age(lui).unwrap_or(a)) < LE_TEMPS_DE_REGLER)
 }
 /// En secondes.
-fn age(pid: u32) -> Option<i64> {
+pub fn age(pid: u32) -> Option<i64> {
     let (mut debut, mut a, mut b, mut c) = Default::default();
     unsafe {
         let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;

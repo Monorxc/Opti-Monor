@@ -95,7 +95,7 @@ impl Barre {
                 Widget::Memoire => mesures(&|m| part('\u{E964}', m.ram)),
                 Widget::Processeur => mesures(&|m| part('\u{E950}', m.cpu)),
                 Widget::Graphique => mesures(&|m| m.gpu.map_or(vec![], |g| part('\u{E7F4}', g))),
-                Widget::Batteries => self.piles(),
+                Widget::Batteries => self.piles(false),
                 Widget::Volume => match self.etats.son {
                     Some((v, false)) => valeur(self.etats.dessin_son(), pour_cent(v), Ton::Texte, pour_cent(1.0)),
                     _ => vec![Icone(self.etats.dessin_son(), 14.0, Ton::Texte)],

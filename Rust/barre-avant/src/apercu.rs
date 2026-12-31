@@ -139,6 +139,7 @@ impl Barre {
             Cible::Musique(crate::musique::Ordre::Suivant) => seul("Suivant"),
             Cible::Musique(_) => self.mots_de(Cible::Ilot(Genre::Musique)),
             Cible::Caches => seul("Autres icônes"),
+            Cible::Reste => seul("Le reste de la barre"),
             Cible::Programme(n) => {
                 let e = self.entrees.get(n)?.clone();
                 Some((self.nom_de(&e), vec![]))
@@ -281,7 +282,7 @@ impl Barre {
                     }
                     let mut x = c.r.x + 8.0;
                     if let Some(i) = &icone {
-                        p.image_fit(i, rect(x, c.r.y + 7.0, 16.0, 16.0), 1.0);
+                        p.image_fit(&crate::encre::pour(i, pal.dark), rect(x, c.r.y + 7.0, 16.0, 16.0), 1.0);
                         x += 23.0;
                     }
                     p.text(&c.titre, rect(x, c.r.y + 1.0, if ici { c.croix.x } else { c.r.right() - 4.0 } - x - 3.0, TETE - 1.0), style(12.5, 550, pal.text, Align::Left));

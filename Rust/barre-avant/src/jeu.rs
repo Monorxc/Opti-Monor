@@ -187,6 +187,13 @@ impl Barre {
         self.demandee = Some(Demandee { f, regards: 0, bien: 0, redites: 0 });
         self.compter(T_CONFIRMER, VERIFIER[0]);
     }
+    /// Le jeu demandé est là, et Alt + Tab est de nouveau à Windows : si une autre fenêtre passe devant, c'est la personne qui repart.
+    pub fn arrivee_devant(&mut self, f: isize) {
+        if self.demandee.as_ref().is_some_and(|d| d.f == f) {
+            self.demandee = None;
+            self.arreter(T_CONFIRMER);
+        }
+    }
     pub fn confirmer_devant(&mut self) -> Result<()> {
         self.arreter(T_CONFIRMER);
         let Some(mut d) = self.demandee.take() else { return Ok(()) };

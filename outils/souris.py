@@ -41,7 +41,7 @@ titre('à côté'); une(('À côté',{})); dire('   carte',forme(CARTE+' - souri
 for x,y in((D-200,B-80),(D-200,B-300),(D-200,B-500),(D-15,B-80),(D-390,B-80),(D-395,B-80),(D-200,B-20),(D-430,B-80)): dire('    point',x-D,y-B,dessous(x,y))
 a=dessous(D-200,B-300),dessous(D-6,B-80),dessous(D-390,B-80); verifier('la souris traverse autour de la carte',not any(CARTE in (z or '') for z in a),a); clic(D-200,B-80,8)
 verifier('aucune carte n\'a pris le clavier','Opti Monor' not in (texte(u.GetForegroundWindow()) or ''),texte(u.GetForegroundWindow()))
-titre('la liste'); [toast(xml(f'Pour la liste {i}')) for i in range(8)]; toast(xml('Dans la liste',racine='launch="liste=1"'),'Essai.Clic'); time.sleep(9); touche(0x5B,0x4E); attendre(lambda:la(LISTE),3); time.sleep(1); l=rect(la(LISTE)); dire('   place',l); photo('liste'); H=l[1]+36
+titre('la liste'); [toast(xml(f'Pour la liste {i}')) for i in range(8)]; toast(xml('Dans la liste',racine='launch="liste=1"'),'Essai.Clic'); time.sleep(9); touche(0x5B,0x4E); attendre(lambda:la(LISTE),3); time.sleep(1); l=rect(la(LISTE)); dire('   place',l); photo('liste'); f=forme(LISTE+' - souris'); H=f['place'][1]+f['boite'][1]; dire('   haut de la liste',H)
 u.SetCursorPos(D-200,H+200); time.sleep(.3); u.mouse_event(0x800,0,0,C.c_ulong(-240&0xffffffff),0); time.sleep(.6); photo('liste-molette'); u.mouse_event(0x800,0,0,1200,0); time.sleep(.6)
 recu(); clic(D-200,H+100); time.sleep(4); x=recu(); verifier('la première s\'ouvre','[Essai.Clic|liste=1|0]' in x,x)
 if not la(LISTE): touche(0x5B,0x4E); attendre(lambda:la(LISTE),3); time.sleep(1)
