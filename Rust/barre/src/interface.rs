@@ -181,6 +181,8 @@ struct Interface {
 }
 thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, premier: None, second_pret: None, explorateur: HANDLE::default(), chutes: vec![], echecs: 0, a_ouvrir: None, guet: None, arrets: vec![], fond: (None, 0) }); }
 
+/// Au-delà, l'Explorateur revenu pour un moment est là pour longtemps.
+const RETOUR_COURT: Duration = Duration::from_secs(10);
 pub fn etat() -> Etat {
     ICI.with(|i| i.try_borrow().map_or(Etat::Non, |i| i.etat))
 }
@@ -561,6 +563,10 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                     i.passer(Etat::Attend(r));
                 }
                 if let Some(p) = r {
+                    // Son retour dure : il reprend ses raccourcis, et les fenêtres des bureaux de la barre ne se retrouveraient plus au clavier.
+                    if crate::bureaux_ici::etat().0 > 1 && i.pas_avant.is_some_and(|t| t.elapsed() > RETOUR_COURT) {
+                        crate::bureaux_ici::tout_remontrer();
+                    }
                     return (Some(if p == Pourquoi::Fond { 10_000 } else { 2000 }), None);
                 }
                 if i.ouvrir_le_bureau() {
@@ -655,7 +661,11 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                 }
                 i.pas_avant = Some(Instant::now() + Duration::from_secs(5));
                 // Un programme le redemande sans fin et ne s'installe jamais, ou notre bureau ne tient pas : pas d'allers et retours.
-                i.passer(if i.fond.1 > 3 || i.echecs >= ECHECS { Etat::Garde } else { Etat::Attend(None) });
+                let reste = i.fond.1 > 3 || i.echecs >= ECHECS;
+                if reste {
+                    crate::bureaux_ici::tout_remontrer();
+                }
+                i.passer(if reste { Etat::Garde } else { Etat::Attend(None) });
                 i.guetter();
                 return (Some(500), None);
             }

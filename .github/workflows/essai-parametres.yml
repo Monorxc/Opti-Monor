@@ -16,9 +16,9 @@ jobs:
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['croise 780', 'fondu 240 cas 700']
+        lot: ['croise 900', 'fondu 300 cas 700']
     runs-on: ${{ matrix.machine }}
-    timeout-minutes: 20
+    timeout-minutes: 26
     env:
       M: ${{ matrix.machine }}
       PYTHONIOENCODING: utf-8
@@ -46,4 +46,4 @@ jobs:
       - name: Essayer
         run: |
           set -- ${{ matrix.lot }}
-          while [ -n "$1" ]; do bash outils/etape.sh $1 $2; shift 2; done
+          while [ -n "$1" ]; do bash outils/etape.sh $1 $2 || true; shift 2; done

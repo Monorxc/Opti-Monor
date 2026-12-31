@@ -44,9 +44,10 @@ def bien_rangees(q):
     def ok():
         t=tem(); return len(t)==len(OU) and all((bool(u.IsWindowVisible(f)) and not masquee(f) and not u.GetPropW(f,'OptiMonor.Bureaux')) if OU[n]==ICI_[0] else (not u.IsWindowVisible(f) and bool(u.GetPropW(f,'OptiMonor.Bureaux'))) for n,f in t.items())
     t=attendre(ok,4); return verifier(q,t is not None,'' if t is not None else (ICI_[0],OU,ou_en_sont()))
+def meme_place(n,f): return rect(f)==RECT[n] or n=='t2' # agrandie : elle suit la barre de Windows
 def toutes_la(q):
     def ok(): t=tem(); return len(t)==len(OU) and all(u.IsWindowVisible(f) and not masquee(f) and not u.GetPropW(f,'OptiMonor.Bureaux') for f in t.values())
-    t=attendre(ok,10); return verifier(q,t is not None and all(rect(f)==RECT[n] for n,f in tem().items()),(t,ou_en_sont(),{n:(RECT[n],rect(f)) for n,f in tem().items() if rect(f)!=RECT[n]}))
+    t=attendre(ok,10); return verifier(q,t is not None and all(meme_place(n,f) for n,f in tem().items()),(t,ou_en_sont(),{n:(RECT[n],rect(f)) for n,f in tem().items() if rect(f)!=RECT[n]}))
 def aller(d): touches(0x11,0x5B,0x27 if d else 0x25); ICI_[0]+=1 if d else -1; time.sleep(.6)
 def bureau_neuf(): touches(0x11,0x5B,0x44); ICI_[0]=max([ICI_[0],*OU.values()])+1; time.sleep(.8)
 if CROISE:
@@ -93,16 +94,26 @@ def png(n,v):
             r=bytearray(LL*3); q=a[y*LL*4:(y+1)*LL*4]; r[0::3]=q[2::4]; r[1::3]=q[1::4]; r[2::3]=q[0::4]; p=((i//6*HH+y)*l*LL+i%6*LL)*3; o_[p:p+LL*3]=r
     c=lambda t,x: struct.pack('>I',len(x))+t+x+struct.pack('>I',zlib.crc32(t+x)); w=l*LL
     open(os.path.join(SORTIE,n+'.png'),'wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h*HH,8,2,0,0,0))+c(b'IDAT',zlib.compress(b''.join(b'\0'+bytes(o_[y*w*3:(y+1)*w*3]) for y in range(h*HH)),6))+c(b'IEND',b''))
+NOMS={}; u.WindowFromPoint.restype=H; u.WindowFromPoint.argtypes=[W.POINT]; u.GetAncestor.restype=H; u.GetAncestor.argtypes=[H,W.UINT]
+def court_nom(f):
+    if not f: return None
+    p=pid_de(f); NOMS.get(p) or NOMS.__setitem__(p,nom_de(p)); return f'{classe(f)[:16]}/{NOMS[p][:9]}{p}'+('*' if f==u.GetShellWindow() else '')+(f'~{masquee(f)}' if masquee(f) else '')
+def dessous():
+    """Sous un point vide de l'écran, et toutes les fenêtres qui le couvrent, de haut en bas : * tient la place, ~ masquée."""
+    L,T=u.GetSystemMetrics(0),u.GetSystemMetrics(1); f=u.WindowFromPoint(W.POINT(L-60,T-140)); return court_nom(u.GetAncestor(f,2)),[court_nom(x) for x in fenetres() if rect(x)[0]<=0 and rect(x)[1]<=0 and rect(x)[2]>=L and rect(x)[3]>=T]
 def fondu(nom,geste,s=4):
     """Tout ce qui change à l'écran, image par image : la part de points différents, et la part de noir."""
-    base=image(); d=time.time(); geste(); vus=[(0,base)]; n=0; t=[]; pire=0
+    base=image(); d=time.time(); geste(); vus=[(0,base)]; n=0; t=[]; pire=0; q=[]; der=dessous(); q.append((0,'',der))
     while time.time()-d<s:
         a=image(); n+=1
         if a!=vus[-1][1]:
             e=sum(a[i:i+3]!=vus[-1][1][i:i+3] for i in range(0,len(a),64))/(len(a)/64); noir=sum(a[i]<4 and a[i+1]<4 and a[i+2]<4 for i in range(0,len(a),64))/(len(a)/64); pire=max(pire,noir)
             if e>.03: t.append((round(time.time()-d,3),round(e,2),round(noir,2))); vus.append((time.time()-d,a))
+        if s<10:
+            z=dessous()
+            if z!=der: der=z; q.append((round(time.time()-d,3),z))
         time.sleep(.004)
-    dire('fondu',nom,n,'regards ; menu de Windows devant',nom_de(pid_de(u.GetForegroundWindow() or 0)) in('StartMenuExperienceHost.exe','SearchHost.exe'),'; changements (seconde, part changée, part noire)',t[:40],'noir au départ',round(sum(base[i]<4 and base[i+1]<4 and base[i+2]<4 for i in range(0,len(base),64))/(len(base)/64),2),'au pire',round(pire,2)); png('film-'+nom,[a for _,a in vus[:18]])
+    dire('fondu',nom,n,'regards ; menu de Windows devant',nom_de(pid_de(u.GetForegroundWindow() or 0)) in('StartMenuExperienceHost.exe','SearchHost.exe'),'; changements (seconde, part changée, part noire)',t[:40],'noir au départ',round(sum(base[i]<4 and base[i+1]<4 and base[i+2]<4 for i in range(0,len(base),64))/(len(base)/64),2),'au pire',round(pire,2)); [print('       ',x,flush=True) for x in q[:40]]; png('film-'+nom,[a for _,a in vus[:18]])
 if PARTIE=='fondu':
     for i in range(4):
         fondu(f'aller{i}',GESTES['Paramètres']); fermer([f for f in montrees() if classe(f)=='ApplicationFrameWindow']); fondu(f'retour{i}',lambda:None,34)
@@ -127,7 +138,7 @@ if CROISE:
     temoin('t4','mere'); i=0
     while time.time()<FIN-330 and i<8:
         titre(f'Tour {i+1}'); aller(True); bien_rangees('bureau 2'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); verifier('Paramètres sur le bureau 2, sans l\'Explorateur',r['t'] and not r['explorer'],(r['t'],r['explorer'])); bien_rangees('les autres restent cachées'); aller(False); bien_rangees('bureau 1, le programme de Windows ouvert'); verifier('Paramètres s\'y voient aussi',cadre_ouvert()); aller(True); bien_rangees('bureau 2 de nouveau'); i==0 and photo('croise-tour')
-        if i%2: tuer('ShellAppRuntime.exe',1); verifier('arrêté d\'un coup : notre bureau revient',attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),20) is not None,etat()); time.sleep(1); bien_rangees('rien de perdu ni de remontré'); aller(False); bien_rangees('bureau 1 après'); aller(True); bien_rangees('bureau 2 après'); fermer(cadre_ouvert()); time.sleep(1)
+        if i==1: tuer('ShellAppRuntime.exe',1); verifier('arrêté d\'un coup : notre bureau revient',attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),20) is not None,etat()); time.sleep(1); bien_rangees('rien de perdu ni de remontré'); aller(False); bien_rangees('bureau 1 après'); aller(True); bien_rangees('bureau 2 après'); fermer(cadre_ouvert()); time.sleep(1)
         else: fermer(r['f']); dire('repos',repos()); bien_rangees('après son départ')
         aller(False); i+=1
     titre('Il plante : l\'Explorateur revient de lui-même, puis repart'); aller(True); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); tuer('ShellAppRuntime.exe',5); e=attendre(explorateur_la,30); time.sleep(1); dire('Explorateur là en',e,ou_en_sont()); photo('croise-plante'); t=attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),150,.3); verifier('notre bureau revient',t is not None,(t,etat())); time.sleep(2); bien_rangees('mêmes bureaux après le retour'); aller(False); bien_rangees('bureau 1'); fermer(cadre_ouvert()); time.sleep(1)
@@ -135,8 +146,13 @@ if CROISE:
     def tuer_pids(v):
         h=[k.OpenProcess(1,False,p) for p in v]; [k.TerminateProcess(x,9) for x in h if x]; [k.CloseHandle(x) for x in h if x]
     def remise(q):
-        t=attendre(explorateur_la,60); time.sleep(3); toutes_la(q+' : toutes les fenêtres sont remontrées'); verifier(q+' : un Explorateur, plus de ShellAppRuntime, aucun dossier',t is not None and len(des('explorer.exe'))==1 and not des('ShellAppRuntime.exe') and not [f for f in fenetres() if classe(f)=='CabinetWClass'],(t,etat())); photo('croise-'+q.split()[0])
+        t=attendre(explorateur_la,60); time.sleep(3); toutes_la(q+' : toutes les fenêtres sont remontrées'); verifier(q+(' : un Explorateur, plus de ShellAppRuntime, aucun dossier' if q=='garde' else ' : l\'Explorateur est revenu, aucun dossier'),t is not None and (q!='garde' or len(des('explorer.exe'))==1 and not des('ShellAppRuntime.exe')) and not [f for f in fenetres() if classe(f)=='CabinetWClass'],(t,etat())); photo('croise-'+q.split()[0])
         verifier(q+' : la liste des fenêtres cachées est vide',not [x for x in os.listdir(D) if x.startswith('bureaux-')],os.listdir(D))
+    titre('Trois arrêts de suite : l\'Explorateur fait le travail, et l\'application reste ouverte'); aller(True); bien_rangees('bureau 2'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); tuer('ShellAppRuntime.exe',1); attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),20); time.sleep(1); bien_rangees('troisième arrêt, rien de perdu'); fermer(cadre_ouvert()); time.sleep(2)
+    r=ouvrir('Paramètres',GESTES['Paramètres'],s=60,garder=True); dire('par l\'Explorateur',r['t'],r['explorer'],ou_en_sont()); t=attendre(lambda: all(u.IsWindowVisible(f) and not u.GetPropW(f,'OptiMonor.Bureaux') for f in tem().values()),90,.3); verifier('il reste : les fenêtres de tous les bureaux de la barre reviennent',t is not None and explorateur_la(),(t,ou_en_sont())); photo('croise-reste'); fermer(cadre_ouvert()); t=attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),150,.3); verifier('application fermée, notre bureau revient',t is not None,(t,etat())); time.sleep(3); dire(ou_en_sont()); journal(14)
+    commande=lambda a: S.run([BARRE,a,'--donnees',D],timeout=60,**RIEN); commande('--quitter'); attendre(explorateur_la,30); time.sleep(3); toutes_la('la barre fermée : toutes les fenêtres')
+    if len(des('Barre.exe'))==0: S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
+    attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),180,.3); time.sleep(4); [aller(False) for _ in range(2)]; ICI_[0]=0; dire('après réouverture',ou_en_sont()); OU={n:(0 if u.IsWindowVisible(f) else 1) for n,f in tem().items()}
     titre('La barre seule est tuée'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); b=[f for f in fenetres(False) if classe(f)=='OptiMonor.Barre']; dire(ou_en_sont(),etat()); tuer_pids([pid_de(b[0])]); remise('secours'); attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),150,.3); time.sleep(4); fermer(cadre_ouvert()); repos(); OU={n:0 for n in OU}; ICI_[0]=0; bien_rangees('la barre rouverte : un seul bureau, tout est là')
     titre('Tous nos programmes sont tués d\'un coup : le gardien de Windows'); bureau_neuf(); bien_rangees('tout est caché'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); dire('avant',ou_en_sont(),etat(),[open(os.path.join(D,x),encoding='utf-8').read().replace('\n',' ; ') for x in os.listdir(D) if x.startswith('secours')]); os.path.exists(os.path.join(D,'garde.txt')) and os.remove(os.path.join(D,'garde.txt')); tuer_pids(barres_()); tuer_pids(barres_()); dire('restent',barres_()); remise('garde'); dire('garde.txt',open(os.path.join(D,'garde.txt'),'rb').read() if os.path.exists(os.path.join(D,'garde.txt')) else None); verifier('la barre n\'est pas revenue à moitié',not barres_(),barres_()); fermer(cadre_ouvert())
     S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); verifier('rouverte ensuite',attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),180) is not None,etat()); time.sleep(4); ICI_[0]=0; OU={n:0 for n in OU}; bien_rangees('rien de perdu'); bureau_neuf(); bien_rangees('un bureau neuf, tout caché')

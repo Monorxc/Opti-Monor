@@ -17,7 +17,7 @@ use std::cell::RefCell;
 use std::os::windows::io::AsRawHandle;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::core::*;
@@ -42,11 +42,21 @@ const TOUJOURS_RIEN: Duration = Duration::from_millis(2500);
 const REDEMANDER: u8 = 2;
 /// Plus aucune application ouverte depuis ce temps : il est fermé. La suivante s'ouvre tout de suite si elle vient avant.
 const APRES_LA_DERNIERE: Duration = Duration::from_secs(30);
-/// Il s'est mal ouvert ou s'est arrêté seul tant de fois : l'Explorateur fait de nouveau le travail, jusqu'à la prochaine ouverture de la barre.
+/// Il s'est mal ouvert ou s'est arrêté seul tant de fois : l'Explorateur fait de nouveau le travail pendant un moment.
 const ECHECS: usize = 3;
 /// Tout ce temps après son arrivée, une application ouverte avant lui est encore surveillée.
 const DEJA: Duration = Duration::from_secs(8);
-static RATES: AtomicUsize = AtomicUsize::new(0);
+static RATES: Mutex<Vec<Instant>> = Mutex::new(vec![]);
+/// Passé ce temps, un échec est oublié : trois pannes en un mois ne sont pas trois pannes de suite.
+const OUBLI: Duration = Duration::from_secs(600);
+fn rates(un_de_plus: bool) -> usize {
+    let mut v = RATES.lock().unwrap_or_else(|e| e.into_inner());
+    v.retain(|t| t.elapsed() < OUBLI);
+    if un_de_plus {
+        v.push(Instant::now());
+    }
+    v.len()
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Etape {
@@ -109,7 +119,7 @@ fn demarrage_fait() -> bool {
 }
 /// Il pourra montrer les applications du Store quand l'Explorateur sera parti.
 pub fn capable() -> bool {
-    interface::le_vrai_bureau() && RATES.load(Ordering::Relaxed) < ECHECS && programme().is_file() && demarrage_fait()
+    interface::le_vrai_bureau() && rates(false) < ECHECS && programme().is_file() && demarrage_fait()
 }
 fn possible() -> bool {
     interface::etat() == interface::Etat::Tenue && capable()
@@ -161,7 +171,7 @@ impl Hote {
     }
     /// Il n'a pas pu s'ouvrir, ou ne tient plus : notre bureau reprend la place, et l'Explorateur ouvrira ce qui attend.
     fn abandonner(&mut self, pourquoi: &str) -> Vec<String> {
-        let n = RATES.fetch_add(1, Ordering::Relaxed) + 1;
+        let n = rates(true);
         noter(&format!("applications du Store : {pourquoi}, l'Explorateur revient les ouvrir ({n} sur {ECHECS})"));
         self.arreter();
         self.passer(Etape::Rien);
@@ -332,7 +342,7 @@ pub fn mort() {
         let mut h = i.try_borrow_mut().ok()?;
         let code = h.lui.as_mut().and_then(|l| l.0.try_wait().ok().flatten()).and_then(|c| c.code());
         let code = code.filter(|_| h.etape == Etape::La)?;
-        RATES.fetch_add(1, Ordering::Relaxed);
+        rates(true);
         noter(&format!("{NOM} s'est arrêté (code {code:#x}) : les applications du Store ouvertes ne répondent peut-être plus"));
         h.lui = None;
         secours::noter_hote(None);
