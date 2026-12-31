@@ -35,9 +35,14 @@ def journal(n=30,grave=False):
             JOURNAUX.insert(0,'GRAVE '+f'explorateurs {ex}, barres {ba}, bureau à nous {bureau_a_nous()}, fenêtres {fe}, secours {se} / '+' / '.join(x[6:] for x in l[-14:])[:1800])
         elif len(JOURNAUX)<3: JOURNAUX.append('JOURNAL '+' / '.join(x[6:] for x in l[-14:])[:1500])
     except OSError: pass
-def prendre():
-    """La barre à la place de l'Explorateur, sans souvenir des arrêts d'avant."""
-    commande('--quitter',s=30)
+def dossiers_ouverts():
+    """Un Explorateur relancé alors qu'un autre tient déjà la place n'ouvre qu'un dossier : il retient la barre. Compté, puis fermé, comme par la personne."""
+    v=[f for f in fenetres() if classe(f)=='CabinetWClass']; [u.PostMessageW(f,0x10,0,0) for f in v]; v and time.sleep(1); return len(v)
+DOSSIERS=[]
+def prendre(garder=False,*args):
+    """La barre à la place de l'Explorateur, sans souvenir des arrêts d'avant ; `garder` : comme après une coupure, tout ce qu'elle avait noté est là."""
+    if garder: S.Popen([BARRE,'--langue','fr','--donnees',D,*args],creationflags=0x8,**RIEN); r=attendre(lambda: bureau_a_nous() and not expl(),180,.2); time.sleep(2.5); return r
+    commande('--quitter',s=30); DOSSIERS.append(dossiers_ouverts())
     for x in os.listdir(D):
         if x.startswith('secours') or x=='barre.ini':
             try: os.remove(os.path.join(D,x))
@@ -94,8 +99,8 @@ def tout_visible(s=40):
     r=attendre(lambda: not ecarts({},0),s,.05); return r,ecarts({},0)
 u.SetPropW.argtypes=[H,W.LPCWSTR,V]; note('délai de mise en avant retiré',bool(u.SystemParametersInfoW(0x2001,0,None,0)))
 r=random.Random(20261231)
-if LOT!='prises': note('la barre prend la place, secondes',prendre())
-if LOT!='prises' and not bureau_a_nous(): rate('la barre n\'a pas pris la place'); journal()
+if LOT not in('prises','magasin'): note('la barre prend la place, secondes',prendre())
+if LOT not in('prises','magasin') and not bureau_a_nous(): rate('la barre n\'a pas pris la place'); journal()
 [ouvrir(*x) for x in SORTES]; souvenir(); OU=placer(); ici=0; nb=1
 
 def aller(n):
@@ -181,7 +186,7 @@ def prises():
         if m!=sorted(LA): raise SystemError(f'mise en place : masquées {m}')
     for i in range(N):
         if time.time()>FIN: break
-        commande('--quitter',s=40); attendre(expl,40); time.sleep(3); installer(); tue=i%3!=0; faits+=1
+        commande('--quitter',s=40); attendre(expl,40); time.sleep(3); DOSSIERS.append(dossiers_ouverts()); installer(); tue=i%3!=0; faits+=1
         open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n'); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours')]
         a=time.time(); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
         if tue:
@@ -199,15 +204,45 @@ def prises():
         if e: rate(f'{d} {i+1}',e[:8]); journal(25)
         else: bons+=1
         etats_gardes(f'{d} {i+1}')
-    note('prises de place avec deux bureaux de Windows',f'{bons} / {faits}'); note('secondes pour prendre la place',durees)
+    note('prises de place avec deux bureaux de Windows',f'{bons} / {faits}'); note('secondes pour prendre la place',durees); note('dossiers ouverts pour rien avant chaque prise',DOSSIERS)
     # Un programme au-dessus de la barre sur l'autre bureau : l'Explorateur doit rester, rien ne doit bouger.
     commande('--quitter',s=40); attendre(expl,40); time.sleep(3); installer(); touches(*DROITE); time.sleep(1.5); ouvrir('s1','normale',True); touches(*GAUCHE); time.sleep(1.5); m=masquees(); note('le protégé est bien sur l\'autre bureau','s1' in m); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); time.sleep(45)
     x=(bool(expl()),bureau_a_nous(),masquees()==m); (note if x==(True,False,True) else rate)('programme protégé sur l\'autre bureau : l\'Explorateur reste, rien n\'a bougé',x); journal(8)
+def notre_place(): return not expl() and any(u.GetPropW(f,'OptiMonor.Bureau') for f in fenetres(False) if classe(f)=='Progman')
+def magasin():
+    """Une application du Store ouverte et des fenêtres sur un autre bureau de Windows, au moment où la barre prend la place : l'hôte s'ouvre juste après la reprise des bureaux."""
+    LA=['b1','d1','e1','a3']; hote=lambda: des('ShellAppRuntime.exe'); store=lambda: [f for f in fenetres() if classe(f)=='ApplicationFrameWindow' and not masque(f)]
+    def installer():
+        commande('--quitter',s=40); attendre(expl,60); time.sleep(3); dossiers_ouverts()
+        if natifs()<2: note('second bureau de Windows obtenu par',second_bureau(lambda: touches(CTRL,WIN,0x44)))
+        for _ in range(3): touches(*GAUCHE); time.sleep(.8)
+        t=temoins(); [u.PostMessageW(t[n],0x800b,1,0) for n in LA]; attendre(lambda: masquees()==sorted(LA),8); m=masquees()
+        if m!=sorted(LA): raise SystemError(f'mise en place : masquées {m}')
+        if not store(): S.run(['cmd','/c','start','','ms-settings:about'],**RIEN)
+        if attendre(store,40) is None: raise SystemError('Paramètres ne s\'ouvre pas, même avec l\'Explorateur')
+        time.sleep(3); [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours')]; open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n')
+        a=time.time(); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); r=attendre(notre_place,150,.1); q=attendre(lambda: hote() and store(),60,.1); note('place prise, puis hôte ouvert, secondes',(r,q)); time.sleep(3)
+        if r is None or q is None: rate('place ou hôte absents',(r,q)); journal(grave=True)
+        return {**placer(),**{n:1 for n in LA}}
+    for tour in range(3):
+        if time.time()>FIN: break
+        OU=installer(); ici=0; e=juste(OU,0); m=masquees(); (rate if e or m else note)(f'magasin {tour+1} : bureaux repris, hôte ouvert',e or m or 'juste'); bons=0; faux=[]
+        for i in range(20):
+            touches(*(DROITE if ici==0 else GAUCHE)); ici=1-ici; e=juste(OU,ici); s=store()
+            if e or not s: faux.append((i,e[:3],len(s)))
+            else: bons+=1
+        (rate if faux else note)(f'magasin {tour+1} : changements avec Paramètres à l\'écran',f'{bons} / 20 {faux[:3]}')
+        if ici==0: touches(*DROITE); juste(OU,1)
+        if tour==2:
+            # Fermée : trente secondes plus tard, notre bureau reprend la place, et les bureaux de la barre n'ont pas bougé.
+            [u.PostMessageW(f,0x10,0,0) for f in store()]; r=attendre(lambda: bureau_a_nous() and not hote(),90); time.sleep(3); e=juste(OU,1); (rate if r is None or e else note)('hôte parti, notre bureau reprend la place',(r,e or 'juste')); touches(*GAUCHE); e=juste(OU,0); (rate if e else note)('puis un changement',e or 'juste')
+        else:
+            tous=[x['pid'] for x in des('Barre.exe')]; a=time.time(); tuer([pid_de(f) for f in fenetres(False) if classe(f)=='OptiMonor.Barre'][:1] if tour==0 else tous); q,e=tout_visible(60); r=attendre(lambda: expl() or notre_place(),90); (rate if e or r is None else note)(f'magasin {tour+1} : arrêt forcé ({"barre" if tour==0 else "barre et secours"}), hôte ouvert',e or f'tout revient en {q} s, barre et bureau {r} s plus tard'); r is None and journal(grave=True); time.sleep(6)
 def tuer(pids):
     for p in pids: h=k.OpenProcess(1,False,p); h and k.TerminateProcess(h,9)
 def arrets():
     global OU,ici,nb
-    faits=0; bons=0; temps={}; perdues=0; tort=0; cachees_=[]; retours=[]
+    faits=0; bons=0; temps={}; perdues=0; tort=0; cachees_=[]; retours=[]; reouv=[]
     for i in range(N):
         if time.time()>FIN: break
         sorte='tout' if i%5==4 else 'barre et secours' if i%5==2 else 'barre'
@@ -220,7 +255,9 @@ def arrets():
         chef=[pid_de(f) for f in fenetres(False) if classe(f)=='OptiMonor.Barre']; tous=[x['pid'] for x in des('Barre.exe')]
         a=time.time(); tuer(chef[:1] if sorte=='barre' else tous)
         if sorte=='tout': [S.run(['taskkill','/f','/pid',str(x['pid'])],**RIEN) for x in des('cmd.exe') if x['pere'] in tous] # le gardien aussi : comme une coupure, seule la réouverture peut rattraper
-        if sorte=='tout': time.sleep(1); prendre()
+        if sorte=='tout':
+            # La réouverture rattrape : à la main, ou par `Depart.exe` quand Windows s'ouvre sans l'Explorateur.
+            time.sleep(1); vide=not expl(); prendre(True,*(['--sans-explorateur'] if i%10==9 and vide else [])); reouv.append(('sans Explorateur' if i%10==9 and vide else 'ordinaire',len(ecarts({},0))))
         q,e=tout_visible(60); faits+=1; temps.setdefault(sorte,[]).append(round(time.time()-a,1))
         if e: perdues+=sum('revenue' in str(x[1]) for x in e); tort+=sum('tort' in str(x[1]) for x in e); rate(f'arrêt {i+1} ({sorte})',e); journal()
         else: bons+=1
@@ -228,8 +265,8 @@ def arrets():
         if (x:=attendre(lambda: expl() or bureau_a_nous(),90,.1)) is None: rate(f'arrêt {i+1} ({sorte}) : ni l\'Explorateur ni la barre'); journal(grave=True)
         else: retours.append(round(x,1))
         time.sleep(3); dire('arrêt',i+1,sorte,len(caches)-1,'cachées',e or 'tout est revenu',temps[sorte][-1],'s')
-    note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); note('puis barre et bureau revenus en',retours); etats_gardes('Après les arrêts')
-try: {'changements':changements,'arrets':arrets,'prises':prises}[LOT]()
+    note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); note('puis barre et bureau revenus en',retours); note('réouvertures après une coupure de tout, et ce qui manquait alors',reouv); note('dossiers ouverts pour rien avant chaque prise',DOSSIERS); etats_gardes('Après les arrêts')
+try: {'changements':changements,'arrets':arrets,'prises':prises,'magasin':magasin}[LOT]()
 except Exception as e:
     import traceback; traceback.print_exc(); rate('le banc s\'est arrêté',traceback.format_exc()[-600:]); journal()
 c1=temoins().get('g1'); note('la fenêtre cachée par son programme : fois où elle a été montrée',u.GetPropW(c1,'Temoin.Vues') or 0 if c1 else 'disparue')

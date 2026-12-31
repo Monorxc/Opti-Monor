@@ -14,6 +14,13 @@ def commande(a):
     try: S.run([BARRE,a,'--donnees',D],timeout=60,**RIEN)
     except S.TimeoutExpired: dire(a,'trop long')
 def bureau_a_nous(): f=u.GetShellWindow(); return bool(f and u.GetPropW(f,'OptiMonor.Bureau'))
+def sans_lui():
+    """Notre bureau fait le travail. La place peut être prêtée au programme de Windows qui montre les applications du Store."""
+    f=None; s=u.GetShellWindow()
+    if s and nom_de(pid_de(s)).lower()=='explorer.exe': return False
+    while f:=u.FindWindowExW(None,f,'Progman',None):
+        if u.GetPropW(f,'OptiMonor.Bureau'): return True
+    return False
 def barre_windows():
     f=None
     while f:=u.FindWindowExW(None,f,'Shell_TrayWnd',None):
@@ -36,7 +43,7 @@ def essayer(nom,quoi):
     q=sonde(nom)
     if not q.get('ok'): time.sleep(3); q=sonde(nom) # une machine neuve a parfois un moment d'absence
     verifier(quoi,q.pop('ok',False),json.dumps(q,ensure_ascii=False)[:500])
-    if not verifier('   sans rappeler l\'Explorateur',bureau_a_nous()): attendre(bureau_a_nous,90)
+    if not verifier('   sans rappeler l\'Explorateur',sans_lui()): attendre(sans_lui,90)
     [u.PostMessageW(f,0x10,0,0) for f in fenetres() if classe(f)=='CabinetWClass']; time.sleep(.5)
 
 LISTE=[l.split('|') for l in '''annonces|Annonces de fichiers entre programmes
@@ -61,6 +68,9 @@ dossier_select|Un fichier montré dans son dossier (/select)
 dossier_montrer|Un fichier montré dans son dossier, par un programme
 boite_ouvrir|Fenêtre « Ouvrir »
 corbeille|Mettre à la Corbeille
+parametres|Windows + I ouvre les Paramètres
+calculatrice|La touche du clavier ouvre la Calculatrice
+place_rendue|Ces applications fermées, notre bureau reprend sa place
 bureaux|Bureaux virtuels de la barre, au clavier'''.split('\n')]
 LISTE=[x for x in LISTE if x[0] in sys.argv[3:] or not sys.argv[3:]]
 silence('reg','add',r'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE','/v','DisablePrivacyExperience','/t','REG_DWORD','/d','1','/f')

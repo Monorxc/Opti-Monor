@@ -212,6 +212,9 @@ pub fn ecrire_remplacer(oui: bool, partout: bool) -> bool {
         r.mettre(Champ::Tous, 1);
     }
     r.mettre(Champ::Remplacer, oui as i32);
+    if !oui {
+        crate::depart_panneau::rendre();
+    }
     r.garder().map_err(|e| crate::noter(&format!("réglages non gardés : {e}"))).is_ok()
 }
 

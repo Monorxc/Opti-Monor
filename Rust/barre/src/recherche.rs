@@ -405,7 +405,7 @@ impl Barre {
             },
             Bouton::Opti => {
                 if let Some(d) = &self.opti {
-                    self.ouvrir_programme(&d.join("Opti Monor.exe").to_string_lossy());
+                    self.ouvrir_programme(&crate::donnees::application(d).to_string_lossy());
                 }
                 self.fermer_recherche()
             }

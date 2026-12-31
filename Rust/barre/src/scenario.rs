@@ -3,6 +3,7 @@
 use super::*;
 use crate::widgets::Widget;
 use crate::avis::Avis;
+use crate::depart_panneau::Geste;
 use crate::fenetres::Programme;
 use crate::musique::Piste;
 use crate::panneau::{Action, ONGLETS};
@@ -154,6 +155,8 @@ pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
     if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--largeurs", "--repli", "--cartes", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
         return Ok(());
     }
+    // « --bureaux 42 » avec l'un des autres : le repère de quatre bureaux, le troisième à l'écran.
+    BUREAUX.store(crate::apres(args, "--bureaux").and_then(|n| n.parse().ok()).unwrap_or(0), Ordering::Relaxed);
     VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli"), Ordering::Relaxed);
     FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli") as usize, Ordering::Relaxed);
     let p = if VITRINE.load(Ordering::Relaxed) { programmes_de_windows() } else { faux_programmes(sous) };
@@ -558,6 +561,38 @@ fn ecart_de_la_recherche(b: &Barre) -> f32 {
     let e = barre::en_rect(b.ecran);
     (r.x - e.x) - (e.right() - r.right())
 }
+/// Un film de la barre, pris depuis un autre fil : ce qu'on voit d'un bout à l'autre, toutes les quelques millisecondes.
+/// À chaque image : le temps, la part de la bande qui est couverte, et sa clarté moyenne là où elle l'est.
+type Film = Vec<(u128, f32, f32)>;
+static FILM: std::sync::Mutex<Option<std::thread::JoinHandle<Film>>> = std::sync::Mutex::new(None);
+fn filmer(b: &Barre) {
+    let (f, haut) = (b.s.f.0 as isize, b.place_barre());
+    let coin = b.coin;
+    let depart = Instant::now();
+    let fil = std::thread::spawn(move || {
+        let mut v = vec![];
+        while depart.elapsed() < Duration::from_millis(560) {
+            let t = depart.elapsed().as_millis();
+            if let Some((r, px)) = portrait(HWND(f as _)) {
+                let l = (r.right - r.left) as usize;
+                let y = ((haut.y + haut.h * 0.75) as i32 - coin.1).clamp(0, r.bottom - r.top - 1) as usize;
+                let ligne = &px[y * l * 4..(y + 1) * l * 4];
+                let (a, c) = ligne.chunks_exact(4).fold((0.0f32, 0.0f32), |(a, c), p| (a + p[3] as f32, c + (p[0] as f32 + p[1] as f32 + p[2] as f32) / 3.0));
+                v.push((t, a / 255.0 / l as f32, if a > 0.0 { c / a } else { 0.0 }));
+            }
+            std::thread::sleep(Duration::from_millis(3));
+        }
+        v
+    });
+    *FILM.lock().unwrap_or_else(|e| e.into_inner()) = Some(fil);
+}
+fn developper() -> Film {
+    FILM.lock().unwrap_or_else(|e| e.into_inner()).take().and_then(|f| f.join().ok()).unwrap_or_default()
+}
+fn bobine(f: &Film) -> String {
+    f.iter().step_by((f.len() / 24).max(1)).map(|(t, a, c)| format!("{t}ms {:.0}% {c:.2}", a * 100.0)).collect::<Vec<_>>().join(" | ")
+}
+
 /// Repliée en un trait, puis rouverte de toutes les façons (`--repli`) : des photos, et ce qui ne va pas dans `scenario.txt`.
 pub fn replier(b: &mut Barre) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);
@@ -690,6 +725,11 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         }
         12 => {
             dire(b.repliee(), "le fichier reparti, elle se replie", String::new());
+            if let Some((nombre, ici)) = bureaux() {
+                BUREAUX.store(nombre * 10 + (ici + 1) % nombre, Ordering::Relaxed);
+                b.fenetres()?;
+                dire(b.repliee(), "changer de bureau ne la rouvre pas", String::new());
+            }
             // Rouverte au milieu du repli : elle repart de là où elle est.
             b.revenir_au_bord(true)?;
             b.se_retirer()?;
@@ -735,6 +775,10 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         15 => {
             b.revenir_au_bord(false)?;
             b.reglages.mettre(Champ::Haut, 1);
+            // La suite sur un fond presque noir : l'écriture est pâle, le trait reste clair.
+            FOND.store(3, Ordering::Relaxed);
+            b.papier_vieux = true;
+            b.relire();
             b.installer()?;
             photos(b, "en-haut")?;
         }
@@ -744,8 +788,37 @@ pub fn replier(b: &mut Barre) -> Result<()> {
             b.reglages.mettre(Champ::Colle, 1);
             b.installer()?;
             photos(b, "collee")?;
+            b.revenir_au_bord(false)?;
         }
         17 => {
+            photo(b, "repli-film-1-ouverte", (0.0, 1.0));
+            filmer(b);
+            b.se_retirer()?;
+        }
+        18 => {
+            let f = developper();
+            // D'un bout à l'autre de l'écran, jamais blanche en partant.
+            let blanche = f.iter().filter(|x| x.1 > 0.2).map(|x| x.2).fold(0.0, f32::max);
+            dire(b.repliee() && blanche < 0.5, "sur un fond sombre, elle se replie sans devenir blanche", format!("clarté la plus haute {blanche:.2} : {}", bobine(&f)));
+            photo(b, "repli-film-2-repliee", (0.0, 1.0));
+            // Un programme se ferme pendant qu'elle est repliée, puis la souris la rappelle.
+            let mut p = b.faux.3.clone().unwrap_or_default();
+            p.pop();
+            b.faux.3 = Some(p);
+            b.faux.0 = Some(au_bord);
+            filmer(b);
+            b.revenir_au_bord(true)?;
+        }
+        19 => {
+            let f = developper();
+            let blanche = f.iter().filter(|x| x.1 > 0.2).map(|x| x.2).fold(0.0, f32::max);
+            let la = f.iter().find(|x| x.1 > 0.8).map(|x| x.0);
+            dire(!b.retiree && blanche < 0.5, "un programme fermé pendant le repli : elle revient de sa couleur", format!("clarté la plus haute {blanche:.2}, là en {la:?} ms : {}", bobine(&f)));
+            photo(b, "repli-film-3-rouverte", (0.0, 1.0));
+            b.faux.3 = Some(programmes_de_windows());
+            partir(b)?;
+        }
+        20 => {
             b.faux.2 = Some(vec![]);
             b.fenetres()?;
             dire(!b.retiree, "la fenêtre s'écarte : elle revient", String::new());
@@ -754,7 +827,7 @@ pub fn replier(b: &mut Barre) -> Result<()> {
             b.ouvrir(Detail::Reglages)?;
             b.agir(Action::Onglet(panneau::ECRANS))?;
         }
-        18 => {
+        21 => {
             photo(b, "repli-reglages", (0.0, 1.0));
             dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
@@ -2588,6 +2661,14 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             let z = zone(b, |a| *a == Action::Repondre(Some(false))).unwrap_or_default();
             cliquer_panneau(b, z)?;
         }
+        3 if depart_panneau::demande() => {
+            photo(b, "s-depart", (0.5, 1.0));
+            let z = zone(b, |a| *a == Action::Depart(Geste::Annuler)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(!depart_panneau::demande() && !depart_panneau::est_allume(), "« Annuler » ne change rien", String::new());
+            b.fermer_panneau()?;
+            cliquer(b, Cible::Avis(0))?;
+        }
         3 => {
             dire(remplacer::actif() && toutes_vides(), "un clic sur l'interrupteur : celle de Windows ne se voit plus, sur aucun écran", format!("{} barres", explorateur::barres().len()));
             dire(garde(b, Champ::Remplacer) == 1 && garde(b, Champ::Tous) == (ecrans > 1) as i32, "le choix est gardé, avec une barre par écran s'il y en avait une", format!("Tous={}", garde(b, Champ::Tous)));
@@ -2601,9 +2682,13 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             dire(b.avis.len() == 3 && b.caches.is_empty(), "les icônes des programmes arrivent", format!("{:?}", b.avis.iter().map(|a| &a.texte).collect::<Vec<_>>()));
             dire(b.avis.iter().all(|a| a.image.is_some()), "avec leur image", String::new());
             dire(b.suivi_avis.en_pause(), "la lecture de la barre cachée s'arrête", String::new());
-            photo(b, "s-remplace", (0.0, 1.0));
-            b.fermer_panneau()?;
-            cliquer(b, Cible::Avis(0))?;
+            photo(b, "s-remplace", (0.5, 1.0));
+            // Ouvrir Windows sans l'Explorateur : proposé une fois la place tenue, expliqué avant d'être allumé.
+            let z = zone(b, |a| *a == Action::Depart(Geste::Demander)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(depart_panneau::demande() && zone(b, |a| *a == Action::Depart(Geste::Allumer)).is_some(), "ouvrir Windows sans l'Explorateur dit d'abord le risque", String::new());
+            PAS.set(n);
+            return Ok(());
         }
         4 => {
             // Le second clic rapproché en est un double.

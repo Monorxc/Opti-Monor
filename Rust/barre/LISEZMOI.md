@@ -56,6 +56,34 @@ n'est gardé par Windows, sauf « se cacher toute seule » quand la nôtre est e
 À chaque ouverture, une barre de Windows restée vide est remise, même sans rien de noté, sauf celles que les logos cachent parce qu'on
 le leur a demandé (`Application\Donnees\barres.txt`).
 
+## Ouvrir Windows sans l'Explorateur (éteint au départ)
+
+Modifier la barre, « Plus de réglages », onglet Écrans, « Ouvrir Windows sans l'Explorateur ». Montré seulement quand la barre tient déjà la
+place ; un premier clic explique le risque, un second allume. Il faut `Depart.exe` à côté de `Barre.exe`.
+
+Windows ouvre alors `Depart.exe` à la place d'`explorer.exe`, par la valeur `Shell` de la personne
+(`HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon`). Rien n'est écrit pour tout le PC. L'ancienne valeur est notée avant.
+
+- **La valeur n'est là que quand tout va bien.** `Depart.exe` commence par la retirer, confie la suite à un interpréteur de commandes sans
+  fenêtre, ouvre la barre, attend la preuve qu'elle tient la place (30 secondes au plus), puis remet la valeur et s'en va.
+- Les programmes du démarrage s'ouvrent comme avec l'Explorateur, une seule fois (`ouverture.rs`) ; ceux éteints dans le Gestionnaire des
+  tâches restent éteints. Pas ceux du Store, ni ceux qui demandent les droits d'administrateur.
+- Une installation qui attend la prochaine ouverture (`RunOnce` du PC, « Active Setup ») : l'Explorateur a son tour, une fois.
+- Mode sans échec, ou Maj gardée enfoncée pendant l'ouverture : l'Explorateur, cette fois-ci.
+
+| Ce qui arrive | Ce qui se passe |
+| --- | --- |
+| `Depart.exe` absent, déplacé, refusé ou abîmé | Windows ouvre l'Explorateur de lui-même |
+| `Depart.exe` arrêté net | l'interpréteur de commandes retire la valeur et ouvre l'Explorateur |
+| La barre manque, plante, est refusée ou ne répond pas | l'Explorateur s'ouvre ; un autre essai la fois suivante |
+| Deux ouvertures ratées de suite | tout est rendu à Windows, et le panneau le dit |
+| Le PC s'éteint au milieu | l'ouverture suivante est celle de Windows |
+
+**Pour revenir** : le même interrupteur, ne plus remplacer la barre de Windows, Ctrl + Alt + Maj + B, ou `Depart.exe --revenir`. Sans aucun de nos programmes :
+Ctrl + Maj + Échap, « Exécuter une nouvelle tâche », `explorer.exe`, puis effacer cette valeur `Shell`.
+
+Le journal est dans `Donnees\barre\depart.log`. `Depart.exe --etat` : 0 éteint, 1 allumé, 2 allumé mais la dernière ouverture n'a pas fini.
+
 ## Commandes
 
 | Commande | Effet | Code |

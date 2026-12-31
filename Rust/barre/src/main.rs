@@ -9,6 +9,7 @@
 //!   Barre.exe --remplacer oui|non     garde ce choix et l'applique tout de suite
 //!   Barre.exe --rendre                remet celle de Windows quoi qu'il arrive, même si aucune barre n'est ouverte ; 1 si l'Explorateur n'a pas répondu
 //!   Barre.exe --etat                  0 fermée, 1 ouverte à côté, 2 ouverte à la place de celle de Windows
+//!   Barre.exe --sans-explorateur      ouverte par `Depart.exe` à la place de l'Explorateur (voir `depart`) ; 20 si elle ne doit pas le remplacer
 //!   --langue fr|en, --donnees <dossier> avec chacune
 //!   Barre.exe --remontrer             remontre les fenêtres des autres bureaux, si plus aucune barre ne les garde
 //!   --aide, --bureau, --secours et --capture : pour elle-même (voir `aide`, `bureau`, `secours` et `capture`)
@@ -36,6 +37,9 @@ mod commun;
 mod coulisses;
 mod decor;
 mod demarrage;
+#[allow(dead_code)] // le reste sert à `Depart.exe`
+mod depart;
+mod depart_panneau;
 mod depot;
 mod dessin;
 mod diaporama;
@@ -63,6 +67,7 @@ mod epingles;
 mod jeu;
 mod langue;
 mod lieux;
+mod magasin;
 mod materiel;
 mod memoire;
 mod menu_x;
@@ -371,6 +376,9 @@ fn accorder() -> Option<Result<()>> {
         let (voulu, haut, libre) = (premiere.reglages.oui(Champ::Remplacer), premiere.reglages.oui(Champ::Haut), b.iter().any(|b| b.sans_place()));
         // Sur un bureau d'essai, l'Explorateur n'est jamais touché.
         let seul = !premiere.reglages.oui(Champ::Explorateur) && interface::le_vrai_bureau();
+        if !voulu || premiere.reglages.oui(Champ::Explorateur) {
+            depart_panneau::rendre();
+        }
         // Un écran a pu être branché ou débranché depuis.
         b.iter_mut().for_each(|b| b.moniteur = b.mon_ecran().0 as isize);
         let mut replacer = false;
@@ -1409,11 +1417,20 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         M_SECOURS => return fait("secours", accorder()),
         M_BUREAU if premier => {
+            if w.0 == bureau::PLUS_D_HOTE {
+                magasin::mort();
+                return LRESULT(0);
+            }
             if interface::le_bureau_dit(w.0, l.0) {
-                noter(if ancien::la() { "l'Explorateur a laissé sa place, mais son programme tourne encore" } else { "l'Explorateur a laissé sa place : sa mémoire est rendue" });
+                noter(if magasin::reprise() { "notre bureau a repris sa place" } else if ancien::la() { "l'Explorateur a laissé sa place, mais son programme tourne encore" } else { "l'Explorateur a laissé sa place : sa mémoire est rendue" });
                 bureaux_ici::reprendre_ceux_de_windows();
                 unsafe { SetTimer(Some(f), T_ECRANS, 50, None) };
+                // Une application du Store était déjà ouverte : elle continue avec le programme de Windows fait pour ça.
+                if !magasin::pretee() && magasin::servi() {
+                    magasin::ouvrir(None);
+                }
                 demander_encore();
+                depart_panneau::apres_une_coupure();
             }
             return LRESULT(0);
         }
@@ -1797,6 +1814,8 @@ fn demander(f: HWND, quoi: usize, ms: u32) -> Option<usize> {
 }
 /// Au plus, pour chaque commande.
 const DELAI: Duration = Duration::from_secs(8);
+/// Le temps laissé à ceux qui finissent après la barre : le secours, les icônes, une copie du bureau.
+const FINIR: Duration = Duration::from_secs(20);
 /// Rouverte juste après une fermeture : l'ancienne n'a plus de fenêtre, mais rend encore l'interface à Windows. Faux : une autre est déjà là.
 fn attendre_la_precedente(seule: HANDLE) -> bool {
     (0..100).any(|_| ouverte().is_none() && matches!(unsafe { WaitForSingleObject(seule, 100) }, WAIT_OBJECT_0 | WAIT_ABANDONED)) && ouverte().is_none()
@@ -1824,7 +1843,8 @@ fn quitter() -> i32 {
         if let Some(i) = icones.as_ref().filter(|_| debut.elapsed() + Duration::from_millis(700) > DELAI) {
             i.finir();
         }
-        if debut.elapsed() > DELAI {
+        // La barre est fermée, et le reste finit : sur un PC très occupé, c'est seulement plus long. Une barre figée, elle, ne se fermera pas.
+        if debut.elapsed() > if ouverte().is_none() { FINIR } else { DELAI } {
             return 1;
         }
         std::thread::sleep(Duration::from_millis(40));
@@ -1972,8 +1992,12 @@ fn main() {
     if let Some(c) = code {
         std::process::exit(c);
     }
+    let sans_lui = demande("--sans-explorateur");
+    if sans_lui && !interface::place_vide() {
+        std::process::exit(20);
+    }
     // Ouverte en administrateur, elle ouvrirait tous les programmes avec ces droits.
-    if explorateur::bureau().eq_ignore_ascii_case("Default") && cfg!(not(feature = "scenario")) && droits::trop() && droits::rouvrir(&args) {
+    if explorateur::bureau().eq_ignore_ascii_case("Default") && cfg!(not(feature = "scenario")) && !sans_lui && droits::trop() && droits::rouvrir(&args) {
         return;
     }
     unsafe {
@@ -1982,7 +2006,11 @@ fn main() {
             return;
         }
         // Une barre arrêtée avec la session, ou en même temps que son secours, n'a pas pu tout remettre : c'est fait maintenant.
-        let reste = !secours::finir_le_travail(1500);
+        if sans_lui {
+            // Arrêtée d'un coup avec son secours, puis rouverte par `Depart.exe` : les fenêtres de ses autres bureaux sont encore cachées.
+            cachette::tout_remontrer();
+        }
+        let reste = !sans_lui && !secours::finir_le_travail(1500);
         if let Err(e) = lancer(&args, reste) {
             noter(&format!("la barre n'a pas pu s'ouvrir : {e}"));
             BARRES.with(|b| b.take());

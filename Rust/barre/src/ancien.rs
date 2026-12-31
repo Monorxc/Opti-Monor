@@ -67,6 +67,14 @@ fn temps(p: HANDLE) -> (u64, u64) {
     let n = |f: FILETIME| (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64;
     (n(t[0]), n(t[2]) + n(t[3]))
 }
+/// La naissance de ce programme ; zéro : il n'est plus là. Un numéro resservi n'a pas la même.
+pub fn ne_le(pid: u32) -> u64 {
+    unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.map_or(0, |p| {
+        let n = naissance(p);
+        let _ = unsafe { CloseHandle(p) };
+        n
+    })
+}
 fn vivant(p: HANDLE) -> bool {
     unsafe { WaitForSingleObject(p, 0) == WAIT_TIMEOUT }
 }
