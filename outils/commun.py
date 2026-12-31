@@ -48,6 +48,28 @@ def fenetres(visibles=True):
         return True
     u.EnumWindows(un,0); return v
 def trouver(c): return u.FindWindowExW(None,None,c,None)
+VD=r'Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops'
+def natifs():
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,VD) as c: return len(winreg.QueryValueEx(c,'VirtualDesktopIDs')[0])//16
+    except OSError: return 0
+def second_bureau(raccourci):
+    """Un second bureau de Windows, par n'importe quel moyen : la machine est jetable. Rend le moyen, ou rien."""
+    def neuf(): a=max(natifs(),1); raccourci(); return attendre(lambda: natifs()>a,6) is not None
+    if neuf(): return 'raccourci'
+    # Windows 11 ARM de GitHub : l'écran « compte Microsoft » de la première ouverture est resté devant et avale les raccourcis.
+    for x in ('WWAHost.exe','UserOOBEBroker.exe'): S.run(['taskkill','/f','/im',x],stdout=S.DEVNULL,stderr=S.DEVNULL)
+    time.sleep(3)
+    if neuf(): return 'raccourci, une fois l\'écran de compte fermé'
+    # L'Explorateur relit ses bureaux dans le registre à son départ.
+    import uuid
+    a,b=uuid.uuid4().bytes_le,uuid.uuid4().bytes_le
+    def ecrire():
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER,VD) as c: winreg.SetValueEx(c,'VirtualDesktopIDs',0,3,a+b); winreg.SetValueEx(c,'CurrentVirtualDesktop',0,3,a)
+        for x in (a,b): winreg.CloseKey(winreg.CreateKey(winreg.HKEY_CURRENT_USER,VD+'\\Desktops\\{'+str(uuid.UUID(bytes_le=x)).upper()+'}'))
+    S.run(['taskkill','/f','/im','explorer.exe'],stdout=S.DEVNULL,stderr=S.DEVNULL); time.sleep(.3); ecrire()
+    if not attendre(lambda: des('explorer.exe'),5): S.Popen(['explorer.exe'])
+    time.sleep(10); return 'registre' if natifs()>1 else None
 def attendre(q,s=10,pas=.05):
     d=time.time()
     while time.time()-d<s:

@@ -229,7 +229,8 @@ enum Etape {
     Rien,
     /// Une autre s'est ouverte là-bas pendant ce temps : ce qui a déjà été lu reste vrai.
     Suite,
-    Montrees(Vec<isize>, Instant),
+    /// Montrées depuis cet instant, après tant d'essais.
+    Montrees(Vec<isize>, Instant, usize),
 }
 #[derive(Debug, PartialEq)]
 pub enum Ramenees {
@@ -238,12 +239,30 @@ pub enum Ramenees {
     Encore(u32),
     Jamais,
 }
+/// Combien de temps elles restent cachées, essai après essai. Mesuré : à 50 ms l'Explorateur n'a rien vu et les garde sur leur bureau, à 300 il
+/// les ramène ici. Un PC chargé peut être plus lent.
+const CACHEES: [u64; 3] = [350, 700, 1200];
+/// D'un seul tenant : rien ne peut s'intercaler et les laisser cachées.
+fn cacher_puis_montrer(v: &[isize], essai: usize) {
+    v.iter().for_each(|f| _ = cachette::cacher(*f));
+    let limite = Instant::now() + Duration::from_millis(300);
+    while Instant::now() < limite && v.iter().any(|f| unsafe { IsWindowVisible(h(*f)) }.as_bool()) {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    std::thread::sleep(Duration::from_millis(CACHEES[essai]));
+    v.iter().rev().for_each(|f| _ = cachette::montrer(*f));
+}
 /// L'Explorateur va partir, et les fenêtres de ses autres bureaux resteraient masquées. Cachées puis montrées pendant qu'il est encore là, elles
 /// reviennent sur le bureau à l'écran. À rappeler jusqu'à une réponse ; une seule qui refuse, et rien n'est touché.
 pub fn ramener_celles_de_windows() -> Ramenees {
     RAMENER.with(|r| {
         let mut r = r.borrow_mut();
-        match std::mem::take(&mut *r) {
+        let ou = match std::mem::take(&mut *r) {
+            // Restée d'une prise de place abandonnée : tout est à relire.
+            Etape::Montrees(_, depuis, _) if depuis.elapsed() > Duration::from_secs(10) => Etape::Rien,
+            e => e,
+        };
+        match ou {
             e @ (Etape::Rien | Etape::Suite) => {
                 let v = bureaux_windows::masquees();
                 // Avec leurs bureaux d'abord : une fois ramenées, Windows aurait oublié où elles étaient.
@@ -262,19 +281,12 @@ pub fn ramener_celles_de_windows() -> Ramenees {
                     return Ramenees::Jamais;
                 }
                 noter(&format!("bureaux : {} fenêtres ramenées d'un autre bureau de Windows", v.len()));
-                // D'un seul tenant : rien ne peut s'intercaler et les laisser cachées.
-                v.iter().for_each(|f| _ = cachette::cacher(*f));
-                let limite = Instant::now() + Duration::from_millis(300);
-                while Instant::now() < limite && v.iter().any(|f| unsafe { IsWindowVisible(h(*f)) }.as_bool()) {
-                    std::thread::sleep(Duration::from_millis(5));
-                }
-                std::thread::sleep(Duration::from_millis(60)); // le temps que l'Explorateur l'apprenne
-                v.iter().rev().for_each(|f| _ = cachette::montrer(*f));
+                cacher_puis_montrer(&v, 0);
                 cachette::retirer(&v);
-                *r = Etape::Montrees(v, Instant::now());
-                Ramenees::Encore(150)
+                *r = Etape::Montrees(v, Instant::now(), 0);
+                Ramenees::Encore(100)
             }
-            Etape::Montrees(v, depuis) => {
+            Etape::Montrees(v, depuis, essai) => {
                 let reste: Vec<isize> = v.iter().copied().filter(|f| bureaux_windows::par_windows(h(*f))).collect();
                 if reste.is_empty() {
                     // Une autre a pu s'ouvrir là-bas entre-temps.
@@ -284,13 +296,20 @@ pub fn ramener_celles_de_windows() -> Ramenees {
                     *r = Etape::Suite;
                     return Ramenees::Encore(50);
                 }
-                if depuis.elapsed() > Duration::from_secs(3) {
+                if depuis.elapsed() > Duration::from_millis(700) {
+                    let fiches: Vec<Fiche> = reste.iter().filter_map(|f| Fiche::de(*f)).collect();
+                    if essai + 1 < CACHEES.len() && fiches.len() == reste.len() && cachette::ajouter(&fiches) {
+                        cacher_puis_montrer(&reste, essai + 1);
+                        cachette::retirer(&reste);
+                        *r = Etape::Montrees(v, Instant::now(), essai + 1);
+                        return Ramenees::Encore(100);
+                    }
                     noter(&format!("bureaux : {} fenêtres restent masquées par Windows, l'Explorateur reste", reste.len()));
                     RETIVES.with(|x| *x.borrow_mut() = reste);
                     return Ramenees::Jamais;
                 }
-                *r = Etape::Montrees(v, depuis);
-                Ramenees::Encore(150)
+                *r = Etape::Montrees(v, depuis, essai);
+                Ramenees::Encore(100)
             }
         }
     })

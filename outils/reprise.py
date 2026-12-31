@@ -53,18 +53,15 @@ u.SystemParametersInfoW(0x2001,0,None,0) # un programme peut passer devant
 def qui(): f=u.GetForegroundWindow(); return classe(f),texte(f)[:50],nom_de(pid_de(f))
 note('devant au départ',qui()); note('fenêtres au départ',[(classe(f),texte(f)[:30],masque(f)) for f in fenetres() if texte(f)][:14])
 for n,x in [('1 normale','normale'),('2 agrandie','agrandie')]: ouvrir(n,x)
-def nouveau():
-    for i in range(6):
-        a=bureaux() or 1; touches(CTRL,WIN,0x44)
-        if attendre(lambda: (bureaux() or 1)>a,6): return i+1
-        note(f'pas de bureau neuf, essai {i+1}, devant',qui())
-        if i==1: touches(0x1b)
-        if i==2: touches(WIN,TAB); time.sleep(3); note('Windows+Tab, devant',qui()); touches(0x1b); time.sleep(1)
-        if i==3: S.run(['taskkill','/f','/im','explorer.exe'],stdout=S.DEVNULL); time.sleep(3); revenir(); note('Explorateur relancé, devant',qui())
-note('bureau neuf au bout de',nouveau()); note('bureaux',bureaux()); time.sleep(1.5)
+moyen_=second_bureau(lambda: touches(CTRL,WIN,0x44)); note('bureau neuf par',moyen_); note('bureaux',bureaux()); time.sleep(1.5); note('devant',qui()); PAR_TOUCHES=str(moyen_).startswith('raccourci')
 S_=[('4 normale','normale'),('5 agrandie','agrandie'),('6 mere','mere'),('7 reduite','reduite'),('8 dessus','dessus'),('9 outil','outil'),('10 normale','normale'),('11 cachee','cachee')]
 for n,x in S_: ouvrir(n,x)
-S.Popen(['explorer.exe',r'C:\Windows\Web']); attendre(dossiers,15); time.sleep(2); touches(CTRL,WIN,0x25); time.sleep(3)
+S.Popen(['explorer.exe',r'C:\Windows\Web']); attendre(dossiers,15); time.sleep(2)
+if PAR_TOUCHES: touches(CTRL,WIN,0x25)
+else: # l'Explorateur est revenu sur le premier : ces fenêtres vont d'elles-mêmes sur le second
+    for n,f in temoins().items():
+        if n[:2] not in ('1 ','2 '): u.PostMessageW(f,0x800b,1,0)
+time.sleep(3); note('déménagements',{n:hex(u.GetPropW(f,'Temoin.Demenage') or 0) for n,f in temoins().items()})
 note('du bureau 1',etat()); note('dossier',dossiers())
 u.SetWindowPos.argtypes=[H,H,C.c_int,C.c_int,C.c_int,C.c_int,W.UINT]; P=lambda f,q: u.SetWindowPos(f,None,0,0,0,0,0x4000|0x200|0x10|4|2|1|q)
 u.IsZoomed.argtypes=[H]; d0=u.GetForegroundWindow()

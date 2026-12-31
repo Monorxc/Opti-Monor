@@ -258,6 +258,9 @@ Aucune fenêtre ne doit se perdre :
 - Tout revient à l'écran, sur un seul bureau, quand la barre se ferme, rend la place ou se met à jour, quand la session se termine, et quand elle
   plante (son second programme s'en occupe). `Barre.exe --remontrer` le fait à la main quand plus aucune barre n'est ouverte.
 - Une fenêtre que son programme garde cachée n'est jamais montrée. Une fenêtre réduite reste réduite.
+- Les fenêtres rangées sur un autre bureau de Windows : sans l'Explorateur, plus personne ne pourrait les montrer. Avant son départ, la barre les
+  cache un tiers de seconde puis les remontre, ce qui les ramène à l'écran, et les range ensuite sur ses propres bureaux. Si l'une refuse (un
+  programme en administrateur, un programme figé), l'Explorateur reste et la barre dit laquelle.
 - Restent sur tous les bureaux : les programmes ouverts en administrateur, ceux qui ne répondent plus, le plein écran et les applications du Store.
   Pendant un jeu en plein écran, les raccourcis de bureau ne font rien.
 - Limite : si un programme cache lui-même une fenêtre pendant qu'elle est sur un autre bureau, la barre ne peut pas le savoir et la remontre.

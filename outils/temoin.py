@@ -9,10 +9,23 @@ u.CreateWindowExW.restype=H; u.CreateWindowExW.argtypes=[W.DWORD,W.LPCWSTR,W.LPC
 for n in ('ShowWindow','SetForegroundWindow','DestroyWindow','FlashWindow'): getattr(u,n).argtypes=[H]+([C.c_int] if n in('ShowWindow','FlashWindow') else [])
 u.GetMessageW.argtypes=[C.POINTER(W.MSG),H,W.UINT,W.UINT]; u.DispatchMessageW.argtypes=[C.POINTER(W.MSG)]; u.SetPropW.argtypes=[H,W.LPCWSTR,C.c_void_p]
 nom,sorte=sys.argv[1],sys.argv[2]; vues=[0]
+u.GetForegroundWindow.restype=H
+def devant(f):
+    """Passer devant, et dire si Windows l'a permis : 1 oui, 2 non."""
+    u.SetForegroundWindow(f); u.SetPropW(f,'Temoin.Devant',1 if u.GetForegroundWindow()==f else 2)
+def demenager(f,i):
+    """Vers le bureau i de Windows, par la voie officielle : un programme déplace ses propres fenêtres."""
+    import winreg
+    o=C.OleDLL('ole32'); g=lambda s:(C.c_byte*16)(*__import__('uuid').UUID(s).bytes_le); x=C.c_void_p()
+    try: o.CoInitialize(None)
+    except OSError: pass
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Explorer\VirtualDesktops') as c: ids=winreg.QueryValueEx(c,'VirtualDesktopIDs')[0]
+    o.CoCreateInstance(g('aa509086-5ca9-4c25-8f95-589d3c07b48a'),None,1,g('a5cd92ff-29be-454c-8d04-d82879fb3f1b'),C.byref(x))
+    t=C.cast(C.cast(x,C.POINTER(C.c_void_p))[0],C.POINTER(C.c_void_p)); C.WINFUNCTYPE(C.HRESULT,C.c_void_p,H,C.c_void_p)(t[5])(x,f,(C.c_byte*16)(*[b-256 if b>127 else b for b in ids[16*i:16*i+16]]))
 def proc(f,m,w,l):
     a=m-0x8000
-    if a==1: u.ShowWindow(f,5); u.SetForegroundWindow(f)
-    elif a==2: u.SetForegroundWindow(f)
+    if a==1: u.ShowWindow(f,5); devant(f)
+    elif a==2: devant(f)
     elif a==3: u.ShowWindow(f,8)
     elif a==4: u.ShowWindow(f,0)
     elif a==5: time.sleep(w)
@@ -21,6 +34,9 @@ def proc(f,m,w,l):
     elif a==8: u.FlashWindow(f,1)
     elif a==9: u.ShowWindow(f,9); u.SetForegroundWindow(f)
     elif a==10: u.ShowWindow(f,4)
+    elif a==11:
+        try: demenager(f,w); u.SetPropW(f,'Temoin.Demenage',1)
+        except Exception as e: u.SetPropW(f,'Temoin.Demenage',(getattr(e,'winerror',None) or 2)&0xffffffff)
     elif m==0x18: vues[0]+=1; u.SetPropW(f,'Temoin.Vues',vues[0]) # WM_SHOWWINDOW
     elif m==0x47 and C.c_uint.from_address(l+32).value&0x40: vues[0]+=1; u.SetPropW(f,'Temoin.Vues',vues[0]); return u.DefWindowProcW(f,m,w,l) # montrée par SetWindowPos
     elif m==2 and f==principale[0]: u.PostQuitMessage(0)
