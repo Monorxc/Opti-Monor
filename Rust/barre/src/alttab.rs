@@ -130,7 +130,7 @@ impl Barre {
         self.fermer_panneau()?;
         self.montrer_bascule(f, choisi)
     }
-    fn montrer_bascule(&mut self, f: Vec<isize>, choisi: usize) -> Result<()> {
+    pub fn montrer_bascule(&mut self, f: Vec<isize>, choisi: usize) -> Result<()> {
         let Some(style) = self.style.clone_leger() else { return self.mettre_devant(f[choisi]) };
         let (k, e) = (self.k, en_rect(self.ecran));
         let dims: Vec<_> = f.iter().map(|f| fenetres::dimensions(*f)).collect();

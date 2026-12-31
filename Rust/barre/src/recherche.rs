@@ -565,11 +565,11 @@ fn raccourcir(p: &Painter, t: &str, l: f32) -> String {
 }
 
 #[cfg(feature = "scenario")]
-fn faire(e: Energie) {
+pub fn faire(e: Energie) {
     crate::scenario::noter_ouverture(&format!("{e:?}"));
 }
 #[cfg(not(feature = "scenario"))]
-fn faire(e: Energie) {
+pub fn faire(e: Energie) {
     use std::os::windows::process::CommandExt;
     use windows::Win32::System::Power::SetSuspendState;
     use windows::Win32::System::Shutdown::LockWorkStation;

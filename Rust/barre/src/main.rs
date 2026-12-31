@@ -10,7 +10,7 @@
 //!   Barre.exe --rendre                remet celle de Windows quoi qu'il arrive, même si aucune barre n'est ouverte ; 1 si l'Explorateur n'a pas répondu
 //!   Barre.exe --etat                  0 fermée, 1 ouverte à côté, 2 ouverte à la place de celle de Windows
 //!   --langue fr|en, --donnees <dossier> avec chacune
-//!   --aide, --bureau et --secours : pour elle-même (voir `aide`, `bureau` et `secours`)
+//!   --aide, --bureau, --secours et --capture : pour elle-même (voir `aide`, `bureau`, `secours` et `capture`)
 #![windows_subsystem = "windows"]
 mod aide;
 mod ancien;
@@ -20,6 +20,7 @@ mod avis;
 mod barre;
 mod bords;
 mod bureau;
+mod capture;
 mod clavier;
 mod commun;
 mod decor;
@@ -40,11 +41,13 @@ mod langue;
 mod lieux;
 mod materiel;
 mod memoire;
+mod menu_x;
 mod modifier;
 mod musique;
 mod panneau;
 mod pilule;
 mod plateau;
+mod raccourcis;
 mod ranger;
 mod recherche;
 mod reglages;
@@ -428,6 +431,7 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
             None
         }
         Programme(n) => avec(sous_la_souris(), |b| if n < b.entrees.len() { b.agir_sur(Cible::Programme(n)) } else { Ok(()) }),
+        Autre(a) => raccourcis::faire(a),
     }
 }
 /// La barre de l'écran où est la souris.
@@ -455,8 +459,10 @@ fn touche_du_clavier(commande: u32) -> Option<Result<()>> {
         APPCOMMAND_MEDIA_NEXTTRACK => b.agir(panneau::Action::Musique(musique::Ordre::Suivant)),
         APPCOMMAND_MEDIA_PREVIOUSTRACK => b.agir(panneau::Action::Musique(musique::Ordre::Precedent)),
         APPCOMMAND_MEDIA_PLAY_PAUSE => b.agir(panneau::Action::Musique(musique::Ordre::LecturePause)),
-        _ => Ok(()),
+        _ => Err(Error::empty()),
     })
+    // Les autres ouvrent un programme : fait une fois la barre rendue.
+    .map(|r| if r.as_ref().is_err_and(|e| e.code().is_ok()) { raccourcis::du_clavier(commande & 0xfff) } else { r })
 }
 /// Quelques secondes après, les icônes qui manquent sont redemandées.
 fn demander_encore() {
@@ -1353,6 +1359,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_RBUTTONUP if ici == Some(Ou::Panneau) => return fait("clic droit", avec(f, |b| b.droit_panneau())),
         WM_RBUTTONUP if barre => {
             // Une icône près de l'heure ouvre son propre menu.
+            let mut demarrer = false;
             let passe = avec(f, |b| {
                 let _ = b.souris(false);
                 match b.vise {
@@ -1363,9 +1370,17 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         }
                         true
                     }
+                    // Maj tenue : le menu de la barre elle-même.
+                    Some(Cible::Demarrer) if !clavier::appuyee(VK_SHIFT) => {
+                        demarrer = true;
+                        true
+                    }
                     _ => false,
                 }
             });
+            if demarrer {
+                return fait("menu", Some(menu_x::ouvrir(f, false)));
+            }
             if passe == Some(false) {
                 verifier("menu", menu(f));
                 avec(f, |b| if b.panneau.ouvert.is_some() { b.compter(T_AILLEURS, 60) });
@@ -1725,6 +1740,9 @@ fn main() {
     // Avant tout le reste : l'intermédiaire du secours dit au gardien où sont les notes.
     lieux::choisir(apres(&args, "--donnees"));
     langue::choisir(apres(&args, "--langue"), std::env::current_exe().ok().and_then(|e| donnees::dossier_opti(&e)).as_deref());
+    if let Some(quoi) = apres(&args, capture::COMMANDE) {
+        std::process::exit(capture::tenir(quoi));
+    }
     if demande("--ouvrir-secours") {
         std::process::exit(secours::ouvrir(&args));
     }
