@@ -31,7 +31,7 @@ jobs:
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['vrai ouvre 1020','vrai accident 1020']
+        lot: ['vrai accident 1020','vrai divers 1020','vrai barre1 1020','vrai barre2 1020','vrai temps 1020','vrai lanceur 1020','vrai ouvre-admin 1020']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
