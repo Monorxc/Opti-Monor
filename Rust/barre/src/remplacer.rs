@@ -367,7 +367,9 @@ pub fn verifier(haut: bool, libre: bool) -> Suite {
             return Suite::Abandon;
         }
         let neuves = r.cacher();
-        if (r.haut, r.libre) != (haut, libre) || neuves || r.auto_avant.is_some() != (haut || libre) {
+        // Il part : ce réglage redevient celui de la personne avant, sinon il l'enregistrerait changé.
+        let a_remettre = r.seul && r.auto_avant.is_some() && !interface::tenue() && interface::va_partir();
+        if a_remettre || (r.haut, r.libre) != (haut, libre) || neuves || r.auto_avant.is_some() != (haut || libre) {
             r.ranger_l_autre(haut, libre);
         }
         if let Some(p) = &r.plateau {
