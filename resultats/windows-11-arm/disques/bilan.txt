@@ -1,0 +1,85 @@
+début disques
+19:49:50 OK   disque V: en ntfs | 0 
+19:49:53 OK   disque X: en exfat | 0 
+19:49:56 OK   disque Y: en fat32 | 0 
+
+===== avec l’Explorateur
+19:49:57     V éléments 7 dans {'V:\\$Recycle.Bin\\S-1-5-21-550492585-2127130952-1759354641-500'} Windows : (7, 110012)
+19:49:57 OK   V Windows : tous dans la Corbeille | 7
+19:49:57 OK   V Windows : restaurés, identiques, dossier refait |  []
+19:49:57 OK   V Windows : trois effacés, les autres là |  4
+19:49:57 OK   V Windows : vidée |  (0, 0)
+19:49:58     V éléments 7 dans {'V:\\$Recycle.Bin\\S-1-5-21-550492585-2127130952-1759354641-500'} Windows : (7, 123456)
+19:49:58 OK   V nous : tous dans la Corbeille | 7
+19:49:58 OK   V nous : restaurés, identiques, dossier refait |  []
+19:49:59 OK   V nous : trois effacés, les autres là |  4
+19:49:59 OK   V nous : vidée |  (0, 0)
+19:49:59     X éléments 7 dans {'X:\\$Recycle.Bin'} Windows : (7, 49148)
+19:49:59 OK   X Windows : tous dans la Corbeille | 7
+19:49:59 OK   X Windows : restaurés, identiques, dossier refait |  []
+19:49:59 OK   X Windows : trois effacés, les autres là |  4
+19:50:00 OK   X Windows : vidée |  (0, 0)
+19:50:00     X éléments 0 dans set() Windows : (0, 0)
+19:50:00     X: nous ne les a pas jetés {'traces': [], 'reste': [], 'neufs': [], 'definitifs': [], 'pris': [], 'arrete': 1, 'question': '', 'souci': "« f0.txt » n'est plus là, ou Windows ne laisse pas y toucher."}
+19:50:00     Y éléments 7 dans {'Y:\\$Recycle.Bin'} Windows : (7, 23998)
+19:50:00 OK   Y Windows : tous dans la Corbeille | 7
+19:50:00 OK   Y Windows : restaurés, identiques, dossier refait |  []
+19:50:00 OK   Y Windows : trois effacés, les autres là |  4
+19:50:00 OK   Y Windows : vidée |  (0, 0)
+19:50:01     Y éléments 0 dans set() Windows : (0, 0)
+19:50:01     Y: nous ne les a pas jetés {'traces': [], 'reste': [], 'neufs': [], 'definitifs': [], 'pris': [], 'arrete': 1, 'question': '', 'souci': "« f0.txt » n'est plus là, ou Windows ne laisse pas y toucher."}
+19:50:01     dans les Corbeilles : 8
+19:50:03 photo tous-les-disques0
+19:50:21 RATÉ la page montre et restaure ceux de tous les disques | 8 ['C:\\essai\\ensemble C 1.txt', 'C:\\essai\\ensemble C 2.txt', 'V:\\essai\\ensemble V 1.txt', 'V:\\essai\\ensemble V 2.txt', 'X:\\essai\\ensemble X 1.txt', 'X:\\essai\\ensemble X 2.txt', 'Y:\\essai\\ensemble Y 1.txt', 'Y:\\essai\\ensemble Y 2.txt']
+
+===== sans l’Explorateur
+19:50:22 (1.15, 1)
+19:50:25     V éléments 7 dans {'V:\\$Recycle.Bin\\S-1-5-21-550492585-2127130952-1759354641-500'} Windows : (9, 146661)
+19:50:25 OK   V Windows : tous dans la Corbeille | 7
+19:50:25 OK   V Windows : restaurés, identiques, dossier refait |  []
+19:50:25 RATÉ V Windows : trois effacés, les autres là |  4
+19:50:26 RATÉ V Windows : vidée |  (2, 12877)
+19:50:26     V éléments 7 dans {'V:\\$Recycle.Bin\\S-1-5-21-550492585-2127130952-1759354641-500'} Windows : (9, 113548)
+19:50:26 OK   V nous : tous dans la Corbeille | 7
+19:50:26 OK   V nous : restaurés, identiques, dossier refait |  []
+19:50:27 OK   V nous : trois effacés, les autres là |  4
+19:50:27 RATÉ V nous : vidée |  (2, 12877)
+19:50:27     X éléments 7 dans {'X:\\$Recycle.Bin'} Windows : (9, 36700)
+19:50:27 OK   X Windows : tous dans la Corbeille | 7
+19:50:27 OK   X Windows : restaurés, identiques, dossier refait |  []
+19:50:28 OK   X Windows : trois effacés, les autres là |  4
+19:50:28 RATÉ X Windows : vidée |  (2, 14234)
+19:50:28     X éléments 0 dans set() Windows : (2, 14234)
+19:50:28     X: nous ne les a pas jetés {'traces': [], 'reste': [], 'neufs': [], 'definitifs': [], 'pris': [], 'arrete': 1, 'question': '', 'souci': "« f0.txt » n'est plus là, ou Windows ne laisse pas y toucher."}
+19:50:28     Y éléments 7 dans {'Y:\\$Recycle.Bin'} Windows : (9, 39030)
+19:50:28 OK   Y Windows : tous dans la Corbeille | 7
+19:50:28 OK   Y Windows : restaurés, identiques, dossier refait |  []
+19:50:28 OK   Y Windows : trois effacés, les autres là |  4
+19:50:28 RATÉ Y Windows : vidée |  (2, 5924)
+19:50:29     Y éléments 0 dans set() Windows : (2, 5924)
+19:50:29     Y: nous ne les a pas jetés {'traces': [], 'reste': [], 'neufs': [], 'definitifs': [], 'pris': [], 'arrete': 1, 'question': '', 'souci': "« f0.txt » n'est plus là, ou Windows ne laisse pas y toucher."}
+19:50:29     dans les Corbeilles : 8
+19:50:31 photo tous-les-disques1
+19:50:49 RATÉ la page montre et restaure ceux de tous les disques | 8 []
+19:50:49 OK   disques sans : aucun explorer.exe relancé | 0
+
+===== Disque plein
+19:50:50     disque plein, libre : 28672 octets, 576 fichiers
+19:50:50 OK   disque plein : chacun revenu ou encore dans la Corbeille | revenus 36, restés 5 Le disque est plein. Reste dans la Corbeille : « f35.txt », « f36.txt », « f37.txt » et 2 autres. [('#32770', 'System Properties', 'OK / Windows created a temporary paging file on your computer because of a problem that occurred with your paging file configuration when you started your computer.  The total paging file size for all disk drives may be somewhat larger than the size you specif')]
+19:50:52 OK   disque plein : jeter ne perd rien | restés 1, jetés 40   [] [('#32770', 'Performance Options', 'Advanced / OK / Cancel / &Apply / Help'), ('OperationStatusWindow', 'Delete Item', '')]
+19:50:52 OK   place refaite : tout revient identique | 
+
+===== Disque arraché
+19:51:53 Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\fenetre.py", line 32, in essaie
+    try: f()
+         ~^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\disques.py", line 47, in arracher
+    fil=threading.Thread(target=lambda:q.append(a.recevoir())); a.envoyer(7 if quoi=='restaurer' else 8,_v(b)+(struct.pack('<I',0) if quoi=='restaurer' else b'')); fil.start(); time.sleep(attente); x=vd.DetachVirtualDisk(h,0,0); k.CloseHandle(h); fil.join(90)
+                                                                                                        ^^
+NameError: name '_v' is not defined. Did you mean: 'v'?
+
+19:51:53 41 vérifications, RATÉS : 8 ['la page montre et restaure ceux de tous les disques', 'V Windows : trois effacés, les autres là', 'V Windows : vidée', 'V nous : vidée', 'X Windows : vidée', 'Y Windows : vidée', 'la page montre et restaure ceux de tous les disques', 'arraché']
+19:51:53 fini
+code de fin : 0
+REMISE : l'Explorateur manquait encore
