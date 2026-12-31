@@ -116,10 +116,12 @@ import commun
 def net(quoi): silence('taskkill /im WWAHost.exe /f'); time.sleep(3); r=releve(quoi,5,2); return r+(commun.TOUS,)
 def une_prise(quoi):
     ecrire_ini(Remplacer=1); lancer(); t=prise(); verifier(f'{quoi} : la place est prise',t,f'{t} s'); return t
+# Celui qui remet les icônes attend l'Explorateur, puis s'en va.
+def remet(p): return '--icones' in ps1(f"(Get-CimInstance Win32_Process -Filter 'ProcessId={p}').CommandLine")
 def remise():
     """Après une panne non rattrapée : plus aucun des nôtres, un Explorateur neuf. Sinon l'essai suivant serait faussé."""
     if explorateur_la() and not nos() and not fen('CabinetWClass') and u.SendMessageTimeoutW(barre_windows(),0,0,0,2,3000,None): return
-    dire('REMISE par l\'essai'); silence('taskkill /im Barre.exe /f'); time.sleep(1); silence('taskkill /im explorer.exe /f'); time.sleep(2)
+    dire('REMISE par l\'essai',explorateur_la(),[(x,remet(x[0])) for x in nos()],len(fen('CabinetWClass'))); silence('taskkill /im Barre.exe /f'); time.sleep(1); silence('taskkill /im explorer.exe /f'); time.sleep(2)
     if not attendre(explorateur_la,6): S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); attendre(explorateur_la,20)
     time.sleep(3); fermer(fen('CabinetWClass')); time.sleep(1)
 def propre():
@@ -1166,6 +1168,13 @@ def stable(s=4):
         if not explorateur_la(): return False
         time.sleep(.1)
     return True
+def sans_accueil(echap=True):
+    # La machine ARM de GitHub ouvre « Terminons la configuration » en plein écran, qui prend le clavier.
+    silence('taskkill /im WWAHost.exe /f'); silence('taskkill /im CloudExperienceHost.exe /f'); silence('taskkill /im UserOOBEBroker.exe /f')
+    for v_ in (0x1B,0xE8) if echap else (0xE8,): u.keybd_event(v_,0,0,0); u.keybd_event(v_,0,2,0)
+    time.sleep(.3)
+if ETAPE in('copie','sonde'):
+    silence(r'reg add HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement /v ScoobeSystemSettingEnabled /t REG_DWORD /d 0 /f'); sans_accueil()
 if ETAPE=='copie':
     import filecmp
     SRC=r'C:\source'; BUR=os.path.join(os.environ['USERPROFILE'],'Desktop'); os.makedirs(SRC,exist_ok=True); GROS=[f'gros {i}.bin' for i in range(4)]
@@ -1197,15 +1206,16 @@ if ETAPE=='copie':
             if not verifier(quoi+' : la place est prise',t): propre(); continue
             time.sleep(3); p=notre_bureau(); d=time.time(); aide_=None; vu=None
             for essai in range(3):
+                sans_accueil()
                 if sorte=='depuis un dossier': aide_ and aide_.kill(); aide_=coller_dossier(noms)
                 else: coller(noms)
                 dire('devant',classe(u.GetForegroundWindow())); vu=attendre(lambda: copies(p) if sorte=='question' else os.path.exists(os.path.join(BUR,GROS[0])),12,.02)
                 if vu is not None: break
             time.sleep(.6); dire('commencée en',vu,copies(p)); n==0 and photo('copie-'+sorte.split()[0]); encore=lambda: any(x['pid']==p for x in processus())
-            faire(); t=attendre(explorateur_la,40); dire('après',nom,': Explorateur revenu en',t,'| copie en cours',copies(p),'| programme là',encore()); 
+            faire(); t=attendre(explorateur_la if n>1 else (lambda: u.GetShellWindow() and barre_windows() and not bureau_a_nous()),40); dire('après',nom,': Explorateur revenu en',t,'| copie en cours',copies(p),'| programme là',encore()); 
             if sorte in('question','les deux'):
                 time.sleep(3); q=[f for f in fenetres() if pid_de(f)==p and classe(f) in('OperationStatusWindow','#32770')]; photo(f'copie-question-{n}'); verifier(quoi+' : la question est encore là',q,copies(p))
-                if q: u.SetForegroundWindow(q[-1]); time.sleep(.5); touche(0x0D); time.sleep(1.5); copies(p) and dire('encore :',copies(p))
+                if q: sans_accueil(False); u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(q[-1]); time.sleep(.5); dire('devant',classe(u.GetForegroundWindow())); touche(0x0D); time.sleep(1.5); copies(p) and dire('encore :',copies(p))
             fini=attendre(lambda: not encore(),150,.3); dire('son programme parti',fini,'en tout',round(time.time()-d,1))
             tout=[x for x in noms if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
             verifier(quoi+' : tout est copié en entier',len(tout)==len(noms),(tout,noms)); verifier(quoi+(' : l\'Explorateur est revenu' if sorte in('grosse copie','les deux') else ' : l\'Explorateur est revenu sans attendre la copie'),t is not None and (t<20 or sorte in('grosse copie','les deux')),f'{t} s'); verifier(quoi+' : notre programme finit par partir',fini is not None,fini); journal(8)
@@ -1235,8 +1245,6 @@ if ETAPE=='rendreb':
         propre()
     dire('COMPTE',ORDRE,faits,'| sans départ',rates,'| sans bureau ni barre',len(noirs),noirs); verifier(f'{ORDRE} pendant le départ : jamais d\'écran noir',faits>=40 and not noirs,(faits,noirs[:12]))
 if ETAPE=='finsession':
-    # Celui qui remet les icônes attend l'Explorateur, puis s'en va.
-    def remet(p): return '--icones' in ps1(f"(Get-CimInstance Win32_Process -Filter 'ProcessId={p}').CommandLine")
     for quoi,l,q in (('le Gestionnaire de redémarrage',1,False),('un arrêt annulé',0,True),('une fermeture de session annulée',-0x80000000,True)):
         titre(quoi); ecrire_ini(Remplacer=1); lancer(); t=prise(60)
         if not verifier(quoi+' : la place est prise',t): propre(); continue
@@ -1294,6 +1302,23 @@ if ETAPE=='sonde':
     u.GetWindow.restype=H; u.GetWindow.argtypes=[H,W.UINT]
     def vues(p): return [(hex(f),classe(f),texte(f)[:40],bool(u.IsWindowVisible(H(f))),hex(u.GetWindow(H(f),4) or 0),u.GetWindowThreadProcessId(H(f),None)) for f in fenetres() if pid_de(f)==p]
     titre('Chauffe'); une_prise('chauffe'); time.sleep(3); piles(notre_bureau(),'chauffe'); propre()
+    if '-' in sys.argv[3]:
+        # Les copies que fait vraiment une personne : depuis notre bureau, depuis un dossier ouvert, avec l'objet de Windows ou une simple liste.
+        def suivre(quoi,p,f):
+            d=time.time(); v=None; n=0; muet=0
+            while time.time()-d<45:
+                x=repond(f)
+                if not x: muet+=1
+                if x!=v: v=x; dire(quoi,round(time.time()-d,2),'répond' if x else 'ne répond pas',len(os.listdir(BUR)),[y[1:3] for y in vues(p) if y[1]=='OperationStatusWindow'])
+                if n==0 and time.time()-d>1.5: piles(p,quoi); n=1
+                time.sleep(.1)
+            dire('COMPTE',quoi,'muet',muet,os.listdir(BUR))
+        titre('Depuis notre bureau'); [__import__('shutil').copyfile(os.path.join(SRC,g_),os.path.join(BUR,g_)) for g_ in GROS]; une_prise('bureau'); time.sleep(4); p=notre_bureau(); f=u.GetShellWindow(); u.SetForegroundWindow(f); time.sleep(.5); touche(0x11,0x41); time.sleep(.3); touche(0x11,0x43); time.sleep(1); touche(0x11,0x56); suivre('bureau',p,f); propre()
+        for x in os.listdir(BUR):
+            if 'gros' in x: os.remove(os.path.join(BUR,x))
+        titre('Depuis un dossier ouvert'); une_prise('dossier'); time.sleep(4); p=notre_bureau(); f=u.GetShellWindow(); S.Popen(['explorer.exe',SRC],**RIEN); attendre(lambda: fen('CabinetWClass'),30); time.sleep(3); c=fen('CabinetWClass'); dire('dossier',c)
+        if c: u.SetForegroundWindow(H(c[0])); time.sleep(.6); touche(0x11,0x41); time.sleep(.4); touche(0x11,0x43); time.sleep(1); u.SetForegroundWindow(f); time.sleep(.6); dire('devant',classe(u.GetForegroundWindow())); touche(0x11,0x56); suivre('dossier',p,f); fermer(c)
+        propre(); raise SystemExit
     titre('Il tarde à partir'); une_prise('tarde'); time.sleep(4); p=notre_bureau(); commande('--rendre'); time.sleep(2); dire('encore là après 2 s',encore(p)); encore(p) and piles(p,'tarde'); dire('parti',attendre(lambda: not encore(p),60)); journal(6); propre()
     titre('Question'); open(os.path.join(BUR,'conflit.txt'),'w').write('l\'ancien'); une_prise('question'); time.sleep(3); p=notre_bureau(); coller(['conflit.txt']); attendre(lambda: any(x[1]=='OperationStatusWindow' and x[3] for x in vues(p)),20); time.sleep(1); dire('bureau',hex(u.GetShellWindow())); [dire('  ',x) for x in vues(p)]; piles(p,'question-avant')
     S.Popen([BARRE,'--rendre','--donnees',D],**RIEN); d=time.time(); v=None; pile=False
