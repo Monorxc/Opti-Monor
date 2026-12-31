@@ -13,7 +13,7 @@ use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
-use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+use windows::Win32::UI::HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// À un bord que la souris traverse pour aller sur l'écran d'à côté, elle doit s'arrêter un instant.
@@ -96,15 +96,12 @@ fn prise_par_un_bord(h: HWND, p: POINT, r: RECT) -> bool {
     let mut ou = 0;
     let l = LPARAM((p.y as u16 as u32 as isize) << 16 | p.x as u16 as isize);
     unsafe { SendMessageTimeoutW(h, WM_NCHITTEST, WPARAM(0), l, SMTO_ABORTIFHUNG, 100, Some(&mut ou)) };
-    par_un_bord(ou as u32, p, r)
+    par_un_bord(ou as u32, p, r, 60 * unsafe { GetDpiForWindow(h) }.max(96) as i32 / 96)
 }
-fn par_un_bord(ou: u32, p: POINT, r: RECT) -> bool {
-    match ou {
-        HTCAPTION => false,
-        HTLEFT..=HTBOTTOMRIGHT => true,
-        // La souris est déjà sortie : à côté de la fenêtre et plus bas que son titre, elle ne vient pas du titre.
-        _ => (p.x < r.left || p.x >= r.right) && p.y > r.top + 60 && p.y < r.bottom || p.y >= r.bottom,
-    }
+/// Seulement ce qui est sûr : prise par le titre et tirée vite, la souris peut déjà être sur un bord, ou dehors. Le reste se voit à la fin.
+fn par_un_bord(ou: u32, p: POINT, r: RECT, titre: i32) -> bool {
+    let dehors = p.x < r.left || p.x >= r.right || p.y >= r.bottom;
+    p.y > r.top + titre && ((HTLEFT..=HTBOTTOMRIGHT).contains(&ou) || dehors)
 }
 fn voulu() -> bool {
     lire(SPI_GETWINARRANGING) && lire(SPI_GETDOCKMOVING)
@@ -257,7 +254,7 @@ extern "system" fn cadre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
 fn lacher(t: Tirage) {
     let place = fenetres::place(t.h.0 as isize);
     // Échap pendant le geste : Windows l'a remise où elle était.
-    if t.depart == Some(place) {
+    if t.depart == Some(place) || t.contour.is_some() && t.depart.is_some_and(|d| etiree(d, place)) {
         return;
     }
     if let Some((z, ..)) = t.visee.filter(|_| t.montree) {
@@ -293,10 +290,11 @@ mod essais {
     #[test]
     fn au_contour_l_endroit_le_dit() {
         let r = RECT { left: 300, top: 200, right: 700, bottom: 480 };
-        let la = |ou, x, y| par_un_bord(ou, POINT { x, y }, r);
+        let la = |ou, x, y| par_un_bord(ou, POINT { x, y }, r, 60);
         assert!(!la(HTCAPTION, 400, 210) && la(HTLEFT, 304, 350) && la(HTBOTTOMRIGHT, 699, 479));
         assert!(la(HTNOWHERE as u32, 290, 350), "sortie par le côté");
         assert!(!la(HTNOWHERE as u32, 290, 190), "sortie par le haut, depuis le titre");
+        assert!(!la(HTTOP, 460, 201) && !la(HTLEFT, 302, 214), "titre tiré vite, la souris passe sur un bord");
     }
     #[test]
     fn etirer_n_est_pas_deplacer() {

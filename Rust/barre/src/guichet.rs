@@ -86,7 +86,8 @@ fn permis(nous: &Qui, lui: &Qui) -> bool {
 // ------------------------------------------------------------ Ce qui est donné ------
 
 /// Ce que la liste garde. Il n'a qu'une chose à donner : de quoi atteindre la vue du bureau.
-#[implement(IDispatch, IServiceProvider)]
+/// `Agile = false` : Windows la fait répondre depuis le fil du bureau, le seul où la vue existe.
+#[implement(IDispatch, IServiceProvider, Agile = false)]
 struct Carte {
     f: HWND,
     nous: Qui,
@@ -128,7 +129,7 @@ impl IServiceProvider_Impl for Carte_Impl {
     }
 }
 /// La fenêtre du bureau vue de l'extérieur : elle montre sa vue, et ne fait rien d'autre.
-#[implement(IShellBrowser)]
+#[implement(IShellBrowser, Agile = false)]
 struct Vitre {
     f: HWND,
 }
