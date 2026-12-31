@@ -332,6 +332,22 @@ def s_calculatrice():
 def s_place_rendue():
     u.GetPropW.restype=C.c_void_p; u.GetPropW.argtypes=[H,W.LPCWSTR]; t=attendre(lambda: u.GetShellWindow() and u.GetPropW(u.GetShellWindow(),'OptiMonor.Bureau') and not des('ShellAppRuntime.exe'),90); return dict(ok=t is not None,delai=t,explorateur=len(des('explorer.exe')))
 
+def frapper(*v):
+    """Des touches appuyées ensemble, comme au clavier."""
+    [u.keybd_event(x,0,1 if x in (0x5b,0x25,0x27) else 0,0) for x in v]; [u.keybd_event(x,0,(1 if x in (0x5b,0x25,0x27) else 0)|2,0) for x in reversed(v)]
+def s_bureaux():
+    """Les bureaux de la barre, au clavier : un de plus, y aller, y emporter une fenêtre, un programme qui rappelle, fermer. Une fenêtre cachée par son programme le reste."""
+    f="import tkinter as t,sys;r=t.Tk();r.title(sys.argv[1]);r.geometry('300x200+80+80');sys.argv[1].endswith('cache') and r.withdraw();sys.argv[1].endswith('rappelle') and r.after(9000,lambda:(r.deiconify(),r.lift(),r.focus_force()));r.mainloop()"
+    noms=['essai un','essai rappelle','essai cache']; P=[S.Popen([sys.executable,'-c',f,n]) for n in noms]; ou=lambda: {texte(x):x for x in fenetres(False) if classe(x)=='TkTopLevel'}
+    d=dict(prets=attendre(lambda: len(ou())==3,15)); time.sleep(1); vues=lambda: sorted(n for n,x in ou().items() if u.IsWindowVisible(x)); voir=lambda v: attendre(lambda: vues()==sorted(v),6)
+    G,D_=(0x11,0x5b,0x25),(0x11,0x5b,0x27)
+    try:
+        t=time.time(); d['depart']=voir(noms[:2]); frapper(0x11,0x5b,0x44); d['un_de_plus']=voir([]); frapper(*G); d['revenir']=voir(noms[:2]); frapper(*D_); d['aller']=voir([]); u.AllowSetForegroundWindow(-1) # comme après un clic de la personne : Windows laisse le programme passer devant
+        d['rappelle']=attendre(lambda: vues()==sorted(noms[:2]),14); u.SetForegroundWindow.argtypes=[H]; u.SetForegroundWindow(ou()['essai un']); time.sleep(.5); frapper(0x11,0x5b,0x10,0x27); d['emporter']=voir(['essai un']); frapper(0x11,0x5b,0x73); d['fermer']=voir(noms[:2])
+        d['ok']=all(v is not None for v in d.values()); d['vues']=vues()
+    finally: [p.kill() for p in P]
+    return d
+
 try: R=globals()['s_'+NOM]()
 except Exception: R=dict(ok=False,erreur=traceback.format_exc()[-700:])
 json.dump(R,open(REP+'.tmp','w',encoding='utf-8'),ensure_ascii=False,default=str)

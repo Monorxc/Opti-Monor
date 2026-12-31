@@ -111,6 +111,8 @@ pub enum Pourquoi {
     Copie,
     Magasin,
     Fond,
+    /// Une fenêtre d'un autre bureau de Windows resterait masquée sans lui.
+    Bureaux,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Etat {
@@ -208,6 +210,7 @@ pub fn mot() -> Option<&'static str> {
         Etat::Attend(Some(Pourquoi::Copie)) => "Une copie de fichiers est en cours. L'Explorateur laissera sa place quand elle sera finie.",
         Etat::Attend(Some(Pourquoi::Magasin)) => "Une application du Store ou les Paramètres sont ouverts. L'Explorateur laissera sa place ensuite.",
         Etat::Attend(Some(Pourquoi::Fond)) => "Un fond d'écran animé est ouvert : le bureau de Windows reste, et sa mémoire n'est pas rendue. L'Explorateur laissera sa place quand tu le fermeras.",
+        Etat::Attend(Some(Pourquoi::Bureaux)) => "Une fenêtre est sur un autre bureau de Windows, et son programme ne se laisse pas déplacer. Ramène-la ici ou ferme-la : l'Explorateur laissera alors sa place.",
         Etat::Garde => "L'Explorateur n'a pas pu laisser sa place : sa barre est seulement cachée, sa mémoire n'est pas rendue.",
         _ => return None,
     })
@@ -296,7 +299,9 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
         let h = HWND(f as _);
         // Une copie peut se faire sur un autre bureau virtuel.
         let copie = fenetres::classe(h) == "OperationStatusWindow";
-        if !unsafe { IsWindowVisible(h) }.as_bool() || !copie && fenetres::masquee(h) {
+        // Un dossier ou une application du Store sur un autre bureau de Windows se perdrait tout autant.
+        let compte = || matches!(fenetres::classe(h).as_str(), "CabinetWClass" | "ExploreWClass" | "ApplicationFrameWindow") && crate::bureaux_windows::sur_un_autre(h);
+        if !crate::cachette::ouverte(h) || !copie && fenetres::masquee(h) && !compte() {
             continue;
         }
         match fenetres::classe(h).as_str() {
@@ -311,6 +316,7 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
     if r.is_none() && !deja_parti {
         r = age_de_la_session().is_some_and(|a| crate::demarrage::en_cours(a, lui)).then_some(Pourquoi::Demarrage);
     }
+    let r = r.or_else(|| crate::bureaux_ici::retives().then_some(Pourquoi::Bureaux));
     // En dernier : c'est ce qui dure.
     r.or_else(|| crate::fond::anime().then_some(Pourquoi::Fond))
 }
@@ -422,6 +428,36 @@ impl Interface {
     }
 }
 
+/// La session s'ouvre sans l'Explorateur : personne n'est à faire partir, la place est vide (voir `depart`).
+static VIDE: AtomicBool = AtomicBool::new(false);
+/// `--sans-explorateur` : dit si la barre doit bien le remplacer. À appeler une fois, avant d'ouvrir quoi que ce soit.
+pub fn place_vide() -> bool {
+    use crate::reglages::{Champ, Reglages};
+    let r = Reglages::lire(lieux::reglages());
+    if !le_vrai_bureau() || !r.oui(Champ::Remplacer) || r.oui(Champ::Explorateur) {
+        return false;
+    }
+    if unsafe { GetShellWindow() }.is_invalid() && barres().is_empty() {
+        secours::session_neuve();
+        crate::depart_panneau::OUVERTE_PAR_LUI.store(true, Ordering::Relaxed);
+        VIDE.store(true, Ordering::Relaxed);
+    }
+    true
+}
+impl Interface {
+    /// Comme à la fin d'un départ réussi : noté pour le secours d'abord, puis notre bureau s'ouvre, et prend la place dès qu'il est prêt.
+    fn prendre_la_place_vide(&mut self) {
+        TENUE.store(true, Ordering::Relaxed);
+        self.passer(Etat::Tenue);
+        cacher_les_reduites();
+        if !secours::noter_interface(true) || !self.ouvrir_le_bureau() {
+            noter("la place vide n'a pas pu être prise : l'Explorateur revient");
+            self.echecs = ECHECS;
+            self.faire_revenir();
+        }
+    }
+}
+
 /// La barre remplace celle de Windows : l'Explorateur doit-il partir aussi ? Appelé à chaque accord, sans effet si c'est déjà en route.
 pub fn vouloir(chef: HWND, oui: bool) {
     ICI.with(|i| {
@@ -431,7 +467,11 @@ pub fn vouloir(chef: HWND, oui: bool) {
             Etat::Non if oui => {
                 RENONCE.store(false, Ordering::Relaxed);
                 (i.echecs, i.chutes) = (0, vec![]);
-                i.passer(Etat::Attend(None));
+                if VIDE.swap(false, Ordering::Relaxed) {
+                    i.prendre_la_place_vide();
+                } else {
+                    i.passer(Etat::Attend(None));
+                }
             }
             // « Garder le bureau de Windows » vient d'être choisi.
             Etat::Attend(_) | Etat::Garde | Etat::Prepare if !oui => {
@@ -439,6 +479,7 @@ pub fn vouloir(chef: HWND, oui: bool) {
                 i.passer(Etat::Non);
             }
             Etat::Depart | Etat::Tenue if !oui => {
+                crate::bureaux_ici::tout_remontrer(); // il revient pour de bon, avec ses propres bureaux
                 i.revenir(0);
             }
             // Revenu sans nous le demander : il n'y a plus à le remplacer, seulement à le cacher.
@@ -538,6 +579,15 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                     i.renoncer("la barre de l'Explorateur a disparu");
                     return (None, None);
                 };
+                match crate::bureaux_ici::ramener_celles_de_windows() {
+                    crate::bureaux_ici::Ramenees::Toutes => {}
+                    crate::bureaux_ici::Ramenees::Encore(ms) => return (Some(ms), None),
+                    crate::bureaux_ici::Ramenees::Jamais => {
+                        i.fermer_le_bureau();
+                        i.passer(Etat::Attend(Some(Pourquoi::Bureaux)));
+                        return (Some(2000), None);
+                    }
+                }
                 i.explorateur = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, programme(HWND(barre as _))) }.unwrap_or_default();
                 ancien::noter_le_depart(programme(HWND(barre as _)));
                 // Noté avant de le demander : si tout s'arrête là, le secours sait qu'il faut le relancer.
@@ -648,6 +698,11 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                     unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 10, None) };
                 }
             }
+            bureau::TENU if crate::bureaux_ici::perdue() => {
+                noter("une fenêtre d'un autre bureau de Windows est restée masquée : l'Explorateur revient, et reste");
+                i.echecs = ECHECS;
+                i.faire_revenir();
+            }
             bureau::TENU => {
                 crate::coulisses::prendre(i.chef);
                 bords::verifier();
@@ -733,6 +788,29 @@ fn dire_au_bureau(quoi: u32) {
 /// Notre bureau fait son travail, sans être celui de Windows.
 pub fn accompagner() {
     dire_au_bureau(bureau::ACCOMPAGNER);
+}
+/// Le programme `pid` ouvre son propre bureau, noir le temps qu'il s'installe : le nôtre reste devant. Zéro : c'est fini.
+pub fn couvrir(pid: u32) {
+    let Some(notre) = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.bureau.as_ref().map(|b| b.f))).filter(|f| !f.is_invalid()) else { return };
+    let mut lui = HWND::default();
+    if pid != 0 {
+        // Du plus haut au plus bas : si le nôtre vient d'abord, il est déjà devant.
+        let mut f = HWND::default();
+        while let Ok(x) = unsafe { FindWindowExW(None, Some(f), w!("Progman"), None) } {
+            if x == notre {
+                return;
+            }
+            if programme(x) == pid && unsafe { IsWindowVisible(x) }.as_bool() {
+                lui = x;
+                break;
+            }
+            f = x;
+        }
+        if lui.is_invalid() {
+            return;
+        }
+    }
+    let _ = unsafe { PostMessageW(Some(notre), bureau::COUVRIR, WPARAM(0), LPARAM(lui.0 as isize)) };
 }
 /// Le programme des applications du Store s'est mal arrêté : Windows relance déjà l'Explorateur de lui-même, qui repartira juste après.
 pub fn revient_seul() {

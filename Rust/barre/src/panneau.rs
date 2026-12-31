@@ -61,6 +61,7 @@ pub enum Action {
     Batterie(usize),
     Disposition(Geste),
     Dossiers(bool),
+    Depart(crate::depart_panneau::Geste),
     Annuler,
     Fermer,
     /// Un élément se prend et se glisse ; sans bouger, un clic le montre ou le retire.
@@ -217,6 +218,9 @@ pub enum Ligne {
     /// Annuler, tout remettre, fermer.
     Pied,
     Reponses,
+    /// Ouvrir Windows sans l'Explorateur (voir `depart_panneau`).
+    Depart,
+    DepartReponses,
 }
 impl Ligne {
     pub fn haut(&self) -> f32 {
@@ -233,7 +237,7 @@ impl Ligne {
             Ligne::Croquis(..) => 92.0,
             Ligne::Plus => 40.0,
             Ligne::Garder => 40.0,
-            Ligne::Pied | Ligne::Reponses => 46.0,
+            Ligne::Pied | Ligne::Reponses | Ligne::DepartReponses => 46.0,
             _ => RANG,
         }
     }
@@ -242,7 +246,7 @@ impl Ligne {
 impl Barre {
     pub fn lignes(&self, onglet: usize) -> Vec<Ligne> {
         let mut v = self.lignes_de(onglet);
-        if !self.panneau.demande {
+        if !self.panneau.demande && !matches!(v.last(), Some(Ligne::DepartReponses)) {
             v.push(Ligne::Pied);
         }
         v
@@ -287,6 +291,7 @@ impl Barre {
                     Choix("Sur le Web avec", Champ::Web, vec![("Google", 0), ("Duck", 1), ("Brave", 2), ("Bing", 3)]),
                     Bascule("Alt + Espace ouvre la recherche", Champ::Raccourci),
                     Bascule("Alt + Tab de la barre, sans l'Explorateur", Champ::AltTab),
+                    Bascule("Montrer les fenêtres de tous les bureaux", Champ::ToutBureau),
                 ];
                 if self.panneau.dossiers {
                     v.extend([Dossiers, Note("Dossiers, l'explorateur de fichiers d'Opti Monor, pour ce que la barre ouvre. Windows + E aussi, quand elle remplace celle de Windows.")]);
@@ -341,6 +346,7 @@ impl Barre {
                 Note(if self.panneau.raccourci_pris { "Le même interrupteur. Ctrl + Alt + Maj + B est déjà pris par un autre programme. Aucun réglage de Windows n'est changé." } else { "Ctrl + Alt + Maj + B à tout moment, ou le même interrupteur. Aucun réglage de Windows n'est changé." }),
                 Reponses,
             ],
+            ECRANS if crate::depart_panneau::demande() => crate::depart_panneau::explication(),
             ECRANS => {
                 let mut v = vec![Bascule("Remplacer la barre de Windows", Champ::Remplacer)];
                 v.push(Note(if self.panneau.raccourci_pris { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B est déjà pris par un autre programme." } else { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B la rend à tout moment." }));
@@ -358,6 +364,7 @@ impl Barre {
                     })));
                     if !self.reglages.oui(Champ::Explorateur) {
                         v.push(Bascule("Son des notifications", Champ::Tinte));
+                        crate::depart_panneau::lignes(&mut v);
                     }
                 }
                 v.push(Note(if interface::tenue() { "Si plus rien ne répond : Ctrl + Maj + Échap, Exécuter une nouvelle tâche, puis explorer.exe." } else { "Si plus rien ne répond : Ctrl + Maj + Échap, puis Explorateur Windows et Redémarrer." }));
@@ -498,6 +505,7 @@ impl Barre {
     }
     pub fn fermer_panneau(&mut self) -> Result<()> {
         if self.panneau.ouvert.take().is_some() {
+            crate::depart_panneau::agir(crate::depart_panneau::Geste::Annuler);
             self.finir_le_nom(true);
             (self.panneau.tenu, self.panneau.table, self.panneau.demande, self.panneau.au_survol, self.panneau.widget) = (None, None, false, false, None);
             self.changer_d_edition(false);
@@ -634,7 +642,7 @@ impl Barre {
             }
             Action::OuvrirOpti => {
                 if let Some(d) = &self.opti {
-                    self.ouvrir_programme(&d.join("Opti Monor.exe").to_string_lossy());
+                    self.ouvrir_programme(&crate::donnees::application(d).to_string_lossy());
                 }
                 return self.fermer_panneau();
             }
@@ -647,6 +655,11 @@ impl Barre {
             Action::Dossiers(oui) => {
                 self.reglages.dossiers = oui.then(|| crate::dossier::LE_NOTRE.to_string());
                 return self.appliquer(true);
+            }
+            Action::Depart(g) => {
+                crate::depart_panneau::agir(g);
+                self.panneau.survol = None;
+                return self.replacer_panneau();
             }
             Action::Annuler => return self.annuler(),
             Action::Fermer => return self.fermer_panneau(),
@@ -669,6 +682,7 @@ impl Barre {
                 return self.appliquer(true);
             }
             Action::Onglet(n) => {
+                crate::depart_panneau::agir(crate::depart_panneau::Geste::Annuler);
                 self.finir_le_nom(true);
                 (self.panneau.modeles.a_retirer, self.panneau.modeles.ennui) = (None, None);
                 self.panneau.onglet = n;
@@ -1108,6 +1122,24 @@ impl Barre {
                     let oui = self.reglages.dossiers.is_some();
                     interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
                     zones.push((r, Action::Dossiers(!oui)));
+                }
+                Ligne::Depart => {
+                    use crate::depart_panneau::{est_allume, Geste};
+                    nom("Ouvrir Windows sans l'Explorateur", r.w - 44.0);
+                    let oui = est_allume();
+                    interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
+                    zones.push((r, Action::Depart(if oui { Geste::Eteindre } else { Geste::Demander })));
+                }
+                Ligne::DepartReponses => {
+                    use crate::depart_panneau::Geste;
+                    let large = (r.w - 8.0) / 2.0;
+                    for (n, (m, g)) in [("Annuler", Geste::Annuler), ("Allumer", Geste::Allumer)].into_iter().enumerate() {
+                        let z = rect(r.x + n as f32 * (large + 8.0), r.y + 10.0, large, 32.0);
+                        let oui = g == Geste::Allumer;
+                        p.fill(z, 16.0, if oui { pal.accent } else if vise(zones) { pal.raised } else { pal.track });
+                        p.text(t(m), z, style(12.0, 600, if oui { pal.on_accent } else { pal.text }, Align::Center));
+                        zones.push((z, Action::Depart(g)));
+                    }
                 }
                 Ligne::Elements => {
                     for (n, g) in Genre::TOUS.into_iter().enumerate() {

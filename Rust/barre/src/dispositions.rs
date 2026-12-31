@@ -16,10 +16,10 @@ const RETENUS: [Champ; 27] = [
 ];
 /// Le nom, puis la disposition elle-même. Ce qui n'est pas écrit reste comme la personne l'a choisi : sa taille, sa couleur, le bord de l'écran, les secondes.
 pub const PRETES: [(&str, &str); 4] = [
-    ("Îlots", "Colle=0\nReunis=0\nCentre=0\nJour=10\nRond=70\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
-    ("Windows 11", "Colle=1\nReunis=0\nCentre=0\nVerre=35\nNoms=0\nLigne=0\nIlots=-g:Musique,-g:Mode,-g:Fenetre,m:Demarrer,+m:Recherche,+m:Taches,-+m:Bureau,+m:Programmes,-d:Systeme,-d:Batteries,-d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure"),
-    ("À gauche", "Colle=1\nReunis=0\nCentre=0\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,+g:Taches,-+g:Bureau,+g:Programmes,-g:Mode,-g:Fenetre,d:Musique,d:Systeme,+d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
-    ("Fil", "Colle=1\nReunis=0\nCentre=0\nVerre=2\nNoms=0\nMorceau=1\nJourdate=1\nLigne=1\nCloche=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,g:Fenetre,-g:Mode,-g:Taches,-g:Bureau,m:Programmes,d:Musique,-d:Systeme,-d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,-d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Batteries,Memoire"),
+    ("Îlots", "Colle=0\nReunis=0\nCentre=0\nJour=10\nRond=70\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Bureaux,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
+    ("Windows 11", "Colle=1\nReunis=0\nCentre=0\nVerre=35\nNoms=0\nLigne=0\nIlots=g:Bureaux,-g:Musique,-g:Mode,-g:Fenetre,m:Demarrer,+m:Recherche,+m:Taches,-+m:Bureau,+m:Programmes,-d:Systeme,-d:Batteries,-d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure"),
+    ("À gauche", "Colle=1\nReunis=0\nCentre=0\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,+g:Taches,-+g:Bureau,+g:Programmes,g:Bureaux,-g:Mode,-g:Fenetre,d:Musique,d:Systeme,+d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
+    ("Fil", "Colle=1\nReunis=0\nCentre=0\nVerre=2\nNoms=0\nMorceau=1\nJourdate=1\nLigne=1\nCloche=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,g:Bureaux,g:Fenetre,-g:Mode,-g:Taches,-g:Bureau,m:Programmes,d:Musique,-d:Systeme,-d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,-d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Batteries,Memoire"),
 ];
 /// Autant que le panneau en montre.
 pub const AU_PLUS: usize = 10;
@@ -341,7 +341,7 @@ mod essais {
             assert_eq!(r.epingles.as_ref().map(|e| e.len()), Some(2));
             assert_eq!((0..PRETES.len()).filter(|n| r.a_la_disposition(PRETES[*n].1)).collect::<Vec<_>>(), [n], "une seule est en place");
             // Tous les éléments y ont une place, écrite une fois.
-            assert!(Genre::TOUS.iter().all(|g| t.matches(&format!(":{g:?}")).count() == 1), "{nom}");
+            assert!(Genre::TOUS.iter().all(|g| t.split([',', '\n']).filter(|m| m.ends_with(&format!(":{g:?}"))).count() == 1), "{nom}");
             assert_eq!(r.ilots.len(), Genre::TOUS.len());
         }
         let mut r = de("Version=7\n");

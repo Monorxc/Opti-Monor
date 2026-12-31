@@ -168,7 +168,7 @@ pub fn occupation(pid: u32) -> Option<Occupe> {
     for f in fenetres::toutes() {
         let h = HWND(f as _);
         // Même sur un autre bureau virtuel. Sa fenêtre de copie, une fois vide, reste ouverte mais invisible : elle ne compte pas.
-        if interface::programme(h) != pid || !unsafe { IsWindowVisible(h) }.as_bool() || interface::a_nous(h) {
+        if interface::programme(h) != pid || !crate::cachette::ouverte(h) || interface::a_nous(h) {
             continue;
         }
         let titree = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32 & WS_CAPTION.0 == WS_CAPTION.0 && !fenetres::titre(f).is_empty();

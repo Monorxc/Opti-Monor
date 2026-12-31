@@ -42,7 +42,6 @@ unsafe extern "system" fn nouvelle(_: HWINEVENTHOOK, quoi: u32, f: HWND, objet: 
     }
     if quoi == EVENT_SYSTEM_FOREGROUND {
         crate::remplacer::jeter_un_oeil();
-        crate::magasin::regarder_devant(f);
     }
     match quoi {
         // Une fenêtre qu'on déplace en envoie des dizaines par seconde.

@@ -82,6 +82,10 @@ pub fn noter_interface(oui: bool) -> bool {
 pub fn interface_notee() -> bool {
     lignes().iter().any(|l| l.starts_with("interface\t"))
 }
+/// Une session qui s'ouvre sans l'Explorateur : ce qui parlait des programmes de la précédente ne vaut plus rien.
+pub fn session_neuve() {
+    changer(|l| l.starts_with("etat\t") || l.starts_with("arret\t"), None);
+}
 /// L'Explorateur qui a laissé sa place : son numéro, sa naissance, et s'il était occupé au dernier regard. Le gardien de Windows lit aussi
 /// cette ligne : lui ne sait pas reconnaître une copie, il n'arrête donc que celui qui n'est pas noté « occupé ».
 pub fn noter_ancien(a: Option<(u32, u64, bool)>) {
@@ -244,7 +248,7 @@ fn ouvrir_garde(args: &[String]) -> Option<i32> {
     let langue = if langue::anglais() { "en" } else { "fr" };
     // Les chemins passent par l'environnement : aucun de leurs caractères n'est alors compris comme une commande.
     let quoi = format!(
-        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in (1,1,6) do (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) && %SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul) & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || ((for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==ancien %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq explorer.exe\" >>\"!OM_DONNEES!\\garde.txt\" 2>&1) & (for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==hote %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq ShellAppRuntime.exe\" >>\"!OM_DONNEES!\\garde.txt\" 2>&1) & start \"\" \"!OM_EXPLORATEUR!\"))\""
+        "/d /v:on /s /c \"start \"\" /b /wait \"!OM_BARRE!\" --secours {pid} {chef} {n} --langue {langue} --donnees \"!OM_DONNEES!\" & if not !errorlevel!==0 (%SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in (1,1,6) do (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) && %SystemRoot%\\System32\\ping.exe -n 2 127.0.0.1 >nul) & (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || (if exist \"!OM_BARRE!\" start \"\" /b \"!OM_BARRE!\" --remontrer --donnees \"!OM_DONNEES!\") & for /f \"usebackq tokens=1,2\" %a in (\"!OM_NOTES!\") do if %a==interface if %b=={n} (%SystemRoot%\\System32\\tasklist.exe /nh /fi \"pid eq {pid}\" | %SystemRoot%\\System32\\find.exe \" {pid} \" >nul) || ((for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==ancien %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq explorer.exe\" >>\"!OM_DONNEES!\\garde.txt\" 2>&1) & (for /f \"usebackq tokens=1,2\" %c in (\"!OM_NOTES!\") do if %c==hote %SystemRoot%\\System32\\taskkill.exe /f /pid %d /fi \"imagename eq ShellAppRuntime.exe\" >>\"!OM_DONNEES!\\garde.txt\" 2>&1) & start \"\" \"!OM_EXPLORATEUR!\"))\""
     );
     let mut garde = Command::new(dossier.join("System32").join("cmd.exe"))
         .raw_arg(quoi)
@@ -399,6 +403,13 @@ pub fn remettre_tout(ms: u64) -> bool {
     remettre_ce_qui_reste(ms, &[]) && crate::interface::reveiller(ms, false)
 }
 fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
+    // Les fenêtres des autres bureaux d'abord : elles n'attendent personne. Une barre qui tient la place garde les siennes.
+    if !remplacer::tenue() {
+        match crate::cachette::tout_remontrer() {
+            0 => {}
+            n => noter(&format!("bureaux : {n} fenêtres remontrées")),
+        }
+    }
     // L'Explorateur n'était plus là : il revient d'abord, avec sa barre et son bureau. Même sans l'avoir noté, s'il manque depuis un moment.
     if interface_notee() {
         if !crate::interface::remettre_l_explorateur(ms) {

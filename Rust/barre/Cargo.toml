@@ -1,7 +1,7 @@
 [package]
 name = "opti-barre"
 description = "La barre des tâches d'Opti Monor : posée à côté de celle de Windows, ou à sa place"
-version = "0.5.5"
+version = "0.5.7"
 edition = "2021"
 rust-version = "1.90"
 authors = ["Monorxc"]
@@ -9,6 +9,11 @@ authors = ["Monorxc"]
 [[bin]]
 name = "Barre"
 path = "src/main.rs"
+
+# Ouvre la session de Windows à la place de l'Explorateur, si la personne l'a demandé.
+[[bin]]
+name = "Depart"
+path = "src/bin/depart.rs"
 
 [features]
 # Fait jouer à la barre ses propres situations (souris simulée, faux jeu) et note le résultat. Jamais dans la version donnée.

@@ -55,11 +55,34 @@ pub fn visible(f: isize) -> bool {
 pub fn nom_classe(f: isize) -> String {
     classe(h(f))
 }
-/// Les mêmes règles que Alt+Tab.
+/// Les mêmes règles que Alt+Tab, pour les fenêtres du bureau à l'écran.
 pub fn compte(f: HWND) -> bool {
+    unsafe { IsWindowVisible(f) }.as_bool() && pour_alt_tab(f) && !crate::bureaux_ici::ailleurs(f.0 as isize)
+}
+/// Ce que montrent la barre et Alt+Tab : celles des autres bureaux aussi, si la personne l'a choisi.
+pub fn listee(f: HWND) -> bool {
+    compte(f) || crate::bureaux_ici::a_montrer_aussi(f.0 as isize) && pour_alt_tab(f)
+}
+/// Celle à qui elle appartient, en remontant jusqu'au bout. `GA_ROOTOWNER` s'arrête à une boîte qui n'a pas le style WS_POPUP.
+pub fn chef(f: isize) -> isize {
+    let mut c = f;
+    for _ in 0..32 {
+        match unsafe { GetWindow(h(c), GW_OWNER) } {
+            Ok(p) if !p.is_invalid() => c = p.0 as isize,
+            _ => break,
+        }
+    }
+    c
+}
+/// Sans regarder si elle est visible.
+pub fn pour_alt_tab(f: HWND) -> bool {
+    !masquee(f) && meme_masquee(f)
+}
+/// Pareil, pour une fenêtre d'un autre bureau de Windows, qu'il masque.
+pub fn meme_masquee(f: HWND) -> bool {
     unsafe {
         let ex = WINDOW_EX_STYLE(GetWindowLongPtrW(f, GWL_EXSTYLE) as u32);
-        if !IsWindowVisible(f).as_bool() || GetWindowTextLengthW(f) == 0 || ex.contains(WS_EX_TOOLWINDOW) {
+        if GetWindowTextLengthW(f) == 0 || ex.contains(WS_EX_TOOLWINDOW) {
             return false;
         }
         if GetWindow(f, GW_OWNER).is_ok_and(|p| !p.is_invalid()) && !ex.contains(WS_EX_APPWINDOW) {
@@ -68,7 +91,7 @@ pub fn compte(f: HWND) -> bool {
         if ex.contains(WS_EX_NOACTIVATE) && !ex.contains(WS_EX_APPWINDOW) {
             return false;
         }
-        !masquee(f) && !matches!(classe(f).as_str(), "Progman" | "WorkerW" | "Windows.UI.Core.CoreWindow" | "Shell_TrayWnd")
+        !matches!(classe(f).as_str(), "Progman" | "WorkerW" | "Windows.UI.Core.CoreWindow" | "Shell_TrayWnd")
     }
 }
 
@@ -139,7 +162,7 @@ pub fn enfant_de(pere: u32, fichier: &std::ffi::OsStr) -> Option<u32> {
     }
 }
 /// L'identité que certains programmes donnent à leurs fenêtres (applications du Store surtout).
-fn identite(f: HWND) -> Option<String> {
+pub fn identite(f: HWND) -> Option<String> {
     unsafe {
         identite_de(&SHGetPropertyStoreForWindow::<IPropertyStore>(f).ok()?)
     }
@@ -168,7 +191,7 @@ pub fn programme_de(f: isize) -> (String, String) {
 }
 /// Programmes ouverts. `ordre` garde leur place d'une fois sur l'autre.
 pub fn ouverts(connues: &mut Connues, ordre: &mut Vec<String>) -> Vec<Programme> {
-    let vues: Vec<isize> = toutes().into_iter().filter(|&f| compte(h(f))).collect();
+    let vues: Vec<isize> = toutes().into_iter().filter(|&f| listee(h(f))).collect();
     connues.retain(|f, _| vues.contains(f));
     let mut par: Vec<Programme> = vec![];
     for f in vues {
@@ -205,7 +228,7 @@ pub fn places(p: &[Programme]) -> Vec<RECT> {
         let vue = !IsIconic(h(f)).as_bool() && DwmGetWindowAttribute(h(f), DWMWA_EXTENDED_FRAME_BOUNDS, &mut r as *mut _ as _, size_of::<RECT>() as u32).is_ok();
         vue.then_some(r)
     };
-    p.iter().flat_map(|p| &p.fenetres).filter_map(|f| place(*f)).collect()
+    p.iter().flat_map(|p| &p.fenetres).filter(|f| !crate::bureaux_ici::ailleurs(**f)).filter_map(|f| place(*f)).collect()
 }
 
 /// L'icône d'un programme, en pixels BGRA prémultipliés.
@@ -263,6 +286,7 @@ pub fn geste(fenetres: &[isize], devant: isize) -> Geste {
     }
 }
 pub fn montrer(f: isize) {
+    crate::bureaux_ici::rejoindre(f);
     unsafe {
         if IsIconic(h(f)).as_bool() {
             let _ = ShowWindowAsync(h(f), SW_RESTORE);

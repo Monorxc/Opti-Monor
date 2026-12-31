@@ -188,6 +188,8 @@ pub fn suivre(quoi: u32, f: isize) {
     const PARTIE: u32 = 2;
     match quoi {
         NEE if crate::interface::tenue() => annoncer([f]),
+        // Cachée avec son bureau, elle garde son avancement : elle va revenir.
+        PARTIE if crate::cachette::marquee(f) => {}
         PARTIE => ICI.with(|i| _ = i.try_borrow_mut().map(|mut i| i.taches.remove(&f))),
         _ => {}
     }

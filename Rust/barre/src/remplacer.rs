@@ -310,6 +310,8 @@ pub fn rendre(ms: u64) -> bool {
     if !actif() {
         return true;
     }
+    // Avant tout le reste : rien ne doit rester caché, même si l'Explorateur tarde.
+    crate::bureaux_ici::tout_remontrer();
     let Some((auto, premiere)) = ICI.with(|i| {
         let mut i = i.try_borrow_mut().ok()?;
         let r = i.as_mut()?;
@@ -367,7 +369,9 @@ pub fn verifier(haut: bool, libre: bool) -> Suite {
             return Suite::Abandon;
         }
         let neuves = r.cacher();
-        if (r.haut, r.libre) != (haut, libre) || neuves || r.auto_avant.is_some() != (haut || libre) {
+        // Il part : ce réglage redevient celui de la personne avant, sinon il l'enregistrerait changé.
+        let a_remettre = r.seul && r.auto_avant.is_some() && !interface::tenue() && interface::va_partir();
+        if a_remettre || (r.haut, r.libre) != (haut, libre) || neuves || r.auto_avant.is_some() != (haut || libre) {
             r.ranger_l_autre(haut, libre);
         }
         if let Some(p) = &r.plateau {

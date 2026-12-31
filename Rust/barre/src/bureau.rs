@@ -49,6 +49,8 @@ pub const PRENDRE: u32 = WM_APP + 1;
 pub const ACCOMPAGNER: u32 = WM_APP + 3;
 /// La barre : un autre bureau s'ouvre, note tout de suite où sont les icônes.
 pub const GARDER: u32 = WM_APP + 4;
+/// La barre : la fenêtre de ce programme-là s'ouvre, encore noire. Passe juste au-dessus d'elle ; zéro : reviens tout au fond.
+pub const COUVRIR: u32 = WM_APP + 5;
 /// Ce qui le distingue de celui de l'Explorateur, vu d'un autre programme. Le nom de sa fenêtre est le même : beaucoup de programmes
 /// reconnaissent le bureau à ce nom, les jeux en plein écran surtout.
 pub const MARQUE: PCWSTR = w!("OptiMonor.Bureau");
@@ -342,7 +344,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(1);
             }
             // Toujours tout au fond, quoi qu'on demande.
-            WM_WINDOWPOSCHANGING => {
+            WM_WINDOWPOSCHANGING if !COUVRE.with(|c| c.get()) => {
                 let p = &mut *(l.0 as *mut WINDOWPOS);
                 p.hwndInsertAfter = HWND_BOTTOM;
                 p.flags &= !SWP_NOZORDER;
@@ -370,6 +372,14 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             ACCOMPAGNER => {
                 crate::annonces::tenir(f);
                 crate::guichet::tenir(f);
+                return LRESULT(0);
+            }
+            COUVRIR => {
+                let autre = HWND(l.0 as _);
+                let place = if autre.is_invalid() { HWND_BOTTOM } else { GetWindow(autre, GW_HWNDPREV).ok().filter(|p| GetWindowLongPtrW(*p, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 == 0).unwrap_or(HWND_TOP) };
+                COUVRE.with(|c| c.set(true));
+                let _ = SetWindowPos(f, Some(place), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                COUVRE.with(|c| c.set(false));
                 return LRESULT(0);
             }
             GARDER => {
@@ -523,7 +533,19 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         DefWindowProcW(f, m, w, l)
     }
 }
+/// Ce que ce programme a lu et écrit, il y a au moins trois secondes, puis plus récemment.
+type Reperes = [(Instant, u64); 2];
+fn reperer(r: Option<Reperes>, t: Instant, la: u64) -> Reperes {
+    match r {
+        Some(r) if t.duration_since(r[1].0) < Duration::from_secs(3) => r,
+        Some(r) => [r[1], (t, la)],
+        None => [(t, la); 2],
+    }
+}
 thread_local! {
+    /// Il change de place exprès : le temps que le programme des applications du Store se dessine.
+    static COUVRE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static REPERES: std::cell::Cell<Option<Reperes>> = const { std::cell::Cell::new(None) };
     /// Un message est en train d'être traité : Windows y fait parfois toute une copie, avec sa propre boucle.
     static DEDANS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// Notre fenêtre est fermée : la place est rendue.
@@ -540,10 +562,11 @@ unsafe fn mettre_a_part(vue: HWND) -> bool {
 
 /// Notre bureau ne répond plus : a-t-il déjà copié depuis le geste qu'il traite ? Un disque lent peut rester plusieurs secondes sans rien
 /// écrire, et une copie prise dans une simple liste de fichiers n'a pas toujours sa fenêtre : regarder un instant ne suffit pas.
+/// Le disque peut s'arrêter dès le début : peu d'octets suffisent. Se tromper ne fait qu'attendre, l'inverse coupe une copie.
 pub fn copie_figee(f: HWND, p: HANDLE) -> bool {
     let avant = unsafe { GetWindowLongPtrW(f, GWLP_USERDATA) } as u64;
     let la = crate::ancien::mesure(p).0;
-    avant != 0 && la.saturating_sub(avant) > 4 << 20 && encore_utile(&mut SUIVI.lock().unwrap_or_else(|e| e.into_inner()), (f.0 as isize, la), Instant::now())
+    avant != 0 && la.saturating_sub(avant) > 1 << 18 && encore_utile(&mut SUIVI.lock().unwrap_or_else(|e| e.into_inner()), (f.0 as isize, la), Instant::now())
 }
 /// Ce qu'il avait lu et écrit la dernière fois que ce nombre a changé.
 static SUIVI: std::sync::Mutex<Option<((isize, u64), Instant)>> = std::sync::Mutex::new(None);
@@ -574,6 +597,8 @@ const PLUS_RIEN: Duration = Duration::from_secs(10);
 unsafe fn finir_ce_qui_reste(seul: i32) {
     let moi = GetCurrentProcess();
     let (mut avant, mut calme, mut dit) = (crate::ancien::mesure(moi).0, Instant::now(), false);
+    // Il copiait encore il y a un instant : un disque lent s'arrête parfois plusieurs secondes, ce n'est pas la fin.
+    let copiait = REPERES.with(|r| r.get()).is_some_and(|r| avant.saturating_sub(r[0].1) > 1 << 20);
     let mut m = MSG::default();
     loop {
         // Des morceaux de Windows ont ici leur fil principal : il leur répond jusqu'au bout.
@@ -589,8 +614,11 @@ unsafe fn finir_ce_qui_reste(seul: i32) {
         let copie = la - std::mem::replace(&mut avant, la) > 1 << 20;
         if copie || crate::ancien::occupation(std::process::id()).is_some() {
             calme = Instant::now();
-        } else if RETENU.load(Ordering::Relaxed) <= seul || calme.elapsed() > PLUS_RIEN {
-            break;
+        } else {
+            let attendre = if RETENU.load(Ordering::Relaxed) > seul { PLUS_RIEN } else if copiait { PLUS_RIEN / 2 } else { Duration::ZERO };
+            if calme.elapsed() >= attendre {
+                break;
+            }
         }
         if !std::mem::replace(&mut dit, true) {
             noter("le bureau a rendu la place ; il finit d'abord la copie ou la question en cours");
@@ -608,7 +636,9 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         // Avant d'ouvrir la vue : ses copies tiennent ce compte à jour.
         let mut retenue = None;
         if SHCreateThreadRef(RETENU.as_ptr(), &mut retenue).is_ok() {
+            // Selon la copie, Windows retient le programme ou seulement ce fil.
             SHSetInstanceExplorer(retenue.as_ref());
+            let _ = SHSetThreadRef(retenue.as_ref());
         }
         let seul = RETENU.load(Ordering::Relaxed);
         SEUL.store(seul, Ordering::Relaxed);
@@ -674,7 +704,9 @@ fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
                 DEDANS.with(|d| d.set(m.hwnd != f || m.message != WM_CLOSE));
                 if !matches!(m.message, WM_MOUSEMOVE | WM_TIMER | WM_PAINT) {
                     // Lu de l'extérieur si ce message n'en finit pas : voir `copie_figee`.
-                    SetWindowLongPtrW(f, GWLP_USERDATA, crate::ancien::mesure(GetCurrentProcess()).0 as isize);
+                    let la = crate::ancien::mesure(GetCurrentProcess()).0;
+                    SetWindowLongPtrW(f, GWLP_USERDATA, la as isize);
+                    REPERES.with(|r| r.set(Some(reperer(r.get(), Instant::now(), la))));
                 }
                 // F2, Suppr, F5, Ctrl + C… sont ceux de la vue.
                 if !vue.is_some_and(|v| v.TranslateAccelerator(&m) == S_OK) {
@@ -701,6 +733,16 @@ mod essais {
         assert!(encore_utile(&mut s, (1, 200), apres(110)) && encore_utile(&mut s, (1, 200), apres(200)), "elle avance encore");
         assert!(!encore_utile(&mut s, (1, 200), apres(240)), "plus rien depuis deux minutes");
         assert!(encore_utile(&mut s, (2, 200), apres(241)), "un autre bureau");
+    }
+    #[test]
+    fn deux_reperes() {
+        let t = Instant::now();
+        let a = |s: u64| t + Duration::from_secs(s);
+        let r = reperer(None, t, 5);
+        assert_eq!(reperer(Some(r), a(1), 9), r, "trop tôt");
+        let r = reperer(Some(r), a(4), 9);
+        assert_eq!((r[0].1, r[1].1), (5, 9));
+        assert_eq!(reperer(Some(r), a(9), 40)[0].1, 9);
     }
     #[test]
     fn seulement_le_bureau() {

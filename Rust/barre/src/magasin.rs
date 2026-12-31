@@ -24,6 +24,7 @@ use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::Threading::*;
+use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent, HWINEVENTHOOK};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const NOM: &str = "ShellAppRuntime.exe";
@@ -44,6 +45,8 @@ const REDEMANDER: u8 = 2;
 const APRES_LA_DERNIERE: Duration = Duration::from_secs(30);
 /// Il s'est mal ouvert ou s'est arrêté seul tant de fois : l'Explorateur fait de nouveau le travail, jusqu'à la prochaine ouverture de la barre.
 const ECHECS: usize = 3;
+/// Tout ce temps après son arrivée, une application ouverte avant lui est encore surveillée.
+const DEJA: Duration = Duration::from_secs(8);
 static RATES: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -59,7 +62,29 @@ enum Etape {
     Installation,
     La,
 }
+/// Windows prévient dès que ce programme montre une fenêtre.
+struct Guet(HWINEVENTHOOK);
+impl Guet {
+    fn nouveau(pid: u32) -> Option<Guet> {
+        let h = unsafe { SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, None, Some(il_se_montre), pid, 0, WINEVENT_OUTOFCONTEXT) };
+        (!h.is_invalid()).then_some(Guet(h))
+    }
+}
+impl Drop for Guet {
+    fn drop(&mut self) {
+        let _ = unsafe { UnhookWinEvent(self.0) };
+    }
+}
+unsafe extern "system" fn il_se_montre(_: HWINEVENTHOOK, _: u32, f: HWND, objet: i32, _: i32, _: u32, _: u32) {
+    if objet == OBJID_WINDOW.0 && !f.is_invalid() && fenetres::classe(f) == "Progman" {
+        interface::couvrir(interface::programme(f));
+    }
+}
 struct Hote {
+    /// Ses fenêtres, dès qu'elles se montrent.
+    guet: Option<Guet>,
+    /// Les applications déjà ouvertes quand l'Explorateur est parti : leur fenêtre, leur identité, et si elle a été redemandée.
+    deja: Vec<(isize, String, bool)>,
     etape: Etape,
     depuis: Instant,
     lui: Option<(Child, Option<Attente>)>,
@@ -73,7 +98,7 @@ struct Hote {
     a_revoir: Option<(Vec<String>, Instant, u8, Vec<isize>)>,
     minuterie: usize,
 }
-thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
+thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { guet: None, deja: vec![], etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
 /// Ce qui attend qu'il soit là.
 static A_OUVRIR: Mutex<Vec<String>> = Mutex::new(vec![]);
 /// Notre bureau vient de reprendre sa place : l'Explorateur n'y est pour rien.
@@ -121,6 +146,7 @@ pub fn ouvrir(quoi: Option<&str>) -> bool {
                 return false;
             }
             PRETEE.store(true, Ordering::Relaxed);
+            h.deja = cadres().into_iter().filter(|f| unsafe { IsWindowVisible(fenetres::h(*f)).as_bool() && !IsIconic(fenetres::h(*f)).as_bool() }).filter_map(|f| Some((f, fenetres::identite(fenetres::h(f))?, false))).collect();
             h.passer(Etape::Bureau);
         }
         // Redemandée par impatience, la même touche n'en ouvre qu'une.
@@ -142,6 +168,8 @@ impl Hote {
         self.minuterie = unsafe { SetTimer(None, self.minuterie, ms, Some(un_pas)) };
     }
     fn arreter(&mut self) -> bool {
+        self.guet = None;
+        self.deja.clear();
         let Some((mut p, veille)) = self.lui.take() else { return true };
         drop(veille);
         let h = HANDLE(p.as_raw_handle() as _);
@@ -158,6 +186,7 @@ impl Hote {
         let n = RATES.fetch_add(1, Ordering::Relaxed) + 1;
         noter(&format!("applications du Store : {pourquoi}, l'Explorateur revient les ouvrir ({n} sur {ECHECS})"));
         self.arreter();
+        interface::couvrir(0);
         self.passer(Etape::Rien);
         std::mem::take(&mut A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()))
     }
@@ -174,12 +203,6 @@ fn entier() -> bool {
 /// Les cadres des applications du Store, même cachés : Windows en garde un ou deux d'avance, sans titre.
 fn cadres() -> Vec<isize> {
     fenetres::toutes().into_iter().filter(|f| fenetres::classe(fenetres::h(*f)) == "ApplicationFrameWindow" && unsafe { GetWindowTextLengthW(fenetres::h(*f)) } > 0).collect()
-}
-/// Tant qu'il est là, la touche Windows seule est à lui, et il ouvre le menu Démarrer de Windows : le nôtre passe devant, l'autre se ferme.
-pub fn regarder_devant(f: HWND) {
-    if pretee() && fenetres::classe(f) == "Windows.UI.Core.CoreWindow" && fenetres::chemin(interface::programme(f)).is_some_and(|c| c.to_lowercase().ends_with("\\startmenuexperiencehost.exe")) {
-        let _ = unsafe { PostMessageW(Some(crate::chef()), WM_SYSCOMMAND, WPARAM(SC_TASKLIST as usize), LPARAM(0)) };
-    }
 }
 /// Une application du Store a une fenêtre, même réduite.
 pub fn servi() -> bool {
@@ -209,9 +232,10 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     match Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
                         Ok(p) => {
                             secours::noter_hote(Some((p.id(), crate::ancien::ne_le(p.id()))));
+                            h.guet = Guet::nouveau(p.id());
                             h.lui = Some((p, None));
                             h.passer(Etape::Naissance);
-                            h.revenir(15);
+                            h.revenir(10);
                         }
                         Err(e) => rates = Some(h.abandonner(&format!("{NOM} ne s'ouvre pas ({e})"))),
                     }
@@ -233,6 +257,9 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                 if let Some(c) = fini {
                     rates = Some(h.abandonner(&format!("{NOM} s'est arrêté aussitôt (code {:#x})", c.code().unwrap_or(0))));
                 } else if pid != 0 && a_la_place() == pid {
+                    // Tenant la place, il est de lui-même derrière tout le reste.
+                    h.guet = None;
+                    interface::couvrir(0);
                     interface::accompagner();
                     h.entier = None;
                     h.passer(Etape::Installation);
@@ -240,7 +267,8 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                 } else if depuis > NAISSANCE {
                     rates = Some(h.abandonner(&format!("{NOM} ne prend pas la place")));
                 } else {
-                    h.revenir(15);
+                    interface::couvrir(pid);
+                    h.revenir(10);
                 }
             }
             Etape::Installation => {
@@ -256,7 +284,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     h.passer(Etape::La);
                     h.revenir(500);
                     let v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
-                    h.a_revoir = Some((v.clone(), Instant::now(), 0, cadres()));
+                    h.a_revoir = (!v.is_empty()).then(|| (v.clone(), Instant::now(), 0, cadres()));
                     return Some(v);
                 } else {
                     h.revenir(15);
@@ -265,7 +293,9 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
             Etape::La => {
                 let mut v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
                 if let Some((quoi, quand, fois, avant)) = h.a_revoir.take() {
-                    if cadres().iter().any(|f| !avant.contains(f)) || fois >= REDEMANDER {
+                    // Neuve, ou déjà ouverte et passée devant.
+                    let devant = unsafe { GetForegroundWindow() }.0 as isize;
+                    if cadres().iter().any(|f| !avant.contains(f) || *f == devant && !fenetres::masquee(fenetres::h(*f))) || fois >= REDEMANDER {
                         // Elle est là, ou elle ne viendra pas.
                     } else if quand.elapsed() < TOUJOURS_RIEN {
                         h.a_revoir = Some((quoi, quand, fois, avant));
@@ -275,7 +305,19 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                         h.a_revoir = Some((quoi, Instant::now(), fois + 1, avant));
                     }
                 }
-                if !v.is_empty() || servi() {
+                // Ouverte avant lui, elle s'est effacée à son arrivée : la redemander la remontre.
+                if depuis > DEJA {
+                    h.deja.clear();
+                }
+                for (f, id, fait) in h.deja.iter_mut().filter(|d| !d.2) {
+                    let f = fenetres::h(*f);
+                    if unsafe { IsWindow(Some(f)) }.as_bool() && fenetres::masquee(f) {
+                        noter("une application du Store déjà ouverte s'est effacée : remontrée");
+                        v.push(format!("shell:AppsFolder\\{id}"));
+                        *fait = true;
+                    }
+                }
+                if !v.is_empty() || !h.deja.is_empty() || servi() {
                     h.vide = None;
                 } else if h.vide.get_or_insert_with(Instant::now).elapsed() > APRES_LA_DERNIERE {
                     if !h.arreter() {
@@ -284,7 +326,7 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     h.passer(Etape::Rien);
                     return Some(vec![]);
                 }
-                let ms = if h.a_revoir.is_some() { 500 } else { 2000 };
+                let ms = if h.a_revoir.is_some() || !h.deja.is_empty() { 500 } else { 2000 };
                 h.revenir(ms);
                 return Some(v);
             }
@@ -319,7 +361,7 @@ pub fn mort() {
         let code = h.lui.as_mut().and_then(|l| l.0.try_wait().ok().flatten()).and_then(|c| c.code());
         let code = code.filter(|_| h.etape == Etape::La)?;
         RATES.fetch_add(1, Ordering::Relaxed);
-        noter(&format!("{NOM} s'est arrêté (code {code:#x}) : les applications du Store ouvertes ne se voient plus"));
+        noter(&format!("{NOM} s'est arrêté (code {code:#x}) : les applications du Store ouvertes ne répondent peut-être plus"));
         h.lui = None;
         secours::noter_hote(None);
         h.passer(Etape::Rien);

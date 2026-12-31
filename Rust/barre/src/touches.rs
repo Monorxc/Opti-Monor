@@ -148,12 +148,15 @@ pub fn le_bureau(vouloir: Option<bool>) {
     let h = crate::fenetres::h;
     let reduite = |f: isize| unsafe { IsIconic(h(f)) }.as_bool();
     let ouvertes: Vec<isize> = crate::fenetres::toutes().into_iter().filter(|f| crate::fenetres::compte(h(*f)) && !reduite(*f)).collect();
-    reduites.retain(|f| reduite(*f));
+    // Celles d'un autre bureau attendent qu'on y revienne.
+    let la_bas: Vec<isize> = reduites.iter().copied().filter(|f| reduite(*f) && crate::bureaux_ici::ailleurs(*f)).collect();
+    reduites.retain(|f| reduite(*f) && !la_bas.contains(f));
     if vouloir.map_or(!reduites.is_empty() && ouvertes.iter().all(|f| restees.contains(f)), |v| !v) {
         // De la plus basse à la plus haute : elles se retrouvent dans le même ordre.
         for f in reduites.drain(..).rev() {
             let _ = unsafe { ShowWindowAsync(h(f), SW_SHOWNOACTIVATE) };
         }
+        *reduites = la_bas;
         return;
     }
     restees.clear();
@@ -168,6 +171,7 @@ pub fn le_bureau(vouloir: Option<bool>) {
     }
     // Déjà réduites avant : plus basses que celles-ci.
     neuves.append(reduites);
+    neuves.extend(la_bas);
     *reduites = neuves;
 }
 pub fn laquelle(n: i32) -> Option<Touche> {

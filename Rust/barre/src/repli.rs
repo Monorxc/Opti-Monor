@@ -17,7 +17,7 @@ const EPAIS: f32 = 6.0;
 const BORD: f32 = 4.0;
 /// La bande qui réveille, en pixels, et le temps qu'il faut y rester : passer au bord ou cliquer en bas d'une fenêtre n'ouvre rien.
 const BANDE: f32 = 2.0;
-const ATTENTE: Duration = Duration::from_millis(220);
+const ATTENTE: Duration = Duration::from_millis(110);
 /// Ouverte par un programme qui appelle, elle le reste ce temps-là.
 const APPEL: Duration = Duration::from_secs(5);
 
@@ -160,9 +160,10 @@ impl Barre {
                 glass::fade(&i.verre.root, None, 1.0, temps(110), Duration::ZERO)?;
             }
         }
-        // Le contenu arrive quand son verre est presque en place.
+        // Le contenu arrive quand son verre est presque en place ; d'un bord à l'autre de l'écran, le verre y est déjà.
+        let (vite, apres) = if self.collee() { (80, 0) } else { (140, 70) };
         for i in self.ilots.iter().filter(|i| i.place.w > 0.0) {
-            glass::fade(&i.verre.root, None, 1.0, temps(140), temps(70))?;
+            glass::fade(&i.verre.root, None, 1.0, temps(vite), temps(apres))?;
         }
         Ok(())
     }
@@ -172,7 +173,7 @@ impl Barre {
         if !std::mem::replace(&mut self.repli.guette, true) {
             self.repli.depuis = Some(Instant::now());
             self.prendre_la_souris();
-            self.compter(T_GUET, 60);
+            self.compter(T_GUET, 30);
         }
         Ok(())
     }

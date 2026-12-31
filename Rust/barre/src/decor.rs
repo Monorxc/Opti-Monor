@@ -277,7 +277,7 @@ pub struct Bord {
     pub voile: f32,
     /// Une fenêtre est dessous.
     pub couvert: bool,
-    fait: Option<Cle>,
+    fait: Option<(Cle, Matiere)>,
     montre: bool,
 }
 
@@ -326,10 +326,11 @@ impl Bord {
         let forme = Forme { l: r.w as u32, h: r.h as u32, rayon: rayon.min(petit / 2.0), bord, force: bord * 2.3 };
         let coin = (r.x as i32, r.y as i32);
         let cle = (forme, coin, serie, (self.voile * 1000.0) as u32);
-        if self.fait == Some(cle) && !self.plaque.a_refaire() {
+        // La matière compte aussi : de même taille et au même endroit, une barre rouverte n'a plus la couleur de son trait.
+        if self.fait == Some((cle, matiere)) && !self.plaque.a_refaire() {
             return None;
         }
-        self.fait = Some(cle);
+        self.fait = Some((cle, matiere));
         Some(Travail { calcul: &mut self.plaque.calcul, forme, coin: (r.x, r.y), matiere })
     }
     /// Pose ce qui vient d'être calculé.
