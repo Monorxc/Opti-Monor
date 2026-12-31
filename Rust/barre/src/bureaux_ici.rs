@@ -61,7 +61,7 @@ impl Monde for Reel {
             if !visible && !cachette::marquee(*f) || !a_ranger(*f) {
                 continue;
             }
-            let chef = unsafe { GetAncestor(h(*f), GA_ROOTOWNER) }.0 as isize;
+            let chef = fenetres::chef(*f);
             chefs.insert(chef);
             v.push(voir(*f, chef, visible));
         }
@@ -181,7 +181,7 @@ pub fn etat() -> (usize, usize) {
 }
 /// Où est cette fenêtre.
 pub fn de(f: isize) -> Ou {
-    let chef = unsafe { GetAncestor(h(f), GA_ROOTOWNER) }.0 as isize;
+    let chef = fenetres::chef(f);
     ICI.with(|i| i.try_borrow().map_or(Ou::Partout, |i| i.0.de(chef)))
 }
 /// Les bureaux peuvent servir : ce que les menus proposent.

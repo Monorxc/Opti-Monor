@@ -58,7 +58,7 @@ pub fn lire() -> Option<Anciens> {
     let d = directeur()?;
     let v: Vec<(isize, GUID)> = fenetres::toutes()
         .into_iter()
-        .filter(|f| unsafe { IsWindowVisible(h(*f)) }.as_bool() && fenetres::pour_alt_tab(h(*f)))
+        .filter(|f| unsafe { IsWindowVisible(h(*f)) }.as_bool() && fenetres::meme_masquee(h(*f)))
         .filter_map(|f| Some((f, unsafe { d.GetWindowDesktopId(h(f)) }.ok()?)))
         .collect();
     let courant = valeur(w!("CurrentVirtualDesktop")).and_then(|c| identifiants(&c).first().copied());

@@ -5,11 +5,15 @@ ICI=os.path.dirname(os.path.abspath(__file__)); BARRE=os.path.abspath(sys.argv[2
 FIN=time.time()+float(os.environ.get('BUDGET','720')); RIEN=dict(stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL); V=C.c_void_p
 for n,a in [('ShowWindowAsync',[H,C.c_int]),('IsIconic',[H]),('IsZoomed',[H]),('SetForegroundWindow',[H]),('GetWindow',[H,W.UINT])]: getattr(u,n).argtypes=a
 u.GetPropW.restype=V; u.GetPropW.argtypes=[H,W.LPCWSTR]; u.GetWindow.restype=H; u.GetWindowLongPtrW.argtypes=[H,C.c_int]; u.GetWindowLongPtrW.restype=C.c_ssize_t
-BILAN=[]; RATES=[]
+BILAN=[]; RATES=[]; JOURNAUX=[]
 def note(q,r=''): BILAN.append(f'{q} : {r}'); dire(q,':',r)
 def rate(q,r=''): RATES.append(f'{q} : {r}'); dire('ECHEC',q,':',r)
 class KI(C.Structure): _fields_=[('t',W.DWORD),('z',W.DWORD),('vk',W.WORD),('sc',W.WORD),('fl',W.DWORD),('tm',W.DWORD),('ex',V),('pad',C.c_byte*8)]
 def touches(*v):
+    # Windows refuse mes touches simulées si un programme au-dessus de moi est devant ; un vrai clavier n'a pas cette limite.
+    if texte(u.GetForegroundWindow())=='Témoin s1':
+        u.SetForegroundWindow(next((f for f in temoins().values() if vu(f) and not u.IsIconic(f) and texte(f)!='Témoin s1'),None) or u.GetShellWindow()); time.sleep(.15)
+        if texte(u.GetForegroundWindow())=='Témoin s1': BILAN.append('banc : le programme protégé est resté devant')
     l=[(x,0) for x in v]+[(x,2) for x in reversed(v)]; t=(KI*len(l))(*[KI(1,0,x,0,f|(1 if x in (0x5b,0x25,0x27) else 0),0,None) for x,f in l]); n=u.SendInput(len(l),t,C.sizeof(KI))
     if n!=len(l): raise SystemError(f'le banc est faux : {n} touches acceptées sur {len(l)}')
 CTRL,WIN,MAJ=0x11,0x5b,0x10
@@ -23,7 +27,9 @@ def expl():
     while f:=u.FindWindowExW(None,f,'Shell_TrayWnd',None):
         if not u.GetPropW(f,'OptiMonor.Plateau'): return f
 def journal(n=30):
-    try: print('   journal :',*open(os.path.join(D,'barre.log'),encoding='utf-8').read().splitlines()[-n:],sep='\n       ',flush=True)
+    try:
+        l=open(os.path.join(D,'barre.log'),encoding='utf-8').read().splitlines()[-n:]; print('   journal :',*l,sep='\n       ',flush=True)
+        if len(JOURNAUX)<3: JOURNAUX.append('JOURNAL '+' / '.join(x[6:] for x in l[-14:])[:1500])
     except OSError: pass
 def prendre():
     """La barre à la place de l'Explorateur, sans souvenir des arrêts d'avant."""
@@ -55,7 +61,7 @@ def en_systeme(c):
     ici=next(x['ses'] for x in processus() if x['pid']==os.getpid()); w=next(x['pid'] for x in des('winlogon.exe') if x['ses']==ici)
     p=k.OpenProcess(0x400,False,w); t,d=V(),V(); ad.OpenProcessToken(p,0xE,C.byref(t)); ad.DuplicateTokenEx(t,0x2000000,None,2,1,C.byref(d))
     si=SI(); si.cb=C.sizeof(si); si.bureau='winsta0\\default'; pi=PI(); env=C.create_unicode_buffer(''.join(f'{a}={b}\0' for a,b in os.environ.items())+'\0')
-    ok=ad.CreateProcessWithTokenW(d,0,None,C.create_unicode_buffer(S.list2cmdline(c)),0x400,env,os.getcwd(),C.byref(si),C.byref(pi)); note('témoin au-dessus de la barre',(bool(ok),C.get_last_error() if not ok else 0))
+    ok=ad.CreateProcessWithTokenW(d,0,None,C.create_unicode_buffer(S.list2cmdline(c)),0x08000400,env,os.getcwd(),C.byref(si),C.byref(pi)); note('témoin au-dessus de la barre',(bool(ok),C.get_last_error() if not ok else 0))
 SORTES=[('a1','normale'),('a2','normale'),('a3','normale'),('a4','normale'),('b1','agrandie'),('c1','reduite'),('d1','mere'),('e1','dessus'),('f1','outil'),('g1','cachee'),('a5','normale'),('b2','agrandie')]
 def placer(): return {n:0 for n,s in SORTES if s in ('normale','agrandie','mere','dessus')} # les autres : partout, ou jamais
 def vu(f): return bool(u.IsWindowVisible(f))
@@ -75,7 +81,7 @@ def ecarts(ou,ici):
     return v
 def juste(ou,ici,s=4): attendre(lambda: not ecarts(ou,ici),s,.02); return ecarts(ou,ici)
 def etats_gardes(quoi):
-    t=temoins(); v=[(n,a[1:],) for n,a in AVANT.items() if n in t and (bool(u.IsZoomed(t[n])),bool(u.IsIconic(t[n])),bool(u.GetWindowLongPtrW(t[n],-20)&8),rect(t[n]))!=a[1:]]
+    t=temoins(); v=[(n,a[1:],) for n,a in AVANT.items() if n in t and (bool(u.IsZoomed(t[n])),bool(u.IsIconic(t[n])),bool(u.GetWindowLongPtrW(t[n],-20)&8),a[4] if a[1] else rect(t[n]))!=a[1:]] # la place d'une agrandie dépend de la barre du moment
     (rate if v else note)(f'{quoi} : agrandies, réduites, au-dessus et places gardées',v or 'oui')
 def tout_visible(s=40):
     r=attendre(lambda: not ecarts({},0),s,.05); return r,ecarts({},0)
@@ -114,9 +120,15 @@ def changements():
             quoi='figée'; u.PostMessageW(t['a3'],0x8005,6,0); time.sleep(5.3); s=1 if ici<nb-1 else -1; touches(*(DROITE if s>0 else GAUCHE)); ici+=s; time.sleep(2.5); touches(*(GAUCHE if s>0 else DROITE)); ici-=s
         else:
             s=1 if ici==0 or (ici<nb-1 and r.random()<.5) else -1; touches(*(DROITE if s>0 else GAUCHE)); ici+=s
+        if quoi in('rappel','clavier'):
+            film=[]; d=time.time()
+            while time.time()-d<1.5:
+                x_=(texte(u.GetForegroundWindow()),vu(t[n]),sum(vu(f) for f in t.values()))
+                if not film or film[-1][1]!=x_: film.append((round((time.time()-d)*1000),x_))
+                time.sleep(.004)
         d=time.time(); e=juste(OU,ici); temps.append(time.time()-d); faits+=1; m[quoi]+=1
         if e:
-            rates+=1; rate(f'geste {faits} {quoi}',(e[:6],'avant',dernier[:2],'après',(ici,nb),'devant',texte(u.GetForegroundWindow())))
+            rates+=1; rate(f'geste {faits} {quoi}',(e[:6],'avant',dernier[:2],'après',(ici,nb),'devant',texte(u.GetForegroundWindow()),*((n,film[:9]) if quoi in('rappel','clavier') else ())))
             if rates==1: journal()
             if rates>8: break
             # Repartir d'un état connu.
@@ -208,6 +220,6 @@ except Exception as e:
     import traceback; traceback.print_exc(); rate('le banc s\'est arrêté',traceback.format_exc()[-600:]); journal()
 c1=temoins().get('g1'); note('la fenêtre cachée par son programme : fois où elle a été montrée',u.GetPropW(c1,'Temoin.Vues') or 0 if c1 else 'disparue')
 commande('--quitter',s=30); titre('BILAN'); print('\n'.join(BILAN)); print('\n'.join('RATE '+x for x in RATES))
-t='%0A'.join(x.replace('%','%25') for x in BILAN+['RATE '+x for x in RATES])
+t='%0A'.join(x.replace('%','%25') for x in BILAN+['RATE '+x for x in RATES]+JOURNAUX)
 for n in range(0,min(len(t),17500),3500): print(f'::notice title=Bureaux {LOT} {n//3500+1}::{t[n:n+3500]}')
 sys.stdout.flush(); os._exit(bool(RATES))

@@ -63,8 +63,23 @@ pub fn compte(f: HWND) -> bool {
 pub fn listee(f: HWND) -> bool {
     compte(f) || crate::bureaux_ici::a_montrer_aussi(f.0 as isize) && pour_alt_tab(f)
 }
+/// Celle à qui elle appartient, en remontant jusqu'au bout. `GA_ROOTOWNER` s'arrête à une boîte qui n'a pas le style WS_POPUP.
+pub fn chef(f: isize) -> isize {
+    let mut c = f;
+    for _ in 0..32 {
+        match unsafe { GetWindow(h(c), GW_OWNER) } {
+            Ok(p) if !p.is_invalid() => c = p.0 as isize,
+            _ => break,
+        }
+    }
+    c
+}
 /// Sans regarder si elle est visible.
 pub fn pour_alt_tab(f: HWND) -> bool {
+    !masquee(f) && meme_masquee(f)
+}
+/// Pareil, pour une fenêtre d'un autre bureau de Windows, qu'il masque.
+pub fn meme_masquee(f: HWND) -> bool {
     unsafe {
         let ex = WINDOW_EX_STYLE(GetWindowLongPtrW(f, GWL_EXSTYLE) as u32);
         if GetWindowTextLengthW(f) == 0 || ex.contains(WS_EX_TOOLWINDOW) {
@@ -76,7 +91,7 @@ pub fn pour_alt_tab(f: HWND) -> bool {
         if ex.contains(WS_EX_NOACTIVATE) && !ex.contains(WS_EX_APPWINDOW) {
             return false;
         }
-        !masquee(f) && !matches!(classe(f).as_str(), "Progman" | "WorkerW" | "Windows.UI.Core.CoreWindow" | "Shell_TrayWnd")
+        !matches!(classe(f).as_str(), "Progman" | "WorkerW" | "Windows.UI.Core.CoreWindow" | "Shell_TrayWnd")
     }
 }
 

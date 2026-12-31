@@ -13,6 +13,8 @@ pub const AU_PLUS: usize = 9;
 const SUIVIE: Duration = Duration::from_millis(1500);
 /// Juste après un changement, la fenêtre d'avant est parfois encore devant.
 const CALME: Duration = Duration::from_millis(400);
+/// Le temps laissé à une fenêtre qui se remontre pour passer devant.
+const GRACE: Duration = Duration::from_millis(400);
 
 /// Une fenêtre comme Windows la décrit. La liste va de la plus haute à la plus basse, cachées comprises.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -77,6 +79,8 @@ pub struct Bureaux {
     cachees: HashMap<isize, Cachee>,
     /// Les groupes d'un autre bureau qui n'ont pas pu être cachés : visibles partout jusqu'au prochain changement.
     laissees: HashSet<isize>,
+    /// Celles qui viennent de se remontrer, par chef : un programme se montre d'abord, et passe devant juste après.
+    arrivees: HashMap<isize, Instant>,
     /// Les fenêtres d'un autre bureau, cachées ou réduites : ni la barre ni Alt + Tab ne les montrent.
     ailleurs: HashSet<isize>,
     /// Quand le bureau a changé, et la fenêtre qui était devant.
@@ -86,7 +90,7 @@ pub struct Bureaux {
 }
 impl Default for Bureaux {
     fn default() -> Self {
-        Bureaux { nombre: 1, ici: 0, ou: HashMap::new(), cachees: HashMap::new(), laissees: HashSet::new(), ailleurs: HashSet::new(), change: None, a_revoir: false }
+        Bureaux { nombre: 1, ici: 0, ou: HashMap::new(), cachees: HashMap::new(), laissees: HashSet::new(), arrivees: HashMap::new(), ailleurs: HashSet::new(), change: None, a_revoir: false }
     }
 }
 
@@ -165,6 +169,7 @@ impl Bureaux {
             m.oublier(*f);
         }
         let mut suivent = vec![];
+        let mut arrivees = HashMap::new();
         for x in v.iter().filter(|x| x.visible && !x.reduite && !self.laissees.contains(&x.chef) && !self.cachees.contains_key(&x.f)) {
             let Some((_, Sur(n))) = self.ou.get(&x.chef).copied().filter(|_| self.autre(x)) else { continue };
             if x.f != x.chef && !revenues.contains(&x.f) && chef_devant != Some(x.chef) && self.cachees.values().any(|c| c.chef == x.chef) {
@@ -174,11 +179,15 @@ impl Bureaux {
                 self.a_revoir = true;
             } else if chef_devant == Some(x.chef) {
                 return Some(n);
+            } else if la - self.arrivees.get(&x.chef).copied().unwrap_or(la) < GRACE {
+                arrivees.insert(x.chef, self.arrivees.get(&x.chef).copied().unwrap_or(la));
+                self.a_revoir = true;
             } else {
                 // Remontrée par son programme, sans passer devant : elle est maintenant ici, avec toute sa famille.
                 self.ou.entry(x.chef).and_modify(|o| o.1 = Sur(self.ici));
             }
         }
+        self.arrivees = arrivees;
         // Cachée, et pourtant devant : son programme a pris le clavier sans la montrer. Une figée encore à l'écran ne ramène personne.
         if v.iter().any(|x| x.f == devant && x.visible) {
         } else if let Some(Sur(n)) = self.cachees.get(&devant).map(|c| self.de(c.chef)) {
@@ -588,10 +597,25 @@ mod essais {
         m.passer(600);
         m.w(3).visible = true;
         b.regarder(&mut m);
+        assert!(b.a_revoir && b.de(3) == Sur(0), "elle va peut-être passer devant");
+        m.passer(450);
+        b.regarder(&mut m);
         assert_eq!((b.ici(), m.visibles()), (1, vec![3]), "elle est maintenant de ce bureau");
         assert!(!m.notees.contains(&3) && !b.ailleurs().contains(&3));
         b.changer(&mut m, 0).unwrap();
         assert_eq!(m.visibles(), [1, 2]);
+    }
+    #[test]
+    fn se_montre_puis_passe_devant() {
+        let (mut b, mut m) = deux(3);
+        b.regarder(&mut m);
+        m.passer(600);
+        m.w(3).visible = true;
+        b.regarder(&mut m);
+        m.passer(30);
+        m.surgir(3);
+        b.regarder(&mut m);
+        assert_eq!((b.ici(), m.visibles().len(), m.devant), (0, 3, 3), "on va à son bureau");
     }
     #[test]
     fn boite_ouverte_par_une_cachee() {
