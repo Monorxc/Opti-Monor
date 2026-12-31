@@ -1,0 +1,85 @@
+début suite
+05:27:33 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
+05:27:36 son : The command was successfully executed.
+1
+Running
+05:27:36    réglage du calme : 0x0
+05:27:39 OK     départ : la place est prise 0.86 s
+05:27:44    écran (1024, 768) devant C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+
+===== 1. plein écran, le clavier ailleurs
+05:27:50    devant preneur TkTopLevel
+05:27:50 OK     le clavier est bien à une autre fenêtre preneur
+
+===== sous un plein écran
+05:27:52 OK     sous un plein écran : pas de carte None s
+05:27:53 photo sous-un-plein-écran
+05:27:53 OK     sous un plein écran : pas de bannière de Windows []
+05:27:54 OK     sous un plein écran : son coupé personne
+05:27:58 OK     rien après coup 
+05:28:01    fenêtres de Windows []
+05:28:01    devant noir TkTopLevel
+
+===== plein écran devant
+05:28:03 OK     plein écran devant : pas de carte None s
+05:28:04 photo plein-écran-devant
+05:28:04 OK     plein écran devant : pas de bannière de Windows []
+05:28:05 OK     plein écran devant : son coupé personne
+
+===== 2. le plein écran arrive après la carte
+05:28:08 OK     la carte est là 
+05:28:12 OK     elle laisse la place 
+05:28:12 photo plein-écran-après
+05:28:15    après None
+
+===== 3. Échap
+05:28:20 OK     liste fermée, Échap va au programme Escape 
+05:28:20 OK     la liste s'ouvre, le clavier repris par un autre (0.0, 'Barre Opti Monor - liste des notifications - souris')
+05:28:21 OK     Échap la ferme ouverte juste avant : True
+05:28:21    reçu par l'autre 
+05:28:23 OK     Échap revient au programme Escape 
+05:28:25 OK     liste, Échap, 1 0.0
+05:28:26 OK     liste, Échap, 2 0.0
+05:28:28 OK     liste, Échap, 3 0.0
+
+===== 4. la barre repliée
+05:28:37       évènement Dismissed +46.82 2
+05:28:40 OK     la place est prise 
+05:28:45    ouverte (12, 710, 1012, 768)
+05:28:46 photo barre-ouverte
+05:28:46 OK     la carte est au-dessus de la barre ((648, 573, 1012, 702), (12, 710, 1012, 768))
+05:28:55    grande (-8, -8, 1032, 776) repliée (0, 754, 1024, 768)
+05:28:55 photo repliee
+05:28:55 OK     elle se replie (0, 754, 1024, 768)
+05:28:58 photo repliee-carte
+05:28:58 OK     la carte arrive 0.08
+05:28:58 OK     la barre reste repliée []
+05:28:58 OK     la carte est au bord de l'écran ((648, 627, 1012, 756), 768)
+05:29:01 photo repliee-puis-ouverte
+05:29:01 OK     la barre rouverte, la carte se pousse ((648, 573, 1012, 702), (12, 710, 1012, 768))
+05:29:08 photo repliee-liste
+05:29:08    barre avant, pendant la liste (0, 754, 1024, 768) (0, 754, 1024, 768)
+05:29:08 OK     la liste ouverte, barre repliée ((648, 227, 1012, 756), 768)
+05:29:08 OK     Échap la ferme 
+
+===== 5. « Son des notifications »
+05:29:14 ECHEC  allumé : une fois, avec la carte carte 0.08 s, fichier lu []
+05:29:18 OK     muette : rien carte 0.1 s, fichier lu []
+05:29:23    trois d'un coup []
+05:29:38       évènement Dismissed +97.35 2
+05:29:42 OK     la place est reprise 
+05:29:47    Tinte 0
+05:29:50 OK     coupé : la carte vient, sans son carte 0.16 s, fichier lu []
+05:29:54 OK     coupé : encore carte 0.06 s, fichier lu []
+05:30:02       évènement Dismissed +51.45 2
+05:30:06 OK     la place est reprise encore 
+05:30:14 OK     rallumé : une fois carte 0.08 s, fichier lu [(0.07, 'Barre.exe')]
+   journal de la barre :
+       31/12 05:27:38 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 05:28:18 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 05:28:39 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 05:29:19 icônes près de l'heure : les 1 de Windows sont là
+       31/12 05:29:41 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 05:30:05 l'Explorateur a laissé sa place : sa mémoire est rendue
+05:30:20 RÉSUMÉ 33 bons sur 34 ratés : ['allumé : une fois, avec la carte']
+code de fin : 0
