@@ -191,7 +191,7 @@ def presser_au_dessus(*v):
     c="import ctypes,time;k=ctypes.windll.user32.keybd_event;"+''.join(f"k({x},0,1,0);time.sleep(.04);" for x in v)+''.join(f"k({x},0,3,0);time.sleep(.04);" for x in reversed(v)); lancer_au_dessus(f'"{sys.executable}" -I -c "{c}"')
 def mot_visible():
     """Le petit mot : une fenêtre STATIC, tout en haut de l'écran des fenêtres, dans un Barre.exe à part."""
-    return len([f for f in fen('STATIC') if nom_de(pid_de(f)).lower().startswith('barre')])
+    return len([f for f in fen('Static') if nom_de(pid_de(f)).lower().startswith('barre')])
 def essai_admin():
     """La barre sans droits d'administrateur, un Bloc-notes au-dessus d'elle : Windows doit refuser nos touches, et la barre le dire."""
     ecarter_wsl(); historique_windows(1); ecrire_ini(Remplacer=1); silence('taskkill /f /im notepad.exe')
