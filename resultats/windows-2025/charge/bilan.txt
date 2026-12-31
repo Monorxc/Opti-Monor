@@ -1,45 +1,87 @@
 début charge
 
-===== Un faux jeu prend tous les cœurs, trois fois, priorité normale
-04:34:13 Taches.exe 0.12 s ['Taches.exe'] ['haute', 'haute']
-04:34:42 Taskmgr.exe 3.85 s ['Taskmgr.exe'] ['normale']
-04:35:00 Taskmgr.exe 0.92 s ['Taskmgr.exe'] ['normale']
-04:35:24 Taches.exe 0.09 s ['Taches.exe'] ['haute', 'haute']
-04:35:50 Taches.exe 0.11 s ['Taches.exe'] ['haute', 'haute']
-04:36:20 Taskmgr.exe 3.50 s ['Taskmgr.exe'] ['normale']
-04:36:38 Taskmgr.exe 1.10 s ['Taskmgr.exe'] ['normale']
-04:37:03 Taches.exe 0.22 s ['Taches.exe'] ['haute', 'haute']
-04:37:18 Taches.exe ouvert 4 fois sur 4
-04:37:18 Taskmgr.exe ouvert 4 fois sur 4
-   Taches.exe    ouverture_ms               113.2   (118.1 88.6 108.4 220.6)
-   Taskmgr.exe   ouverture_ms              2303.3   (3850.6 921.8 3503.8 1102.8)
+===== Faux jeu : 1 fil(s) par cœur, priorité normale
+04:49:29 raccourci, le nôtre 0.27 s ['Taches.exe'] [('Taches-relais.exe', 'haute'), ('Taches.exe', 'haute')] 
+04:49:42 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale'), ('Taskmgr.exe', 'normale')] 
+04:49:46 lancé directement 0.07 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 20', 'seul 21', 'fenêtre créée 32', 'textes prêts 55', 'habillée 56', '']
+04:49:50 raccourci, le nôtre 0.24 s ['Taches.exe'] [('Taches-relais.exe', 'haute'), ('Taches.exe', 'haute')] 
+04:50:03 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale'), ('Taskmgr.exe', 'normale')] 
+04:50:07 lancé directement 0.06 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', 'fenêtre créée 23', 'textes prêts 38', 'habillée 38', 'montrée 63', '']
+04:50:11 raccourci, le nôtre 0.24 s ['Taches.exe'] [('Taches-relais.exe', 'haute'), ('Taches.exe', 'haute')] 
+04:50:24 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale'), ('Taskmgr.exe', 'normale')] 
+04:50:28 lancé directement 0.06 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', 'fenêtre créée 33', 'textes prêts 44', 'habillée 45', 'montrée 69', '']
+04:50:29 BILAN normale 1 raccourci, le nôtre [0.27, 0.24, 0.24]
+04:50:29 BILAN normale 1 raccourci, celui de Windows [0.19, 0.19, 0.19]
+04:50:29 BILAN normale 1 lancé directement [0.07, 0.06, 0.06]
 
-===== Un faux jeu prend tous les cœurs, trois fois, priorité au-dessus de la normale
-04:37:38 Taches.exe 15.15 s ['Taches.exe'] ['haute', 'normale']
-04:37:59 Taskmgr.exe 15.36 s ['Taskmgr.exe'] ['normale']
-04:38:24 Taskmgr.exe 20.34 s ['Taskmgr.exe'] ['normale']
-04:38:45 Taches.exe 15.12 s ['Taches.exe'] ['haute', 'haute']
-04:39:10 Taches.exe 11.95 s ['Taskmgr.exe'] ['haute', 'haute', 'normale']
-04:39:46 Taskmgr.exe pas ouvert en 12 s [] ['normale']
-04:40:10 Taskmgr.exe 15.34 s ['Taskmgr.exe'] ['normale']
-04:40:36 Taches.exe 20.62 s ['Taches.exe'] ['haute', 'haute']
-04:40:41 Taches.exe ouvert 3 fois sur 4
-04:40:41 Taskmgr.exe ouvert 3 fois sur 4
-   Taches.exe    ouverture_ms             15149.9   (15149.9 15119.5 20617.2)
-   Taskmgr.exe   ouverture_ms             15364.8   (15364.8 20340.6 15342.7)
+===== Faux jeu : 3 fil(s) par cœur, priorité normale
+04:50:33 raccourci, le nôtre 0.27 s ['Taches.exe'] [('Taches-relais.exe', 'haute'), ('Taches.exe', 'haute')] 
+04:50:45 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:50:49 lancé directement 0.09 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', 'fenêtre créée 47', 'textes prêts 59', 'habillée 59', 'montrée 84', '']
+04:50:54 raccourci, le nôtre 0.24 s ['Taches.exe'] [('Taches-relais.exe', 'haute'), ('Taches.exe', 'haute')] 
+04:51:06 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale'), ('Taskmgr.exe', 'normale')] 
+04:51:11 lancé directement 0.06 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', 'fenêtre créée 26', 'textes prêts 43', 'habillée 43', 'montrée 67', '']
+04:51:15 raccourci, le nôtre 0.24 s ['Taches.exe'] [('Taches-relais.exe', 'haute'), ('Taches.exe', 'haute')] 
+04:51:28 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale'), ('Taskmgr.exe', 'normale')] 
+04:51:32 lancé directement 0.06 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', 'fenêtre créée 38', 'textes prêts 49', 'habillée 50', '']
+04:51:33 BILAN normale 3 raccourci, le nôtre [0.27, 0.24, 0.24]
+04:51:33 BILAN normale 3 raccourci, celui de Windows [0.19, 0.19, 0.19]
+04:51:33 BILAN normale 3 lancé directement [0.09, 0.06, 0.06]
 
-===== Un faux jeu prend tous les cœurs, trois fois, priorité haute
-04:41:06 Taches.exe pas ouvert en 12 s [] ['haute', 'normale']
-04:41:39 Taskmgr.exe 23.63 s ['Taskmgr.exe'] ['normale']
-04:42:00 Taskmgr.exe 15.38 s ['Taskmgr.exe'] ['normale']
-04:42:23 Taches.exe pas ouvert en 12 s [] ['haute', 'normale']
-04:42:52 Taches.exe 15.21 s ['Taches.exe'] ['haute', 'haute']
-04:43:11 Taskmgr.exe 6.32 s ['Taskmgr.exe'] ['normale', 'normale']
-04:43:41 Taskmgr.exe 15.41 s ['Taskmgr.exe'] ['normale']
-04:44:02 Taches.exe 15.14 s ['Taches.exe'] ['haute', 'normale']
-04:44:02 Taches.exe ouvert 2 fois sur 4
-04:44:02 Taskmgr.exe ouvert 4 fois sur 4
-   Taches.exe    ouverture_ms             15175.6   (15214.3 15137.0)
-   Taskmgr.exe   ouverture_ms             15394.5   (23630.1 15377.2 6321.1 15411.7)
-04:44:02 RATÉS : aucun
+===== Faux jeu : 1 fil(s) par cœur, priorité au-dessus de la normale
+04:51:48 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:52:01 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:52:17 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', '']
+04:52:34 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:52:46 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:53:02 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', '']
+04:53:19 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:53:31 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:53:47 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', '']
+04:53:48 BILAN au-dessus de la normale 1 raccourci, le nôtre [None, None, None]
+04:53:48 BILAN au-dessus de la normale 1 raccourci, celui de Windows [0.19, 0.19, 0.19]
+04:53:48 BILAN au-dessus de la normale 1 lancé directement [None, None, None]
+
+===== Faux jeu : 3 fil(s) par cœur, priorité au-dessus de la normale
+04:54:04 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:54:16 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:54:32 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', '']
+04:54:49 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:55:02 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:55:18 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', '']
+04:55:34 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:55:47 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:55:51 lancé directement 0.11 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 14', 'seul 14', 'fenêtre créée 40', 'textes prêts 99', 'habillée 100', 'montrée 115', '']
+04:55:53 BILAN au-dessus de la normale 3 raccourci, le nôtre [None, None, None]
+04:55:53 BILAN au-dessus de la normale 3 raccourci, celui de Windows [0.19, 0.19, 0.19]
+04:55:53 BILAN au-dessus de la normale 3 lancé directement [None, None, 0.11]
+
+===== Faux jeu : 1 fil(s) par cœur, priorité haute
+04:56:08 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:56:20 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:56:37 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 19', 'seul 19', '']
+04:56:54 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:57:06 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:57:22 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 23', 'seul 23', '']
+04:57:39 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:57:51 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:58:05 lancé directement 9.10 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 21', 'seul 21', 'fenêtre créée 9072', 'textes prêts 9086', 'habillée 9087', '']
+04:58:06 BILAN haute 1 raccourci, le nôtre [None, None, None]
+04:58:06 BILAN haute 1 raccourci, celui de Windows [0.19, 0.19, 0.19]
+04:58:06 BILAN haute 1 lancé directement [None, None, 9.1]
+
+===== Faux jeu : 3 fil(s) par cœur, priorité haute
+04:58:21 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:58:34 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:58:50 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 33', 'seul 33', '']
+04:59:06 raccourci, le nôtre pas ouvert en 12 s [] [] 
+04:59:19 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+04:59:35 lancé directement pas ouvert en 12 s [] [('Taches.exe', 'haute')] ['lancé 26', 'seul 27', '']
+04:59:51 raccourci, le nôtre pas ouvert en 12 s [] [] 
+05:00:04 raccourci, celui de Windows 0.19 s ['Taskmgr.exe'] [('Taskmgr.exe', 'normale')] 
+05:00:18 lancé directement 9.55 s ['Taches.exe'] [('Taches.exe', 'haute')] ['lancé 21', 'seul 21', 'fenêtre créée 9438', 'textes prêts 9527', 'habillée 9528', '']
+05:00:19 BILAN haute 3 raccourci, le nôtre [None, None, None]
+05:00:19 BILAN haute 3 raccourci, celui de Windows [0.19, 0.19, 0.19]
+05:00:19 BILAN haute 3 lancé directement [None, None, 9.55]
+05:00:19 RATÉS : aucun
 code de fin : 0
