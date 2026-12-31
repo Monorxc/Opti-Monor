@@ -1,78 +1,78 @@
 début coupure
-17:18:17 OK     machine propre 
-17:18:20 photo coupure-0-avant
-17:18:20     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7652, 39)] | nos programmes [] | notes []
-17:18:20    explorateurs : [(7652, 'de', 'parti', 1336)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-17:18:21 OK     avant la coupure : la place est prise 0.76 s
-17:18:28 coupé : 3 des nôtres, 0 explorateurs ; restent [] | notes ['coupe', 'interface\t1', 'place\t328260']
-17:18:28 OK     tout est arrêté d'un coup, sans rien rendre ['coupe', 'interface\t1', 'place\t328260']
-17:18:33 session ouverte en 0.06
-17:18:33 OK     après la coupure : la barre et le bureau de Windows sont là, sans rien de nous 
-17:18:33 OK     après la coupure : toute la place est rendue ((0, 0, 1024, 720), (0, 0, 1024, 720))
-17:18:33 OK     après la coupure : réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-17:18:33 photo 1-apres
+18:29:10 OK     machine propre 
+18:29:13 photo coupure-0-avant
+18:29:13     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(8144, 38)] | nos programmes [] | notes []
+18:29:13    explorateurs : [(8144, 'de', 'parti', 1316)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:29:15 OK     avant la coupure : la place est prise 0.76 s
+18:29:21 coupé : 3 des nôtres, 0 explorateurs ; restent [] | notes ['coupe', 'interface\t1', 'place\t524500']
+18:29:21 OK     tout est arrêté d'un coup, sans rien rendre ['coupe', 'interface\t1', 'place\t524500']
+18:29:26 session ouverte en 0.05
+18:29:26 OK     après la coupure : la barre et le bureau de Windows sont là, sans rien de nous 
+18:29:26 OK     après la coupure : toute la place est rendue ((0, 0, 1024, 720), (0, 0, 1024, 720))
+18:29:26 OK     après la coupure : réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+18:29:26 photo 1-apres
 
 ===== Notre barre rouverte avec les notes de la coupure
-17:18:40 OK     elle reprend la place, comme choisi 5.49 s
-17:18:43 photo 2-reprise
-17:18:48 OK     fermée : tout est rendu ((0, 5.81), [])
-17:18:51 OK     après la fermeture : la barre et le bureau de Windows sont là, sans rien de nous 
-17:18:51 OK     après la fermeture : toute la place est rendue ((0, 0, 1024, 720), (0, 0, 1024, 720))
-17:18:51 OK     après la fermeture : réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+18:29:33 OK     elle reprend la place, comme choisi 5.49 s
+18:29:36 photo 2-reprise
+18:29:41 OK     fermée : tout est rendu ((0, 5.6), [])
+18:29:44 OK     après la fermeture : la barre et le bureau de Windows sont là, sans rien de nous 
+18:29:44 OK     après la fermeture : toute la place est rendue ((0, 0, 1024, 720), (0, 0, 1024, 720))
+18:29:44 OK     après la fermeture : réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
 
 ===== Rouverte pour rester à côté
-17:18:55 OK     encore : la place est prise 2.17 s
-17:19:00 coupé : 3 des nôtres, 0 explorateurs ; restent [] | notes ['coupe', 'interface\t1', 'place\t1114662']
-17:19:00 OK     coupé encore 
-17:19:13 OK     à côté : la barre de Windows reste ((0, 0, 1024, 720), [])
-17:19:13 OK     plus aucune note de la coupure []
+18:29:48 OK     encore : la place est prise 2.11 s
+18:29:53 coupé : 3 des nôtres, 0 explorateurs ; restent [] | notes ['coupe', 'interface\t1', 'place\t786840']
+18:29:53 OK     coupé encore 
+18:30:06 OK     à côté : la barre de Windows reste ((0, 0, 1024, 720), [])
+18:30:06 OK     plus aucune note de la coupure []
 
 ===== Fichiers abîmés par la coupure : pleins de zéros
-17:19:15 OK     avant les fichiers abîmés : la place est prise 0.86 s
-17:19:21 coupé : 3 des nôtres, 0 explorateurs ; restent [] | notes ['coupe', 'interface\t1', 'place\t786636']
-17:19:21 abîmés : ['barre.ini', 'secours-2.tsv']
-17:19:34 OK     elle s'ouvre quand même, à côté de celle de Windows 
-17:19:34 photo 3-abimes
-17:19:36 OK     et peut prendre la place (0, 0.13)
-17:19:44 OK     à la fin : la barre et le bureau de Windows sont là, sans rien de nous 
-17:19:44 OK     à la fin : toute la place est rendue ((0, 0, 1024, 720), (0, 0, 1024, 720))
-17:19:44 OK     à la fin : réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+18:30:08 OK     avant les fichiers abîmés : la place est prise 0.76 s
+18:30:13 coupé : 3 des nôtres, 0 explorateurs ; restent [] | notes ['coupe', 'interface\t1', 'place\t983076']
+18:30:13 abîmés : ['barre.ini', 'secours-2.tsv']
+18:30:26 OK     elle s'ouvre quand même, à côté de celle de Windows 
+18:30:27 photo 3-abimes
+18:30:29 OK     et peut prendre la place (0, 0.13)
+18:30:37 OK     à la fin : la barre et le bureau de Windows sont là, sans rien de nous 
+18:30:37 OK     à la fin : toute la place est rendue ((0, 0, 1024, 720), (0, 0, 1024, 720))
+18:30:37 OK     à la fin : réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
    journal de la barre :
-       31/12 17:18:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:18:21 annonces de fichiers : elles circulent
-       31/12 17:18:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 17:18:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:18:39 annonces de fichiers : elles circulent
-       31/12 17:18:54 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:18:54 annonces de fichiers : elles circulent
-       31/12 17:19:05 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 17:19:14 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:19:15 annonces de fichiers : elles circulent
-       31/12 17:19:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 17:19:35 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:19:35 annonces de fichiers : elles circulent
+       31/12 18:29:14 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:29:14 annonces de fichiers : elles circulent
+       31/12 18:29:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 18:29:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:29:32 annonces de fichiers : elles circulent
+       31/12 18:29:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:29:47 annonces de fichiers : elles circulent
+       31/12 18:29:58 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 18:30:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:30:07 annonces de fichiers : elles circulent
+       31/12 18:30:18 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 18:30:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:30:28 annonces de fichiers : elles circulent
 
 ===== Fin
-17:19:47 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-17:19:47 réglages relus après 0.0 s
-17:19:47 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-17:19:47 photo coupure-99-fin
-17:19:47    explorateurs : [(7436, 'de', 'parti', 936)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+18:30:40 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+18:30:40 réglages relus après 0.0 s
+18:30:40 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+18:30:40 photo coupure-99-fin
+18:30:40    explorateurs : [(3608, 'de', 'parti', 3712)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
    journal de la barre :
-       31/12 17:18:20 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:18:21 annonces de fichiers : elles circulent
-       31/12 17:18:33 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 17:18:39 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:18:39 annonces de fichiers : elles circulent
-       31/12 17:18:54 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:18:54 annonces de fichiers : elles circulent
-       31/12 17:19:05 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 17:19:14 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:19:15 annonces de fichiers : elles circulent
-       31/12 17:19:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 17:19:35 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 17:19:35 annonces de fichiers : elles circulent
-17:19:48 PLANTAGES 
+       31/12 18:29:14 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:29:14 annonces de fichiers : elles circulent
+       31/12 18:29:26 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 18:29:32 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:29:32 annonces de fichiers : elles circulent
+       31/12 18:29:47 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:29:47 annonces de fichiers : elles circulent
+       31/12 18:29:58 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 18:30:07 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:30:07 annonces de fichiers : elles circulent
+       31/12 18:30:18 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 18:30:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 18:30:28 annonces de fichiers : elles circulent
+18:30:41 PLANTAGES 
 
 ===== BILAN coupure
 23 réussis, 0 ratés
