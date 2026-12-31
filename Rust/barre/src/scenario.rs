@@ -1602,7 +1602,7 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             b.faux.0 = Some(bord);
         }
         21 => {
-            dire(!b.retiree && b.s.visible() && b.suivi.rythme() == systeme::Rythme::Normal, "la souris au bord la fait revenir", format!("{:?}", b.suivi.rythme()));
+            dire(!b.retiree && b.s.visible() && b.suivi.rythme() == systeme::Rythme::Normal, "la souris au bord la fait revenir", format!("retirée {}, visible {}, éteint {}, {:?}", b.retiree, b.s.visible(), b.c.eteint.get(), b.suivi.rythme()));
             partir(b)?;
             b.agir(Action::Regler(Champ::Cacher, 2))?;
             b.fenetres()?;

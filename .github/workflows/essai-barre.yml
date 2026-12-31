@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025]
-        lot: ['icones 1650','icones-b 1650','icones-c 1650','icones-d 1650','icones-e 1650','icones-f 1650','icones-g 1650','icones-h 1650','icones-i 1650','icones-j 1650','icones-k 1650','icones-l 1650','icones-m 1650','icones-n 1650','icones-o 1650','icones-p 1650','iconesplus 700','plateau 500','retours 900','fondanime 700']
+        lot: ['alttab 420','gestes 420','ecrans 1200','pannes 800','commandes 420','traycompact 660','usage 700','memoire 540','servi 1080','coupure 600','place 480','touchewin 1100','jeutouche 1200','jeualt 1500','ecransicones 1300']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
