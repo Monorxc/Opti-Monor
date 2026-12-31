@@ -1,21 +1,21 @@
     Updating crates.io index
  Downloading crates ...
-  Downloaded windows-result v0.4.1
-  Downloaded quote v1.0.47
   Downloaded windows-collections v0.3.2
+  Downloaded proc-macro2 v1.0.112
+  Downloaded windows-future v0.3.2
   Downloaded windows-implement v0.60.2
-  Downloaded windows-threading v0.2.1
-  Downloaded windows-strings v0.5.1
   Downloaded windows-interface v0.59.3
   Downloaded windows-link v0.2.1
-  Downloaded windows-future v0.3.2
+  Downloaded windows-threading v0.2.1
+  Downloaded serde v1.0.230
+  Downloaded windows-result v0.4.1
   Downloaded windows-numerics v0.3.1
+  Downloaded windows-strings v0.5.1
+  Downloaded quote v1.0.47
+  Downloaded unicode-ident v1.0.27
   Downloaded windows-core v0.62.2
   Downloaded serde_core v1.0.230
-  Downloaded proc-macro2 v1.0.112
-  Downloaded unicode-ident v1.0.27
   Downloaded serde_derive v1.0.230
-  Downloaded serde v1.0.230
   Downloaded syn v2.0.119
   Downloaded syn v3.0.11
   Downloaded windows v0.62.2
@@ -33,23 +33,23 @@
    Compiling syn v2.0.119
    Compiling syn v3.0.11
    Compiling serde_derive v1.0.230
-   Compiling windows-interface v0.59.3
    Compiling windows-implement v0.60.2
+   Compiling windows-interface v0.59.3
    Compiling windows-core v0.62.2
    Compiling windows-future v0.3.2
-   Compiling windows-collections v0.3.2
    Compiling windows-numerics v0.3.1
+   Compiling windows-collections v0.3.2
    Compiling windows v0.62.2
    Compiling smooth-shapes v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\shapes)
    Compiling smooth-compose v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\compose)
    Compiling verre v0.3.0 (D:\a\Opti-Monor\Opti-Monor\Rust\briques\verre)
-    Finished `essai` profile [optimized] target(s) in 1m 39s
+    Finished `essai` profile [optimized] target(s) in 1m 41s
      Running unittests src\main.rs (target\essai\build\opti-barre/fee6fe797f7ae9da\out\Barre-fee6fe797f7ae9da.exe)
 
 running 138 tests
+test alttab::essais::fait_le_tour ... ok
 test aide::essais::dessins ... ok
 test aide::essais::aller_retour ... ok
-test alttab::essais::fait_le_tour ... ok
 test alttab::essais::haut_et_bas ... ok
 test alttab::essais::la_derniere_utilisee_d_abord ... ok
 test apercu::essais::a_la_taille_de_windows ... ok
@@ -61,16 +61,16 @@ test barre::essais::plan_vide ... ok
 test barre::essais::titres_raccourcis_avant_les_icones ... ok
 test barre::essais::toutes_les_icones_restent_lisibles ... ok
 test bords::essais::aller_retour_des_octets ... ok
-test avis::essais::chemins_de_windows ... ok
 test bords::essais::ce_qui_reste ... ok
 test bords::essais::chacun_contre_le_precedent ... ok
 test bords::essais::les_agrandies_suivent ... ok
+test avis::essais::chemins_de_windows ... ok
 test bureau::essais::seulement_le_bureau ... ok
 test capture::essais::ce_qui_est_vise ... ok
+test capture::essais::image_relue ... ok
 test capture::essais::jamais_deux_fois_le_meme_nom ... ok
 test capture::essais::plus_clair_et_sans_deborder ... ok
 test decor::essais::bande_coupee ... ok
-test capture::essais::image_relue ... ok
 test decor::essais::verre_plus_clair_que_le_fond ... ok
 test avis::essais::vraies_icones ... ok
 test dessin::essais::tons ... ok
@@ -186,5 +186,5 @@ test aide::essais::une_aide_muette_est_arretee ... ok
 test systeme::essais::vraie_carte_graphique ... ok
 test place::essais::toutes_les_largeurs ... ok
 
-test result: ok. 134 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.46s
+test result: ok. 134 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.50s
 
