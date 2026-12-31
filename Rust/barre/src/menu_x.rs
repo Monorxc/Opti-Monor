@@ -44,7 +44,7 @@ fn lignes() -> [(&'static str, Ligne); 24] {
         (t("Term&inal"), Terminal(false)),
         (t("Terminal (&administrateur)"), Terminal(true)),
         ("", Trait),
-        (t("Gestionnaire des tâ&ches"), Ouvrir("taskmgr.exe")),
+        (t("Gestionnaire des tâ&ches"), Ouvrir(dossier::GESTIONNAIRE)),
         (t("Para&mètres"), Ouvrir("ms-settings:")),
         (t("&Explorateur de fichiers"), Fichiers),
         (t("&Rechercher"), Raccourci(Touche::Rechercher)),

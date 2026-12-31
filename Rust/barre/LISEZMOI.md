@@ -91,6 +91,8 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - **Recherche** : s'ouvre au-dessus de son bouton, au milieu de l'écran s'il y est. Vide, elle montre les programmes épinglés au menu Démarrer de Windows s'ils sont lus. Applications, réglages de Windows, fichiers, calculs, Web ; ou celle de Windows.
 - **Icônes de Windows** : chacune se retire et se déplace seule. Clé USB et micro ne se montrent que quand ils servent, la langue à partir de deux claviers. Molette : volume.
 - **Clic du milieu dans le vide** : rien, le bureau, couper le son ou le Gestionnaire des tâches.
+- **Gestionnaire des tâches** (clic droit, Windows + X, clic du milieu) : celui d'Opti Monor si `Taches.exe` est à côté de la barre et s'ouvre, sinon
+  celui de Windows. Celui de Windows, épinglé ou cherché par son nom, reste celui de Windows, sauf si le nôtre a pris sa place.
 - **Verre clair** : le fond d'écran se voit à travers ; il s'assombrit quand une fenêtre passe dessous. Une couleur par îlot si on veut.
 - **Dossiers** : si `Dossiers.exe` est à côté d'Opti Monor, l'onglet Programmes propose de l'utiliser (`Dossiers=Opti Monor` dans `barre.ini`, ou le
   chemin d'un autre programme). Rien n'est choisi à sa place : sans cela, c'est Windows qui décide, comme pour un double-clic. S'il disparaît, Windows reprend.
@@ -127,10 +129,12 @@ et seulement pendant ce temps : avec l'Explorateur, rien de tout cela ne tourne.
 - **Une carte par notification**, du côté de la barre, trois à la fois ; les autres vont dans la liste. Elle part au bout du temps de Windows
   (cinq secondes d'ordinaire), attend sous la souris, et reste si c'est un rappel, une alarme ou un appel. Croix, clic droit ou clic du milieu : fermer.
   Elle ne prend jamais le clavier.
+- **Barre repliée** : une notification ne l'ouvre pas, la carte se pose seule près du bord. Si la barre revient, les cartes se poussent, sans jamais redescendre.
 - **Le clic** est rendu au programme comme le fait Windows ; s'il n'écoute pas, il passe devant. Les boutons ne sont là que si le programme peut les entendre.
 - **La liste** : la cloche ou Windows + N. « Tout effacer » vide la nôtre, pas celle de Windows. Elle part à la fermeture de la barre.
+  Échap la ferme, même si un autre programme a le clavier : la touche n'est prise que tant que la liste est ouverte.
 - **Les réglages de Windows valent ici** : notifications ou bannières coupées, en tout ou par programme, « Ne pas déranger », son.
-  Rien par-dessus un jeu ou une présentation en plein écran : elles attendent dans la liste.
+  Rien par-dessus un jeu ou une présentation en plein écran, même quand une autre fenêtre a le clavier : elles attendent dans la liste.
 - **Le son** est celui que la notification demande. « Son des notifications » (panneau, sous le remplacement) le coupe (`Tinte=0` dans `barre.ini`).
 - **Vie privée** : la barre lit la base de Windows (`wpndatabase.db`) sans jamais y écrire. Les textes restent en mémoire : aucun fichier, aucun journal,
   aucun envoi.

@@ -892,7 +892,7 @@ fn menu(ici: HWND) -> Result<()> {
                 (C_CLOCHE, _) => b.agir(panneau::Action::Regler(Champ::Cloche, !cloche as i32)),
                 (C_RENDRE, _) => b.agir(panneau::Action::Regler(Champ::Remplacer, 0)),
                 (C_TACHES, _) => {
-                    b.ouvrir_programme("taskmgr.exe");
+                    b.ouvrir_programme(dossier::GESTIONNAIRE);
                     Ok(())
                 }
                 (C_NOUVELLE, Some((_, e, ..))) => {

@@ -301,6 +301,20 @@ pub fn cartes(b: &mut Barre) -> Result<()> {
         }
         ("faits", _) => dire(true, "faits", faits().join(", ")),
         ("jeu", n) => b.cachee = n == "oui",
+        // Une fenêtre sous la barre : elle se replie en trait.
+        ("plier", n) => {
+            partir(b)?;
+            b.agir(Action::Facon(0))?;
+            b.faux.2 = Some(if n == "oui" { vec![b.ecran] } else { vec![] });
+            b.fenetres()?;
+        }
+        ("haut", n) => {
+            b.reglages.mettre(Champ::Haut, (n == "oui") as i32);
+            b.installer()?;
+        }
+        ("ecran", n) => mettre_l_ecran(b, match n { "debout" => Some((1080, 1920, 1.0)), "couche" => Some((1920, 1080, 1.0)), _ => None })?,
+        // Où en est la barre, et la place des cartes.
+        ("ou", _) => dire(true, "ou", format!("repliée {} retirée {} trait {:?} barre {:?} écart {}", b.repliee(), b.retiree, b.repliee().then(|| b.le_trait().rect), b.place_barre(), crate::notifications::ecart(b))),
         _ => {}
     }
     Ok(())

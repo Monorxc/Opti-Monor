@@ -45,6 +45,8 @@ pub const PRENDRE: u32 = WM_APP + 1;
 /// Ce qui le distingue de celui de l'Explorateur, vu d'un autre programme. Le nom de sa fenêtre est le même : beaucoup de programmes
 /// reconnaissent le bureau à ce nom, les jeux en plein écran surtout.
 pub const MARQUE: PCWSTR = w!("OptiMonor.Bureau");
+/// Le nom que l'Explorateur cherche sur une fenêtre grande comme l'écran qui n'est ni un jeu ni une vidéo.
+const PAS_UN_PLEIN_ECRAN: PCWSTR = w!("NonRudeHWND");
 const CLASSE: PCWSTR = w!("Progman");
 const T_OUBLIER: usize = 1;
 const T_RANGER: usize = 2;
@@ -475,7 +477,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             WM_DESTROY => {
-                let _ = RemovePropW(f, MARQUE);
+                let _ = (RemovePropW(f, MARQUE), RemovePropW(f, PAS_UN_PLEIN_ECRAN));
                 PostQuitMessage(0);
                 return LRESULT(0);
             }
@@ -501,6 +503,8 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         let t = tout();
         let f = CreateWindowExW(WS_EX_TOOLWINDOW, CLASSE, w!("Program Manager"), WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, t.left, t.top, t.right - t.left, t.bottom - t.top, None, None, Some(module.into()), None)?;
         SetPropW(f, MARQUE, Some(HANDLE(1 as _)))?;
+        // Elle couvre tout l'écran : sans ce mot, l'Explorateur y voit un plein écran en partant, met « Ne pas déranger », et plus rien ne l'enlève.
+        SetPropW(f, PAS_UN_PLEIN_ECRAN, Some(HANDLE(1 as _)))?;
         crate::traycompact::repondre(module.into());
         let papiers = fond::lire();
         let rel = releve.clone();
