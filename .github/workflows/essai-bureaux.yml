@@ -12,17 +12,37 @@ jobs:
   essai:
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
+        lot: ['mesures', 'changements 260', 'arrets 20']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
       PYTHONIOENCODING: utf-8
+      BUDGET: 560
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
       - name: Mesurer
+        if: matrix.lot == 'mesures'
         timeout-minutes: 10
         run: python -u outils/mesures.py sortie < /dev/null
+      - name: Déjà fabriquée ?
+        if: matrix.lot != 'mesures'
+        id: garde
+        uses: actions/cache@v4
+        with:
+          path: prog
+          key: prog-${{ matrix.machine }}-${{ hashFiles('Rust/**') }}
+      - name: Fabriquer
+        if: matrix.lot != 'mesures' && steps.garde.outputs.cache-hit != 'true'
+        timeout-minutes: 9
+        run: |
+          mkdir -p prog; rustup toolchain install 1.101.0 --profile minimal --no-self-update && rustup default 1.101.0
+          cd Rust/barre; sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml; cargo build --release 2>&1 | tail -5; cp target/release/Barre.exe ../../prog/
+      - name: Endurance
+        if: matrix.lot != 'mesures'
+        run: python -u outils/endurance.py sortie prog/Barre.exe ${{ matrix.lot }} < /dev/null

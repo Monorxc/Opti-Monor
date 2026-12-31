@@ -1,0 +1,168 @@
+"""Les bureaux de la barre avec le vrai remplacement : endurance.py sortie Barre.exe changements|arrets [nombre]. Machines de GitHub seulement."""
+from commun import *
+import random
+ICI=os.path.dirname(os.path.abspath(__file__)); BARRE=os.path.abspath(sys.argv[2]); LOT=sys.argv[3]; N=int(sys.argv[4]); D=os.path.abspath('donnees-barre'); os.makedirs(D,exist_ok=True)
+FIN=time.time()+float(os.environ.get('BUDGET','720')); RIEN=dict(stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL); V=C.c_void_p
+for n,a in [('ShowWindowAsync',[H,C.c_int]),('IsIconic',[H]),('IsZoomed',[H]),('SetForegroundWindow',[H]),('GetWindow',[H,W.UINT])]: getattr(u,n).argtypes=a
+u.GetPropW.restype=V; u.GetPropW.argtypes=[H,W.LPCWSTR]; u.GetWindow.restype=H; u.GetWindowLongPtrW.argtypes=[H,C.c_int]; u.GetWindowLongPtrW.restype=C.c_ssize_t
+BILAN=[]; RATES=[]
+def note(q,r=''): BILAN.append(f'{q} : {r}'); dire(q,':',r)
+def rate(q,r=''): RATES.append(f'{q} : {r}'); dire('ECHEC',q,':',r)
+class KI(C.Structure): _fields_=[('t',W.DWORD),('vk',W.WORD),('sc',W.WORD),('fl',W.DWORD),('tm',W.DWORD),('ex',V),('pad',C.c_byte*8)]
+def touches(*v):
+    l=[(x,0) for x in v]+[(x,2) for x in reversed(v)]; t=(KI*len(l))(*[KI(1,x,0,f|(1 if x in (0x5b,0x25,0x27) else 0),0,None) for x,f in l]); u.SendInput(len(l),t,C.sizeof(KI))
+CTRL,WIN,MAJ=0x11,0x5b,0x10
+GAUCHE,DROITE=(CTRL,WIN,0x25),(CTRL,WIN,0x27)
+def commande(*a,s=60):
+    try: return S.run([BARRE,*a,'--donnees',D],timeout=s,**RIEN).returncode
+    except S.TimeoutExpired: dire(a,'trop long')
+def bureau_a_nous(): f=u.GetShellWindow(); return bool(f and u.GetPropW(f,'OptiMonor.Bureau'))
+def expl():
+    f=None
+    while f:=u.FindWindowExW(None,f,'Shell_TrayWnd',None):
+        if not u.GetPropW(f,'OptiMonor.Plateau'): return f
+def journal(n=30):
+    try: print('   journal :',*open(os.path.join(D,'barre.log'),encoding='utf-8').read().splitlines()[-n:],sep='\n       ',flush=True)
+    except OSError: pass
+def prendre():
+    """La barre à la place de l'Explorateur, sans souvenir des arrêts d'avant."""
+    commande('--quitter',s=30)
+    for x in os.listdir(D):
+        if x.startswith('secours') or x=='barre.ini':
+            try: os.remove(os.path.join(D,x))
+            except OSError: pass
+    open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n'); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
+    r=attendre(lambda: bureau_a_nous() and not expl(),120,.2); time.sleep(2.5); return r
+# ---- témoins
+def temoins(): return {texte(f).split(' ')[1]:f for f in fenetres(False) if classe(f)=='Temoin' and texte(f).startswith('Témoin')}
+def dialogues(): return {texte(f).split(' ')[1]:f for f in fenetres(False) if classe(f)=='Temoin' and texte(f).startswith('Dialogue')}
+PROCS={}
+def ouvrir(nom,sorte,systeme=False):
+    c=[sys.executable,os.path.join(ICI,'temoin.py'),nom,sorte]
+    if systeme: en_systeme(c)
+    else: PROCS[nom]=S.Popen(c)
+    if attendre(lambda: nom in temoins(),20) is None: rate('témoin absent',nom)
+    time.sleep(.5); return temoins().get(nom)
+def en_systeme(c):
+    """Un témoin au-dessus de la barre, comme un programme administrateur chez une personne : la barre n'a pas le droit d'y toucher."""
+    ad=C.WinDLL('advapi32',use_last_error=True); k.GetCurrentProcess.restype=V
+    class LU(C.Structure): _fields_=[('n',W.DWORD),('b',W.DWORD),('h',C.c_long),('a',W.DWORD)]
+    class SI(C.Structure): _fields_=[('cb',W.DWORD),('r',W.LPWSTR),('bureau',W.LPWSTR),('t',W.LPWSTR)]+[(x,W.DWORD) for x in 'abcdefgh']+[('w',W.WORD),('z',W.WORD),('y',V),('i',V),('o',V),('e',V)]
+    class PI(C.Structure): _fields_=[('p',V),('f',V),('pid',W.DWORD),('tid',W.DWORD)]
+    ad.OpenProcessToken.argtypes=[V,W.DWORD,V]; ad.AdjustTokenPrivileges.argtypes=[V,W.BOOL,V,W.DWORD,V,V]; ad.DuplicateTokenEx.argtypes=[V,W.DWORD,V,C.c_int,C.c_int,V]; ad.CreateProcessWithTokenW.argtypes=[V,W.DWORD,W.LPCWSTR,W.LPWSTR,W.DWORD,V,W.LPCWSTR,V,V]
+    j=V(); ad.OpenProcessToken(k.GetCurrentProcess(),0x28,C.byref(j)); l=LU(1,0,0,2); ad.LookupPrivilegeValueW(None,'SeDebugPrivilege',C.byref(l,4)); ad.AdjustTokenPrivileges(j,False,C.byref(l),0,None,None)
+    ici=next(x['ses'] for x in processus() if x['pid']==os.getpid()); w=next(x['pid'] for x in des('winlogon.exe') if x['ses']==ici)
+    p=k.OpenProcess(0x400,False,w); t,d=V(),V(); ad.OpenProcessToken(p,0xE,C.byref(t)); ad.DuplicateTokenEx(t,0x2000000,None,2,1,C.byref(d))
+    si=SI(); si.cb=C.sizeof(si); si.bureau='winsta0\\default'; pi=PI(); env=C.create_unicode_buffer(''.join(f'{a}={b}\0' for a,b in os.environ.items())+'\0')
+    ok=ad.CreateProcessWithTokenW(d,0,None,C.create_unicode_buffer(S.list2cmdline(c)),0x400,env,os.getcwd(),C.byref(si),C.byref(pi)); note('témoin au-dessus de la barre',(bool(ok),C.get_last_error() if not ok else 0))
+SORTES=[('a1','normale'),('a2','normale'),('a3','normale'),('a4','normale'),('b1','agrandie'),('c1','reduite'),('d1','mere'),('e1','dessus'),('f1','outil'),('g1','cachee'),('a5','normale'),('b2','agrandie')]
+def placer(): return {n:0 for n,s in SORTES if s in ('normale','agrandie','mere','dessus')} # les autres : partout, ou jamais
+def vu(f): return bool(u.IsWindowVisible(f))
+AVANT={}
+def souvenir():
+    for n,f in temoins().items(): AVANT[n]=(f,bool(u.IsZoomed(f)),bool(u.IsIconic(f)),bool(u.GetWindowLongPtrW(f,-20)&8),rect(f))
+def ecarts(ou,ici):
+    """Ce qui n'est pas à sa place : (nom, visible)."""
+    t=temoins(); d=dialogues(); v=[]
+    for n,s in SORTES:
+        f=t.get(n)
+        if not f: v.append((n,'disparue')); continue
+        attendu=False if s=='cachee' else ou.get(n,ici)==ici
+        if vu(f)!=attendu: v.append((n,'montrée à tort' if vu(f) else 'pas revenue'))
+        if s=='mere' and n in d and vu(d[n])!=attendu: v.append((n+' boîte',vu(d[n])))
+    if 's1' in t and not vu(t['s1']): v.append(('s1','administrateur caché'))
+    return v
+def juste(ou,ici,s=4): attendre(lambda: not ecarts(ou,ici),s,.02); return ecarts(ou,ici)
+def etats_gardes(quoi):
+    t=temoins(); v=[(n,a[1:],) for n,a in AVANT.items() if n in t and (bool(u.IsZoomed(t[n])),bool(u.IsIconic(t[n])),bool(u.GetWindowLongPtrW(t[n],-20)&8),rect(t[n]))!=a[1:]]
+    (rate if v else note)(f'{quoi} : agrandies, réduites, au-dessus et places gardées',v or 'oui')
+def tout_visible(s=40):
+    r=attendre(lambda: not ecarts({},0),s,.05); return r,ecarts({},0)
+u.SystemParametersInfoW(0x2001,0,None,0)
+r=random.Random(20261231); note('la barre prend la place, secondes',prendre())
+if not bureau_a_nous(): rate('la barre n\'a pas pris la place'); journal()
+[ouvrir(*x) for x in SORTES]; souvenir(); OU=placer(); ici=0; nb=1
+
+def aller(n):
+    """Au clavier, un pas à la fois."""
+    global ici
+    while ici!=n:
+        touches(*(DROITE if n>ici else GAUCHE)); ici+=1 if n>ici else -1
+        if e:=juste(OU,ici): return e
+def changements():
+    global ici,nb
+    ouvrir('s1','normale',True); faits=0; rates=0; temps=[]; m={k_:0 for k_ in ('aller','emporter','créer','fermer','rappel','remontrée','figée','clavier')}; t=temoins()
+    touches(CTRL,WIN,0x44); nb=2; ici=1
+    if e:=juste(OU,ici): rate('premier bureau de plus',e); journal()
+    while faits<N and time.time()<FIN:
+        x=r.random(); quoi='aller'; dernier=(ici,nb,dict(OU))
+        if x<.06 and nb<5: touches(CTRL,WIN,0x44); ici=nb; nb+=1; quoi='créer'
+        elif x<.10 and nb>3:
+            quoi='fermer'; touches(CTRL,WIN,0x73); g=max(ici-1,0) if ici else 0
+            for n,b in OU.items(): OU[n]=(b-1 if b>ici or (b==ici and ici>0) else b)
+            nb-=1; ici=g
+        elif x<.22 and nb>1 and (d:=next((n for n in OU if t.get(n)==u.GetForegroundWindow()),None)):
+            s=1 if ici==0 or (ici<nb-1 and r.random()<.5) else -1; touches(CTRL,WIN,MAJ,0x27 if s>0 else 0x25); ici+=s; OU[d]=ici; quoi='emporter'
+        elif x<.32 and (l:=[n for n in OU if OU[n]!=ici]):
+            n=r.choice(l); time.sleep(1.7); quoi='rappel' if x<.27 else 'clavier'; u.PostMessageW(t[n],0x8001 if x<.27 else 0x8002,0,0); ici=OU[n]
+        elif x<.35 and (l:=[n for n in OU if OU[n]!=ici]):
+            n=r.choice(l); time.sleep(1.7); quoi='remontrée'; u.PostMessageW(t[n],0x8003,0,0); OU[n]=ici; time.sleep(.8) # adoptée ici, sans passer devant
+        elif x<.37 and OU['a3']==ici:
+            # Figée au moment du changement : visible partout tant qu'elle dort, à sa place ensuite.
+            quoi='figée'; u.PostMessageW(t['a3'],0x8005,6,0); time.sleep(5.3); s=1 if ici<nb-1 else -1; touches(*(DROITE if s>0 else GAUCHE)); ici+=s; time.sleep(2.5); touches(*(GAUCHE if s>0 else DROITE)); ici-=s
+        else:
+            s=1 if ici==0 or (ici<nb-1 and r.random()<.5) else -1; touches(*(DROITE if s>0 else GAUCHE)); ici+=s
+        d=time.time(); e=juste(OU,ici); temps.append(time.time()-d); faits+=1; m[quoi]+=1
+        if e:
+            rates+=1; rate(f'geste {faits} {quoi}',(e[:6],'avant',dernier[:2],'après',(ici,nb),'devant',texte(u.GetForegroundWindow())))
+            if rates==1: journal()
+            if rates>8: break
+            # Repartir d'un état connu.
+            prendre(); OU.update(placer()); ici=0; nb=1; touches(CTRL,WIN,0x44); nb=2; ici=1; juste(OU,ici)
+    temps.sort(); note('gestes réussis',f'{faits-rates} / {faits} {m}'); note('délai médian et 95 %, ms',(round(temps[len(temps)//2]*1000),round(temps[len(temps)*95//100]*1000)))
+    # Rapide : vingt pas sans attendre.
+    juste(OU,ici); cible=ici
+    for _ in range(20): s=1 if cible==0 or (cible<nb-1 and r.random()<.5) else -1; touches(*(DROITE if s>0 else GAUCHE)); cible+=s; time.sleep(.03)
+    ici=cible; e=juste(OU,ici,8); (rate if e else note)('vingt changements en une seconde',e or 'juste')
+    # Un plein écran devant : rien ne bouge.
+    time.sleep(1); ouvrir('p1','plein'); u.PostMessageW(temoins()['p1'],0x8001,0,0); time.sleep(1.5); touches(*(GAUCHE if ici else DROITE)); time.sleep(1.5); e=ecarts(OU,ici); (rate if e or u.GetForegroundWindow()!=temoins()['p1'] else note)('plein écran devant : raccourci sans effet',e or 'oui'); PROCS['p1'].kill(); time.sleep(1)
+    # Un programme caché meurt ; un neuf arrive.
+    aller(0); n=next((n for n in OU if OU[n]!=0),None)
+    note('mémoire de la barre, Ko',[x['privee'] for x in des('Barre.exe')]); journal(12)
+    # Mise à jour ou fermeture depuis un bureau vide : tout revient.
+    touches(CTRL,WIN,0x44); time.sleep(2); a=time.time(); c=commande('--quitter',s=40); q,e=tout_visible(); (rate if e else note)('fermée comme pour une mise à jour : tout revient',e or f'{time.time()-a:.1f} s, code {c}'); attendre(expl,40); time.sleep(3)
+    e=ecarts({},0); (rate if e else note)('et avec l\'Explorateur revenu',e or 'juste'); etats_gardes('À la fin')
+    prendre(); touches(CTRL,WIN,0x44); time.sleep(2); v=len(ecarts({},0)); a=time.time(); commande('--rendre'); q,e=tout_visible(); (rate if e or not v else note)('place rendue : tout revient',e or f'{v} cachées, {time.time()-a:.1f} s')
+    attendre(expl,40); prendre(); touches(CTRL,WIN,0x44); time.sleep(2); v=len(ecarts({},0))
+    [u.PostMessageW(f,0x11,0,0) for f in fenetres(False) if classe(f)=='OptiMonor.Barre']; q,e=tout_visible(10); (rate if e or not v else note)('fin de session demandée : tout revient',e or f'{v} cachées, {q} s')
+def tuer(pids):
+    for p in pids: h=k.OpenProcess(1,False,p); h and k.TerminateProcess(h,9)
+def arrets():
+    global OU,ici,nb
+    faits=0; bons=0; temps={}; perdues=0; tort=0; cachees_=[]
+    for i in range(N):
+        if time.time()>FIN: break
+        sorte='tout' if i%5==4 else 'barre et secours' if i%5==2 else 'barre'
+        if i and prendre() is None: rate(f'arrêt {i+1} : la barre n\'a pas repris la place'); journal(); continue
+        OU=placer(); touches(CTRL,WIN,0x44); time.sleep(.6); touches(CTRL,WIN,0x44); time.sleep(.6); ici=2; nb=3
+        for n in ('a2','b1','d1'): # trois rappels et trois emports les répartissent
+            time.sleep(1.7); f=temoins()[n]; b=OU[n]; u.PostMessageW(f,0x8001,0,0); attendre(lambda: vu(f),4); time.sleep(.3); u.SetForegroundWindow(f); touches(CTRL,WIN,MAJ,0x27); time.sleep(.3); OU[n]=b+1; ici=b+1
+        if e:=juste(OU,ici): rate(f'arrêt {i+1} : mise en place',e); journal(12)
+        touches(*(GAUCHE if r.random()<.5 else DROITE)); time.sleep(r.choice([0,.002,.005,.01,.02,.03,.05,.08,.4])); caches=[n for n,f in temoins().items() if not vu(f)]; cachees_.append(len(caches)-1)
+        chef=[pid_de(f) for f in fenetres(False) if classe(f)=='OptiMonor.Barre']; tous=[x['pid'] for x in des('Barre.exe')]
+        a=time.time(); tuer(chef[:1] if sorte=='barre' else tous)
+        if sorte=='tout': [S.run(['taskkill','/f','/pid',str(x['pid'])],**RIEN) for x in des('cmd.exe') if x['pere'] in tous] # le gardien aussi : comme une coupure, seule la réouverture peut rattraper
+        if sorte=='tout': time.sleep(1); prendre()
+        q,e=tout_visible(60); faits+=1; temps.setdefault(sorte,[]).append(round(time.time()-a,1))
+        if e: perdues+=sum('revenue' in str(x[1]) for x in e); tort+=sum('tort' in str(x[1]) for x in e); rate(f'arrêt {i+1} ({sorte})',e); journal()
+        else: bons+=1
+        dire('arrêt',i+1,sorte,len(caches)-1,'cachées',e or 'tout est revenu',temps[sorte][-1],'s')
+    note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); etats_gardes('Après les arrêts')
+try: changements() if LOT=='changements' else arrets()
+except Exception as e:
+    import traceback; traceback.print_exc(); rate('le banc s\'est arrêté',traceback.format_exc()[-600:]); journal()
+c1=temoins().get('g1'); note('la fenêtre cachée par son programme : fois où elle a été montrée',u.GetPropW(c1,'Temoin.Vues') or 0 if c1 else 'disparue')
+commande('--quitter',s=30); titre('BILAN'); print('\n'.join(BILAN)); print('\n'.join('RATE '+x for x in RATES))
+t='%0A'.join(x.replace('%','%25') for x in BILAN+['RATE '+x for x in RATES])
+for n in range(0,min(len(t),17500),3500): print(f'::notice title=Bureaux {LOT} {n//3500+1}::{t[n:n+3500]}')
+sys.stdout.flush(); os._exit(bool(RATES))
