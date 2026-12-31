@@ -774,7 +774,7 @@ impl Etat {
     fn montrer(&mut self, n: Note, son: bool) -> Result<()> {
         if self.centre.as_ref().is_some_and(|c| c.p.ouverte) {
             if son && !calme() {
-                self.sonner(&n);
+                self.sonner(&n, false);
             }
             return Ok(());
         }
@@ -785,8 +785,10 @@ impl Etat {
         }
         let fin = temps(n.contenu.genre, duree()).map(|d| Instant::now() + d);
         crate::avec(chez, |b| self.poser(b, n.clone(), fin)).unwrap_or(Ok(()))?;
+        self.taire_sans_carte();
         if son {
-            self.sonner(&n);
+            let posee = self.pile.iter().flat_map(|p| &p.cartes).any(|c| c.part.is_none() && c.note.numero == n.numero);
+            self.sonner(&n, posee);
         }
         if let Some(b) = n.bulle {
             dire_a_la_bulle(b, BULLE_MONTREE);
@@ -870,6 +872,7 @@ impl Etat {
                 crate::avec(chez, |b| b.gfx.trim());
             }
         }
+        self.taire_sans_carte();
         self.compter_les_fins();
         Ok(())
     }
@@ -910,6 +913,7 @@ impl Etat {
         }
         if let Some(p) = &mut self.pile {
             crate::avec(p.chez, |b| p.accorder(b).and_then(|_| p.laisser_la_place(b)).and_then(|_| p.peindre(b))).unwrap_or(Ok(()))?;
+            self.taire_sans_carte();
             self.compter(T_VERRE, 1);
         }
         self.repeindre_le_centre()
@@ -1061,7 +1065,8 @@ impl Etat {
     // ---------------------------------------------------------------------- Le son ------
 
     /// Celui que Windows jouerait, une seule fois. L'Explorateur s'en chargeait aussi : sans lui, il manque.
-    fn sonner(&mut self, n: &Note) {
+    /// `posee` : sa carte est à l'écran. Sans elle, rien ne pourrait arrêter une sonnerie qui recommence : elle sonne une fois.
+    fn sonner(&mut self, n: &Note, posee: bool) {
         if !base::sons_permis() || !crate::avec(crate::chef(), |b| b.reglages.oui(Champ::Tinte)).unwrap_or(true) {
             return;
         }
@@ -1072,18 +1077,26 @@ impl Etat {
             Son::De(s) if s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.') => s.clone(),
             Son::De(_) => return,
         };
-        let boucle = n.contenu.boucle;
+        let boucle = n.contenu.boucle && posee;
         self.sonne |= boucle;
         #[cfg(feature = "scenario")]
-        crate::scenario::noter_ouverture(&format!("son {nom}"));
+        crate::scenario::noter_ouverture(&format!("son {nom}{}", if boucle { " sans fin" } else { "" }));
         #[cfg(not(feature = "scenario"))]
         unsafe {
             use windows::Win32::Media::Audio::*;
             let _ = PlaySoundW(&HSTRING::from(nom), None, SND_ALIAS | SND_ASYNC | SND_NODEFAULT | SND_SYSTEM | if boucle { SND_LOOP } else { SND_FLAGS(0) });
         }
     }
+    /// La carte qui sonnait est partie, poussée par d'autres ou refaite : son bruit s'arrête avec elle.
+    fn taire_sans_carte(&mut self) {
+        if !self.pile.iter().flat_map(|p| &p.cartes).any(|c| c.part.is_none() && c.note.contenu.boucle) {
+            self.taire();
+        }
+    }
     fn taire(&mut self) {
         if std::mem::take(&mut self.sonne) {
+            #[cfg(feature = "scenario")]
+            crate::scenario::noter_ouverture("silence");
             use windows::Win32::Media::Audio::*;
             let _ = unsafe { PlaySoundW(PCWSTR::null(), None, SND_FLAGS(0)) };
         }

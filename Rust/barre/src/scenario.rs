@@ -544,7 +544,8 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         if encore { PAS.set(n) } else { ATTENDU.set(0) }
         encore
     };
-    let au_bord = (e.left as f32 + 90.0, e.bottom as f32 - 1.0);
+    // À côté de la barre de Windows, le bord est au-dessus d'elle.
+    let au_bord = (e.left as f32 + 90.0, b.coin.1 as f32 + b.dim.1 - 1.0);
     let places = |b: &Barre| b.iles.iter().filter(|i| !i.genres.is_empty()).all(|i| i.verre.target().rect == i.place);
     let photos = |b: &mut Barre, nom: &str| -> Result<()> {
         // Dépliée, à mi-chemin, repliée.
@@ -623,6 +624,30 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         8 | 9 => dire(!b.retiree, "et reste un moment", String::new()),
         10 => {
             dire(b.repliee(), "puis se replie toute seule", String::new());
+            essayer_la_liste_sans_barre(b)?;
+            // Le programme se ferme sans qu'on y soit allé ; un autre appelle depuis un autre écran.
+            let base = b.faux.3.clone();
+            let neuve = fausse_fenetre("Appel", 700, 500, true);
+            let mut p = base.clone().unwrap_or_default();
+            p[1].fenetres.push(neuve);
+            b.alertes.clear();
+            b.faux.3 = Some(p);
+            b.fenetres()?;
+            b.alertes.insert(neuve);
+            let avant = b.appelle();
+            unsafe { DestroyWindow(fenetres::h(neuve))? };
+            b.faux.3 = base;
+            b.fenetres()?;
+            dire(avant && b.repliee() && !b.appelle() && b.alertes.is_empty(), "le programme qui appelait est fermé : le trait reprend sa couleur", format!("{avant} {:?}", b.alertes));
+            b.alertes.insert(moi);
+            dire(!b.appelle(), "une fenêtre d'un autre écran ne le teinte pas", String::new());
+            // Une icône lue pendant qu'elle est repliée.
+            let (id, cle) = (b.entrees[0].id.clone(), b.entrees[0].cle.clone());
+            b.icones_pretes(&[cle])?;
+            let attend = !b.vignettes.contains_key(&id);
+            b.revenir_au_bord(false)?;
+            dire(attend && b.vignettes.contains_key(&id), "une icône arrivée pendant le repli est là à la réouverture", format!("{attend}"));
+            b.se_retirer()?;
             b.alertes.clear();
             b.faux.0 = Some(au_bord);
             b.tiree(Some(POINT { x: au_bord.0 as i32, y: au_bord.1 as i32 }))?;
@@ -657,6 +682,9 @@ pub fn replier(b: &mut Barre) -> Result<()> {
             let devant = b.faux.1;
             let f = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("faux jeu"), WS_POPUP | WS_VISIBLE, e.left, e.top, e.right - e.left, e.bottom - e.top, None, None, None, None)? };
             b.faux.1 = Some(f.0 as isize);
+            // La souris était au bord : elle allait s'ouvrir, avant même d'avoir vu le jeu.
+            b.revenir_au_bord(true)?;
+            dire(b.cachee && !b.s.visible(), "appelée au moment où le jeu prend l'écran, elle ne passe pas devant", format!("cachée {} visible {}", b.cachee, b.s.visible()));
             b.fenetres()?;
             dire(b.cachee && !b.s.visible(), "en jeu, même le trait s'en va", format!("visible {}", b.s.visible()));
             b.revenir_au_bord(true)?;
@@ -2283,6 +2311,38 @@ fn essayer_l_heure(b: &mut Barre) -> Result<()> {
     cliquer_panneau(b, r)?;
     dire(faits() == ["touche 4e"] && b.panneau.ouvert.is_none(), "les notifications de Windows sont à un clic", String::new());
     partir(b)
+}
+/// Barre repliée, puis cachée par un jeu : une fenêtre fermée quitte quand même la liste d'Alt + Tab.
+fn essayer_la_liste_sans_barre(b: &mut Barre) -> Result<()> {
+    let base = b.faux.3.clone();
+    let v: Vec<isize> = (0..4).map(|n| fausse_fenetre(&format!("Fenêtre {n}"), 600, 400, false)).collect();
+    let mut p = base.clone().unwrap_or_default();
+    p[0].fenetres = v.clone();
+    b.faux.3 = Some(p.clone());
+    b.fenetres()?;
+    ALT.store(true, Ordering::Relaxed);
+    b.basculer(false)?;
+    let cartes = |b: &Barre| b.bascule.as_ref().map(|x| x.cartes.iter().map(|c| c.f).filter(|f| v.contains(f)).collect::<Vec<_>>()).unwrap_or_default();
+    let fermer = |b: &mut Barre, n: usize| -> Result<()> {
+        let _ = unsafe { DestroyWindow(fenetres::h(v[n])) };
+        p[0].fenetres.retain(|f| *f != v[n]);
+        b.faux.3 = Some(p.clone());
+        b.regarder(vec![])
+    };
+    let avant = cartes(b).len();
+    let mut fermer = fermer;
+    fermer(b, 1)?;
+    dire(b.repliee() && avant == 4 && cartes(b).len() == 3 && !cartes(b).contains(&v[1]), "repliée, une fenêtre fermée quitte la liste d'Alt + Tab", format!("{avant} puis {}", cartes(b).len()));
+    b.cachee = true;
+    fermer(b, 2)?;
+    b.cachee = false;
+    dire(cartes(b).len() == 2, "cachée par un jeu aussi", format!("{}", cartes(b).len()));
+    b.touche_bascule(VK_ESCAPE)?;
+    ALT.store(false, Ordering::Relaxed);
+    [0, 3].iter().for_each(|n| drop(unsafe { DestroyWindow(fenetres::h(v[*n])) }));
+    b.faux.3 = base;
+    faits();
+    b.fenetres()
 }
 fn essayer_alt_tab(b: &mut Barre) -> Result<()> {
     let base = b.faux.3.take();

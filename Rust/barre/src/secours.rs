@@ -308,8 +308,8 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
                     let bureau = GetShellWindow();
                     fige = if bureau.is_invalid() || !crate::interface::a_nous(bureau) || repond(bureau, 4000) { 0 } else { fige + 1 };
                     if fige >= 2 {
-                        noter("notre bureau ne répond plus : arrêté par le secours");
-                        crate::interface::arreter_le_notre(crate::interface::programme(bureau));
+                        let arrete = crate::interface::arreter_le_notre(crate::interface::programme(bureau));
+                        noter(if arrete { "notre bureau ne répond plus : arrêté par le secours" } else { "notre bureau ne répond plus, mais il finit une copie ou attend une réponse : laissé" });
                         fige = 0;
                     }
                     tours += 1;

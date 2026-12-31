@@ -8,4 +8,5 @@ for langue in 'fr','en':
     pilote.dedans(langue)
     for f in os.listdir(pilote.ICI):
         if f.endswith('.png'): shutil.move(os.path.join(pilote.ICI,f),os.path.join(SORTIE,langue+'-'+f))
+pilote.alarme()
 print(open(pilote.JOURNAL,encoding='utf8').read())

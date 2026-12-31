@@ -101,6 +101,14 @@ impl Histoire {
         }
         self.v.iter().any(|e| e.n == self.n).then_some(self.n)
     }
+    /// Éteint : plus rien n'est su, pas même que ce qui est copié en ce moment est déjà connu. Rallumé, il doit le relire.
+    fn vider(&mut self) {
+        (self.allume, self.v, self.actuelle) = (false, vec![], (0, 0));
+    }
+    /// Ce numéro du presse-papiers est celui d'une entrée qui est là.
+    fn connue(&self, numero: u32) -> bool {
+        numero == self.actuelle.1
+    }
     fn epingler(&mut self, n: u64) {
         self.v.iter_mut().filter(|e| e.n == n).for_each(|e| e.epingle = !e.epingle);
     }
@@ -185,7 +193,7 @@ pub fn oublier() {
         let _ = unsafe { PostMessageW(Some(fenetres::h(f)), WM_CLOSE, WPARAM(0), LPARAM(0)) };
     }
     let mut h = histoire();
-    (h.allume, h.v) = (false, vec![]);
+    h.vider();
 }
 
 // ---------------------------------------------------------------- Lire ce qui est copié ------
@@ -239,7 +247,7 @@ unsafe extern "system" fn oreille(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRES
 fn lire(f: HWND) {
     let numero = unsafe { GetClipboardSequenceNumber() };
     // Ce que nous avons remis nous-mêmes est déjà connu : le tenir maintenant gênerait la fenêtre qui le colle.
-    if numero == histoire().actuelle.1 {
+    if histoire().connue(numero) {
         return;
     }
     // Une erreur est dite sans rien de ce qui a été copié.
@@ -730,6 +738,14 @@ mod essais {
         h.allume = false;
         assert_eq!(h.ajouter(texte("d"), None), None);
         assert_eq!(h.v.len(), 3, "éteint, rien n'entre");
+    }
+    #[test]
+    fn eteint_puis_rallume() {
+        let mut h = neuve();
+        h.actuelle = (h.ajouter(texte("a"), None).unwrap(), 7);
+        assert!(h.connue(7), "la même copie n'est pas relue");
+        h.vider();
+        assert!(!h.connue(7) && !h.allume && h.v.is_empty(), "rallumé, ce qui est encore copié revient dans la liste");
     }
     #[test]
     fn jamais_plus_de_25_ni_20_mo() {

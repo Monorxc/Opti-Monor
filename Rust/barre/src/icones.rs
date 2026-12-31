@@ -177,8 +177,10 @@ fn fondre(bon: &Releve, vues: Option<&Releve>, lu: &Releve, existe: impl Fn(&str
     r.icones.retain(|i| lu.ou(&i.0).is_some() || existe(&i.0));
     r
 }
+/// Absent, mais avec un dossier « Bureau » qui répond : il a été supprimé. Sinon c'est son disque qui manque, le temps d'un instant peut-être.
 fn existe(nom: &str) -> bool {
-    nom.starts_with("::") || std::path::Path::new(nom).exists()
+    let f = std::path::Path::new(nom);
+    nom.starts_with("::") || f.try_exists().unwrap_or(true) || !f.parent().is_some_and(|d| d.is_dir())
 }
 const TOLERE: i32 = 1;
 fn loin(a: (i32, i32), b: (i32, i32)) -> bool {
@@ -653,6 +655,21 @@ mod essais {
         assert_eq!(lire_gardes(&ecrire_gardes(&g)), g);
         assert_eq!(lire_gardes(&r.texte())[0].releve, r, "le fichier d'avant se lit aussi");
         assert!(lire_gardes("").is_empty() && lire_gardes("n'importe quoi\n").is_empty());
+    }
+    #[test]
+    fn un_disque_absent_un_instant_n_efface_rien() {
+        let ici = std::env::temp_dir().join(format!("optimonor-icones-{}", std::process::id()));
+        std::fs::create_dir_all(&ici).unwrap();
+        std::fs::write(ici.join("la"), "x").unwrap();
+        let dedans = |n: &str| ici.join(n).to_string_lossy().into_owned();
+        let (la, partie, corbeille) = (dedans("la"), dedans("partie"), "::{645FF040-5081-101B-9F08-00AA002F954E}");
+        let bon = r((94, 85), &[(&la, 0, 0), (&partie, 0, 85), (corbeille, 0, 170)]);
+        let vue = r((94, 85), &[(corbeille, 0, 170)]);
+        let m = fondre(&bon, Some(&bon), &vue, existe);
+        assert_eq!((m.ou(&la), m.ou(&partie)), (Some((0, 0)), None), "son dossier répond : absente, elle a été supprimée");
+        std::fs::remove_dir_all(&ici).unwrap();
+        let m = fondre(&bon, Some(&bon), &vue, existe);
+        assert_eq!((m.ou(&la), m.ou(&partie)), (Some((0, 0)), Some((0, 85))), "le dossier Bureau lui-même manque : rien n'est supprimé");
     }
     #[test]
     fn un_releve_derange_n_efface_rien() {

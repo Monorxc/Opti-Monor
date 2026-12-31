@@ -1,7 +1,7 @@
 """Les cartes devant une fausse base, sur un bureau invisible. `lancer` crée le bureau ; le reste tourne dessus."""
 import ctypes as C, ctypes.wintypes as W, os, shutil, sqlite3, struct, subprocess as S, sys, time, zlib
 ICI = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(ICI, 'd'); JOURNAL = os.path.join(ICI, 'journal.txt')
-BARRE = os.path.join(ICI, '..', '..', 'pub', 'notifications', 'Rust', 'barre', 'target', 'scenario', 'essai', 'Barre.exe')
+BARRE = os.environ.get('BARRE_ESSAI') or os.path.join(ICI, '..', '..', 'pub', 'notifications', 'Rust', 'barre', 'target', 'scenario', 'essai', 'Barre.exe')
 u = C.WinDLL('user32', use_last_error=True); k = C.WinDLL('kernel32', use_last_error=True); H = C.c_void_p
 u.CreateDesktopW.restype = H; u.CreateDesktopW.argtypes = [W.LPCWSTR, H, H, W.DWORD, W.DWORD, H]
 u.FindWindowExW.restype = H; u.FindWindowExW.argtypes = [H, H, W.LPCWSTR, W.LPCWSTR]
@@ -122,6 +122,30 @@ def dedans(langue='fr'):
     dire('ratés', ratés[0])
 
 
+def alarme():
+    """Une sonnerie qui recommence ne sonne jamais sans sa carte."""
+    global D
+    D = os.path.join(ICI, 'd-alarme'); shutil.rmtree(D, ignore_errors=True); os.makedirs(D, exist_ok=True); b = Base()
+    def verifier(ok, quoi, vu=''): dire('OK    ' if ok else 'ECHEC ', quoi, f'[{vu}]')
+    A, B = 'Microsoft.WindowsAlarms_8wekyb3d8bbwe!App', 'Microsoft.Paint_8wekyb3d8bbwe!App'
+    def toast(x, a='', fin=''): return f'<toast {a}><visual><binding template="ToastGeneric"><text>{x}</text><text>Un texte</text></binding></visual>{fin}</toast>'
+    def alarme_(x): return toast(x, 'scenario="alarm"', '<audio src="ms-winsoundevent:Notification.Looping.Alarm2" loop="true"/><actions><action content="Fermer" activationType="system" arguments="dismiss"/></actions>')
+    b.mettre(B, toast('Vieille'), il_y_a=9000)
+    p = S.Popen([BARRE, '--cartes', '--langue', 'fr', '--donnees', D], env=dict(os.environ, OPTI_FAUSSE_BASE=b.ou), cwd=D)
+    try:
+        time.sleep(4); faits(); b.mettre(A, alarme_('Alarme')); ordre('lire'); time.sleep(1); x = faits(); verifier(fen(CARTE) and 'sans fin' in x, 'une alarme sonne tant que sa carte est là', x)
+        f = fen(CARTE); r = W.RECT(); u.GetWindowRect(f, C.byref(r)); k_ = u.GetDpiForWindow(H(f)) / 96; u.PostMessageW(f, 0x208, 0, int(200 * k_) | int(r.bottom - r.top - ecart() - 54 * k_) << 16); time.sleep(1); x = faits(); verifier(not fen(CARTE) and 'silence' in x, 'sa carte fermée, elle se tait', x)
+        ordre('liste'); time.sleep(1); verifier(fen(LISTE), 'la liste est ouverte'); faits(); b.mettre(A, alarme_('Deuxième')); ordre('lire'); time.sleep(1); x = faits(); verifier('son ' in x and ('sans fin' not in x or 'silence' in x), 'liste ouverte, sans carte : elle sonne une fois', x)
+        u.PostMessageW(fen(LISTE), 0x100, 0x1b, 0); time.sleep(1); faits()
+        # Poussée dehors par d'autres alarmes, puis par la même place : tant qu'une carte sonne, le bruit reste ; sinon il s'arrête.
+        b.mettre(A, alarme_('Troisième')); ordre('lire'); time.sleep(.8); x = faits()
+        for i in range(6): b.mettre(B, toast(f'Autre {i}', 'scenario="reminder"', '<actions><action content="Fermer" activationType="system" arguments="dismiss"/></actions>'))
+        ordre('lire'); time.sleep(1.5); y = faits(); verifier('sans fin' in x and 'silence' in y, "poussée dehors par d'autres cartes, elle se tait", (x, y))
+    except Exception: import traceback; dire('ECHEC ', traceback.format_exc())
+    finally: p.kill(); p.wait()
+
 if __name__ == '__main__':
     if sys.argv[1] == 'lancer': lancer(['dedans'] + sys.argv[2:])
+    elif sys.argv[1] == 'alarme': lancer(['dedans-alarme'])
+    elif sys.argv[1] == 'dedans-alarme': alarme()
     else: dedans()

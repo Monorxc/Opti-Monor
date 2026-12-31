@@ -699,6 +699,7 @@ impl Barre {
         let (k, serie, pal) = (self.k, self.decor.serie, self.palette);
         let mut encore = false;
         let trait_de = self.repli.trait_de;
+        let appelle = self.appelle();
         let coin = (self.coin.0 as f32, self.coin.1 as f32);
         let (doux, net) = self.decor.vue(coin);
         let mut travaux = vec![];
@@ -712,7 +713,7 @@ impl Barre {
             let place = if trait_de.is_some() { r.rect } else { i.place };
             i.bord.couvert = Self::couvert(&self.dessous, place, coin);
             encore |= i.bord.voiler(anime);
-            let m = if trait_de.is_some() { Decor::matiere_du_trait(&i.accord, (!self.alertes.is_empty()).then_some(self.accent)) } else { self.decor.matiere(i.bord.voile, false, &i.accord.palette(self.accent)) };
+            let m = if trait_de.is_some() { Decor::matiere_du_trait(&i.accord, appelle.then_some(self.accent)) } else { self.decor.matiere(i.bord.voile, false, &i.accord.palette(self.accent)) };
             if let Some(t) = i.bord.travail(r.rect, r.radius, k, serie, m) {
                 neufs.push((n, r.rect, m));
                 travaux.push(t);
@@ -1176,7 +1177,9 @@ impl Barre {
         if !montre {
             plan.largeur = 0.0;
         }
-        if !tout && plan == self.plan && cases == self.cases {
+        // Une icône arrivée pendant que la barre était repliée n'est pas encore peinte.
+        let peintes = plan.largeur == 0.0 || cases.iter().all(|c| self.vignettes.contains_key(&c.id));
+        if !tout && peintes && plan == self.plan && cases == self.cases {
             return Ok(self.refaire_element(Genre::Reste as usize, true)? | plie);
         }
         let large = plan.largeur != self.plan.largeur || tout || plie;
@@ -1763,6 +1766,11 @@ impl Barre {
         Ok(())
     }
 
+    /// Une fenêtre de cette barre demande de l'attention. Celles d'un autre écran ne la concernent pas.
+    pub fn appelle(&self) -> bool {
+        self.programmes.iter().flat_map(|p| &p.fenetres).any(|f| self.alertes.contains(f))
+    }
+
     /// Un programme a changé son avancement, ou sa pastille : l'icône de ceux-là est repeinte.
     pub fn nouvelles_taches(&mut self, pastilles: &[isize]) -> Result<()> {
         let a_refaire: Vec<String> = self.entrees.iter().filter(|e| e.fenetres.iter().any(|f| pastilles.contains(f))).map(|e| e.id.clone()).collect();
@@ -1927,6 +1935,11 @@ impl Barre {
         if !self.retiree || self.cachee {
             return Ok(());
         }
+        // Un jeu a pu prendre l'écran depuis le dernier regard : elle n'a plus à revenir.
+        self.ceder()?;
+        if !self.retiree || self.cachee {
+            return Ok(());
+        }
         self.retiree = false;
         self.repli.ouvre = doux && self.repli.trait_de.is_some();
         self.arreter(T_GUET);
@@ -1934,7 +1947,8 @@ impl Barre {
         self.dire_vue();
         self.lire_musique()?;
         self.rattraper()?;
-        self.fenetres()?;
+        let p = self.c.programmes();
+        self.regarder(p)?;
         self.deplier(doux)?;
         self.prendre_la_souris();
         self.s.montrer(true);
@@ -1978,7 +1992,7 @@ impl Barre {
     /// `p` : tous les programmes ouverts, déjà lus.
     pub fn regarder(&mut self, p: Vec<fenetres::Programme>) -> Result<()> {
         if self.cachee {
-            return Ok(());
+            return self.suivre_bascule();
         }
         let vraie = self.fenetre_devant();
         #[cfg(feature = "scenario")]
@@ -2009,6 +2023,8 @@ impl Barre {
             self.ranger_entrees();
             self.c.oublier_icones(|c| self.entrees.iter().any(|e| e.cle == c));
         }
+        // Fermée, une fenêtre n'appelle plus.
+        self.alertes.retain(|f| fenetres::existe(*f));
         // Quand les fenêtres passent devant elle, il n'y a que le bureau dessous.
         let dessous = if self.derriere() || self.se_cache() && crate::repli::sans_fenetre(vraie, &self.s) { vec![] } else { fenetres::places(&self.programmes) };
         #[cfg(feature = "scenario")]
@@ -2017,7 +2033,12 @@ impl Barre {
         self.dessous = dessous;
         self.songer_a_se_retirer()?;
         if self.retiree {
-            return Ok(());
+            // Le trait reprend sa couleur dès que plus rien n'appelle.
+            if self.repliee() {
+                self.eclairer()?;
+            }
+            // La liste d'Alt + Tab s'ouvre aussi quand la barre n'est pas là.
+            return self.suivre_bascule();
         }
         if self.refaire_devant()? {
             self.ranger(true)?;

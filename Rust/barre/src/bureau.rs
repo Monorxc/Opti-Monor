@@ -9,7 +9,8 @@ use crate::evenements::Dossiers;
 use crate::{dossier, lieux, noter, M_BUREAU, M_FICHIERS};
 use std::cell::RefCell;
 use std::path::PathBuf;
-use std::time::Duration;
+use std::sync::atomic::{AtomicI32, Ordering};
+use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
@@ -466,6 +467,9 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             WM_CLOSE => {
                 crate::guichet::fermer(f);
+                // Ce qui a été copié depuis le bureau doit pouvoir se coller après lui. Sans effet si ce n'est pas nous qui l'avons mis là.
+                let _ = OleFlushClipboard();
+                lacher_les_questions(f);
                 let b = ICI.with(|i| i.borrow_mut().take());
                 if let Some(mut b) = b {
                     b.garder();
@@ -487,10 +491,68 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     }
 }
 
+/// Une copie en cours, une question « Remplacer ? », des propriétés ouvertes : leurs fenêtres sont accrochées au bureau, et Windows les
+/// fermerait avec lui.
+unsafe fn lacher_les_questions(bureau: HWND) {
+    for f in crate::fenetres::toutes() {
+        let f = HWND(f as _);
+        if GetWindow(f, GW_OWNER) == Ok(bureau) && crate::interface::programme(f) == std::process::id() {
+            SetWindowLongPtrW(f, GWLP_HWNDPARENT, 0);
+        }
+    }
+}
+/// Ce que Windows compte pendant qu'il copie, déplace ou supprime pour le bureau : chacun de ces fils retient ce programme.
+static RETENU: AtomicI32 = AtomicI32::new(0);
+/// Un travail qui ne fait plus rien depuis ce temps, sans fenêtre, n'en est plus un.
+const PLUS_RIEN: Duration = Duration::from_secs(10);
+/// La place est rendue, mais une copie faite depuis ce bureau tourne peut-être encore ici, avec ses questions : ce programme ne finit qu'après.
+unsafe fn finir_ce_qui_reste(seul: i32) {
+    let moi = GetCurrentProcess();
+    let (mut avant, mut calme, mut dit) = (crate::ancien::mesure(moi).0, Instant::now(), false);
+    let mut m = MSG::default();
+    loop {
+        // Des morceaux de Windows ont ici leur fil principal : il leur répond jusqu'au bout.
+        let tour = Instant::now();
+        while tour.elapsed() < Duration::from_millis(250) {
+            MsgWaitForMultipleObjects(None, false, 50, QS_ALLINPUT);
+            while PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
+                let _ = TranslateMessage(&m);
+                DispatchMessageW(&m);
+            }
+        }
+        let la = crate::ancien::mesure(moi).0;
+        let copie = la - std::mem::replace(&mut avant, la) > 1 << 20;
+        if copie || crate::ancien::occupation(std::process::id()).is_some() {
+            calme = Instant::now();
+        } else if RETENU.load(Ordering::Relaxed) <= seul || calme.elapsed() > PLUS_RIEN {
+            break;
+        }
+        if !std::mem::replace(&mut dit, true) {
+            noter("le bureau a rendu la place ; il finit d'abord la copie ou la question en cours");
+        }
+    }
+    if dit {
+        noter("la copie ou la question du bureau est finie");
+    }
+}
+
 /// `--bureau <programme de la barre> <sa fenêtre>` : tient le bureau tant que la barre vit.
 pub fn tenir(pid: u32, chef: isize) -> Result<()> {
     unsafe {
         OleInitialize(None)?;
+        // Avant d'ouvrir la vue : ses copies tiennent ce compte à jour.
+        let mut retenue = None;
+        if SHCreateThreadRef(RETENU.as_ptr(), &mut retenue).is_ok() {
+            SHSetInstanceExplorer(retenue.as_ref());
+        }
+        let seul = RETENU.load(Ordering::Relaxed);
+        let r = tenir_la_place(pid, chef);
+        finir_ce_qui_reste(seul);
+        r
+    }
+}
+fn tenir_la_place(pid: u32, chef: isize) -> Result<()> {
+    unsafe {
         let barre = OpenProcess(PROCESS_SYNCHRONIZE, false, pid)?;
         let chef = HWND(chef as _);
         let ecrans = Ecrans::ici();

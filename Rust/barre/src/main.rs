@@ -205,6 +205,9 @@ pub const T_DEPOT: usize = 45;
 /// La barre a renoncé à remplacer celle de Windows : le panneau s'ouvre pour le dire.
 const T_DIRE: usize = 31;
 const T_ALLUMES: usize = 32;
+/// La session devait se fermer : est-elle encore là ? Windows arrête un programme bien avant.
+const T_ANNULE: usize = 46;
+const ANNULE: u32 = 7000;
 /// Ce que Windows a dit des écrans en dernier.
 static ETEINTS: AtomicBool = AtomicBool::new(false);
 const REVEILS: [u32; 2] = [900, 5000];
@@ -613,7 +616,7 @@ fn fenetres() -> Option<Result<()>> {
                 b[0].c.passee_devant(devant.0 as isize);
             }
             // Toujours retirée, elle n'a que faire des fenêtres ; si elle attend qu'une fenêtre s'écarte, si.
-            if b.iter().all(|b| b.cachee || b.retiree && b.facon() == repli::TOUJOURS_CACHEE) {
+            if !ouverte && b.iter().all(|b| b.cachee || b.retiree && b.facon() == repli::TOUJOURS_CACHEE) {
                 return Ok(());
             }
             let p = b[0].c.programmes();
@@ -1140,7 +1143,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let _ = unsafe { DestroyWindow(f) };
             return LRESULT(0);
         }
-        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE | T_ALLUMES) => {
+        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE | T_ALLUMES | T_ANNULE) => {
             let _ = unsafe { KillTimer(Some(f), w.0) };
             return match w.0 {
                 T_FENETRES | T_COUVERTES => fait("fenêtres", fenetres()),
@@ -1192,6 +1195,15 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     LRESULT(0)
                 }
                 T_RENDRE => fait("barre de Windows", finir_de_rendre()),
+                T_ANNULE => {
+                    if unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
+                        unsafe { SetTimer(Some(f), T_ANNULE, ANNULE, None) };
+                        return LRESULT(0);
+                    }
+                    noter("la session devait se fermer, et elle continue : la barre reprend");
+                    FINIE.store(false, Ordering::Relaxed);
+                    fait("reprise", accorder())
+                }
                 T_NEES => {
                     let n = OREILLES.with(|o| {
                         let mut o = o.borrow_mut();
@@ -1585,7 +1597,14 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         // La session se ferme : tout est rendu avant, sinon Windows garderait « se cacher toute seule ».
         WM_ENDSESSION if premier && w.0 != 0 => {
+            // Une installation veut seulement nous fermer : la session continue, et l'Explorateur doit revenir. C'est une fermeture ordinaire.
+            if l.0 as u32 & ENDSESSION_CLOSEAPP != 0 {
+                let _ = unsafe { PostMessageW(Some(f), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+                return LRESULT(0);
+            }
             FINIE.store(true, Ordering::Relaxed);
+            // L'arrêt du PC peut encore être annulé.
+            unsafe { SetTimer(Some(f), T_ANNULE, ANNULE, None) };
             if interface::etat() != interface::Etat::Non {
                 interface::finir_avec_la_session();
             }

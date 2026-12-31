@@ -1237,6 +1237,7 @@ if ETAPE=='chutes':
     ecrire_ini(Remplacer=1); lancer(); n=0; d=time.time(); v=[]; der=time.time()
     while time.time()-d<int(sys.argv[4])-140:
         if bureau_a_nous(): time.sleep(.7); p=notre_bureau(); h=k.OpenProcess(1,False,p) if p else None; h and k.TerminateProcess(h,0xC0000005); n+=1; v.append(round(time.time()-d)); der=time.time(); attendre(lambda: notre_bureau()!=p,5)
+        fen('CabinetWClass') and (dire('dossier ouvert tout seul'),fermer(fen('CabinetWClass')))
         if time.time()-der>110: break
         time.sleep(.1)
     dire('COMPTE bureaux arrêtés',n,'à',v); journal(25); resume('à la fin'); verifier('un bureau qui plante toujours : la barre y renonce',3<=n<=5,(n,v)); verifier('... et celui de Windows est là',explorateur_la() or barre_windows() and not bureau_a_nous(),commande('--etat')); propre()
@@ -1251,6 +1252,16 @@ if ETAPE=='orphelin':
             if not v or v[-1][1:]!=x: v.append((round(time.time()-d,1),*x))
             vus|={y['pid'] for y in des('explorer.exe')}; dossiers=max(dossiers,x[3]); time.sleep(.15)
         dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la()); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
+if ETAPE=='agrandie':
+    titre('Une fenêtre agrandie, réduite puis remise'); une_prise('agrandie'); u.IsZoomed.argtypes=[H]
+    S.Popen(['notepad.exe'],**RIEN); S.Popen(['conhost.exe','cmd.exe'],creationflags=16); time.sleep(7)
+    v=fen('Notepad')[:1]+fen('ConsoleWindowClass')[:1]; dire('fenêtres',[(hex(f),classe(f)) for f in v]); verifier('deux fenêtres',len(v)==2)
+    for f in v: u.ShowWindow(H(f),3)
+    time.sleep(1); etat=lambda: [('réduite' if u.IsIconic(H(f)) else '')+('agrandie' if u.IsZoomed(H(f)) else '') for f in v]
+    for quoi,va,vient in (('Windows + D',(0x5B,0x44),(0x5B,0x44)),('Windows + M, puis Maj',(0x5B,0x4D),(0x5B,0x10,0x4D)),('Windows + Origine',(0x5B,0x24),(0x5B,0x24))):
+        u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(H(v[0])); time.sleep(.6); dev=u.GetForegroundWindow(); a=etat(); touche(*va); time.sleep(1.5); b=etat(); touche(*vient); time.sleep(1.5); c=etat()
+        verifier(quoi+' : agrandies avant, agrandies après',a==c==['agrandie']*2 and 'réduite' in ''.join(b),(a,b,c)); dire('devant',texte(dev),'->',texte(u.GetForegroundWindow()))
+    photo('fin'); [u.PostMessageW(f,0x10,0,0) for f in v]; time.sleep(1); propre()
 titre('Fin'); commande('--quitter'); attendre(explorateur_la,15); time.sleep(3); verifier('Windows est comme au départ',explorateur_la() and travail()==depart_travail,(travail(),depart_travail)); d=time.time(); attendre(lambda: reglages_windows()==avant_registre,25); dire(f'réglages relus après {time.time()-d:.1f} s'); r=reglages_windows(); ETAPE=='ecrans' and [v.__setitem__(2,v[2] and v[2][:48]) for v in (avant_registre,r)]; verifier('réglages de Windows inchangés',r==avant_registre,(avant_registre,r)); photo(ETAPE+'-99-fin'); explorateurs(); journal(80); dire('PLANTAGES',ps1("Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error','Windows Error Reporting','Application Hang','Microsoft-Windows-Winlogon'} -MaxEvents 12 -ErrorAction SilentlyContinue | ForEach-Object { $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Id+' '+(($_.Message -replace '\\s+',' ')+(' '*330)).Substring(0,330).Trim() }"))
 print('\n===== BILAN',ETAPE); print(sum(o for o,_ in BILAN),'réussis,',sum(not o for o,_ in BILAN),'ratés'); [print('   raté :',q) for o,q in BILAN if not o]
 

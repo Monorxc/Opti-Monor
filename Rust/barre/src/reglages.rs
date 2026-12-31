@@ -156,7 +156,7 @@ pub struct Reglages {
 }
 
 /// Ce qui vaut pour toutes les barres, même quand chacune a ses réglages.
-const COMMUNS: [Champ; 14] = [Champ::Tinte, Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Cacher, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
+const COMMUNS: [Champ; 13] = [Champ::Tinte, Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
 /// Les tailles prêtes : hauteur, icônes, écart entre elles.
 pub const TAILLES: [(&str, [i32; 3]); 3] = [("Petite", [40, 20, 10]), ("Normale", [48, 24, 12]), ("Grande", [58, 34, 14])];
 const TAILLE: [Champ; 3] = [Champ::Hauteur, Champ::Cote, Champ::Serre];
@@ -648,6 +648,30 @@ mod essais {
         let cacher = |t: &str| de(t).de(Champ::Cacher);
         assert_eq!((cacher(""), cacher("Version=7\nCacher=0\n")), (crate::repli::AU_CHOIX, crate::repli::AU_CHOIX));
         assert_eq!((cacher("Version=7\nCacher=1\n"), cacher("Version=7\nCacher=2\n"), cacher("Version=8\nCacher=0\n")), (1, 2, 0));
+    }
+    #[test]
+    fn chaque_ecran_garde_sa_facon() {
+        use crate::repli::FACONS;
+        let choisir = |r: &mut Reglages, n: usize| {
+            r.mettre(Champ::Cacher, FACONS[n].2);
+            r.mettre(Champ::Fenetres, FACONS[n].3);
+        };
+        let facon = |r: &Reglages| (r.de(Champ::Cacher), r.de(Champ::Fenetres));
+        let mut un = de("");
+        choisir(&mut un, 0);
+        un.separer_les_barres(true, 2);
+        // Le deuxième écran choisit la sienne, puis c'est au premier d'en changer.
+        let mut deux = un.pour(1);
+        choisir(&mut deux, 1);
+        let mut un = deux.pour(0);
+        assert_eq!((facon(&un), facon(&un.pour(1))), ((FACONS[0].2, FACONS[0].3), (FACONS[1].2, FACONS[1].3)));
+        choisir(&mut un, 2);
+        assert_eq!(facon(&un.pour(1)), (FACONS[1].2, FACONS[1].3), "l'autre écran n'a pas bougé");
+        let lu = de(&un.texte());
+        assert_eq!((facon(&lu), facon(&lu.pour(1))), ((FACONS[2].2, FACONS[2].3), (FACONS[1].2, FACONS[1].3)), "et c'est gardé");
+        // Un fichier d'avant n'en avait qu'une pour toutes : rien ne change chez cette personne.
+        let vieux = de("Version=8\nPareil=0\nCacher=2\nIlots@2=g:Mode\n");
+        assert_eq!((vieux.de(Champ::Cacher), vieux.pour(1).de(Champ::Cacher)), (2, 2));
     }
     #[test]
     fn aller_retour() {

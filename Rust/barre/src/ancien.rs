@@ -6,7 +6,7 @@
 use crate::{bureau, explorateur, fenetres, interface, noter, secours};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
 use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::Threading::*;
@@ -94,17 +94,42 @@ fn assez_vieux(ne: u64) -> bool {
 /// Tient-il encore le bureau de Windows ? Alors ce n'est pas un ancien. Prié de partir, il lui arrive de se figer en route, ou de fermer
 /// son bureau et d'en rester là : sa barre ne compte plus.
 fn en_place(l: &Lui) -> bool {
-    let prie = secours::ancien_note().is_some_and(|a| a.0 == l.pid);
-    let mut sa_barre = explorateur::barres().into_iter().map(|f| HWND(f as _)).filter(|f| interface::programme(*f) == l.pid).peekable();
-    let en_a_une = sa_barre.peek().is_some();
-    if prie && sa_barre.any(|f| unsafe { IsHungAppWindow(f) }.as_bool()) {
+    let sa_barre = explorateur::barres().into_iter().map(|f| HWND(f as _)).find(|f| interface::programme(*f) == l.pid);
+    let bureau = Some(unsafe { GetShellWindow() }).filter(|f| interface::programme(*f) == l.pid);
+    if !secours::ancien_note().is_some_and(|a| a.0 == l.pid) {
+        return bureau.is_some() || sa_barre.is_some() && !assez_vieux(naissance(l.p));
+    }
+    let bien = |f: Option<HWND>| f.is_some_and(|f| !unsafe { IsHungAppWindow(f) }.as_bool());
+    bien(bureau) && bien(sa_barre)
+}
+
+/// Prié de partir, il répond depuis ce temps sans rien fermer : la demande est lue, et il n'en a rien fait. Il reste.
+const RESTE: Duration = Duration::from_secs(5);
+static REPOND: Mutex<Option<(u32, Instant)>> = Mutex::new(None);
+/// Prié de partir, il a encore sa barre et son bureau : il va les fermer d'un instant à l'autre. Ce n'est pas un Explorateur revenu.
+/// Faux dès qu'il est sûr qu'il reste ; il n'est alors plus noté.
+pub fn va_partir() -> bool {
+    let mut depuis = REPOND.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((pid, ne)) = secours::ancien_note() else { return false };
+    if !ouvrir(pid).is_some_and(|l| naissance(l.p) == ne && en_place(&l)) {
+        *depuis = None;
         return false;
     }
-    interface::programme(unsafe { GetShellWindow() }) == l.pid || en_a_une && !prie && !assez_vieux(naissance(l.p))
+    let repond = |f: &HWND| unsafe { SendMessageTimeoutW(*f, WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, 200, None) }.0 != 0;
+    let sa_barre = explorateur::barres().into_iter().map(|f| HWND(f as _)).find(|f| interface::programme(*f) == pid);
+    *depuis = sa_barre.filter(repond).map(|_| depuis.filter(|d| d.0 == pid).unwrap_or((pid, Instant::now())));
+    if !depuis.is_some_and(|d| d.1.elapsed() >= RESTE) {
+        return true;
+    }
+    *depuis = None;
+    noter("l'Explorateur répond et n'est pas parti : il reste");
+    oublier();
+    false
 }
 
 /// Il va partir : son numéro est gardé jusqu'à sa vraie fin.
 pub fn noter_le_depart(pid: u32) {
+    *REPOND.lock().unwrap_or_else(|e| e.into_inner()) = None;
     if let Some(l) = ouvrir(pid) {
         secours::noter_ancien(Some((pid, naissance(l.p), false)));
     }
@@ -129,37 +154,48 @@ pub fn la() -> bool {
     lui().is_some()
 }
 
+/// Ce qu'un programme a d'ouvert et qui se perdrait : l'Explorateur, ou celui de notre bureau, qui copie et questionne comme lui.
+pub fn occupation(pid: u32) -> Option<Occupe> {
+    let mut r = None;
+    for f in fenetres::toutes() {
+        let h = HWND(f as _);
+        // Même sur un autre bureau virtuel. Sa fenêtre de copie, une fois vide, reste ouverte mais invisible : elle ne compte pas.
+        if interface::programme(h) != pid || !unsafe { IsWindowVisible(h) }.as_bool() || interface::a_nous(h) {
+            continue;
+        }
+        let titree = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32 & WS_CAPTION.0 == WS_CAPTION.0 && !fenetres::titre(f).is_empty();
+        match fenetres::classe(h).as_str() {
+            "OperationStatusWindow" => return Some(Occupe::Copie),
+            "CabinetWClass" | "ExploreWClass" => r = r.or(Some(Occupe::Dossiers)),
+            "#32770" => r = Some(Occupe::Question),
+            _ if titree && !fenetres::masquee(h) => r = Some(Occupe::Question),
+            _ => {}
+        }
+    }
+    r
+}
+/// Octets lus et écrits, temps de processeur.
+pub fn mesure(p: HANDLE) -> (u64, u64) {
+    let mut c = IO_COUNTERS::default();
+    let _ = unsafe { GetProcessIoCounters(p, &mut c) };
+    (c.ReadTransferCount + c.WriteTransferCount, temps(p).1)
+}
+/// Il lit et écrit beaucoup en ce moment : une copie, peut-être sans fenêtre.
+pub fn copie(p: HANDLE) -> bool {
+    let avant = mesure(p).0;
+    std::thread::sleep(Duration::from_millis(250));
+    mesure(p).0 - avant > OCTETS * 4
+}
+
 impl Lui {
     fn occupation(&self) -> Option<Occupe> {
-        let mut r = None;
-        for f in fenetres::toutes() {
-            let h = HWND(f as _);
-            // Même sur un autre bureau virtuel. Sa fenêtre de copie, une fois vide, reste ouverte mais invisible : elle ne compte pas.
-            if interface::programme(h) != self.pid || !unsafe { IsWindowVisible(h) }.as_bool() {
-                continue;
-            }
-            let titree = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32 & WS_CAPTION.0 == WS_CAPTION.0 && !fenetres::titre(f).is_empty();
-            match fenetres::classe(h).as_str() {
-                "OperationStatusWindow" => return Some(Occupe::Copie),
-                "CabinetWClass" | "ExploreWClass" => r = r.or(Some(Occupe::Dossiers)),
-                "#32770" => r = Some(Occupe::Question),
-                _ if titree && !fenetres::masquee(h) => r = Some(Occupe::Question),
-                _ => {}
-            }
-        }
-        r
+        occupation(self.pid)
     }
-    /// Octets lus et écrits, temps de processeur.
     fn mesure(&self) -> (u64, u64) {
-        let mut c = IO_COUNTERS::default();
-        let _ = unsafe { GetProcessIoCounters(self.p, &mut c) };
-        (c.ReadTransferCount + c.WriteTransferCount, temps(self.p).1)
+        mesure(self.p)
     }
-    /// Il lit et écrit beaucoup en ce moment : une copie, peut-être sans fenêtre.
     fn copie(&self) -> bool {
-        let avant = self.mesure().0;
-        std::thread::sleep(Duration::from_millis(250));
-        self.mesure().0 - avant > OCTETS * 4
+        copie(self.p)
     }
     /// Comme à la fermeture d'une session : ses dossiers se ferment, puis chacun de ses fils qui a une fenêtre est prié de finir.
     fn prier(&self) {
@@ -221,8 +257,12 @@ pub fn avancer() -> Option<u32> {
     oublier();
     None
 }
-/// L'Explorateur va revenir : l'ancien doit être parti avant, sinon le nouveau se fige. Faux s'il copie ou pose une question.
+/// L'Explorateur va revenir : l'ancien doit être parti avant, sinon le nouveau se fige. Faux s'il copie, pose une question, ou n'a pas
+/// encore commencé à partir alors qu'on le lui a demandé.
 pub fn ecarter() -> bool {
+    if va_partir() {
+        return false;
+    }
     let Some(l) = lui() else { return true };
     let o = l.occupation().filter(|o| *o != Occupe::Dossiers).or_else(|| l.copie().then_some(Occupe::Copie));
     retenir(o);
@@ -260,6 +300,15 @@ pub fn ecarter_les_fantomes() {
             noter(&format!("un Explorateur sans bureau ({pid}) gardait la place : il est arrêté"));
         }
     }
+}
+/// Il a son bureau et pas de barre. S'il vient de s'ouvrir, elle arrive : faux. Plus vieux et sans rien en cours, il est arrêté.
+pub fn ecarter_sans_barre(pid: u32) -> bool {
+    let Some(l) = ouvrir(pid) else { return true };
+    if !interface::le_vrai_bureau() || !assez_vieux(naissance(l.p)) || l.occupation().is_some() || l.copie() {
+        return false;
+    }
+    noter("l'Explorateur a gardé son bureau sans sa barre : il est arrêté, un autre va s'ouvrir");
+    unsafe { TerminateProcess(l.p, bureau::FIN_VOULUE as u32) }.is_ok() && l.fini(2000)
 }
 /// Le nouveau, figé depuis longtemps sans que personne ne le retienne : Windows en ouvrira un autre avec nous.
 pub fn arreter_le_fige(pid: u32) -> bool {
