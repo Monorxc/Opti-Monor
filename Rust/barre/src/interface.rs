@@ -719,6 +719,10 @@ pub fn second_pret() -> Option<Duration> {
 pub fn premier_parti() -> bool {
     ICI.with(|i| i.try_borrow_mut().is_ok_and(|mut i| i.fermer_le_premier()))
 }
+/// Il a une copie en cours, et ne s'en va pas avant.
+pub fn premier_copie() -> bool {
+    ICI.with(|i| i.try_borrow().is_ok_and(|i| i.premier.is_some()))
+}
 fn dire_au_bureau(quoi: u32) {
     ICI.with(|i| {
         if let Some(b) = i.try_borrow().ok().as_ref().and_then(|i| i.bureau.as_ref()).filter(|b| !b.f.is_invalid()) {

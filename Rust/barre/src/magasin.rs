@@ -17,7 +17,7 @@ use std::cell::RefCell;
 use std::os::windows::io::AsRawHandle;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::core::*;
@@ -65,17 +65,17 @@ struct Hote {
     lui: Option<(Child, Option<Attente>)>,
     /// Depuis quand il ne sert plus à rien.
     vide: Option<Instant>,
+    /// Une copie en cours retient notre premier bureau, et c'est déjà noté.
+    patience: bool,
     /// Ses dernières fenêtres sont là.
     entier: Option<Instant>,
     /// Ce qui vient d'être ouvert juste après son arrivée : quand, combien de fois, et les fenêtres d'avant.
     a_revoir: Option<(Vec<String>, Instant, u8, Vec<isize>)>,
     minuterie: usize,
 }
-thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, entier: None, a_revoir: None, minuterie: 0 }); }
+thread_local! { static ICI: RefCell<Hote> = RefCell::new(Hote { etape: Etape::Rien, depuis: Instant::now(), lui: None, vide: None, patience: false, entier: None, a_revoir: None, minuterie: 0 }); }
 /// Ce qui attend qu'il soit là.
 static A_OUVRIR: Mutex<Vec<String>> = Mutex::new(vec![]);
-/// Son numéro ; zéro : il n'est pas ouvert.
-static HOTE: AtomicU32 = AtomicU32::new(0);
 /// Notre bureau vient de reprendre sa place : l'Explorateur n'y est pour rien.
 static REPRISE: AtomicBool = AtomicBool::new(false);
 pub fn reprise() -> bool {
@@ -136,14 +136,13 @@ pub fn ouvrir(quoi: Option<&str>) -> bool {
 impl Hote {
     fn passer(&mut self, e: Etape) {
         (self.etape, self.depuis) = (e, Instant::now());
-        self.a_revoir = None;
+        (self.a_revoir, self.patience) = (None, false);
     }
     fn revenir(&mut self, ms: u32) {
         self.minuterie = unsafe { SetTimer(None, self.minuterie, ms, Some(un_pas)) };
     }
     fn arreter(&mut self) -> bool {
         let Some((mut p, veille)) = self.lui.take() else { return true };
-        HOTE.store(0, Ordering::Relaxed);
         drop(veille);
         let h = HANDLE(p.as_raw_handle() as _);
         // Avec le code d'une fin voulue : Windows n'ouvre pas l'Explorateur à sa place.
@@ -176,9 +175,11 @@ fn entier() -> bool {
 fn cadres() -> Vec<isize> {
     fenetres::toutes().into_iter().filter(|f| fenetres::classe(fenetres::h(*f)) == "ApplicationFrameWindow" && unsafe { GetWindowTextLengthW(fenetres::h(*f)) } > 0).collect()
 }
-/// Une fenêtre du programme que nous avons ouvert.
-pub fn est_a_lui(f: HWND) -> bool {
-    !f.is_invalid() && HOTE.load(Ordering::Relaxed) == interface::programme(f)
+/// Tant qu'il est là, la touche Windows seule est à lui, et il ouvre le menu Démarrer de Windows : le nôtre passe devant, l'autre se ferme.
+pub fn regarder_devant(f: HWND) {
+    if pretee() && fenetres::classe(f) == "Windows.UI.Core.CoreWindow" && fenetres::chemin(interface::programme(f)).is_some_and(|c| c.to_lowercase().ends_with("\\startmenuexperiencehost.exe")) {
+        let _ = unsafe { PostMessageW(Some(crate::chef()), WM_SYSCOMMAND, WPARAM(SC_TASKLIST as usize), LPARAM(0)) };
+    }
 }
 /// Une application du Store a une fenêtre, même réduite.
 pub fn servi() -> bool {
@@ -203,17 +204,24 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
             },
             Etape::Place => {
                 if interface::premier_parti() && a_la_place() == 0 {
+                    touches::lacher_la_touche(crate::chef());
                     // Rien de nous ne doit rester accroché à lui.
                     match Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
                         Ok(p) => {
                             secours::noter_hote(Some((p.id(), crate::ancien::ne_le(p.id()))));
-                            HOTE.store(p.id(), Ordering::Relaxed);
                             h.lui = Some((p, None));
                             h.passer(Etape::Naissance);
                             h.revenir(15);
                         }
                         Err(e) => rates = Some(h.abandonner(&format!("{NOM} ne s'ouvre pas ({e})"))),
                     }
+                } else if interface::premier_copie() {
+                    // Il finit d'écrire de gros fichiers et n'entend rien d'autre. L'Explorateur ne pourrait pas revenir non plus : on l'attend.
+                    if depuis > PLACE && !h.patience {
+                        h.patience = true;
+                        noter("applications du Store : elles s'ouvriront à la fin de la copie en cours");
+                    }
+                    h.revenir(300);
                 } else if depuis > PLACE {
                     rates = Some(h.abandonner("la place du bureau ne se libère pas"));
                 } else {
@@ -242,11 +250,9 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                 if a_la_place() == 0 {
                     rates = Some(h.abandonner(&format!("{NOM} s'est arrêté en s'installant")));
                 } else if h.entier.is_some_and(|t| t.elapsed() >= S_INSTALLER) || depuis > SANS_ELLES {
-                    let chef = crate::chef();
                     if let Some((p, v)) = &mut h.lui {
-                        *v = Attente::nouvelle(HANDLE(p.as_raw_handle() as _), chef, M_BUREAU, bureau::PLUS_D_HOTE);
+                        *v = Attente::nouvelle(HANDLE(p.as_raw_handle() as _), crate::chef(), M_BUREAU, bureau::PLUS_D_HOTE);
                     }
-                    touches::prendre(chef);
                     h.passer(Etape::La);
                     h.revenir(500);
                     let v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
@@ -295,9 +301,9 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
     let Some(v) = a_faire else { return };
     if !la() {
         REPRISE.store(true, Ordering::Relaxed);
+        PRETEE.store(false, Ordering::Relaxed);
         interface::reprendre_la_place();
         touches::prendre(crate::chef());
-        PRETEE.store(false, Ordering::Relaxed);
     }
     for q in v {
         // La barre est occupée à cet instant : au prochain passage.
@@ -315,7 +321,6 @@ pub fn mort() {
         RATES.fetch_add(1, Ordering::Relaxed);
         noter(&format!("{NOM} s'est arrêté (code {code:#x}) : les applications du Store ouvertes ne se voient plus"));
         h.lui = None;
-        HOTE.store(0, Ordering::Relaxed);
         secours::noter_hote(None);
         h.passer(Etape::Rien);
         Some(code)

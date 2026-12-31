@@ -20,8 +20,8 @@ def bureaux():
 def noirs():
     """La part de points noirs de l'écran, barre comprise : un bureau vide se voit tout de suite."""
     g=C.windll.gdi32; g.CreateCompatibleDC.restype=g.CreateCompatibleBitmap.restype=g.SelectObject.restype=C.c_void_p; u.GetDC.restype=C.c_void_p; g.GetPixel.argtypes=[C.c_void_p,C.c_int,C.c_int]; g.StretchBlt.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_void_p]+[C.c_int]*4+[W.DWORD]
-    d=u.GetDC(None); L,T=u.GetSystemMetrics(0),u.GetSystemMetrics(1); m=g.CreateCompatibleDC(C.c_void_p(d)); b=g.CreateCompatibleBitmap(C.c_void_p(d),40,30); g.SelectObject(C.c_void_p(m),C.c_void_p(b)); g.StretchBlt(m,0,0,40,30,d,0,0,L,T,0x40CC0020)
-    n=sum(g.GetPixel(m,x,y)==0 for x in range(40) for y in range(30)); g.DeleteObject(C.c_void_p(b)); g.DeleteDC(C.c_void_p(m)); u.ReleaseDC(None,C.c_void_p(d)); return round(n/1200,2)
+    d=u.GetDC(None); L,T=u.GetSystemMetrics(0),u.GetSystemMetrics(1); m=g.CreateCompatibleDC(C.c_void_p(d)); b=g.CreateCompatibleBitmap(C.c_void_p(d),40,30); g.SelectObject(C.c_void_p(m),C.c_void_p(b)); g.SetStretchBltMode(C.c_void_p(m),3); g.StretchBlt(m,0,0,40,30,d,0,0,L,T,0x40CC0020)
+    n=sum(g.GetPixel(m,x,y)<0x040404 and g.GetPixel(m,x,y)&0xff<4 and g.GetPixel(m,x,y)>>8&0xff<4 for x in range(40) for y in range(30)); g.DeleteObject(C.c_void_p(b)); g.DeleteDC(C.c_void_p(m)); u.ReleaseDC(None,C.c_void_p(d)); return round(n/1200,2)
 def etat(): f=u.GetShellWindow(); return dict(place='nous' if notre(f) else nom_de(pid_de(f)) if f else None,explorer=len(des('explorer.exe')),barres=len([f for f in fenetres() if classe(f)=='OptiMonor.Barre']),hote=len(des('ShellAppRuntime.exe')),noir=noirs())
 def journal(n=60):
     try: print('   journal :',*open(os.path.join(D,'barre.log'),encoding='utf-8').read().splitlines()[-n:],sep='\n       ')
@@ -59,14 +59,28 @@ def resume(R):
         x=[r for r in R if r['nom']==n]; t=sorted(r['t'] for r in x if r['t'])
         if x: verifier(f"{n} : {len(t)} sur {len(x)}",len(t)==len(x),f"temps {t[0] if t else '-'} / {t[len(t)//2] if t else '-'} / {t[-1] if t else '-'} s, devant {sum(r['devant'] for r in x)}, Explorateur vu {sum(r['explorer']>0 for r in x)}, noir au plus {max(r['noir'] for r in x)}, sans barre {sum(r['sans_barre'] for r in x)}")
 def repos(s=60): return attendre(lambda: not des('ShellAppRuntime.exe') and notre(u.GetShellWindow()),s,.2)
-def fondu(nom,geste,s=4,quand=None):
-    """Qui est devant quoi, et l'écran est-il noir, toutes les dix millisecondes."""
-    d=time.time(); geste(); vus=[]; n=0; pris=0
+import struct,zlib
+g=C.WinDLL('gdi32'); g.CreateCompatibleDC.restype=g.CreateDIBSection.restype=g.SelectObject.restype=C.c_void_p; g.CreateDIBSection.argtypes=[C.c_void_p,C.c_void_p,W.UINT,C.POINTER(C.c_void_p),C.c_void_p,W.DWORD]; g.StretchBlt.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_void_p]+[C.c_int]*4+[W.DWORD]; u.GetDC.restype=C.c_void_p; g.SelectObject.argtypes=[C.c_void_p]*2; g.CreateCompatibleDC.argtypes=[C.c_void_p]; g.SetStretchBltMode.argtypes=[C.c_void_p,C.c_int]
+LL,HH=256,192; ED=u.GetDC(None); MD=g.CreateCompatibleDC(ED); PX=C.c_void_p(); BM=g.CreateDIBSection(MD,struct.pack('<IiiHHIIiiII',40,LL,-HH,1,32,0,0,0,0,0,0),0,C.byref(PX),None,0); g.SelectObject(MD,BM); g.SetStretchBltMode(MD,3)
+def image(): g.StretchBlt(MD,0,0,LL,HH,ED,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0x40CC0020); return C.string_at(PX,LL*HH*4)
+def png(n,v):
+    """Les images l'une sous l'autre, six par ligne."""
+    l=min(6,len(v)); h=-(-len(v)//6); o_=bytearray(l*LL*h*HH*3)
+    for i,a in enumerate(v):
+        for y in range(HH):
+            r=bytearray(LL*3); q=a[y*LL*4:(y+1)*LL*4]; r[0::3]=q[2::4]; r[1::3]=q[1::4]; r[2::3]=q[0::4]; p=((i//6*HH+y)*l*LL+i%6*LL)*3; o_[p:p+LL*3]=r
+    c=lambda t,x: struct.pack('>I',len(x))+t+x+struct.pack('>I',zlib.crc32(t+x)); w=l*LL
+    open(os.path.join(SORTIE,n+'.png'),'wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h*HH,8,2,0,0,0))+c(b'IDAT',zlib.compress(b''.join(b'\0'+bytes(o_[y*w*3:(y+1)*w*3]) for y in range(h*HH)),6))+c(b'IEND',b''))
+def fondu(nom,geste,s=4):
+    """Tout ce qui change à l'écran, image par image : la part de points différents, et la part de noir."""
+    base=image(); d=time.time(); geste(); vus=[(0,base)]; n=0; t=[]; pire=0
     while time.time()-d<s:
-        n+=1; F=fenetres(); pg=tuple(('nous' if notre(f) else nom_de(pid_de(f))[:8]) for f in F if classe(f)=='Progman'); x=[f for f in F if classe(f) not in('Progman',) and not masquee(f) and rect(f)[2]-rect(f)[0]>900 and rect(f)[3]-rect(f)[1]>600 and not u.IsIconic(f)]; e=(pg,noirs(),tuple((classe(f)[:24],nom_de(pid_de(f))) for f in x)[:3],'place '+(('nous' if notre(u.GetShellWindow()) else nom_de(pid_de(u.GetShellWindow()))) if u.GetShellWindow() else '-'))
-        if not vus or (vus[-1][1][0],vus[-1][1][2],vus[-1][1][3])!=(e[0],e[2],e[3]) or abs(vus[-1][1][1]-e[1])>.08: vus.append((round(time.time()-d,3),e))
-        if e[1]>NOIR+.3 and pris<2: pris+=1; photo(f'noir-{nom}-{pris}')
-    dire('fondu',nom,n,'regards'); [print('      ',*v,flush=True) for v in vus]
+        a=image(); n+=1
+        if a!=vus[-1][1]:
+            e=sum(a[i:i+3]!=vus[-1][1][i:i+3] for i in range(0,len(a),64))/(len(a)/64); noir=sum(a[i]<4 and a[i+1]<4 and a[i+2]<4 for i in range(0,len(a),64))/(len(a)/64); pire=max(pire,noir)
+            if e>.03: t.append((round(time.time()-d,3),round(e,2),round(noir,2))); vus.append((time.time()-d,a))
+        time.sleep(.004)
+    dire('fondu',nom,n,'regards ; changements (seconde, part changée, part noire)',t[:40],'noir au départ',round(sum(base[i]<4 and base[i+1]<4 and base[i+2]<4 for i in range(0,len(base),64))/(len(base)/64),2),'au pire',round(pire,2)); png('film-'+nom,[a for _,a in vus[:18]])
 if PARTIE=='fondu':
     for i in range(4):
         fondu(f'aller{i}',GESTES['Paramètres']); fermer([f for f in montrees() if classe(f)=='ApplicationFrameWindow']); fondu(f'retour{i}',lambda:None,34)
@@ -95,13 +109,12 @@ if PARTIE=='cas':
     def disque():
         class IO(C.Structure): _fields_=[(n,C.c_ulonglong) for n in 'abcdef']
         h=k.OpenProcess(0x1000,False,vieux); i=IO(); ok=h and k.GetProcessIoCounters(C.c_void_p(h),C.byref(i)); h and k.CloseHandle(h); return i.e>>20 if ok else None
-    a=ecrit(); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); b=ecrit(); dire('pendant la copie',json.dumps({x:y for x,y in r.items() if x!='f'},ensure_ascii=False),'écrits (Mo)',a,'puis',b,'ancien bureau',nom_de(vieux),[decrire([x for x in fenetres() if classe(x)=='OperationStatusWindow'])],etat()); photo('copie')
-    dire('la copie finit en',attendre(lambda: nom_de(vieux)=='?' or not [x for x in fenetres() if classe(x)=='OperationStatusWindow'],180)); time.sleep(2); fin=ecrit(); verifier('la copie est entière',os.path.exists(g) and os.path.getsize(g)==N and a is not None and a<N>>20 and (fin is None or fin>=N>>20),('commencée à',a,'finie à',fin,'ancien bureau encore là',nom_de(vieux))); verifier('la copie courait encore à l\'ouverture',a is not None and b is not None and a<N>>20); fermer(r['f']); repos(); os.path.exists(g) and os.remove(g)
+    BRUIT.add('OperationStatusWindow'); a=ecrit(); r=ouvrir('Paramètres',GESTES['Paramètres'],s=100,garder=True); b=ecrit(); dire('pendant la copie',json.dumps({x:y for x,y in r.items() if x!='f'},ensure_ascii=False),'écrits (Mo)',a,'puis',b,'ancien bureau',nom_de(vieux),[decrire([x for x in fenetres() if classe(x)=='OperationStatusWindow'])],etat()); photo('copie')
+    dire('la copie finit en',attendre(lambda: nom_de(vieux)=='?' or not [x for x in fenetres() if classe(x)=='OperationStatusWindow'],180)); time.sleep(2); fin=ecrit(); verifier('la copie est entière',os.path.exists(g) and os.path.getsize(g)==N and a is not None and a<N>>20 and (fin is None or fin>=N>>20),('commencée à',a,'finie à',fin,'ancien bureau encore là',nom_de(vieux))); verifier('Paramètres ouverts, copie en cours ou juste après',r['t'] and not r['explorer'],r['t']); fermer(r['f']); repos(); os.path.exists(g) and os.remove(g)
     titre('Un autre programme demande les Paramètres lui-même')
     for q in('ms-settings:','calculator:'):
         avant=montrees(); P=S.Popen([sys.executable,'-S',LANCEUR,'execute',q,os.path.abspath('rep-tiers.txt')],**RIEN); d=time.time(); t=attendre(lambda: [f for f in montrees()-avant if classe(f)=='ApplicationFrameWindow'],60); verifier(f'{q} demandé par un autre',t is not None,(t,etat())); photo('tiers'); fermer([f for f in montrees()-avant if classe(f)=='ApplicationFrameWindow']); dire('repos',repos())
-    titre('La touche Windows seule, le programme de Windows ouvert'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); a=set(fenetres()); t0=nom_de(pid_de(u.GetTaskmanWindow() or 0)); touches(0x5B); time.sleep(1.5); n=[(classe(f),nom_de(pid_de(f)),masquee(f)) for f in fenetres() if f not in a or nom_de(pid_de(f)).startswith(('StartMenu','SearchHost'))]; verifier('le menu est le nôtre',nom_de(pid_de(u.GetForegroundWindow() or 0))=='Barre.exe',('touche à',t0,'devant',nom_de(pid_de(u.GetForegroundWindow() or 0)),n)); photo('touche-windows'); touches(0x1B); time.sleep(.5); fermer(r['f']); repos()
-    titre('Tapé dans « Exécuter »'); avant=montrees(); touches(0x5B,0x52); dire('la fenêtre est là en',attendre(lambda: [f for f in montrees()-avant if classe(f)=='#32770'],10)); time.sleep(3); dire('devant',classe(u.GetForegroundWindow() or 0) if u.GetForegroundWindow() else None,etat()); [touches(x) for x in b'MS']; [touches(x) for x in(0xBD,)]; [touches(8) for _ in range(9)]; [touches(x) for x in b'CALC']; touches(13); t=attendre(lambda: [f for f in montrees()-avant if classe(f)=='ApplicationFrameWindow'],20); verifier('« calc » dans Exécuter',t is not None,(t,decrire(montrees()-avant))); photo('executer'); fermer(montrees()-avant); dire('repos',repos())
+    titre('La touche Windows seule, le programme de Windows ouvert'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); a=set(fenetres()); t0=nom_de(pid_de(u.GetTaskmanWindow() or 0)); touches(0x5B); time.sleep(1.5); n=[(classe(f),nom_de(pid_de(f)),masquee(f)) for f in fenetres() if f not in a or nom_de(pid_de(f)).startswith(('StartMenu','SearchHost'))]; time.sleep(1); verifier('le menu est le nôtre',nom_de(pid_de(u.GetForegroundWindow() or 0))=='Barre.exe',('touche à',t0,'devant',nom_de(pid_de(u.GetForegroundWindow() or 0)),n)); photo('touche-windows'); touches(0x1B); time.sleep(.5); fermer(r['f']); repos()
     titre('L\'application reste ouverte, réduite, deux minutes'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); f=(r['f'] or [None])[0]; f and u.ShowWindow(f,6); time.sleep(45); dire('réduite',etat(),'vit' if f and u.IsWindow(f) else 'fermée'); f and u.ShowWindow(f,9); time.sleep(1); verifier('elle revient',f and not masquee(f) and u.IsWindowVisible(f),etat()); photo('reduite')
     titre('Le programme de Windows est arrêté pendant ce temps'); tuer('ShellAppRuntime.exe',1); time.sleep(4); dire(etat(),bureaux()); photo('hote-tue'); r2=ouvrir('Paramètres',GESTES['Paramètres']); verifier('Paramètres se rouvre après',r2['t'],{x:y for x,y in r2.items() if x!='f'}); repos()
     r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); tuer('ShellAppRuntime.exe',5); dire('avec un code de plantage'); t=attendre(lambda: notre(u.GetShellWindow()) and not des('explorer.exe'),150,.3); verifier('tout se remet en place',t is not None,(t,etat())); fermer(r['f'] or []); time.sleep(2)

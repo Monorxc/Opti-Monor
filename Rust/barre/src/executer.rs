@@ -39,11 +39,7 @@ pub fn ouvrir() {
             c.current_dir(d);
         }
         match c.arg("shell32.dll,#61").spawn() {
-            Ok(c) => {
-                *i = Some((c, Instant::now()));
-                // « calc » ou « ms-settings: » y sont souvent tapés, et c'est elle qui les ouvre, pas nous.
-                crate::magasin::ouvrir(None);
-            }
+            Ok(c) => *i = Some((c, Instant::now())),
             Err(e) => noter(&format!("Exécuter : {e}")),
         }
     });
