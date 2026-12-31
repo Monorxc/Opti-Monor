@@ -418,7 +418,8 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             // La touche Windows seule : Windows la donne au bureau. C'est la barre qui a le menu.
-            WM_SYSCOMMAND if w.0 & 0xfff0 == SC_TASKLIST as usize => {
+            // Alt + F4 sur le bureau : elle propose d'éteindre le PC, comme Windows. Sans ça, c'est le bureau qui se fermerait.
+            WM_SYSCOMMAND if matches!(w.0 as u32 & 0xfff0, SC_TASKLIST | SC_CLOSE) => {
                 let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
                 let _ = PostMessageW(Some(chef), m, w, l);
                 return LRESULT(0);

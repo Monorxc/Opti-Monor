@@ -147,7 +147,7 @@ fn etiquette(i: &mut Image, r: RECT, texte: &str, k: f32, seule: bool) {
     }
 }
 fn police(k: f32) -> HFONT {
-    unsafe { CreateFontW(-(15.0 * k).round() as i32, 0, 0, 0, FW_SEMIBOLD.0 as i32, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, 0, w!("Segoe UI")) }
+    unsafe { CreateFontW(-(15.0 * k).round() as i32, 0, 0, 0, FW_SEMIBOLD.0 as i32, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI")) }
 }
 /// Ce qu'il faut de place à ce texte, bouts ronds compris.
 fn place_du_texte(texte: &str, k: f32) -> (i32, i32) {
@@ -516,7 +516,8 @@ pub fn tenir(quoi: &str) -> i32 {
 fn prendre(quoi: &str) -> Result<()> {
     let tout = ensemble();
     let devant = cadre_de(unsafe { GetForegroundWindow() }, tout);
-    let image = photographier(tout)?;
+    let mut image = photographier(tout)?;
+    crate::hdr::corriger(image.points(), tout);
     let entier = RECT { left: 0, top: 0, right: image.l, bottom: image.h };
     let tout_de_suite = quoi != CHOISIR;
     let (mut image, pris) = match quoi {
@@ -547,6 +548,13 @@ fn prendre(quoi: &str) -> Result<()> {
         (false, false) => t("La capture n'a pas pu être gardée"),
     };
     dire(mot, POINT { x: tout.left + (r.left + r.right) / 2, y: tout.top + (r.top + r.bottom) / 2 })
+}
+
+/// La copie ordinaire de tous les écrans, pour `hdr`.
+#[cfg(test)]
+pub fn pour_l_essai() -> (Vec<u32>, RECT) {
+    let tout = ensemble();
+    (photographier(tout).unwrap().points().iter().map(|p| p & 0xff_ffff).collect(), tout)
 }
 
 #[cfg(test)]

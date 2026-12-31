@@ -35,6 +35,7 @@ mod explorateur;
 mod fenetres;
 mod fond;
 mod grandeur;
+mod hdr;
 mod index;
 mod interface;
 mod langue;
@@ -1273,6 +1274,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_TASKLIST as usize => {
             return fait("menu", chercher_ici());
         }
+        WM_SYSCOMMAND if premier && w.0 & 0xfff0 == SC_CLOSE as usize => return fait("menu", Some(menu_x::sortie(sous_la_souris()))),
         M_REMPLACER if premier => {
             if w.0 == 3 {
                 // Où en est la mémoire : relevé dans un fichier, pour la commande qui le demande.

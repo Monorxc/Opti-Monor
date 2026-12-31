@@ -14,7 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['unites 60','ouvertures2 400','menu 900','capture 700','autres 1200','revient 1400']
+        lot: ['unites 60','balayage 200','ouvertures2 400','menu 900','capture 700','autres 1200','revient 1400','ecrans 900']
+        exclude:
+          - {machine: windows-11-arm, lot: 'ecrans 900'}
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:
@@ -29,12 +31,19 @@ jobs:
         timeout-minutes: 12
         run: |
           mkdir -p prog sortie/commun
-          case '${{ matrix.lot }}' in inventaire*|ouvertures*) cp "$(command -v cmd.exe || echo /c/Windows/System32/cmd.exe)" prog/Barre.exe; exit 0;; esac
+          case '${{ matrix.lot }}' in inventaire*|ouvertures*|balayage*) cp "$(command -v cmd.exe || echo /c/Windows/System32/cmd.exe)" prog/Barre.exe; exit 0;; esac
           rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
           cd Rust/barre
           case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; exit 0;; esac
           sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml; cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
+      - name: Écrans virtuels
+        if: startsWith(matrix.lot, 'ecrans')
+        timeout-minutes: 14
+        run: |
+          mkdir -p sortie/ecrans
+          (cd Rust/barre && cargo test --profile essai --no-run) > sortie/ecrans/essais.txt 2>&1; cp "$(ls -t Rust/barre/target/essai/deps/Barre-*.exe | head -1)" prog/essais.exe
+          bash outils/ecrans.sh > sortie/ecrans/fabrication.txt 2>&1 || true
       - name: Essayer
         if: always()
         timeout-minutes: 28

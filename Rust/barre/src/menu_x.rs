@@ -78,11 +78,18 @@ fn montree(l: Ligne, veilles: (bool, bool)) -> bool {
 
 /// `clavier` : ouvert par Windows + X. Les lettres sont alors soulignées, et un second appui le referme.
 pub fn ouvrir(ici: HWND, clavier: bool) -> Result<()> {
+    proposer(ici, clavier, 0)
+}
+/// Alt + F4 sur le bureau : seulement de quoi éteindre, redémarrer ou se déconnecter.
+pub fn sortie(ici: HWND) -> Result<()> {
+    proposer(ici, true, lignes().iter().position(|l| l.1 == Sortie).map_or(0, |n| n + 1))
+}
+fn proposer(ici: HWND, clavier: bool, depuis: usize) -> Result<()> {
     let (lignes, veilles) = (lignes(), veilles());
     let m = unsafe {
         let m = CreatePopupMenu()?;
         let mut ou = m;
-        for (n, (nom, l)) in lignes.iter().enumerate().filter(|x| montree(x.1 .1, veilles)) {
+        for (n, (nom, l)) in lignes.iter().enumerate().skip(depuis).filter(|x| montree(x.1 .1, veilles)) {
             match l {
                 Trait => AppendMenuW(ou, MF_SEPARATOR, 0, None)?,
                 Sortie => {

@@ -419,7 +419,12 @@ pub fn du_clavier(commande: u32) -> Result<()> {
         },
         _ => return Ok(()),
     };
-    avec(crate::chef(), |b| b.ouvrir_programme(&q));
+    // Du Store, elles se lancent sans rien montrer tant que l'Explorateur n'est pas là.
+    if interface::tenue() && matches!(q.as_str(), "calculator:" | "mswindowsmusic:") {
+        interface::faire_revenir_pour(&q);
+    } else {
+        avec(crate::chef(), |b| b.ouvrir_programme(&q));
+    }
     Ok(())
 }
 
@@ -510,6 +515,7 @@ mod essais {
         ("Ctrl + Alt + Tab", Nous(CA, VK_TAB)),
         ("Alt + Tab", Barre),
         ("Alt + Échap", Windows),
+        ("Alt + F4 sur le bureau", Barre),
         ("Windows + Origine", Nous(W, VK_HOME)),
         ("Windows + F1", Nous(W, VK_F1)),
         ("Windows + 1", Nous(W, VK_1)),

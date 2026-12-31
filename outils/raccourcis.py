@@ -1,5 +1,6 @@
 """Les raccourcis de Windows : qui les tient, et ce qui en reste sans l'Explorateur. Machines de GitHub seulement."""
 from base import *
+import struct
 WIN,CT,AL,MA=8,2,1,4
 NOMS={0x5B:'Win',0x11:'Ctrl',0x12:'Alt',0x10:'Maj'}
 ETENDUES={0x5B,0x25,0x27,0x26,0x28,0x24,0x2C,0x2E,0x23,0x21,0x22}
@@ -97,6 +98,9 @@ def table(quoi):
 def ouvrir(q,p=None,verbe=None):
     sh.ShellExecuteW.restype=C.c_void_p; return sh.ShellExecuteW(None,verbe,q,p,None,1)
 
+silence('reg add "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\OOBE" /v DisablePrivacyExperience /t REG_DWORD /d 1 /f')
+silence('reg add "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\OOBE" /v PrivacyConsentStatus /t REG_DWORD /d 1 /f')
+silence('reg add "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement" /v ScoobeSystemSettingEnabled /t REG_DWORD /d 0 /f')
 ps1("Get-Process SystemSettings,WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force",20)
 dire(ps1("(Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion') | Select-Object ProductName,DisplayVersion,CurrentBuild,UBR | Format-List; Get-AppxPackage *ScreenSketch* | Select-Object Version,PackageFullName | Format-List; Get-Command SnippingTool,wt,ms-screenclip* -ErrorAction SilentlyContinue | Format-Table Name,Source"))
 silence('reg add "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\graphicsCaptureWithoutBorder\\Microsoft.ScreenSketch_8wekyb3d8bbwe" /v Value /d Allow /f')
@@ -153,6 +157,8 @@ def essai_menu():
     verifier('ses 18 lignes, traits compris',len([x for x in v if not x.startswith('   >')])>=17,len(v)); photo('menu-x-clair'); presser(0,0x44); time.sleep(.6); photo('menu-x-clair-arreter'); verifier('la lettre D ouvre « Arrêter ou se déconnecter »',len(menus())>1,len(menus()))
     presser(0,0x1B); presser(0,0x1B); time.sleep(.4); verifier('Échap le referme',not menus()); verifier('le clavier revient à la fenêtre',classe(u.GetForegroundWindow() or 0)=='Notepad',classe(u.GetForegroundWindow() or 0))
     presser(WIN,0x58); attendre(menus,3); presser(WIN,0x58); time.sleep(.6); verifier('un second appui le referme',not menus())
+    for _ in range(20): presser(WIN,0x58); attendre(menus,3); presser(0,0x1B); time.sleep(.15)
+    time.sleep(8); memoire('après 23 ouvertures du menu seul')
     for lettre,nom,la in [('C','Gestionnaire des tâches',lambda:fen('TaskManagerWindow')),('V',"Observateur d'événements",lambda:fen('MMCMainFrame')),('G','Gestionnaire de périphériques',lambda:fen('MMCMainFrame')),('T','Gestion des disques',lambda:fen('MMCMainFrame')),('S',"Gestion de l'ordinateur",lambda:fen('MMCMainFrame')),('I','Terminal',lambda:fen('CASCADIA_HOSTING_WINDOW_CLASS') or des('powershell.exe') or des('pwsh.exe')),('A','Terminal administrateur',lambda:[x for x in processus() if x['nom'] in('consent.exe','WindowsTerminal.exe','powershell.exe')]),('E','Dossiers',lambda:fen('CabinetWClass')),('R','Rechercher',lambda:u.FindWindowW('OptiMonor.Barre',None)),('É','Exécuter',lambda:[f for f in fen('#32770')]),('B','Bureau',lambda:u.IsIconic(H((fen('Notepad') or [0])[0])))]:
         devant_note(); a=vue(); presser(WIN,0x58); attendre(menus,3); time.sleep(.3)
         if lettre=='É': k_=[x for x in menus()]; [u.PostMessageW(H(x),0x102,0xE9,0) for x in k_]
@@ -167,12 +173,13 @@ def essai_menu():
         clic_droit(x,y); time.sleep(.35); m=menus()
         if m:
             v=lire_menu(m[0]); presser(0,0x1B); presser(0,0x1B); time.sleep(.25)
-            if any('installées' in l for l in v): ouvert=x; break
+            if any('installées' in l.replace('&','') for l in v): ouvert=x; break
     verifier('clic droit sur le logo : le même menu',ouvert,ouvert)
     if ouvert: clic_droit(ouvert,y); time.sleep(.6); photo('menu-x-clic-droit'); presser(0,0x1B); time.sleep(.3)
-    theme(True); en_attente(20); devant_note(); presser(WIN,0x58); time.sleep(1); photo('menu-x-sombre'); presser(0,0x44); time.sleep(.6); photo('menu-x-sombre-arreter'); presser(0,0x1B); presser(0,0x1B); theme(False)
+    presser(WIN,0x44); time.sleep(1); f=u.GetShellWindow(); u.SetForegroundWindow(f); r=rect(f); souris(r[2]-60,300); bouton(2); bouton(4); time.sleep(.3); dire('devant',classe(u.GetForegroundWindow() or 0)); presser(AL,0x73); t=attendre(menus,4); verifier('Alt + F4 sur le bureau : le menu pour éteindre',t and lire_menu(menus()[0]),menus() and lire_menu(menus()[0])); photo('alt-f4-bureau'); presser(0,0x1B); presser(WIN,0x44); verifier('et le bureau est toujours là',bureau_a_nous())
+    theme(True); dire('AppsUseLightTheme',ps1('(Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize) | Select-Object AppsUseLightTheme,SystemUsesLightTheme | Format-List')); [u.PostMessageW(f,0x10,0,0) for f in fen('Notepad')]; time.sleep(2); en_attente(20); devant_note(); presser(WIN,0x58); time.sleep(1); photo('menu-x-sombre'); dire('barre de titre du Bloc-notes, pour voir que le thème est passé',classe(u.GetForegroundWindow() or 0)); presser(0,0x44); time.sleep(.6); photo('menu-x-sombre-arreter'); presser(0,0x1B); presser(0,0x1B); theme(False)
     time.sleep(8); memoire('après'); journal(20)
-def images(): return sorted(os.listdir(IMAGES)) if os.path.isdir(IMAGES) else []
+def images(): return sorted((x for x in os.listdir(IMAGES) if x.endswith('.png')),key=lambda x: os.path.getmtime(os.path.join(IMAGES,x))) if os.path.isdir(IMAGES) else []
 def formats_la(): u.OpenClipboard(None); u.EmptyClipboard(); u.CloseClipboard()
 def essai_capture():
     place(); memoire('avant'); dire('images',images())
@@ -201,15 +208,80 @@ def essai_autres():
     place(); memoire('avant'); dire('prises',[n for n,x in table('avec la barre').items() if x=='prise'])
     PHOTOS.update({'Win+N','Win+B','Win+T','Win+Z','Win+Tab','Ctrl+Alt+Tab','Win+Alt+1','Win+Ctrl+D','Win+,','Win+Origine','Win+Alt+haut','Win+U','Win+Alt+D'})
     tour('barre',[x for x in L if x[0] not in REVIENNENT and x[0] not in('Win+E','Win+Maj+S','Win+Ctrl+F4')])
+    devant_note(); presser(WIN|CT,0x44); time.sleep(.9); photo('barre-bureaux-virtuels')
+    devant_note(); n=fen('Notepad')[0]; ke(0x5B,0); time.sleep(.05); ke(0xBC,0); time.sleep(.05); ke(0xBC,1); time.sleep(.8); a=bool(u.IsIconic(H(n))); photo('barre-virgule'); ke(0x5B,1); time.sleep(.8); verifier('Windows + virgule : le bureau tant que la touche est tenue',a and not u.IsIconic(H(n)),(a,bool(u.IsIconic(H(n))))); verifier('et le menu ne s\'ouvre pas en relâchant',not [f for f in fenetres() if 'recherche' in texte(f) and classe(f)=='OptiMonor.Barre'])
     verifier("l'Explorateur n'est jamais revenu",bureau_a_nous(),des('explorer.exe')); time.sleep(8); memoire('après'); journal(20)
 def essai_revient():
     place(); choisis=[x for x in L if x[0] in('Win+V','Win+.','Win+H','Win+G','Win+I','Win+W','Win+Maj+R','Win+Pause','Win+Ctrl+S','Touche Calculatrice')]
     for nom,m,vk,_ in choisis:
         devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom)); nettoyer(a); t=en_attente(90); dire('      reparti',t)
     commande('--quitter'); t=attendre(explorateur_la,15); time.sleep(8); r=table('barre fermée'); verifier('toutes les touches sont rendues à Windows',[n for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R') if r[n]=='prise']==['Win+X','Win+D','Win+E','Win+Tab','Win+R'],{n:r[n] for n in('Win+X','Win+D','Win+E','Win+Tab','Win+R','Impr')}); journal(30)
+class DM(C.Structure): _fields_=[('nom',W.WCHAR*32),('v',W.WORD),('dv',W.WORD),('taille',W.WORD),('plus',W.WORD),('champs',W.DWORD),('x',W.LONG),('y',W.LONG),('sens',W.DWORD),('fixe',W.DWORD),('c',C.c_short),('d',C.c_short),('yr',C.c_short),('tt',C.c_short),('co',C.c_short),('f',W.WCHAR*32),('lp',W.WORD),('bits',W.DWORD),('l',W.DWORD),('h',W.DWORD),('drap',W.DWORD),('hz',W.DWORD),('reste',W.DWORD*8)]
+class MIX(C.Structure): _fields_=[('n',W.DWORD),('e',W.RECT),('t',W.RECT),('f',W.DWORD),('nom',W.WCHAR*32)]
+sc=C.WinDLL('shcore'); g32=C.WinDLL('gdi32')
+def ecrans():
+    v=[]
+    @C.WINFUNCTYPE(C.c_int,C.c_void_p,C.c_void_p,C.POINTER(W.RECT),C.c_ssize_t)
+    def un(m,d,r_,x):
+        i=MIX(); i.n=C.sizeof(MIX); u.GetMonitorInfoW(C.c_void_p(m),C.byref(i)); a=C.c_uint(); b=C.c_uint(); sc.GetDpiForMonitor(C.c_void_p(m),0,C.byref(a),C.byref(b)); v.append((i.nom,(i.e.left,i.e.top,i.e.right,i.e.bottom),a.value*100//96)); return 1
+    u.EnumDisplayMonitors(None,None,un,0); return sorted(v,key=lambda e:e[1])
+def mode(nom,**ch):
+    m=DM(); m.taille=C.sizeof(DM); u.EnumDisplaySettingsW(nom,-1,C.byref(m)); m.champs=0
+    for a,b in ch.items(): setattr(m,a,b)
+    if 'x' in ch: m.champs|=0x20
+    if 'sens' in ch: m.champs|=0x80
+    if 'l' in ch: m.champs|=0x180000
+    return u.ChangeDisplaySettingsExW(nom,C.byref(m),None,0x10000001,None)
+def echelles(voulu):
+    """nom -> pas d'échelle, par l'appel que fait la page Affichage de Windows."""
+    n,m=C.c_uint(),C.c_uint(); u.GetDisplayConfigBufferSizes(2,C.byref(n),C.byref(m)); P=C.create_string_buffer(72*n.value); M=C.create_string_buffer(64*m.value); u.QueryDisplayConfig(2,C.byref(n),P,C.byref(m),M,None)
+    for i in range(n.value):
+        luid=P.raw[72*i:72*i+8]; idn=P.raw[72*i+8:72*i+12]; q=C.create_string_buffer(struct.pack('<iI',1,84)+luid+idn+bytes(64),84); u.DisplayConfigGetDeviceInfo(q); nom=q.raw[20:84].decode('utf-16-le').split('\0')[0]
+        if nom in voulu: d=C.create_string_buffer(struct.pack('<iI',-4,24)+luid+idn+struct.pack('<i',voulu[nom]),24); dire('échelle',nom,voulu[nom],u.DisplayConfigSetDeviceInfo(d))
+def lire_ecran(x,y,l,h):
+    """Les points de l'écran, de bas en haut comme dans le presse-papiers."""
+    u.GetDC.restype=C.c_void_p; g32.CreateCompatibleDC.restype=C.c_void_p; g32.CreateCompatibleBitmap.restype=C.c_void_p; g32.SelectObject.argtypes=[C.c_void_p]*2; g32.BitBlt.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_void_p,C.c_int,C.c_int,W.DWORD]; g32.CreateCompatibleDC.argtypes=[C.c_void_p]; g32.CreateCompatibleBitmap.argtypes=[C.c_void_p,C.c_int,C.c_int]; g32.GetDIBits.argtypes=[C.c_void_p,C.c_void_p,C.c_uint,C.c_uint,C.c_void_p,C.c_void_p,C.c_uint]
+    e=u.GetDC(None); d=g32.CreateCompatibleDC(e); b=g32.CreateCompatibleBitmap(e,l,h); g32.SelectObject(d,b); g32.BitBlt(d,0,0,l,h,e,x,y,0xCC0020); t=C.create_string_buffer(struct.pack('<IiiHHIIiiII',40,l,h,1,32,0,0,0,0,0,0)); v=C.create_string_buffer(l*h*4); g32.GetDIBits(d,b,0,h,v,t,0); return v.raw
+def colle():
+    u.GetClipboardData.restype=C.c_void_p; k.GlobalLock.restype=C.c_void_p; k.GlobalLock.argtypes=[C.c_void_p]; k.GlobalSize.restype=C.c_size_t; k.GlobalSize.argtypes=[C.c_void_p]; k.GlobalUnlock.argtypes=[C.c_void_p]
+    for _ in range(20):
+        if u.OpenClipboard(None): break
+        time.sleep(.05)
+    q=u.GetClipboardData(8); 
+    if not q: u.CloseClipboard(); return None
+    b=C.string_at(k.GlobalLock(q),k.GlobalSize(q)); k.GlobalUnlock(q); u.CloseClipboard(); l,h=struct.unpack('<ii',b[4:12]); return l,h,b[40:40+l*h*4]
+def pareil(quoi,r,avant):
+    c=colle(); l,h=r[2]-r[0],r[3]-r[1]
+    if not c or c[:2]!=(l,h): return verifier(quoi+' : la bonne taille',False,(c and c[:2],(l,h)))
+    # Le curseur du Bloc-notes clignote : quelques points peuvent changer.
+    a=memoryview(avant).cast('I'); b=memoryview(c[2]).cast('I'); n=sum((x^y)&0xffffff!=0 for x,y in zip(a,b)); verifier(quoi+' : la même image, point par point',n<l*h/200,f'{l} x {h}, {n} points différents')
+def essai_ecrans():
+    app=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); attendre(lambda: len(ecrans())>1,25); time.sleep(3)
+    if len(ecrans())<2: silence('DisplaySwitch.exe /extend'); time.sleep(6)
+    dire('écrans',ecrans()); u.EnumDisplaySettingsW.argtypes=[W.LPCWSTR,W.DWORD,C.c_void_p]; u.ChangeDisplaySettingsExW.argtypes=[W.LPCWSTR,C.c_void_p,H,W.DWORD,C.c_void_p]
+    autres=[e for e in ecrans() if e[1][:2]!=(0,0)]; gauche=autres[0]; debout=autres[1] if len(autres)>1 else None
+    if debout: l,h=debout[1][2]-debout[1][0],debout[1][3]-debout[1][1]; dire('debout',mode(debout[0],sens=1,l=min(l,h),h=max(l,h))); u.ChangeDisplaySettingsExW(None,None,None,0,None); time.sleep(4)
+    dire('à gauche',mode(gauche[0],x=-(gauche[1][2]-gauche[1][0]),y=-120)); u.ChangeDisplaySettingsExW(None,None,None,0,None); time.sleep(4)
+    echelles({gauche[0]:2,**({debout[0]:1} if debout else {})}); time.sleep(4); E_=ecrans(); dire('écrans',E_)
+    verifier('un écran à gauche du principal',E_[0][1][0]<0); verifier('un écran debout',any(e[3]-e[1]>e[2]-e[0] for _,e,_ in E_)); verifier('des échelles différentes',len({x for *_,x in E_})>1,[x for *_,x in E_]); photo('ecrans-depart')
+    S.Popen([os.path.abspath('prog/essais.exe'),'hdr::essais::comme_la_copie_ordinaire','--ignored','--nocapture'],stdout=open(os.path.join(SORTIE,'deux-facons.txt'),'wb'),stderr=S.STDOUT,stdin=S.DEVNULL).wait(60); print(open(os.path.join(SORTIE,'deux-facons.txt'),encoding='utf-8',errors='replace').read())
+    place(); devant_note(); n=fen('Notepad')[0]; memoire('avant')
+    def la(): return fen('OptiMonor.Capture')
+    for num,(nom,e,x) in enumerate(E_):
+        quoi=f'écran {num+1} {e} à {x} %'; k_=x/100; u.SetWindowPos(H(n),None,e[0]+int(60*k_),e[1]+int(110*k_),int(600*k_),int(420*k_),0x14); time.sleep(1.2); u.SetForegroundWindow(H(n)); time.sleep(.3); W_=rect(n)
+        z=(e[0]+int(40*k_),e[1]+int(90*k_),e[0]+int(40*k_)+401,e[1]+int(90*k_)+301); souris(z[0]-5,z[1]-5); avant=lire_ecran(z[0],z[1],401,301); presser(WIN|MA,0x53); t=attendre(la,8); time.sleep(.8)
+        if not t: verifier(quoi+" : le choix s'ouvre",False); continue
+        V=(u.GetSystemMetrics(76),u.GetSystemMetrics(77)); V+=(V[0]+u.GetSystemMetrics(78),V[1]+u.GetSystemMetrics(79)); verifier(quoi+' : le choix couvre tous les écrans',rect(la()[0])==V,(rect(la()[0]),V)); souris(z[0],z[1]); bouton(2); souris(z[0]+100,z[1]+50); souris(z[2]-1,z[3]-1); time.sleep(.2); photo(f'ecrans-{num+1}-zone'); i=len(images()); bouton(4); attendre(lambda: len(images())>i,8); time.sleep(.6); photo(f'ecrans-{num+1}-mot'); pareil(quoi+', une zone',z,avant); time.sleep(2)
+        avant=lire_ecran(e[0],e[1],e[2]-e[0],e[3]-e[1]); souris((e[0]+e[2])//2,(e[1]+e[3])//2); i=len(images()); presser(WIN|MA,0x53); attendre(la,8); time.sleep(.6); presser(0,0xD); attendre(lambda: len(images())>i,8); time.sleep(.3); pareil(quoi+", Entrée, l'écran entier",e,avant); time.sleep(2.5)
+        b=W.RECT(); C.WinDLL('dwmapi').DwmGetWindowAttribute(H(n),9,C.byref(b),16); b=(b.left,b.top,b.right,b.bottom); avant=lire_ecran(b[0],b[1],b[2]-b[0],b[3]-b[1]); souris((b[0]+b[2])//2,(b[1]+b[3])//2); i=len(images()); presser(WIN|MA,0x53); attendre(la,8); time.sleep(.6); bouton(2); bouton(4); attendre(lambda: len(images())>i,8); time.sleep(.3); pareil(quoi+', un clic, la fenêtre',b,avant); time.sleep(2.5)
+    avant=lire_ecran(V[0],V[1],V[2]-V[0],V[3]-V[1]); i=len(images()); presser(WIN,0x2C); attendre(lambda: len(images())>i,10); time.sleep(.5); pareil('Windows + Impr. écran, tous les écrans',V,avant); photo('ecrans-fin')
+    devant_note(); presser(WIN,0x58); time.sleep(1); photo('ecrans-menu-x'); presser(0,0x1B); time.sleep(5); memoire('après'); journal(20); commande('--quitter'); attendre(explorateur_la,15); app.kill()
 def essai_ouvertures2():
     dire(ps1("$l=New-WinUserLanguageList fr-FR; $l.Add('en-US'); Set-WinUserLanguageList $l -Force; (Get-WinUserLanguageList).InputMethodTips"))
-    r=quitter_explorateur(); verifier("l'Explorateur est parti",r[0],r); time.sleep(4)
+    def langues(quand):
+        for nom,m,vk in ('Win+Espace',WIN,0x20),('Win+Maj+Espace',WIN|MA,0x20),('Alt+Maj',AL,0x10):
+            devant_note(); f=u.GetForegroundWindow(); un=u.GetKeyboardLayout(u.GetWindowThreadProcessId(f,None)); presser(m,vk); time.sleep(1.5); dire(quand,nom,hex(un),'->',hex(u.GetKeyboardLayout(u.GetWindowThreadProcessId(f,None))),classe(u.GetForegroundWindow() or 0))
+    langues('avec'); r=quitter_explorateur(); verifier("l'Explorateur est parti",r[0],r); time.sleep(4); langues('sans')
     n=(H*8)(); dire('claviers',u.GetKeyboardLayoutList(8,n),[hex(x or 0) for x in n])
     for q in 'Win+Espace','Win+Maj+Espace','Win+Ctrl+Espace':
         x=[y for y in L if y[0]==q][0]; devant_note(); a=vue(); presser(x[1],x[2]); time.sleep(1.5); dire(q,diff(a,vue()) or 'rien')
@@ -220,7 +292,15 @@ def essai_ouvertures2():
         if q=='ms-screensketch:': presser(CT,0x4E); time.sleep(4); dire('   Nouveau :',diff(a,vue())); photo('ouvre2-nouveau')
         nettoyer(a)
     dire('explorateurs à la fin',len(des('explorer.exe')))
-f_={'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+def essai_balayage():
+    """Toutes les touches, avec tous les modificateurs : ce que l'Explorateur tient et que personne ne tient plus sans lui."""
+    X=[(WIN,'Win'),(CT,'Ctrl'),(AL,'Alt'),(MA,'Maj')]; M_=[(sum(b for i,(b,_) in enumerate(X) if n>>i&1),' + '.join(t for i,(_,t) in enumerate(X) if n>>i&1)) for n in range(16)]
+    def tout(): return {(t,vk) for m,t in M_ for vk in range(3,255) if vk not in(4,5,6,0x10,0x11,0x12,0x5B,0x5C) and not 0xA0<=vk<=0xA5 and prenable(m,vk)=='prise'}
+    def dit(v): return [f'{t} + {vk:#x}'+(f' ({chr(vk)})' if 0x30<=vk<=0x5A else '') for t,vk in sorted(v)]
+    ouvrir('explorer.exe'); time.sleep(8); avant=tout(); dire('avec',len(avant)); r=quitter_explorateur(); verifier("l'Explorateur est parti",r[0],r); time.sleep(5)
+    if des('explorer.exe'): dire('un autre Explorateur est resté : arrêté'); [tuer(x['pid']) for x in des('explorer.exe')]; time.sleep(3)
+    apres=tout(); dire('sans',len(apres),'explorateurs',len(des('explorer.exe'))); print('MORTES'); [print('   ',x) for x in dit(avant-apres)]; print('TENUES SANS LUI'); [print('   ',x) for x in dit(apres)]
+f_={'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:

@@ -161,6 +161,7 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Ctrl + Alt + Tab** | pareil |
 | **Alt + Tab** | la liste des fenêtres de la barre |
 | **Alt + Échap** | fenêtre suivante, par Windows |
+| **Alt + F4 sur le bureau** | éteindre, redémarrer, mettre en veille ou se déconnecter |
 | **Windows + Origine** | réduire toutes les autres fenêtres, puis les remettre |
 | **Windows + F1** | aide de Windows : l'Explorateur revient un moment |
 | **Windows + 1** | le programme numéro 1 de la barre, et ainsi de suite |
