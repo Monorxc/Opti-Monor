@@ -1,0 +1,67 @@
+début coupure
+
+===== Restaurer, coupé après 30 ms
+19:57:35 OK   restaurer coupé (30 ms) : chacun une fois, intact | à leur place 0, dans la Corbeille 2500, fiches seules 0
+19:57:38 OK      puis tout est revenu | 
+
+===== Restaurer, coupé après 60 ms
+19:57:51 OK   restaurer coupé (60 ms) : chacun une fois, intact | à leur place 0, dans la Corbeille 2500, fiches seules 0
+19:57:53 OK      puis tout est revenu | 
+
+===== Restaurer, coupé après 100 ms
+19:58:07 OK   restaurer coupé (100 ms) : chacun une fois, intact | à leur place 0, dans la Corbeille 2500, fiches seules 0
+19:58:11 OK      puis tout est revenu | 
+
+===== Restaurer, coupé après 200 ms
+19:58:19 RATÉ restaurer coupé (200 ms) : chacun une fois, intact | à leur place 125, dans la Corbeille 1174, fiches seules 1
+19:58:20 RATÉ    puis tout est revenu | 
+
+===== Restaurer, coupé après 400 ms
+19:58:28 RATÉ restaurer coupé (400 ms) : chacun une fois, intact | à leur place 129, dans la Corbeille 1170, fiches seules 2
+19:58:29 RATÉ    puis tout est revenu | 
+
+===== Vider, coupé après 30 ms
+19:58:36 OK   vider coupé (30 ms) : les autres sont intacts 
+19:58:37 OK   vider coupé : ce qui reste garde son nom et son contenu | restent 1201, fiches seules 2
+19:58:38 OK      puis le reste s’efface | 
+19:58:38 OK      et les gardés reviennent | 
+
+===== Vider, coupé après 60 ms
+19:58:46 OK   vider coupé (60 ms) : les autres sont intacts 
+19:58:46 OK   vider coupé : ce qui reste garde son nom et son contenu | restent 1201, fiches seules 2
+19:58:48 photo rouverte
+19:58:50 OK      puis le reste s’efface | 
+19:58:52 OK      et les gardés reviennent | 
+
+===== Vider, coupé après 100 ms
+19:59:00 OK   vider coupé (100 ms) : les autres sont intacts 
+19:59:00 OK   vider coupé : ce qui reste garde son nom et son contenu | restent 1201, fiches seules 2
+19:59:02 OK      puis le reste s’efface | 
+19:59:02 OK      et les gardés reviennent | 
+
+===== Vider, coupé après 200 ms
+19:59:13 OK   vider coupé (200 ms) : les autres sont intacts 
+19:59:13 OK   vider coupé : ce qui reste garde son nom et son contenu | restent 1201, fiches seules 2
+19:59:14 OK      puis le reste s’efface | 
+19:59:14 OK      et les gardés reviennent | 
+
+===== Notre « Supprimer », coupé après 300 ms
+19:59:18 OK   jeter coupé (300 ms) : aucun perdu, tous intacts | restés 2500, dans la Corbeille 0, sans fiche 0
+19:59:18 OK      puis tout est revenu | 
+
+===== Notre « Supprimer », coupé après 800 ms
+19:59:20 OK   jeter coupé (800 ms) : aucun perdu, tous intacts | restés 2500, dans la Corbeille 0, sans fiche 0
+19:59:20 OK      puis tout est revenu | 
+
+===== Notre « Supprimer », coupé après 1500 ms
+19:59:22 OK   jeter coupé (1500 ms) : aucun perdu, tous intacts | restés 2500, dans la Corbeille 0, sans fiche 0
+19:59:23 OK      puis tout est revenu | 
+
+===== La fenêtre et son aide arrêtées ensemble
+19:59:46 OK   fenêtre coupée : chacun une fois, intact | à leur place 0, dans la Corbeille 2500
+19:59:48 photo rouverte-apres
+20:00:20 RATÉ rouverte : le reste revient, au clavier |
+20:00:21 coupures tombées vraiment au milieu : {'restaurer': 2, 'vider': 4, 'jeter': 0, 'fenêtre': 0}
+20:00:21 34 vérifications, RATÉS : 5 ['restaurer coupé (200 ms) : chacun une fois, intact', '   puis tout est revenu', 'restaurer coupé (400 ms) : chacun une fois, intact', '   puis tout est revenu', 'rouverte : le reste revient, au clavier']
+20:00:21 fini
+code de fin : 0
