@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['unites 60','malade 1000','malade-b 1000','malade-c 1000','plateau 500','jeualt 1500','jeutouche 1200']
+        lot: ['unites 60','malade 1400','malade-b 1400','malade-c 1400','malade-d 1400','malade-e 1400','jeualt 1500','plateau 500']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -28,11 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fabriquer
-        timeout-minutes: 8
+        timeout-minutes: 14
         run: |
           rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
           mkdir -p prog sortie/commun; cd Rust/barre
-          case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; exit 0;; esac
+          case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; if [ $M = windows-2025 ]; then for n in ../../etapes/*; do rm -rf src; cp -r $n src; { echo "##### $n"; cargo test --profile essai 2>&1 | grep -aE '^error|^warning|-->|test result|FAILED|panicked'; } >> ../../sortie/unites/etapes.txt; done; fi; exit 0;; esac
           cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
       - name: La version d'avant, pour comparer

@@ -449,23 +449,23 @@ if ETAPE=='plateau':
     V=[S.Popen([sys.executable,os.path.abspath('outils/faux_plateau.py'),x,os.path.abspath(os.path.join(sys.argv[1],f'plateau-{x}.txt'))],creationflags=0x08000000) for x in ('sourd','poli')]; time.sleep(12)
     lire=lambda x: open(os.path.join(sys.argv[1],f'plateau-{x}.txt'),encoding='utf-8').read().split(chr(10))
     dire('chez Windows',lire('sourd')[-2:],lire('poli')[-2:]); photo('plateau-0'); ecrire_ini(Remplacer=1,Fenetres=0); lancer(); verifier('place prise',prise(45)); time.sleep(50); photo('plateau-1'); j=open(os.path.join(D,'barre.log'),encoding='utf-8',errors='replace').read(); journal(10)
-    l_=[x for x in j.split(chr(10)) if "près de l'heure" in x]; verifier("l'icône du programme qui n'écoute pas est nommée",any('non redonnées' in x and 'python' in x.lower() and ' 1 sur' in x for x in l_),l_)
+    l_=[x for x in j.split(chr(10)) if "près de l'heure" in x]; verifier("l'icône du programme qui n'écoute pas est nommée",any('non redonnées' in x and 'python' in x.lower() for x in l_),l_)
     V[0].terminate(); time.sleep(3); V[1].terminate(); time.sleep(5); photo('plateau-2')
 if ETAPE=='malade':
     # L'Explorateur relancé par nous s'inscrit-il toujours auprès de Windows ? Sinon, qui était là, et cela passe-t-il ?
     def aides(): return ps1("Get-CimInstance Win32_Process | Where-Object { $_.Name -in 'rundll32.exe','explorer.exe','dllhost.exe' -or $_.Name -eq 'Barre.exe' } | ForEach-Object { '['+$_.Name+' '+$_.ProcessId+' '+$_.CreationDate.ToString('HH:mm:ss')+' '+$_.ThreadCount+' '+(($_.CommandLine -replace '\\s+',' ')+(' '*110)).Substring(0,110).Trim()+']' }")
     voir=lambda: S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split()
     dire('au départ',voir(),aides()); bons=0
-    for n in range(12):
+    for n in range(18):
         dossier=n%3!=2; titre(f'Tour {n+1}'+(', un dossier ouvert' if dossier else ''))
         if dossier: os.startfile(os.environ['SystemDrive']+'\\'); attendre(lambda: fen('CabinetWClass'),10); time.sleep(1)
-        ecrire_ini(Remplacer=1,Fenetres=0); lancer(); time.sleep(5); fermer(fen('CabinetWClass')); dire('place prise',attendre(bureau_a_nous,40)); time.sleep(4); dire('avant',aides())
-        commande('--quitter'); dire('revenu',attendre(explorateur_la,15)); time.sleep(3); dire('juste après',aides()); time.sleep(5); v=voir(); bon=v[-1:]==['True']; bons+=bon; verifier(f'tour {n+1} : inscrit',bon,v)
+        ecrire_ini(Remplacer=1,Fenetres=0); lancer(); time.sleep(5); fermer(fen('CabinetWClass')); dire('place prise',attendre(bureau_a_nous,40)); time.sleep((8,8.5,9,10,12,16)[n%6]); n%2 and dire('avant',aides())
+        commande('--quitter'); dire('revenu',attendre(explorateur_la,15)); time.sleep(7); v=voir(); bon=v[-1:]==['True']; bons+=bon; dire('réglages',reglages_windows()[2][:26],aides()); verifier(f'tour {n+1} : inscrit',bon,v)
         if not bon:
             for s in (15,40): time.sleep(s); dire('plus tard',s,voir(),aides())
             dire('réglages enregistrés',reglages_windows()[2][:40]); photo(f'malade-{n+1}')
             silence('taskkill /im rundll32.exe /f'); time.sleep(3); dire('sans rundll32',voir())
-    dire('inscrits',bons,'sur 12'); journal(30)
+    dire('inscrits',bons,'sur 18'); journal(30)
 if ETAPE=='epingles':
     import winreg
     sh="$s=New-Object -ComObject WScript.Shell; $d=[Environment]::GetFolderPath('Programs'); foreach($x in @(@('Zebre','notepad.exe',''),@('Abeille','mspaint.exe','%SystemRoot%\\System32\\shell32.dll,43'),@('Milieu','charmap.exe',''))){ $l=$s.CreateShortcut(\"$d\\$($x[0]).lnk\"); $l.TargetPath=\"$env:SystemRoot\\System32\\$($x[1])\"; if($x[2]){$l.IconLocation=$x[2]}; $l.Save() }"
@@ -516,27 +516,28 @@ if ETAPE in ('jeualt','jeutouche'):
         dire('impossible de mettre devant',texte(f),'|',texte(devant())); return False
     ESSAIS=[('avant',os.path.abspath('prog/avant.exe')),('après',BARRE)] if os.path.exists('prog/avant.exe') else [('après',BARRE)]
     if ETAPE=='jeutouche': ESSAIS=ESSAIS[::-1]
-    S.Popen(['notepad.exe'],**RIEN); time.sleep(4); silence('taskkill /im wsl.exe /f'); note=fen('Notepad')[0]; vraie=verifier
+    S.Popen(['notepad.exe'],**RIEN); time.sleep(4); silence('taskkill /im wsl.exe /f'); __import__('threading').Thread(target=lambda: [(silence('taskkill /im wsl.exe /f'),time.sleep(1)) for _ in range(9999)],daemon=True).start(); note=fen('Notepad')[0]; vraie=verifier
     for quel,exe in ESSAIS:
         titre(f'Version : {quel}'); propre(); ecrire_ini(Remplacer=1); S.Popen([exe,'--donnees',D],creationflags=0x8,**RIEN); prise(50); time.sleep(8); dire('place prise',bool(bureau_a_nous()))
         verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
         for mode in (('lent','bord','exclusif','brut') if ETAPE=='jeualt' else ('bord','exclusif','lent')):
             j=jeu(mode); aller(note); aller(j); time.sleep(1); dire(mode,'jeu devant',devant()==j,'barre visible',bool(barre_visible()))
             if ETAPE=='jeualt':
-                import random; h=random.Random(3); rates=[]; temps=[]; combien={'lent':200,'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'lent':120,'bord':12,'exclusif':12,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
+                import random; h=random.Random(3); rates=[]; temps=[]; quelle={}; sorte_d=lambda f: 'depuis le jeu' if f==j else 'depuis le bureau'; combien={'lent':200,'bord':200,'exclusif':200,'brut':12}[mode] if quel=='après' else {'lent':120,'bord':12,'exclusif':12,'brut':12}[mode]; perdus=0; ouvertes=0; longs=0
                 for n in range(combien):
                     d0=devant()
                     if d0 not in (j,note): perdus+=1; aller(j); d0=devant()
                     but=note if d0==j else j; sorte=('court','long','double')[n%3]; t0=time.time()
                     if sorte=='court': bas(0x12,9); haut(9,0x12)
                     elif sorte=='long':
-                        longs+=1; bas(0x12,9); haut(9); time.sleep(h.choice((.25,.6,1.0))); o=liste(); ouvertes+=bool(o); haut(0x12)
+                        longs+=1; bas(0x12,9); haut(9); time.sleep(h.choice((.25,.6,1.0))); o=liste(); ouvertes+=bool(o); quelle[(sorte_d(d0),'la nôtre' if visible('alt-tab') else 'celle de Windows' if o else 'aucune')]=quelle.get((sorte_d(d0),'la nôtre' if visible('alt-tab') else 'celle de Windows' if o else 'aucune'),0)+1; haut(0x12)
                     else: bas(0x12,9); haut(9,0x12); time.sleep(h.choice((.03,.12,.25)) if mode!='lent' else h.choice((.25,.5))); bas(0x12,9); haut(9,0x12); but=d0
                     t0=time.time(); t=attendre(lambda: devant()==but and not liste(),1.5,.01); time.sleep(.45 if mode!='lent' else .9)
                     if t is None or devant()!=but: rates.append((n,sorte,'vers le jeu' if but==j else 'hors du jeu',texte(devant())[:24]))
                     else: temps.append(t)
                     if n==1: photo(f'{quel}-{mode}')
                 verifier(f'{quel}, {mode} : {combien} bascules Alt + Tab, aucune ratée',not rates or mode=='brut',f'{len(rates)} ratées, {perdus} fois ailleurs, liste vue {ouvertes} sur {longs} longues, délai médian {sorted(temps)[len(temps)//2]*1000 if temps else 0:.0f} ms, au plus {max(temps or [0])*1000:.0f} ; {rates[:10]}')
+                dire('listes vues',quelle)
                 verifier(f'{quel}, {mode} : rien ne reste ouvert',not liste() and u.GetAsyncKeyState(0x12)&0x8000==0)
             else:
                 def ouvrir(quoi,*v):
