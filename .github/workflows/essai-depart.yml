@@ -9,13 +9,29 @@ concurrency:
 permissions:
   contents: write
 jobs:
+  fabrique:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fabriquer
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+          mkdir -p prog; cd Rust/barre; sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml
+          cargo build --release 2>&1 | tail -40; cp target/release/Barre.exe target/release/Depart.exe ../../prog/
+      - uses: actions/upload-artifact@v4
+        with: {name: prog, path: prog, retention-days: 1}
   essai:
+    needs: fabrique
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['reco a 1000','reco b 1000']
+        lot: ['vrai ouvre 1020','vrai lanceur 1020']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 20
     env:
@@ -26,6 +42,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: prog, path: prog}
       - name: Essayer
         timeout-minutes: 18
         run: bash outils/etape.sh ${{ matrix.lot }}
