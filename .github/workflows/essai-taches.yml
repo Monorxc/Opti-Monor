@@ -1,0 +1,44 @@
+# Essais jetables du Gestionnaire des tâches, sur des machines neuves de GitHub. Rien n'est publié depuis cette branche.
+name: Essai du gestionnaire
+on:
+  push:
+    branches: [essai-taches]
+concurrency:
+  group: essai-taches
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-2025, windows-11-arm]
+        lot: [unites, place, gestes, mesures]
+        exclude:
+          - {machine: windows-11-arm, lot: gestes}
+          - {machine: windows-11-arm, lot: mesures}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    env:
+      M: ${{ matrix.machine }}
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fabriquer
+        timeout-minutes: 15
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+          mkdir -p prog/essai sortie; cd Rust/taches
+          if [ ${{ matrix.lot }} != unites ]; then
+            { cargo build --release && cp target/release/Taches.exe target/release/Taches-relais.exe ../../prog/ && cargo build --release --example temoin && cp target/release/examples/temoin.exe ../../prog/; } > ../../sortie/fabrication.txt 2>&1
+          fi
+          if [ ${{ matrix.lot }} = gestes ]; then cargo build --profile essai --features scenario >> ../../sortie/fabrication.txt 2>&1; cp target/essai/Taches.exe target/essai/Taches-relais.exe ../../prog/essai/; fi
+          tail -5 ../../sortie/fabrication.txt; ls -la ../../prog
+      - name: Essayer
+        if: always()
+        timeout-minutes: 14
+        run: bash outils/etape.sh ${{ matrix.lot }}

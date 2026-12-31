@@ -1,0 +1,4 @@
+# Le programme marche seul, comme l'ancien : sans ce réglage, il lui faut VCRUNTIME140.dll, que tous les PC n'ont pas.
+# Lu seulement si le programme est fabriqué depuis ce dossier (Rust/taches).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
