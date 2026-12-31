@@ -245,7 +245,7 @@ def arrets():
     faits=0; bons=0; temps={}; perdues=0; tort=0; cachees_=[]; retours=[]; reouv=[]
     for i in range(N):
         if time.time()>FIN: break
-        sorte='tout' if i%5==4 else 'barre et secours' if i%5==2 else 'barre'
+        sorte='tout' if i%5==4 or LOT=='coupures' else 'barre et secours' if i%5==2 else 'barre'
         if i and prendre() is None: rate(f'arrêt {i+1} : la barre n\'a pas repris la place'); journal(grave=True); continue
         OU=placer(); touches(CTRL,WIN,0x44); time.sleep(.6); touches(CTRL,WIN,0x44); time.sleep(.6); ici=2; nb=3
         for n in ('a2','b1','d1'): # trois rappels et trois emports les répartissent
@@ -257,7 +257,7 @@ def arrets():
         if sorte=='tout': [S.run(['taskkill','/f','/pid',str(x['pid'])],**RIEN) for x in des('cmd.exe') if x['pere'] in tous] # le gardien aussi : comme une coupure, seule la réouverture peut rattraper
         if sorte=='tout':
             # La réouverture rattrape : à la main, ou par `Depart.exe` quand Windows s'ouvre sans l'Explorateur.
-            time.sleep(1); vide=not expl(); prendre(True,*(['--sans-explorateur'] if i%10==9 and vide else [])); reouv.append(('sans Explorateur' if i%10==9 and vide else 'ordinaire',len(ecarts({},0))))
+            sans=i%2==1 if LOT=='coupures' else i%10==9; sans or time.sleep(1); encore=len(ecarts({},0)); vide=not expl(); prendre(True,*(['--sans-explorateur'] if sans else [])); reouv.append((('par --sans-explorateur, place '+('vide' if vide else 'déjà reprise')) if sans else 'ordinaire',encore,len(ecarts({},0))))
         q,e=tout_visible(60); faits+=1; temps.setdefault(sorte,[]).append(round(time.time()-a,1))
         if e: perdues+=sum('revenue' in str(x[1]) for x in e); tort+=sum('tort' in str(x[1]) for x in e); rate(f'arrêt {i+1} ({sorte})',e); journal()
         else: bons+=1
@@ -265,8 +265,8 @@ def arrets():
         if (x:=attendre(lambda: expl() or bureau_a_nous(),90,.1)) is None: rate(f'arrêt {i+1} ({sorte}) : ni l\'Explorateur ni la barre'); journal(grave=True)
         else: retours.append(round(x,1))
         time.sleep(3); dire('arrêt',i+1,sorte,len(caches)-1,'cachées',e or 'tout est revenu',temps[sorte][-1],'s')
-    note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); note('puis barre et bureau revenus en',retours); note('réouvertures après une coupure de tout, et ce qui manquait alors',reouv); note('dossiers ouverts pour rien avant chaque prise',DOSSIERS); etats_gardes('Après les arrêts')
-try: {'changements':changements,'arrets':arrets,'prises':prises,'magasin':magasin}[LOT]()
+    note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); note('puis barre et bureau revenus en',retours); note('réouvertures après une coupure de tout : sorte, écarts avant, écarts après',reouv); note('dossiers ouverts pour rien avant chaque prise',DOSSIERS); etats_gardes('Après les arrêts')
+try: {'changements':changements,'arrets':arrets,'coupures':arrets,'prises':prises,'magasin':magasin}[LOT]()
 except Exception as e:
     import traceback; traceback.print_exc(); rate('le banc s\'est arrêté',traceback.format_exc()[-600:]); journal()
 c1=temoins().get('g1'); note('la fenêtre cachée par son programme : fois où elle a été montrée',u.GetPropW(c1,'Temoin.Vues') or 0 if c1 else 'disparue')
