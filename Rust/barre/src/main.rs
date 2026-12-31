@@ -360,7 +360,7 @@ fn accorder() -> Option<Result<()>> {
                     replacer = true;
                 }
                 remplacer::Suite::Abandon => {
-                    noter(if trop { "l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue" } else { "le secours ne tient pas : la barre de Windows est rendue" });
+                    noter(if trop && interface::perdu() { "l'Explorateur ne revient pas, même relancé : la barre ne remplace plus celle de Windows" } else if trop { "l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue" } else { "le secours ne tient pas : la barre de Windows est rendue" });
                     if trop {
                         unsafe { SetTimer(Some(chef()), T_DIRE, 3000, None) };
                     }

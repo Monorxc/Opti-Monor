@@ -12,7 +12,7 @@ use crate::{ancien, bords, bureau, fenetres, langue, lieux, noter, secours, M_BU
 use std::cell::RefCell;
 use std::os::windows::io::AsRawHandle;
 use std::process::{Child, Command};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::core::*;
@@ -41,6 +41,28 @@ const S_INSTALLER: Duration = Duration::from_secs(60);
 /// Pas deux Explorateurs lancés coup sur coup : le second n'ouvrirait qu'un dossier.
 const ENTRE_DEUX: i64 = 10;
 
+/// Relancé sans jamais revenir : d'abord coup sur coup, puis plus doucement, puis plus du tout.
+const VITE: u32 = 4;
+const EN_TOUT: u32 = 8;
+const DOUCEMENT: i64 = 60;
+static ESSAIS: AtomicU32 = AtomicU32::new(0);
+static DIT: AtomicBool = AtomicBool::new(false);
+/// L'Explorateur ne revient pas, même relancé plusieurs fois.
+pub fn perdu() -> bool {
+    ESSAIS.load(Ordering::Relaxed) >= VITE
+}
+/// Secondes à laisser depuis la dernière relance, après tant d'essais. Rien : assez essayé.
+fn pause(essais: u32) -> Option<i64> {
+    (essais < EN_TOUT).then_some(if essais < VITE { ENTRE_DEUX } else { DOUCEMENT })
+}
+fn a_relancer() -> bool {
+    pause(ESSAIS.load(Ordering::Relaxed)).is_some_and(|s| !secours::relance_recente(s))
+}
+fn est_revenu() {
+    ESSAIS.store(0, Ordering::Relaxed);
+    DIT.store(false, Ordering::Relaxed);
+}
+
 /// L'Explorateur qui plante deux fois dans ce temps ne supporte pas d'être remplacé ici.
 const RAPPROCHES: Duration = Duration::from_secs(120);
 
@@ -60,7 +82,7 @@ pub fn trop_d_arrets() -> bool {
     let trop = ICI.with(|i| i.try_borrow_mut().is_ok_and(|mut i| {
         i.arrets.retain(|t| t.elapsed() < RAPPROCHES);
         i.arrets.len() > 1 && { i.arrets.clear(); true }
-    }));
+    })) || perdu() && !DIT.swap(true, Ordering::Relaxed);
     if trop {
         RENONCE.store(true, Ordering::Relaxed);
     }
@@ -130,6 +152,9 @@ pub fn va_partir() -> bool {
 /// Ce que la personne doit savoir, s'il y a quelque chose à dire.
 pub fn mot() -> Option<&'static str> {
     use ancien::Occupe;
+    if perdu() {
+        return Some("Windows n'arrive pas à rouvrir son bureau et sa barre. Enregistre ton travail, puis ferme ta session et rouvre-la : ils reviendront.");
+    }
     match (etat(), ancien::occupe()) {
         (Etat::Tenue, Some(Occupe::Dossiers)) => return Some("Des dossiers sont ouverts dans l'ancien Explorateur. Sa mémoire sera rendue quand ils seront fermés."),
         (Etat::Tenue, Some(_)) => return Some("L'ancien Explorateur finit une copie ou attend une réponse. Sa mémoire sera rendue ensuite."),
@@ -196,12 +221,13 @@ pub fn relancer_si_absent(ms: u64) -> bool {
     };
     if la {
         *MANQUE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        est_revenu();
         return true;
     }
     if depuis < ABSENT {
         return false;
     }
-    if !secours::relance_recente(ENTRE_DEUX) {
+    if a_relancer() {
         noter("l'Explorateur manque : il est relancé");
     }
     remettre_l_explorateur(ms)
@@ -301,7 +327,10 @@ impl Interface {
         noter(&format!("{pourquoi} : la barre de Windows reste seulement cachée"));
         self.fermer_le_bureau();
         self.lacher_l_explorateur();
-        ancien::oublier();
+        // Prié de partir, il le fera peut-être encore, après nous : il reste noté, sinon il figerait celui qui le remplacera.
+        if self.etat != Etat::Depart {
+            ancien::oublier();
+        }
         secours::noter_interface(false);
         self.passer(Etat::Garde);
     }
@@ -635,7 +664,11 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
             patienter(1000, None, || unsafe { GetShellWindow() }.is_invalid());
         }
     }
-    if !secours::relance_recente(ENTRE_DEUX) {
+    if a_relancer() {
+        // Le dernier n'est pas revenu : un autre, sans barre ni bureau, tient peut-être encore la place.
+        if ESSAIS.fetch_add(1, Ordering::Relaxed) > 0 {
+            ancien::ecarter_les_fantomes();
+        }
         secours::noter_relance();
         // Windows le relance parfois lui-même quand notre bureau se ferme : un second n'ouvrirait qu'un dossier.
         crate::plateau::laisser_naitre();
@@ -661,6 +694,7 @@ pub fn reveiller(ms: u64, la_notre: bool) -> bool {
     let mut m = MUET.lock().unwrap_or_else(|e| e.into_inner());
     if repond || !le_vrai_bureau() {
         *m = None;
+        est_revenu();
         return true;
     }
     let (_, depuis, cherche) = m.take().filter(|m| m.0 == lui).unwrap_or((lui, Instant::now(), false));
@@ -735,5 +769,15 @@ fn cacher_les_reduites() {
             m.iArrange.0 |= ARW_HIDE;
             let _ = SystemParametersInfoW(SPI_SETMINIMIZEDMETRICS, taille, Some(&mut m as *mut _ as _), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
         }
+    }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    #[test]
+    fn l_explorateur_n_est_pas_relance_sans_fin() {
+        let p: Vec<_> = (0..10).map(pause).collect();
+        assert_eq!(p, [Some(10), Some(10), Some(10), Some(10), Some(60), Some(60), Some(60), Some(60), None, None]);
     }
 }

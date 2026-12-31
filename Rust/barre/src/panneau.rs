@@ -338,7 +338,9 @@ impl Barre {
             ECRANS => {
                 let mut v = vec![Bascule("Remplacer la barre de Windows", Champ::Remplacer)];
                 v.push(Note(if self.panneau.raccourci_pris { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B est déjà pris par un autre programme." } else { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B la rend à tout moment." }));
-                if interface::renonce() && !self.reglages.oui(Champ::Remplacer) {
+                if interface::perdu() && !self.reglages.oui(Champ::Remplacer) {
+                    v.extend(interface::mot().map(Note));
+                } else if interface::renonce() && !self.reglages.oui(Champ::Remplacer) {
                     v.push(Note("L'Explorateur s'est arrêté deux fois de suite : la barre de Windows est revenue. Tu peux réessayer, ou garder le bureau de Windows."));
                 }
                 if self.reglages.oui(Champ::Remplacer) {

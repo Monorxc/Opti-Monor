@@ -239,6 +239,18 @@ pub fn ecarter_les_autres(neuf: u32) -> bool {
     }
     fait
 }
+/// L'Explorateur relancé ne vient pas : ceux qui n'ont ni barre, ni bureau, ni rien d'ouvert depuis vingt secondes lui prennent sa place.
+pub fn ecarter_les_fantomes() {
+    const AGE: u64 = 20 * 10_000_000;
+    let f = unsafe { windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime() };
+    let la = (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64;
+    for pid in fenetres::du_nom_de("explorer.exe") {
+        let Some(l) = ouvrir(pid).filter(|l| naissance(l.p) + AGE < la && !en_place(pid)) else { continue };
+        if l.occupation().is_none() && !l.copie() && l.arreter() {
+            noter(&format!("un Explorateur sans barre ni bureau ({pid}) gardait la place : il est arrêté"));
+        }
+    }
+}
 /// Le nouveau, figé depuis longtemps sans que personne ne le retienne : Windows en ouvrira un autre avec nous.
 pub fn arreter_le_fige(pid: u32) -> bool {
     interface::le_vrai_bureau() && ouvrir(pid).is_some_and(|l| {

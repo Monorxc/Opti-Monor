@@ -1946,7 +1946,8 @@ impl Barre {
         if devant != 0 && !fenetres::a_nous(vraie) {
             self.devant = devant;
             if self.recherche.active {
-                self.fermer_recherche()?;
+                // Un jeu qui vient de se réduire a laissé un instant le clavier à cette fenêtre : le menu le reprend.
+                self.menu_sans_clavier()?;
             }
         }
         if p != self.programmes {

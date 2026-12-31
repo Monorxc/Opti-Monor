@@ -957,6 +957,38 @@ if ETAPE=='servi':
     while time.time()-d<100 and not bureau_a_nous():
         o=[f for f in fen('OperationStatusWindow') if u.IsWindowVisible(f)]; vu.append((len(o),len(os.listdir(DST)))); time.sleep(.2)
     n=len(os.listdir(SRC)); dire('vu',vu[::10]); verifier('copie en cours : il attend sa fin, rien ne manque',any(o for o,_ in vu) and len(os.listdir(DST))==n and all(os.path.getsize(os.path.join(DST,x))==os.path.getsize(os.path.join(SRC,x)) for x in os.listdir(SRC)),(len(os.listdir(DST)),n)); journal(9); propre()
+if ETAPE=='jeutard':
+    import shutil,winreg
+    os.makedirs('prog/vieille',exist_ok=True); os.path.exists('prog/avant.exe') and shutil.copyfile('prog/avant.exe','prog/vieille/Barre.exe'); NEUVE=BARRE; vraie=verifier
+    J=os.path.join(D,'barre.log'); lignes_j=lambda: open(J,encoding='utf-8').read().splitlines() if os.path.exists(J) else []
+    relances=lambda n: sum('il est relancé' in x for x in lignes_j()[n:])
+    def vit(p): return any(x['pid']==p for x in des('explorer.exe'))
+    def lui_la(): f=u.GetShellWindow(); return bool(barre_windows() and f and not u.GetPropW(f,'OptiMonor.Bureau'))
+    def empecher(oui):
+        c=r'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\explorer.exe'
+        if oui: h=winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE,c,0,winreg.KEY_WRITE|winreg.KEY_WOW64_64KEY); winreg.SetValueEx(h,'Debugger',0,winreg.REG_SZ,os.environ['SystemRoot']+r'\System32\where.exe'); winreg.CloseKey(h)
+        else: winreg.DeleteKeyEx(winreg.HKEY_LOCAL_MACHINE,c,winreg.KEY_WOW64_64KEY,0)
+    for quel,exe in (('avant',os.path.abspath('prog/vieille/Barre.exe')),('après',NEUVE)):
+        if not os.path.exists(exe): continue
+        BARRE=exe; verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
+        for tour in range(3):
+            titre(f"{quel}, tour {tour+1} : l'Explorateur, figé, ne part que bien après"); propre(); fige=False
+            for essai in range(6):
+                n0=len(lignes_j()); p=pid_de(barre_windows()); h=k.OpenProcess(0x1F0FFF,False,p); ecrire_ini(Remplacer=1); lancer(); d=time.time()
+                while time.time()-d<45:
+                    if any(x.startswith('interface') for x in notes()): nt.NtSuspendProcess(h); break
+                    time.sleep(.0005)
+                time.sleep(1)
+                if barre_windows(): fige=True; break
+                nt.NtResumeProcess(h); dire('déjà parti, essai',essai); attendre(bureau_a_nous,20); propre()
+            if not fige: dire('jamais figé à temps',notes()); continue
+            t=attendre(lambda: any('ne part pas' in x for x in lignes_j()[n0:]),30); dire('renoncé après',t); time.sleep(3); nt.NtResumeProcess(h); d=time.time(); t=attendre(lambda: not barre_windows(),20,.02); dire('parti pour de bon après',t,'son programme vit encore :',vit(p))
+            t=attendre(lui_la,50,.05); verifier(f"{quel}, tour {tour+1} : la barre et le bureau de Windows sont revenus",t is not None,t); time.sleep(15); verifier(f'{quel}, tour {tour+1} : ils y restent, sans dossier ouvert ni relances en trop',lui_la() and not fen('CabinetWClass') and relances(n0)<=2,(lui_la(),len(fen('CabinetWClass')),relances(n0))); photo(f'{quel}-{tour+1}'); [print('      ',x) for x in lignes_j()[n0:]]
+        titre(f"{quel} : l'Explorateur ne peut plus s'ouvrir du tout"); propre(); n0=len(lignes_j()); ecrire_ini(Remplacer=1,Explorateur=1); lancer(); attendre(lambda: principale()[0],20); time.sleep(12); dire('barre là',principale(),'Explorateur là',lui_la())
+        empecher(True); q=k.OpenProcess(1,False,pid_de(barre_windows())); k.TerminateProcess(q,1); time.sleep(75); r=relances(n0); dire('relances en 75 s',r); photo(f'{quel}-perdu')
+        verifier(f'{quel} : elle arrête de le relancer coup sur coup',r<=5,r); verifier(f'{quel} : elle le dit et ne remplace plus',ini('Remplacer')=='0' and any('ne revient pas' in x for x in lignes_j()[n0:])); verifier(f'{quel} : notre barre reste ouverte',principale()[0])
+        empecher(False); time.sleep(2); S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); t=attendre(explorateur_la,40); verifier(f'{quel} : rouvert à la main, tout est rendu',t is not None,t); time.sleep(5); dire('état',commande('--etat')); [print('      ',x) for x in lignes_j()[n0:]]; photo(f'{quel}-rendu')
+    propre()
 if ETAPE=='pannes':
     une_prise('avant de figer')
     def figer(p=None): h=k.OpenProcess(0x1F0FFF,False,p or principale()[1]); nt.NtSuspendProcess(h)
