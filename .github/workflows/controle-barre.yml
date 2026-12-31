@@ -1,0 +1,41 @@
+# Sans l'Explorateur de Windows, notre barre doit tout faire à sa place : ce contrôle ferme le vrai, sur des machines neuves de GitHub, et essaie chaque fonction reprise.
+# Une seule perdue, et il échoue. La liste est dans Rust/barre/controle/controle.py ; ce programme refuse de tourner ailleurs que sur une machine de GitHub.
+name: Contrôler la barre sans l'Explorateur
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [essai-coulisses]
+
+
+permissions:
+  contents: read
+
+jobs:
+  controle:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Prendre le code
+        run: git clone --quiet --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" projet
+      - name: Fabriquer la barre
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --no-self-update
+          cd projet/Rust/barre
+          # Plus vite que pour une version publiée ; le programme fait la même chose.
+          sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml
+          cargo +1.101.0 build --release
+          cp target/release/Barre.exe ../../../Barre.exe
+      - name: Essayer chaque fonction
+        timeout-minutes: 42
+        run: python -u projet/Rust/barre/controle/controle.py sortie Barre.exe < /dev/null
