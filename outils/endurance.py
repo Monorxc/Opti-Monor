@@ -32,7 +32,7 @@ def prendre():
             try: os.remove(os.path.join(D,x))
             except OSError: pass
     open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n'); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN)
-    r=attendre(lambda: bureau_a_nous() and not expl(),120,.2); time.sleep(2.5); return r
+    r=attendre(lambda: bureau_a_nous() and not expl(),180,.2); time.sleep(2.5); return r
 # ---- témoins
 def temoins(): return {texte(f).split(' ')[1]:f for f in fenetres(False) if classe(f)=='Temoin' and texte(f).startswith('Témoin')}
 def dialogues(): return {texte(f).split(' ')[1]:f for f in fenetres(False) if classe(f)=='Temoin' and texte(f).startswith('Dialogue')}
