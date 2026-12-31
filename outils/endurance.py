@@ -99,8 +99,8 @@ def tout_visible(s=40):
     r=attendre(lambda: not ecarts({},0),s,.05); return r,ecarts({},0)
 u.SetPropW.argtypes=[H,W.LPCWSTR,V]; note('délai de mise en avant retiré',bool(u.SystemParametersInfoW(0x2001,0,None,0)))
 r=random.Random(20261231)
-if LOT not in('prises','magasin'): note('la barre prend la place, secondes',prendre())
-if LOT not in('prises','magasin') and not bureau_a_nous(): rate('la barre n\'a pas pris la place'); journal()
+if LOT not in('prises','magasin','vu-magasin'): note('la barre prend la place, secondes',prendre())
+if LOT not in('prises','magasin','vu-magasin') and not bureau_a_nous(): rate('la barre n\'a pas pris la place'); journal()
 [ouvrir(*x) for x in SORTES]; souvenir(); OU=placer(); ici=0; nb=1
 
 def aller(n):
@@ -238,6 +238,32 @@ def magasin():
             [u.PostMessageW(f,0x10,0,0) for f in store()]; r=attendre(lambda: bureau_a_nous() and not hote(),90); time.sleep(3); e=juste(OU,1); (rate if r is None or e else note)('hôte parti, notre bureau reprend la place',(r,e or 'juste')); touches(*GAUCHE); e=juste(OU,0); (rate if e else note)('puis un changement',e or 'juste')
         else:
             tous=[x['pid'] for x in des('Barre.exe')]; a=time.time(); tuer([pid_de(f) for f in fenetres(False) if classe(f)=='OptiMonor.Barre'][:1] if tour==0 else tous); q,e=tout_visible(60); r=attendre(lambda: expl() or notre_place(),90); (rate if e or r is None else note)(f'magasin {tour+1} : arrêt forcé ({"barre" if tour==0 else "barre et secours"}), hôte ouvert',e or f'tout revient en {q} s, barre et bureau {r} s plus tard'); r is None and journal(grave=True); time.sleep(6)
+def vu_magasin():
+    """Ce que devient une fenêtre du Store pendant les changements : qui la masque, et quand. Avec un seul bureau de Windows, puis deux."""
+    def courant():
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,VD) as c: return winreg.QueryValueEx(c,'CurrentVirtualDesktop')[0][:2].hex()
+        except OSError: return '-'
+    def store(): return [(texte(f)[:12],int(vu(f)),masque(f),int(u.IsIconic(f))) for f in fenetres(False) if classe(f)=='ApplicationFrameWindow' and texte(f)]
+    def etat(): t=temoins(); return dict(store=store(),nu=[(texte(f)[:12],masque(f)) for f in fenetres() if classe(f)=='Windows.UI.Core.CoreWindow'][:4],hote=len(des('ShellAppRuntime.exe')),bureaux=natifs(),courant=courant(),caches=[n for n in ('a1','a2','a3','b1','e1') if not vu(t[n])],masques=masquees(),devant=(classe(u.GetForegroundWindow())[:24],texte(u.GetForegroundWindow())[:16]))
+    def film(quoi,s):
+        d=time.time(); av=None; v=[]
+        while time.time()-d<s:
+            x=etat()
+            if x!=av: v.append((round(time.time()-d,2),{k_:y for k_,y in x.items() if av is None or av[k_]!=y})); av=x
+            time.sleep(.05)
+        note(quoi,v[:9])
+    for deux in (False,True):
+        commande('--quitter',s=40); attendre(expl,60); time.sleep(3); dossiers_ouverts(); n='deux' if deux else 'un seul'
+        if deux:
+            second_bureau(lambda: touches(CTRL,WIN,0x44)); [(touches(*GAUCHE),time.sleep(.8)) for _ in range(3)]; t=temoins(); [u.PostMessageW(t[x],0x800b,1,0) for x in ('b1','e1','a3')]; time.sleep(3)
+        elif natifs()<2: S.run(['taskkill','/f','/im','WWAHost.exe'],**RIEN); time.sleep(2)
+        S.run(['cmd','/c','start','','ms-settings:about'],**RIEN); attendre(store,40); time.sleep(4); note(f'{n} : avant',etat())
+        [os.remove(os.path.join(D,x)) for x in os.listdir(D) if x.startswith('secours')]; open(os.path.join(D,'barre.ini'),'w',encoding='utf-8').write('Remplacer=1\n'); S.Popen([BARRE,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); attendre(notre_place,150,.02); film(f'{n} : dès la place prise',9)
+        if not deux: touches(CTRL,WIN,0x44); film(f'{n} : Ctrl+Windows+D',3)
+        for q,x in [('gauche',GAUCHE),('droite',DROITE),('gauche',GAUCHE)]: touches(*x); film(f'{n} : {q}',2.5)
+        S.run(['cmd','/c','start','','ms-settings:display'],**RIEN); film(f'{n} : Paramètres redemandé',6); touches(*DROITE); film(f'{n} : droite encore',2.5); journal(14)
+    commande('--quitter',s=40); attendre(expl,60); time.sleep(5); note('avec l\'Explorateur revenu',etat())
 def tuer(pids):
     for p in pids: h=k.OpenProcess(1,False,p); h and k.TerminateProcess(h,9)
 def arrets():
@@ -266,7 +292,7 @@ def arrets():
         else: retours.append(round(x,1))
         time.sleep(3); dire('arrêt',i+1,sorte,len(caches)-1,'cachées',e or 'tout est revenu',temps[sorte][-1],'s')
     note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); note('puis barre et bureau revenus en',retours); note('réouvertures après une coupure de tout : sorte, écarts avant, écarts après',reouv); note('dossiers ouverts pour rien avant chaque prise',DOSSIERS); etats_gardes('Après les arrêts')
-try: {'changements':changements,'arrets':arrets,'coupures':arrets,'prises':prises,'magasin':magasin}[LOT]()
+try: {'changements':changements,'arrets':arrets,'coupures':arrets,'prises':prises,'magasin':magasin,'vu-magasin':vu_magasin}[LOT]()
 except Exception as e:
     import traceback; traceback.print_exc(); rate('le banc s\'est arrêté',traceback.format_exc()[-600:]); journal()
 c1=temoins().get('g1'); note('la fenêtre cachée par son programme : fois où elle a été montrée',u.GetPropW(c1,'Temoin.Vues') or 0 if c1 else 'disparue')
