@@ -102,6 +102,13 @@ def dedans(langue='fr'):
         photo('11-rappel')
         if f:
             u.GetWindowRect(f, C.byref(r)); u.PostMessageW(f, 0x208, 0, ou(200 * k_, r.bottom - r.top - 90 * k_)); time.sleep(.8); verifier(not fen(CARTE), 'le clic du milieu la ferme')
+        if os.environ.get('GITHUB_ACTIONS'):
+            # Une vraie souris, sur une machine à nous seuls : elle retient la carte, puis la croix la ferme.
+            b.mettre(PAINT, t('Sous la souris', 'Elle attend tant que la souris est là')); ordre('lire'); time.sleep(.8); f = fen(CARTE)
+            u.GetWindowRect(f, C.byref(r)); u.SetCursorPos(int(r.right - 200 * k_), int(r.bottom - 80 * k_)); time.sleep(.5); photo('18-souris'); time.sleep(9); verifier(fen(CARTE), 'la souris la retient')
+            u.SetCursorPos(100, 100); time.sleep(6.5); verifier(not fen(CARTE), 'sans la souris, elle part')
+            b.mettre(PAINT, t('Avec sa croix', 'Un clic la ferme')); ordre('lire'); time.sleep(.8); u.SetCursorPos(int(r.right - 36 * k_ - 21 * k_), int(r.bottom - 36 * k_ - 68 * k_)); time.sleep(.5); photo('19-croix')
+            u.mouse_event(2, 0, 0, 0, 0); u.mouse_event(4, 0, 0, 0, 0); time.sleep(.8); verifier(not fen(CARTE), 'la croix la ferme', faits()); u.SetCursorPos(100, 100); time.sleep(.3)
         for i in range(5): b.mettre(PAINT, t(f'Numéro {i + 1}', 'Plusieurs à la fois'))
         ordre('lire'); time.sleep(1); photo('12-cinq-d-un-coup'); time.sleep(1.5); photo('12b-apres')
         f = fen(CARTE); u.GetWindowRect(f, C.byref(r)); faits(); u.PostMessageW(f, 0x202, 0, ou(200 * k_, r.bottom - r.top - 45 * k_)); time.sleep(2); dire('    un clic :', faits())

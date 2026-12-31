@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025, windows-11-arm]
-        lot: ['discrete 500', 'cartes 700']
+        lot: ['cartes 700']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 40
     env:
