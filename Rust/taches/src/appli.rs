@@ -1021,7 +1021,7 @@ impl Appli {
             }
             Geste::Affinite => {
                 let Some(v) = self.vise_choisi() else { return };
-                match actions::affinite(v.cles[0].0) {
+                match lire_coeurs(v.cles[0].0) {
                     Ok((masque, systeme)) => {
                         self.fermer_menu();
                         self.panneau = Some(Panneau::Affinite { cle: v.cles[0].0, nom: v.nom, masque, systeme });
@@ -1621,6 +1621,13 @@ fn lire_entrees() -> Vec<Entree> {
         return crate::faux::entrees();
     }
     demarrage::lire()
+}
+fn lire_coeurs(c: Cle) -> actions::Fait<(usize, usize)> {
+    #[cfg(feature = "scenario")]
+    if crate::scenario::invente() {
+        return Ok((0x0fff, 0xffff));
+    }
+    actions::affinite(c)
 }
 fn lire_processeur() -> (String, u32, u32, u32) {
     #[cfg(feature = "scenario")]

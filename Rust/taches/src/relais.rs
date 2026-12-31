@@ -21,6 +21,7 @@ const PATIENCE: Duration = Duration::from_secs(8);
 const VEILLE: Duration = Duration::from_secs(4);
 
 fn main() {
+    let _ = unsafe { SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS) };
     let (mut chez, mut de_windows) = (String::new(), vec![]);
     let mut mots = std::env::args_os().skip(1).map(|m| m.to_string_lossy().into_owned());
     while let Some(m) = mots.next() {
@@ -55,7 +56,7 @@ fn ouvrir(chez: &str, de_windows: &[String]) -> bool {
     std::thread::spawn(move || {
         use windows::Win32::System::Diagnostics::Debug::*;
         let _ = unsafe { SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, None) };
-        let _ = dire.send(droits::avec_les_miens(&exe, &avec));
+        let _ = dire.send(droits::avec_les_miens(&exe, &avec, HIGH_PRIORITY_CLASS));
     });
     let Ok(Some(p)) = savoir.recv_timeout(PATIENCE) else { return false };
     unsafe {

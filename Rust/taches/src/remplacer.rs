@@ -13,6 +13,10 @@ use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Shell::*;
 
 const CLE: &str = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe";
+/// Au même endroit, pour nos deux programmes : Windows leur donne la priorité haute dès leur création. Se la donner soi-même arrive trop tard quand un jeu prend tous les cœurs, car le chargement attend déjà derrière lui.
+const OPTIONS: &str = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\";
+const DEVANT: &str = "CpuPriorityClass";
+const HAUTE: u32 = 3;
 const VALEUR: &str = "Debugger";
 /// Ce qu'il y avait avant nous, s'il y avait quelque chose.
 const AVANT: &str = "OptiMonorAvant";
@@ -136,7 +140,20 @@ pub fn prendre(source: &Path, chez: &Path) -> Fait {
         let _ = rendre();
         return Err(14);
     }
+    // Sans elle, tout marche, moins vite devant un jeu très gourmand : un refus ne fait pas tout échouer.
+    for n in [RELAIS, TACHES] {
+        let c = format!("{OPTIONS}{n}\\PerfOptions");
+        if reg::nombre(HKEY_LOCAL_MACHINE, &c, DEVANT).is_none() {
+            let _ = reg::ecrire(HKEY_LOCAL_MACHINE, &c, DEVANT, REG_DWORD, &HAUTE.to_le_bytes());
+        }
+    }
     Ok(())
+}
+/// Efface une clé, seulement si elle ne contient plus rien.
+fn effacer_vide(c: &str) {
+    if reg::ouvrir(HKEY_LOCAL_MACHINE, c, KEY_READ).is_some() && reg::noms(HKEY_LOCAL_MACHINE, c, false).is_empty() && reg::noms(HKEY_LOCAL_MACHINE, c, true).is_empty() {
+        let _ = unsafe { RegDeleteKeyW(HKEY_LOCAL_MACHINE, &HSTRING::from(c)) };
+    }
 }
 fn copier(source: &Path, d: &Path) -> Fait {
     const RATE: u32 = 12;
@@ -188,8 +205,16 @@ pub fn rendre() -> Fait {
     for n in [AVANT, NEUVE] {
         reg::effacer(HKEY_LOCAL_MACHINE, CLE, n).map_err(|_| RATE)?;
     }
-    if neuve && reg::noms(HKEY_LOCAL_MACHINE, CLE, false).is_empty() && reg::noms(HKEY_LOCAL_MACHINE, CLE, true).is_empty() {
-        let _ = unsafe { RegDeleteKeyW(HKEY_LOCAL_MACHINE, &HSTRING::from(CLE)) };
+    if neuve {
+        effacer_vide(CLE);
+    }
+    for n in [RELAIS, TACHES] {
+        let (a, c) = (format!("{OPTIONS}{n}"), format!("{OPTIONS}{n}\\PerfOptions"));
+        if reg::nombre(HKEY_LOCAL_MACHINE, &c, DEVANT) == Some(HAUTE) {
+            let _ = reg::effacer(HKEY_LOCAL_MACHINE, &c, DEVANT);
+            effacer_vide(&c);
+            effacer_vide(&a);
+        }
     }
     if let Some(d) = dossier() {
         for n in [RELAIS, TACHES] {

@@ -43,11 +43,11 @@ pub fn lancer(exe: &Path, mots: &[String]) -> Option<Prise> {
             return Some(p);
         }
     }
-    avec_les_miens(exe, mots)
+    avec_les_miens(exe, mots, NORMAL_PRIORITY_CLASS)
 }
-pub fn avec_les_miens(exe: &Path, mots: &[String]) -> Option<Prise> {
+pub fn avec_les_miens(exe: &Path, mots: &[String], priorite: PROCESS_CREATION_FLAGS) -> Option<Prise> {
     let mut l = large(&ligne(exe, mots));
-    demarrer(|si, pi| unsafe { CreateProcessW(&HSTRING::from(exe.as_os_str()), Some(PWSTR(l.as_mut_ptr())), None, None, false, PROCESS_CREATION_FLAGS(0), None, &dossier(exe), si, pi) })
+    demarrer(|si, pi| unsafe { CreateProcessW(&HSTRING::from(exe.as_os_str()), Some(PWSTR(l.as_mut_ptr())), None, None, false, priorite, None, &dossier(exe), si, pi) })
 }
 /// Les droits de l'Explorateur, pris avant qu'il se ferme : ils servent à le rouvrir pareil.
 pub struct Ordinaire(Option<Prise>, bool);
@@ -61,7 +61,7 @@ impl Ordinaire {
                 return true;
             }
         }
-        avec_les_miens(exe, mots).is_some()
+        avec_les_miens(exe, mots, NORMAL_PRIORITY_CLASS).is_some()
     }
 }
 pub fn large(s: &str) -> Vec<u16> {
