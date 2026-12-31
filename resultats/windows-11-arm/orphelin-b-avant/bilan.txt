@@ -1,0 +1,34 @@
+début orphelin-b-avant
+07:55:53 OK     machine propre 
+07:56:15 photo orphelin-0-avant
+07:56:15     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(7640, 44)] | nos programmes [] | notes []
+07:56:15    explorateurs : [(7640, 'de', 'parti', 7620)] | fenêtres [('Shell_TrayWnd', ''), ('Shell_OOBEProxy', 'Microsoft account'), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+
+===== Orphelin 4
+07:56:16 son bureau arrêté net 7640 7644 0
+07:56:16 sa barre enlevée 1 False Progman
+07:57:31 [(0.0, 'Windows', False, 1, 0)]
+07:57:31     au bout bureau Progman explorer.exe | barre de Windows False | travail (0, 0, 1024, 700) | explorateurs [(7640, 47), (3016, 4), (1808, 4), (4464, 4)] | nos programmes [(2804, 39, 7892), (1468, 1, 4756), (6444, 7, 2804), (4208, 1, 2804)] | notes ['coupe', 'place\t459374', 'ancien\t7640\t134432055966632235', 'interface\t1', 'relance\t1798732612']
+07:57:31 ECHEC  orphelin 4 : un bureau et une barre (2, 0.02)
+07:57:31 OK     orphelin 4 : aucun dossier ouvert 0
+07:57:31 ECHEC  orphelin 4 : pas de second bureau à nous [(131350, 6444)]
+07:57:31 ECHEC  orphelin 4 : pas d'Explorateurs à la chaîne 5
+   journal de la barre :
+       31/12 07:56:15 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:56:16 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 07:56:22 la barre et le bureau de l'Explorateur sont fermés, mais son programme ne s'est pas arrêté : il est surveillé
+       31/12 07:56:22 le bureau n'a pas pu devenir celui de Windows : WIN32_ERROR(5)
+       31/12 07:56:22 le bureau ne tient pas : l'Explorateur revient
+       31/12 07:56:52 un Explorateur sans bureau (6248) gardait la place : il est arrêté
+       31/12 07:56:52 l'Explorateur ne revient pas, même relancé : la barre ne remplace plus celle de Windows
+       31/12 07:56:53 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 07:56:56 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 1286, in <module>
+    dire(v); resume('au bout'); b=[x for x in bureaux() if x[0]!=u.GetShellWindow()]; verifier(f'orphelin {n} : un bureau et une barre',bureau_a_nous() or explorateur_la() or n in(2,3) and u.GetShellWindow() and commande('--etat')[0] in(1,2),commande('--etat')); verifier(f'orphelin {n} : aucun dossier ouvert',not dossiers,dossiers); verifier(f'orphelin {n} : pas de second bureau à nous',not b,b); verifier(f'orphelin {n} : pas d\'Explorateurs à la chaîne',len(vus)<=3,len(vus)); journal(14); photo(f'orphelin-{n}'); propre()
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               ~~~~~^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\barre.py", line 18, in photo
+    l,h=u.GetSystemMetrics(78),u.GetSystemMetrics(79); d=u.GetDC(None); V=C.c_void_p; m=V(g.CreateCompatibleDC(V(d))); b=V(g.CreateCompatibleBitmap(V(d),l,h)); g.SelectObject(m,b)
+                                                                                          ^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'int' object has no attribute 'CreateCompatibleDC'
+code de fin : 1
