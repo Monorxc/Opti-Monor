@@ -1,19 +1,19 @@
     Updating crates.io index
  Downloading crates ...
-  Downloaded windows-collections v0.3.2
-  Downloaded windows-link v0.2.1
-  Downloaded windows-threading v0.2.1
-  Downloaded windows-numerics v0.3.1
-  Downloaded windows-future v0.3.2
+  Downloaded proc-macro2 v1.0.113
   Downloaded windows-implement v0.60.2
-  Downloaded quote v1.0.47
-  Downloaded windows-result v0.4.1
+  Downloaded windows-numerics v0.3.1
+  Downloaded windows-collections v0.3.2
   Downloaded windows-interface v0.59.3
+  Downloaded quote v1.0.47
+  Downloaded windows-future v0.3.2
+  Downloaded windows-threading v0.2.1
+  Downloaded windows-link v0.2.1
   Downloaded windows-strings v0.5.1
   Downloaded unicode-ident v1.0.27
-  Downloaded proc-macro2 v1.0.113
-  Downloaded windows-core v0.62.2
+  Downloaded windows-result v0.4.1
   Downloaded syn v2.0.119
+  Downloaded windows-core v0.62.2
   Downloaded windows v0.62.2
    Compiling proc-macro2 v1.0.113
    Compiling quote v1.0.47
@@ -27,23 +27,17 @@
    Compiling windows-implement v0.60.2
    Compiling windows-interface v0.59.3
    Compiling windows-core v0.62.2
+   Compiling windows-numerics v0.3.1
    Compiling windows-future v0.3.2
    Compiling windows-collections v0.3.2
-   Compiling windows-numerics v0.3.1
    Compiling windows v0.62.2
-    Finished `essai` profile [optimized] target(s) in 1m 06s
+    Finished `essai` profile [optimized] target(s) in 1m 07s
      Running unittests src\main.rs (target\essai\build\opti-taches/b9d594444ef3380a\out\Taches-b9d594444ef3380a.exe)
 
 running 40 tests
 test actions::essais::arreter_le_bon ... ok
 test actions::essais::l_arbre ... ok
-test actions::essais::priorite_et_coeurs ... 
-thread 'actions::essais::priorite_et_coeurs' (1076) panicked at src\actions.rs:300:9:
-assertion `left == right` failed
-  left: PROCESS_CREATION_FLAGS(16384)
- right: PROCESS_CREATION_FLAGS(32)
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-FAILED
+test actions::essais::priorite_et_coeurs ... ok
 test actions::essais::temoin ... ok
 test actions::essais::vitaux_refuses ... ok
 test aide::essais::aller_retour ... ok
@@ -65,21 +59,21 @@ test langue::essais::tout_est_traduit ... ok
 test menu::essais::jamais_hors_de_l_ecran ... ok
 test pages::essais::nombres ... ok
 test perf::essais::lignes_de_la_carte ... ok
-test perf::essais::vraies_mesures ... 2 disques en 61.8µs
+test perf::essais::vraies_mesures ... 2 disques en 78.1µs
 2 réseaux
-9 programmes sur la carte, en 165.8µs
+9 programmes sur la carte, en 167.5µs
 ok
 test reglages::essais::a_leur_place ... ok
 test reglages::essais::aller_retour ... ok
 test releve::essais::reponse_abimee ... ok
-test releve::essais::se_trouve_lui_meme ... premier relevé : 7.8708ms, 154 programmes
-relevé suivant : 1.5288ms
-mesurés au réseau : 154
+test releve::essais::se_trouve_lui_meme ... premier relevé : 7.794ms, 151 programmes
+relevé suivant : 1.5609ms
+mesurés au réseau : 151
 ok
 test remplacer::essais::a_qui ... ok
 test remplacer::essais::ce_que_windows_ajoute ... ok
 test services::essais::inconnu ... ok
-test services::essais::vrais_services ... 280 services en 30.8368ms
+test services::essais::vrais_services ... 280 services en 36.1803ms
 ok
 test themes::essais::toujours_lisible ... ok
 test toile::essais::chiffres_alignes ... ok
@@ -90,11 +84,5 @@ test toile::essais::textes ... ok
 test vital::essais::demandes ... ok
 test vital::essais::jamais_arretables ... ok
 
-failures:
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
 
-failures:
-    actions::essais::priorite_et_coeurs
-
-test result: FAILED. 39 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
-
-error: test failed, to rerun pass `--bin Taches`
