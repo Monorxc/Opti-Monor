@@ -1,0 +1,417 @@
+début vrai traces-windows, essai 8
+
+===== Préparer la machine
+23:08:23 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+23:08:23 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+23:08:23 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+23:08:26 service (0, 'Running') identité 0
+23:08:27 SYSTEM 0 0
+23:08:28    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+23:08:44 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+23:08:44    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+23:08:45 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+23:08:47 session 1 en 20.9 s
+23:08:47 OK     une vraie session s'ouvre 
+23:09:13 droits 0
+23:09:14 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+23:09:15 OK     refus tant que la barre ne tient pas la place 6
+23:10:18 OK     la barre remplace l'Explorateur, comme aujourd'hui 63.5
+23:10:19 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+23:10:22 rendu à Windows 0 [0, '']
+
+===== 1-traces
+23:10:27 session fermée 0.0
+23:10:29    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+23:10:31 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+23:10:31 session 3 en 2.3 s
+23:10:39 ÉTAT 1-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:23 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:33 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 rundll32.exe<svchost.exe:1 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 2-traces
+23:11:28 session fermée 0.0
+23:11:31    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+23:11:32 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+23:11:32 session 4 en 2.2 s
+23:11:41 ÉTAT 2-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 3-traces
+23:11:46 session fermée 0.0
+23:11:48    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+23:11:49 photo mstsc-5 {X=0,Y=0,Width=1024,Height=768}
+23:11:50 session 5 en 2.4 s
+23:11:59 ÉTAT 3-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 4-traces
+23:12:04 session fermée 0.0
+23:12:06    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+23:12:07 photo mstsc-6 {X=0,Y=0,Width=1024,Height=768}
+23:12:08 session 6 en 2.1 s
+23:12:17 ÉTAT 4-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:12 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [122, 130, 1166, 765], 'WindowsTerminal.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [96, 104, 1140, 739], 'WindowsTerminal.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 5-traces
+23:12:21 session fermée 0.0
+23:12:26 session 7 en 2.0 s
+23:12:34 ÉTAT 5-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 6-traces
+23:12:39 session fermée 0.0
+23:12:43 session 8 en 2.2 s
+23:12:51 ÉTAT 6-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:34 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 conhost.exe<python.exe:1 WindowsTerminal.exe<svchost.exe:4
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 7-traces
+23:12:56 session fermée 0.0
+23:13:00 session 9 en 2.1 s
+23:13:08 ÉTAT 7-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 8-traces
+23:13:13 session fermée 0.0
+23:13:17 session 10 en 2.1 s
+23:13:25 ÉTAT 8-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:28 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:33 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 9-traces
+23:13:36 session fermée 0.0
+23:13:40 session 11 en 2.0 s
+23:13:49 ÉTAT 9-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 10-traces
+23:13:53 session fermée 0.0
+23:13:58 session 12 en 2.3 s
+23:14:07 ÉTAT 10-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:32 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:38 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 11-traces
+23:14:11 session fermée 0.0
+23:14:15 session 13 en 2.0 s
+23:14:24 ÉTAT 11-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:3 WindowsTerminal.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 12-traces
+23:14:29 session fermée 0.0
+23:14:33 session 14 en 2.0 s
+23:14:41 ÉTAT 12-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 13-traces
+23:14:46 session fermée 0.0
+23:14:50 session 15 en 2.0 s
+23:14:59 ÉTAT 13-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:43 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:24 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 14-traces
+23:15:03 session fermée 0.0
+23:15:07 session 16 en 2.0 s
+23:15:15 ÉTAT 14-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:35 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:7 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:8 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 15-traces
+23:15:24 session fermée 0.0
+23:15:28 session 17 en 1.8 s
+23:15:36 ÉTAT 15-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 16-traces
+23:15:41 session fermée 0.0
+23:15:45 session 18 en 2.0 s
+23:15:54 ÉTAT 16-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 conhost.exe<python.exe:1 OpenConsole.exe<svchost.exe:0
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 17-traces
+23:15:58 session fermée 0.0
+23:16:02 session 19 en 1.8 s
+23:16:11 ÉTAT 17-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:32 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 18-traces
+23:16:15 session fermée 0.0
+23:16:19 session 20 en 2.0 s
+23:16:28 ÉTAT 18-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 19-traces
+23:16:34 session fermée 0.0
+23:16:39 session 21 en 2.2 s
+23:16:47 ÉTAT 19-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:0
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 20-traces
+23:16:52 session fermée 0.0
+23:16:56 session 22 en 2.1 s
+23:17:05 ÉTAT 20-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 taskhostw.exe<svchost.exe:3 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 21-traces
+23:17:09 session fermée 0.0
+23:17:14 session 23 en 2.2 s
+23:17:23 ÉTAT 21-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 22-traces
+23:17:27 session fermée 0.0
+23:17:31 session 24 en 2.1 s
+23:17:40 ÉTAT 22-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:14 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [96, 104, 1140, 739], 'WindowsTerminal.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [122, 130, 1166, 765], 'WindowsTerminal.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 23-traces
+23:17:45 session fermée 0.0
+23:17:49 session 25 en 2.0 s
+23:17:57 ÉTAT 23-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 24-traces
+23:18:02 session fermée 0.0
+23:18:06 session 26 en 2.0 s
+23:18:15 ÉTAT 24-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:28 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:3 WindowsTerminal.exe<svchost.exe:9 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Windows Terminal', [70, 78, 1114, 713], 'WindowsTerminal.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 25-traces
+23:18:19 session fermée 0.0
+23:18:23 session 27 en 2.2 s
+23:18:32 ÉTAT 25-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 26-traces
+23:18:39 session fermée 0.0
+23:18:43 session 28 en 2.0 s
+23:18:51 ÉTAT 26-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:32 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:43 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 27-traces
+23:18:56 session fermée 0.0
+23:19:00 session 29 en 2.1 s
+23:19:09 ÉTAT 27-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 28-traces
+23:19:14 session fermée 0.0
+23:19:18 session 30 en 2.2 s
+23:19:27 ÉTAT 28-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 29-traces
+23:19:32 session fermée 0.0
+23:19:36 session 31 en 1.9 s
+23:19:45 ÉTAT 29-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 conhost.exe<python.exe:1 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:2
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 30-traces
+23:19:49 session fermée 0.0
+23:19:53 session 32 en 2.0 s
+23:20:02 ÉTAT 30-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:33 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 31-traces
+23:20:07 session fermée 0.0
+23:20:11 session 33 en 2.3 s
+23:20:20 ÉTAT 31-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 32-traces
+23:20:25 session fermée 0.0
+23:20:29 session 34 en 2.0 s
+23:20:38 ÉTAT 32-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:13 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [122, 130, 1166, 765], 'WindowsTerminal.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [96, 104, 1140, 739], 'WindowsTerminal.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 33-traces
+23:20:42 session fermée 0.0
+23:20:47 session 35 en 2.6 s
+23:20:56 ÉTAT 33-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 34-traces
+23:21:00 session fermée 0.0
+23:21:04 session 36 en 1.9 s
+23:21:13 ÉTAT 34-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:8 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 35-traces
+23:21:17 session fermée 0.0
+23:21:21 session 37 en 2.0 s
+23:21:30 ÉTAT 35-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:13 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [96, 104, 1140, 739], 'WindowsTerminal.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [122, 130, 1166, 765], 'WindowsTerminal.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 36-traces
+23:21:34 session fermée 0.0
+23:21:38 session 38 en 1.9 s
+23:21:47 ÉTAT 36-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:38 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+
+===== 37-traces
+23:21:51 session fermée 0.0
+23:21:56 session 39 en 2.3 s
+23:22:05 ÉTAT 37-traces
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:37 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:10 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [122, 130, 1166, 765], 'WindowsTerminal.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [96, 104, 1140, 739], 'WindowsTerminal.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+23:22:09 traces-windows 37 ouvertures, 333 programmes ouverts, 0 pas ouverts une fois, 0 sans trace ; codes de fin {'0x0': 333}
+23:22:09 OK     chacun ouvert une fois (333, 0)
+23:22:09 OK     chacun va au bout (333, 0)
+
+===== BILAN
+6 réussis, 0 ratés
+23:22:09 session fermée 0.0
+code de fin : 0
