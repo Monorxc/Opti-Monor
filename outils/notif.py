@@ -126,7 +126,7 @@ SONS=[]
 def preparer_le_son():
     """Un son à nous, dont chaque lecture est notée par Windows avec le nom du programme."""
     f=r'C:\essai\son.wav'; os.makedirs(r'C:\essai',exist_ok=True); shutil.copy(os.path.join(os.environ['SystemRoot'],r'Media\Windows Notify System Generic.wav'),f); reg(CLE_SON,'',f)
-    dire('son :',ps1(r"""net start Audiosrv 2>&1|Out-Null;auditpol /set /subcategory:"{0CCE921D-69AE-11D9-BED3-505054503030}" /success:enable;$a=Get-Acl C:\essai\son.wav -Audit;$a.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule('Everyone','ReadData','Success')));Set-Acl C:\essai\son.wav $a;(Get-Acl C:\essai\son.wav -Audit).Audit.Count;(Get-Service Audiosrv).Status""",60)); 
+    dire('son :',ps1(r"""net start Audiosrv 2>&1|Out-Null;auditpol /set /subcategory:"{0CCE921D-69AE-11D9-BED3-505054503030}" /success:enable;$a=Get-Acl C:\essai\son.wav -Audit;$a.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule('Everyone','ReadData','Success')));Set-Acl C:\essai\son.wav $a;(Get-Acl C:\essai\son.wav -Audit).Audit.Count;(Get-Service Audiosrv).Status""",180)); 
 def lectures_du_son(depuis):
     r=ps1(f"Get-WinEvent -FilterHashtable @{{LogName='Security';Id=4663;StartTime=[DateTimeOffset]::FromUnixTimeMilliseconds({int(depuis*1000)}).LocalDateTime}} -ErrorAction SilentlyContinue | Where-Object {{$_.Properties[6].Value -like '*son.wav'}} | ForEach-Object {{ $_.TimeCreated.ToString('HH:mm:ss')+' '+$_.Properties[11].Value }}",60); return r or 'personne'
 def inscrire(aid=AID,nom='Essai de notification',**k):

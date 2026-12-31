@@ -108,10 +108,12 @@ et seulement pendant ce temps : avec l'Explorateur, rien de tout cela ne tourne.
 - **Une carte par notification**, du côté de la barre, trois à la fois ; les autres vont dans la liste. Elle part au bout du temps de Windows
   (cinq secondes d'ordinaire), attend sous la souris, et reste si c'est un rappel, une alarme ou un appel. Croix, clic droit ou clic du milieu : fermer.
   Elle ne prend jamais le clavier.
+- **Barre repliée** : une notification ne l'ouvre pas, la carte se pose seule près du bord. Si la barre revient, les cartes se poussent, sans jamais redescendre.
 - **Le clic** est rendu au programme comme le fait Windows ; s'il n'écoute pas, il passe devant. Les boutons ne sont là que si le programme peut les entendre.
 - **La liste** : la cloche ou Windows + N. « Tout effacer » vide la nôtre, pas celle de Windows. Elle part à la fermeture de la barre.
+  Échap la ferme, même si un autre programme a le clavier : la touche n'est prise que tant que la liste est ouverte.
 - **Les réglages de Windows valent ici** : notifications ou bannières coupées, en tout ou par programme, « Ne pas déranger », son.
-  Rien par-dessus un jeu ou une présentation en plein écran : elles attendent dans la liste.
+  Rien par-dessus un jeu ou une présentation en plein écran, même quand une autre fenêtre a le clavier : elles attendent dans la liste.
 - **Le son** est celui que la notification demande. « Son des notifications » (panneau, sous le remplacement) le coupe (`Tinte=0` dans `barre.ini`).
 - **Vie privée** : la barre lit la base de Windows (`wpndatabase.db`) sans jamais y écrire. Les textes restent en mémoire : aucun fichier, aucun journal,
   aucun envoi.

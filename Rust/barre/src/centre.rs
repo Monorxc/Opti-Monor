@@ -81,6 +81,7 @@ impl Etat {
         c.active = donner_le_clavier(c.p.s.saisie);
         let _ = unsafe { SetFocus(Some(c.p.s.saisie)) };
         self.ecouter_echap(true);
+        a_clique();
         self.regarder_bientot(150);
         self.eclairer_bientot();
         Ok(())
@@ -222,8 +223,7 @@ impl Etat {
             let _ = GetCursorPos(&mut p);
             (!c.p.s.a_moi(WindowFromPoint(p)), GetForegroundWindow() == c.p.s.saisie)
         };
-        let appuye = [VK_LBUTTON, VK_RBUTTON].iter().any(|k| unsafe { GetAsyncKeyState(k.0 as i32) } < 0);
-        if appuye && dehors || c.active && !devant {
+        if a_clique() && dehors || c.active && !devant {
             return self.fermer_le_centre();
         }
         c.active |= devant;
@@ -256,6 +256,7 @@ impl Etat {
         self.repeindre_le_centre()
     }
     pub fn clic_du_centre(&mut self, ou: (f32, f32), fermer: bool) -> Result<()> {
+        a_clique();
         match self.viser_dans_le_centre(ou) {
             Some(Sur::Effacer) if !fermer => {
                 self.tout_effacer();
@@ -307,4 +308,9 @@ impl Etat {
         }
         self.repeindre_le_centre()
     }
+}
+
+/// Un bouton de la souris est tenu, ou l'a été depuis la dernière question : un clic très court ne passe pas entre deux regards.
+fn a_clique() -> bool {
+    [VK_LBUTTON, VK_RBUTTON].iter().fold(false, |a, k| a | (unsafe { GetAsyncKeyState(k.0 as i32) } != 0))
 }

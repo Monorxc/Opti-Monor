@@ -28,7 +28,7 @@ def voir(quoi,s,jusqu=None):
 def rappeler(quoi,reste=25):
     titre(quoi); MONTREES.clear(); t=time.time(); toast(xml('Pour les Paramètres',racine='activationType="protocol" launch="ms-settings:about"')); attendre(carte,4); time.sleep(.6); f=carte()
     if not f: verifier(quoi+' : la carte',False); return
-    x=rect(f); u.PostMessageW(f,0x202,0,((x[2]-x[0])-200)&0xffff|((x[3]-x[1])-90)<<16); dire('   Paramètres ouverts après',attendre(parametres,20)); voir(quoi,reste); fermer(parametres()); photo(quoi.replace(' ','-')+'-fin')
+    x=rect(f); u.PostMessageW(f,0x202,0,((x[2]-x[0])-200)&0xffff|((x[3]-x[1])-120)<<16); dire('   Paramètres ouverts après',attendre(parametres,20)); voir(quoi,reste); fermer(parametres()); photo(quoi.replace(' ','-')+'-fin')
     dire('   repris après',attendre(bureau_a_nous,60)); time.sleep(3); dire('   finies pendant ce temps',list(MONTREES))
 Calme().mettre('Unrestricted'); time.sleep(2); une_prise('départ'); time.sleep(4)
 [ (envoyer(f'A{i+1}',(AID,'Essai.Deux')[i%2],tag=f'a{i}'),time.sleep(6)) for i in range(6)]

@@ -19,6 +19,11 @@ CARTE_S,LISTE_S,BARRE_S=CARTE+' - souris',LISTE+' - souris','Barre Opti Monor - 
 rappel=lambda x: xml(x,racine='scenario="reminder"',apres='<actions><action content="Fermer" arguments="dismiss" activationType="system"/></actions>')
 Calme().mettre('Unrestricted'); time.sleep(1); une_prise('départ'); time.sleep(5); dire('   écran',E_(),'devant',texte(u.GetForegroundWindow()))
 
+# D'abord comme la machine est : sur Windows 11, sa recherche garde parfois le clavier sans se montrer.
+def recherche_devant(): return classe(u.GetForegroundWindow())=='Windows.UI.Core.CoreWindow'
+if recherche_devant(): n=tk(NOIR); dire('   devant',texte(u.GetForegroundWindow())); une('la recherche de Windows a le clavier' if recherche_devant() else 'plein écran',xml('Pendant le jeu'),False,son=False); n.kill(); time.sleep(2)
+# Puis sans elle, ni les fenêtres de la machine, pour que nos fenêtres puissent prendre le clavier et que rien ne couvre la barre.
+[silence(f'taskkill /im {x} /f') for x in('wsl.exe','SearchHost.exe')]; [u.ShowWindow(f,6) for f in fenetres() if texte(f) and not masquee(f) and classe(f) not in('Progman','Shell_TrayWnd') and 'Opti Monor' not in texte(f)]; time.sleep(2); dire('   rangé, devant',texte(u.GetForegroundWindow()))
 titre('1. plein écran, le clavier ailleurs'); n=tk(NOIR); p=tk(PRENEUR); f=u.GetForegroundWindow(); dire('   devant',texte(f),classe(f)); verifier('le clavier est bien à une autre fenêtre',texte(f)=='preneur',texte(f)); une('sous un plein écran',xml('Pendant la vidéo'),False,son=False)
 p.kill(); time.sleep(1); n.kill(); time.sleep(3); verifier('rien après coup',not la(CARTE))
 n=tk(NOIR); q=fen('Windows.UI.Core.CoreWindow'); dire('   fenêtres de Windows',[(texte(f),nom_de(pid_de(f)),rect(f)) for f in q]); q=[f for f in q if nom_de(pid_de(f)).lower().startswith('search')]
@@ -44,10 +49,20 @@ titre('5. « Son des notifications »')
 def lu(depuis):
     r=ps1(f"Get-WinEvent -FilterHashtable @{{LogName='Security';Id=4663;StartTime=[DateTimeOffset]::FromUnixTimeMilliseconds({int(depuis*1000)}).LocalDateTime}} -ErrorAction SilentlyContinue | Where-Object {{$_.Properties[6].Value -like '*son.wav'}} | ForEach-Object {{ ([DateTimeOffset]$_.TimeCreated).ToUnixTimeMilliseconds().ToString()+' '+(Split-Path $_.Properties[11].Value -Leaf) }}",60) or ''
     return [(round(int(x.split()[0])/1000-depuis,2),x.split()[1]) for x in r.splitlines() if x.strip()]
-def son(quoi,x,attendu):
-    t=time.time(); toast(x); d=attendre(lambda:la(CARTE),3,.02); time.sleep(3); v=lu(t); verifier(quoi,(len(v)==1 and v[0][1]=='Barre.exe' and v[0][0]<1.5) if attendu else not v,f'carte {d} s, fichier lu {v}'); cliquer(0x208); attendre(lambda:not la(CARTE),3)
-son('allumé : une fois, avec la carte',xml('Avec son'),True); son('muette : rien',xml('Muette',apres='<audio silent="true"/>'),False)
-t=time.time(); [toast(xml(f'Rafale {i}')) for i in range(3)]; time.sleep(4); dire('   trois d\'un coup',lu(t)); time.sleep(7)
+# Le même fichier demandé deux fois n'est lu qu'une fois par Windows, qui le garde : un fichier neuf à chaque fois, sauf dans le contrôle « le même ».
+NEUFS=[rf'C:\essai\{i}-son.wav' for i in range(12)]
+for f in NEUFS: shutil.copy(r'C:\essai\son.wav',f)
+ps1("Get-ChildItem C:\\essai\\*-son.wav|ForEach-Object{$a=Get-Acl $_.FullName -Audit;$a.AddAuditRule((New-Object Security.AccessControl.FileSystemAuditRule('Everyone','ReadData','Success')));Set-Acl $_.FullName $a}",120)
+def neuf(): reg(CLE_SON,'',NEUFS.pop(0))
+def son(quoi,x,attendu,meme=False):
+    if not meme: neuf()
+    time.sleep(.5); t=time.time(); toast(x); d=attendre(lambda:la(CARTE),3,.02); time.sleep(3); v=lu(t)
+    if attendu is None: dire('  ',quoi,f'carte {d} s, fichier lu {v}')
+    else: verifier(quoi,(len(v)==1 and v[0][1]=='Barre.exe' and v[0][0]<1.5) if attendu else not v,f'carte {d} s, fichier lu {v}')
+    cliquer(0x208); attendre(lambda:not la(CARTE),3); time.sleep(.5)
+commande('--quitter'); time.sleep(3); ecrire_ini(Remplacer=1); lancer(); verifier('la place est reprise',prise()); time.sleep(5)
+son('allumé : une fois, avec la carte',xml('Avec son'),True); son('le même fichier, redemandé',xml('Le même'),None,True); son('un autre fichier : une fois',xml('Encore'),True); son('muette : rien',xml('Muette',apres='<audio silent="true"/>'),False)
+son('un rappel : sa sonnerie',rappel('Un rappel'),True); son('après un rappel : une fois',xml('Après'),True)
 commande('--quitter'); time.sleep(3); ecrire_ini(Remplacer=1,Tinte=0); lancer(); verifier('la place est reprise',prise()); time.sleep(5); dire('   Tinte',ini('Tinte')); son('coupé : la carte vient, sans son',xml('Son coupé ici'),False); son('coupé : encore',xml('Encore'),False)
 commande('--quitter'); time.sleep(3); ecrire_ini(Remplacer=1,Tinte=1); lancer(); verifier('la place est reprise encore',prise()); time.sleep(5); son('rallumé : une fois',xml('Rallumé'),True)
 commande('--quitter'); journal(40); dire('RÉSUMÉ',sum(x[0] for x in BILAN),'bons sur',len(BILAN),'ratés :',[x[1] for x in BILAN if not x[0]])
