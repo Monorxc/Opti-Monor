@@ -1,0 +1,144 @@
+début vrai
+07:56:34 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
+07:56:38 son : The command was successfully executed.
+1
+Running
+07:56:38    témoin : None
+07:56:38    réglage du calme : 0x0
+
+===== avec l'Explorateur, notre barre à côté
+07:56:48 photo avec
+07:56:48 OK     avec : aucune carte à nous 
+07:56:48    celle de Windows [(628, 568, 1024, 720)]
+07:56:53       évènement Dismissed +7.26 2
+
+===== ### LA PLACE EST PRISE
+07:56:58 OK     départ : la place est prise 0.86 s
+07:57:04 photo départ
+07:57:04 OK     les anciennes ne reviennent pas 
+07:57:04    SHQueryUserNotificationState ('0x0', 5, '0x4EF ->', 5)
+
+===== simple
+07:57:04 OK     simple : la carte arrive 0.08 s
+07:57:05 photo simple
+07:57:05 OK     simple : pas de bannière de Windows []
+07:57:06 OK     simple : son une fois, par la barre 07:57:04 \Device\HarddiskVolume5\a\Opti-Monor\Opti-Monor\prog\Barre.exe
+
+===== muette
+07:57:06 OK     muette : la carte arrive 0.08 s
+07:57:07 photo muette
+07:57:07 OK     muette : pas de bannière de Windows []
+07:57:08 OK     muette : son coupé personne
+
+===== le clic
+07:57:14 OK     le programme reçoit le clic (ouvert)[Essai.Clic|ouvrir=42&x=Ã©|0]
+07:57:14 OK     la carte est partie 
+
+===== un bouton
+07:57:15 photo boutons
+07:57:20 OK     le programme reçoit le bouton [Essai.Clic|oui=1|0]
+
+===== les mêmes boutons, sans programme pour les entendre
+07:57:21 photo sans-boutons
+
+===== un programme qui n'écoute pas
+07:57:26    fenêtres [('Notepad', 'Untitled - Notepad')]
+
+===== ne pas déranger
+07:57:27 ECHEC  ne pas déranger : pas de carte 0.08 s
+07:57:28 photo ne-pas-déranger
+07:57:28 OK     ne pas déranger : pas de bannière de Windows []
+07:57:29 OK     ne pas déranger : son coupé personne
+07:57:29    état ('0x0', 5, '0x4EF ->', 5)
+07:57:31 OK     et rien après coup 
+
+===== bannière coupée
+07:57:33 OK     bannière coupée : pas de carte None s
+07:57:34 photo bannière-coupée
+07:57:34 OK     bannière coupée : pas de bannière de Windows []
+
+===== son coupé
+07:57:34 OK     son coupé : la carte arrive 0.08 s
+07:57:35 photo son-coupé
+07:57:35 OK     son coupé : pas de bannière de Windows []
+07:57:36 OK     son coupé : son coupé personne
+07:57:36       +0.066 table [{'Id': 13, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+
+===== sans bannière demandée
+07:57:36       +0.306 table [{'Id': 14, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+07:57:36       évènement Dismissed +0.01 2
+07:57:37 ECHEC  sans bannière demandée : pas de carte 0.08 s
+07:57:38 photo sans-bannière-demandée
+07:57:38 OK     sans bannière demandée : pas de bannière de Windows []
+
+===== la même, mise à jour
+07:57:38       +1.599 table [{'Id': 15, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+07:57:39       +2.335 table [{'Id': 16, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+07:57:40 photo mise-à-jour
+07:57:40 OK     une seule carte 
+
+===== retirée par son programme
+07:57:40       +3.997 table [{'Id': 17, 'p': 1, 's': None, 'y': 'null', 'r': None, 'i': None}]
+07:57:41 photo rappel
+D:\a\Opti-Monor\Opti-Monor\outils\notif\vrai.py:56: DeprecationWarning: ToastNotificationHistory.remove_grouped_tag_with_id() is deprecated, use remove() instead
+  titre('retirée par son programme'); toast(xml('Retirée',racine='scenario="reminder"',apres='<actions><action content="Ok" arguments="a"/></actions>'),tag='r',group='g'); attendre(lambda:la(CARTE),3); time.sleep(.8); photo('rappel'); essai('retrait',lambda: TM.get_default().history.remove_grouped_tag_with_id('r','g',AID)); d=attendre(lambda:not la(CARTE),6); verifier('elle s\'en va aussi',d,d); cliquer(0x208)
+07:57:41    retrait : None
+07:57:42 OK     elle s'en va aussi 1.36
+
+===== une bulle
+07:57:43 OK     la bulle a sa carte 0.6
+07:57:44 photo bulle
+07:57:45 OK     le programme le sait montree
+fermee
+cliquee
+
+07:57:46    son personne
+
+===== plein écran
+07:57:58    devant TkTopLevel (0, 0, 1024, 768) état ('0x0', 2, '0x4EF ->', 2)
+
+===== en plein écran
+07:58:00 OK     en plein écran : pas de carte None s
+07:58:01 photo en-plein-écran
+07:58:01 OK     en plein écran : pas de bannière de Windows []
+07:58:01 OK     en plein écran : son coupé personne
+07:58:07 OK     rien après coup 
+07:58:07    état après ('0x0', 5, '0x4EF ->', 5)
+
+===== la liste
+07:58:07 OK     Windows + N l'ouvre 0.0
+07:58:08 photo liste
+07:58:08    devant Barre Opti Monor - liste des notifications - souris
+07:58:08 OK     Échap la ferme 
+07:58:10 OK     un clic ailleurs la ferme 
+
+===== dix d'un coup
+07:58:12 photo dix
+07:58:20 OK     elles partent 
+07:58:20    base intacte 23
+
+===== une adresse
+07:58:25 OK     l'adresse s'ouvre 4.21
+07:58:25 photo adresse
+07:58:28       évènement Dismissed +84.76 2
+07:58:34       évènement Dismissed +88.61 2
+07:58:41       évènement Dismissed +92.70 2
+07:58:51    repris après 26.24
+
+===== ### LE RETOUR
+07:59:03       évènement Dismissed +108.83 2
+07:59:09       évènement Dismissed +108.75 2
+07:59:22       évènement Dismissed +114.64 2
+07:59:28       évènement Dismissed +117.13 2
+07:59:34       évènement Dismissed +120.08 2
+07:59:40       évènement Dismissed +121.82 2
+07:59:41    bannières de Windows au retour [(0.0, [(628, 520, 1024, 720)]), (8.6, []), (15.6, [(628, 568, 1024, 720)]), (21.7, []), (27.8, [(628, 568, 1024, 720)])]
+07:59:41 photo retour
+   journal de la barre :
+       31/12 07:56:57 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:56:58 annonces de fichiers : elles circulent
+       31/12 07:57:37 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       31/12 07:58:51 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 07:58:51 annonces de fichiers : elles circulent
+07:59:41 RÉSUMÉ 34 bons sur 36 ratés : ['ne pas déranger : pas de carte', 'sans bannière demandée : pas de carte']
+code de fin : 0
