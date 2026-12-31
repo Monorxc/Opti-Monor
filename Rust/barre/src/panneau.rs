@@ -30,12 +30,18 @@ pub enum Detail {
     Reglages,
     /// Les icônes que Windows range derrière sa flèche.
     Caches,
+    /// Ce qui n'a pas la place sur la barre.
+    Reste,
     /// Le volume, la sortie audio et chaque programme.
     Son,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
     Avis(usize),
+    /// Derrière « … » : une icône près de l'heure, un programme, un élément.
+    Icone(usize),
+    Programme(usize),
+    Element(Genre),
     Teinter(Genre),
     Musique(Ordre),
     OuvrirOpti,
@@ -149,6 +155,10 @@ const RANG: f32 = 32.0;
 /// Côté d'une case dans le panneau des icônes rangées, et combien par ligne.
 const CASE: f32 = 40.0;
 const PAR_LIGNE: usize = 5;
+/// Le panneau de « … » : sa largeur, ses icônes par ligne, la hauteur d'un élément.
+const RESTE_PAR_LIGNE: usize = 8;
+const RESTE: f32 = 24.0 + RESTE_PAR_LIGNE as f32 * CASE;
+const RANG_RESTE: f32 = 38.0;
 /// Autant de programmes qu'il en tient dans le panneau du son ; le mélangeur de Windows montre le reste.
 const VOIX_MONTREES: usize = 6;
 /// Les façons de montrer une batterie.
@@ -386,6 +396,7 @@ impl Barre {
                 let n = self.caches.len().max(1);
                 (24.0 + n.min(PAR_LIGNE) as f32 * CASE, 24.0 + n.div_ceil(PAR_LIGNE) as f32 * CASE)
             }
+            Detail::Reste => (RESTE, self.places_du_reste().1),
             Detail::Son => (340.0, self.haut_son()),
             Detail::Ilot(Genre::Pilule) => self.dim_pilule(),
             Detail::Ilot(Genre::Mode) => (300.0, if self.opti.is_some() { 218.0 } else { 134.0 }),
@@ -430,13 +441,14 @@ impl Barre {
         let Some(style) = self.style.clone_leger() else { return Ok(()) };
         let k = self.k;
         let ancre = match d {
-            Detail::Ilot(g) if self.ilot(g).place.w > 0.0 => self.place_de(Cible::Ilot(g)),
-            Detail::Caches if self.ilot(Genre::Avis).place.w > 0.0 && !self.caches.is_empty() => self.place_de(Cible::Caches),
-            Detail::Son if self.ilot(Genre::Son).place.w > 0.0 => self.place_de(Cible::Son),
-            Detail::Son if self.ilot(Genre::Pilule).place.w > 0.0 => self.place_de(Cible::Ilot(Genre::Pilule)),
+            Detail::Reste if self.ilot(Genre::Reste).place.w > 0.0 => self.place_de(Cible::Reste),
+            Detail::Ilot(g) if self.a_sa_place(g) => self.place_de(Cible::Ilot(g)),
+            Detail::Caches if self.a_sa_place(Genre::Avis) && !self.caches.is_empty() => self.place_de(Cible::Caches),
+            Detail::Son if self.a_sa_place(Genre::Son) => self.place_de(Cible::Son),
+            Detail::Son if self.a_sa_place(Genre::Pilule) => self.place_de(Cible::Ilot(Genre::Pilule)),
             // Ouverts depuis la pilule, sans avoir leur propre élément sur la barre.
-            Detail::Ilot(Genre::Heure | Genre::Batteries) if self.ilot(Genre::Pilule).place.w > 0.0 => self.place_de(Cible::Ilot(Genre::Pilule)),
-            Detail::Caches | Detail::Son => return self.fermer_panneau(),
+            Detail::Ilot(Genre::Heure | Genre::Batteries) if self.a_sa_place(Genre::Pilule) => self.place_de(Cible::Ilot(Genre::Pilule)),
+            Detail::Caches | Detail::Reste | Detail::Son => return self.fermer_panneau(),
             Detail::Ilot(_) => return self.fermer_panneau(),
             // « Personnaliser » se met au bout de la barre, pour qu'on voie les îlots changer.
             Detail::Reglages => {
@@ -486,7 +498,8 @@ impl Barre {
         if let Some(d) = self.panneau.ouvert.filter(|_| !self.panneau.tient_quelque_chose()) {
             // La musique qui s'arrête retire sa tuile.
             let r = self.panneau.p.verre.target().rect;
-            if d == Detail::Ilot(Genre::Pilule) && (self.dim_detail(d).1 * self.k - r.h).abs() > 2.0 {
+            let parti = d == Detail::Reste && self.ilot(Genre::Reste).place.w == 0.0;
+            if parti || matches!(d, Detail::Ilot(Genre::Pilule) | Detail::Reste) && (self.dim_detail(d).1 * self.k - r.h).abs() > 2.0 {
                 return self.replacer_panneau();
             }
             self.peindre_panneau()?;
@@ -562,10 +575,13 @@ impl Barre {
             }
             return Ok(());
         }
-        if let Some((_, Action::Avis(n))) = self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).copied() {
-            if let Some(a) = self.caches.get(n) {
-                self.suivi_avis.cliquer(a, Clic::Droit, self.pointeur());
+        match self.panneau.survol.and_then(|n| self.panneau.zones.get(n)).map(|z| z.1) {
+            Some(Action::Avis(n)) => self.caches.get(n).into_iter().for_each(|a| self.suivi_avis.cliquer(a, Clic::Droit, self.pointeur())),
+            Some(Action::Icone(n)) => self.avis.get(n).into_iter().for_each(|a| self.suivi_avis.cliquer(a, Clic::Droit, self.pointeur())),
+            Some(Action::Programme(n)) => {
+                let _ = unsafe { PostMessageW(Some(self.s.f), crate::M_MENU, WPARAM(crate::DU_RESTE + n), LPARAM(0)) };
             }
+            _ => {}
         }
         Ok(())
     }
@@ -595,6 +611,9 @@ impl Barre {
                 }
                 return self.fermer_panneau();
             }
+            Action::Icone(n) => return self.agir_sur(Cible::Avis(n)),
+            Action::Programme(n) => return self.agir_sur(Cible::Programme(n)),
+            Action::Element(g) => return self.agir_sur(Barre::cible_de(g)),
             Action::Teinter(g) => {
                 self.reglages.teinter(g, COULEURS.len() as u8);
                 return self.appliquer(true);
@@ -745,9 +764,11 @@ impl Barre {
         let (l, h) = self.dim_detail(d);
         let mut zones = vec![];
         let images: Vec<(String, Option<Rc<Bitmap>>)> = if d == Detail::Son { self.panneau.son.voix.iter().map(|v| (self.c.nom(&v.cle, &v.chemin), if v.chemin.is_empty() { None } else { self.c.icone(&v.cle, &v.chemin).flatten() })).collect() } else { vec![] };
+        let programmes: Vec<Option<Rc<Bitmap>>> = if d == Detail::Reste { self.entrees.iter().skip(self.cases.len()).map(|e| self.c.icone(&e.cle, &e.chemin).flatten()).collect() } else { vec![] };
         self.panneau.p.calque.paint(l, h, self.k, |p| match d {
             Detail::Reglages => self.peindre_reglages(p, l, &mut zones),
             Detail::Caches => self.peindre_caches(p, &mut zones),
+            Detail::Reste => self.peindre_reste(p, &programmes, &mut zones),
             Detail::Son => self.peindre_son(p, l, h, &images, &mut zones),
             Detail::Ilot(Genre::Pilule) => self.peindre_pilule(p, &mut zones),
             Detail::Ilot(g) => self.peindre_detail(p, g, l, h, &mut zones),
@@ -763,10 +784,84 @@ impl Barre {
                 p.fill(z.inset(2.0, 2.0), 11.0, self.palette.raised);
             }
             match self.image_avis(&a.id) {
-                Some(b) => p.image_fit(&b, z.center(18.0, 18.0), 1.0),
+                Some(b) => p.image_fit(&crate::encre::pour(&b, self.palette.dark), z.center(18.0, 18.0), 1.0),
                 None => p.icon('\u{ECAA}', z, 15.0, self.palette.dim),
             }
             zones.push((z, Action::Avis(n)));
+        }
+    }
+
+    // ---------------------------------------------------- Le reste de la barre ------
+
+    /// Où va chaque chose : les programmes en trop, les éléments repliés, puis les icônes près de l'heure. Et la hauteur du panneau.
+    fn places_du_reste(&self) -> (Vec<(Rect, Action)>, f32) {
+        let mut v = vec![];
+        let mut y = 12.0;
+        let grille = |v: &mut Vec<(Rect, Action)>, y: &mut f32, l: Vec<Action>| {
+            if l.is_empty() {
+                return;
+            }
+            let n = l.len();
+            v.extend(l.into_iter().enumerate().map(|(i, a)| (rect(12.0 + (i % RESTE_PAR_LIGNE) as f32 * CASE, *y + (i / RESTE_PAR_LIGNE) as f32 * CASE, CASE, CASE), a)));
+            *y += n.div_ceil(RESTE_PAR_LIGNE) as f32 * CASE + 6.0;
+        };
+        grille(&mut v, &mut y, if self.en_trop() > 0 { (self.cases.len()..self.entrees.len()).map(Action::Programme).collect() } else { vec![] });
+        // Dans l'ordre de la barre.
+        for p in self.reglages.ilots.iter().filter(|p| self.replie(p.genre) && p.genre != Genre::Avis) {
+            v.push((rect(12.0, y, RESTE - 24.0, RANG_RESTE), Action::Element(p.genre)));
+            y += RANG_RESTE;
+        }
+        if self.replie(Genre::Avis) {
+            y += if v.is_empty() { 0.0 } else { 6.0 };
+            grille(&mut v, &mut y, (0..self.avis.len()).map(Action::Icone).chain((0..self.caches.len()).map(Action::Avis)).collect());
+        }
+        (v, y + 6.0)
+    }
+    fn peindre_reste(&self, p: &mut Painter, programmes: &[Option<Rc<Bitmap>>], zones: &mut Vec<(Rect, Action)>) {
+        let pal = &self.palette;
+        *zones = self.places_du_reste().0;
+        for (n, (z, a)) in zones.iter().enumerate() {
+            let dessus = self.panneau.survol == Some(n);
+            let image = |p: &Painter, i: Option<Rc<Bitmap>>, cote: f32| match i {
+                Some(b) => p.image_fit(&crate::encre::pour(&b, pal.dark), z.center(cote, cote), 1.0),
+                None => p.icon('\u{ECAA}', *z, 15.0, pal.dim),
+            };
+            if dessus && !matches!(a, Action::Element(Genre::Fenetre)) {
+                p.fill(z.inset(2.0, 2.0), 11.0, pal.raised);
+            }
+            match a {
+                Action::Programme(i) => {
+                    let e = &self.entrees[*i];
+                    let actif = e.fenetres.contains(&self.devant);
+                    image(p, programmes.get(i - self.cases.len()).cloned().flatten(), 24.0);
+                    // Le même repère que sur la barre.
+                    match (actif, e.fenetres.len().min(3)) {
+                        (true, _) => p.fill(rect(z.cx() - 7.0, z.bottom() - 5.0, 14.0, 3.0), 1.5, pal.text),
+                        (false, f) => (0..f).for_each(|i| p.circle(z.cx() + (i as f32 - (f as f32 - 1.0) / 2.0) * 5.0, z.bottom() - 3.5, 1.6, pal.dim)),
+                    }
+                }
+                Action::Icone(i) => image(p, self.avis.get(*i).and_then(|a| self.image_avis(&a.id)), 18.0),
+                Action::Avis(i) => image(p, self.caches.get(*i).and_then(|a| self.image_avis(&a.id)), 18.0),
+                Action::Element(g) => {
+                    crate::modifier::peindre_dessin(p, Some(*g), rect(z.x + 6.0, z.y, 28.0, z.h), 15.0, pal);
+                    // Ce qu'il montrait sur la barre, au bout de la ligne ; un bouton n'a que son nom.
+                    let m = match g {
+                        Genre::Mode | Genre::Systeme | Genre::Batteries | Genre::Pilule | Genre::Langue => self.contenu(*g, false),
+                        _ => vec![],
+                    };
+                    let l = crate::dessin::largeur(&m, p.shared()).min(z.w - 130.0);
+                    let nom = match (g, &self.piste, self.titre_de_devant()) {
+                        (Genre::Musique, Some(m), _) => m.titre.clone(),
+                        (Genre::Fenetre, _, Some((nom, titre))) => if titre.is_empty() { nom } else { titre },
+                        _ => t(g.nom()).to_string(),
+                    };
+                    p.text(&nom, rect(z.x + 42.0, z.y, z.w - 42.0 - l - 16.0, z.h), style(12.5, 550, pal.text, Align::Left));
+                    if l > 0.0 {
+                        p.inner(rect(z.right() - l - 8.0, z.y, l, z.h), |p| crate::dessin::peindre(&m, p, 0.0, pal));
+                    }
+                }
+                _ => {}
+            }
         }
     }
 
@@ -900,7 +995,7 @@ impl Barre {
                 }
                 let (nom, image) = images.get(n).map_or(("", &None), |i| (i.0.as_str(), &i.1));
                 match image {
-                    Some(i) => p.image_fit(i, z.center(20.0, 20.0), if v.muette { 0.4 } else { 1.0 }),
+                    Some(i) => p.image_fit(&crate::encre::pour(i, pal.dark), z.center(20.0, 20.0), if v.muette { 0.4 } else { 1.0 }),
                     None => p.icon(if v.chemin.is_empty() { '\u{E7F3}' } else { '\u{ECAA}' }, z, 15.0, if v.muette { pal.faint } else { pal.text }),
                 }
                 if v.muette {

@@ -251,6 +251,7 @@ def s_recents():
             r2,p2=creer(SERVEURS['ApplicationDocumentLists'],'{3C594F9F-9F30-47A1-979A-C9E83D3D0A06}',1); a=appel(p2,3,n,types=[W.LPCWSTR]); q=C.c_void_p(); b=appel(p2,4,0,0,C.cast(C.byref(gu('{92CA9DCD-5622-4BBA-A805-5E9F541BD8C9}')),C.c_void_p),C.cast(C.byref(q),C.c_void_p),types=[C.c_int,W.UINT,C.c_void_p,C.c_void_p]); z=W.UINT(); q.value and appel(q,3,C.cast(C.byref(z),C.c_void_p)); v[n]=(hex(a),hex(b),z.value)
     return dict(ok=r==0,creer=hex(r),listes=v)
 
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sondes_b.py'),encoding='utf-8').read(),'sondes_b.py','exec'))
 try: R=globals()['s_'+NOM]()
 except Exception: R=dict(ok=False,erreur=traceback.format_exc()[-700:])
 json.dump(R,open(REP+'.tmp','w',encoding='utf-8'),ensure_ascii=False,default=str); os.replace(REP+'.tmp',REP); os._exit(0)

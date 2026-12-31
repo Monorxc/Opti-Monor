@@ -1,4 +1,4 @@
-# Barre Opti Monor (essai 0.5.2)
+# Barre Opti Monor (essai 0.5.3)
 
 Barre des tâches flottante en Rust. Elle se pose à côté de celle de Windows ou, si on le demande, à sa place.
 Fichier livré : `Application\Lanceur\Barre.exe`. Clic droit dessus : « Modifier la barre » ou « Fermer la barre ».
@@ -69,6 +69,8 @@ le leur a demandé (`Application\Donnees\barres.txt`).
   pilule, clé USB, micro utilisé, langue du clavier, réseau, volume, autres icônes, date, fenêtre de devant). Chacun se glisse d'un îlot à l'autre, d'un écran à l'autre, ou hors de la barre pour le retirer ; un îlot vide disparaît.
   Trois tailles prêtes (40, 48 et 58 de haut), ou hauteur, icônes et écart au choix. Annuler, et retour au départ.
   Clic droit sur un élément : Retirer, Déplacer, Taille.
+- **Quand la place manque** (écran debout, texte agrandi, beaucoup de programmes) : rien ne se chevauche. Les îlots se réduisent, puis passent derrière « … » dans
+  un ordre fixe (`place.rs`) ; un clic y montre tout. Démarrer, les premiers programmes et l'heure restent toujours.
 - **Dispositions** (onglet Modèles) : Îlots, Windows 11, À gauche et Fil, en un clic, qu'« Annuler » défait. Les siennes : garder, nommer, reprendre, retirer,
   exporter, importer (dix au plus). Un fichier `.disposition` est un petit texte, dans le dossier `dispositions` à côté de `barre.ini` : la place
   des éléments, la pilule et l'allure. Jamais les programmes épinglés, les appareils ni un dossier. À l'importation, seul ce que la barre connaît est lu.
@@ -79,7 +81,7 @@ le leur a demandé (`Application\Donnees\barres.txt`).
 - **Batteries** : le pourcentage dans l'anneau, sur l'icône, ou rien ; appareils au choix, les mêmes partout.
 - **Programmes** : ouverts et épinglés, avec le logo Windows ou non. Clic : montre, réduit ou passe à la fenêtre suivante.
   Clic du milieu : nouvelle fenêtre. Clic droit : épingler, fermer. Titres et aperçus en direct au choix.
-- **Recherche** : applications, réglages de Windows, fichiers, calculs, Web ; ou celle de Windows.
+- **Recherche** : s'ouvre au-dessus de son bouton, au milieu de l'écran s'il y est. Vide, elle montre les programmes épinglés au menu Démarrer de Windows s'ils sont lus. Applications, réglages de Windows, fichiers, calculs, Web ; ou celle de Windows.
 - **Icônes de Windows** : chacune se retire et se déplace seule. Clé USB et micro ne se montrent que quand ils servent, la langue à partir de deux claviers. Molette : volume.
 - **Clic du milieu dans le vide** : rien, le bureau, couper le son ou le Gestionnaire des tâches.
 - **Verre clair** : le fond d'écran se voit à travers ; il s'assombrit quand une fenêtre passe dessous. Une couleur par îlot si on veut.
@@ -224,7 +226,8 @@ Depuis ce dossier :
 
 La version `scenario` refuse de toucher à la barre de Windows sur le vrai bureau. À lancer sur un bureau invisible (`CreateDesktop`) :
 
-    Barre.exe --scenario      188 vérifications, résultat dans scenario.txt
+    Barre.exe --scenario      215 vérifications, résultat dans scenario.txt
+    Barre.exe --largeurs      des écrans de toutes les largeurs, couchés et debout : photos et vérifications
     Barre.exe --remplace      30 vérifications du remplacement, avec faux-bureau.exe --barres et --appli 3
     Barre.exe --photos        photos de la barre avec de fausses fenêtres
     Barre.exe --glisser       fluidité d'une réglette

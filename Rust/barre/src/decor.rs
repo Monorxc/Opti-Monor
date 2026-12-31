@@ -182,7 +182,7 @@ impl Decor {
             for x in 0..l {
                 let c = d.voir((x as f32 + 0.5) / l as f32 * dim.0, (y as f32 + 0.5) / h as f32 * dim.1);
                 // Un grain d'un ton : sinon un dégradé sombre fait des marches.
-                let grain = ((x * 7 + y * 13 + (x * y) % 11) % 16) as f32 / 16.0;
+                let grain = verre::grain(x as usize, y as usize);
                 px.extend(c.map(|v| (v + grain).clamp(0.0, 255.0) as u8));
                 px.push(255);
             }
@@ -268,9 +268,8 @@ pub struct Bord {
 
 impl Bord {
     pub fn nouveau(gfx: &Rc<Gfx>, g: &Glass) -> Result<Bord> {
-        let mut plaque = Plaque::nouvelle(gfx)?;
-        // La fumée du milieu est peinte par la plaque de Smooth, qui sait bouger ; ici, rien que le bord.
-        plaque.calcul.creux = true;
+        // Posée, elle cache la plaque de Smooth, qui ne se voit que pendant un mouvement.
+        let plaque = Plaque::nouvelle(gfx)?;
         g.under(&plaque.racine)?;
         fade(&plaque.racine, None, 0.0, Duration::ZERO, Duration::ZERO)?;
         Ok(Bord { plaque, voile: 0.0, couvert: false, fait: None, montre: false })

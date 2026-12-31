@@ -110,5 +110,31 @@ if ETAPE=='run':
         os.path.exists(T) and os.remove(T); silence('taskkill /im explorer.exe /f'); time.sleep(2); [silence(f'taskkill /pid {x["pid"]} /f') for x in des('explorer.exe')]
         ps1(r"Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse -Force" if cas!='normal' else "1"); d=time.time(); S.Popen([r'C:\Windows\explorer.exe'],**RIEN); attendre(explorateur_la,30); dire(cas,'Explorateur là en',round(time.time()-d,1)); time.sleep(75)
         dire(cas,[(a,round(float(b)-d,1)) for a,b in (l.split() for l in open(T))] if os.path.exists(T) else 'aucun départ'); dire(ps1(r"Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse | % { $_.Name; $_.Property }"))
+def poser(noms,phase): return tour(phase,noms)
+if ETAPE=='mesures':
+    N_='annonces dossier_ouvert echelle executer_ou place32 transferts'.split()
+    poser(N_,'avec'); place(); photo('place'); poser(N_+['tache'],'sans'); journal(30)
+    titre('Le retour de l\'Explorateur'); commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(8); dire('programmes',{x['nom']:x['pid'] for x in processus() if x['nom'] in('explorer.exe','Barre.exe')}); poser(['annonces','dossier_ouvert'],'après'); commande('--quitter')
+if ETAPE=='marques':
+    R=r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'; T=os.path.abspath('departs.txt'); I=os.path.abspath('marque.py'); open(I,'w').write(f'import time,sys;open(r"{T}","a").write(sys.argv[1]+" %.1f\\n"%time.time())')
+    silence(f'reg add {R} /v essai /d "\\"{sys.executable}\\" \\"{I}\\" run" /f'); ST=os.path.join(os.environ['APPDATA'],r'Microsoft\Windows\Start Menu\Programs\Startup'); os.makedirs(ST,exist_ok=True); open(os.path.join(ST,'essai.cmd'),'w').write(f'@"{sys.executable}" "{I}" dossier\n')
+    M=r"Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse | % { $_.PSChildName } | sort -unique"; lire=lambda: open(T).read().split('\n') if os.path.exists(T) else []
+    for cas in('marques là','marques absentes'):
+        os.path.exists(T) and os.remove(T)
+        if cas=='marques absentes': ps1(r"Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\SessionInfo' -Recurse | ? { $_.PSChildName -like '*HasBeenRun' } | Remove-Item -Force")
+        dire(cas,ps1(M).split()); place(); dire('à la prise',lire()); commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(45); dire('après le retour',lire(),ps1(M).split()); commande('--quitter'); time.sleep(3); journal(12)
+if ETAPE=='runtime':
+    E=r'C:\Windows\System32\ShellAppRuntime.exe'; dire('présent',os.path.exists(E),ps1(f"(Get-Item '{E}' -ErrorAction SilentlyContinue).VersionInfo.FileVersion"))
+    a=instant(); mem=lambda: sum(x['privee'] for x in processus())//1024//1024
+    place(); time.sleep(5); poser(['serveurs','reglages'],'sans'); u.GetTaskmanWindow.restype=H
+    qui_=lambda f: (classe(f),nom_de(pid_de(f))) if f else None
+    if os.path.exists(E) and bureau_a_nous():
+        m0=mem(); dire('mémoire de tout (Mo)',m0,'bureau',qui_(u.GetShellWindow()),'touche Windows',qui_(u.GetTaskmanWindow())); d=time.time(); p=S.Popen([E],**RIEN)
+        for s in(3,10,20):
+            time.sleep(max(0,s-(time.time()-d))); dire(f'après {s} s : vit',p.poll() is None,'code',p.poll(),'| mémoire de tout',mem(),'| les siens',[(x['nom'],x['privee']//1024//1024) for x in processus() if x['pid']==p.pid],'| bureau',qui_(u.GetShellWindow()),'| touche',qui_(u.GetTaskmanWindow()),'| devant',qui_(u.GetForegroundWindow()))
+        photo('runtime'); 
+        for n in('reglages','magasin','serveurs','changements','virtuels'): q,t=sonde(n,'runtime'); dire(n,t,json.dumps(q,ensure_ascii=False)[:900])
+        photo('runtime-apres'); b=instant(); dire('programmes venus',{n:c for n,c in b['programmes'].items() if n not in a['programmes']}); dire('mémoire de tout',mem()); p.kill(); time.sleep(3); dire('arrêté : bureau',qui_(u.GetShellWindow()),'touche',qui_(u.GetTaskmanWindow()),'mémoire',mem()); poser(['reglages'],'sans')
+    commande('--rendre'); dire('revenu en',attendre(explorateur_la,40)); time.sleep(5); poser(['reglages'],'avec'); commande('--quitter'); journal(30)
 titre('BILAN '+ETAPE); print(sum(x[0] for x in BILAN),'réussis,',sum(not x[0] for x in BILAN),'ratés'); [print('   raté :',x[1]) for x in BILAN if not x[0]]
 os._exit(1 if ETAPE=='controle' and any(not x[0] for x in BILAN) else 0)

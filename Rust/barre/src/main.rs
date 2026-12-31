@@ -14,6 +14,7 @@
 #![windows_subsystem = "windows"]
 mod aide;
 mod ancien;
+mod annonces;
 mod alttab;
 mod apercu;
 mod avis;
@@ -29,6 +30,7 @@ mod dispositions;
 mod donnees;
 mod dossier;
 mod droits;
+mod encre;
 mod etats;
 mod evenements;
 mod explorateur;
@@ -36,8 +38,10 @@ mod fenetres;
 mod fond;
 mod grandeur;
 mod hdr;
+mod icones;
 mod index;
 mod interface;
+mod environnement;
 mod epingles;
 mod jeu;
 mod langue;
@@ -49,6 +53,7 @@ mod modifier;
 mod musique;
 mod panneau;
 mod pilule;
+mod place;
 mod plateau;
 mod raccourcis;
 mod ranger;
@@ -61,6 +66,7 @@ mod secours;
 mod son;
 mod surface;
 mod systeme;
+mod taches;
 mod touches;
 mod traycompact;
 mod widgets;
@@ -112,8 +118,12 @@ const M_REMPLACER: u32 = WM_APP + 11;
 pub const M_SON: u32 = WM_APP + 12;
 /// Notre bureau est prêt, il tient l'interface de Windows, ou il s'est arrêté (voir `bureau`).
 pub const M_BUREAU: u32 = WM_APP + 13;
-/// Le petit menu des clés USB (0) ou des claviers (1).
+/// Le petit menu des clés USB (0) ou des claviers (1) ; à partir de deux, celui d'une tuile ; à partir de `DU_RESTE`, celui d'un programme.
 pub const M_MENU: u32 = WM_APP + 14;
+/// Un programme derrière « … » a le même menu que sur la barre.
+pub const DU_RESTE: usize = 1000;
+/// Un programme change son avancement ou sa pastille (`taches`).
+pub const M_TACHES: u32 = WM_APP + 15;
 /// La souris est-elle encore là ? Vérifié après un menu.
 pub const T_SOURIS_VIDE: usize = 1;
 /// Relire les fenêtres : posée par `evenements::bientot`, une seule fois pour toute une rafale.
@@ -629,6 +639,7 @@ fn battre(tout: bool) -> Option<Result<()>> {
         .unwrap_or(false);
         oublier_la_recherche();
         memoire::suivre();
+        environnement::suivre();
         // Une journée de petits dessins (l'heure, la musique, les icônes) laisse des restes que rien d'autre ne rendrait.
         if OREILLES.with(|o| o.borrow().range.is_none_or(|r| r.elapsed() > Duration::from_secs(230))) {
             unsafe { SetTimer(Some(chef()), T_MENAGE, 1500, None) };
@@ -860,6 +871,13 @@ fn menu(ici: HWND) -> Result<()> {
     }
 }
 
+fn menu_du_reste(ici: HWND, n: usize) -> Result<()> {
+    avec(ici, |b| b.vise = Some(Cible::Programme(n)));
+    let r = menu(ici);
+    avec(ici, |b| b.vise = None);
+    r
+}
+
 /// Le clic droit sur une tuile de la pilule ouverte.
 fn menu_tuile(ici: HWND, w: widgets::Widget) -> Result<()> {
     let Some((f, large)) = avec(ici, |b| {
@@ -1027,6 +1045,9 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 raccourcis::langue(l.0 & 4 != 0);
             }
             return LRESULT(0);
+        }
+        if premier {
+            taches::suivre(quoi, l.0);
         }
         toutes(|b| b.nouvelle_de_windows(quoi, l.0));
         // Le clavier a changé de langue, ou la fenêtre devant a la sienne.
@@ -1204,6 +1225,8 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     #[cfg(feature = "scenario")]
                     scenario::DISPOSITIONS => scenario::dispositions(b),
                     #[cfg(feature = "scenario")]
+                    scenario::LARGEURS => scenario::largeurs(b),
+                    #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
                     #[cfg(feature = "scenario")]
                     scenario::GLISSER => scenario::glisser(b),
@@ -1230,13 +1253,17 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }))
         }
         M_MENU => {
-            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
+            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else if w.0 >= DU_RESTE { menu_du_reste(f, w.0 - DU_RESTE) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
             return LRESULT(0);
         }
         // Une clé USB arrive ou s'en va.
         WM_DEVICECHANGE if premier && matches!(w.0, 0x8000 | 0x8004) => {
             avec(f, |b| b.c.etats.cles());
             return LRESULT(1);
+        }
+        M_TACHES => {
+            let v = taches::relever();
+            return fait("avancement", toutes(|b| b.nouvelles_taches(&v)));
         }
         M_SON => return fait("son", avec(f, |b| b.lire_son())),
         M_AVIS => {
@@ -1424,6 +1451,13 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 n => b.molette_panneau(n),
             }));
         }
+        WM_MOUSEWHEEL if ici == Some(Ou::Recherche) => {
+            let delta = (w.0 >> 16) as i16 as i32;
+            return fait("molette", avec(f, |b| match b.crans(delta) {
+                0 => Ok(()),
+                n => b.molette_recherche(n),
+            }));
+        }
         WM_KEYDOWN if ici == Some(Ou::Panneau) => return fait("clavier", avec(f, |b| b.touche_panneau(VIRTUAL_KEY(w.0 as u16)))),
         WM_CHAR if ici == Some(Ou::Panneau) => return fait("clavier", avec(f, |b| char::from_u32(w.0 as u32).map_or(Ok(()), |c| b.lettre_panneau(c)))),
         WM_KEYDOWN if ici == Some(Ou::Recherche) => return fait("clavier", avec(f, |b| b.touche(VIRTUAL_KEY(w.0 as u16)))),
@@ -1447,8 +1481,14 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_CLOSE if !premier => return if ici == Some(Ou::Recherche) { fait("recherche", avec(f, |b| b.fermer_recherche())) } else { LRESULT(0) },
         // L'échelle d'un écran ne regarde que la barre qui y est ; le reste est dit à toutes nos fenêtres, une seule suffit.
         WM_DISPLAYCHANGE | WM_SETTINGCHANGE | WM_DPICHANGED if premier || barre && m == WM_DPICHANGED => {
+            if m == WM_SETTINGCHANGE {
+                environnement::change(l);
+            }
             // Les écrans mettent un instant à se ranger.
             let place = m == WM_SETTINGCHANGE && w.0 as u32 == SPI_SETWORKAREA.0;
+            if remplacer::actif() {
+                icones::remettre();
+            }
             if place && remplacer::actif() {
                 return LRESULT(0); // c'est nous qui venons de la réserver
             }
@@ -1535,7 +1575,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
         let f = s.f;
@@ -1594,7 +1634,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }
@@ -1774,6 +1814,9 @@ fn main() {
             noter(&format!("le bureau n'a pas pu s'ouvrir : {e}"));
         }
         std::process::exit(bureau::FIN_VOULUE);
+    }
+    if let Some(f) = apres(&args, "--icones") {
+        std::process::exit(icones::commande(f));
     }
     if let Some(n) = args.iter().position(|a| a == "--secours") {
         let lire = |i: usize| args.get(n + i).and_then(|a| a.parse::<isize>().ok()).unwrap_or(0);

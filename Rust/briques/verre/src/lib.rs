@@ -174,13 +174,14 @@ pub struct Matiere {
 #[derive(Default)]
 pub struct Calcul {
     lentille: Option<Lentille>,
-    masque: Vec<u8>,
     eclat: Vec<(u32, u8)>,
     px: Vec<u8>,
     /// Ce qu'il a fallu de fumée la dernière fois.
     pub fumee: f32,
-    /// Le milieu reste vide : la fumée y est peinte par quelqu'un d'autre.
-    pub creux: bool,
+}
+/// Un grain d'un ton : sinon un dégradé sombre fait des marches.
+pub fn grain(x: usize, y: usize) -> f32 {
+    ((x * 7 + y * 13 + (x * y) % 11) % 16) as f32 / 16.0
 }
 /// Une plaque à éclairer : sa forme, son coin dans la fenêtre et sa matière.
 pub struct Travail<'a> {
@@ -198,7 +199,6 @@ impl Calcul {
         }
         if self.lentille.as_ref().is_none_or(|l| l.forme != forme) {
             let l = Lentille::nouvelle(forme);
-            self.masque = l.masque();
             self.eclat = reflet(forme, m.reflet).chunks_exact(4).enumerate().filter(|e| e.1[3] > 0).map(|(i, e)| (i as u32 * 4, e[3])).collect();
             self.lentille = Some(l);
         }
@@ -208,17 +208,21 @@ impl Calcul {
         let pire = genant(sous, (0.0, 0.0, forme.l as f32, forme.h as f32), clarte(t) < 0.4);
         let f = teinte(pire, t, bvr(m.texte), m.contraste, m.mini);
         self.fumee = f;
-        // Le milieu : rien que la fumée. Le fond est déjà là, dessous.
-        let plein = if self.creux { [0; 4] } else { [t[0] * f, t[1] * f, t[2] * f, 255.0 * f].map(|v| v as u8) };
-        let large = forme.l as usize;
-        let ligne = plein.repeat(large);
-        self.px.resize(self.masque.len() * 4, 0);
-        for (y, (rang, masque)) in self.px.chunks_exact_mut(large * 4).zip(self.masque.chunks_exact(large)).enumerate() {
-            rang.copy_from_slice(&ligne);
-            let coins = forme.rayon as usize + 2;
-            if y < coins || y + coins >= forme.h as usize {
-                for (p, a) in rang.chunks_exact_mut(4).zip(masque).filter(|x| *x.1 < 255) {
-                    p.iter_mut().for_each(|v| *v = (*v as u32 * *a as u32 / 255) as u8);
+        // Le milieu est peint ici, fond compris, comme le bord. Laissé à la fumée que Windows pose sur le fond, il se détachait comme un
+        // rectangle plus clair sur un écran en HDR : Windows y mélange de la lumière, pas des valeurs. Le fond est adouci : un point sur
+        // quatre suffit. Les coins sont dans le bord, qui les découpe.
+        let (large, haute) = (forme.l as usize, forme.h as usize);
+        self.px.clear();
+        self.px.resize(large * haute * 4, 0);
+        let b = l.debut();
+        for y in (b..haute.saturating_sub(b)).step_by(2) {
+            for x in (b..large.saturating_sub(b)).step_by(2) {
+                let s = sous(x as f32 + 1.0, y as f32 + 1.0);
+                let c = [0, 1, 2].map(|i| s[i] * (1.0 - f) + t[i] * f);
+                for (x, y) in [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)].into_iter().filter(|p| p.0 < large && p.1 < haute) {
+                    let (o, g) = ((y * large + x) * 4, grain(x, y));
+                    (0..3).for_each(|i| self.px[o + i] = (c[i] + g) as u8);
+                    self.px[o + 3] = 255;
                 }
             }
         }
@@ -232,7 +236,8 @@ impl Calcul {
                 let s = if p.t < 0.98 { doux.voir(x, y) } else { c };
                 let k = f * (1.0 - (1.0 - m.bord) * p.t);
                 let o = p.ou as usize * 4;
-                (0..3).for_each(|i| px[o + i] = (((s[i] + (c[i] - s[i]) * p.t) * (1.0 - k) + t[i] * k) * p.a) as u8);
+                let g = grain(p.x as usize, p.y as usize);
+                (0..3).for_each(|i| px[o + i] = (((s[i] + (c[i] - s[i]) * p.t) * (1.0 - k) + t[i] * k + g).min(255.0) * p.a) as u8);
                 px[o + 3] = (255.0 * p.a) as u8;
             },
         );
@@ -300,7 +305,7 @@ impl Plaque {
     }
     /// Garde l'image à l'écran, et rend ce qui a servi à la calculer.
     pub fn oublier_les_calculs(&mut self) {
-        self.calcul = Calcul { fumee: self.calcul.fumee, creux: self.calcul.creux, ..Default::default() };
+        self.calcul = Calcul { fumee: self.calcul.fumee, ..Default::default() };
     }
     /// Montre ce qui vient d'être calculé.
     pub fn montrer(&self) -> Result<()> {
@@ -334,5 +339,27 @@ mod essais {
         // L'image montrée et le calcul point par point disent la même chose.
         let i = d.lumieres[0].image(40, 40);
         assert!((i.lire(1.0, 1.0)[2] - 127.0 * (1.0 - 0.025f32.hypot(0.025))).abs() < 3.0, "{:?}", i.lire(1.0, 1.0));
+    }
+    /// Aucun raccord entre le bord et le milieu : tout ce qui se voit d'une plaque est peint ici, d'une seule pièce, sans rien laisser à
+    /// mélanger à Windows. Sur un écran en HDR, ce qu'il mélangeait se voyait comme un rectangle.
+    #[test]
+    fn aucun_raccord() {
+        let uni = |c: Bvr| Derriere { uni: c, ..Default::default() };
+        for (l, h, rayon) in [(107, 40, 14.0), (40, 40, 20.0), (300, 48, 17.0), (261, 58, 29.0), (440, 640, 20.0), (2572, 46, 0.0), (90, 34, 0.0), (120, 6, 3.0)] {
+            for (fond, teinte) in [([20.0, 14.0, 12.0], rgb(0x40424c)), ([250.0; 3], rgb(0xf4f6fa)), ([120.0, 55.0, 44.0], rgb(0x4860a0))] {
+                let bord = (l.min(h) as f32 * 0.34).min(16.0);
+                let forme = Forme { l, h, rayon, bord, force: bord * 2.3 };
+                let m = Matiere { teinte, mini: 0.4, bord: 1.0, texte: if clarte(bvr(teinte)) < 0.4 { Color::WHITE } else { Color::BLACK }, contraste: 4.5, reflet: 0.0 };
+                let mut c = Calcul::default();
+                c.faire(forme, (0.0, 0.0), &uni(fond), &uni(fond), &m);
+                let point = |x: u32, y: u32| &c.px[((y * l + x) * 4) as usize..][..4];
+                // Un fond uni donne une plaque unie, au grain près, du bord jusqu'au milieu.
+                let milieu = point(l / 2, h / 2).to_vec();
+                for (x, y) in (0..h).flat_map(|y| (0..l).map(move |x| (x, y))).filter(|(x, y)| forme.dedans(*x as f32 + 0.5, *y as f32 + 0.5) > 1.0) {
+                    let p = point(x, y);
+                    assert!(p[3] == 255 && (0..3).all(|i| p[i].abs_diff(milieu[i]) <= 1), "{forme:?} en {x} {y} : {p:?} au lieu de {milieu:?}");
+                }
+            }
+        }
     }
 }

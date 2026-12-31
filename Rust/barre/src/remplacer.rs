@@ -32,6 +32,7 @@ pub fn remettre(auto_avant: Option<u32>, ms: u64, sauf: &[isize]) -> bool {
         return true;
     }
     // Ce que la personne a déplacé entre-temps chez l'Explorateur doit rester où elle l'a mis.
+    crate::icones::avant(1200);
     // La découpe d'abord : c'est elle qui laisse la personne sans barre. Le reste attend une réponse de l'Explorateur.
     let v: Vec<isize> = barres().into_iter().filter(|f| !sauf.contains(f)).collect();
     let entieres = rendre_entieres(&v, ms);
@@ -291,6 +292,8 @@ pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]
             return false;
         }
     }
+    // Tant que rien n'a changé : où sont les icônes du bureau.
+    crate::icones::avant(1500);
     ACTIF.store(true, Ordering::Relaxed);
     secours::noter_coupe();
     r.cacher();
@@ -298,6 +301,7 @@ pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]
     ICI.with(|i| *i.borrow_mut() = Some(r));
     // Une fois la fenêtre rangée : les programmes répondent tout de suite, et il faut pouvoir les entendre.
     crate::plateau::demander_les_icones();
+    crate::taches::annoncer(crate::fenetres::toutes().into_iter().filter(|f| unsafe { IsWindowVisible(HWND(*f as _)) }.as_bool()));
     true
 }
 /// Rend sa place à la barre de Windows, en l'attendant `ms` au plus. Faux : elle n'est pas encore revenue. Tout reste alors en place,
@@ -422,6 +426,7 @@ pub fn reserver(f: HWND, ecran: RECT, haut: bool, besoin: i32, deja: &mut Prise)
     }
     if deja.place != Some(p) && demander(ABM_SETPOS, n, bord, p, 0).is_some_and(|r| r.oui != 0) {
         deja.place = Some(p);
+        crate::icones::remettre();
     }
 }
 impl Prise {
@@ -454,6 +459,7 @@ pub fn liberer(f: HWND, deja: &mut Prise) -> bool {
     if deja.place.is_some() && retirer(f.0 as isize) {
         deja.place = None;
         secours::noter_place(f.0 as isize, false);
+        crate::icones::remettre();
     }
     deja.place.is_none()
 }

@@ -91,7 +91,7 @@ pub fn peindre_dessin(p: &Painter, g: Option<Genre>, r: Rect, taille: f32, pal: 
         None => p.icon('\u{E74D}', r, taille, pal.text),
     }
 }
-fn dessin(g: Genre) -> char {
+pub fn dessin(g: Genre) -> char {
     match g {
         Genre::Demarrer => ' ',
         Genre::Recherche => '\u{E721}',
@@ -111,6 +111,7 @@ fn dessin(g: Genre) -> char {
         Genre::Fenetre => '\u{E737}',
         Genre::Heure => '\u{E823}',
         Genre::Pilule => '\u{E9E9}',
+        Genre::Reste => '\u{E712}',
     }
 }
 
@@ -178,7 +179,7 @@ impl Barre {
     pub fn sous_la_souris(&self) -> Option<Genre> {
         let p = self.pointeur();
         let (x, y) = ((p.x - self.coin.0) as f32, (p.y - self.coin.1) as f32);
-        self.ilots.iter().find(|i| i.place.w > 0.0 && self.prise_de(i.place).contains(x, y)).map(|i| i.genre)
+        self.ilots.iter().find(|i| i.place.w > 0.0 && self.prise_de(i.place).contains(x, y)).map(|i| i.genre).filter(|g| *g != Genre::Reste)
     }
     /// Où l'élément tomberait sur cette barre. Rien : la souris n'est pas dessus.
     fn lieu(&self, g: Genre, p: POINT, garde: Option<Lieu>) -> Option<Lieu> {
@@ -206,7 +207,7 @@ impl Barre {
             }
             return garde;
         }
-        let iles: Vec<Vec<(Genre, f32, f32)>> = self.iles.iter().map(|i| i.genres.iter().filter(|x| **x != g).map(|g| (*g, self.ilot(*g).place)).map(|(g, r): (Genre, Rect)| (g, r.x, r.right())).collect::<Vec<_>>()).filter(|i| !i.is_empty()).collect();
+        let iles: Vec<Vec<(Genre, f32, f32)>> = self.iles.iter().map(|i| i.genres.iter().filter(|x| **x != g && **x != Genre::Reste).map(|g| (*g, self.ilot(*g).place)).map(|(g, r): (Genre, Rect)| (g, r.x, r.right())).collect::<Vec<_>>()).filter(|i| !i.is_empty()).collect();
         viser(&iles, x, self.dim.0, self.k, self.reglages.oui(Champ::Reunis) || self.collee(), self.reglages.de(Champ::Centre) == 0)
     }
 }

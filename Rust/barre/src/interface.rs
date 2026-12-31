@@ -536,6 +536,7 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
             }
             bureau::TENU => {
                 crate::touches::prendre(i.chef);
+                crate::annonces::eprouver();
                 bords::verifier();
                 return true;
             }
@@ -638,10 +639,13 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
     if !secours::relance_recente(ENTRE_DEUX) {
         secours::noter_relance();
         // Windows le relance parfois lui-même quand notre bureau se ferme : un second n'ouvrirait qu'un dossier.
+        crate::plateau::laisser_naitre();
         if !patienter(400, None, || !barres().is_empty()) {
             lancer_l_explorateur();
         }
     }
+    // Il recalcule sa grille en revenant. Celui qui remet les icônes l'attend s'il n'est pas encore là.
+    crate::icones::remettre();
     patienter(ms.saturating_sub(debut.elapsed().as_millis() as u64), None, explorateur_la) && reveiller(ms.saturating_sub(debut.elapsed().as_millis() as u64), true)
 }
 /// Depuis quand la barre de Windows, revenue, ne répond pas : son programme, l'heure, et si nous avons déjà cherché qui la retient.
@@ -703,7 +707,7 @@ fn lancer_l_explorateur() {
         noter(&format!("l'Explorateur n'a pas pu être relancé : {e}"));
     }
 }
-fn environnement() -> Option<Vec<(String, String)>> {
+pub fn environnement() -> Option<Vec<(String, String)>> {
     unsafe {
         let (mut jeton, mut bloc) = (HANDLE::default(), std::ptr::null_mut());
         OpenProcessToken(GetCurrentProcess(), windows::Win32::Security::TOKEN_QUERY | windows::Win32::Security::TOKEN_DUPLICATE, &mut jeton).ok()?;
