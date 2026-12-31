@@ -316,6 +316,40 @@ def semer(ecrans_,combien=26):
     time.sleep(5); px,py=pas_icones(); base=lire_icones(); dire('grille',(px,py),len(base),'icônes'); x0=min(p[0] for p in base.values()); y0=min(p[1] for p in base.values()); pe=ecrans_[0]
     libres=[(e[0]-0+(x0-pe[0])+c*px,e[1]+(y0-pe[1])+l*py) for e in ecrans_ for c in range((e[2]-e[0]-20)//px) for l in range((e[3]-e[1]-60)//py)]
     h.shuffle(libres); [poser_icone(n,*libres.pop()) for n in sorted(base)]; time.sleep(3); v=lire_icones(); dire('semées',sorted(v.values())[:6],'… en bas :',max(p[1] for p in v.values())); return v,libres
+def annonce():
+    """L'Explorateur annonce-t-il son bureau aux programmes ? Pas sur la machine arm, où il tourne avec tous les droits : on le relance avec les droits ordinaires, comme chez tout le monde."""
+    def niveau(pid):
+        a=C.windll.advapi32; h=k.OpenProcess(0x1000,False,pid); j=C.c_void_p(); a.OpenProcessToken(C.c_void_p(h),8,C.byref(j)); z=C.create_string_buffer(200); n_=W.DWORD(); a.GetTokenInformation(j,25,z,200,C.byref(n_)); s_=C.c_void_p.from_buffer(z).value
+        return hex(int.from_bytes(C.string_at(s_+8+4*(C.string_at(s_+1,1)[0]-1),4),'little')) if s_ else None
+    dire('niveaux : Explorateur',[(x['pid'],niveau(x['pid'])) for x in processus() if x['nom'].lower()=='explorer.exe'],'nous',niveau(os.getpid()))
+    voir=lambda: S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split()
+    v=voir(); dire('ShellWindows vu par PowerShell',v)
+    if v[-1:]==['True']: return True
+    dire('tâche',silence('schtasks /create /tn EssaiExplorateur /tr explorer.exe /sc once /st 00:00 /rl limited /it /f'),silence('taskkill /im explorer.exe /f')); time.sleep(1.5)
+    if any(x['nom'].lower()=='explorer.exe' for x in processus()): dire('Windows en a déjà relancé un'); silence('taskkill /im explorer.exe /f')
+    silence('schtasks /run /tn EssaiExplorateur'); attendre(explorateur_la,25); time.sleep(8); v=voir(); dire('après :',v,[(x['pid'],niveau(x['pid'])) for x in processus() if x['nom'].lower()=='explorer.exe']); return v[-1:]==['True']
+if ETAPE=='iconesplus':
+    annonce(); E=[(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))]; voulu,libres=semer(E); b=os.path.join(os.environ['USERPROFILE'],'Desktop')
+    def defview(): return u.GetParent(vue_icones())
+    u.GetParent.restype=C.c_void_p; style=lambda: u.GetWindowLongW(C.c_void_p(vue_icones()),-16); vues=lambda: bool(u.IsWindowVisible(C.c_void_p(vue_icones())))
+    def tour(quoi,pendant=lambda: None):
+        """La place prise, notre bureau, puis rendue."""
+        titre(quoi); ecrire_ini(Remplacer=1,Fenetres=0); lancer(); t=prise(45); verifier(f'{quoi} : la place est prise',t,t); time.sleep(8); r=pendant(); time.sleep(3); commande('--quitter'); attendre(explorateur_la,15); time.sleep(8); return r
+    # 1. Une icône arrive, une autre s'en va, pendant que notre bureau est là.
+    def change(): open(os.path.join(b,'Neuve.txt'),'w').write('x'); os.remove(os.path.join(b,'Icone 11.txt')); time.sleep(4); return lire_icones()
+    chez_nous=tour('Une icône ajoutée, une retirée',change); reste={n:p for n,p in voulu.items() if n!='Icone 11'}; v=ecart('ajoutée et retirée, rendue',reste); verifier("la neuve est là, l'autre partie",'Neuve' in v and 'Icone 11' not in v and 'Neuve' in chez_nous and 'Icone 11' not in chez_nous,(v.get('Neuve'),chez_nous.get('Neuve')))
+    verifier('la neuve ne couvre personne',min(max(abs(p[0]-v['Neuve'][0]),abs(p[1]-v['Neuve'][1])) for n,p in v.items() if n!='Neuve')>40,v.get('Neuve')); photo('1-neuve'); voulu=v
+    # 2. Les icônes cachées.
+    msg(defview(),0x111,0x7402); time.sleep(2); dire('cachées',not vues()); r=tour('Icônes cachées',vues); verifier('cachées chez nous aussi',r is False,r); verifier('toujours cachées au retour',not vues()); msg(defview(),0x111,0x7402); time.sleep(3); verifier('montrées de nouveau',vues()); ecart('cachées puis montrées',voulu)
+    # 3. Un fichier de places, avant puis pendant notre bureau.
+    import shutil; bon=os.path.abspath('places.tsv'); shutil.copyfile(os.path.join(D,'icones.tsv'),bon)
+    def melanger(): w=dict(voulu); noms=sorted(w); [poser_icone(n,*w[m]) for n,m in zip(noms,noms[1:]+noms[:1])]; time.sleep(3); x=lire_icones(); dire('mélangées',sum(x[n]!=w[n] for n in noms),'sur',len(noms))
+    titre('Remettre les places d\'un fichier'); melanger(); r=commande('--icones',bon); time.sleep(2); verifier('--icones',r[0]==0,r); ecart('--icones, chez l\'Explorateur',voulu); verifier("celles d'avant sont gardées",os.path.exists(os.path.join(D,'icones-avant.tsv')))
+    def pendant(): melanger(); time.sleep(3); r=commande('--icones',bon); time.sleep(6); verifier('--icones, chez nous : fini',r[0]==0,r); ecart('--icones, chez nous',voulu)
+    tour('Le même, notre bureau ouvert',pendant); ecart('--icones, puis rendue',voulu)
+    # 4. Rangées par Windows.
+    msg(defview(),0x111,0x7041); time.sleep(4); dire('rangement automatique',bool(style()&0x100)); ranges=lire_icones(); photo('4-rangees'); r=tour('Rangement automatique',lambda: (bool(style()&0x100),lire_icones())); verifier('toujours rangées par Windows',style()&0x100); ecart('rangement automatique, rendue',ranges)
+    journal(20)
 if ETAPE=='icones' or ETAPE=='ecransicones':
     appli=None
     if ETAPE=='ecransicones':
@@ -338,11 +372,7 @@ if ETAPE=='icones' or ETAPE=='ecransicones':
             if d.etat&1 and not d.etat&4: m_=DM(); m_.taille=C.sizeof(m_); u.EnumDisplaySettingsW(d.nom,-1,C.byref(m_)); x-=m_.l; m_.x=x; m_.y=0; m_.champs=0x20; dire('à gauche',d.nom,x,u.ChangeDisplaySettingsExW(d.nom,C.byref(m_),None,0x10000001,None))
         u.ChangeDisplaySettingsExW(None,None,None,0,None); time.sleep(5); dire('écrans',moniteurs()); E=[x[0] for x in moniteurs()]
     else: E=[(0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1))]
-    def niveau(pid):
-        a=C.windll.advapi32; h=k.OpenProcess(0x1000,False,pid); j=C.c_void_p(); a.OpenProcessToken(C.c_void_p(h),8,C.byref(j)); z=C.create_string_buffer(200); n_=W.DWORD(); a.GetTokenInformation(j,25,z,200,C.byref(n_)); s_=C.c_void_p.from_buffer(z).value
-        return hex(int.from_bytes(C.string_at(s_+8+4*(C.string_at(s_+1,1)[0]-1),4),'little')) if s_ else None
-    dire('niveaux : Explorateur',[(x['pid'],niveau(x['pid'])) for x in processus() if x['nom'].lower()=='explorer.exe'],'nous',niveau(os.getpid()))
-    dire('ShellWindows vu par PowerShell',S.run(['powershell','-NoProfile','-Command','$w=(New-Object -ComObject Shell.Application).Windows(); $h=0; $w.Count; $d=$w.FindWindowSW(0,$null,8,[ref]$h,1); "bureau $h $($d -ne $null)"'],capture_output=True,text=True,timeout=60).stdout.split())
+    annonce()
     voulu,libres=semer(E); photo('icones-0-avant'); tours=10
     def bouger(quoi):
         n=sorted(x for x in voulu if x.startswith('Icone'))[len(libres)%26]; la=libres.pop(); libres.insert(0,voulu[n]); poser_icone(n,*la); time.sleep(1.5); voulu[n]=lire_icones().get(n,la); dire('la personne déplace',n,quoi,voulu[n])
@@ -413,13 +443,47 @@ if ETAPE=='touchewin':
             f=w[0]; st=u.GetWindowLongW(H(f),-16); u.SetWindowLongW(H(f),-16,C.c_long(st&~0xCF0000)); u.SetWindowPos(H(f),None,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0x20); u.SwitchToThisWindow(H(f),True); time.sleep(3); u.SetWindowLongW(H(f),-16,C.c_long(st)); u.SetWindowPos(H(f),None,80,80,500,300,0x20); time.sleep(1)
         w and mesurer('sortie d\'un jeu en plein écran',plein); silence('taskkill /im notepad.exe /f'); silence('taskkill /im charmap.exe /f'); journal(10); touche(0x5B,0x52); time.sleep(1.5); verifier('Windows + R marche toujours',[f for f in fen('#32770') if 'run' in texte(f).lower() or 'cuter' in texte(f).lower()]); coup((0x1B,))
     commande('--quitter')
+if ETAPE=='epingles':
+    import winreg
+    sh="$s=New-Object -ComObject WScript.Shell; $d=[Environment]::GetFolderPath('Programs'); foreach($x in @(@('Zebre','notepad.exe',''),@('Abeille','mspaint.exe','%SystemRoot%\\System32\\shell32.dll,43'),@('Milieu','charmap.exe',''))){ $l=$s.CreateShortcut(\"$d\\$($x[0]).lnk\"); $l.TargetPath=\"$env:SystemRoot\\System32\\$($x[1])\"; if($x[2]){$l.IconLocation=$x[2]}; $l.Save() }"
+    dire('raccourcis',S.run(['powershell','-NoProfile','-Command',sh],capture_output=True,text=True).stderr[:300])
+    # La voie prévue par Microsoft pour choisir les programmes épinglés : LayoutModification.xml, lu quand l'Explorateur s'ouvre.
+    x="""<?xml version="1.0" encoding="utf-8"?><LayoutModificationTemplate xmlns="http://schemas.microsoft.com/Start/2014/LayoutModification" xmlns:defaultlayout="http://schemas.microsoft.com/Start/2014/FullDefaultLayout" xmlns:start="http://schemas.microsoft.com/Start/2014/StartLayout" xmlns:taskbar="http://schemas.microsoft.com/Start/2014/TaskbarLayout" Version="1"><CustomTaskbarLayoutCollection PinListPlacement="Replace"><defaultlayout:TaskbarLayout><taskbar:TaskbarPinList><taskbar:DesktopApp DesktopApplicationLinkPath="%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Zebre.lnk"/><taskbar:UWA AppUserModelID="windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"/><taskbar:DesktopApp DesktopApplicationLinkPath="%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Abeille.lnk"/><taskbar:DesktopApp DesktopApplicationLinkPath="%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Milieu.lnk"/></taskbar:TaskbarPinList></defaultlayout:TaskbarLayout></CustomTaskbarLayoutCollection></LayoutModificationTemplate>""".replace('\\\\','\\')
+    f=os.path.abspath('barre.xml'); open(f,'w',encoding='utf-8').write(x)
+    k_=winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER,r'Software\Policies\Microsoft\Windows\Explorer',0,winreg.KEY_WRITE); winreg.SetValueEx(k_,'StartLayoutFile',0,winreg.REG_EXPAND_SZ,f); winreg.SetValueEx(k_,'LockedStartLayout',0,winreg.REG_DWORD,1)
+    silence('taskkill /im explorer.exe /f'); time.sleep(3); explorateur_la() or attendre(explorateur_la,8) or S.Popen(['explorer.exe']); attendre(explorateur_la,20); time.sleep(20); photo('1-windows')
+    d=os.path.join(os.environ['APPDATA'],r'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'); dire('dossier',sorted(os.listdir(d)) if os.path.isdir(d) else None)
+    try: v,_=winreg.QueryValueEx(winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband'),'Favorites'); dire('Favorites',len(v),v[:12].hex(),v[-4:].hex())
+    except OSError as e: dire('Favorites',e)
+    a_=S.Popen([BARRE,'--aide','--donnees',D],stdin=S.PIPE,stdout=S.PIPE)
+    def demander(l):
+        a_.stdin.write(l.encode()+b'\n'); a_.stdin.flush(); n=struct.unpack('<I',a_.stdout.read(4))[0]; return a_.stdout.read(n)
+    r=demander('epingles').decode(); print(r); L=[l.split('\t') for l in r.splitlines()]; noms=[(l[2]+l[1]+l[0]).lower() for l in L]
+    rang=lambda m: next((i for i,n in enumerate(noms) if m in n),-1); o=[rang('zebre'),rang('immersivecontrolpanel'),rang('abeille'),rang('milieu')]; verifier("les épinglés de la barre, dans l'ordre de Windows, Store compris",o==sorted(o) and o[0]>=0,o)
+    t0=time.time(); r=demander('epingles-menu').decode(); print(r); verifier('les épinglés du menu Démarrer sont lus',len(r.splitlines())>2,(len(r.splitlines()),f'{time.time()-t0:.1f} s'))
+    S.run(['powershell','-NoProfile','-Command','Export-StartLayout -Path menu.json; Get-Content menu.json'],**RIEN); dire(open('menu.json',encoding='utf-8-sig',errors='replace').read()[:1500] if os.path.exists('menu.json') else 'pas de menu.json')
+    a_.stdin.close(); a_.wait(10); ecrire_ini(Remplacer=1); lancer(); prise(45); time.sleep(8); photo('2-barre'); touche(0x5B); time.sleep(8); photo('3-menu'); commande('--quitter')
+if ETAPE=='fondanime':
+    import shutil
+    def fond_la(): return [f for d in ([x for x in fen('Progman')+fen('WorkerW') if not nom_de(pid_de(x)).lower().startswith('barre')]) for f in dedans(d) if classe(f)=='FauxFond' and u.IsWindowVisible(H(f))]
+    def dedans(d):
+        v=[]; P_=C.WINFUNCTYPE(C.c_int,C.c_void_p,C.c_ssize_t); u.EnumChildWindows(H(d),P_(lambda f,x: v.append(f) or 1),0); return v
+    def ouvrir_fond(): return S.Popen([sys.executable,'outils/faux_fond.py'],stdout=open(os.path.join(D,'fond.txt'),'a'),stderr=S.STDOUT,creationflags=0x08000000)
+    ecrire_ini(Remplacer=1); titre('Le fond animé est ouvert avant la barre')
+    x=ouvrir_fond(); t=attendre(fond_la,10); verifier('le faux fond est accroché',t is not None,t); photo('1-avant')
+    lancer(); attendre(bureau_a_nous,45); verifier("l'Explorateur garde le bureau, le fond reste",not bureau_a_nous() and nom_de(pid_de(u.GetShellWindow())).lower()=='explorer.exe' and fond_la()); verifier('la barre de Windows est cachée',not explorateur_la()); photo('2-barre')
+    x.kill(); t=attendre(bureau_a_nous,45); verifier("fermé : l'Explorateur laisse sa place",t is not None,t)
+    titre('Le fond animé est ouvert après, sans Explorateur'); x=ouvrir_fond(); t=attendre(fond_la,40); time.sleep(3); verifier("l'Explorateur revient, le fond s'accroche",t is not None and not bureau_a_nous(),t); photo('3-apres')
+    time.sleep(75); verifier('il y est encore après une minute',fond_la() and not bureau_a_nous()); verifier('la barre de Windows est cachée',not explorateur_la()); x.kill(); t=attendre(bureau_a_nous,45); verifier("fermé : l'Explorateur repart",t is not None,t)
+    titre('Reconnu à son nom, sans fenêtre accrochée'); shutil.copyfile(os.environ['SystemRoot']+'\\System32\\PING.EXE','prog/wallpaper64.exe'); touche(0x5B,0x49); attendre(parametres,25); y=S.Popen([os.path.abspath('prog/wallpaper64.exe'),'-n','60','127.0.0.1'],creationflags=0x08000000,**RIEN); silence('taskkill /im SystemSettings.exe /f'); time.sleep(40); verifier("l'Explorateur reste",not bureau_a_nous()); t=attendre(bureau_a_nous,60); verifier('puis repart',t is not None,t)
+    print(open(os.path.join(D,'fond.txt')).read()); journal(20); commande('--quitter')
 if ETAPE in ('jeualt','jeutouche'):
     bas=lambda *v: [u.keybd_event(x,0,1 if x==0x5B else 0,0) or time.sleep(.012) for x in v]
     haut=lambda *v: [u.keybd_event(x,0,3 if x==0x5B else 2,0) or time.sleep(.012) for x in v]
     devant=lambda: u.GetForegroundWindow(); liste=lambda: visible('alt-tab'); menu=lambda: visible('recherche')
     def barre_visible(): return [f for f in fen('OptiMonor.Barre') if u.IsWindowVisible(f) and texte(f)=='Barre Opti Monor']
     def jeu(mode):
-        silence('wmic process where "commandline like \'%faux_jeu%\' and name=\'python.exe\'" call terminate'); [u.PostMessageW(f,0x10,0,0) for f in fen('FauxJeu')]; time.sleep(1)
+        [u.PostMessageW(f,0x10,0,0) for f in fen('FauxJeu')]; time.sleep(1)
         S.Popen([sys.executable,'outils/faux_jeu.py',mode],creationflags=0x08000000,**RIEN); attendre(lambda: fen('FauxJeu'),10); time.sleep(1); return fen('FauxJeu')[0]
     def aller(f):
         for _ in range(8):

@@ -431,6 +431,9 @@ impl Index {
         }
         self.lu = Some(Instant::now());
         aide.demander(Demande::Applications);
+        // Une seule fois : dans le menu de Windows, ils ne changent plus tant que le nôtre le remplace.
+        static MENU: std::sync::Once = std::sync::Once::new();
+        MENU.call_once(|| aide.demander(Demande::EpinglesMenu));
         let (fichiers_, f, m) = (self.fichiers.clone(), prevenir.0 .0 as isize, prevenir.1);
         let _ = std::thread::Builder::new().stack_size(512 << 10).spawn(move || {
             // Le disque sans gêner personne.

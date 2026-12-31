@@ -352,12 +352,12 @@ pub unsafe fn garder_la_notre(v: &IFolderView2, ecrans: &Ecrans, bon: &Releve, v
 
 // ------------------------------------------------------- Le programme à part ------
 
-fn nom(quoi: &str) -> HSTRING {
+fn partage(quoi: &str) -> HSTRING {
     HSTRING::from(format!("Local\\OptiMonor.Icones.{quoi}"))
 }
 /// Des icônes sont en train d'être remises.
 fn en_cours() -> bool {
-    unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &nom("seul")).map(|m| CloseHandle(m)).is_ok() }
+    unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, &partage("seul")).map(|m| CloseHandle(m)).is_ok() }
 }
 /// Sur un bureau d'essai, la seule vue à trouver serait celle de la personne : elle n'est jamais touchée.
 fn permis() -> bool {
@@ -452,8 +452,8 @@ fn ancien_de(d: Duration) -> bool {
 }
 /// Un seul à la fois : un second dit au premier de recommencer.
 unsafe fn suivre() -> Result<bool> {
-    let encore = CreateEventW(None, false, false, &nom("encore"))?;
-    let _seul = CreateMutexW(None, true, &nom("seul"))?;
+    let encore = CreateEventW(None, false, false, &partage("encore"))?;
+    let _seul = CreateMutexW(None, true, &partage("seul"))?;
     if GetLastError() == ERROR_ALREADY_EXISTS {
         return SetEvent(encore).map(|_| true);
     }

@@ -36,6 +36,8 @@ const DEMARRAGE: u64 = 90;
 const ABSENT: Duration = Duration::from_secs(4);
 /// Le temps, une fois l'Explorateur revenu, avant qu'il sache ouvrir une application du Store.
 const PRET_A_OUVRIR: Duration = Duration::from_secs(3);
+/// Un fond animé vient de demander le bureau de Windows : le temps qu'il s'y installe.
+const S_INSTALLER: Duration = Duration::from_secs(60);
 /// Pas deux Explorateurs lancés coup sur coup : le second n'ouvrirait qu'un dossier.
 const ENTRE_DEUX: i64 = 10;
 
@@ -72,6 +74,7 @@ pub enum Pourquoi {
     Dossiers,
     Copie,
     Magasin,
+    Fond,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Etat {
@@ -108,8 +111,10 @@ struct Interface {
     guet: Option<(u32, HANDLE, Option<Attente>)>,
     /// Quand il a planté.
     arrets: Vec<Instant>,
+    /// Quand un fond animé a demandé le bureau de Windows, et combien de fois.
+    fond: (Option<Instant>, u32),
 }
-thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, explorateur: HANDLE::default(), rouverts: (None, 0), echecs: 0, a_ouvrir: None, guet: None, arrets: vec![] }); }
+thread_local! { static ICI: RefCell<Interface> = RefCell::new(Interface { etat: Etat::Non, depuis: Instant::now(), pas_avant: None, chef: HWND::default(), bureau: None, explorateur: HANDLE::default(), rouverts: (None, 0), echecs: 0, a_ouvrir: None, guet: None, arrets: vec![], fond: (None, 0) }); }
 
 pub fn etat() -> Etat {
     ICI.with(|i| i.try_borrow().map_or(Etat::Non, |i| i.etat))
@@ -136,6 +141,7 @@ pub fn mot() -> Option<&'static str> {
         Etat::Attend(Some(Pourquoi::Dossiers)) => "Ferme tes dossiers ouverts : l'Explorateur laissera alors sa place, et sa mémoire.",
         Etat::Attend(Some(Pourquoi::Copie)) => "Une copie de fichiers est en cours. L'Explorateur laissera sa place quand elle sera finie.",
         Etat::Attend(Some(Pourquoi::Magasin)) => "Une application du Store ou les Paramètres sont ouverts. L'Explorateur laissera sa place ensuite.",
+        Etat::Attend(Some(Pourquoi::Fond)) => "Un fond d'écran animé est ouvert : le bureau de Windows reste, et sa mémoire n'est pas rendue. L'Explorateur laissera sa place quand tu le fermeras.",
         Etat::Garde => "L'Explorateur n'a pas pu laisser sa place : sa barre est seulement cachée, sa mémoire n'est pas rendue.",
         _ => return None,
     })
@@ -221,9 +227,10 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
         }
     }
     if r.is_none() && !deja_parti {
-        return age_de_la_session().is_some_and(|a| a < DEMARRAGE).then_some(Pourquoi::Demarrage);
+        r = age_de_la_session().is_some_and(|a| a < DEMARRAGE).then_some(Pourquoi::Demarrage);
     }
-    r
+    // En dernier : c'est ce qui dure.
+    r.or_else(|| crate::fond::anime().then_some(Pourquoi::Fond))
 }
 
 // ------------------------------------------------------------ Prendre et rendre ------
@@ -404,15 +411,15 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                 if le_vrai_bureau() && !reveiller(300, false) {
                     return (Some(1500), None);
                 }
-                let r = retenu(i.pas_avant.is_some());
+                let r = retenu(i.pas_avant.is_some()).or(i.fond.0.is_some_and(|t| t.elapsed() < S_INSTALLER).then_some(Pourquoi::Fond));
                 if i.etat != Etat::Attend(r) {
                     if let Some(p) = r {
                         noter(&format!("l'Explorateur garde sa place pour l'instant : {p:?}"));
                     }
                     i.passer(Etat::Attend(r));
                 }
-                if r.is_some() {
-                    return (Some(2000), None);
+                if let Some(p) = r {
+                    return (Some(if p == Pourquoi::Fond { 10_000 } else { 2000 }), None);
                 }
                 if i.ouvrir_le_bureau() {
                     i.passer(Etat::Prepare);
@@ -481,7 +488,8 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                     a.1 = Some(Instant::now() + PRET_A_OUVRIR);
                 }
                 i.pas_avant = Some(Instant::now() + Duration::from_secs(5));
-                i.passer(Etat::Attend(None));
+                // Un programme le redemande sans fin et ne s'installe jamais : l'Explorateur ne fait pas des allers et retours pour lui.
+                i.passer(if i.fond.1 > 3 { Etat::Garde } else { Etat::Attend(None) });
                 i.guetter();
                 return (Some(500), None);
             }
@@ -527,6 +535,13 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                 bords::verifier();
                 return true;
             }
+            bureau::FOND_ANIME if i.etat == Etat::Tenue => {
+                i.fond = (Some(Instant::now()), i.fond.1 + 1);
+                noter("un fond d'écran animé demande le bureau de Windows : l'Explorateur revient, et reste tant qu'il est ouvert");
+                i.revenir(0);
+                unsafe { SetTimer(Some(i.chef), crate::T_INTERFACE, 150, None) };
+            }
+            bureau::FOND_ANIME => {}
             _ if i.etat == Etat::Tenue => {
                 // Arrêté, ou refusé par Windows. Rouvert, mais pas sans fin.
                 let code = i.bureau.take().and_then(|mut b| b.enfant.try_wait().ok().flatten()).and_then(|c| c.code());

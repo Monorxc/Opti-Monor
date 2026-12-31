@@ -30,6 +30,10 @@ pub const TENU: usize = 2;
 pub const REFUSE: usize = 3;
 /// Par le même message, mais de Windows : l'Explorateur s'est arrêté.
 pub const PLUS_D_EXPLORATEUR: usize = 4;
+/// Un fond d'écran animé cherche où se dessiner.
+pub const FOND_ANIME: usize = 5;
+/// Ce que ces programmes envoient tous au bureau de l'Explorateur, pour qu'il leur fasse une place derrière les icônes.
+const FAIS_UNE_PLACE: u32 = 0x052C;
 /// Windows relance l'Explorateur quand le programme qui tient l'interface s'arrête, sauf s'il finit avec ce code, comme l'Explorateur
 /// quand on le quitte. Sans ça, deux Explorateurs s'ouvriraient à la fois : le sien et le nôtre.
 pub const FIN_VOULUE: i32 = 1;
@@ -331,6 +335,11 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             WM_SYSCOMMAND if w.0 & 0xfff0 == SC_TASKLIST as usize => {
                 let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
                 let _ = PostMessageW(Some(chef), m, w, l);
+                return LRESULT(0);
+            }
+            FAIS_UNE_PLACE => {
+                let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
+                dire(chef, FOND_ANIME, f);
                 return LRESULT(0);
             }
             WM_TIMER if w.0 == T_OUBLIER => {

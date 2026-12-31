@@ -37,6 +37,7 @@ mod grandeur;
 mod icones;
 mod index;
 mod interface;
+mod epingles;
 mod jeu;
 mod langue;
 mod lieux;

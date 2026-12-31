@@ -105,6 +105,27 @@ fn sans_lui() -> Fonds {
     });
     Fonds { couleur: unsafe { GetSysColor(COLOR_BACKGROUND) }, place: if connu { DESKTOP_WALLPAPER_POSITION(g.place) } else { place_choisie() }, ecrans: ecrans.collect() }
 }
+/// Les fonds animés connus. Les autres se reconnaissent à leur fenêtre, accrochée au bureau de l'Explorateur.
+const ANIMES: [&str; 5] = ["wallpaper32.exe", "wallpaper64.exe", "webwallpaper32.exe", "Lively.exe", "Livelywpf.exe"];
+/// Un programme dessine-t-il sur le bureau de Windows ? Sans l'Explorateur, il n'aurait plus où le faire.
+pub fn anime() -> bool {
+    accroche() || ANIMES.iter().any(|n| !crate::fenetres::du_nom_de(n).is_empty())
+}
+/// Une fenêtre visible d'un autre programme, à l'intérieur du bureau de l'Explorateur.
+fn accroche() -> bool {
+    unsafe extern "system" fn une(f: HWND, l: LPARAM) -> BOOL {
+        let r = unsafe { &mut *(l.0 as *mut (u32, bool)) };
+        let mut place = RECT::default();
+        let vue = unsafe { IsWindowVisible(f).as_bool() && GetWindowRect(f, &mut place).is_ok() } && place.right > place.left && place.bottom > place.top;
+        r.1 |= vue && crate::interface::programme(f) != r.0;
+        (!r.1).into()
+    }
+    crate::fenetres::toutes().into_iter().map(crate::fenetres::h).filter(|f| crate::fenetres::est_le_bureau(*f) && !crate::interface::a_nous(*f)).any(|f| {
+        let mut r = (crate::interface::programme(f), false);
+        let _ = unsafe { EnumChildWindows(Some(f), Some(une), LPARAM(&mut r as *mut _ as isize)) };
+        r.1
+    })
+}
 fn fichier() -> std::path::PathBuf {
     lieux::donnees().join("fond.tsv")
 }
