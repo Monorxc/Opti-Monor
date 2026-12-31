@@ -222,6 +222,7 @@ def texte_note():
     return t.value
 def essai_revient():
     place(); choisis=[x for x in L if x[0] in('Win+V','Win+.','Win+H','Win+G','Win+I','Win+W','Win+Maj+R','Win+Pause','Win+F1','Touche Calculatrice')]
+    choisis.sort(key=lambda x: ['Win+I','Win+Pause','Win+V','Win+.','Win+H','Win+G'].index(x[0]) if x[0] in('Win+I','Win+Pause','Win+V','Win+.','Win+H','Win+G') else 9)
     for nom,m,vk,_ in choisis:
         devant_note(); a=vue(); d=time.time(); presser(m,vk); t=attendre(barre_windows,25); time.sleep(9); b=vue(); dire(f'{nom:22} l\'Explorateur revient en {t} s ;',diff(a,b)); photo('revient-'+''.join(c if c.isalnum() else '_' for c in nom))
         if nom in('Win+V','Win+.','Win+H'): verifier(nom+' : la fenêtre où on écrit a gardé le clavier',classe(u.GetForegroundWindow() or 0)=='Notepad',classe(u.GetForegroundWindow() or 0))
