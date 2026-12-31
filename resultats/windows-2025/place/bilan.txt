@@ -1,91 +1,90 @@
 début place
 
 ===== Avant
-04:40:19 Windows Microsoft Windows Server 2025 Datacenter 10.0.26100.0
-04:40:19 administrateur 1 | clé None
-04:40:19 OK    --etat : celui de Windows (1, 'Ctrl + Maj + Échap ouvre celui de Windows.')
-04:40:20 sans nous Taskmgr.exe 0.92
+05:16:31 Windows Microsoft Windows Server 2025 Datacenter 10.0.26100.0
+05:16:31 administrateur 1 | clé None
+05:16:31 OK    --etat : celui de Windows (1, 'Ctrl + Maj + Échap ouvre celui de Windows.')
+05:16:32 sans nous Taskmgr.exe 0.92
 
 ===== Un autre programme tient la place
-04:40:20 OK    refus, valeur intacte (10, "Un autre programme tient déjà la place du Gestionnaire de Windows : son réglage n'est pas touché.", {'Debugger': '"C:\\Windows\\System32\\notepad.exe" /x'})
-04:40:20 OK    --etat : un autre 
-04:40:20 OK    --retirer ne touche pas celui d'un autre (0, {'Debugger': '"C:\\Windows\\System32\\notepad.exe" /x'})
+05:16:32 OK    refus, valeur intacte (10, "Un autre programme tient déjà la place du Gestionnaire de Windows : son réglage n'est pas touché.", {'Debugger': '"C:\\Windows\\System32\\notepad.exe" /x'})
+05:16:32 OK    --etat : un autre 
+05:16:32 OK    --retirer ne touche pas celui d'un autre (0, {'Debugger': '"C:\\Windows\\System32\\notepad.exe" /x'})
 
 ===== Installer
-04:40:20 OK    --installer (0, "C'est fait.", {'OptiMonorCle': 1, 'Debugger': '"C:\\Program Files\\Opti Monor\\Gestionnaire\\Taches-relais.exe" --chez "D:\\a\\Opti-Monor\\Opti-Monor\\Dossier à moi\\Opti Monor\\Application\\Lanceur" --'})
-04:40:20 OK    priorité haute dès la création ['Taches.exe', 3, 'Taches-relais.exe', 3]
-04:40:20 ['Taches-relais.exe', 'Taches.exe']
-04:40:20 NT AUTHORITY\SYSTEM FullControl
+05:16:32 OK    --installer (0, "C'est fait.", {'OptiMonorCle': 1, 'Debugger': '"C:\\Program Files\\Opti Monor\\Gestionnaire\\Taches-relais.exe" --chez "D:\\a\\Opti-Monor\\Opti-Monor\\Dossier à moi\\Opti Monor\\Application\\Lanceur" --'})
+05:16:32 ['Taches-relais.exe', 'Taches.exe']
+05:16:33 NT AUTHORITY\SYSTEM FullControl
 BUILTIN\Administrators FullControl
 BUILTIN\Users ReadAndExecute, Synchronize
 runnervm8z2it\runneradmin FullControl
 APPLICATION PACKAGE AUTHORITY\ALL APPLICATION PACKAGES ReadAndExecute, Synchronize
 APPLICATION PACKAGE AUTHORITY\ALL RESTRICTED APPLICATION PACKAGES ReadAndExecute, Synchronize
-04:40:21 OK    ouvert comme depuis le menu Démarrer ('Taches.exe', '0.05 s')
-04:40:24 OK       le relais s'en va 
-04:40:24 OK       --quitter 0
-04:40:26 OK    par LaunchTM, comme Ctrl + Alt + Suppr ('Taches.exe', '0.1 s')
-04:40:29 OK       le relais s'en va 
-04:40:29 OK       --quitter 0
-04:40:30 OK    Ctrl + Maj + Échap ('Taches.exe', '0.19 s')
-04:40:31 photo ctrl-maj-echap {X=0,Y=0,Width=1024,Height=768}
-04:40:31 "C:\Program Files\Opti Monor\Gestionnaire\Taches.exe" "--pret" "Local\OptiMonorTachesPret1064" "--chez" "D:\a\Opti-Monor\Opti-Monor\Dossier à moi\Opti Monor\Application\Lanceur"
-04:40:33 OK       le relais s'en va 
-04:40:33 OK       --quitter 0
-04:40:35 OK    par une ligne de commande ('Taches.exe', '0.06 s')
-04:40:37 OK       le relais s'en va 
-04:40:40 OK    une seule fenêtre à la fois 
-04:40:42 OK    elle revient devant 
-04:40:43 OK       --quitter 0
-04:40:43 OK    /startup mène à la page Démarrage "C:\Program Files\Opti Monor\Gestionnaire\Taches.exe" "--pret" "Local\OptiMonorTachesPret7328" "--chez" "D:\a\Opti-Monor\Opti-Monor\Dossier à moi\Opti Monor\Application\Lanceur" "--page" "demarrage"
-04:40:45 photo demarrage {X=0,Y=0,Width=1024,Height=768}
-04:40:53 OK    réglages chez Opti Monor ['Donnees', 'Lanceur']
+05:16:34 OK    ouvert comme depuis le menu Démarrer ('Taches.exe', '0.05 s')
+05:16:37 OK       le relais s'en va 
+05:16:37 OK       --quitter 0
+05:16:38 OK    par LaunchTM, comme Ctrl + Alt + Suppr ('Taches.exe', '0.1 s')
+05:16:41 OK       le relais s'en va 
+05:16:41 OK       --quitter 0
+05:16:43 OK    Ctrl + Maj + Échap ('Taches.exe', '0.19 s')
+05:16:43 photo ctrl-maj-echap {X=0,Y=0,Width=1024,Height=768}
+05:16:44 "C:\Program Files\Opti Monor\Gestionnaire\Taches.exe" "--pret" "Local\OptiMonorTachesPret8680" "--chez" "D:\a\Opti-Monor\Opti-Monor\Dossier à moi\Opti Monor\Application\Lanceur"
+05:16:46 OK       le relais s'en va 
+05:16:46 OK       --quitter 0
+05:16:47 OK    par une ligne de commande ('Taches.exe', '0.06 s')
+05:16:50 OK       le relais s'en va 
+05:16:53 OK    une seule fenêtre à la fois 
+05:16:55 OK    elle revient devant 
+05:16:55 OK       --quitter 0
+05:16:56 OK    /startup mène à la page Démarrage "C:\Program Files\Opti Monor\Gestionnaire\Taches.exe" "--pret" "Local\OptiMonorTachesPret2884" "--chez" "D:\a\Opti-Monor\Opti-Monor\Dossier à moi\Opti Monor\Application\Lanceur" "--page" "demarrage"
+05:16:58 photo demarrage {X=0,Y=0,Width=1024,Height=768}
+05:16:58 OK    réglages chez Opti Monor ['Donnees', 'Lanceur']
 
 ===== Filet
-04:40:53 photo filet-efface {X=0,Y=0,Width=1024,Height=768}
-04:40:53 OK    celui de Windows s'ouvre quand le nôtre a été effacé ('Taskmgr.exe', '0.02 s')
-04:40:54 photo filet-abime {X=0,Y=0,Width=1024,Height=768}
-04:40:54 OK    celui de Windows s'ouvre quand le nôtre ne s'ouvre pas (fichier abîmé) ('Taskmgr.exe', '0.42 s')
-04:40:56 photo filet-plante {X=0,Y=0,Width=1024,Height=768}
-04:40:56 OK    celui de Windows s'ouvre quand le nôtre plante tout de suite ('Taskmgr.exe', '0.55 s')
-04:41:05 photo filet-muet {X=0,Y=0,Width=1024,Height=768}
-04:41:05 OK    celui de Windows s'ouvre quand le nôtre reste sans rien montrer ('Taskmgr.exe', '8.34 s')
-04:41:05 OK    --etat : abîmé 
-04:41:05 OK    --installer répare 
-04:41:06 OK    il tombe juste après s'être ouvert : celui de Windows s'ouvre 
-04:41:12 LIMITE : sans le relais, il s'ouvre None
-04:41:13 photo sans-relais {X=0,Y=0,Width=1024,Height=768}
+05:16:59 photo filet-efface {X=0,Y=0,Width=1024,Height=768}
+05:16:59 OK    celui de Windows s'ouvre quand le nôtre a été effacé ('Taskmgr.exe', '0.4 s')
+05:17:00 photo filet-abime {X=0,Y=0,Width=1024,Height=768}
+05:17:00 OK    celui de Windows s'ouvre quand le nôtre ne s'ouvre pas (fichier abîmé) ('Taskmgr.exe', '0.48 s')
+05:17:01 photo filet-plante {X=0,Y=0,Width=1024,Height=768}
+05:17:01 OK    celui de Windows s'ouvre quand le nôtre plante tout de suite ('Taskmgr.exe', '0.61 s')
+05:17:11 photo filet-muet {X=0,Y=0,Width=1024,Height=768}
+05:17:11 OK    celui de Windows s'ouvre quand le nôtre reste sans rien montrer ('Taskmgr.exe', '8.41 s')
+05:17:11 OK    --etat : abîmé 
+05:17:11 OK    --installer répare 
+05:17:12 OK    il tombe juste après s'être ouvert : celui de Windows s'ouvre 
+05:17:18 LIMITE : sans le relais, il s'ouvre None
+05:17:19 photo sans-relais {X=0,Y=0,Width=1024,Height=768}
 
 ===== Celui de Windows, demandé
-04:41:13 OK    il s'ouvre malgré le remplacement 
-04:41:18 OK    il vit sa vie 
+05:17:19 OK    il s'ouvre malgré le remplacement 
+05:17:24 OK    il vit sa vie 
 
 ===== Compte ordinaire, sans droits
-04:41:19 temoin
+05:17:26 temoin
 True
-04:41:47 OK    sans droits, celui de Windows s'ouvre aussi (['0'], 'temoin')
-04:41:49 arrêter le spouleur sans droits rend ['11'] Running
+05:17:50 OK    sans droits, celui de Windows s'ouvre aussi (['0'], 'temoin')
+05:17:52 arrêter le spouleur sans droits rend ['11'] Running
 
 ===== Rendre, le programme ouvert
-04:41:54 mémoire du nôtre [{'nom': 'Taches.exe', 'pid': 8340, 'pere': 4108, 'ses': 2, 'privee': 9256, 'presente': 7292, 'fils': 7}]
-04:41:54 OK    --retirer (0, "C'est fait.", None)
-04:41:54 restes ['Taches.1798692114761296.vieux']
-04:41:54 OK    aucun fichier à son vrai nom 
-04:41:55 OK    remis avant tout redémarrage 
-04:41:55 à effacer au redémarrage : *2\??\C:\Program Files\Opti Monor\Gestionnaire
-*1\??\C:\Program Files\Opti Monor\Gestionnaire\Taches.1798692114761296.vieux
+05:17:57 mémoire du nôtre [{'nom': 'Taches.exe', 'pid': 7880, 'pere': 6096, 'ses': 2, 'privee': 9024, 'presente': 7532, 'fils': 7}]
+05:17:57 OK    --retirer (0, "C'est fait.", None)
+05:17:57 restes ['Taches.1798694277087748.vieux']
+05:17:57 OK    aucun fichier à son vrai nom 
+05:17:57 OK    remis avant tout redémarrage 
+05:17:57 à effacer au redémarrage : *2\??\C:\Program Files\Opti Monor\Gestionnaire
+*1\??\C:\Program Files\Opti Monor\Gestionnaire\Taches.1798694277087748.vieux
 *1\??\C:\Program Files\Opti Monor\Gestionnaire
-*1\??\C:\Program Files\Opti Monor\Gestionnaire\Taches.1798692114761296.vieux
-04:41:55 OK    le redémarrage n'effacera pas les nouveaux 
-04:41:56 OK    celui de Windows est revenu ('Taskmgr.exe', 0.36)
+*1\??\C:\Program Files\Opti Monor\Gestionnaire\Taches.1798694277087748.vieux
+05:17:57 OK    le redémarrage n'effacera pas les nouveaux 
+05:17:58 OK    celui de Windows est revenu ('Taskmgr.exe', 0.4)
 
 ===== L'ancien tenant est revenu
-04:41:56 OK    un tenant effacé laisse la place {'Debugger': '"C:\\Program Files\\Opti Monor\\Gestionnaire\\Taches-relais.exe" --chez "D:\\a\\Opti-Monor\\Opti-Monor\\Dossier à moi\\Opti Monor\\Application\\Lanceur" --', 'OptiMonorAvant': '"C:\\Perdu\\ancien.exe"'}
-04:41:56 OK    sa valeur est remise {'Debugger': '"C:\\Perdu\\ancien.exe"'}
+05:17:58 OK    un tenant effacé laisse la place {'Debugger': '"C:\\Program Files\\Opti Monor\\Gestionnaire\\Taches-relais.exe" --chez "D:\\a\\Opti-Monor\\Opti-Monor\\Dossier à moi\\Opti Monor\\Application\\Lanceur" --', 'OptiMonorAvant': '"C:\\Perdu\\ancien.exe"'}
+05:17:58 OK    sa valeur est remise {'Debugger': '"C:\\Perdu\\ancien.exe"'}
 
 ===== Defender
-04:41:57 C:\Program Files\Windows Defender\MpCmdRun.exe | signatures 1.469.49.0 temps réel False
-04:42:34 OK    Defender ne dit rien de Taches.exe (0, 'Scan starting...\nScan finished.\nScanning D:\\a\\Opti-Monor\\Opti-Monor\\prog\\Taches.exe found no threats.')
-04:42:34 OK    Defender ne dit rien de Taches-relais.exe (0, 'Scan starting...\nScan finished.\nScanning D:\\a\\Opti-Monor\\Opti-Monor\\prog\\Taches-relais.exe found no threats.')
-04:42:34 RATÉS : aucun
+05:18:00 C:\Program Files\Windows Defender\MpCmdRun.exe | signatures 1.469.49.0 temps réel False
+05:18:35 OK    Defender ne dit rien de Taches.exe (0, 'Scan starting...\nScan finished.\nScanning D:\\a\\Opti-Monor\\Opti-Monor\\prog\\Taches.exe found no threats.')
+05:18:35 OK    Defender ne dit rien de Taches-relais.exe (0, 'Scan starting...\nScan finished.\nScanning D:\\a\\Opti-Monor\\Opti-Monor\\prog\\Taches-relais.exe found no threats.')
+05:18:35 RATÉS : aucun
 code de fin : 0
