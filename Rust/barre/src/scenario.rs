@@ -531,6 +531,38 @@ fn ecart_de_la_recherche(b: &Barre) -> f32 {
     let e = barre::en_rect(b.ecran);
     (r.x - e.x) - (e.right() - r.right())
 }
+/// Un film de la barre, pris depuis un autre fil : ce qu'on voit d'un bout à l'autre, toutes les quelques millisecondes.
+/// À chaque image : le temps, la part de la bande qui est couverte, et sa clarté moyenne là où elle l'est.
+type Film = Vec<(u128, f32, f32)>;
+static FILM: std::sync::Mutex<Option<std::thread::JoinHandle<Film>>> = std::sync::Mutex::new(None);
+fn filmer(b: &Barre) {
+    let (f, haut) = (b.s.f.0 as isize, b.place_barre());
+    let coin = b.coin;
+    let depart = Instant::now();
+    let fil = std::thread::spawn(move || {
+        let mut v = vec![];
+        while depart.elapsed() < Duration::from_millis(560) {
+            let t = depart.elapsed().as_millis();
+            if let Some((r, px)) = portrait(HWND(f as _)) {
+                let l = (r.right - r.left) as usize;
+                let y = ((haut.y + haut.h * 0.75) as i32 - coin.1).clamp(0, r.bottom - r.top - 1) as usize;
+                let ligne = &px[y * l * 4..(y + 1) * l * 4];
+                let (a, c) = ligne.chunks_exact(4).fold((0.0f32, 0.0f32), |(a, c), p| (a + p[3] as f32, c + (p[0] as f32 + p[1] as f32 + p[2] as f32) / 3.0));
+                v.push((t, a / 255.0 / l as f32, if a > 0.0 { c / a } else { 0.0 }));
+            }
+            std::thread::sleep(Duration::from_millis(3));
+        }
+        v
+    });
+    *FILM.lock().unwrap_or_else(|e| e.into_inner()) = Some(fil);
+}
+fn developper() -> Film {
+    FILM.lock().unwrap_or_else(|e| e.into_inner()).take().and_then(|f| f.join().ok()).unwrap_or_default()
+}
+fn bobine(f: &Film) -> String {
+    f.iter().step_by((f.len() / 24).max(1)).map(|(t, a, c)| format!("{t}ms {:.0}% {c:.2}", a * 100.0)).collect::<Vec<_>>().join(" | ")
+}
+
 /// Repliée en un trait, puis rouverte de toutes les façons (`--repli`) : des photos, et ce qui ne va pas dans `scenario.txt`.
 pub fn replier(b: &mut Barre) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);
@@ -708,6 +740,10 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         15 => {
             b.revenir_au_bord(false)?;
             b.reglages.mettre(Champ::Haut, 1);
+            // La suite sur un fond presque noir : l'écriture est pâle, le trait reste clair.
+            FOND.store(3, Ordering::Relaxed);
+            b.papier_vieux = true;
+            b.relire();
             b.installer()?;
             photos(b, "en-haut")?;
         }
@@ -717,8 +753,37 @@ pub fn replier(b: &mut Barre) -> Result<()> {
             b.reglages.mettre(Champ::Colle, 1);
             b.installer()?;
             photos(b, "collee")?;
+            b.revenir_au_bord(false)?;
         }
         17 => {
+            photo(b, "repli-film-1-ouverte", (0.0, 1.0));
+            filmer(b);
+            b.se_retirer()?;
+        }
+        18 => {
+            let f = developper();
+            // D'un bout à l'autre de l'écran, jamais blanche en partant.
+            let blanche = f.iter().filter(|x| x.1 > 0.2).map(|x| x.2).fold(0.0, f32::max);
+            dire(b.repliee() && blanche < 0.5, "sur un fond sombre, elle se replie sans devenir blanche", format!("clarté la plus haute {blanche:.2} : {}", bobine(&f)));
+            photo(b, "repli-film-2-repliee", (0.0, 1.0));
+            // Un programme se ferme pendant qu'elle est repliée, puis la souris la rappelle.
+            let mut p = b.faux.3.clone().unwrap_or_default();
+            p.pop();
+            b.faux.3 = Some(p);
+            b.faux.0 = Some(au_bord);
+            filmer(b);
+            b.revenir_au_bord(true)?;
+        }
+        19 => {
+            let f = developper();
+            let blanche = f.iter().filter(|x| x.1 > 0.2).map(|x| x.2).fold(0.0, f32::max);
+            let la = f.iter().find(|x| x.1 > 0.8).map(|x| x.0);
+            dire(!b.retiree && blanche < 0.5, "un programme fermé pendant le repli : elle revient de sa couleur", format!("clarté la plus haute {blanche:.2}, là en {la:?} ms : {}", bobine(&f)));
+            photo(b, "repli-film-3-rouverte", (0.0, 1.0));
+            b.faux.3 = Some(programmes_de_windows());
+            partir(b)?;
+        }
+        20 => {
             b.faux.2 = Some(vec![]);
             b.fenetres()?;
             dire(!b.retiree, "la fenêtre s'écarte : elle revient", String::new());
@@ -727,7 +792,7 @@ pub fn replier(b: &mut Barre) -> Result<()> {
             b.ouvrir(Detail::Reglages)?;
             b.agir(Action::Onglet(panneau::ECRANS))?;
         }
-        18 => {
+        21 => {
             photo(b, "repli-reglages", (0.0, 1.0));
             dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };

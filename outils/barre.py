@@ -1235,6 +1235,58 @@ if ETAPE=='copie':
             ps1("Get-Process SystemSettings,CalculatorApp -ErrorAction SilentlyContinue | Stop-Process -Force"); silence('taskkill /im Barre.exe /f') if not fini else None; propre(); aide_ and aide_.kill()
     # Ce qui est copié depuis notre bureau se colle encore après.
     titre('Presse-papiers'); une_prise('presse-papiers'); time.sleep(3); u.SetForegroundWindow(u.GetShellWindow()); time.sleep(.4); touche(0x11,0x41); touche(0x11,0x43); time.sleep(1); a=ps1("(Get-Clipboard -Format FileDropList).Count"); commande('--quitter'); time.sleep(2); b=ps1("(Get-Clipboard -Format FileDropList).Count"); verifier('copié depuis le bureau, il se colle encore après',a and a!=[] and a==b,(a,b)); propre()
+if ETAPE=='scenario':
+    for o in ('--repli','--scenario'):
+        titre('Version d\'essai '+o); r=S.run([sys.executable,'-u','outils/invisible.py','prog/scenario.exe',o,'110','scn'],stdin=S.DEVNULL,capture_output=True,timeout=150); x=(r.stdout+r.stderr).decode('utf-8','replace'); print(x,flush=True)
+        verifier(o+' : tout est OK',x.startswith('fini') and x.count('OK') and 'ECHEC' not in x,(x.count('OK'),x.count('ECHEC')))
+if ETAPE=='film':
+    # La barre repliée puis rouverte pour de vrai, d'un bord à l'autre d'un écran sombre : jamais blanche, et toujours de la même couleur.
+    l,h=1024,768; f=os.path.abspath('sombre.png'); open(f,'wb').write(png(l,h,b''.join(b'\0'+b'\x10\x14\x20'*l for _ in range(h)))); u.SystemParametersInfoW(20,0,C.c_wchar_p(f),3); time.sleep(2)
+    sans_accueil(); ecrire_ini(Remplacer=1,Fenetres=0,Cacher=3,Colle=1,Haut=0); lancer(); verifier('la place est prise',prise(60)); time.sleep(4)
+    E=(u.GetSystemMetrics(0),u.GetSystemMetrics(1)); milieu=(E[0]//2,E[1]//3); u.SetCursorPos(*milieu); time.sleep(1.5)
+    def haute():
+        s_=visible('souris'); r_=W.RECT(); s_ and u.GetWindowRgnBox(H(s_[0]),C.byref(r_)); return r_.bottom-r_.top
+    HAUT=haute(); dire('écran',E,'hauteur prise',HAUT); LIGNE=max(8,HAUT//5)
+    d_=u.GetDC(None); m_=C.c_void_p(g.CreateCompatibleDC(C.c_void_p(d_))); b_=C.c_void_p(g.CreateCompatibleBitmap(C.c_void_p(d_),E[0],1)); g.SelectObject(m_,b_); i_=struct.pack('<IiiHHIIiiII',40,E[0],-1,1,32,0,0,0,0,0,0); o_=C.create_string_buffer(E[0]*4)
+    def ligne():
+        """Une rangée de la barre, telle qu'à l'écran : sa couleur la plus courante, et sa clarté moyenne."""
+        g.BitBlt(m_,0,0,E[0],1,C.c_void_p(d_),0,E[1]-LIGNE,0x00CC0020); g.GetDIBits(m_,b_,0,1,o_,i_,0); a=o_.raw
+        c=tuple(sorted(a[k_::4])[E[0]//2] for k_ in (2,1,0)); return c,round(sum(a[0::4])/E[0]*.11+sum(a[1::4])/E[0]*.59+sum(a[2::4])/E[0]*.3,1)
+    def filmer(s,agir=None):
+        d=time.time(); v=[]; agir and agir()
+        while time.time()-d<s: v.append((round((time.time()-d)*1000),*ligne(),haute())); time.sleep(.004)
+        return v
+    ecart=lambda a,b: max(abs(x-y) for x,y in zip(a,b))
+    bureau_=ligne(); dire('sur le bureau',bureau_); photo('film-0-bureau')
+    # Une fenêtre sombre, agrandie : elle passe sous la barre, qui se replie.
+    ps="Add-Type -AssemblyName System.Windows.Forms; $f=New-Object Windows.Forms.Form; $f.Text='Sombre'; $f.BackColor='#101420'; $f.WindowState='Maximized'; [void]$f.ShowDialog()"
+    q=S.Popen(['powershell','-NoProfile','-Command',ps],creationflags=0x08000000,**RIEN); w=attendre(lambda: fen(t='Sombre'),40) is not None and fen(t='Sombre')[0]
+    verifier('la fenêtre sombre est agrandie',w and u.IsZoomed(H(w))); verifier('elle se replie',attendre(lambda: haute()<30,8) is not None,haute()); time.sleep(1.2); u.SetForegroundWindow(H(w))
+    ouverte=None; pires=[]; temps=[]; ecarts=[]; ratees=[]; blanches=[]; fin=time.time()+int(sys.argv[4])-110; n=0
+    while n<24 and time.time()<fin:
+        n+=1; quoi=('rien','un programme ouvert pendant le repli','un programme fermé pendant le repli','un programme fermé pendant la réouverture')[n%4]
+        if n%4==3 and not fen(t='Character Map'): S.Popen(['charmap.exe'],**RIEN); attendre(lambda: fen(t='Character Map'),10); time.sleep(1)
+        if n%4==2 and not fen(t='Character Map'): S.Popen(['charmap.exe'],**RIEN); attendre(lambda: fen(t='Character Map'),10); time.sleep(1); fermer(fen(t='Character Map')); attendre(lambda: not fen(t='Character Map'),5)
+        elif n%4==1: S.Popen(['charmap.exe'],**RIEN); attendre(lambda: fen(t='Character Map'),10)
+        elif n%4==2: fermer(fen(t='Character Map'))
+        time.sleep(.8); nue=ligne()
+        def appeler():
+            u.SetCursorPos(E[0]//2+150,E[1]-1); u.mouse_event(1,0,0,0,0)
+            if n%4==3: fermer(fen(t='Character Map'))
+        v=filmer(1.1,appeler); c,cl,ha=v[-1][1:]
+        if ha<30: u.SetCursorPos(E[0]//2+150,E[1]-3); time.sleep(.5); c,cl=ligne(); ha=haute()
+        n in (1,2,3) and photo(f'film-{n}-rouverte'); time.sleep(.5); c,cl=ligne()
+        if ouverte is None: ouverte=c
+        la=next((x[0] for x in v if x[3]>=30 and ecart(x[1],c)<=6),None); u.SetCursorPos(*milieu); u.mouse_event(1,0,0,0,0); f_=filmer(1.9); ferme=haute()<30
+        pire=max(x[2] for x in v+f_); pires.append(pire); temps.append(la); ecarts.append(ecart(c,ouverte)); ha<30 and ratees.append(n); not ferme and ratees.append((n,'ne se replie pas'))
+        # Bien plus clair que la barre ouverte et que la fenêtre nue : une bande blanche.
+        if pire>max(cl,nue[1])+45: blanches.append((n,pire))
+        dire(n,quoi,'| repliée',nue,'| rouverte',c,cl,'en',la,'ms | au plus clair',pire,'| se replie',ferme)
+        if pire>max(cl,nue[1])+45 and len(blanches)<3: print('      ',[x[:3] for x in (v+f_)[::max(1,len(v+f_)//30)]])
+    T=sorted(x for x in temps if x is not None); dire('COMPTE réouvertures',n,'| couleur de départ',ouverte,'| écart au plus',max(ecarts or [0]),'| blanches',len(blanches),blanches,'| sans réponse',ratees,'| de sa couleur en, médiane',T and T[len(T)//2],'au plus',T and T[-1])
+    verifier('au moins vingt réouvertures',n>=20,n); verifier('toujours rouverte, toujours repliée',not ratees,ratees); verifier('même couleur à chaque réouverture',ecarts and max(ecarts)<=6,ecarts); verifier('jamais blanche en passant',not blanches,blanches)
+    fermer([w]+fen(t='Character Map')); u.SetCursorPos(*milieu); verifier('plus rien dessous : elle revient',attendre(lambda: haute()>=30,8) is not None); time.sleep(1.5); c=ligne(); photo('film-9-bureau'); verifier('de la même couleur qu\'au départ',ecart(c[0],bureau_[0])<=6,(bureau_,c))
+    r=commande('--quitter'); verifier('fermée, Windows est là',r[0]==0 and attendre(explorateur_la,15) is not None,r); journal(12)
 if ETAPE=='lent':
     # Un PC surchargé : la fermeture dit-elle vrai, et qui reste-t-il ?
     v=[]; d0=time.time(); limite=int(sys.argv[4])-120; dire('cœurs',os.cpu_count())

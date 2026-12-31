@@ -698,7 +698,8 @@ impl Barre {
         let anime = !self.mouvement.reduced;
         let (k, serie, pal) = (self.k, self.decor.serie, self.palette);
         let mut encore = false;
-        let trait_de = self.repli.trait_de;
+        // Pas encore dépliée, mais déjà rappelée : ce n'est plus un trait.
+        let trait_de = self.repli.trait_de.filter(|_| self.retiree);
         let appelle = self.appelle();
         let coin = (self.coin.0 as f32, self.coin.1 as f32);
         let (doux, net) = self.decor.vue(coin);
@@ -708,6 +709,11 @@ impl Barre {
             let r = i.verre.target();
             // Repliée, il ne reste que le trait ; il se teinte tant qu'un programme appelle.
             if trait_de.is_some_and(|t| t != n) {
+                continue;
+            }
+            // Elle garde sa couleur tant qu'elle rapetisse : une grande barre sombre ne devient pas blanche d'un coup.
+            if trait_de.is_some() && anime && !i.verre.left(Instant::now()).is_zero() {
+                encore = true;
                 continue;
             }
             let place = if trait_de.is_some() { r.rect } else { i.place };
@@ -1888,8 +1894,8 @@ impl Barre {
         self.arreter(T_RETRAIT);
         if self.facon() == crate::repli::SE_REPLIE {
             self.souris(true)?;
-            self.replier(true)?;
             (self.retrait_compte, self.retiree) = (false, true);
+            self.replier(true)?;
             self.prendre_la_souris();
             self.compter(T_PARTIE, if self.mouvement.reduced { 10 } else { 700 });
             self.dire_vue();
