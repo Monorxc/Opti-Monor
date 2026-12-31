@@ -275,8 +275,12 @@ unsafe fn fenetres_de_l_explorateur() -> Result<IShellWindows> {
 }
 /// La vue du bureau de l'Explorateur, tant qu'il est là.
 unsafe fn vue_de_l_explorateur() -> Result<IFolderView2> {
-    if !interface::explorateur_la() {
-        return Err(Error::new(E_FAIL, "l'Explorateur n'est pas là"));
+    let debut = Instant::now();
+    while !inscrit() {
+        if !interface::explorateur_la() || debut.elapsed() > Duration::from_secs(8) {
+            return Err(Error::new(E_FAIL, "l'Explorateur n'est pas là"));
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
     vue_parmi(&fenetres_de_l_explorateur()?)
 }
@@ -420,9 +424,13 @@ pub fn remettre() {
     *d = Some(Instant::now());
     lancer("=remettre");
 }
+/// Le temps laissé à l'Explorateur, depuis son lancement, pour s'inscrire dans la liste des fenêtres. En secondes.
+const INSCRIT: i64 = 5;
+/// Il est là, et depuis assez longtemps pour qu'on ouvre cette liste sans gêner son inscription.
+fn inscrit() -> bool {
+    interface::explorateur_la() && crate::traycompact::age(interface::programme(unsafe { GetShellWindow() })).is_some_and(|a| a >= INSCRIT)
+}
 /// L'Explorateur recalcule sa grille quand il veut, dans les secondes qui suivent. En millisecondes, d'un regard au suivant.
-/// Le temps laissé à l'Explorateur pour s'inscrire dans la liste des fenêtres, une fois son bureau là.
-const INSCRIT: Duration = Duration::from_millis(1500);
 const REGARDS: [u32; 7] = [150, 250, 500, 900, 1700, 2500, 3500];
 /// `--icones <quoi>`. Un nom de fichier : la personne demande de remettre les places qu'il contient.
 pub fn commande(quoi: &str) -> i32 {
@@ -478,8 +486,8 @@ unsafe fn suivre() -> Result<bool> {
     }
     let debut = Instant::now();
     let (mut n, mut remises, mut calmes, mut dernier) = (0, 0, 0, None::<Garde>);
-    // Depuis quand l'Explorateur est là, et sa liste de fenêtres, gardée d'un regard à l'autre.
-    let (mut la, mut liste) = (interface::explorateur_la().then(|| Instant::now() - INSCRIT), None::<(IShellWindows, Instant)>);
+    // La liste des fenêtres de l'Explorateur, gardée d'un regard à l'autre.
+    let mut liste = None::<(IShellWindows, Instant)>;
     // Ce qui n'a pas voulu prendre sa place, et combien de fois de suite.
     let (mut reste, mut refus): (Vec<(String, (i32, i32))>, u32) = (vec![], 0);
     if let Some(g) = garde_pour(&Ecrans::ici()).filter(|g| g.sur) {
@@ -496,12 +504,8 @@ unsafe fn suivre() -> Result<bool> {
             return Ok(true);
         }
         // Il revient à peine : son bureau s'ouvre après sa barre, et il s'inscrit ensuite.
-        if !interface::explorateur_la() {
-            (la, liste) = (None, None);
-        }
-        let pret = la.is_some_and(|t: Instant| t.elapsed() >= INSCRIT);
-        if !pret {
-            la = la.or_else(|| interface::explorateur_la().then(Instant::now));
+        if !inscrit() {
+            liste = None;
             if debut.elapsed() < Duration::from_secs(40) {
                 continue;
             }

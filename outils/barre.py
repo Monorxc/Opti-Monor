@@ -470,7 +470,7 @@ if ETAPE=='uac':
     def poser_(n,v):
         with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE,P_,0,winreg.KEY_SET_VALUE) as c_: winreg.SetValueEx(c_,n,0,winreg.REG_DWORD,v)
     dire('réglages de la machine',{n:lire_(n) for n in ('EnableLUA','ConsentPromptBehaviorAdmin','PromptOnSecureDesktop','FilterAdministratorToken')},'essai élevé',sh.IsUserAnAdmin())
-    X=os.path.abspath('uac'); os.makedirs(X,exist_ok=True); prog=os.path.join(X,'Essai-droits.exe')
+    X=os.path.abspath('uac'); os.makedirs(X,exist_ok=True); silence(['icacls',X,'/grant','*S-1-5-32-545:(OI)(CI)M','*S-1-5-4:(OI)(CI)M','/T']); prog=os.path.join(X,'Essai-droits.exe')
     open(X+r'\a.cs','w').write('class P{static void Main(){System.IO.File.AppendAllText(System.Reflection.Assembly.GetExecutingAssembly().Location+".txt","x");}}')
     open(X+r'\a.manifest','w').write('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0"><trustInfo xmlns="urn:schemas-microsoft-com:asm.v3"><security><requestedPrivileges><requestedExecutionLevel level="requireAdministrator" uiAccess="false"/></requestedPrivileges></security></trustInfo></assembly>')
     csc=[x for x in (os.path.join(os.environ['SystemRoot'],'Microsoft.NET',a,'v4.0.30319','csc.exe') for a in('Framework64','FrameworkArm64','Framework')) if os.path.exists(x)][0]
@@ -488,8 +488,19 @@ elif q=='barre': subprocess.Popen([exe,'--donnees',cible],creationflags=8)
 f.close()""")
     def relais(q,cible=prog):
         n=os.path.join(X,'note.txt'); os.path.exists(n) and os.remove(n)
-        c=S.list2cmdline([sys.executable.replace('python.exe','pythonw.exe'),X+r'\relais.py',q,BARRE,cible,n]); open(X+r'\r.cmd','w').write('@start "" '+c+'\n')
-        silence(['schtasks','/create','/f','/tn','essai-relais','/sc','once','/st','00:00','/it','/rl','LIMITED','/tr',X+r'\r.cmd']); silence(['schtasks','/run','/tn','essai-relais']); return n
+        c=S.list2cmdline([sys.executable.replace('python.exe','pythonw.exe'),X+r'\relais.py',q,BARRE,cible,n])
+        if q=='barre': S.Popen(c,**RIEN)
+        else: sans_droits(c)
+        return n
+    def sans_droits(ligne):
+        """Un jeton d'administrateur filtré et d'intégrité moyenne, comme celui d'une personne dont le contrôle de compte est allumé."""
+        A=C.WinDLL('advapi32',use_last_error=True); V=C.c_void_p; k.GetCurrentProcess.restype=V; a_=V(); b_=V()
+        A.OpenProcessToken.argtypes=[V,W.DWORD,C.POINTER(V)]; A.CreateRestrictedToken.argtypes=[V,W.DWORD,W.DWORD,V,W.DWORD,V,W.DWORD,V,C.POINTER(V)]; A.SetTokenInformation.argtypes=[V,C.c_int,V,W.DWORD]; A.ConvertStringSidToSidW.argtypes=[W.LPCWSTR,C.POINTER(V)]; A.GetLengthSid.argtypes=[V]
+        A.CreateProcessAsUserW.argtypes=[V,W.LPCWSTR,W.LPWSTR,V,V,W.BOOL,W.DWORD,V,W.LPCWSTR,V,V]
+        A.OpenProcessToken(k.GetCurrentProcess(),0xF01FF,C.byref(a_)); ok=A.CreateRestrictedToken(a_,4,0,None,0,None,0,None,C.byref(b_)); e=C.get_last_error(); s=V(); A.ConvertStringSidToSidW('S-1-16-8192',C.byref(s))
+        class ET(C.Structure): _fields_=[('s',V),('a',W.DWORD)]
+        m=ET(s,0x20); ok2=A.SetTokenInformation(b_,25,C.byref(m),C.sizeof(m)+A.GetLengthSid(s)); si=(C.c_byte*104)(); C.c_ulong.from_buffer(si).value=104; pi=(C.c_byte*24)()
+        ok3=A.CreateProcessAsUserW(b_,None,C.create_unicode_buffer(ligne),None,None,False,0,None,None,si,pi); (ok and ok2 and ok3) or dire('jeton filtré',ok,e,ok2,ok3,C.get_last_error())
     class Guet(threading.Thread):
         def __init__(s): super().__init__(daemon=True); s.fini=False; s.c={}; s.f={}; s.d=time.time(); s.start()
         def run(s):
@@ -522,7 +533,7 @@ f.close()""")
         titre('Sans l\'Explorateur, '+b_); ecrire_ini(Remplacer=1,Fenetres=0); relais('barre',D); verifier('place prise',prise(45)); time.sleep(6); explorateurs()
         for oui in ((True,False) if not bureau else (False,)):
             for q in ('direct','aide'): une(f'barre {b_} {q} {oui}',lambda: relais(q),oui)
-            une(f'barre {b_} menu {oui}',par_le_menu,oui); explorateurs()
+            une(f'barre {b_} menu {oui}',par_le_menu,oui)
         journal(12); commande('--quitter'); attendre(explorateur_la,15); time.sleep(5)
 if ETAPE=='plateau':
     # Deux programmes avec une icône près de l'heure : l'un écoute l'annonce de la barre, l'autre non.

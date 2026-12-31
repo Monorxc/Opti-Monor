@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-2025]
-        lot: ['unites 60','uac 1200','icones 1650','icones-b 1650','icones-c 1650','icones-d 1650','icones-e 1650','icones-f 1650']
+        lot: ['unites 60','uac 1200','icones 1650','icones-b 1650','icones-c 1650','icones-d 1650','icones-e 1650','icones-f 1650','icones-g 1650','icones-h 1650','icones-i 1650','icones-j 1650','ecransicones 1300','iconesplus 700','plateau 500']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}

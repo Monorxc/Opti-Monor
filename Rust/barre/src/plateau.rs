@@ -131,6 +131,7 @@ impl Drop for Plateau {
     fn drop(&mut self) {
         let _ = unsafe { DestroyWindow(self.f) };
         ICI.with(|i| *i.borrow_mut() = Etat::default());
+        EN_ATTENTE.with(|e| *e.borrow_mut() = EnAttente::default());
     }
 }
 /// Le message par lequel Windows dit aux programmes que la barre vient de naître : chacun redonne ses icônes.
@@ -257,16 +258,67 @@ fn voie(f: u32) -> Voie {
         _ => Voie::Attendu,
     }
 }
+/// Ce que l'Explorateur s'est dit à lui-même en s'ouvrant, avant que sa barre existe : gardé, puis rendu dès qu'elle est là. C'est ainsi que
+/// son bureau annonce à sa barre qu'il est prêt. Perdu, elle l'attend toujours : ni son, ni réseau, ni bureau connu des autres programmes.
+#[derive(Default)]
+struct EnAttente {
+    depuis: Option<Instant>,
+    messages: Vec<(u32, WPARAM, LPARAM)>,
+}
+const T_ATTENTE: usize = 1;
+const ATTENTE: Duration = Duration::from_secs(30);
+/// Sans l'Explorateur, ils viennent plutôt d'un programme quelconque : vite oubliés.
+const ATTENTE_SANS_LUI: Duration = Duration::from_secs(5);
+thread_local! { static EN_ATTENTE: RefCell<EnAttente> = RefCell::default(); }
+fn garder(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> bool {
+    let garde = EN_ATTENTE.with(|e| {
+        let mut e = e.borrow_mut();
+        if e.messages.len() >= 64 {
+            return false;
+        }
+        e.depuis.get_or_insert_with(Instant::now);
+        e.messages.push((m, w, l));
+        true
+    });
+    garde && unsafe { SetTimer(Some(f), T_ATTENTE, if crate::interface::tenue() { 100 } else { 15 }, None) } != 0
+}
+/// La barre de Windows est-elle née ? Alors elle reçoit tout, dans l'ordre.
+fn rendre_les_gardes(f: HWND) {
+    let vraie = barres().first().copied();
+    let sans_lui = crate::interface::tenue();
+    let perdu = EN_ATTENTE.with(|e| e.borrow().depuis.is_none_or(|d| d.elapsed() > if sans_lui { ATTENTE_SANS_LUI } else { ATTENTE }));
+    if vraie.is_none() && !perdu {
+        return;
+    }
+    let _ = unsafe { KillTimer(Some(f), T_ATTENTE) };
+    let v = EN_ATTENTE.with(|e| std::mem::take(&mut *e.borrow_mut())).messages;
+    let quels = v.iter().map(|m| format!("{:#x}", m.0)).collect::<Vec<_>>().join(" ");
+    let rendus = vraie.map_or(0, |b| v.into_iter().filter(|(m, w, l)| unsafe { PostMessageW(Some(HWND(b as _)), *m, *w, *l) }.is_ok()).count());
+    if vraie.is_some() || !sans_lui {
+        noter(&format!("{rendus} messages rendus à la barre de Windows, née après eux ({quels})"));
+    }
+}
 /// La même demande, à la vraie barre de Windows, par la même voie et sans l'attendre longtemps.
-fn transmettre(m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+fn transmettre(ici: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if crate::interface::tenue() {
-        return LRESULT(0); // il redemandera toutes les icônes à son retour
+        // Il redemandera toutes les icônes à son retour. Mais il est peut-être en train de revenir sans que nous l'ayons demandé.
+        if a_transmettre(m) && voie(unsafe { InSendMessageEx(None) }) == Voie::Pose {
+            garder(ici, m, w, l);
+        }
+        return LRESULT(0);
     }
     thread_local! { static BUDGET: Cell<Option<Budget>> = const { Cell::new(None) }; }
     let Some(f) = barres().first().copied() else {
-        MANQUES.fetch_add(1, Ordering::Relaxed);
+        // Personne n'attend de réponse : elle l'aura en naissant.
+        if m == WM_COPYDATA || voie(unsafe { InSendMessageEx(None) }) == Voie::Attendu || !garder(ici, m, w, l) {
+            MANQUES.fetch_add(1, Ordering::Relaxed);
+        }
         return LRESULT(0);
     };
+    // Les gardés passent avant celui-ci.
+    if EN_ATTENTE.with(|e| !e.borrow().messages.is_empty()) {
+        rendre_les_gardes(ici);
+    }
     // L'Explorateur se parle ainsi à lui-même en s'ouvrant, et trouve notre fenêtre avant la sienne. Un message posé qu'on lui enverrait en
     // attendant sa réponse lui interdirait d'appeler ses propres services pendant qu'il le traite : il s'arrêterait aussitôt (0x8001010D).
     let sans_attendre = match voie(unsafe { InSendMessageEx(None) }) {
@@ -297,7 +349,7 @@ fn transmettre(m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
 
 /// Une question sur les barres (`SHAppBarMessage`) attend sa réponse dans une mémoire que Windows a préparée pour le programme de la
 /// première « Shell_TrayWnd » : le nôtre. L'Explorateur ne sait pas l'ouvrir. Il en reçoit donc une à lui, recopiée ensuite dans la première.
-fn relayer(o: &[u8], w: WPARAM) -> Option<LRESULT> {
+fn relayer(ici: HWND, o: &[u8], w: WPARAM) -> Option<LRESULT> {
     // APPBARDATA sur 40 octets, la demande, puis la mémoire (à 48) et le programme pour qui elle est faite (à 56).
     const TAILLE: usize = 40;
     if o.len() != 64 {
@@ -311,8 +363,7 @@ fn relayer(o: &[u8], w: WPARAM) -> Option<LRESULT> {
     unsafe {
         let mut pid = 0;
         GetWindowThreadProcessId(HWND(f as _), Some(&mut pid));
-        let ici = HANDLE(la as usize as _);
-        let p = SHLockShared(ici, pour);
+        let p = SHLockShared(HANDLE(la as usize as _), pour);
         if p.is_null() {
             return None;
         }
@@ -322,7 +373,7 @@ fn relayer(o: &[u8], w: WPARAM) -> Option<LRESULT> {
             copie[48..56].copy_from_slice(&(neuve.0 as usize as u64).to_le_bytes());
             copie[56..60].copy_from_slice(&pid.to_le_bytes());
             let c = COPYDATASTRUCT { dwData: 0, cbData: 64, lpData: copie.as_mut_ptr() as _ };
-            let r = transmettre(WM_COPYDATA, w, LPARAM(&c as *const _ as isize));
+            let r = transmettre(ici, WM_COPYDATA, w, LPARAM(&c as *const _ as isize));
             let q = SHLockShared(neuve, pid);
             if !q.is_null() {
                 std::ptr::copy_nonoverlapping(q as *const u8, p as *mut u8, TAILLE);
@@ -350,7 +401,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             if c.dwData == 0 && crate::interface::tenue() {
                 return repondre_nous(f, o).unwrap_or_default();
             }
-            let la_bas = if c.dwData == 0 { relayer(o, w) } else { None }.unwrap_or_else(|| transmettre(m, w, l));
+            let la_bas = if c.dwData == 0 { relayer(f, o, w) } else { None }.unwrap_or_else(|| transmettre(f, m, w, l));
             if c.dwData == 1 {
                 if let Some(r) = Demande::lire(o).map(appliquer) {
                     return LRESULT(r as isize);
@@ -364,8 +415,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             LRESULT(0)
         }
         // Ce que des programmes envoient à la barre de Windows elle-même.
-        WM_COMMAND | WM_SYSCOMMAND => transmettre(m, w, l),
-        m if a_transmettre(m) => transmettre(m, w, l),
+        WM_COMMAND | WM_SYSCOMMAND => transmettre(f, m, w, l),
+        m if a_transmettre(m) => transmettre(f, m, w, l),
+        WM_TIMER if w.0 == T_ATTENTE => {
+            rendre_les_gardes(f);
+            LRESULT(0)
+        }
         WM_CLOSE => LRESULT(0),
         _ => unsafe { DefWindowProcW(f, m, w, l) },
     }
