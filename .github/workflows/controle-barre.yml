@@ -38,4 +38,6 @@ jobs:
           cp target/release/Barre.exe ../../../Barre.exe
       - name: Essayer chaque fonction
         timeout-minutes: 42
-        run: python -u projet/Rust/barre/controle/controle.py sortie Barre.exe < /dev/null
+        run: |
+          python -m pip install --quiet comtypes==1.4.11 # pour parler au bureau comme le fait un installateur
+          python -u projet/Rust/barre/controle/controle.py sortie Barre.exe < /dev/null
