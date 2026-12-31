@@ -1240,7 +1240,7 @@ if ETAPE=='stagne':
     for x in GROS:
         with open(os.path.join(SRC,x),'wb') as f:
             for _ in range(20): f.write(os.urandom(1<<20)*32)
-    for n in range(6):
+    for n in range(0 if '-b' in sys.argv[3] else 6):
         nom=('--rendre','barre arrêtée net','rien')[n%3]; titre(f'Stagne {n}, {nom}')
         for x in GROS:
             try: os.remove(os.path.join(BUR,x))
@@ -1257,6 +1257,39 @@ if ETAPE=='stagne':
         time.sleep(max(0,25-(time.time()-d))); vivant=any(x['pid']==p for x in processus()); nt.NtResumeProcess(h); dire('elle reprend',vivant); fini=attendre(lambda: all(os.path.exists(os.path.join(BUR,x)) for x in GROS) and repond_(f),90,.3) if n%3==2 else attendre(lambda: not any(x['pid']==p for x in processus()),120,.3)
         time.sleep(3); tout=[x for x in GROS if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
         verifier(f'stagne {n}, {nom} : la copie est entière',tout==GROS,(vivant,fini,tout)); t=attendre(lambda: u.GetShellWindow() and (barre_windows() or bureau_a_nous()),40); resume('ensuite'); verifier(f'stagne {n}, {nom} : un bureau et une barre',t is not None,t); journal(10); propre()
+    # La même chose quand la copie, prise dans un dossier, a son propre fil : ses fils ne font plus rien pendant 8 secondes.
+    from ctypes import byref
+    class TE(C.Structure): _fields_=[('s',W.DWORD),('u',W.DWORD),('t',W.DWORD),('p',W.DWORD),('b',W.LONG),('d',W.LONG),('f',W.DWORD)]
+    def fils_de(p):
+        s=k.CreateToolhelp32Snapshot(4,0); x=TE(); x.s=C.sizeof(TE); r=set(); b=k.Thread32First(C.c_void_p(s),byref(x))
+        while b:
+            if x.p==p: r.add(x.t)
+            b=k.Thread32Next(C.c_void_p(s),byref(x))
+        k.CloseHandle(C.c_void_p(s)); return r
+    k.CreateToolhelp32Snapshot.restype=C.c_void_p; k.OpenThread.restype=C.c_void_p
+    for n in range(6,14):
+        nom=('--rendre','--quitter')[n%2]; titre(f'Stagne {n}, dossier, {nom}')
+        for x in GROS:
+            try: os.remove(os.path.join(BUR,x))
+            except OSError: pass
+        ecrire_ini(Remplacer=1); lancer()
+        if not verifier(f'stagne {n} : la place est prise',prise(60)): propre(); continue
+        time.sleep(3); p=notre_bureau(); f=u.GetShellWindow(); vu=None
+        for _ in range(3):
+            fermer(fen('CabinetWClass')); time.sleep(.5); sans_accueil(); S.Popen(['explorer.exe',SRC],**RIEN); attendre(lambda: fen('CabinetWClass'),30); time.sleep(3); c=fen('CabinetWClass')
+            if not c: continue
+            u.SetForegroundWindow(H(c[0])); time.sleep(.6); touche(0x11,0x41); time.sleep(.4); touche(0x11,0x43); time.sleep(1); u.keybd_event(0xE8,0,0,0); u.keybd_event(0xE8,0,2,0); u.SetForegroundWindow(f); time.sleep(1); avant_=fils_de(p); touche(0x11,0x56); vu=attendre(lambda: os.path.exists(os.path.join(BUR,GROS[0])),10,.002)
+            if vu is not None: break
+        # Tous ceux nés avec la copie, et ceux d'avant qu'elle a pu réveiller, sauf le fil principal.
+        i_=u.GetWindowThreadProcessId(H(f),None); v=[(x,k.OpenThread(2,False,x)) for x in fils_de(p) if x!=i_]; v=[(x,h) for x,h in v if x not in avant_ and h]; [k.SuspendThread(C.c_void_p(h)) for x,h in v]; dire('fils arrêtés',len(v),'sur',len(fils_de(p)),[os.path.exists(os.path.join(BUR,x)) for x in GROS]); fermer(fen('CabinetWClass'))
+        S.Popen([BARRE,nom,'--donnees',D],**RIEN); d=time.time(); t=attendre(lambda: not u.IsWindow(H(f)),7,.02); time.sleep(max(0,8-(time.time()-d))); vivant=any(x['pid']==p for x in processus()); [k.ResumeThread(C.c_void_p(h)) for x,h in v]; dire('notre bureau fermé en',t,'encore là après 8 s',vivant)
+        fini=attendre(lambda: not any(x['pid']==p for x in processus()),120,.3); time.sleep(1); tout=[x for x in GROS if os.path.exists(os.path.join(BUR,x)) and filecmp.cmp(os.path.join(SRC,x),os.path.join(BUR,x),False)]
+        verifier(f'stagne {n}, dossier, {nom} : la copie est entière',tout==GROS,(vivant,fini,tout)); t=attendre(explorateur_la,30); verifier(f'stagne {n} : l\'Explorateur est là',t is not None,t); journal(8); propre()
+    # Sans copie, rien ne le retient.
+    v=[]
+    for n in range(6):
+        ecrire_ini(Remplacer=1); lancer(); prise(60); time.sleep(2); p=notre_bureau(); r=commande('--quitter'); v.append((r,p and any(x['pid']==p for x in processus()))); propre()
+    verifier('sans copie, tout se ferme vite',all(r[0]==0 and r[1]<6 and not x for r,x in v),v)
 if ETAPE=='rendreb':
     ORDRE=sys.argv[3].split('-')[1]; limite=time.time()+int(sys.argv[4])-90; noirs=[]; faits=0; rates=0; PAS=(0,.03,.08,.15,.25,.4,.6,.9,1.3,1.8,2.4,3); FIGE=(0,.4,0,1.2,0,2.5,0,4)
     def parti():

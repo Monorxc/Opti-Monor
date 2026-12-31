@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['stagne 900','copie-0 1500','copie-3 1500','rendreb-rendre 1600','rendreb-quitter 1600','rendreb-fermer 1600','chutes 700 finsession 700','orphelin-b 450 orphelin 650','pannes 800 coupure 600','refus 1000','prises-va 1600','prises-vb 1600','prises-vc 1600','unites 60']
+        lot: ['stagne 900','stagne-b 1100','stagne-b-avant 1100','copie-0 1500','copie-1 1500','copie-2 1500','copie-3 1500','copie-4 1500','copie-5 1500','commandes 600 coupure 600','finsession 700 chutes 700','rendreb-quitter 1600','rendreb-fermer 1600','vite 1200 usage 550','prises-va 1600','prises-vb 1600','prises-vc 1600']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -39,7 +39,7 @@ jobs:
         if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu') || contains(matrix.lot, '-avant')
         timeout-minutes: 8
         run: |
-          case '${{ matrix.lot }}' in stagne-avant*) A=5beaf918ded979d2eac6b1e3006a5c83ef73e403;; *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
+          case '${{ matrix.lot }}' in stagne-b-avant*) A=6c846bf083b33f02c23d7ddbcec5550e7a26835d;; stagne-avant*) A=5beaf918ded979d2eac6b1e3006a5c83ef73e403;; *-avant*) A=281b51ddc28c7c32e00ee292d120b25709111b04;; jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
           case '${{ matrix.lot }}' in *-avant*) cp "$GITHUB_WORKSPACE/prog/avant.exe" "$GITHUB_WORKSPACE/prog/Barre.exe";; esac
       - name: Outils des notifications et du contrôle
