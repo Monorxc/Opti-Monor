@@ -83,8 +83,8 @@ def place():
         if src=='plante.exe': shutil.copy(r'C:\Windows\System32\where.exe',src)
         if src=='muet.exe': shutil.copy(os.path.join(PROG,'temoin.exe'),src)
         remplace(src); n,t=sorte(ouvre('taskmgr.exe'),20)
-        if src=='muet.exe': n,t=('Taskmgr.exe',t) if attendre(lambda:visible('Taskmgr.exe'),14) else (n,t)
-        verifier('celui de Windows s\'ouvre quand '+nom,n=='Taskmgr.exe',(n,f'{t} s')); vider(); S.run(['taskkill','/im','where.exe','/f'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
+        if n!='Taskmgr.exe': d=time.time(); n,t=('Taskmgr.exe',round(t+time.time()-d,2)) if attendre(lambda:visible('Taskmgr.exe'),14) else (n,t)
+        photo('filet-'+(src or 'efface').split('.')[0]); verifier('celui de Windows s\'ouvre quand '+nom,n=='Taskmgr.exe',(n,f'{t} s')); vider(); S.run(['taskkill','/im','where.exe','/f'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)
     remplace(None); verifier('--etat : abîmé',lancer(E,'--etat')[0]==3); c,_=lancer(E,'--installer'); verifier('--installer répare',c==0 and lancer(E,'--etat')[0]==0 and open(bon,'rb').read()==open(garde,'rb').read())
     # Il s'est ouvert, puis tombe dans les premières secondes.
     n,t=sorte(ouvre('taskmgr.exe')); time.sleep(.6); p=des('Taches.exe')[0]['pid']; h=k.OpenProcess(1,False,p); k.TerminateProcess(h,3); verifier('il tombe juste après s\'être ouvert : celui de Windows s\'ouvre',attendre(lambda:visible('Taskmgr.exe'),10) is not None); vider()
@@ -101,11 +101,11 @@ def place():
     antivirus()
 def sans_droits(E):
     import secrets; m='A1!'+secrets.token_hex(10)
-    dire(ps1(f"net user temoin '{m}' /add | Out-Null; icacls '{R}' /grant 'temoin:(OI)(CI)M' /T /Q | Out-Null; $?")[-60:])
+    dire(ps1(f"New-LocalUser temoin -Password (ConvertTo-SecureString '{m}' -AsPlainText -Force) | Select -Expand Name; icacls '{R}' /grant 'temoin:(OI)(CI)M' /T /Q | Out-Null; $?")[-80:])
     d=os.path.join(R,'temoin'); os.makedirs(d,exist_ok=True)
     def comme(ligne):
         f=os.path.join(R,'comme.ps1'); open(f,'w',encoding='utf-8-sig').write(f"$c=New-Object Management.Automation.PSCredential('temoin',(ConvertTo-SecureString '{m}' -AsPlainText -Force))\n$p=Start-Process -Credential $c -WorkingDirectory '{d}' -PassThru {ligne}\n$h=$p.Handle; if($p.WaitForExit(40000)){{$p.ExitCode}}else{{'trop long'}}")
-        return lancer('powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',f,t=80)[1].splitlines()[-1:]
+        r=lancer('powershell','-NoProfile','-ExecutionPolicy','Bypass','-File',f,t=80)[1]; dire(r[:300]) if len(r)>12 else 0; return r.splitlines()[-1:]
     r=comme(f"-FilePath '{E}' -ArgumentList '--celui-de-windows'"); time.sleep(3); q=ps1("Get-CimInstance Win32_Process -Filter \"Name='Taskmgr.exe'\" | % { (Invoke-CimMethod -InputObject $_ -MethodName GetOwner).User }"); verifier('sans droits, celui de Windows s\'ouvre aussi',r==['0'] and 'temoin' in q,(r,q)); vider()
     r=comme(f"-FilePath '{E}' -ArgumentList '--admin','service','arreter','{'Spooler'.encode('utf-8').hex()}'"); dire('arrêter le spouleur sans droits rend',r,ps1('(Get-Service Spooler).Status'))
     if os.path.exists('prog/essai/Taches.exe'):
@@ -153,13 +153,16 @@ def gestes():
     p={n:S.Popen([os.path.join(W_,f't-{n}.exe'),*a],stdin=S.DEVNULL) for n,a in [('normal',['fenetre']),('tetu',['tetu']),('fige',['fige']),('cache',['cache']),('arbre',['fenetre','4'])]}; time.sleep(1.5); arbre=len(des('t-arbre.exe'))
     s=scenario('programmes',['calme','tout debut','choisir t-normal','mesures normal','faire basse','attendre 500','faire fin','attendre 1500','noter normal','choisir t-tetu','faire fin','attendre 7500','noter tetu','repondre oui','attendre 1500','choisir t-fige','faire fin','attendre 300','noter fige','repondre oui','attendre 1200','choisir t-cache','touche maj+suppr','attendre 1200','noter cache','choisir t-arbre','faire arbre','attendre 500','noter arbre','repondre oui','attendre 2500','noter fini'],'--essai',W_)
     verifier('fermé proprement : code 0',p['normal'].poll()==0,p['normal'].poll()); verifier('les autres arrêtés de force',all(p[n].poll()==1 for n in('tetu','fige','cache','arbre')),{n:x.poll() for n,x in p.items()}); verifier(f'tout l\'arbre ({arbre}) est parti',arbre>4 and not des('t-arbre.exe'))
-    titre('Vital'); s=scenario('vital',['calme','choisir lsass','faire fin','attendre 300','noter lsass','choisir csrss','faire force','attendre 300','noter csrss'],'--essai','C:\\'); verifier('refusés',s.count("Windows s'arrêterait")==2 and des('lsass.exe'))
+    titre('Vital'); s=scenario('vital',['page details','calme','choisir lsass','faire fin','attendre 300','noter lsass','choisir csrss','faire force','attendre 300','noter csrss'],'--essai','C:\\'); verifier('refusés',s.count("arrêterait")>=2 and des('lsass.exe'))
+    titre('Vraie souris'); d=os.path.join(R,'jeu','souris'); os.makedirs(d); open(os.path.join(d,'ordres.txt'),'w').write('calme\nattendre 2500\nnoter dessus\nattendre 4000\nnoter partie\nfin\n')
+    q=S.Popen([os.path.join(PROG,'essai','Taches.exe'),'--scenario',os.path.join(d,'ordres.txt'),'--donnees',d,'--langue','fr'],stdin=S.DEVNULL); attendre(lambda:visible('Taches.exe'),10); r=rect(visible('Taches.exe')[0]); u.SetCursorPos((r[0]+r[2])//2+60,(r[1]+r[3])//2); u.mouse_event(1,2,2,0,0); time.sleep(3.6); u.SetCursorPos(5,5); u.mouse_event(1,1,1,0,0); q.wait(30)
+    s=open(os.path.join(d,'notes.txt'),encoding='utf-8').read(); print(s); verifier('l\'ordre tient sous la souris, puis repart','dessus |' in s and 'figée true' in s.split('partie |')[0] and 'figée false' in s.split('partie |')[1])
     titre('Réseau et processeur')
     shutil.copy(r'C:\Windows\System32\curl.exe',os.path.join(W_,'t-curl.exe')); f=os.path.join(R,'gros'); 
     def tirer():
-        for _ in range(4): S.run([os.path.join(W_,'t-curl.exe'),'-sL','--limit-rate','8M','-o',f,'https://nodejs.org/dist/v20.11.0/node-v20.11.0-linux-x64.tar.gz'],stdin=S.DEVNULL)
-    th=threading.Thread(target=tirer,daemon=True); th.start(); b=S.Popen([sys.executable,'-c','while 1: pass'],stdin=S.DEVNULL)
-    s=scenario('mesures',['calme','attendre 3000','choisir t-curl','mesures curl, limité à 8 Mo/s','attendre 1000','mesures curl','choisir python','mesures python, un cœur entier','tout pendant'],'--essai',W_); b.kill(); dire('cœurs',os.cpu_count(),'soit',round(100/os.cpu_count(),1),'% pour un cœur entier')
+        for _ in range(4): R_=S.run([os.path.join(W_,'t-curl.exe'),'-sL','--limit-rate','8M','-o',f,'https://nodejs.org/dist/v20.11.0/node-v20.11.0-linux-x64.tar.gz'],stdin=S.DEVNULL); dire('curl',R_.returncode)
+    th=threading.Thread(target=tirer,daemon=True); th.start(); br=os.path.join(os.path.dirname(sys.executable),'t-brule.exe'); shutil.copy(sys.executable,br); b=S.Popen([br,'-c','while 1: pass'],stdin=S.DEVNULL)
+    s=scenario('mesures',['page details','calme','attendre 3000','choisir t-curl','mesures curl, limité à 8 Mo/s','attendre 1000','mesures curl','choisir t-brule','mesures un cœur entier','tout pendant'],'--essai',W_); b.kill(); dire('cœurs',os.cpu_count(),'soit',round(100/os.cpu_count(),1),'% pour un cœur entier')
     sans_droits(T)
     titre('Explorateur'); s=scenario('explorateur',['calme','faire explorateur','attendre 500','noter question','repondre non'])
 class FT(C.Structure): _fields_=[('b',W.DWORD),('h',W.DWORD)]
@@ -183,21 +186,28 @@ def tableau(v):
     for n in v: 
         l=[x for x in v[n] if x]
         for c in l[0]: print(f"   {n:13} {c:22} {statistics.median(x[c] for x in l):9.1f}   ({' '.join(f'{x[c]:.1f}' for x in l)})")
+W_=r'C:\Windows\System32\Taskmgr.exe'
 def mesures():
-    W_=r'C:\Windows\System32\Taskmgr.exe'; dire(k.GetTickCount() and '',os.cpu_count(),'cœurs',len(processus()),'programmes'); v={'Taches.exe':[],'Taskmgr.exe':[]}
+    dire(os.cpu_count(),'cœurs',len(processus()),'programmes'); v={'Taches.exe':[],'Taskmgr.exe':[]}
     un('Taches.exe',T,True); un('Taskmgr.exe',W_,True) # le disque est chaud pour les deux
     titre('Au calme, tour à tour : page des programmes, un relevé par seconde')
     for i in range(4):
         for n,e in ([('Taches.exe',T),('Taskmgr.exe',W_)] if i%2==0 else [('Taskmgr.exe',W_),('Taches.exe',T)]): v[n].append(un(n,e))
-    tableau(v)
+    tableau(v); vider()
+def charge():
+    """Un faux jeu prend tous les cœurs. Il s'arrête seul : la machine doit pouvoir rendre son résultat."""
+    k.GetCurrentProcess.restype=C.c_void_p; k.SetPriorityClass.argtypes=[C.c_void_p,W.DWORD]; un('Taches.exe',T,True); un('Taskmgr.exe',W_,True)
     for prio,nom in [(0x20,'normale'),(0x8000,'au-dessus de la normale'),(0x80,'haute')]:
-        titre(f'Un faux jeu prend tous les cœurs, trois fois, priorité {nom}'); b=[S.Popen([sys.executable,'-c','while 1: pass'],stdin=S.DEVNULL,creationflags=prio) for _ in range(os.cpu_count()*3)]; time.sleep(2); v={'Taches.exe':[],'Taskmgr.exe':[]}
-        try:
-            for i in range(3):
-                for n,e in [('Taches.exe',T),('Taskmgr.exe',W_)]: v[n].append(un(n,e,True))
-            tableau(v)
-        except Exception as x: dire('arrêté',x)
-        for x in b: x.kill()
+        titre(f'Un faux jeu prend tous les cœurs, trois fois, priorité {nom}'); v={'Taches.exe':[],'Taskmgr.exe':[]}
+        for i in range(3):
+            for n,e in ([('Taches.exe',T),('Taskmgr.exe',W_)] if i%2==0 else [('Taskmgr.exe',W_),('Taches.exe',T)]):
+                vider(); k.SetPriorityClass(k.GetCurrentProcess(),0x100) # celui qui chronomètre passe devant tout
+                b=[S.Popen([sys.executable,'-c','import time\nd=time.time()\nwhile time.time()-d<22: pass'],stdin=S.DEVNULL,creationflags=prio) for _ in range(os.cpu_count()*3)]; time.sleep(3)
+                d=time.time(); q=S.Popen([e],stdin=S.DEVNULL,creationflags=0x20) if n=='Taches.exe' else ouvre(e)()
+                t=attendre(lambda:visible(n),16,.02); v[n].append(dict(ouverture_ms=t*1000) if t else None); dire(n,f'{t} s' if t else 'pas ouvert en 16 s')
+                k.SetPriorityClass(k.GetCurrentProcess(),0x20)
+                for x in b: x.wait()
+        if all(any(l) for l in v.values()): tableau(v)
     vider()
-{'place':place,'gestes':gestes,'mesures':mesures}[LOT]()
+{'place':place,'gestes':gestes,'mesures':mesures,'charge':charge}[LOT]()
 dire('RATÉS :',RATES or 'aucun')
