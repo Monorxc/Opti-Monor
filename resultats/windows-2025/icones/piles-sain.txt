@@ -17,7 +17,7 @@
 
 ************* Waiting for Debugger Extensions Gallery to Initialize **************
 
->>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.171 seconds
+>>>>>>>>>>>>> Waiting for Debugger Extensions Gallery to Initialize completed, duration 0.204 seconds
    ----> Repository : UserExtensions, Enabled: true, Packages count: 0
    ----> Repository : LocalInstalled, Enabled: true, Packages count: 30
 
@@ -31,7 +31,7 @@ Response                         Time (ms)     Location
 Deferred                                       srv*C:\symboles*https://msdl.microsoft.com/download/symbols
 Symbol search path is: srv*C:\symboles*https://msdl.microsoft.com/download/symbols
 Executable search path is: 
-WARNING: Process 8980 is not attached as a debuggee
+WARNING: Process 4964 is not attached as a debuggee
          The process can be examined but debug events will not be received
 ................................................................
 ................................................................
@@ -39,832 +39,874 @@ WARNING: Process 8980 is not attached as a debuggee
 ..................................................
 Loading unloaded module list
 ....
-(2314.1e20): Wake debugger - code 80000007 (first chance)
+(1364.1358): Wake debugger - code 80000007 (first chance)
+
++------------------------------------------------------------------------+
+| This target supports Hardware-enforced Stack Protection. A HW based    |
+| "Shadow Stack" may be available to assist in debugging and analysis.   |
+| See aka.ms/userhsp for more info.                                      |
+|                                                                        |
+| dps @ssp                                                               |
+|                                                                        |
++------------------------------------------------------------------------+
+
 win32u!NtUserWaitMessage+0x14:
-00007fff`7e1913e4 c3              ret
+00007ffd`f5aa13e4 c3              ret
 0:000> cdb: Reading initial command '~*k 40;q'
 
-.  0  Id: 2314.1e20 Suspend: 1 Teb: 00000000`00d18000 Unfrozen "Desktop"
+.  0  Id: 1364.1358 Suspend: 1 Teb: 00000000`00a22000 Unfrozen "Desktop"
 Child-SP          RetAddr               Call Site
-00000000`00b9f7f8 00007fff`7ee723fe     win32u!NtUserWaitMessage+0x14
-00000000`00b9f800 00007fff`7f1332a1     SHELL32!CDesktopBrowser::_MessageLoop+0x62
-00000000`00b9f840 00007ff7`36586e74     SHELL32!SHDesktopMessageLoop+0x41
-00000000`00b9f870 00007ff7`365b7255     explorer!wWinMain+0xae0
-00000000`00b9fcc0 00007fff`7fdfdd37     explorer!__scrt_common_main_seh+0x105
-00000000`00b9fd00 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`00b9fd30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+00000000`0094f388 00007ffd`f7d523fe     win32u!NtUserWaitMessage+0x14
+00000000`0094f390 00007ffd`f80132a1     SHELL32!CDesktopBrowser::_MessageLoop+0x62
+00000000`0094f3d0 00007ff6`8dfb6e74     SHELL32!SHDesktopMessageLoop+0x41
+00000000`0094f400 00007ff6`8dfe7255     explorer!wWinMain+0xae0
+00000000`0094f850 00007ffd`f65ddd37     explorer!__scrt_common_main_seh+0x105
+00000000`0094f890 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0094f8c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
 
-   1  Id: 2314.1c20 Suspend: 1 Teb: 00000000`00d1a000 Unfrozen
+   1  Id: 1364.7ec Suspend: 1 Teb: 00000000`00a24000 Unfrozen
 Child-SP          RetAddr               Call Site
-00000000`00f7f868 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`00f7f870 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`00f7fb70 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`00f7fba0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+00000000`00f1fc48 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`00f1fc50 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`00f1ff50 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`00f1ff80 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
 
-   2  Id: 2314.1988 Suspend: 1 Teb: 00000000`00d1c000 Unfrozen
+   2  Id: 1364.1e44 Suspend: 1 Teb: 00000000`00a26000 Unfrozen
 Child-SP          RetAddr               Call Site
-00000000`011df5d8 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`011df5e0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`011df8e0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`011df910 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+00000000`00f9fa68 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`00f9fa70 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`00f9fd70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`00f9fda0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
 
-   3  Id: 2314.1224 Suspend: 1 Teb: 00000000`00d1e000 Unfrozen
+   3  Id: 1364.b50 Suspend: 1 Teb: 00000000`00a28000 Unfrozen
 Child-SP          RetAddr               Call Site
-00000000`02acf768 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`02acf770 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`02acfa70 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`02acfaa0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+00000000`0103f488 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0103f490 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0103f790 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0103f7c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
 
-   4  Id: 2314.1f48 Suspend: 1 Teb: 00000000`00d22000 Unfrozen
+   4  Id: 1364.ed0 Suspend: 1 Teb: 00000000`00a2c000 Unfrozen
 Child-SP          RetAddr               Call Site
-00000000`0378f418 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0378f420 00007fff`803e356e     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`02a0f7f8 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`02a0f800 00007ffd`f69a356e     KERNELBASE!WaitForMultipleObjectsEx+0x123
 (Inline Function) --------`--------     combase!WaitCoalesced+0x79
-00000000`0378f710 00007fff`803db911     combase!CROIDTable::WorkerThreadLoop+0xae
-00000000`0378f980 00007fff`803db7c9     combase!CRpcThread::WorkerLoop+0x4d
-00000000`0378f9f0 00007fff`7fdfdd37     combase!CRpcThreadCache::RpcWorkerThreadEntry+0x29
-00000000`0378fa20 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0378fa50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-   5  Id: 2314.4f4 Suspend: 1 Teb: 00000000`00d24000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0380f938 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0380f940 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`0380f9c0 00007fff`7feef7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`0380fa60 00007fff`80dfa51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
-00000000`0380fa90 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`0380fad0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`0380fdd0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0380fe00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-   6  Id: 2314.1b40 Suspend: 1 Teb: 00000000`00d26000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0388f5f8 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0388f600 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`0388f680 00007fff`7feef7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`0388f720 00007fff`80dfa51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
-00000000`0388f750 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`0388f790 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`0388fa90 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0388fac0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-   7  Id: 2314.1258 Suspend: 1 Teb: 00000000`00d2c000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`039afa88 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`039afa90 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`039afb10 00007fff`7fea9c47     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`039afbb0 00007fff`7fdfdd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
-00000000`039afbe0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`039afc10 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-   8  Id: 2314.1c68 Suspend: 1 Teb: 00000000`00d2e000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`03bcfca8 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`03bcfcb0 00007fff`7feaa91a     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`03bcfd30 00007fff`7fea9c47     shcore!WorkThreadManager::CThread::ThreadProc+0x166
-00000000`03bcfdd0 00007fff`7fdfdd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
-00000000`03bcfe00 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`03bcfe30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-   9  Id: 2314.2464 Suspend: 1 Teb: 00000000`00d30000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`03c4fc68 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`03c4fc70 00007fff`7feaa91a     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`03c4fcf0 00007fff`7fea9c47     shcore!WorkThreadManager::CThread::ThreadProc+0x166
-00000000`03c4fd90 00007fff`7fdfdd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
-00000000`03c4fdc0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`03c4fdf0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  10  Id: 2314.27ac Suspend: 1 Teb: 00000000`00d32000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`03d8fa38 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`03d8fa40 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`03d8fae0 00007fff`544178fc     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`03d8fb20 00007fff`5445fd51     windowsudk_shellcommon!wil::condition_variable::wait_for+0x18
-00000000`03d8fb50 00007fff`544009cf     windowsudk_shellcommon!WindowsUdk::UI::Shell::Bamo::ShellViewCoordinatorBamoClientConnection::WaitForConnectionReadyAsync$_ResumeCoro$1+0xe1
-00000000`03d8fba0 00007fff`80dfa51d     windowsudk_shellcommon!winrt::impl::resume_background_callback+0xf
-00000000`03d8fbd0 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`03d8fc10 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`03d8ff10 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`03d8ff40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  11  Id: 2314.2620 Suspend: 1 Teb: 00000000`00d36000 Unfrozen "Taskbar"
-Child-SP          RetAddr               Call Site
-00000000`03e0f418 00007fff`8030b7e7     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`03e0f420 00007fff`8030b0bd     combase!ModernSTAWaitContext::KernelWait+0x77
-00000000`03e0f490 00007fff`8030acaa     combase!ModernSTAWaitContext::Wait+0x3b5
-00000000`03e0f740 00007ff7`36588210     combase!CoMsgWaitInProcessEvents+0x10a
-00000000`03e0f7a0 00007ff7`3658748b     explorer!CTray::_MessageLoop+0xb0
-00000000`03e0f8e0 00007fff`7fee75da     explorer!CTray::MainThreadProc+0x7b
-00000000`03e0f940 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`03e0fa40 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`03e0fa70 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  12  Id: 2314.10d0 Suspend: 1 Teb: 00000000`00d38000 Unfrozen "Shellcommon UDK Dll Shared CoreMessaging Thread"
-Child-SP          RetAddr               Call Site
-00000000`03eceee8 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`03eceef0 00007fff`7a9ce5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`03ecf1e0 00007fff`7a9ce2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
-00000000`03ecf2d0 00007fff`7a9cdf0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
-00000000`03ecf3a0 00007fff`7a9c15dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
-00000000`03ecf460 00007fff`7a9c0b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
-00000000`03ecf530 00007fff`7a9bf194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
-00000000`03ecf620 00007fff`7a9bed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
-00000000`03ecf720 00007fff`7a9c2058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
-00000000`03ecf790 00007fff`7aa3d416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
-00000000`03ecf870 00007fff`7aa3671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
-00000000`03ecf900 00007fff`7aa147bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
-00000000`03ecf930 00007fff`5441a7ab     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
-00000000`03ecf970 00007fff`5441a61e     windowsudk_shellcommon!<lambda_468f69a1a4415a1d1c3bc6f1275e26c4>::operator()+0x15f
-00000000`03ecf9c0 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_468f69a1a4415a1d1c3bc6f1275e26c4> >,0>+0xe
-00000000`03ecf9f0 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`03ecfa20 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`03ecfa50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  13  Id: 2314.12cc Suspend: 1 Teb: 00000000`00d3a000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0590f2d8 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0590f2e0 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`0590f360 00007fff`7feef7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`0590f400 00007fff`80dfa51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
-00000000`0590f430 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`0590f470 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`0590f770 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0590f7a0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  14  Id: 2314.4c8 Suspend: 1 Teb: 00000000`00d3c000 Unfrozen "Shellcommon UDK Dll Shared CoreMessaging Thread"
-Child-SP          RetAddr               Call Site
-00000000`05afed48 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`05afed50 00007fff`7a9ce5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`05aff040 00007fff`7a9ce2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
-00000000`05aff130 00007fff`7a9cdf0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
-00000000`05aff200 00007fff`7a9c15dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
-00000000`05aff2c0 00007fff`7a9c0b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
-00000000`05aff390 00007fff`7a9bf194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
-00000000`05aff480 00007fff`7a9bed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
-00000000`05aff580 00007fff`7a9c2058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
-00000000`05aff5f0 00007fff`7aa3d416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
-00000000`05aff6d0 00007fff`7aa3671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
-00000000`05aff760 00007fff`7aa147bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
-00000000`05aff790 00007fff`5441a7ab     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
-00000000`05aff7d0 00007fff`5441a61e     windowsudk_shellcommon!<lambda_468f69a1a4415a1d1c3bc6f1275e26c4>::operator()+0x15f
-00000000`05aff820 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_468f69a1a4415a1d1c3bc6f1275e26c4> >,0>+0xe
-00000000`05aff850 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`05aff880 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`05aff8b0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  15  Id: 2314.c28 Suspend: 1 Teb: 00000000`00d3e000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`05b7f778 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`05b7f780 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`05b7f820 00007fff`7e043d2d     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`05b7f860 00007fff`7e03f4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
-00000000`05b7f890 00007fff`543ce566     msvcp_win!Cnd_wait+0x19
-00000000`05b7f8c0 00007fff`543ce3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
-00000000`05b7f900 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
-00000000`05b7f930 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`05b7f960 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`05b7f990 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  16  Id: 2314.cf8 Suspend: 1 Teb: 00000000`00d40000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`05bffcb8 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`05bffcc0 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`05bffd60 00007fff`7e043d2d     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`05bffda0 00007fff`7e03f4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
-00000000`05bffdd0 00007fff`543ce566     msvcp_win!Cnd_wait+0x19
-00000000`05bffe00 00007fff`543ce3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
-00000000`05bffe40 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
-00000000`05bffe70 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`05bffea0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`05bffed0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  17  Id: 2314.2144 Suspend: 1 Teb: 00000000`00d42000 Unfrozen "ChangeNotify"
-Child-SP          RetAddr               Call Site
-00000000`05c8f9c8 00007fff`76b998f8     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`05c8f9d0 00007fff`76dcf02a     windows_storage!CMsgWaitForManyObjects::Wait+0x8c
-00000000`05c8fa10 00007fff`76dcf32a     windows_storage!CChangeNotify::_MessagePump+0x13e
-00000000`05c8fab0 00007fff`7fee75da     windows_storage!CChangeNotify::s_ThreadProc+0x1ba
-00000000`05c8fb60 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`05c8fc60 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`05c8fc90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  18  Id: 2314.21b8 Suspend: 1 Teb: 00000000`00d44000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`05d1f2a8 00007fff`76abbd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`05d1f2b0 00007fff`76abb7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
-00000000`05d1f380 00007fff`76dcd1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
-00000000`05d1f450 00007fff`7feebb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
-00000000`05d1f4c0 00007fff`80d9ceb2     shcore!ExecuteWorkItemThreadProc+0x15
-00000000`05d1f4f0 00007fff`80da4df9     ntdll!RtlpTpWorkCallback+0x232
-00000000`05d1f5d0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x809
-00000000`05d1f8d0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`05d1f900 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  19  Id: 2314.16c8 Suspend: 1 Teb: 00000000`00d48000 Unfrozen "Immersive watermark"
-Child-SP          RetAddr               Call Site
-00000000`05edfa88 00007ff7`3653ccf7     ntdll!NtQuerySystemInformation+0x14
-00000000`05edfa90 00007fff`7fdfdd37     explorer!tip2::tip_test<tip2::details::merged_data<_tip_LogonTaskDurations,_tip_LogonTaskDurations> >::operator bool+0x3c27
-00000000`05edfd50 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`05edfd80 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  20  Id: 2314.a34 Suspend: 1 Teb: 00000000`00d4a000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0625f648 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0625f650 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`0625f6d0 00007fff`7feef7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`0625f770 00007fff`80dfa51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
-00000000`0625f7a0 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`0625f7e0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`0625fae0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0625fb10 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  21  Id: 2314.208c Suspend: 1 Teb: 00000000`00d4c000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`062df6e8 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`062df6f0 00007fff`5f1da9c5     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`062df9e0 00007fff`5f1e02f6     sppc+0xa9c5
-00000000`062dfae0 00007fff`5f1e0362     sppc!SLpVLActivateProduct+0xff6
-00000000`062dfb10 00007fff`5f1e03f1     sppc!SLpVLActivateProduct+0x1062
-00000000`062dfb40 00007fff`7fdfdd37     sppc!SLpVLActivateProduct+0x10f1
-00000000`062dfb70 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`062dfba0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  22  Id: 2314.d98 Suspend: 1 Teb: 00000000`00d4e000 Unfrozen "Immersive Shell"
-Child-SP          RetAddr               Call Site
-00000000`0635f3a8 00007fff`8030b7e7     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0635f3b0 00007fff`8030b0bd     combase!ModernSTAWaitContext::KernelWait+0x77
-00000000`0635f420 00007fff`8030acaa     combase!ModernSTAWaitContext::Wait+0x3b5
-00000000`0635f6d0 00007fff`608a3c6b     combase!CoMsgWaitInProcessEvents+0x10a
-00000000`0635f730 00007fff`608b7357     windows_immersiveshell_serviceprovider!CImmersiveShellController::RunMessageLoop+0x7b
-00000000`0635f820 00007fff`608f3365     windows_immersiveshell_serviceprovider!CImmersiveShellController::ComponentsThreadProc+0x213
-00000000`0635f8a0 00007fff`608f3789     windows_immersiveshell_serviceprovider!<lambda_2dc28f50366ac924e08e92a0b59255d5>::operator()+0x85
-00000000`0635f8e0 00007fff`7fdfdd37     windows_immersiveshell_serviceprovider!<lambda_c8c164760572debaf6d75428ba6fd891>::operator()+0x89
-00000000`0635f910 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0635f940 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  23  Id: 2314.aec Suspend: 1 Teb: 00000000`00d50000 Unfrozen "Immersive Shell Hang Detection Thread"
-Child-SP          RetAddr               Call Site
-00000000`063df7c8 00007fff`80df0fd4     ntdll!NtDelayExecution+0x14
-00000000`063df7d0 00007fff`7e388d61     ntdll!RtlDelayExecution+0x34
-00000000`063df800 00007fff`608b6ef3     KERNELBASE!SleepEx+0x91
-00000000`063df890 00007fff`608b9a67     windows_immersiveshell_serviceprovider!ImmersiveShellHangDetection::ThreadProc+0x14f
-00000000`063df930 00007fff`7fee75da     windows_immersiveshell_serviceprovider!<lambda_912438ac51f4ca78f79029d02fdfb0b2>::<lambda_invoker_cdecl>+0x17
-00000000`063df960 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`063dfa60 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`063dfa90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  24  Id: 2314.bc4 Suspend: 1 Teb: 00000000`00d52000 Unfrozen "Shellcommon UDK Dll Shared CoreMessaging Thread"
-Child-SP          RetAddr               Call Site
-00000000`0659ef58 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0659ef60 00007fff`7a9ce5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0659f250 00007fff`7a9ce2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
-00000000`0659f340 00007fff`7a9cdf0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
-00000000`0659f410 00007fff`7a9c15dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
-00000000`0659f4d0 00007fff`7a9c0b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
-00000000`0659f5a0 00007fff`7a9bf194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
-00000000`0659f690 00007fff`7a9bed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
-00000000`0659f790 00007fff`7a9c2058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
-00000000`0659f800 00007fff`7aa3d416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
-00000000`0659f8e0 00007fff`7aa3671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
-00000000`0659f970 00007fff`7aa147bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
-00000000`0659f9a0 00007fff`5441a7ab     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
-00000000`0659f9e0 00007fff`5441a61e     windowsudk_shellcommon!<lambda_468f69a1a4415a1d1c3bc6f1275e26c4>::operator()+0x15f
-00000000`0659fa30 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_468f69a1a4415a1d1c3bc6f1275e26c4> >,0>+0xe
-00000000`0659fa60 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`0659fa90 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0659fac0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  25  Id: 2314.1978 Suspend: 1 Teb: 00000000`00d54000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0661f288 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0661f290 00007fff`7a9ce5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0661f580 00007fff`7a9ce2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
-00000000`0661f670 00007fff`7a9cdf0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
-00000000`0661f740 00007fff`7a9c15dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
-00000000`0661f800 00007fff`7a9c0b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
-00000000`0661f8d0 00007fff`7a9bf194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
-00000000`0661f9c0 00007fff`7a9bed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
-00000000`0661fac0 00007fff`7a9c2058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
-00000000`0661fb30 00007fff`7aa3d416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
-00000000`0661fc10 00007fff`7aa3671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
-00000000`0661fca0 00007fff`7aa147bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
-00000000`0661fcd0 00007fff`354f8b6c     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
-00000000`0661fd10 00007fff`7fdfdd37     Windows_UI_Core_TextInput!EcControllerServer::CoreMessagingThreadProc+0x9c
-00000000`0661fd40 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0661fd70 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  26  Id: 2314.55c Suspend: 1 Teb: 00000000`00d56000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0669efa8 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0669efb0 00007fff`7a9ce5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0669f2a0 00007fff`7a9ce2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
-00000000`0669f390 00007fff`7a9cdf0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
-00000000`0669f460 00007fff`7a9c15dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
-00000000`0669f520 00007fff`7a9c0b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
-00000000`0669f5f0 00007fff`7a9bf194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
-00000000`0669f6e0 00007fff`7a9bed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
-00000000`0669f7e0 00007fff`7a9c2058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
-00000000`0669f850 00007fff`7aa3d416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
-00000000`0669f930 00007fff`7aa3671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
-00000000`0669f9c0 00007fff`7aa147bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
-00000000`0669f9f0 00007fff`621eaf5d     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
-00000000`0669fa30 00007fff`621e1d59     InputHost!MessagingThread::ThreadProc+0xb5
-00000000`0669fa80 00007fff`7fdfdd37     InputHost!<lambda_376318154f061e76a4fa5387c7eed0ca>::<lambda_invoker_cdecl>+0x9
-00000000`0669fab0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0669fae0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  27  Id: 2314.1900 Suspend: 1 Teb: 00000000`00d58000 Unfrozen "PenWorkspace work queue"
-Child-SP          RetAddr               Call Site
-00000000`0671fdc8 00007fff`7e37d01f     ntdll!NtWaitForSingleObject+0x14
-00000000`0671fdd0 00007fff`5601388e     KERNELBASE!WaitForSingleObjectEx+0xaf
-00000000`0671fe70 00007fff`56012fe5     twinui_pcshell!wil::handle_wait+0xe
-00000000`0671fea0 00007fff`7fdfdd37     twinui_pcshell!PenWorkspace::Discover::RecentAppsCache::ProcessQueueThreadProc+0xed
-00000000`0671ff00 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0671ff30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  28  Id: 2314.1190 Suspend: 1 Teb: 00000000`00d5a000 Unfrozen "Tab Proxy Window Factory Thread"
-Child-SP          RetAddr               Call Site
-00000000`0679f5e8 00007fff`8030d164     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0679f5f0 00007fff`8030c725     combase!CCliModalLoop::BlockFn+0x110
-00000000`0679f680 00007fff`8033af3b     combase!ClassicSTAThreadWaitForHandles+0xa5
-00000000`0679f7a0 00007fff`803ff132     combase!CoWaitForMultipleHandles+0xbb
-00000000`0679f7e0 00007fff`5616b804     combase!CoWaitForMultipleObjects+0x72
-00000000`0679f820 00007fff`7fdfdd37     twinui_pcshell!<lambda_e637c9f76490f66fe2e1ec9f853f38ce>::operator()+0xe0
-00000000`0679f870 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0679f8a0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  29  Id: 2314.1b00 Suspend: 1 Teb: 00000000`00d5c000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0711f4f8 00007fff`8030ac25     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0711f500 00007fff`7a9ce6a4     combase!CoMsgWaitInProcessEvents+0x85
-00000000`0711f560 00007fff`7a9ce2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0x194
-00000000`0711f650 00007fff`7a9cdf0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
-00000000`0711f720 00007fff`7a9c15dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
-00000000`0711f7e0 00007fff`7a9c0b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
-00000000`0711f8b0 00007fff`7a9bf194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
-00000000`0711f9a0 00007fff`7a9bed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
-00000000`0711faa0 00007fff`7a9c2058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
-00000000`0711fb10 00007fff`7aa3d416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
-00000000`0711fbf0 00007fff`7aa3f3fb     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
-00000000`0711fc80 00007fff`7aa3f383     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::Interface$::StaticDispatcher::RunUntilExitFlag+0x3b
-00000000`0711fcc0 00007fff`7aa3f4d4     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::ExportAdapter$::RunUntilExitFlag+0x83
-00000000`0711fd10 00007fff`7aa17c70     CoreMessaging!Windows::System::DispatcherQueue::Run+0x70
-00000000`0711fd40 00007fff`7fdfdd37     CoreMessaging!Windows::System::DispatcherQueueController::DispatcherQueueThreadProc+0x100
-00000000`0711fda0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0711fdd0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  30  Id: 2314.26a8 Suspend: 1 Teb: 00000000`00d60000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0742f5f8 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0742f600 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`0742f680 00007fff`7feef7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`0742f720 00007fff`80dfa51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
-00000000`0742f750 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`0742f790 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`0742fa90 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0742fac0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  31  Id: 2314.1030 Suspend: 1 Teb: 00000000`00d62000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`074afb58 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`074afb60 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`074afe60 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`074afe90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  32  Id: 2314.1698 Suspend: 1 Teb: 00000000`00d64000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0752f5a8 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0752f5b0 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`0752f630 00007fff`7feef7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`0752f6d0 00007fff`80dfa51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
-00000000`0752f700 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`0752f740 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`0752fa40 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0752fa70 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  33  Id: 2314.17e4 Suspend: 1 Teb: 00000000`00d6a000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`068bfbd8 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`068bfbe0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`068bfee0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`068bff10 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  34  Id: 2314.24ac Suspend: 1 Teb: 00000000`00d6c000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0693f708 00007fff`76abbd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0693f710 00007fff`76abb7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
-00000000`0693f7e0 00007fff`76dcd1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
-00000000`0693f8b0 00007fff`7feebb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
-00000000`0693f920 00007fff`80d9ceb2     shcore!ExecuteWorkItemThreadProc+0x15
-00000000`0693f950 00007fff`80da4df9     ntdll!RtlpTpWorkCallback+0x232
-00000000`0693fa30 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x809
-00000000`0693fd30 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0693fd60 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  35  Id: 2314.154c Suspend: 1 Teb: 00000000`00d6e000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`069bf358 00007fff`76abbd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`069bf360 00007fff`76abb7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
-00000000`069bf430 00007fff`76dcd1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
-00000000`069bf500 00007fff`7feebb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
-00000000`069bf570 00007fff`80d9ceb2     shcore!ExecuteWorkItemThreadProc+0x15
-00000000`069bf5a0 00007fff`80da4df9     ntdll!RtlpTpWorkCallback+0x232
-00000000`069bf680 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x809
-00000000`069bf980 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`069bf9b0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  36  Id: 2314.1e7c Suspend: 1 Teb: 00000000`00d70000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`06a3f848 00007fff`80df0fd4     ntdll!NtDelayExecution+0x14
-00000000`06a3f850 00007fff`7e388d61     ntdll!RtlDelayExecution+0x34
-00000000`06a3f880 00007fff`5fd0f777     KERNELBASE!SleepEx+0x91
-00000000`06a3f910 00007fff`5fd0f8bc     Windows_Gaming_Input!ProviderManagerWorker::WorkerThreadProc+0x16b
-00000000`06a3fba0 00007fff`7fdfdd37     Windows_Gaming_Input!ProviderManagerWorker::WorkerThreadProcThunk+0x1c
-00000000`06a3fbd0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`06a3fc00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  37  Id: 2314.23c4 Suspend: 1 Teb: 00000000`00d72000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`06abf818 00007fff`7feaa954     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`06abf820 00007fff`7fea9c47     shcore!WorkThreadManager::CThread::ThreadProc+0x1a0
-00000000`06abf8c0 00007fff`7fdfdd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
-00000000`06abf8f0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`06abf920 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  38  Id: 2314.1874 Suspend: 1 Teb: 00000000`00d74000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`06b3f5f8 00007fff`4c719907     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`06b3f600 00007fff`4c719804     twinui!CSettingsFlow::s_RunMessageLoop+0x2f
-00000000`06b3f670 00007fff`7fee75da     twinui!s_RunThread+0x114
-00000000`06b3f6f0 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`06b3f7f0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`06b3f820 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  39  Id: 2314.1a24 Suspend: 1 Teb: 00000000`00d76000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`079af938 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`079af940 00007fff`61b91af1     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`079afc30 00007fff`7fdfdd37     wlidprov!NotificationThread+0x291
-00000000`079afd30 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`079afd60 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  40  Id: 2314.600 Suspend: 1 Teb: 00000000`00d78000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`07a2f968 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`07a2f970 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`07a2fc70 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`07a2fca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  41  Id: 2314.de8 Suspend: 1 Teb: 00000000`00d7a000 Unfrozen "MultitaskingView"
-Child-SP          RetAddr               Call Site
-00000000`07aaf608 00007fff`560a045c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`07aaf610 00007fff`5615a484     twinui_pcshell!CMultitaskingViewServiceProvider::s_RunMessageLoop+0x2c
-00000000`07aaf680 00007fff`7fee75da     twinui_pcshell!CMultitaskingViewServiceProvider::s_RunMTVThread+0x34
-00000000`07aaf6b0 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`07aaf7b0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`07aaf7e0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  42  Id: 2314.10b0 Suspend: 1 Teb: 00000000`00d7c000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0370f8e8 00007fff`76abbd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0370f8f0 00007fff`76abb7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
-00000000`0370f9c0 00007fff`76dcd1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
-00000000`0370fa90 00007fff`7feebb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
-00000000`0370fb00 00007fff`80d9ceb2     shcore!ExecuteWorkItemThreadProc+0x15
-00000000`0370fb30 00007fff`80da4df9     ntdll!RtlpTpWorkCallback+0x232
-00000000`0370fc10 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x809
-00000000`0370ff10 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0370ff40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  43  Id: 2314.2584 Suspend: 1 Teb: 00000000`00d7e000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`07b2f7f8 00007fff`76abbd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`07b2f800 00007fff`76abb7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
-00000000`07b2f8d0 00007fff`76dcd1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
-00000000`07b2f9a0 00007fff`7feebb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
-00000000`07b2fa10 00007fff`80d9ceb2     shcore!ExecuteWorkItemThreadProc+0x15
-00000000`07b2fa40 00007fff`80da4df9     ntdll!RtlpTpWorkCallback+0x232
-00000000`07b2fb20 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x809
-00000000`07b2fe20 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`07b2fe50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  44  Id: 2314.1e70 Suspend: 1 Teb: 00000000`00d90000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`07caf898 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`07caf8a0 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`07caf920 00007fff`7fea9c47     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`07caf9c0 00007fff`7fdfdd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
-00000000`07caf9f0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`07cafa20 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  45  Id: 2314.1f28 Suspend: 1 Teb: 00000000`00d92000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`07d2f6e8 00007fff`76abbd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`07d2f6f0 00007fff`76abb7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
-00000000`07d2f7c0 00007fff`76dcd1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
-00000000`07d2f890 00007fff`7feebb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
-00000000`07d2f900 00007fff`80d9ceb2     shcore!ExecuteWorkItemThreadProc+0x15
-00000000`07d2f930 00007fff`80da4df9     ntdll!RtlpTpWorkCallback+0x232
-00000000`07d2fa10 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x809
-00000000`07d2fd10 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`07d2fd40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  46  Id: 2314.538 Suspend: 1 Teb: 00000000`00d94000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0821f808 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0821f810 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0821fb10 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0821fb40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  47  Id: 2314.1810 Suspend: 1 Teb: 00000000`00d96000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`083ef388 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`083ef390 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`083ef430 00007fff`544178fc     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`083ef470 00007fff`5445fd51     windowsudk_shellcommon!wil::condition_variable::wait_for+0x18
-00000000`083ef4a0 00007fff`544009cf     windowsudk_shellcommon!WindowsUdk::UI::Shell::Bamo::ShellViewCoordinatorBamoClientConnection::WaitForConnectionReadyAsync$_ResumeCoro$1+0xe1
-00000000`083ef4f0 00007fff`80dfa51d     windowsudk_shellcommon!winrt::impl::resume_background_callback+0xf
-00000000`083ef520 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`083ef560 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`083ef860 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`083ef890 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  48  Id: 2314.1fa8 Suspend: 1 Teb: 00000000`00d9a000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`084efa08 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`084efa10 00007fff`61b91af1     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`084efd00 00007fff`7fdfdd37     wlidprov!NotificationThread+0x291
-00000000`084efe00 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`084efe30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  49  Id: 2314.2284 Suspend: 1 Teb: 00000000`00d9c000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`072df768 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`072df770 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`072df7f0 00007fff`7feef7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`072df890 00007fff`80dfa51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
-00000000`072df8c0 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`072df900 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`072dfc00 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`072dfc30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  50  Id: 2314.23fc Suspend: 1 Teb: 00000000`00d9e000 Unfrozen "SSO Main"
-Child-SP          RetAddr               Call Site
-00000000`0856fb38 00007fff`7f6ade72     win32u!NtUserGetMessage+0x14
-00000000`0856fb40 00007fff`57363844     user32!GetMessageW+0x22
-00000000`0856fba0 00007fff`7fee75da     stobject!SysTrayMain+0x3d4
-00000000`0856fcd0 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`0856fdd0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0856fe00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  51  Id: 2314.1c30 Suspend: 1 Teb: 00000000`00da2000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0866f188 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0866f190 00007fff`54e7abfc     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0866f480 00007fff`54a1f67a     Windows_UI_Xaml!CWindowsServices::WaitForObjects+0x8c
-00000000`0866f580 00007fff`54a1f073     Windows_UI_Xaml!CompositorScheduler::RenderThreadFrame+0x5de
-00000000`0866f7a0 00007fff`7fdfdd37     Windows_UI_Xaml!CompositorScheduler::RenderThreadMain+0x7b
-00000000`0866f7d0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0866f800 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  52  Id: 2314.178c Suspend: 1 Teb: 00000000`00dc8000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d52f618 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`0d52f620 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`0d52f6c0 00007fff`7e043d2d     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`0d52f700 00007fff`7e03f4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
-00000000`0d52f730 00007fff`543ce566     msvcp_win!Cnd_wait+0x19
-00000000`0d52f760 00007fff`543ce3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
-00000000`0d52f7a0 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
-00000000`0d52f7d0 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`0d52f800 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d52f830 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  53  Id: 2314.1a8c Suspend: 1 Teb: 00000000`00dca000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d5af6c8 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`0d5af6d0 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`0d5af770 00007fff`7e043d2d     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`0d5af7b0 00007fff`7e03f4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
-00000000`0d5af7e0 00007fff`543ce566     msvcp_win!Cnd_wait+0x19
-00000000`0d5af810 00007fff`543ce3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
-00000000`0d5af850 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
-00000000`0d5af880 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`0d5af8b0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d5af8e0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  54  Id: 2314.22c4 Suspend: 1 Teb: 00000000`00dcc000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`085ef8a8 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`085ef8b0 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`085ef950 00007fff`544178fc     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`085ef990 00007fff`5445fd51     windowsudk_shellcommon!wil::condition_variable::wait_for+0x18
-00000000`085ef9c0 00007fff`544009cf     windowsudk_shellcommon!WindowsUdk::UI::Shell::Bamo::ShellViewCoordinatorBamoClientConnection::WaitForConnectionReadyAsync$_ResumeCoro$1+0xe1
-00000000`085efa10 00007fff`80dfa51d     windowsudk_shellcommon!winrt::impl::resume_background_callback+0xf
-00000000`085efa40 00007fff`80da4df2     ntdll!TppSimplepExecuteCallback+0x14d
-00000000`085efa80 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x802
-00000000`085efd80 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`085efdb0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  55  Id: 2314.6f4 Suspend: 1 Teb: 00000000`00dd6000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d7af678 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0d7af680 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0d7af980 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d7af9b0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  56  Id: 2314.1738 Suspend: 1 Teb: 00000000`00ddc000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0cfafb08 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`0cfafb10 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`0cfafbb0 00007fff`7e043d2d     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`0cfafbf0 00007fff`7e03f4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
-00000000`0cfafc20 00007fff`543ce566     msvcp_win!Cnd_wait+0x19
-00000000`0cfafc50 00007fff`543ce3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
-00000000`0cfafc90 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
-00000000`0cfafcc0 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`0cfafcf0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0cfafd20 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  57  Id: 2314.2270 Suspend: 1 Teb: 00000000`00dde000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d92f658 00007fff`80dba13e     ntdll!NtWaitForAlertByThreadId+0x14
-00000000`0d92f660 00007fff`7e383bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
-00000000`0d92f700 00007fff`7e043d2d     KERNELBASE!SleepConditionVariableSRW+0x38
-00000000`0d92f740 00007fff`7e03f4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
-00000000`0d92f770 00007fff`543ce566     msvcp_win!Cnd_wait+0x19
-00000000`0d92f7a0 00007fff`543ce3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
-00000000`0d92f7e0 00007fff`7e7e37b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
-00000000`0d92f810 00007fff`7fdfdd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
-00000000`0d92f840 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d92f870 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  58  Id: 2314.528 Suspend: 1 Teb: 00000000`00de0000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`07bbf398 00007fff`76abbd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`07bbf3a0 00007fff`76abb7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
-00000000`07bbf470 00007fff`76dcd1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
-00000000`07bbf540 00007fff`7feebb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
-00000000`07bbf5b0 00007fff`80d9ceb2     shcore!ExecuteWorkItemThreadProc+0x15
-00000000`07bbf5e0 00007fff`80da4df9     ntdll!RtlpTpWorkCallback+0x232
-00000000`07bbf6c0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x809
-00000000`07bbf9c0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`07bbf9f0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  59  Id: 2314.7ec Suspend: 1 Teb: 00000000`00de2000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d02f9f8 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0d02fa00 00007fff`61b91af1     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0d02fcf0 00007fff`7fdfdd37     wlidprov!NotificationThread+0x291
-00000000`0d02fdf0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d02fe20 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  60  Id: 2314.dc4 Suspend: 1 Teb: 00000000`00de4000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d0af4d8 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0d0af4e0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0d0af7e0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d0af810 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  61  Id: 2314.db4 Suspend: 1 Teb: 00000000`00de6000 Unfrozen "SSO Background"
-Child-SP          RetAddr               Call Site
-00000000`0d12f818 00007fff`57362b51     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0d12f820 00007fff`7fee75da     stobject!CSSOSharedThread::ThreadProc+0xe1
-00000000`0d12fcc0 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`0d12fdc0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d12fdf0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  62  Id: 2314.1f88 Suspend: 1 Teb: 00000000`00de8000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d22fb58 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0d22fb60 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0d22fe60 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d22fe90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  63  Id: 2314.1844 Suspend: 1 Teb: 00000000`00dea000 Unfrozen "SSO UI"
-Child-SP          RetAddr               Call Site
-00000000`0d2af5b8 00007fff`57362b51     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0d2af5c0 00007fff`7fee75da     stobject!CSSOSharedThread::ThreadProc+0xe1
-00000000`0d2afa60 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`0d2afb60 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d2afb90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  64  Id: 2314.221c Suspend: 1 Teb: 00000000`00dec000 Unfrozen "SSO MTA Background"
-Child-SP          RetAddr               Call Site
-00000000`0d32f568 00007fff`57362b51     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0d32f570 00007fff`7fee75da     stobject!CSSOSharedThread::ThreadProc+0xe1
-00000000`0d32fa10 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`0d32fb10 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d32fb40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  65  Id: 2314.26f0 Suspend: 1 Teb: 00000000`00dee000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d6bfb68 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0d6bfb70 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0d6bfe70 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d6bfea0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  66  Id: 2314.25a4 Suspend: 1 Teb: 00000000`00df0000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d82f748 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0d82f750 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0d82fa50 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d82fa80 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  67  Id: 2314.172c Suspend: 1 Teb: 00000000`00df2000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d8af6c8 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0d8af6d0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0d8af9d0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d8afa00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  68  Id: 2314.1f14 Suspend: 1 Teb: 00000000`00df4000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0e1afbb8 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0e1afbc0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0e1afec0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0e1afef0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  69  Id: 2314.d70 Suspend: 1 Teb: 00000000`00c12000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0ecbfb98 00007fff`80da4965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
-00000000`0ecbfba0 00007fff`7fdfdd37     ntdll!TppWorkerThread+0x375
-00000000`0ecbfea0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0ecbfed0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  70  Id: 2314.150c Suspend: 1 Teb: 00000000`00c14000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0ed3fa38 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0ed3fa40 00007fff`7e3837c1     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0ed3fd30 00007fff`66f65ff1     KERNELBASE!WaitForMultipleObjects+0x11
-00000000`0ed3fd70 00007fff`66f664ae     SndVolSSO!CDefaultEndpointListener::WorkItemThreadProc+0xc9
-00000000`0ed3fdd0 00007fff`7fdfdd37     SndVolSSO!CDefaultEndpointListener::s_WorkItemThreadProc+0xe
-00000000`0ed3fe00 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0ed3fe30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  71  Id: 2314.e34 Suspend: 1 Teb: 00000000`00c1e000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0760f478 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0760f480 00007fff`803dbb9e     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0760f770 00007fff`803db9d6     combase!WaitCoalesced+0xca
-00000000`0760fa00 00007fff`803db7c9     combase!CRpcThread::WorkerLoop+0x112
-00000000`0760fa70 00007fff`7fdfdd37     combase!CRpcThreadCache::RpcWorkerThreadEntry+0x29
-00000000`0760faa0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0760fad0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  72  Id: 2314.26f4 Suspend: 1 Teb: 00000000`00c20000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`076efab8 00007fff`7feab476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`076efac0 00007fff`7feaa88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
-00000000`076efb40 00007fff`7fea9c47     shcore!WorkThreadManager::CThread::ThreadProc+0xda
-00000000`076efbe0 00007fff`7fdfdd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
-00000000`076efc10 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`076efc40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  73  Id: 2314.1590 Suspend: 1 Teb: 00000000`00c2a000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0776f758 00007fff`8030ac25     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0776f760 00007fff`7a9bb151     combase!CoMsgWaitInProcessEvents+0x85
-00000000`0776f7c0 00007fff`7a9ce012     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::Callback_WaitWorker+0x199
-00000000`0776f8d0 00007fff`7a9c15dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x162
-00000000`0776f990 00007fff`7a9c1b0c     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
-00000000`0776fa60 00007fff`7a9d6b7b     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::HandleEmptyQueue+0x1a0
-00000000`0776fb40 00007fff`7a9d69c3     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::RunIntegratedLoop+0x12b
-00000000`0776fbb0 00007fff`7a9c2604     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::Callback_HostModeRun+0x6f
-00000000`0776fc10 00007fff`7aa3d416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0x684
-00000000`0776fcf0 00007fff`7aa3f3fb     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
-00000000`0776fd80 00007fff`7aa3f383     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::Interface$::StaticDispatcher::RunUntilExitFlag+0x3b
-00000000`0776fdc0 00007fff`7aa3f4d4     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::ExportAdapter$::RunUntilExitFlag+0x83
-00000000`0776fe10 00007fff`7aa17c70     CoreMessaging!Windows::System::DispatcherQueue::Run+0x70
-00000000`0776fe40 00007fff`7fdfdd37     CoreMessaging!Windows::System::DispatcherQueueController::DispatcherQueueThreadProc+0x100
-00000000`0776fea0 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0776fed0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  74  Id: 2314.f5c Suspend: 1 Teb: 00000000`00c2c000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0846f508 00007fff`7e3838f3     ntdll!NtWaitForMultipleObjects+0x14
-00000000`0846f510 00007fff`7e25a167     KERNELBASE!WaitForMultipleObjectsEx+0x123
-00000000`0846f800 00007fff`7fdfdd37     CRYPT32!ILS_WaitForThreadProc+0x37
-00000000`0846f840 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0846f870 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  75  Id: 2314.24d4 Suspend: 1 Teb: 00000000`00c30000 Unfrozen
-Child-SP          RetAddr               Call Site
-00000000`0d3af898 00007ff7`365265fb     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0d3af8a0 00007ff7`36585f4e     explorer!SHProcessMessagesUntilEvent+0x93
-00000000`0d3af950 00007fff`7fee75da     explorer!RunStartupAppsThreadProc+0x1ee
-00000000`0d3afa30 00007fff`7fdfdd37     shcore!_WrapperThreadProc+0x15a
-00000000`0d3afb30 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d3afb60 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
-
-  76  Id: 2314.700 Suspend: 1 Teb: 00000000`00c32000 Unfrozen "DManip Delegate Thread"
-Child-SP          RetAddr               Call Site
-00000000`0d1afa08 00007fff`4d973084     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
-00000000`0d1afa10 00007fff`4d972e1a     directmanipulation!CManagerImpl::_RunDelegateThread+0x114
-00000000`0d1afae0 00007fff`7fdfdd37     directmanipulation!CManagerImpl::_DelegateThreadProc+0xba
-00000000`0d1afb20 00007fff`80d5f2dc     KERNEL32!BaseThreadInitThunk+0x17
-00000000`0d1afb50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+00000000`02a0faf0 00007ffd`f699b911     combase!CROIDTable::WorkerThreadLoop+0xae
+00000000`02a0fd60 00007ffd`f699b7c9     combase!CRpcThread::WorkerLoop+0x4d
+00000000`02a0fdd0 00007ffd`f65ddd37     combase!CRpcThreadCache::RpcWorkerThreadEntry+0x29
+00000000`02a0fe00 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`02a0fe30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   5  Id: 1364.6c8 Suspend: 1 Teb: 00000000`00a2e000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`032ef3f8 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`032ef400 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`032ef480 00007ffd`f6c5f7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`032ef520 00007ffd`f867a51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
+00000000`032ef550 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`032ef590 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`032ef890 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`032ef8c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   6  Id: 1364.1b40 Suspend: 1 Teb: 00000000`00a30000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0336f2f8 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0336f300 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`0336f380 00007ffd`f6c5f7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`0336f420 00007ffd`f867a51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
+00000000`0336f450 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`0336f490 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`0336f790 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0336f7c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   7  Id: 1364.1a9c Suspend: 1 Teb: 00000000`00a36000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0380fa38 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0380fa40 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`0380fac0 00007ffd`f6c19c47     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`0380fb60 00007ffd`f65ddd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
+00000000`0380fb90 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0380fbc0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   8  Id: 1364.1a98 Suspend: 1 Teb: 00000000`00a38000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0398fd68 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0398fd70 00007ffd`f6c1a91a     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`0398fdf0 00007ffd`f6c19c47     shcore!WorkThreadManager::CThread::ThreadProc+0x166
+00000000`0398fe90 00007ffd`f65ddd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
+00000000`0398fec0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0398fef0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+   9  Id: 1364.2040 Suspend: 1 Teb: 00000000`00a3a000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`03a0f8b8 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`03a0f8c0 00007ffd`f6c1a91a     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`03a0f940 00007ffd`f6c19c47     shcore!WorkThreadManager::CThread::ThreadProc+0x166
+00000000`03a0f9e0 00007ffd`f65ddd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
+00000000`03a0fa10 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`03a0fa40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  10  Id: 1364.1534 Suspend: 1 Teb: 00000000`00a3c000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`03b3f718 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`03b3f720 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`03b3f7a0 00007ffd`f6c5f7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`03b3f840 00007ffd`f867a51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
+00000000`03b3f870 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`03b3f8b0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`03b3fbb0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`03b3fbe0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  11  Id: 1364.1a20 Suspend: 1 Teb: 00000000`00a40000 Unfrozen "Taskbar"
+Child-SP          RetAddr               Call Site
+(Inline Function) --------`--------     Windows_UI_Xaml!RuntimeFeatureBehavior::GetRuntimeEnabledFeatureDetector+0x1c
+00000000`03dcea40 00007ffd`c8ec7a85     Windows_UI_Xaml!CThemeShadow::IsDropShadowQuirkEnabled+0x2f
+00000000`03dceb20 00007ffd`c90e729b     Windows_UI_Xaml!CThemeShadow::IsDropShadowMode+0x1d
+00000000`03dcec00 00007ffd`c8e39b4f     Windows_UI_Xaml!CCoreServices::SubmitPrimitiveCompositionCommands+0x1fb
+00000000`03dcedf0 00007ffd`c8fe8b39     Windows_UI_Xaml!CCoreServices::NWDrawTree+0x102f
+(Inline Function) --------`--------     Windows_UI_Xaml!CCoreServices::NWDrawMainTree+0x9b
+(Inline Function) --------`--------     Windows_UI_Xaml!CWindowRenderTarget::Draw+0xd0
+00000000`03dcf160 00007ffd`c91b89f9     Windows_UI_Xaml!CXcpBrowserHost::OnTick+0x199
+00000000`03dcf200 00007ffd`c91b86f4     Windows_UI_Xaml!CXcpDispatcher::Tick+0x129
+00000000`03dcf2b0 00007ffd`c8e7012e     Windows_UI_Xaml!CXcpDispatcher::OnReentrancyProtectedWindowMessage+0x44
+(Inline Function) --------`--------     Windows_UI_Xaml!CXcpDispatcher::ProcessMessage+0xa4
+00000000`03dcf2f0 00007ffd`c9291626     Windows_UI_Xaml!CXcpDispatcher::WindowProc+0x13e
+(Inline Function) --------`--------     Windows_UI_Xaml!CDeferredInvoke::DispatchQueuedMessage+0x67
+(Inline Function) --------`--------     Windows_UI_Xaml!CXcpDispatcher::MessageTimerCallback+0x67
+00000000`03dcf350 00007ffd`f173c4dd     Windows_UI_Xaml!CXcpDispatcher::MessageTimerCallbackStatic+0x76
+00000000`03dcf3a0 00007ffd`f173b73b     CoreMessaging!CFlat::SehSafe::Execute<<lambda_654db17c35df07198786f0867aa10de6> >+0x21
+00000000`03dcf3d0 00007ffd`f178e902     CoreMessaging!Microsoft::CoreUI::Dispatch::TimeoutHandler::ImportAdapter$+0x6b
+00000000`03dcf410 00007ffd`f173f194     CoreMessaging!Microsoft::CoreUI::Dispatch::TimeoutManager::Callback_OnDispatch+0x102
+00000000`03dcf460 00007ffd`f173ed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
+00000000`03dcf560 00007ffd`f174d47d     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
+00000000`03dcf5d0 00007ffd`f174db0d     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::DrainCoreMessagingQueue+0x21d
+00000000`03dcf650 00007ffd`f174d7a8     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::OnUserDispatch+0x85
+00000000`03dcf690 00007ffd`f174c1db     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::DoWork+0x188
+00000000`03dcf700 00007ffd`f77474f6     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::WindowProc+0x12b
+00000000`03dcf770 00007ffd`f7746d7c     user32!UserCallWinProcCheckWow+0x356
+00000000`03dcf8d0 00007ffd`f7774e83     user32!DispatchClientMessage+0x9c
+00000000`03dcf930 00007ffd`f87062a4     user32!_fnDWORD+0x33
+00000000`03dcf990 00007ffd`f5aa12c4     ntdll!KiUserCallbackDispatcherContinue
+00000000`03dcfa18 00007ffd`f773dd9f     win32u!NtUserPeekMessage+0x14
+00000000`03dcfa20 00007ffd`f773dd28     user32!_PeekMessage+0x3f
+00000000`03dcfa90 00007ff6`8dfb842e     user32!PeekMessageW+0x168
+00000000`03dcfb00 00007ff6`8dfb748b     explorer!CTray::_MessageLoop+0x2ce
+00000000`03dcfc40 00007ffd`f6c575da     explorer!CTray::MainThreadProc+0x7b
+00000000`03dcfca0 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`03dcfda0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`03dcfdd0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  12  Id: 1364.233c Suspend: 1 Teb: 00000000`00a42000 Unfrozen "Shellcommon UDK Dll Shared CoreMessaging Thread"
+Child-SP          RetAddr               Call Site
+00000000`03e7f298 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`03e7f2a0 00007ffd`f174e5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`03e7f590 00007ffd`f174e2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
+00000000`03e7f680 00007ffd`f174df0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
+00000000`03e7f750 00007ffd`f17415dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
+00000000`03e7f810 00007ffd`f1740b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
+00000000`03e7f8e0 00007ffd`f173f194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
+00000000`03e7f9d0 00007ffd`f173ed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
+00000000`03e7fad0 00007ffd`f1742058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
+00000000`03e7fb40 00007ffd`f17bd416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
+00000000`03e7fc20 00007ffd`f17b671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
+00000000`03e7fcb0 00007ffd`f17947bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
+00000000`03e7fce0 00007ffd`cd10a7ab     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
+00000000`03e7fd20 00007ffd`cd10a61e     windowsudk_shellcommon!<lambda_468f69a1a4415a1d1c3bc6f1275e26c4>::operator()+0x15f
+00000000`03e7fd70 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_468f69a1a4415a1d1c3bc6f1275e26c4> >,0>+0xe
+00000000`03e7fda0 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`03e7fdd0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`03e7fe00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  13  Id: 1364.e34 Suspend: 1 Teb: 00000000`00a44000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`056bf9f8 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`056bfa00 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`056bfaa0 00007ffd`cd1078fc     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`056bfae0 00007ffd`cd14fd51     windowsudk_shellcommon!wil::condition_variable::wait_for+0x18
+00000000`056bfb10 00007ffd`cd0f09cf     windowsudk_shellcommon!WindowsUdk::UI::Shell::Bamo::ShellViewCoordinatorBamoClientConnection::WaitForConnectionReadyAsync$_ResumeCoro$1+0xe1
+00000000`056bfb60 00007ffd`f867a51d     windowsudk_shellcommon!winrt::impl::resume_background_callback+0xf
+00000000`056bfb90 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`056bfbd0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`056bfed0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`056bff00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  14  Id: 1364.2020 Suspend: 1 Teb: 00000000`00a46000 Unfrozen "Shellcommon UDK Dll Shared CoreMessaging Thread"
+Child-SP          RetAddr               Call Site
+00000000`058af058 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`058af060 00007ffd`f174e5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`058af350 00007ffd`f174e2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
+00000000`058af440 00007ffd`f174df0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
+00000000`058af510 00007ffd`f17415dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
+00000000`058af5d0 00007ffd`f1740b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
+00000000`058af6a0 00007ffd`f173f194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
+00000000`058af790 00007ffd`f173ed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
+00000000`058af890 00007ffd`f1742058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
+00000000`058af900 00007ffd`f17bd416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
+00000000`058af9e0 00007ffd`f17b671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
+00000000`058afa70 00007ffd`f17947bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
+00000000`058afaa0 00007ffd`cd10a7ab     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
+00000000`058afae0 00007ffd`cd10a61e     windowsudk_shellcommon!<lambda_468f69a1a4415a1d1c3bc6f1275e26c4>::operator()+0x15f
+00000000`058afb30 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_468f69a1a4415a1d1c3bc6f1275e26c4> >,0>+0xe
+00000000`058afb60 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`058afb90 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`058afbc0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  15  Id: 1364.4f0 Suspend: 1 Teb: 00000000`00a48000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0592fba8 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`0592fbb0 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`0592fc50 00007ffd`f5db3d2d     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`0592fc90 00007ffd`f5daf4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
+00000000`0592fcc0 00007ffd`cd0be566     msvcp_win!Cnd_wait+0x19
+00000000`0592fcf0 00007ffd`cd0be3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
+00000000`0592fd30 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
+00000000`0592fd60 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`0592fd90 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0592fdc0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  16  Id: 1364.1494 Suspend: 1 Teb: 00000000`00a4a000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`059af838 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`059af840 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`059af8e0 00007ffd`f5db3d2d     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`059af920 00007ffd`f5daf4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
+00000000`059af950 00007ffd`cd0be566     msvcp_win!Cnd_wait+0x19
+00000000`059af980 00007ffd`cd0be3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
+00000000`059af9c0 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
+00000000`059af9f0 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`059afa20 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`059afa50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  17  Id: 1364.998 Suspend: 1 Teb: 00000000`00a4c000 Unfrozen "ChangeNotify"
+Child-SP          RetAddr               Call Site
+00000000`05a3f658 00007ffd`eda198f8     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`05a3f660 00007ffd`edc4f02a     windows_storage!CMsgWaitForManyObjects::Wait+0x8c
+00000000`05a3f6a0 00007ffd`edc4f32a     windows_storage!CChangeNotify::_MessagePump+0x13e
+00000000`05a3f740 00007ffd`f6c575da     windows_storage!CChangeNotify::s_ThreadProc+0x1ba
+00000000`05a3f7f0 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`05a3f8f0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`05a3f920 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  18  Id: 1364.2150 Suspend: 1 Teb: 00000000`00a4e000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`05acf8f8 00007ffd`ed93bd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`05acf900 00007ffd`ed93b7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
+00000000`05acf9d0 00007ffd`edc4d1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
+00000000`05acfaa0 00007ffd`f6c5bb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
+00000000`05acfb10 00007ffd`f861ceb2     shcore!ExecuteWorkItemThreadProc+0x15
+00000000`05acfb40 00007ffd`f8624df9     ntdll!RtlpTpWorkCallback+0x232
+00000000`05acfc20 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x809
+00000000`05acff20 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`05acff50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  19  Id: 1364.a9c Suspend: 1 Teb: 00000000`00a52000 Unfrozen "Immersive watermark"
+Child-SP          RetAddr               Call Site
+00000000`05c8f9a8 00007ff6`8df6ccf7     ntdll!NtQuerySystemInformation+0x14
+00000000`05c8f9b0 00007ffd`f65ddd37     explorer!tip2::tip_test<tip2::details::merged_data<_tip_LogonTaskDurations,_tip_LogonTaskDurations> >::operator bool+0x3c27
+00000000`05c8fc70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`05c8fca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  20  Id: 1364.a90 Suspend: 1 Teb: 00000000`00a54000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0600fa38 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0600fa40 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`0600fac0 00007ffd`f6c5f7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`0600fb60 00007ffd`f867a51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
+00000000`0600fb90 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`0600fbd0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`0600fed0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0600ff00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  21  Id: 1364.7d4 Suspend: 1 Teb: 00000000`00a56000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0608f398 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0608f3a0 00007ffd`d603a9c5     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0608f690 00007ffd`d60402f6     sppc+0xa9c5
+00000000`0608f790 00007ffd`d6040362     sppc!SLpVLActivateProduct+0xff6
+00000000`0608f7c0 00007ffd`d60403f1     sppc!SLpVLActivateProduct+0x1062
+00000000`0608f7f0 00007ffd`f65ddd37     sppc!SLpVLActivateProduct+0x10f1
+00000000`0608f820 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0608f850 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  22  Id: 1364.11f8 Suspend: 1 Teb: 00000000`00a58000 Unfrozen "Immersive Shell"
+Child-SP          RetAddr               Call Site
+00000000`0610f8c8 00007ffd`f68cb7e7     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0610f8d0 00007ffd`f68cb0bd     combase!ModernSTAWaitContext::KernelWait+0x77
+00000000`0610f940 00007ffd`f68cacaa     combase!ModernSTAWaitContext::Wait+0x3b5
+00000000`0610fbf0 00007ffd`f1103c6b     combase!CoMsgWaitInProcessEvents+0x10a
+00000000`0610fc50 00007ffd`f1117357     windows_immersiveshell_serviceprovider!CImmersiveShellController::RunMessageLoop+0x7b
+00000000`0610fd40 00007ffd`f1153365     windows_immersiveshell_serviceprovider!CImmersiveShellController::ComponentsThreadProc+0x213
+00000000`0610fdc0 00007ffd`f1153789     windows_immersiveshell_serviceprovider!<lambda_2dc28f50366ac924e08e92a0b59255d5>::operator()+0x85
+00000000`0610fe00 00007ffd`f65ddd37     windows_immersiveshell_serviceprovider!<lambda_c8c164760572debaf6d75428ba6fd891>::operator()+0x89
+00000000`0610fe30 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0610fe60 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  23  Id: 1364.1328 Suspend: 1 Teb: 00000000`00a5a000 Unfrozen "Immersive Shell Hang Detection Thread"
+Child-SP          RetAddr               Call Site
+00000000`0618f7d8 00007ffd`f8670fd4     ntdll!NtDelayExecution+0x14
+00000000`0618f7e0 00007ffd`f56d8d61     ntdll!RtlDelayExecution+0x34
+00000000`0618f810 00007ffd`f1116ef3     KERNELBASE!SleepEx+0x91
+00000000`0618f8a0 00007ffd`f1119a67     windows_immersiveshell_serviceprovider!ImmersiveShellHangDetection::ThreadProc+0x14f
+00000000`0618f940 00007ffd`f6c575da     windows_immersiveshell_serviceprovider!<lambda_912438ac51f4ca78f79029d02fdfb0b2>::<lambda_invoker_cdecl>+0x17
+00000000`0618f970 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0618fa70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0618faa0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  24  Id: 1364.23c0 Suspend: 1 Teb: 00000000`00a5c000 Unfrozen "Shellcommon UDK Dll Shared CoreMessaging Thread"
+Child-SP          RetAddr               Call Site
+00000000`0634ee58 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0634ee60 00007ffd`f174e5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0634f150 00007ffd`f174e2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
+00000000`0634f240 00007ffd`f174df0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
+00000000`0634f310 00007ffd`f17415dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
+00000000`0634f3d0 00007ffd`f1740b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
+00000000`0634f4a0 00007ffd`f173f194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
+00000000`0634f590 00007ffd`f173ed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
+00000000`0634f690 00007ffd`f1742058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
+00000000`0634f700 00007ffd`f17bd416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
+00000000`0634f7e0 00007ffd`f17b671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
+00000000`0634f870 00007ffd`f17947bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
+00000000`0634f8a0 00007ffd`cd10a7ab     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
+00000000`0634f8e0 00007ffd`cd10a61e     windowsudk_shellcommon!<lambda_468f69a1a4415a1d1c3bc6f1275e26c4>::operator()+0x15f
+00000000`0634f930 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_468f69a1a4415a1d1c3bc6f1275e26c4> >,0>+0xe
+00000000`0634f960 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`0634f990 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0634f9c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  25  Id: 1364.23d0 Suspend: 1 Teb: 00000000`00a5e000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`063cf368 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`063cf370 00007ffd`f174e5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`063cf660 00007ffd`f174e2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
+00000000`063cf750 00007ffd`f174df0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
+00000000`063cf820 00007ffd`f17415dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
+00000000`063cf8e0 00007ffd`f1740b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
+00000000`063cf9b0 00007ffd`f173f194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
+00000000`063cfaa0 00007ffd`f173ed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
+00000000`063cfba0 00007ffd`f1742058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
+00000000`063cfc10 00007ffd`f17bd416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
+00000000`063cfcf0 00007ffd`f17b671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
+00000000`063cfd80 00007ffd`f17947bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
+00000000`063cfdb0 00007ffd`ab488b6c     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
+00000000`063cfdf0 00007ffd`f65ddd37     Windows_UI_Core_TextInput!EcControllerServer::CoreMessagingThreadProc+0x9c
+00000000`063cfe20 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`063cfe50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  26  Id: 1364.239c Suspend: 1 Teb: 00000000`00a60000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0644f098 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0644f0a0 00007ffd`f174e5d8     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0644f390 00007ffd`f174e2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0xc8
+00000000`0644f480 00007ffd`f174df0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
+00000000`0644f550 00007ffd`f17415dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
+00000000`0644f610 00007ffd`f1740b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
+00000000`0644f6e0 00007ffd`f173f194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
+00000000`0644f7d0 00007ffd`f173ed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
+00000000`0644f8d0 00007ffd`f1742058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
+00000000`0644f940 00007ffd`f17bd416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
+00000000`0644fa20 00007ffd`f17b671f     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
+00000000`0644fab0 00007ffd`f17947bb     CoreMessaging!Microsoft::CoreUI::Messaging::MessageSession::Microsoft_CoreUI_IExportMessageSession_Run$+0x33
+00000000`0644fae0 00007ffd`d93eaf5d     CoreMessaging!Microsoft::CoreUI::IExportMessageSession::ExportAdapter$::Run+0x5b
+00000000`0644fb20 00007ffd`d93e1d59     InputHost!MessagingThread::ThreadProc+0xb5
+00000000`0644fb70 00007ffd`f65ddd37     InputHost!<lambda_376318154f061e76a4fa5387c7eed0ca>::<lambda_invoker_cdecl>+0x9
+00000000`0644fba0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0644fbd0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  27  Id: 1364.22c4 Suspend: 1 Teb: 00000000`00a62000 Unfrozen "PenWorkspace work queue"
+Child-SP          RetAddr               Call Site
+00000000`064cfa38 00007ffd`f56cd01f     ntdll!NtWaitForSingleObject+0x14
+00000000`064cfa40 00007ffd`ca90388e     KERNELBASE!WaitForSingleObjectEx+0xaf
+00000000`064cfae0 00007ffd`ca902fe5     twinui_pcshell!wil::handle_wait+0xe
+00000000`064cfb10 00007ffd`f65ddd37     twinui_pcshell!PenWorkspace::Discover::RecentAppsCache::ProcessQueueThreadProc+0xed
+00000000`064cfb70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`064cfba0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  28  Id: 1364.23cc Suspend: 1 Teb: 00000000`00a64000 Unfrozen "Tab Proxy Window Factory Thread"
+Child-SP          RetAddr               Call Site
+00000000`0654fb48 00007ffd`f68cd164     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0654fb50 00007ffd`f68cc725     combase!CCliModalLoop::BlockFn+0x110
+00000000`0654fbe0 00007ffd`f68faf3b     combase!ClassicSTAThreadWaitForHandles+0xa5
+00000000`0654fd00 00007ffd`f69bf132     combase!CoWaitForMultipleHandles+0xbb
+00000000`0654fd40 00007ffd`caa5b804     combase!CoWaitForMultipleObjects+0x72
+00000000`0654fd80 00007ffd`f65ddd37     twinui_pcshell!<lambda_e637c9f76490f66fe2e1ec9f853f38ce>::operator()+0xe0
+00000000`0654fdd0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0654fe00 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  29  Id: 1364.23ac Suspend: 1 Teb: 00000000`00a66000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0701f358 00007ffd`f68cac25     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0701f360 00007ffd`f174e6a4     combase!CoMsgWaitInProcessEvents+0x85
+00000000`0701f3c0 00007ffd`f174e2b3     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_WaitAny+0x194
+00000000`0701f4b0 00007ffd`f174df0e     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_DoWait+0x123
+00000000`0701f580 00007ffd`f17415dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x5e
+00000000`0701f640 00007ffd`f1740b67     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
+00000000`0701f710 00007ffd`f173f194     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitController::Callback_OnDispatch+0xf7
+00000000`0701f800 00007ffd`f173ed2d     CoreMessaging!Microsoft::CoreUI::Dispatch::Dispatcher::Callback_DispatchLoop+0x334
+00000000`0701f900 00007ffd`f1742058     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_RunCoreLoop+0x11d
+00000000`0701f970 00007ffd`f17bd416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0xd8
+00000000`0701fa50 00007ffd`f17bf3fb     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
+00000000`0701fae0 00007ffd`f17bf383     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::Interface$::StaticDispatcher::RunUntilExitFlag+0x3b
+00000000`0701fb20 00007ffd`f17bf4d4     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::ExportAdapter$::RunUntilExitFlag+0x83
+00000000`0701fb70 00007ffd`f1797c70     CoreMessaging!Windows::System::DispatcherQueue::Run+0x70
+00000000`0701fba0 00007ffd`f65ddd37     CoreMessaging!Windows::System::DispatcherQueueController::DispatcherQueueThreadProc+0x100
+00000000`0701fc00 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0701fc30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  30  Id: 1364.22a0 Suspend: 1 Teb: 00000000`00a68000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0720fb18 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0720fb20 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`0720fba0 00007ffd`f6c19c47     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`0720fc40 00007ffd`f65ddd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
+00000000`0720fc70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0720fca0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  31  Id: 1364.21bc Suspend: 1 Teb: 00000000`00a6a000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0715f4c8 00007ffd`ed93bd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0715f4d0 00007ffd`ed93b7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
+00000000`0715f5a0 00007ffd`edc4d1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
+00000000`0715f670 00007ffd`f6c5bb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
+00000000`0715f6e0 00007ffd`f861ceb2     shcore!ExecuteWorkItemThreadProc+0x15
+00000000`0715f710 00007ffd`f8624df9     ntdll!RtlpTpWorkCallback+0x232
+00000000`0715f7f0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x809
+00000000`0715faf0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0715fb20 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  32  Id: 1364.20f8 Suspend: 1 Teb: 00000000`00a6c000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0728f808 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0728f810 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`0728f890 00007ffd`f6c5f7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`0728f930 00007ffd`f867a51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
+00000000`0728f960 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`0728f9a0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`0728fca0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0728fcd0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  33  Id: 1364.1e74 Suspend: 1 Teb: 00000000`00a6e000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0730f928 00007ffd`ed93bd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0730f930 00007ffd`ed93b7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
+00000000`0730fa00 00007ffd`edc4d1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
+00000000`0730fad0 00007ffd`f6c5bb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
+00000000`0730fb40 00007ffd`f861ceb2     shcore!ExecuteWorkItemThreadProc+0x15
+00000000`0730fb70 00007ffd`f8624df9     ntdll!RtlpTpWorkCallback+0x232
+00000000`0730fc50 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x809
+00000000`0730ff50 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0730ff80 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  34  Id: 1364.2398 Suspend: 1 Teb: 00000000`00a70000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0738fc08 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0738fc10 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0738ff10 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0738ff40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  35  Id: 1364.22b8 Suspend: 1 Teb: 00000000`00a76000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0668f918 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0668f920 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0668fc20 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0668fc50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  36  Id: 1364.2394 Suspend: 1 Teb: 00000000`00a78000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0670f888 00007ffd`f8670fd4     ntdll!NtDelayExecution+0x14
+00000000`0670f890 00007ffd`f56d8d61     ntdll!RtlDelayExecution+0x34
+00000000`0670f8c0 00007ffd`d566f777     KERNELBASE!SleepEx+0x91
+00000000`0670f950 00007ffd`d566f8bc     Windows_Gaming_Input!ProviderManagerWorker::WorkerThreadProc+0x16b
+00000000`0670fbe0 00007ffd`f65ddd37     Windows_Gaming_Input!ProviderManagerWorker::WorkerThreadProcThunk+0x1c
+00000000`0670fc10 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0670fc40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  37  Id: 1364.2224 Suspend: 1 Teb: 00000000`00a7a000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0678fc98 00007ffd`f6c1a954     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0678fca0 00007ffd`f6c19c47     shcore!WorkThreadManager::CThread::ThreadProc+0x1a0
+00000000`0678fd40 00007ffd`f65ddd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
+00000000`0678fd70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0678fda0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  38  Id: 1364.9e8 Suspend: 1 Teb: 00000000`00a7c000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0680fd68 00007ffd`c7cf9907     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0680fd70 00007ffd`c7cf9804     twinui!CSettingsFlow::s_RunMessageLoop+0x2f
+00000000`0680fde0 00007ffd`f6c575da     twinui!s_RunThread+0x114
+00000000`0680fe60 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0680ff60 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0680ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  39  Id: 1364.7a4 Suspend: 1 Teb: 00000000`00a7e000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0688f428 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0688f430 00007ffd`cf131af1     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0688f720 00007ffd`f65ddd37     wlidprov!NotificationThread+0x291
+00000000`0688f820 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0688f850 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  40  Id: 1364.16c8 Suspend: 1 Teb: 00000000`00a80000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0750f748 00007ffd`ed93bd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0750f750 00007ffd`ed93b7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
+00000000`0750f820 00007ffd`edc4d1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
+00000000`0750f8f0 00007ffd`f6c5bb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
+00000000`0750f960 00007ffd`f861ceb2     shcore!ExecuteWorkItemThreadProc+0x15
+00000000`0750f990 00007ffd`f8624df9     ntdll!RtlpTpWorkCallback+0x232
+00000000`0750fa70 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x809
+00000000`0750fd70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0750fda0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  41  Id: 1364.1ca8 Suspend: 1 Teb: 00000000`00a82000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0758f4f8 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0758f500 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0758f800 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0758f830 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  42  Id: 1364.1ba8 Suspend: 1 Teb: 00000000`00a84000 Unfrozen "MultitaskingView"
+Child-SP          RetAddr               Call Site
+00000000`0760f748 00007ffd`ca99045c     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0760f750 00007ffd`caa4a484     twinui_pcshell!CMultitaskingViewServiceProvider::s_RunMessageLoop+0x2c
+00000000`0760f7c0 00007ffd`f6c575da     twinui_pcshell!CMultitaskingViewServiceProvider::s_RunMTVThread+0x34
+00000000`0760f7f0 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0760f8f0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0760f920 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  43  Id: 1364.1ec8 Suspend: 1 Teb: 00000000`00a96000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0778f548 00007ffd`ed93bd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0778f550 00007ffd`ed93b7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
+00000000`0778f620 00007ffd`edc4d1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
+00000000`0778f6f0 00007ffd`f6c5bb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
+00000000`0778f760 00007ffd`f861ceb2     shcore!ExecuteWorkItemThreadProc+0x15
+00000000`0778f790 00007ffd`f8624df9     ntdll!RtlpTpWorkCallback+0x232
+00000000`0778f870 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x809
+00000000`0778fb70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0778fba0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  44  Id: 1364.1428 Suspend: 1 Teb: 00000000`00a98000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`07b0f6c8 00007ffd`ed93bd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`07b0f6d0 00007ffd`ed93b7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
+00000000`07b0f7a0 00007ffd`edc4d1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
+00000000`07b0f870 00007ffd`f6c5bb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
+00000000`07b0f8e0 00007ffd`f861ceb2     shcore!ExecuteWorkItemThreadProc+0x15
+00000000`07b0f910 00007ffd`f8624df9     ntdll!RtlpTpWorkCallback+0x232
+00000000`07b0f9f0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x809
+00000000`07b0fcf0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`07b0fd20 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  45  Id: 1364.984 Suspend: 1 Teb: 00000000`00a9a000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`07d8f668 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`07d8f670 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`07d8f710 00007ffd`cd1078fc     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`07d8f750 00007ffd`cd14fd51     windowsudk_shellcommon!wil::condition_variable::wait_for+0x18
+00000000`07d8f780 00007ffd`cd0f09cf     windowsudk_shellcommon!WindowsUdk::UI::Shell::Bamo::ShellViewCoordinatorBamoClientConnection::WaitForConnectionReadyAsync$_ResumeCoro$1+0xe1
+00000000`07d8f7d0 00007ffd`f867a51d     windowsudk_shellcommon!winrt::impl::resume_background_callback+0xf
+00000000`07d8f800 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`07d8f840 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`07d8fb40 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`07d8fb70 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  46  Id: 1364.8d0 Suspend: 1 Teb: 00000000`00a9c000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`07f0fe08 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`07f0fe10 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`07f0fe90 00007ffd`f6c19c47     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`07f0ff30 00007ffd`f65ddd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
+00000000`07f0ff60 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`07f0ff90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  47  Id: 1364.1ab0 Suspend: 1 Teb: 00000000`00a9e000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`081df598 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`081df5a0 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`081df620 00007ffd`f6c5f7d3     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`081df6c0 00007ffd`f867a51d     shcore!<lambda_142c425290ac4fbd4d5aee2fc3f7d711>::operator()+0x37
+00000000`081df6f0 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`081df730 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`081dfa30 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`081dfa60 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  48  Id: 1364.810 Suspend: 1 Teb: 00000000`00aa0000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0825f408 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0825f410 00007ffd`cf131af1     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0825f700 00007ffd`f65ddd37     wlidprov!NotificationThread+0x291
+00000000`0825f800 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0825f830 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  49  Id: 1364.378 Suspend: 1 Teb: 00000000`00aa2000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0298fbf8 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0298fc00 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0298ff00 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0298ff30 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  50  Id: 1364.1c78 Suspend: 1 Teb: 00000000`00aa4000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`082df658 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`082df660 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`082df700 00007ffd`cd1078fc     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`082df740 00007ffd`cd14fd51     windowsudk_shellcommon!wil::condition_variable::wait_for+0x18
+00000000`082df770 00007ffd`cd0f09cf     windowsudk_shellcommon!WindowsUdk::UI::Shell::Bamo::ShellViewCoordinatorBamoClientConnection::WaitForConnectionReadyAsync$_ResumeCoro$1+0xe1
+00000000`082df7c0 00007ffd`f867a51d     windowsudk_shellcommon!winrt::impl::resume_background_callback+0xf
+00000000`082df7f0 00007ffd`f8624df2     ntdll!TppSimplepExecuteCallback+0x14d
+00000000`082df830 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x802
+00000000`082dfb30 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`082dfb60 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  51  Id: 1364.bd4 Suspend: 1 Teb: 00000000`00aa6000 Unfrozen "SSO Main"
+Child-SP          RetAddr               Call Site
+00000000`0835f808 00007ffd`f776de72     win32u!NtUserGetMessage+0x14
+00000000`0835f810 00007ffd`d0ba3844     user32!GetMessageW+0x22
+00000000`0835f870 00007ffd`f6c575da     stobject!SysTrayMain+0x3d4
+00000000`0835f9a0 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0835faa0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0835fad0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  52  Id: 1364.c44 Suspend: 1 Teb: 00000000`00aaa000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0845f9c8 00007ffd`f35c0126     win32u!NtGdiDdDDIWaitForVerticalBlankEvent+0x14
+00000000`0845f9d0 00007ffd`c928caca     dxgi!CDXGIOutput::WaitForVBlank+0x86
+00000000`0845fa40 00007ffd`c8e5f5df     Windows_UI_Xaml!RefreshRateInfo::WaitForRefreshInterval+0x8a
+00000000`0845fac0 00007ffd`c8e5f073     Windows_UI_Xaml!CompositorScheduler::RenderThreadFrame+0x543
+00000000`0845fce0 00007ffd`f65ddd37     Windows_UI_Xaml!CompositorScheduler::RenderThreadMain+0x7b
+00000000`0845fd10 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0845fd40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  53  Id: 1364.cc8 Suspend: 1 Teb: 00000000`00aac000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`083df388 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`083df390 00007ffd`cf131af1     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`083df680 00007ffd`f65ddd37     wlidprov!NotificationThread+0x291
+00000000`083df780 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`083df7b0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  54  Id: 1364.fb4 Suspend: 1 Teb: 00000000`00aae000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0c6bf568 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0c6bf570 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0c6bf870 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0c6bf8a0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  55  Id: 1364.d14 Suspend: 1 Teb: 00000000`00ab0000 Unfrozen "SSO Background"
+Child-SP          RetAddr               Call Site
+00000000`0cfef208 00007ffd`d0ba2b51     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0cfef210 00007ffd`f6c575da     stobject!CSSOSharedThread::ThreadProc+0xe1
+00000000`0cfef6b0 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0cfef7b0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0cfef7e0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  56  Id: 1364.1b00 Suspend: 1 Teb: 00000000`00ab2000 Unfrozen "SSO UI"
+Child-SP          RetAddr               Call Site
+00000000`0d06f1e8 00007ffd`d0ba2b51     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0d06f1f0 00007ffd`f6c575da     stobject!CSSOSharedThread::ThreadProc+0xe1
+00000000`0d06f690 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0d06f790 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0d06f7c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  57  Id: 1364.420 Suspend: 1 Teb: 00000000`00ab4000 Unfrozen "SSO MTA Background"
+Child-SP          RetAddr               Call Site
+00000000`0d18f4d8 00007ffd`d0ba2b51     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0d18f4e0 00007ffd`f6c575da     stobject!CSSOSharedThread::ThreadProc+0xe1
+00000000`0d18f980 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0d18fa80 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0d18fab0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  58  Id: 1364.20dc Suspend: 1 Teb: 00000000`00ab6000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0d20f588 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0d20f590 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0d20f890 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0d20f8c0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  59  Id: 1364.1f64 Suspend: 1 Teb: 00000000`00ac0000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0daefb58 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0daefb60 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0daefe60 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0daefe90 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  60  Id: 1364.1e90 Suspend: 1 Teb: 00000000`00ad6000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0dfef4e8 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0dfef4f0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0dfef7f0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0dfef820 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  61  Id: 1364.7dc Suspend: 1 Teb: 00000000`00adc000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0770f598 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0770f5a0 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0770f8a0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0770f8d0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  62  Id: 1364.ef0 Suspend: 1 Teb: 00000000`00ae2000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0d96fc38 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`0d96fc40 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`0d96fce0 00007ffd`f5db3d2d     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`0d96fd20 00007ffd`f5daf4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
+00000000`0d96fd50 00007ffd`cd0be566     msvcp_win!Cnd_wait+0x19
+00000000`0d96fd80 00007ffd`cd0be3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
+00000000`0d96fdc0 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
+00000000`0d96fdf0 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`0d96fe20 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0d96fe50 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  63  Id: 1364.788 Suspend: 1 Teb: 00000000`00ae4000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0e1efcc8 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`0e1efcd0 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`0e1efd70 00007ffd`f5db3d2d     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`0e1efdb0 00007ffd`f5daf4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
+00000000`0e1efde0 00007ffd`cd0be566     msvcp_win!Cnd_wait+0x19
+00000000`0e1efe10 00007ffd`cd0be3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
+00000000`0e1efe50 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
+00000000`0e1efe80 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`0e1efeb0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0e1efee0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  64  Id: 1364.11c8 Suspend: 1 Teb: 00000000`00af2000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0768f888 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`0768f890 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`0768f930 00007ffd`f5db3d2d     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`0768f970 00007ffd`f5daf4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
+00000000`0768f9a0 00007ffd`cd0be566     msvcp_win!Cnd_wait+0x19
+00000000`0768f9d0 00007ffd`cd0be3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
+00000000`0768fa10 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
+00000000`0768fa40 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`0768fa70 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0768faa0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  65  Id: 1364.16b0 Suspend: 1 Teb: 00000000`00af4000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0e3ef998 00007ffd`f863a13e     ntdll!NtWaitForAlertByThreadId+0x14
+00000000`0e3ef9a0 00007ffd`f56d3bd8     ntdll!RtlSleepConditionVariableSRW+0x1de
+00000000`0e3efa40 00007ffd`f5db3d2d     KERNELBASE!SleepConditionVariableSRW+0x38
+00000000`0e3efa80 00007ffd`f5daf4a9     msvcp_win!Concurrency::details::stl_condition_variable_win7::wait+0x19
+00000000`0e3efab0 00007ffd`cd0be566     msvcp_win!Cnd_wait+0x19
+00000000`0e3efae0 00007ffd`cd0be3f4     windowsudk_shellcommon!std::_Associated_state<int>::_Wait+0x86
+00000000`0e3efb20 00007ffd`f5f837b0     windowsudk_shellcommon!std::thread::_Invoke<std::tuple<<lambda_8ec977b72ed93670989efc953948d14a> >,0>+0x24
+00000000`0e3efb50 00007ffd`f65ddd37     ucrtbase!thread_start<unsigned int (__cdecl*)(void *),1>+0x30
+00000000`0e3efb80 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0e3efbb0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  66  Id: 1364.1afc Suspend: 1 Teb: 00000000`00af6000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0d9ef618 00007ffd`ed93bd1e     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0d9ef620 00007ffd`ed93b7df     windows_storage!CShellTaskScheduler::TT_TransitionThreadToRunningOrTerminating+0xc2
+00000000`0d9ef6f0 00007ffd`edc4d1ee     windows_storage!CShellTaskThread::ThreadProc+0x49b
+00000000`0d9ef7c0 00007ffd`f6c5bb15     windows_storage!CShellTaskThread::s_ThreadProc+0x15e
+00000000`0d9ef830 00007ffd`f861ceb2     shcore!ExecuteWorkItemThreadProc+0x15
+00000000`0d9ef860 00007ffd`f8624df9     ntdll!RtlpTpWorkCallback+0x232
+00000000`0d9ef940 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x809
+00000000`0d9efc40 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0d9efc70 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  67  Id: 1364.1030 Suspend: 1 Teb: 00000000`00af8000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0da6f848 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0da6f850 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0da6fb50 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0da6fb80 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  68  Id: 1364.185c Suspend: 1 Teb: 00000000`00afa000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0db6f778 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0db6f780 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0db6fa80 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0db6fab0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  69  Id: 1364.1278 Suspend: 1 Teb: 00000000`00afc000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0dbef468 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0dbef470 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0dbef770 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0dbef7a0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  70  Id: 1364.a70 Suspend: 1 Teb: 00000000`00afe000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0dcef788 00007ffd`f8624965     ntdll!NtWaitForWorkViaWorkerFactory+0x14
+00000000`0dcef790 00007ffd`f65ddd37     ntdll!TppWorkerThread+0x375
+00000000`0dcefa90 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0dcefac0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  71  Id: 1364.b0c Suspend: 1 Teb: 00000000`00b1c000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0dd6f9c8 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0dd6f9d0 00007ffd`f56d37c1     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0dd6fcc0 00007ffd`f2675ff1     KERNELBASE!WaitForMultipleObjects+0x11
+00000000`0dd6fd00 00007ffd`f26764ae     SndVolSSO!CDefaultEndpointListener::WorkItemThreadProc+0xc9
+00000000`0dd6fd60 00007ffd`f65ddd37     SndVolSSO!CDefaultEndpointListener::s_WorkItemThreadProc+0xe
+00000000`0dd6fd90 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0dd6fdc0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  72  Id: 1364.1164 Suspend: 1 Teb: 00000000`00b26000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0746f158 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0746f160 00007ffd`f699bb9e     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0746f450 00007ffd`f699b9d6     combase!WaitCoalesced+0xca
+00000000`0746f6e0 00007ffd`f699b7c9     combase!CRpcThread::WorkerLoop+0x112
+00000000`0746f750 00007ffd`f65ddd37     combase!CRpcThreadCache::RpcWorkerThreadEntry+0x29
+00000000`0746f780 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0746f7b0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  73  Id: 1364.7e4 Suspend: 1 Teb: 00000000`00b28000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0dc6fc68 00007ffd`f6c1b476     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0dc6fc70 00007ffd`f6c1a88e     shcore!WorkThreadManager::CThread::WaitForWork+0x7a
+00000000`0dc6fcf0 00007ffd`f6c19c47     shcore!WorkThreadManager::CThread::ThreadProc+0xda
+00000000`0dc6fd90 00007ffd`f65ddd37     shcore!<lambda_9844335fc14345151eefcc3593dd6895>::<lambda_invoker_cdecl>+0x17
+00000000`0dc6fdc0 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0dc6fdf0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  74  Id: 1364.c48 Suspend: 1 Teb: 00000000`00b32000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0de0f2f8 00007ffd`f68cac25     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0de0f300 00007ffd`f173b151     combase!CoMsgWaitInProcessEvents+0x85
+00000000`0de0f360 00007ffd`f174e012     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::Callback_WaitWorker+0x199
+00000000`0de0f470 00007ffd`f17415dc     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Wait+0x162
+00000000`0de0f530 00007ffd`f1741b0c     CoreMessaging!Microsoft::CoreUI::Dispatch::WaitCollection::Callback_DoGeneralWait+0x1ec
+00000000`0de0f600 00007ffd`f1756b7b     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::HandleEmptyQueue+0x1a0
+00000000`0de0f6e0 00007ffd`f17569c3     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::RunIntegratedLoop+0x12b
+00000000`0de0f750 00007ffd`f1742604     CoreMessaging!Microsoft::CoreUI::Dispatch::UserAdapter::Callback_HostModeRun+0x6f
+00000000`0de0f7b0 00007ffd`f17bd416     CoreMessaging!Microsoft::CoreUI::Dispatch::Win32EventLoopBridge::Callback_Run+0x684
+00000000`0de0f890 00007ffd`f17bf3fb     CoreMessaging!Microsoft::CoreUI::Dispatch::EventLoop::Callback_Run+0x156
+00000000`0de0f920 00007ffd`f17bf383     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::Interface$::StaticDispatcher::RunUntilExitFlag+0x3b
+00000000`0de0f960 00007ffd`f17bf4d4     CoreMessaging!Microsoft::CoreUI::IExportMessageLoopExtensions::ExportAdapter$::RunUntilExitFlag+0x83
+00000000`0de0f9b0 00007ffd`f1797c70     CoreMessaging!Windows::System::DispatcherQueue::Run+0x70
+00000000`0de0f9e0 00007ffd`f65ddd37     CoreMessaging!Windows::System::DispatcherQueueController::DispatcherQueueThreadProc+0x100
+00000000`0de0fa40 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0de0fa70 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  75  Id: 1364.1d0c Suspend: 1 Teb: 00000000`00b34000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0de8f6f8 00007ffd`f56d38f3     ntdll!NtWaitForMultipleObjects+0x14
+00000000`0de8f700 00007ffd`f616a167     KERNELBASE!WaitForMultipleObjectsEx+0x123
+00000000`0de8f9f0 00007ffd`f65ddd37     CRYPT32!ILS_WaitForThreadProc+0x37
+00000000`0de8fa30 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0de8fa60 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  76  Id: 1364.127c Suspend: 1 Teb: 00000000`00b38000 Unfrozen
+Child-SP          RetAddr               Call Site
+00000000`0e06f5d8 00007ff6`8df565fb     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0e06f5e0 00007ff6`8dfb5f4e     explorer!SHProcessMessagesUntilEvent+0x93
+00000000`0e06f690 00007ffd`f6c575da     explorer!RunStartupAppsThreadProc+0x1ee
+00000000`0e06f770 00007ffd`f65ddd37     shcore!_WrapperThreadProc+0x15a
+00000000`0e06f870 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0e06f8a0 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
+
+  77  Id: 1364.11b4 Suspend: 1 Teb: 00000000`00b3a000 Unfrozen "DManip Delegate Thread"
+Child-SP          RetAddr               Call Site
+00000000`0df0f8f8 00007ffd`c3663084     win32u!NtUserMsgWaitForMultipleObjectsEx+0x14
+00000000`0df0f900 00007ffd`c3662e1a     directmanipulation!CManagerImpl::_RunDelegateThread+0x114
+00000000`0df0f9d0 00007ffd`f65ddd37     directmanipulation!CManagerImpl::_DelegateThreadProc+0xba
+00000000`0df0fa10 00007ffd`f85df2dc     KERNEL32!BaseThreadInitThunk+0x17
+00000000`0df0fa40 00000000`00000000     ntdll!RtlUserThreadStart+0x2c
 quit:
 NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\atlmfc.natvis'
 NatVis script unloaded from 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\Visualizers\ObjectiveC.natvis'
