@@ -1,5 +1,5 @@
 début admin
-19:58:50 ProductName    : Windows 10 Enterprise
+20:05:32 ProductName    : Windows 10 Enterprise
 DisplayVersion : 25H2
 CurrentBuild   : 26200
 UBR            : 10251
@@ -10,19 +10,27 @@ UBR            : 10251
 
 Version         : 11.2610.23.0
 PackageFullName : Microsoft.ScreenSketch_11.2610.23.0_arm64__8wekyb3d8bbwe
-19:58:54 ordinaire 1 1 0 C:\Windows\explorer.exe
-19:59:02 Explorateur []
-19:59:02 ordinaire 1 1 0 "D:\a\Opti-Monor\Opti-Monor\prog\Barre.exe" --langue fr --do
-20:00:07 niveaux : barre [8192, 8192] Bloc-notes 12288
-20:00:07 ECHEC  la barre a pris la place, avec moins de droits que le Bloc-notes None
-20:00:07 photo admin-pas-prise
+20:05:35 OK     la place est prise 
+20:05:39 au-dessus : session 2 winlogon 6172 1 1 1 0 C:\Windows\System32\notepad.exe
+20:05:41 niveaux : barre [12288, 12288, 12288] Bloc-notes 16384 Notepad
+20:05:41 photo admin-depart
+20:05:42 OK     Windows refuse nos touches à cette fenêtre 
+20:05:42 au-dessus : session 2 winlogon 6172 1 1 1 0 nt;k(65,0,1,0);time.sleep(.04);k(65,0,3,0);time.sleep(.04);"
+20:05:43 OK     mais pas celles du système : ce qui est écrit se lit bien 'a'
+20:05:43 au-dessus : session 2 winlogon 6172 1 1 1 0 );k(190,0,3,0);time.sleep(.04);k(91,0,3,0);time.sleep(.04);"
+20:05:44 OK     le panneau s'ouvre et a le clavier OptiMonor.Barre
+20:05:44 photo admin-ouvert
+20:05:45 photo admin-emoji
+20:05:45 OK     émoji : rien d'écrit 'a'
+20:05:49 au-dessus : session 2 winlogon 6172 1 1 1 0 4);k(86,0,3,0);time.sleep(.04);k(91,0,3,0);time.sleep(.04);"
+20:05:51 photo admin-presse
+20:05:51 OK     texte : copié seulement ('a', 'pour admin')
+20:05:51 au-dessus : session 2 winlogon 6172 1 1 1 0 4);k(86,0,3,0);time.sleep(.04);k(17,0,3,0);time.sleep(.04);"
+20:05:53 OK     puis Ctrl + V le colle apour admin
    journal de la barre :
-       30/12 19:59:02 ouverte en administrateur, et pas pu se rouvrir sans : The parameter is incorrect. (0x80070057)
-       30/12 19:59:06 l'Explorateur manque : il est relancé
-       30/12 19:59:17 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
-       30/12 19:59:32 l'Explorateur ne part pas : la barre de Windows reste seulement cachée
-       30/12 20:00:04 l'Explorateur manque : il est relancé
+       30/12 20:05:33 icônes de l'Explorateur non lues, le dernier relevé sert : The operation completed successfully. (0x00000000)
+       30/12 20:05:34 l'Explorateur a laissé sa place : sa mémoire est rendue
 
 ===== BILAN admin
-0 réussis, 1 ratés ['la barre a pris la place, avec moins de droits que le Bloc-notes']
+7 réussis, 0 ratés []
 code de fin : 0
