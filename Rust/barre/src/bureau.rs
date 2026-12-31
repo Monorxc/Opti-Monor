@@ -45,6 +45,8 @@ pub const PRENDRE: u32 = WM_APP + 1;
 /// Ce qui le distingue de celui de l'Explorateur, vu d'un autre programme. Le nom de sa fenêtre est le même : beaucoup de programmes
 /// reconnaissent le bureau à ce nom, les jeux en plein écran surtout.
 pub const MARQUE: PCWSTR = w!("OptiMonor.Bureau");
+/// Le nom que l'Explorateur cherche sur une fenêtre grande comme l'écran qui n'est ni un jeu ni une vidéo.
+const PAS_UN_PLEIN_ECRAN: PCWSTR = w!("NonRudeHWND");
 const CLASSE: PCWSTR = w!("Progman");
 const T_OUBLIER: usize = 1;
 const T_RANGER: usize = 2;
@@ -146,7 +148,7 @@ impl IShellBrowser_Impl for Hote_Impl {
         Err(E_NOTIMPL.into())
     }
     fn QueryActiveShellView(&self) -> Result<IShellView> {
-        ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().and_then(|b| b.vue.clone()))).ok_or(E_FAIL.into())
+        vue().ok_or(E_FAIL.into())
     }
     fn OnViewWindowActive(&self, _: Ref<IShellView>) -> Result<()> {
         Ok(())
@@ -171,6 +173,10 @@ impl IServiceProvider_Impl for Hote_Impl {
         }
         Err(E_NOINTERFACE.into())
     }
+}
+/// La vue du bureau, celle de Windows.
+pub fn vue() -> Option<IShellView> {
+    ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().and_then(|b| b.vue.clone())))
 }
 fn ouvrir(quoi: &str) {
     let r = crate::reglages::Reglages::lire(lieux::reglages());
@@ -347,9 +353,14 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 if !ok {
                     noter(&format!("le bureau n'a pas pu devenir celui de Windows : {:?}", GetLastError()));
                 }
+                if ok {
+                    crate::annonces::tenir(f);
+                    crate::guichet::tenir(f);
+                }
                 dire(chef, if ok { TENU } else { REFUSE }, f);
                 return LRESULT(0);
             }
+            m if crate::annonces::recevoir(f, m, w, l) || crate::guichet::recevoir(f, m, w) => return LRESULT(0),
             // La touche Windows seule : Windows la donne au bureau. C'est la barre qui a le menu.
             // Alt + F4 sur le bureau : elle propose d'éteindre le PC, comme Windows. Sans ça, c'est le bureau qui se fermerait.
             WM_SYSCOMMAND if matches!(w.0 as u32 & 0xfff0, SC_TASKLIST | SC_CLOSE) => {
@@ -430,6 +441,9 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             WM_DISPLAYCHANGE | WM_SETTINGCHANGE => {
+                if m == WM_SETTINGCHANGE {
+                    crate::environnement::change(l); // ce qu'on ouvre depuis le bureau en hérite aussi
+                }
                 // D'autres écrans, ou une autre échelle : les icônes y ont leurs propres places.
                 let ici = Ecrans::ici();
                 if copie().is_some_and(|b| b.ecrans != ici) {
@@ -451,6 +465,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             WM_CLOSE => {
+                crate::guichet::fermer(f);
                 let b = ICI.with(|i| i.borrow_mut().take());
                 if let Some(mut b) = b {
                     b.garder();
@@ -462,7 +477,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return LRESULT(0);
             }
             WM_DESTROY => {
-                let _ = RemovePropW(f, MARQUE);
+                let _ = (RemovePropW(f, MARQUE), RemovePropW(f, PAS_UN_PLEIN_ECRAN));
                 PostQuitMessage(0);
                 return LRESULT(0);
             }
@@ -488,6 +503,8 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
         let t = tout();
         let f = CreateWindowExW(WS_EX_TOOLWINDOW, CLASSE, w!("Program Manager"), WS_POPUP | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, t.left, t.top, t.right - t.left, t.bottom - t.top, None, None, Some(module.into()), None)?;
         SetPropW(f, MARQUE, Some(HANDLE(1 as _)))?;
+        // Elle couvre tout l'écran : sans ce mot, l'Explorateur y voit un plein écran en partant, met « Ne pas déranger », et plus rien ne l'enlève.
+        SetPropW(f, PAS_UN_PLEIN_ECRAN, Some(HANDLE(1 as _)))?;
         crate::traycompact::repondre(module.into());
         let papiers = fond::lire();
         let rel = releve.clone();
@@ -522,7 +539,7 @@ pub fn tenir(pid: u32, chef: isize) -> Result<()> {
                 if m.message == WM_QUIT {
                     return Ok(());
                 }
-                let vue = if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) { ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().and_then(|b| b.vue.clone()))) } else { None };
+                let vue = if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) { vue() } else { None };
                 // F2, Suppr, F5, Ctrl + C… sont ceux de la vue.
                 if vue.is_some_and(|v| v.TranslateAccelerator(&m) == S_OK) {
                     continue;

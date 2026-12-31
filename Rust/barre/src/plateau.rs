@@ -5,7 +5,7 @@
 //! rend sa place, aucune icône ne manque. La forme de ces messages est décrite par ManagedShell (Apache-2.0) ; aucun code n'en vient.
 use crate::avis::{fiches_de_windows, Avis, Clic, Fiche, Source};
 use crate::explorateur::barres;
-use crate::{noter, M_AVIS};
+use crate::noter;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -127,6 +127,7 @@ fn ouvrir_la_fenetre() -> Result<()> {
         // Un programme ordinaire doit pouvoir nous parler même si Opti Monor a été ouvert en administrateur.
         let _ = ChangeWindowMessageFilterEx(f, WM_COPYDATA, MSGFLT_ALLOW, None);
         FENETRE.set(f.0 as isize);
+        let _ = (crate::taches::ouvrir(f), crate::repere::ouvrir(f));
         // Sans cette marque, notre fenêtre passerait pour la barre de Windows.
         if let Err(e) = SetPropW(f, MARQUE, Some(HANDLE(1 as _))) {
             fermer_la_fenetre();
@@ -240,7 +241,7 @@ pub fn comparer() {
         neuf.then(|| prevenir(&mut e)).flatten()
     });
     if let Some(chef) = dire {
-        let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
+        crate::rythme::prevenir(chef);
     }
 }
 
@@ -274,6 +275,7 @@ fn repondre_nous(f: HWND, o: &[u8]) -> Option<LRESULT> {
     let (quoi, la, pour) = (n4(o, 40), u64::from_le_bytes(o[48..56].try_into().unwrap()), n4(o, 56));
     let mut q = crate::bords::Question::lire(o)?;
     let mut nous = RECT::default();
+    reperer();
     let _ = unsafe { GetWindowRect(f, &mut nous) };
     let r = crate::bords::repondre(quoi, &mut q, nous);
     if la != 0 {
@@ -449,7 +451,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             let la_bas = if c.dwData == 0 { relayer(f, o, w) } else { None }.unwrap_or_else(|| transmettre(f, m, w, l));
             if c.dwData == 1 {
-                if let Some(r) = Demande::lire(o).map(appliquer) {
+                if let Some(r) = Demande::lire(o).map(|d| {
+                    let bulle = Bulle::lire(o, &d);
+                    let r = appliquer(d);
+                    bulle.into_iter().for_each(Bulle::dire);
+                    r
+                }) {
                     return LRESULT(r as isize);
                 }
             }
@@ -461,7 +468,18 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             LRESULT(0)
         }
         // Ce que des programmes envoient à la barre de Windows elle-même.
+        WM_COMMAND if crate::interface::tenue() && crate::coulisses::commande(w.0 & 0xffff) => LRESULT(0),
         WM_COMMAND | WM_SYSCOMMAND => transmettre(f, m, w, l),
+        crate::annonces::EPROUVER => {
+            crate::annonces::eprouver();
+            LRESULT(0)
+        }
+        SERVICE => {
+            servir(f, w, l);
+            LRESULT(0)
+        }
+        // « Puis-je montrer une notification ? » Sans réponse, des programmes n'en envoient plus.
+        crate::notifications::QUESTION if crate::interface::tenue() => LRESULT(crate::notifications::reponse()),
         m if a_transmettre(m) => transmettre(f, m, w, l),
         WM_TIMER if w.0 == T_ATTENTE => {
             rendre_les_gardes(f);
@@ -469,6 +487,33 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         WM_CLOSE => LRESULT(0),
         _ => unsafe { DefWindowProcW(f, m, w, l) },
+    }
+}
+/// `SHEnableServiceObject` : un programme demande à la barre de Windows d'ouvrir ou de fermer un de ses services. La demande voyage dans une
+/// mémoire faite pour nous, et que nous devons rendre : 300 demandes laissaient 300 noms dans une table commune à tout Windows, qui n'en a
+/// que 16 000 (mesuré le 31/12/2026). L'Explorateur, s'il est là, en reçoit une à lui.
+const SERVICE: u32 = WM_USER + 238;
+fn servir(ici: HWND, w: WPARAM, l: LPARAM) {
+    const TAILLE: u32 = 20;
+    let (la, nous) = (HANDLE(l.0 as _), std::process::id());
+    if l.0 == 0 {
+        return;
+    }
+    unsafe {
+        let p = SHLockShared(la, nous);
+        if p.is_null() {
+            return; // pas pour nous, ou n'importe quoi
+        }
+        if !crate::interface::tenue() {
+            if let Some(b) = barres().first() {
+                let neuve = SHAllocShared(Some(p), TAILLE, crate::interface::programme(HWND(*b as _)));
+                if !neuve.is_invalid() {
+                    transmettre(ici, SERVICE, w, LPARAM(neuve.0 as isize));
+                }
+            }
+        }
+        let _ = SHUnlockShared(p);
+        let _ = SHFreeShared(la, nous);
     }
 }
 /// Les messages enregistrés par leur nom (à partir de 0xC000) sont envoyés à toutes les fenêtres : l'Explorateur les a déjà reçus.
@@ -507,6 +552,48 @@ impl Demande {
 }
 fn n4(b: &[u8], a: usize) -> u32 {
     u32::from_le_bytes(b[a..a + 4].try_into().unwrap())
+}
+
+/// Ce qu'une icône veut dire à l'écran (`NIF_INFO`). Un texte vide retire la bulle.
+#[derive(Debug, PartialEq)]
+struct Bulle {
+    f: isize,
+    numero: u32,
+    guid: Option<GUID>,
+    titre: String,
+    texte: String,
+    drapeaux: u32,
+    image: u32,
+}
+impl Bulle {
+    fn lire(o: &[u8], d: &Demande) -> Option<Bulle> {
+        const INFO: u32 = 0x10;
+        if d.quels & INFO == 0 || !matches!(d.quoi, AJOUTER | CHANGER) || !crate::interface::tenue() {
+            return None;
+        }
+        Self::de(o, d)
+    }
+    fn de(o: &[u8], d: &Demande) -> Option<Bulle> {
+        let texte = |a: usize, max: usize| {
+            let u: Vec<u16> = o.get(a..a + max * 2)?.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect();
+            Some(String::from_utf16_lossy(&u))
+        };
+        // Son image à elle, seulement si elle en donne une ; sinon celle du programme suffit.
+        const LA_SIENNE: u32 = 4;
+        let drapeaux = n4(o.get(940..944)?, 0);
+        let image = if drapeaux & 0xf == LA_SIENNE { o.get(960..964).map_or(0, |b| n4(b, 0)) } else { 0 };
+        Some(Bulle { f: d.f, numero: d.numero, guid: d.guid, texte: texte(296, 256)?, titre: texte(812, 64)?, drapeaux, image })
+    }
+    /// Une fois l'icône rangée : c'est elle qui dit à quel programme rendre le clic.
+    fn dire(self) {
+        let i = ICI.with(|i| i.try_borrow().ok()?.icones.iter().find(|i| match (self.guid, i.guid) {
+            (Some(a), Some(b)) => a == b,
+            _ => (i.f, i.numero) == (self.f, self.numero),
+        }).cloned());
+        let Some(i) = i else { return };
+        let image = pixels(HICON(self.image as i32 as isize as _)).map(|(c, px)| (c, c, px.to_vec()));
+        crate::notifications::bulle(crate::notifications::Bulle { f: i.f, numero: i.numero, message: i.message, version: i.version }, &i.chemin, self.titre, self.texte, self.drapeaux, image);
+    }
 }
 
 /// Range ce qu'un programme vient de dire. Vrai si la demande a un sens, comme le répondrait Windows.
@@ -579,7 +666,7 @@ fn appliquer(d: Demande) -> bool {
         (d.quoi != AJOUTER || neuve, if change { prevenir(&mut e) } else { None })
     });
     if let Some(chef) = dire.or(otee) {
-        let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
+        crate::rythme::prevenir(chef);
     }
     r
 }
@@ -614,6 +701,13 @@ pub fn placer(v: &[(isize, u32, RECT)]) {
             e.places = v.iter().map(|(f, n, r)| ((*f, *n), *r)).collect();
         }
     });
+    reperer();
+}
+/// Les programmes qui cherchent la barre de Windows ou l'heure trouvent la nôtre.
+pub fn reperer() {
+    let autour = |a: RECT, b: RECT| RECT { left: a.left.min(b.left), top: a.top.min(b.top), right: a.right.max(b.right), bottom: a.bottom.max(b.bottom) };
+    let icones = ICI.with(|i| i.try_borrow().ok().and_then(|e| e.places.values().copied().reduce(autour)));
+    crate::repere::suivre(HWND(FENETRE.get() as _), icones);
 }
 
 /// Un programme arrêté de force ne retire pas son icône. Vrai s'il y en avait.
@@ -634,7 +728,7 @@ pub fn verifier(fiches: bool) {
         (balayer(&mut e) || fiches && !e.icones.is_empty()).then(|| prevenir(&mut e)).flatten()
     });
     if let Some(chef) = dire {
-        let _ = unsafe { PostMessageW(Some(HWND(chef as _)), M_AVIS, WPARAM(0), LPARAM(0)) };
+        crate::rythme::prevenir(chef);
     }
 }
 
@@ -717,7 +811,7 @@ pub fn cliquer(f: isize, numero: u32, message: u32, version: u32, c: Clic, p: PO
 }
 
 /// Les couleurs d'une icône, à sa taille, en BGRA prémultiplié.
-fn pixels(i: HICON) -> Option<(u32, Arc<Vec<u8>>)> {
+pub fn pixels(i: HICON) -> Option<(u32, Arc<Vec<u8>>)> {
     if i.is_invalid() {
         return None;
     }
@@ -846,6 +940,24 @@ mod essais {
     fn deja_recus() {
         assert!(a_transmettre(WM_USER) && a_transmettre(0xBFFF));
         assert!(!a_transmettre(unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) }), "envoyé à tout le monde, donc aussi à l'Explorateur");
+    }
+    #[test]
+    fn bulle_lue() {
+        let mut o = vec![0u8; 968];
+        let mut mettre = |a: usize, v: &[u8]| o[a..a + v.len()].copy_from_slice(v);
+        let u = |t: &str| t.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<_>>();
+        mettre(0, &SIGNATURE.to_le_bytes());
+        mettre(4, &1u32.to_le_bytes());
+        mettre(20, &0x10u32.to_le_bytes());
+        mettre(296, &u("Un texte"));
+        mettre(812, &u("Un titre"));
+        mettre(940, &0x14u32.to_le_bytes());
+        mettre(960, &77u32.to_le_bytes());
+        let d = Demande::lire(&o).unwrap();
+        let b = Bulle::de(&o, &d).unwrap();
+        assert_eq!((b.titre.as_str(), b.texte.as_str(), b.drapeaux, b.image), ("Un titre", "Un texte", 0x14, 77));
+        assert_eq!(Bulle::de(&o[..900], &d), None, "un message trop court");
+        assert_eq!(Bulle::lire(&o, &d), None, "l'Explorateur est là : c'est à lui de la montrer");
     }
     #[test]
     fn clics() {

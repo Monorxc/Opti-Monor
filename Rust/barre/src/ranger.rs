@@ -54,7 +54,7 @@ fn geste(p: Place, f: Fleche) -> Geste {
         (Place::Zone(_), Bas) => Reduire,
     }
 }
-fn cadre((c, r): Zone, t: RECT) -> RECT {
+pub fn cadre((c, r): Zone, t: RECT) -> RECT {
     let (mx, my) = ((t.left + t.right) / 2, (t.top + t.bottom) / 2);
     RECT { left: if c == 2 { mx } else { t.left }, right: if c == 1 { mx } else { t.right }, top: if r == 2 { my } else { t.top }, bottom: if r == 1 { my } else { t.bottom } }
 }
@@ -81,6 +81,28 @@ pub fn fleche(f: Fleche, ecran: bool) {
 /// Cette fenêtre, là, sans passer par les flèches.
 pub fn zone(h: HWND, z: Zone) {
     deplacer(h, Haut, false, Some(z));
+}
+/// Tirée là à la souris (`ancrage`) : la place à garder est celle du début du geste.
+pub fn zone_depuis(h: HWND, z: Zone, depart: Option<RECT>) {
+    zone(h, z);
+    if let Some(d) = depart {
+        AVANT.lock().unwrap_or_else(|e| e.into_inner()).iter_mut().filter(|x| x.0 == h.0 as isize).for_each(|x| x.1 = d);
+    }
+}
+/// Rangée par nous, et encore à cette place.
+pub fn rangee(h: HWND) -> bool {
+    let mut vue = RECT::default();
+    let lue = unsafe { DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &mut vue as *mut _ as _, size_of::<RECT>() as u32) }.is_ok();
+    let t = travail(unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST) });
+    lue && t.is_some_and(|t| (0..9).filter(|n| *n > 0).any(|n| proche(cadre((n / 3, n % 3), t), vue))) && AVANT.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|x| x.0 == h.0 as isize)
+}
+/// Rangée, puis tirée ailleurs : sa taille d'avant, le titre toujours sous la souris.
+pub fn reprendre_sa_taille(h: HWND, ici: RECT, souris: i32) {
+    let mut a = AVANT.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(d) = a.iter().position(|x| x.0 == h.0 as isize).map(|n| a.remove(n).1) else { return };
+    let (large, avant) = ((ici.right - ici.left).max(1), d.right - d.left);
+    let x = souris - (souris - ici.left).clamp(0, large) * avant / large;
+    let _ = unsafe { SetWindowPos(h, None, x, ici.top, avant, d.bottom - d.top, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS) };
 }
 fn deplacer(h: HWND, f: Fleche, ecran: bool, la: Option<Zone>) {
     if h.is_invalid() || !crate::fenetres::compte(h) {

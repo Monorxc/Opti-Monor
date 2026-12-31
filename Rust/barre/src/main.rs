@@ -14,32 +14,45 @@
 #![windows_subsystem = "windows"]
 mod aide;
 mod ancien;
+mod ancrage;
+mod annonces;
 mod alttab;
 mod apercu;
 mod avis;
 mod barre;
+mod batterie;
 mod bords;
 mod bureau;
 mod capture;
+mod centre;
 mod clavier;
 mod commun;
+mod coulisses;
 mod decor;
+mod demarrage;
+mod depot;
 mod dessin;
+mod diaporama;
 mod dispositions;
 mod donnees;
 mod dossier;
 mod droits;
 mod encre;
+mod emojis;
 mod etats;
 mod evenements;
 mod explorateur;
 mod fenetres;
 mod fond;
 mod grandeur;
+mod guichet;
 mod hdr;
 mod icones;
 mod index;
 mod interface;
+mod ejection;
+mod environnement;
+mod executer;
 mod epingles;
 mod jeu;
 mod langue;
@@ -49,21 +62,31 @@ mod memoire;
 mod menu_x;
 mod modifier;
 mod musique;
+mod notifications;
 mod panneau;
 mod pilule;
 mod place;
 mod plateau;
+mod presse;
 mod raccourcis;
 mod ranger;
 mod recherche;
 mod reglages;
 mod remplacer;
+mod repere;
+mod repli;
+mod rythme;
+mod saisie;
 #[cfg(feature = "scenario")]
 mod scenario;
 mod secours;
 mod son;
 mod surface;
 mod systeme;
+mod taches;
+mod toast;
+mod toast_base;
+mod toast_clic;
 mod touches;
 mod traycompact;
 mod widgets;
@@ -117,8 +140,12 @@ pub const M_SON: u32 = WM_APP + 12;
 pub const M_BUREAU: u32 = WM_APP + 13;
 /// Le petit menu des clés USB (0) ou des claviers (1) ; à partir de deux, celui d'une tuile ; à partir de `DU_RESTE`, celui d'un programme.
 pub const M_MENU: u32 = WM_APP + 14;
+/// Un fichier est tiré au-dessus de la barre.
+pub const M_DEPOT: u32 = WM_APP + 15;
 /// Un programme derrière « … » a le même menu que sur la barre.
 pub const DU_RESTE: usize = 1000;
+/// Un programme change son avancement ou sa pastille (`taches`).
+pub const M_TACHES: u32 = WM_APP + 18;
 /// La souris est-elle encore là ? Vérifié après un menu.
 pub const T_SOURIS_VIDE: usize = 1;
 /// Relire les fenêtres : posée par `evenements::bientot`, une seule fois pour toute une rafale.
@@ -173,6 +200,8 @@ pub const T_GUET: usize = 26;
 pub const T_PARTIE: usize = 27;
 /// L'Explorateur s'en va ou revient : le pas suivant (voir `interface`).
 pub const T_INTERFACE: usize = 28;
+/// Un fichier attend au-dessus d'un programme : sa fenêtre va venir devant.
+pub const T_DEPOT: usize = 45;
 /// La barre a renoncé à remplacer celle de Windows : le panneau s'ouvre pour le dire.
 const T_DIRE: usize = 31;
 const T_ALLUMES: usize = 32;
@@ -276,11 +305,18 @@ fn ou(b: &Barre, f: HWND) -> Option<Ou> {
 
 // ------------------------------------------------------------ Toutes les barres ------
 
+/// Un fichier tiré vers la barre l'ouvre. Sans ça, elle marche quand même.
+fn ecouter_les_fichiers(s: &Surface) {
+    if let Err(e) = depot::ecouter(s.saisie) {
+        noter(&format!("fichiers tirés vers la barre : {e}"));
+    }
+}
 /// Une barre de plus, pour l'écran suivant.
 fn ajouter(b: &mut Vec<Barre>) -> Result<()> {
     let (c, n) = (b[0].c.clone(), b.len());
     let titre = HSTRING::from(format!("Barre Opti Monor - {}", n + 1));
     let s = Surface::nouvelle(&c.gfx, PCWSTR(titre.as_ptr()), false)?;
+    ecouter_les_fichiers(&s);
     let mut x = Barre::nouvelle(&c, s, n)?;
     x.reglages = b[0].reglages.pour(n);
     #[cfg(feature = "scenario")]
@@ -429,10 +465,7 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
             None
         }
         Executer => {
-            // La fenêtre « Exécuter » de Windows elle-même.
-            if let Err(e) = std::process::Command::new("rundll32.exe").arg("shell32.dll,#61").spawn() {
-                noter(&format!("Exécuter : {e}"));
-            }
+            executer::ouvrir();
             None
         }
         Parametres => avec(chef(), |b| b.ouvrir_programme("ms-settings:")).map(Ok),
@@ -450,6 +483,10 @@ fn faire(t: touches::Touche) -> Option<Result<()>> {
 fn sous_la_souris() -> HWND {
     let mut p = POINT::default();
     let _ = unsafe { GetCursorPos(&mut p) };
+    barre_a(p)
+}
+/// Celle de l'écran où est ce point.
+fn barre_a(p: POINT) -> HWND {
     let ecran = unsafe { MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST) }.0 as isize;
     BARRES.with(|b| b.try_borrow().ok().and_then(|b| b.iter().find(|b| b.moniteur == ecran).map(|b| b.s.f))).unwrap_or(chef())
 }
@@ -576,7 +613,7 @@ fn fenetres() -> Option<Result<()>> {
                 b[0].c.passee_devant(devant.0 as isize);
             }
             // Toujours retirée, elle n'a que faire des fenêtres ; si elle attend qu'une fenêtre s'écarte, si.
-            if b.iter().all(|b| b.cachee || b.retiree && b.reglages.de(Champ::Cacher) == 1) {
+            if b.iter().all(|b| b.cachee || b.retiree && b.facon() == repli::TOUJOURS_CACHEE) {
                 return Ok(());
             }
             let p = b[0].c.programmes();
@@ -638,6 +675,7 @@ fn battre(tout: bool) -> Option<Result<()>> {
         .unwrap_or(false);
         oublier_la_recherche();
         memoire::suivre();
+        environnement::suivre();
         // Une journée de petits dessins (l'heure, la musique, les icônes) laisse des restes que rien d'autre ne rendrait.
         if OREILLES.with(|o| o.borrow().range.is_none_or(|r| r.elapsed() > Duration::from_secs(230))) {
             unsafe { SetTimer(Some(chef()), T_MENAGE, 1500, None) };
@@ -645,6 +683,7 @@ fn battre(tout: bool) -> Option<Result<()>> {
         if remplacer::actif() {
             if interface::tenue() {
                 bords::verifier();
+                plateau::reperer();
             }
             plateau::verifier(false);
             plateau::redemander_les_manquantes(false);
@@ -711,6 +750,7 @@ fn recevoir_aide() -> Option<Result<()>> {
         }
         if !a.icones.is_empty() {
             b.icones_pretes(&a.icones)?;
+            notifications::icones_arrivees();
             b.peindre_bascule()?;
             if b.panneau.ouvert == Some(Detail::Son) {
                 b.repeindre_panneau()?;
@@ -766,6 +806,8 @@ fn dossiers(c: &Commun) -> Vec<PathBuf> {
 const C_PERSONNALISER: usize = 1;
 const C_TACHES: usize = 2;
 const C_RETIRER: usize = 20;
+/// Au-dessus des lettres de A à Z.
+const C_EJECTER: usize = 40;
 const C_TAILLE: usize = 21;
 const C_FERMER: usize = 3;
 const C_NOUVELLE: usize = 4;
@@ -850,7 +892,7 @@ fn menu(ici: HWND) -> Result<()> {
                 (C_CLOCHE, _) => b.agir(panneau::Action::Regler(Champ::Cloche, !cloche as i32)),
                 (C_RENDRE, _) => b.agir(panneau::Action::Regler(Champ::Remplacer, 0)),
                 (C_TACHES, _) => {
-                    b.ouvrir_programme("taskmgr.exe");
+                    b.ouvrir_programme(dossier::GESTIONNAIRE);
                     Ok(())
                 }
                 (C_NOUVELLE, Some((_, e, ..))) => {
@@ -929,7 +971,9 @@ fn petit_menu(ici: HWND, langue: bool, devant: isize) -> Result<()> {
         }
         if !langue {
             AppendMenuW(m, MF_SEPARATOR, 0, None)?;
-            AppendMenuW(m, MF_STRING, C_RETIRER, &HSTRING::from(t("Retirer en toute sécurité…")))?;
+            for (n, c) in cles.iter().enumerate() {
+                AppendMenuW(m, MF_STRING, C_EJECTER + n, &HSTRING::from(tf("Retirer %1", &[&dire_cle(c)]).replace('&', "&&")))?;
+            }
         }
         let avant = GetForegroundWindow();
         let _ = SetForegroundWindow(f);
@@ -944,10 +988,9 @@ fn petit_menu(ici: HWND, langue: bool, devant: isize) -> Result<()> {
             b.compter(T_SOURIS_VIDE, 60);
             match c {
                 0 => {}
-                // La fenêtre de Windows elle-même, qui marche aussi sans l'Explorateur.
-                C_RETIRER => {
-                    if let Err(e) = std::process::Command::new("rundll32.exe").args(["shell32.dll,Control_RunDLL", "hotplug.dll"]).spawn() {
-                        noter(&format!("retirer un disque : {e}"));
+                n if (C_EJECTER..C_EJECTER + 26).contains(&n) && !langue => {
+                    if let Some(k) = cles.get(n - C_EJECTER) {
+                        ejection::retirer(k.0, dire_cle(k));
                     }
                 }
                 n if langue => {
@@ -1016,8 +1059,12 @@ fn clic_ailleurs(b: &mut Barre) -> Result<()> {
 }
 
 extern "system" fn fenetre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if let Some(r) = notifications::message(f, m, w, l) {
+        return r;
+    }
     let r = traiter(f, m, w, l);
     suivre_les_reglages();
+    notifications::suivre();
     r
 }
 fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
@@ -1043,6 +1090,9 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 raccourcis::langue(l.0 & 4 != 0);
             }
             return LRESULT(0);
+        }
+        if premier {
+            taches::suivre(quoi, l.0);
         }
         toutes(|b| b.nouvelle_de_windows(quoi, l.0));
         // Le clavier a changé de langue, ou la fenêtre devant a la sienne.
@@ -1205,6 +1255,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     T_AILLEURS => clic_ailleurs(b),
                     T_RETRAIT => b.se_retirer(),
                     T_GUET => b.guetter(),
+                    T_DEPOT => b.devant_pour_deposer(),
                     T_PARTIE => {
                         b.partie();
                         Ok(())
@@ -1222,7 +1273,11 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     #[cfg(feature = "scenario")]
                     scenario::LARGEURS => scenario::largeurs(b),
                     #[cfg(feature = "scenario")]
+                    scenario::REPLI => scenario::replier(b),
+                    #[cfg(feature = "scenario")]
                     scenario::MEMOIRE => scenario::memoire(b),
+                    #[cfg(feature = "scenario")]
+                    scenario::CARTES => scenario::cartes(b),
                     #[cfg(feature = "scenario")]
                     scenario::GLISSER => scenario::glisser(b),
                     _ => Ok(()),
@@ -1255,6 +1310,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_DEVICECHANGE if premier && matches!(w.0, 0x8000 | 0x8004) => {
             avec(f, |b| b.c.etats.cles());
             return LRESULT(1);
+        }
+        M_TACHES => {
+            let v = taches::relever();
+            return fait("avancement", toutes(|b| b.nouvelles_taches(&v)));
         }
         M_SON => return fait("son", avec(f, |b| b.lire_son())),
         M_AVIS => {
@@ -1327,6 +1386,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             return LRESULT(if remplacer::actif() { 2 } else { 1 });
         }
+        M_DEPOT => return fait("fichier tiré", avec(f, |b| b.tiree(depot::point(w, l)))),
         WM_MOUSEMOVE | WM_MOUSELEAVE => {
             if m == WM_MOUSEMOVE {
                 let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: f, dwHoverTime: 0 };
@@ -1472,6 +1532,10 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         WM_CLOSE if !premier => return if ici == Some(Ou::Recherche) { fait("recherche", avec(f, |b| b.fermer_recherche())) } else { LRESULT(0) },
         // L'échelle d'un écran ne regarde que la barre qui y est ; le reste est dit à toutes nos fenêtres, une seule suffit.
         WM_DISPLAYCHANGE | WM_SETTINGCHANGE | WM_DPICHANGED if premier || barre && m == WM_DPICHANGED => {
+            if m == WM_SETTINGCHANGE {
+                environnement::change(l);
+                coulisses::reglage();
+            }
             // Les écrans mettent un instant à se ranger.
             let place = m == WM_SETTINGCHANGE && w.0 as u32 == SPI_SETWORKAREA.0;
             if remplacer::actif() {
@@ -1501,9 +1565,12 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     if l.0 != 0 && s.PowerSetting == ECRANS_ALLUMES {
                         ETEINTS.store(s.Data[0] == 0, Ordering::Relaxed);
                         unsafe { SetTimer(Some(f), T_ALLUMES, 10, None) };
+                    } else if coulisses::energie(l) {
+                        avec(f, |b| b.c.etats.pile());
                     }
                 }
                 _ => {
+                    coulisses::energie(LPARAM(0));
                     avec(f, |b| b.c.etats.pile());
                 }
             }
@@ -1563,9 +1630,10 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             return Err(Error::from_thread());
         }
         #[cfg(feature = "scenario")]
-        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs"), Ordering::Relaxed);
+        scenario::SOUS.store(args.iter().any(|a| a == "--photos" || a == "--dessous" || a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs" || a == "--cartes"), Ordering::Relaxed);
         let gfx = smooth_compose::Gfx::new()?;
         let s = Surface::nouvelle(&gfx, TITRE, false)?;
+        ecouter_les_fichiers(&s);
         let f = s.f;
         CHEF.store(f.0 as isize, Ordering::Relaxed);
         VIE.store(RegisterWindowMessageW(w!("SHELLHOOK")), Ordering::Relaxed);
@@ -1622,7 +1690,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
             _ => None,
         });
         #[cfg(feature = "scenario")]
-        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--memoire", scenario::MEMOIRE, 800), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
+        for (nom, t, ms) in [("--scenario", scenario::MINUTERIE, 700), ("--photos", scenario::PHOTOS, 900), ("--glisser", scenario::GLISSER, 30), ("--remplace", scenario::REMPLACE, 900), ("--vitrine", scenario::EXPOSER, 900), ("--allures", scenario::ALLURES, 900), ("--dispositions", scenario::DISPOSITIONS, 900), ("--largeurs", scenario::LARGEURS, 900), ("--repli", scenario::REPLI, 900), ("--memoire", scenario::MEMOIRE, 800), ("--cartes", scenario::CARTES, 100), ("--duree", scenario::DUREE, 30), ("--duree-lente", scenario::LENTE, 1000)] {
             if args.iter().any(|a| a == nom) {
                 SetTimer(Some(f), t, ms, None);
             }
@@ -1638,6 +1706,7 @@ fn lancer(args: &[String], reste: bool) -> Result<()> {
                 }
             }
         }
+        notifications::fermer();
         let _ = DeregisterShellHookWindow(f);
         if let Ok(a) = allumes {
             let _ = UnregisterPowerSettingNotification(a);

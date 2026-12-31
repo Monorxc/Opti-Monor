@@ -301,6 +301,7 @@ pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]
     ICI.with(|i| *i.borrow_mut() = Some(r));
     // Une fois la fenêtre rangée : les programmes répondent tout de suite, et il faut pouvoir les entendre.
     crate::plateau::demander_les_icones();
+    crate::taches::annoncer(crate::fenetres::toutes().into_iter().filter(|f| unsafe { IsWindowVisible(HWND(*f as _)) }.as_bool()));
     true
 }
 /// Rend sa place à la barre de Windows, en l'attendant `ms` au plus. Faux : elle n'est pas encore revenue. Tout reste alors en place,
@@ -326,6 +327,7 @@ pub fn rendre(ms: u64) -> bool {
         return false;
     }
     let Some(mut r) = ICI.with(|i| i.borrow_mut().take()) else { return false };
+    crate::presse::oublier();
     secours::tout_rendu();
     // Des icônes que l'Explorateur n'a pas entendues manqueraient dans la sienne : chaque programme redonne les siennes.
     let sourd = crate::plateau::manques() > 0;

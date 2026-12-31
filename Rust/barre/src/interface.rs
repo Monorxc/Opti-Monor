@@ -27,12 +27,11 @@ const QUITTER: u32 = WM_USER + 436;
 /// Le temps laissé à l'Explorateur pour partir ; sans barre ni bureau après `FANTOME`, il ne tient plus rien même s'il tourne encore.
 const DEPART: Duration = Duration::from_secs(15);
 const FANTOME: Duration = Duration::from_secs(6);
-const MI_CHEMIN: Duration = Duration::from_secs(10);
+/// Figé en partant, ou resté à mi-chemin, depuis ce temps : il ne finira plus seul.
+const MI_CHEMIN: Duration = Duration::from_secs(8);
 /// La nouvelle barre de Windows, muette depuis ce temps : quelqu'un la retient. Plus longtemps encore, elle ne s'en remettra pas.
 const MUETTE: Duration = Duration::from_secs(4);
 const PERDUE: Duration = Duration::from_secs(25);
-/// Après une ouverture de session, il lance d'abord les programmes de démarrage.
-const DEMARRAGE: u64 = 90;
 /// L'Explorateur absent depuis ce temps ne reviendra pas seul : Windows ne relance pas celui que nous avons ouvert.
 const ABSENT: Duration = Duration::from_secs(4);
 /// Le temps, une fois l'Explorateur revenu, avant qu'il sache ouvrir une application du Store.
@@ -254,7 +253,7 @@ fn retenu(deja_parti: bool) -> Option<Pourquoi> {
         }
     }
     if r.is_none() && !deja_parti {
-        r = age_de_la_session().is_some_and(|a| a < DEMARRAGE).then_some(Pourquoi::Demarrage);
+        r = age_de_la_session().is_some_and(|a| crate::demarrage::en_cours(a, lui)).then_some(Pourquoi::Demarrage);
     }
     // En dernier : c'est ce qui dure.
     r.or_else(|| crate::fond::anime().then_some(Pourquoi::Fond))
@@ -344,7 +343,7 @@ impl Interface {
                 return false;
             }
             TENUE.store(false, Ordering::Relaxed);
-            crate::touches::rendre(self.chef);
+            crate::coulisses::rendre(self.chef);
             self.fermer_le_bureau();
             self.lacher_l_explorateur();
         }
@@ -380,7 +379,7 @@ pub fn vouloir(chef: HWND, oui: bool) {
             Etat::Tenue if explorateur_la() => {
                 noter("l'Explorateur est revenu tout seul");
                 TENUE.store(false, Ordering::Relaxed);
-                crate::touches::rendre(chef);
+                crate::coulisses::rendre(chef);
                 i.fermer_le_bureau();
                 bords::oublier();
                 secours::noter_interface(false);
@@ -507,8 +506,8 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                     }
                     return (None, None);
                 }
-                // Son bureau est fermé, mais pas sa barre : il est resté à mi-chemin, et la personne n'aurait plus ni l'un ni l'autre.
-                if i.depuis.elapsed() > MI_CHEMIN && unsafe { GetShellWindow() }.is_invalid() && ancien::ecarter() {
+                // Il s'est figé en partant, ou a fermé son bureau sans sa barre : la personne n'aurait plus ni l'un ni l'autre.
+                if i.depuis.elapsed() > MI_CHEMIN && ancien::la() && ancien::ecarter() {
                     return (Some(60), None);
                 }
                 if i.depuis.elapsed() > DEPART {
@@ -569,7 +568,7 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
                 }
             }
             bureau::TENU => {
-                crate::touches::prendre(i.chef);
+                crate::coulisses::prendre(i.chef);
                 bords::verifier();
                 return true;
             }
@@ -745,7 +744,7 @@ fn lancer_l_explorateur() {
         noter(&format!("l'Explorateur n'a pas pu être relancé : {e}"));
     }
 }
-fn environnement() -> Option<Vec<(String, String)>> {
+pub fn environnement() -> Option<Vec<(String, String)>> {
     unsafe {
         let (mut jeton, mut bloc) = (HANDLE::default(), std::ptr::null_mut());
         OpenProcessToken(GetCurrentProcess(), windows::Win32::Security::TOKEN_QUERY | windows::Win32::Security::TOKEN_DUPLICATE, &mut jeton).ok()?;

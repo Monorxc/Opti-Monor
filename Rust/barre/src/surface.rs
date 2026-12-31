@@ -174,6 +174,10 @@ impl Surface {
             self.revenir();
         }
     }
+    /// Windows + D : le bureau est devant les fenêtres.
+    pub fn bureau_leve(&self) -> bool {
+        sur_le_bureau([self.f, self.saisie]).1
+    }
     #[cfg(feature = "scenario")]
     pub fn visible(&self) -> bool {
         unsafe { IsWindowVisible(self.f) }.as_bool()

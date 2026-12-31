@@ -110,7 +110,7 @@ champs! {
     // Écrans
     Remplacer 0 0 1, Explorateur 0 0 1, Tous 0 0 1, Siennes 0 0 1, Pareil 1 0 1,
     // Allure
-    Centre 0 0 3, Haut 0 0 1, Ecran 0 0 3, Verre 20 0 100, Couleur 0 0 8, Colle 0 0 1, Reunis 0 0 1, Cacher 0 0 2, Fenetres 0 0 2,
+    Centre 0 0 3, Haut 0 0 1, Ecran 0 0 3, Verre 20 0 100, Couleur 0 0 8, Colle 0 0 1, Reunis 0 0 1, Cacher 4 0 4, Fenetres 0 0 2,
     // Hauteur et icônes à zéro : celles de TrayCompact.
     Hauteur 48 0 72, Cote 24 0 44, Serre 12 2 30, Jour 10 2 24, Rond 70 0 100,
     // Programmes
@@ -121,6 +121,8 @@ champs! {
     // Date : non, « mer. 30 déc. » ou 30/12/2026.
     Jourdate 1 0 2, Secondes 0 0 1,
     Cloche 0 0 1, Milieu 0 0 3,
+    // Le son des notifications que la barre montre à la place de l'Explorateur.
+    Tinte 1 0 1,
     // La musique, la date et l'heure sur une seule ligne, même dans une barre haute.
     Ligne 0 0 1,
     // Pilule
@@ -154,7 +156,7 @@ pub struct Reglages {
 }
 
 /// Ce qui vaut pour toutes les barres, même quand chacune a ses réglages.
-const COMMUNS: [Champ; 13] = [Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Cacher, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
+const COMMUNS: [Champ; 14] = [Champ::Tinte, Champ::Remplacer, Champ::Explorateur, Champ::Tous, Champ::Siennes, Champ::Pareil, Champ::Ecran, Champ::Haut, Champ::Cacher, Champ::Raccourci, Champ::Recherche, Champ::Web, Champ::PSurvol, Champ::AltTab];
 /// Les tailles prêtes : hauteur, icônes, écart entre elles.
 pub const TAILLES: [(&str, [i32; 3]); 3] = [("Petite", [40, 20, 10]), ("Normale", [48, 24, 12]), ("Grande", [58, 34, 14])];
 const TAILLE: [Champ; 3] = [Champ::Hauteur, Champ::Cote, Champ::Serre];
@@ -165,7 +167,7 @@ fn poses_de_depart() -> Vec<Pose> {
     DEPART.split(',').filter_map(lire_pose).collect()
 }
 /// Change avec l'allure de départ : un fichier plus ancien garde ce que la personne a choisi, et prend la nouvelle allure pour le reste.
-pub const VERSION: i32 = 7;
+pub const VERSION: i32 = 8;
 /// La disposition en îlots date de celle-ci.
 const ILOTS_DEPUIS: i32 = 5;
 const DISSOCIES_DEPUIS: i32 = 6;
@@ -194,7 +196,7 @@ fn sans_double(v: &mut [Pose], p: &crate::widgets::Pilule) {
     }
 }
 /// Ce qui a changé de valeur de départ : depuis quelle version, et l'ancienne valeur.
-const AVANT: [(i32, Champ, i32); 4] = [(5, Champ::Hauteur, 0), (5, Champ::Jour, 8), (5, Champ::Rond, 100), (6, Champ::Cloche, 1)];
+const AVANT: [(i32, Champ, i32); 5] = [(8, Champ::Cacher, 0), (5, Champ::Hauteur, 0), (5, Champ::Jour, 8), (5, Champ::Rond, 100), (6, Champ::Cloche, 1)];
 const ORDRE_AVANT: [(Genre, Cote); 7] = [(Mode, Cote::Gauche), (Programmes, Cote::Gauche), (Musique, Cote::Milieu), (Systeme, Cote::Droite), (Batteries, Cote::Droite), (Avis, Cote::Droite), (Heure, Cote::Droite)];
 
 /// Change seulement « remplacer la barre de Windows », sans toucher au reste : pour le secours et les commandes.
@@ -642,6 +644,10 @@ mod essais {
         assert_eq!((r.pose(Recherche).montre, r.pose(Bureau).montre, r.pose(Taches).montre, r.de(Champ::Cote)), (false, true, true, 35), "ses boutons et la taille de ses icônes");
         assert_eq!(de(&r.texte()), r);
         assert_eq!(de("Version=5\nHauteur=0\nRond=100\n").de(Champ::Rond), 100, "un choix fait depuis reste");
+        // La barre qui se replie : pour qui n'avait rien choisi, jamais à la place d'un choix.
+        let cacher = |t: &str| de(t).de(Champ::Cacher);
+        assert_eq!((cacher(""), cacher("Version=7\nCacher=0\n")), (crate::repli::AU_CHOIX, crate::repli::AU_CHOIX));
+        assert_eq!((cacher("Version=7\nCacher=1\n"), cacher("Version=7\nCacher=2\n"), cacher("Version=8\nCacher=0\n")), (1, 2, 0));
     }
     #[test]
     fn aller_retour() {

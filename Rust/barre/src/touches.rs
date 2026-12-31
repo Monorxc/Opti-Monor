@@ -2,11 +2,12 @@
 //! (`RegisterHotKey`), jamais en écoutant le clavier : les protections des jeux n'aiment pas ça. La touche Windows seule arrive à la barre
 //! comme à celle de Windows (`SC_TASKLIST`, voir `bureau`). Alt + Tab a son propre fichier (`alttab`) ; Windows + L est fait par Windows lui-même.
 use crate::ranger::Fleche;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use windows::core::BOOL;
 use windows::Win32::Foundation::{GetLastError, HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
-use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, IsIconic, PostMessageW, ShowWindowAsync, GWL_STYLE, WS_MINIMIZEBOX, SC_TASKLIST, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WM_HOTKEY, WM_SYSCOMMAND};
+use windows::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, IsIconic, KillTimer, PostMessageW, SetTimer, ShowWindowAsync, GWL_STYLE, WS_MINIMIZEBOX, SC_TASKLIST, SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WM_HOTKEY, WM_SYSCOMMAND};
 
 windows_core::link!("user32.dll" "system" fn SetTaskmanWindow(f: HWND) -> BOOL);
 windows_core::link!("user32.dll" "system" fn GetTaskmanWindow() -> HWND);
@@ -66,9 +67,34 @@ pub fn prendre(f: HWND) {
     if !p.is_empty() {
         return;
     }
+    let refusees = demander(f, &mut p);
+    if !refusees.is_empty() {
+        crate::noter(&format!("raccourcis de Windows déjà pris par un autre programme : {}", refusees.join(", ")));
+        FOIS.store(0, Ordering::Relaxed);
+        unsafe { SetTimer(None, 0, 15_000, Some(redemander)) };
+    }
+}
+static FOIS: AtomicU32 = AtomicU32::new(0);
+/// Un programme qui s'ouvrait à ce moment-là, ou l'Explorateur qui finissait de se fermer, les a peut-être rendus depuis. Quatre fois en une minute.
+extern "system" fn redemander(_: HWND, _: u32, minuterie: usize, _: u32) {
+    let mut p = PRISES.lock().unwrap_or_else(|e| e.into_inner());
+    let finie = p.is_empty() || FOIS.fetch_add(1, Ordering::Relaxed) >= 3;
+    let avant = p.len();
+    if !p.is_empty() && demander(crate::chef(), &mut p).is_empty() || finie {
+        let _ = unsafe { KillTimer(None, minuterie) };
+    }
+    if p.len() > avant {
+        crate::noter(&format!("raccourcis de Windows : {} de plus, rendus depuis", p.len() - avant));
+    }
+}
+/// Demande à Windows tous ceux que nous n'avons pas encore. Rend les noms de ceux qu'un autre programme tient.
+fn demander(f: HWND, p: &mut Vec<i32>) -> Vec<String> {
     let mut refusees = vec![];
     for (n, (avec, k, _)) in liste().into_iter().enumerate().filter(|(_, t)| crate::raccourcis::voulue(t.2, t.0)) {
         let n = PREMIER + n as i32;
+        if p.contains(&n) {
+            continue;
+        }
         match unsafe { RegisterHotKey(Some(f), n, MOD_NOREPEAT | avec, k.0 as u32) } {
             Ok(()) => p.push(n),
             // Windows garde ses flèches pour lui, même sans l'Explorateur, et n'en fait rien : les nôtres demandent deux touches de plus.
@@ -76,9 +102,8 @@ pub fn prendre(f: HWND) {
             Err(_) => refusees.push(crate::raccourcis::nom(avec, k)),
         }
     }
-    if !refusees.is_empty() {
-        crate::noter(&format!("raccourcis de Windows déjà pris par un autre programme : {}", refusees.join(", ")));
-    }
+    crate::presse::suivre();
+    refusees
 }
 pub fn rendre(f: HWND) {
     crate::alttab::prendre(f, false);
@@ -106,6 +131,10 @@ pub fn faire_a_sa_place(k: Option<VIRTUAL_KEY>) -> bool {
 }
 /// Windows + D : tout réduire, puis tout remettre.
 pub fn montrer_le_bureau() {
+    le_bureau(None);
+}
+/// Vrai : tout réduire. Faux : tout remettre. Rien : l'un ou l'autre, selon ce qui est à l'écran.
+pub fn le_bureau(vouloir: Option<bool>) {
     /// Celles que nous avons réduites, puis celles qui n'ont pas voulu : une question sans bouton pour réduire, un programme administrateur.
     static FENETRES: Mutex<(Vec<isize>, Vec<isize>)> = Mutex::new((vec![], vec![]));
     let mut g = FENETRES.lock().unwrap_or_else(|e| e.into_inner());
@@ -114,7 +143,7 @@ pub fn montrer_le_bureau() {
     let reduite = |f: isize| unsafe { IsIconic(h(f)) }.as_bool();
     let ouvertes: Vec<isize> = crate::fenetres::toutes().into_iter().filter(|f| crate::fenetres::compte(h(*f)) && !reduite(*f)).collect();
     reduites.retain(|f| reduite(*f));
-    if !reduites.is_empty() && ouvertes.iter().all(|f| restees.contains(f)) {
+    if vouloir.map_or(!reduites.is_empty() && ouvertes.iter().all(|f| restees.contains(f)), |v| !v) {
         // De la plus basse à la plus haute : elles se retrouvent dans le même ordre.
         for f in reduites.drain(..).rev() {
             let _ = unsafe { ShowWindowAsync(h(f), SW_SHOWNOACTIVATE) };

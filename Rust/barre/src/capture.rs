@@ -323,7 +323,7 @@ fn a_l_ecran(tout: RECT) -> Vec<RECT> {
         .filter(|r| r.right - r.left > 8 && r.bottom - r.top > 8)
         .collect()
 }
-fn echelle(m: HMONITOR) -> f32 {
+pub fn echelle(m: HMONITOR) -> f32 {
     let (mut x, mut y) = (96, 96);
     let _ = unsafe { GetDpiForMonitor(m, MDT_EFFECTIVE_DPI, &mut x, &mut y) };
     x as f32 / 96.0
@@ -378,7 +378,7 @@ fn decouper(i: &mut Image, r: RECT) -> (u32, u32, Vec<u32>) {
     let v = (r.top..r.bottom).flat_map(|y| points[(y * l + r.left) as usize..(y * l + r.right) as usize].iter().map(|p| p | 0xff00_0000)).collect();
     ((r.right - r.left) as u32, (r.bottom - r.top) as u32, v)
 }
-fn en_png(l: u32, h: u32, v: &[u32]) -> Result<Vec<u8>> {
+pub fn en_png(l: u32, h: u32, v: &[u32]) -> Result<Vec<u8>> {
     unsafe {
         let u: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
         let s = CreateStreamOnHGlobal(HGLOBAL::default(), true)?;
@@ -412,7 +412,7 @@ fn en_png(l: u32, h: u32, v: &[u32]) -> Result<Vec<u8>> {
     }
 }
 /// L'image sous deux formes : celle que tous les programmes lisent, et un PNG pour ceux qui le préfèrent.
-fn copier(l: u32, h: u32, v: &[u32], png: &[u8]) -> Result<()> {
+pub fn copier(l: u32, h: u32, v: &[u32], png: &[u8]) -> Result<()> {
     let e = BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: l as i32, biHeight: h as i32, biPlanes: 1, biBitCount: 32, biSizeImage: l * h * 4, ..Default::default() };
     let donner = |sorte: u32, morceaux: &mut dyn Iterator<Item = &[u8]>, taille: usize| unsafe {
         let g = GlobalAlloc(GMEM_MOVEABLE, taille)?;

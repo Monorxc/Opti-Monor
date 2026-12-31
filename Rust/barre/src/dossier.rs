@@ -15,14 +15,26 @@ const NOM: &str = "Dossiers.exe";
 
 /// L'explorateur de fichiers d'Opti Monor : à côté de la barre, dans l'application, ou dans son propre dossier à côté d'elle.
 pub fn le_notre() -> Option<PathBuf> {
-    trouver(&std::env::current_exe().ok()?)
+    trouver(&std::env::current_exe().ok()?, NOM)
 }
-fn trouver(barre: &Path) -> Option<PathBuf> {
+/// Comment Windows appelle son Gestionnaire des tâches : ce que disent le clic droit, Windows + X et le clic du milieu.
+pub const GESTIONNAIRE: &str = "taskmgr.exe";
+/// Ouvre ce qui est demandé. Pour le Gestionnaire des tâches : celui d'Opti Monor s'il est là et qu'il s'ouvre, sinon celui de Windows.
+/// L'icône de celui de Windows, épinglée ou dans la recherche, dit son chemin entier : elle ouvre toujours le sien.
+#[cfg_attr(feature = "scenario", allow(dead_code))]
+pub fn ouvrir_tout(quoi: &str) -> bool {
+    quoi == GESTIONNAIRE && std::env::current_exe().is_ok_and(|b| ouvrir_le_gestionnaire(&b)) || crate::fenetres::lancer(quoi)
+}
+fn ouvrir_le_gestionnaire(barre: &Path) -> bool {
+    let Some(p) = trouver(barre, "Taches.exe") else { return false };
+    Command::new(&p).spawn().map_err(|e| crate::noter(&format!("{} ne s'ouvre pas, celui de Windows prend sa place : {e}", p.display()))).is_ok()
+}
+fn trouver(barre: &Path, nom: &str) -> Option<PathBuf> {
     let ici = barre.parent()?;
     let opti = crate::donnees::dossier_opti(barre);
     let dedans = opti.iter().flat_map(|o| ["Application\\Dossiers", "Application\\Lanceur", "Application", ""].map(|d| o.join(d)));
     let voisins = [ici.parent(), opti.as_deref().and_then(Path::parent)].into_iter().flatten().flat_map(|d| ["Dossiers", "Explorateur Opti Monor"].map(|n| d.join(n)));
-    let trouve = std::iter::once(ici.to_path_buf()).chain(dedans).chain(voisins).map(|d| d.join(NOM)).find(|f| f.is_file());
+    let trouve = std::iter::once(ici.to_path_buf()).chain(dedans).chain(voisins).map(|d| d.join(nom)).find(|f| f.is_file());
     trouve
 }
 /// La personne a demandé à Dossiers d'ouvrir ses dossiers : Windows passe alors par un petit relais, et sans lui un double-clic ne donnerait
@@ -105,6 +117,25 @@ mod essais {
         }
         assert!(!est_l_explorateur("C:\\Jeux\\iexplorer.exe") && !est_l_explorateur("C:\\Windows"));
     }
+    /// `where.exe` tient le rôle du nôtre : il s'ouvre, se plaint et s'arrête, sans rien montrer.
+    #[test]
+    fn le_gestionnaire_des_taches() {
+        let d = std::env::temp_dir().join(format!("opti-gestionnaire-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let (barre, le_notre) = (d.join("Barre.exe"), d.join("Taches.exe"));
+        assert!(!ouvrir_le_gestionnaire(&barre), "pas livré : celui de Windows");
+        std::fs::write(&le_notre, b"").unwrap();
+        assert!(!ouvrir_le_gestionnaire(&barre), "abîmé : celui de Windows");
+        std::fs::copy("C:\\Windows\\System32\\where.exe", &le_notre).unwrap();
+        assert!(ouvrir_le_gestionnaire(&barre), "le nôtre");
+        // Il s'arrête tout de suite, mais Windows tient encore son fichier un instant.
+        for _ in 0..50 {
+            if std::fs::remove_dir_all(&d).is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    }
     #[test]
     fn la_corbeille_dans_le_notre() {
         for q in ["::{645FF040-5081-101B-9F08-00AA002F954E}", "::{645ff040-5081-101b-9f08-00aa002f954e}", "shell:RecycleBinFolder"] {
@@ -125,13 +156,13 @@ mod essais {
             std::fs::write(&f, b"").unwrap();
             f
         };
-        assert_eq!(trouver(&barre), None, "rien à proposer");
+        assert_eq!(trouver(&barre, NOM), None, "rien à proposer");
         let voisin = poser("Explorateur Opti Monor\\Dossiers.exe");
-        assert_eq!(trouver(&barre), Some(voisin));
+        assert_eq!(trouver(&barre, NOM), Some(voisin));
         poser("MODE JEU\\Opti Monor.exe");
         let dedans = poser("MODE JEU\\Application\\Dossiers\\Dossiers.exe");
-        assert_eq!(trouver(&barre), Some(dedans.clone()), "celui de l'application d'abord");
-        assert_eq!(trouver(&d.join("MODE JEU\\Application\\Lanceur\\Barre.exe")), Some(dedans));
+        assert_eq!(trouver(&barre, NOM), Some(dedans.clone()), "celui de l'application d'abord");
+        assert_eq!(trouver(&d.join("MODE JEU\\Application\\Lanceur\\Barre.exe"), NOM), Some(dedans));
         let _ = std::fs::remove_dir_all(&d);
     }
 }

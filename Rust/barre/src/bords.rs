@@ -73,6 +73,12 @@ fn infos(m: HMONITOR) -> MONITORINFO {
     i
 }
 
+/// La place que notre barre réserve sur l'écran principal ; sans réservation, une bande de même hauteur que d'habitude en bas de cet écran.
+pub fn la_notre() -> Option<RECT> {
+    let e = infos(unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) }).rcMonitor;
+    let notre = ICI.with(|i| i.try_borrow().ok()?.iter().filter(|b| crate::interface::programme(HWND(b.f as _)) == std::process::id()).filter_map(|b| b.place).find(|p| p.left >= e.left && p.right <= e.right && p.top >= e.top && p.bottom <= e.bottom));
+    (e.right > e.left).then(|| notre.filter(|p| p.bottom > p.top).unwrap_or(RECT { top: e.bottom - (e.bottom - e.top) / 20, ..e }))
+}
 /// Répond à la place de l'Explorateur. `nous` : où est notre propre barre, pour qui demande celle de Windows.
 pub fn repondre(quoi: u32, q: &mut Question, nous: RECT) -> usize {
     ICI.with(|i| {

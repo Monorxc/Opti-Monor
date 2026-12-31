@@ -1,7 +1,7 @@
 //! Le reste des raccourcis de Windows qui mouraient avec l'Explorateur. `touches` les demande et les rend avec les siens ; ici, ce que chacun fait.
 //!
 //! Trois sortes de réponses : la nôtre, tout de suite ; un outil de Windows qui s'ouvre encore ; et, pour ce que seul l'Explorateur sait faire
-//! (émojis, dictée, widgets…), il revient un moment et la même touche lui est rejouée. Les bureaux virtuels n'existent qu'en lui : la barre le dit.
+//! (dictée, widgets…), il revient un moment et la même touche lui est rejouée. Les bureaux virtuels n'existent qu'en lui : la barre le dit.
 //! Le tableau complet, touche par touche, est en bas de ce fichier et dans la notice ; un essai vérifie que les trois se suivent.
 use crate::avis::Clic;
 use crate::barre::Cible;
@@ -9,6 +9,7 @@ use crate::langue::t;
 use crate::panneau::Detail;
 use crate::ranger::Fleche;
 use crate::reglages::Genre;
+use crate::saisie::{self, Sorte};
 use crate::touches::{self, Touche};
 use crate::{alttab, avec, capture, fenetres, interface, materiel, menu_x, noter, ranger, sous_la_souris, T_AILLEURS, T_BASCULE};
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -28,6 +29,8 @@ pub enum Autre {
     /// Toutes les fenêtres, et la liste reste ouverte.
     Fenetres,
     Calendrier,
+    /// La liste des notifications récentes.
+    Notifications,
     Icones,
     Programmes,
     Zones,
@@ -44,6 +47,8 @@ pub enum Autre {
     Derniere(usize),
     Menu(usize),
     Ouvrir(&'static str),
+    /// Les émojis, ou l'historique du presse-papiers.
+    Saisie(Sorte),
     /// Seul l'Explorateur sait le faire : il revient, puis reçoit la même touche.
     Rejouer(u32, u16),
     /// Les bureaux virtuels.
@@ -59,7 +64,7 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (w, VK_X, MenuX),
         (w, VK_TAB, Fenetres),
         (MOD_CONTROL | MOD_ALT, VK_TAB, Fenetres),
-        (w, VK_N, Calendrier),
+        (w, VK_N, Notifications),
         (alt, VK_D, Calendrier),
         (w, VK_B, Icones),
         (w, VK_T, Programmes),
@@ -72,6 +77,9 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (rien, VK_SNAPSHOT, Capture(capture::CHOISIR)),
         (w, VK_SNAPSHOT, Capture(capture::TOUT)),
         (alt, VK_SNAPSHOT, Capture(capture::DEVANT)),
+        (w, VK_V, Saisie(Sorte::Presse)),
+        (w, VK_OEM_PERIOD, Saisie(Sorte::Emojis)),
+        (w, VK_OEM_1, Saisie(Sorte::Emojis)),
         (w, VK_PAUSE, Ouvrir("ms-settings:about")),
         (ctrl, VK_N, Ouvrir("ms-settings:easeofaccess-narrator")),
         (ctrl, VK_O, Ouvrir("osk.exe")),
@@ -85,9 +93,6 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (ctrl, VK_F4, Impossible),
     ];
     let a_lui = [
-        (w, VK_V),
-        (w, VK_OEM_PERIOD),
-        (w, VK_OEM_1),
         (w, VK_H),
         (w, VK_W),
         (w, VK_F),
@@ -146,6 +151,11 @@ pub fn faire(a: Autre) -> Option<Result<()>> {
             None
         }
         Fenetres => avec(ici, |b| toutes_les_fenetres(b)),
+        Notifications if jeu => None,
+        Notifications => {
+            crate::notifications::basculer(ici);
+            None
+        }
         Calendrier if jeu => None,
         Calendrier => {
             let montre = avec(ici, |b| {
@@ -200,6 +210,8 @@ pub fn faire(a: Autre) -> Option<Result<()>> {
         }),
         Menu(n) => Some(menu_du_programme(ici, n)),
         Ouvrir(q) => avec(ici, |b| if !(jeu && q.starts_with("ms-")) { b.ouvrir_programme(q) }).map(Ok),
+        Saisie(_) if jeu => None,
+        Saisie(s) => Some(saisie::basculer(s)),
         Rejouer(_, k) if jeu && ![VK_G.0, VK_R.0, VK_M.0, VK_T.0].contains(&k) => None,
         Rejouer(m, k) => {
             rendre_et_rejouer(m, k);
@@ -218,12 +230,12 @@ fn reduite(f: isize) -> bool {
 // ------------------------------------------------------------ La touche rejouée ------
 
 const TOUCHE: &str = "touche:";
-/// La fenêtre où la personne écrivait ou jouait en appuyant : c'est là que l'émoji ou le texte collé doit aller.
+/// La fenêtre où la personne écrivait ou jouait en appuyant : c'est là que la dictée doit écrire.
 static ECRIVAIT: AtomicIsize = AtomicIsize::new(0);
 fn rendre_et_rejouer(m: u32, k: u16) {
     // Seulement pour ce qui sert à cette fenêtre : devant elle, l'aide ou les widgets s'ouvriraient cachés.
     let touche = VIRTUAL_KEY(k);
-    let pour_elle = m == (MOD_WIN | MOD_ALT).0 && touche != VK_F || m == MOD_WIN.0 && [VK_V, VK_OEM_PERIOD, VK_OEM_1, VK_H, VK_G].contains(&touche);
+    let pour_elle = m == (MOD_WIN | MOD_ALT).0 && touche != VK_F || m == MOD_WIN.0 && [VK_H, VK_G].contains(&touche);
     ECRIVAIT.store(if pour_elle { unsafe { GetForegroundWindow() }.0 as isize } else { 0 }, Ordering::Relaxed);
     interface::faire_revenir_pour(&format!("{TOUCHE}{m}:{k}"));
 }
@@ -231,7 +243,7 @@ fn rendre_et_rejouer(m: u32, k: u16) {
 pub fn detourner(quoi: &str) -> Option<&str> {
     if let Some((m, k)) = quoi.strip_prefix(TOUCHE).and_then(|q| q.split_once(':')) {
         if let (Ok(m), Ok(k)) = (m.parse(), k.parse()) {
-            *A_REJOUER.lock().unwrap_or_else(|e| e.into_inner()) = Some((m, k, Instant::now(), None));
+            *A_REJOUER.lock().unwrap_or_else(|e| e.into_inner()) = Some((m, k, Instant::now()));
             unsafe { SetTimer(None, 0, 150, Some(rejouer)) };
         }
         return None;
@@ -243,18 +255,13 @@ pub fn detourner(quoi: &str) -> Option<&str> {
     }
     Some(quoi)
 }
-/// Le dernier : quand appuyer une seconde fois.
-static A_REJOUER: Mutex<Option<(u32, u16, Instant, Option<Instant>)>> = Mutex::new(None);
+static A_REJOUER: Mutex<Option<(u32, u16, Instant)>> = Mutex::new(None);
 /// L'Explorateur reprend ses touches quelques secondes après son retour : rejouée trop tôt, la nôtre se perdrait.
 unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
     const ESSAI: i32 = 99;
     const TROP: Duration = Duration::from_secs(8);
     let mut g = A_REJOUER.lock().unwrap_or_else(|e| e.into_inner());
-    let encore = g.and_then(|q| q.3);
-    if encore.is_some_and(|t| Instant::now() < t) {
-        return;
-    }
-    if let Some((m, k, depuis, _)) = *g {
+    if let Some((m, k, depuis)) = *g {
         let libre = RegisterHotKey(None, ESSAI, HOT_KEY_MODIFIERS(m) | MOD_NOREPEAT, k as u32).map(|_| UnregisterHotKey(None, ESSAI)).is_ok();
         if libre && depuis.elapsed() < TROP {
             return;
@@ -271,20 +278,13 @@ unsafe extern "system" fn rejouer(_: HWND, _: u32, moi: usize, _: u32) {
             noter(&format!("{} : Windows n'a rien pour cette touche sur ce PC", nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k))));
         } else {
             appuyer(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k));
-            // Émojis et presse-papiers : tout juste relancé, leur panneau ne s'ouvre presque jamais au premier appui. Essayé sur Windows 11 et
-            // Server : 1 fois sur 40 avec un seul, 12 sur 12 avec un second à cet écart-là, et il ne referme pas un panneau ouvert.
-            const ECART: Duration = Duration::from_millis(1500);
-            if encore.is_none() && m == MOD_WIN.0 && [VK_V, VK_OEM_PERIOD, VK_OEM_1].contains(&VIRTUAL_KEY(k)) {
-                *g = Some((m, k, depuis, Some(Instant::now() + ECART)));
-                return;
-            }
         }
     }
     *g = None;
     let _ = KillTimer(None, moi);
 }
 /// Rien devant, ou une fenêtre de l'Explorateur qui n'est pas un dossier.
-fn au_bureau(f: HWND) -> bool {
+pub fn au_bureau(f: HWND) -> bool {
     f.is_invalid() || {
         let mut n = [0u16; 32];
         let l = unsafe { GetClassNameW(f, &mut n) } as usize;
@@ -294,14 +294,19 @@ fn au_bureau(f: HWND) -> bool {
 /// Une touche qui n'existe pas.
 #[cfg(not(feature = "scenario"))]
 const PERSONNE: VIRTUAL_KEY = VIRTUAL_KEY(0xe8);
-#[cfg(not(feature = "scenario"))]
-fn une(k: VIRTUAL_KEY, monte: bool) -> INPUT {
+pub fn une(k: VIRTUAL_KEY, monte: bool) -> INPUT {
     let plus = if k == VK_LWIN { KEYEVENTF_EXTENDEDKEY } else { KEYBD_EVENT_FLAGS(0) };
     INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if monte { plus | KEYEVENTF_KEYUP } else { plus }, ..Default::default() } } }
 }
+/// Faux : Windows les a refusées.
 #[cfg(not(feature = "scenario"))]
-fn taper(v: &[INPUT]) {
-    unsafe { SendInput(v, size_of::<INPUT>() as i32) };
+pub fn taper(v: &[INPUT]) -> bool {
+    unsafe { SendInput(v, size_of::<INPUT>() as i32) == v.len() as u32 }
+}
+#[cfg(feature = "scenario")]
+pub fn taper(v: &[INPUT]) -> bool {
+    crate::scenario::noter_ouverture(&format!("{} touches", v.len()));
+    true
 }
 fn appuyer(avec: HOT_KEY_MODIFIERS, k: VIRTUAL_KEY) {
     #[cfg(feature = "scenario")]
@@ -656,7 +661,7 @@ mod essais {
     #[test]
     fn touche_a_rejouer() {
         let Rejouer(m, k) = liste().into_iter().find_map(|t| if let Touche::Autre(a @ Rejouer(..)) = t.2 { Some(a) } else { None }).unwrap() else { panic!() };
-        assert_eq!(nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k)), "Win + V");
+        assert_eq!(nom(HOT_KEY_MODIFIERS(m), VIRTUAL_KEY(k)), "Win + H");
         assert_eq!(detourner("notepad.exe"), Some("notepad.exe"));
         assert_eq!(nom_de_l_icone("\r\n Son : 40 %\r\nHaut-parleurs", ""), "Son : 40 %");
         assert_eq!(nom_de_l_icone(" ", "C:\\a\\discord.exe"), "discord");

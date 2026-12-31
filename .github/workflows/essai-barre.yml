@@ -13,8 +13,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [windows-11-arm]
-        lot: ['jeumoitie 1700','jeumoitie-b 1700','prises-va 1600','prises-vb 1600','prises-vc 1600','prises-vd 1600','prises-ve 1600','prises-vf 1600','prises-vg 1600','prises-vh 1600','unites 60']
+        machine: [windows-11-arm, windows-2025]
+        lot: ['prises-va 1600','prises-vb 1600','prises-vc 1600','prises-d 1600','jeumoitie 1700','controle 1600','suite 1200','suite-b 1200','vrai 1200','souris 500']
         exclude:
           - {machine: windows-11-arm, lot: 'ecransicones 1300'}
     runs-on: ${{ matrix.machine }}
@@ -41,6 +41,11 @@ jobs:
         run: |
           case '${{ matrix.lot }}' in jeu*) A=b73bd7ef5cd84a2dd56973d1b4a8c53405622f9f;; *) A=0e4878f7fcb43e26c975f438c67fe666aecddb34;; esac; git fetch -q --depth 1 origin $A && git worktree add -q -f --detach ../avant FETCH_HEAD || git log -1
           cd ../avant/Rust/barre && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
+      - name: Outils des notifications et du contrôle
+        if: startsWith(matrix.lot, 'suite') || startsWith(matrix.lot, 'vrai') || startsWith(matrix.lot, 'souris') || startsWith(matrix.lot, 'controle')
+        timeout-minutes: 8
+        run: |
+          case '${{ matrix.lot }}' in controle*) python -m pip install -q comtypes==1.4.11;; *) (cd Rust/barre && cargo build --release --example temoin 2>&1 | tail -3 && cp target/release/examples/temoin.exe ../../prog/); python -m pip install -q winrt-runtime winrt-Windows.UI.Notifications winrt-Windows.UI.Notifications.Management winrt-Windows.Data.Xml.Dom winrt-Windows.Foundation winrt-Windows.Foundation.Collections winrt-Windows.ApplicationModel winrt-Windows.UI 2>&1 | tail -5;; esac
       - name: Écrans virtuels
         if: startsWith(matrix.lot, 'ecrans')
         timeout-minutes: 8

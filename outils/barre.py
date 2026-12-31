@@ -976,13 +976,28 @@ if ETAPE=='prises':
         h=k.OpenProcess(0x1F0FFF,False,p); g_=k.CreateFileW(C.c_wchar_p(os.path.join(SORTIE,n)),0x40000000,0,None,2,0x80,None); r=dbg.MiniDumpWriteDump(h,p,g_,0x1000|0x40|0x20,None,None,None); k.CloseHandle(C.c_void_p(g_)); dire('image',n,r)
     dire('machine',sys.getwindowsversion()[:3],os.environ.get('M')); silence('taskkill /im WWAHost.exe /f'); faites=0; restes=[]; noirs=[]; temps=[]; mal=[]; d0=time.time(); limite=int(sys.argv[4])-150
     VITE='-v' in sys.argv[3]; lents=[]
+    # « Ne pas déranger », remis à « tout montrer » au départ : plus rien ne doit le changer.
+    WNF=C.c_uint64(0xd83063ea3bf1c75); calmes=[]; ou=['au départ']; o_=C.WinDLL('ole32')
+    def calme(): b=(C.c_ubyte*64)(); t=C.c_ulong(64); s_=C.c_ulong(); C.windll.ntdll.NtQueryWnfStateData(C.byref(WNF),None,None,C.byref(s_),b,C.byref(t)); return bytes(b[:t.value]).hex()
+    class GUID(C.Structure): _fields_=[('a',C.c_uint32),('b',C.c_uint16),('c',C.c_uint16),('d',C.c_ubyte*8)]
+    def gu(x): v=GUID(); o_.CLSIDFromString(C.c_wchar_p(x),C.byref(v)); return v
+    o_.CoInitializeEx(None,0); q_=C.c_void_p(); rr=o_.CoCreateInstance(C.byref(gu('{f53321fa-34f8-4b7f-b9a3-361877cb94cf}')),None,4,C.byref(gu('{6bff4732-81ec-4ffb-ae67-b6c1bc29631f}')),C.byref(q_)); dire('réglage du calme',hex(rr&0xffffffff),'état',calme())
+    if q_: vt=C.cast(C.cast(q_,C.POINTER(C.c_void_p))[0],C.POINTER(C.c_void_p)); dire('mis à tout montrer',hex(C.WINFUNCTYPE(C.c_long,C.c_void_p,C.c_wchar_p)(vt[4])(q_,'Microsoft.QuietHoursProfile.Unrestricted')&0xffffffff)); time.sleep(1.5)
+    calme0=calme(); dire('état du calme au départ',calme0)
+    def veiller():
+        vu=calme0
+        while True:
+            x=calme()
+            if x!=vu: vu=x; dire('      CALME',x,ou[0]); x!=calme0 and calmes.append((ou[0],x))
+            time.sleep(.3)
+    __import__('threading').Thread(target=veiller,daemon=True).start()
     for n in range(400):
         if time.time()-d0>limite: break
         sorte=('tel quel','fond et icônes changés juste avant','Explorateur tout neuf','au calme depuis trente secondes')[n%2 if VITE else n%4] if n else 'dès le début'
         if 'fond' in sorte or not n: fond()
         elif sorte=='Explorateur tout neuf': tuer(pid_de(barre_windows())); time.sleep(1); attendre(explorateur_la,8) or S.Popen([os.path.join(os.environ['SystemRoot'],'explorer.exe')],**RIEN); attendre(explorateur_la,20)
         elif 'au calme' in sorte: time.sleep(30)
-        p=pid_de(barre_windows() or 0); n0=len(lignes_j()); ecrire_ini(Remplacer=1); lancer(); faites+=1
+        p=pid_de(barre_windows() or 0); n0=len(lignes_j()); ecrire_ini(Remplacer=1); ou[0]=f'prise {n+1}'; lancer(); faites+=1
         t,v=suivre(75,lambda x: x[0]=='nôtre' or any('ne part pas' in y for y in lignes_j()[n0:]))
         ok=bureau_a_nous(); temps.append(t) if ok else None; dire(n+1,sorte,'| prise' if ok else '| PAS PRISE',t,v[-4:])
         if ok and t and t>6 and 'neuf' not in sorte: lents.append((n+1,t)); [print('      ',x) for x in lignes_j()[n0:]]
@@ -994,10 +1009,10 @@ if ETAPE=='prises':
             t2,v2=suivre(12,lambda x: x[0]=='aucun'); photo(f'reste-{n+1}-ensuite'); resume('ensuite')
             if not entier or t is None or t>3 or t2 is not None: noirs.append((n+1,t,t2))
             [print('      ',x) for x in lignes_j()[n0:]]; explorateurs()
-        r=commande('--quitter'); t,v=suivre(20,lambda x: x==('Windows','barre')); (r[0]!=0 or t is None) and (mal.append((n+1,r,t)),dire('   rendue :',r,t,v))
+        ou[0]=f'retour {n+1}'; r=commande('--quitter'); t,v=suivre(20,lambda x: x==('Windows','barre')); (r[0]!=0 or t is None) and (mal.append((n+1,r,t)),dire('   rendue :',r,t,v))
         nos() and time.sleep(2); remise(); time.sleep(3)
-    T=sorted(temps); dire('COMPTE prises',faites,'| pas parti',len(restes),restes,'| sans bureau ou sans barre ensuite',len(noirs),noirs,'| mal rendues',len(mal),mal,'| lentes',lents,'| temps médian',T and T[len(T)//2],'au plus',T and T[-1])
-    verifier('la place est toujours prise',not restes,restes); verifier('jamais de bureau noir après un renoncement',not noirs,noirs); verifier('toujours rendue',not mal,mal)
+    T=sorted(temps); dire('COMPTE prises',faites,'| pas parti',len(restes),restes,'| sans bureau ou sans barre ensuite',len(noirs),noirs,'| mal rendues',len(mal),mal,'| lentes',lents,'| Ne pas déranger',calmes,'| temps médian',T and T[len(T)//2],'au plus',T and T[-1])
+    verifier('la place est toujours prise',not restes,restes); verifier('jamais de bureau noir après un renoncement',not noirs,noirs); verifier('toujours rendue',not mal,mal); verifier('« Ne pas déranger » jamais allumé',not calmes and calme()==calme0,calmes)
 if ETAPE=='jeumoitie':
     # L'Explorateur ferme son bureau et garde sa barre : la personne n'a plus qu'un fond noir. Provoqué : le fil de son bureau est prié de finir, celui de sa barre est figé.
     import shutil
@@ -1005,19 +1020,21 @@ if ETAPE=='jeumoitie':
     J=os.path.join(D,'barre.log'); lignes_j=lambda: open(J,encoding='utf-8',errors='replace').read().splitlines() if os.path.exists(J) else []
     k.OpenThread.restype=C.c_void_p; k.SuspendThread.argtypes=[C.c_void_p]; fil=lambda f: u.GetWindowThreadProcessId(H(f),None)
     def entier(): f=u.GetShellWindow(); return bool(barre_windows() and f and not u.GetPropW(f,'OptiMonor.Bureau'))
-    def couper(figer):
-        b_,f=barre_windows(),u.GetShellWindow(); h=k.OpenThread(0x1FFFFF,False,fil(b_)); figer and k.SuspendThread(h); u.PostThreadMessageW(fil(f),0x12,0,0); t=attendre(lambda: not u.GetShellWindow(),6,.02); dire('bureau de Windows fermé',t,'sa barre encore là',bool(barre_windows())); return t is not None and bool(barre_windows())
+    def couper(figer,bureau=True):
+        b_,f=barre_windows(),u.GetShellWindow(); h=k.OpenThread(0x1FFFFF,False,fil(b_)); figer and k.SuspendThread(h)
+        if not bureau: dire('barre figée, bureau encore là',bool(f)); return bool(f and b_)
+        u.PostThreadMessageW(fil(f),0x12,0,0); t=attendre(lambda: not u.GetShellWindow(),6,.02); dire('bureau de Windows fermé',t,'sa barre encore là',bool(barre_windows())); return t is not None and bool(barre_windows())
     silence('taskkill /im wsl.exe /f'); silence('taskkill /im WWAHost.exe /f')
     for quel,exe in (('avant',os.path.abspath('prog/vieille/Barre.exe')),('après',NEUVE)):
         if not os.path.exists(exe): dire('pas de version',quel); continue
         BARRE=exe; verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
-        for tour in range(3):
-            for cas in ('au départ','plus tard, barre de Windows figée','plus tard','plus tard, puis --quitter'):
+        for tour in range(3 if quel=='après' else 1):
+            for cas in ('au départ','au départ, bureau encore là','plus tard, barre de Windows figée','plus tard','plus tard, puis --quitter'):
                 titre(f'{quel}, {tour+1}, {cas}'); propre(); attendre(entier,20); time.sleep(3); n0=len(lignes_j()); p=pid_de(barre_windows())
-                if cas=='au départ':
+                if cas[:9]=='au départ':
                     ecrire_ini(Remplacer=1); lancer(); d=time.time()
                     while time.time()-d<45 and not any(x.startswith('interface') for x in notes()): time.sleep(.0005)
-                    fait=couper(True)
+                    fait=couper(True,cas=='au départ')
                 else: ecrire_ini(Remplacer=1,Explorateur=1); lancer(); attendre(lambda: principale()[0],20); time.sleep(9); fait=couper('figée' in cas)
                 if not fait: dire('pas provoqué'); continue
                 d=time.time(); '--quitter' in cas and dire('--quitter',commande('--quitter')); t=attendre(lambda: bureau_a_nous() or entier(),60,.05); time.sleep(4); verifier(f'{quel}, {tour+1}, {cas} : un bureau et une barre reviennent seuls',t is not None and (bureau_a_nous() or entier()),(t,'notre bureau' if bureau_a_nous() else 'Windows' if entier() else 'rien')); photo(f'{quel}-{tour+1}-{cas[:9]}-{len(BILAN)}'); [print('      ',x) for x in lignes_j()[n0:]]

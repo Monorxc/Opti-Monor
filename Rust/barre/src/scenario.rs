@@ -26,8 +26,10 @@ pub const DUREE: usize = 57;
 pub const LENTE: usize = 58;
 pub const DISPOSITIONS: usize = 59;
 pub const LARGEURS: usize = 60;
+pub const REPLI: usize = 61;
 /// Remplace l'écran et son échelle.
 pub static ECRAN: std::sync::Mutex<Option<(RECT, f32)>> = std::sync::Mutex::new(None);
+pub const CARTES: usize = 62;
 /// Tout reste sous les autres fenêtres.
 pub static SOUS: AtomicBool = AtomicBool::new(false);
 /// Alt est tenu, pour la liste d'Alt + Tab.
@@ -143,11 +145,11 @@ fn foule(n: usize) -> Vec<Programme> {
 /// Avant que la barre ne s'installe : elle ne verra jamais les vrais programmes.
 pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
     let sous = SOUS.load(Ordering::Relaxed);
-    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--largeurs", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
+    if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--largeurs", "--repli", "--cartes", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
         return Ok(());
     }
-    VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--largeurs"), Ordering::Relaxed);
-    FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions" || a == "--largeurs") as usize, Ordering::Relaxed);
+    VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli"), Ordering::Relaxed);
+    FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli") as usize, Ordering::Relaxed);
     let p = if VITRINE.load(Ordering::Relaxed) { programmes_de_windows() } else { faux_programmes(sous) };
     FAUX.with(|f| *f.borrow_mut() = p.clone());
     b.faux.0 = Some((-5000.0, -5000.0));
@@ -193,7 +195,7 @@ fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
     let k = b.k;
     let tout = b.ecran.right - b.ecran.left;
     let (x0, x1) = ((tout as f32 * large.0) as i32, (tout as f32 * large.1) as i32);
-    let ouvert = b.panneau.p.ouverte || b.apercu.p.ouverte || b.recherche.p.ouverte;
+    let ouvert = b.panneau.p.ouverte || b.apercu.p.ouverte || b.recherche.p.ouverte || !crate::notifications::a_l_ecran().is_empty();
     let (l, h) = (x1 - x0, if b.bascule.is_some() { b.ecran.bottom - b.ecran.top } else if ouvert { (660.0 * k) as i32 } else { (if FOND.load(Ordering::Relaxed) > 0 { 130.0 } else { 90.0 } * k) as i32 });
     let y0 = if b.reglages.oui(Champ::Haut) { b.ecran.top } else { b.ecran.bottom - h };
     let papier = std::thread::spawn(|| decor::papiers().unwrap_or_default()).join().unwrap_or_default();
@@ -209,7 +211,7 @@ fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
             (0..3).for_each(|i| px[o + i] = if blanche { TEINTE.load(Ordering::Relaxed).wrapping_sub(1) } else { c[i] as u8 });
         }
     }
-    for f in [b.s.f, b.panneau.p.s.f, b.apercu.p.s.f, b.recherche.p.s.f].into_iter().chain(b.bascule.as_ref().map(|x| x.p.s.f)) {
+    for f in [b.s.f, b.panneau.p.s.f, b.apercu.p.s.f, b.recherche.p.s.f].into_iter().chain(b.bascule.as_ref().map(|x| x.p.s.f)).chain(crate::notifications::a_l_ecran()) {
         if !unsafe { IsWindowVisible(f) }.as_bool() {
             continue;
         }
@@ -273,6 +275,49 @@ fn viser_cible(b: &mut Barre, c: Cible) -> Result<()> {
 fn partir(b: &mut Barre) -> Result<()> {
     b.faux.0 = Some((-5000.0, -5000.0));
     b.souris(true)
+}
+
+/// Obéit à un pilote, un mot à la fois, écrit dans `ordre.txt` (`--cartes`) : les notifications viennent de sa fausse base.
+pub fn cartes(b: &mut Barre) -> Result<()> {
+    if PAS.replace(PAS.get() + 1) == 0 {
+        b.musique.pauser(true);
+        b.suivi_avis.pauser(true);
+        b.suivi = Arc::new(systeme::Suivi::default());
+        b.refaire(true)?;
+    }
+    let ou = journal().with_file_name("ordre.txt");
+    let Ok(t) = std::fs::read_to_string(&ou) else { return Ok(()) };
+    let _ = std::fs::remove_file(&ou);
+    let mut m = t.split_whitespace();
+    match (m.next().unwrap_or(""), m.next().unwrap_or("")) {
+        ("photo", n) => photo(b, n, (0.0, 1.0)),
+        ("lire", _) => crate::notifications::arrivee(),
+        ("liste", _) => crate::notifications::basculer(b.s.f),
+        ("fond", n) => {
+            FOND.store(n.parse().unwrap_or(0), Ordering::Relaxed);
+            b.papier_vieux = true;
+            b.relire();
+            b.installer()?;
+        }
+        ("faits", _) => dire(true, "faits", faits().join(", ")),
+        ("jeu", n) => b.cachee = n == "oui",
+        // Une fenêtre sous la barre : elle se replie en trait.
+        ("plier", n) => {
+            partir(b)?;
+            b.agir(Action::Facon(0))?;
+            b.faux.2 = Some(if n == "oui" { vec![b.ecran] } else { vec![] });
+            b.fenetres()?;
+        }
+        ("haut", n) => {
+            b.reglages.mettre(Champ::Haut, (n == "oui") as i32);
+            b.installer()?;
+        }
+        ("ecran", n) => mettre_l_ecran(b, match n { "debout" => Some((1080, 1920, 1.0)), "couche" => Some((1920, 1080, 1.0)), _ => None })?,
+        // Où en est la barre, et la place des cartes.
+        ("ou", _) => dire(true, "ou", format!("repliée {} retirée {} trait {:?} barre {:?} écart {}", b.repliee(), b.retiree, b.repliee().then(|| b.le_trait().rect), b.place_barre(), crate::notifications::ecart(b))),
+        _ => {}
+    }
+    Ok(())
 }
 
 // ------------------------------------------------------------- La vitrine ------
@@ -485,6 +530,183 @@ fn ecart_de_la_recherche(b: &Barre) -> f32 {
     let r = b.recherche.p.a_l_ecran();
     let e = barre::en_rect(b.ecran);
     (r.x - e.x) - (e.right() - r.right())
+}
+/// Repliée en un trait, puis rouverte de toutes les façons (`--repli`) : des photos, et ce qui ne va pas dans `scenario.txt`.
+pub fn replier(b: &mut Barre) -> Result<()> {
+    let n = PAS.replace(PAS.get() + 1);
+    b.musique.pauser(true);
+    b.suivi_avis.pauser(true);
+    let moi = b.s.saisie.0 as isize;
+    let e = b.ecran;
+    // Attendre qu'elle soit repliée, ou rouverte.
+    let attendre = |b: &Barre, repliee: bool| {
+        let encore = b.repliee() != repliee && ATTENDU.replace(ATTENDU.get() + 1) < 12;
+        if encore { PAS.set(n) } else { ATTENDU.set(0) }
+        encore
+    };
+    let au_bord = (e.left as f32 + 90.0, e.bottom as f32 - 1.0);
+    let places = |b: &Barre| b.iles.iter().filter(|i| !i.genres.is_empty()).all(|i| i.verre.target().rect == i.place);
+    let photos = |b: &mut Barre, nom: &str| -> Result<()> {
+        // Dépliée, à mi-chemin, repliée.
+        partir(b)?;
+        b.revenir_au_bord(false)?;
+        photo(b, &format!("repli-{nom}-1-ouverte"), (0.0, 1.0));
+        b.se_retirer()?;
+        std::thread::sleep(Duration::from_millis(70));
+        photo(b, &format!("repli-{nom}-2-en-chemin"), (0.0, 1.0));
+        std::thread::sleep(Duration::from_millis(700));
+        b.eclairer()?;
+        std::thread::sleep(Duration::from_millis(250));
+        photo(b, &format!("repli-{nom}-3-repliee"), (0.0, 1.0));
+        Ok(())
+    };
+    match n {
+        0 => {
+            b.suivi = Arc::new(systeme::Suivi::default());
+            *b.suivi.mesures.lock().unwrap_or_else(|e| e.into_inner()) = systeme::Mesures { cpu: 0.18, gpu: Some(0.27), ram: 0.41, ram_go: (13.1, 32.0), ecrans: vec![("Écran".into(), 165)], ..Default::default() };
+            partir(b)?;
+            b.faux.2 = Some(vec![]);
+            b.agir(Action::Facon(0))?;
+            b.fenetres()?;
+        }
+        1 => {
+            dire(b.facon() == crate::repli::SE_REPLIE && !b.retiree && b.s.visible(), "sur le bureau, elle reste ouverte", String::new());
+            photo(b, "repli-bureau", (0.0, 1.0));
+            TEINTE.store(247, Ordering::Relaxed);
+            b.faux.2 = Some(vec![e]);
+            b.fenetres()?;
+            dire(!b.retiree, "elle ne se replie pas d'un coup", String::new());
+        }
+        2 | 5 | 7 | 10 | 12 if attendre(b, true) => {}
+        2 => {
+            let t = b.le_trait().rect;
+            dire(b.repliee() && b.dort() && b.s.visible() && b.c.suivi.rythme() != systeme::Rythme::Normal, "une fenêtre dessous : il ne reste que le trait, plus rien n'est mesuré", format!("{:?} px, {:?}", t, b.c.suivi.rythme()));
+            let ile = b.iles.iter().find(|i| i.genres.contains(&Genre::Heure)).map_or(Rect::default(), |i| i.place);
+            let la = (b.coin.0 as f32 + ile.cx(), b.coin.1 as f32 + ile.cy());
+            dire(sous(la) != moi, "là où étaient les îlots, le clic va à la fenêtre", fenetres::nom_classe(sous(la)));
+            let part = t.w * t.h / ((e.right - e.left) as f32 * b.taille.barre * b.k) * 100.0;
+            dire(part < 1.5, "le trait ne couvre presque rien", format!("{part:.2} % de la bande"));
+            dire(sous(au_bord) == moi, "la bande du bord attend la souris", String::new());
+            b.faux.0 = Some(au_bord);
+            b.souris(false)?;
+            dire(sous(au_bord) != moi && b.repliee(), "la souris arrivée, un clic au bord va à la fenêtre", fenetres::nom_classe(sous(au_bord)));
+            b.guetter()?;
+            dire(b.repliee(), "passer au bord ne l'ouvre pas", String::new());
+            partir(b)?;
+            b.guetter()?;
+            dire(sous(au_bord) == moi && b.repliee(), "la souris repartie, la bande attend de nouveau", String::new());
+            b.faux.0 = Some(au_bord);
+            b.souris(false)?;
+        }
+        3 => {
+            dire(!b.retiree && places(b), "la souris reste au bord : elle s'ouvre, chaque îlot à sa place", format!("retirée {}", b.retiree));
+            dire(b.iles.iter().filter(|i| !i.genres.is_empty()).all(|i| i.verre.settled(Instant::now())), "en moins d'une seconde", format!("encore {:?}", b.iles.iter().filter(|i| !i.genres.is_empty()).map(|i| i.verre.left(Instant::now())).max()));
+        }
+        4 => {
+            dire(!b.retiree, "tant que la souris est au bord, elle reste", String::new());
+            partir(b)?;
+        }
+        5 => {
+            b.basculer_recherche()?;
+            dire(!b.retiree && places(b) && b.iles.iter().all(|i| i.verre.settled(Instant::now())), "au clavier, elle est là tout de suite", String::new());
+        }
+        6 => {
+            dire(!b.retiree, "la recherche ouverte la retient", String::new());
+            b.fermer_recherche()?;
+        }
+        7 => {
+            let f = b.entrees[1].fenetres[0];
+            b.devant = b.entrees[0].fenetres[0];
+            b.nouvelle_de_windows(crate::barre::FLASH, f)?;
+            dire(!b.retiree && b.alertes.contains(&f), "un programme appelle : elle s'ouvre", String::new());
+        }
+        8 | 9 => dire(!b.retiree, "et reste un moment", String::new()),
+        10 => {
+            dire(b.repliee(), "puis se replie toute seule", String::new());
+            b.alertes.clear();
+            b.faux.0 = Some(au_bord);
+            b.tiree(Some(POINT { x: au_bord.0 as i32, y: au_bord.1 as i32 }))?;
+        }
+        11 => {
+            dire(!b.retiree, "un fichier tiré vers elle l'ouvre", String::new());
+            let c = milieu_ecran(b.place_de(Cible::Programme(2)));
+            b.tiree(Some(POINT { x: c.0 as i32, y: c.1 as i32 }))?;
+            b.devant_pour_deposer()?;
+            dire(b.devant == b.entrees[2].fenetres[0], "au-dessus d'un programme, sa fenêtre vient devant", format!("{:x}", b.devant));
+            b.tiree(None)?;
+            partir(b)?;
+        }
+        12 => {
+            dire(b.repliee(), "le fichier reparti, elle se replie", String::new());
+            // Rouverte au milieu du repli : elle repart de là où elle est.
+            b.revenir_au_bord(true)?;
+            b.se_retirer()?;
+            std::thread::sleep(Duration::from_millis(50));
+            b.revenir_au_bord(true)?;
+            dire(!b.retiree && places(b), "le repli s'interrompt à tout moment", String::new());
+            mettre_l_ecran(b, Some((1920, 1080, 1.0)))?;
+            b.faux.2 = Some(vec![b.ecran]);
+            b.fenetres()?;
+            b.se_retirer()?;
+            mettre_l_ecran(b, Some((1080, 1920, 1.0)))?;
+            let t = b.le_trait().rect;
+            let i = b.repli.trait_de.map(|t| b.iles[t].verre.target().rect);
+            dire(b.repliee() && i == Some(t) && (t.cx() - 540.0).abs() <= 1.0, "l'écran tourne pendant qu'elle est repliée : le trait suit", format!("{i:?}"));
+            mettre_l_ecran(b, None)?;
+            // Un jeu en plein écran pendant qu'elle est repliée.
+            let devant = b.faux.1;
+            let f = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("faux jeu"), WS_POPUP | WS_VISIBLE, e.left, e.top, e.right - e.left, e.bottom - e.top, None, None, None, None)? };
+            b.faux.1 = Some(f.0 as isize);
+            b.fenetres()?;
+            dire(b.cachee && !b.s.visible(), "en jeu, même le trait s'en va", format!("visible {}", b.s.visible()));
+            b.revenir_au_bord(true)?;
+            b.guetter()?;
+            dire(b.cachee && !b.s.visible(), "et rien ne le rappelle", String::new());
+            unsafe { DestroyWindow(f)? };
+            b.faux.1 = devant;
+            // La fenêtre d'un autre écran ne la touche pas.
+            b.faux.2 = Some(vec![RECT { left: e.right, right: e.right + 1920, ..e }]);
+            b.fenetres()?;
+            b.se_retirer()?;
+            dire(!b.cachee && b.s.visible() && !b.retiree && places(b), "après le jeu, elle est là ; la fenêtre d'un autre écran ne la replie pas", format!("retirée {}", b.retiree));
+            b.faux.2 = Some(vec![e]);
+            b.fenetres()?;
+        }
+        13 => photos(b, "fenetre-claire")?,
+        14 => {
+            TEINTE.store(31, Ordering::Relaxed);
+            photos(b, "fenetre-sombre")?;
+        }
+        15 => {
+            b.revenir_au_bord(false)?;
+            b.reglages.mettre(Champ::Haut, 1);
+            b.installer()?;
+            photos(b, "en-haut")?;
+        }
+        16 => {
+            b.revenir_au_bord(false)?;
+            b.reglages.mettre(Champ::Haut, 0);
+            b.reglages.mettre(Champ::Colle, 1);
+            b.installer()?;
+            photos(b, "collee")?;
+        }
+        17 => {
+            b.faux.2 = Some(vec![]);
+            b.fenetres()?;
+            dire(!b.retiree, "la fenêtre s'écarte : elle revient", String::new());
+            b.reglages.mettre(Champ::Colle, 0);
+            b.installer()?;
+            b.ouvrir(Detail::Reglages)?;
+            b.agir(Action::Onglet(panneau::ECRANS))?;
+        }
+        18 => {
+            photo(b, "repli-reglages", (0.0, 1.0));
+            dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
+            unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
+        }
+        _ => {}
+    }
+    Ok(())
 }
 const SES_ILOTS: &str = "Ilots=-g:Recherche,-+g:Taches,-+g:Bureau,-+g:Mode,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\n";
 /// Des écrans de toutes les largeurs, couchés et debout (`--largeurs`) : des photos, et ce qui ne va pas dans `scenario.txt`.

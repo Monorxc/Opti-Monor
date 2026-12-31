@@ -91,11 +91,16 @@ fn assez_vieux(ne: u64) -> bool {
     let f = unsafe { windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime() };
     ne + AGE < ((f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64)
 }
-/// Tient-il encore le bureau de Windows ? Alors ce n'est pas un ancien. Sa barre seule ne suffit pas : prié de partir, il lui arrive de fermer
-/// son bureau et d'en rester là.
+/// Tient-il encore le bureau de Windows ? Alors ce n'est pas un ancien. Prié de partir, il lui arrive de se figer en route, ou de fermer
+/// son bureau et d'en rester là : sa barre ne compte plus.
 fn en_place(l: &Lui) -> bool {
-    interface::programme(unsafe { GetShellWindow() }) == l.pid
-        || explorateur::barres().iter().any(|f| interface::programme(HWND(*f as _)) == l.pid) && !assez_vieux(naissance(l.p)) && secours::ancien_note().is_none_or(|a| a.0 != l.pid)
+    let prie = secours::ancien_note().is_some_and(|a| a.0 == l.pid);
+    let mut sa_barre = explorateur::barres().into_iter().map(|f| HWND(f as _)).filter(|f| interface::programme(*f) == l.pid).peekable();
+    let en_a_une = sa_barre.peek().is_some();
+    if prie && sa_barre.any(|f| unsafe { IsHungAppWindow(f) }.as_bool()) {
+        return false;
+    }
+    interface::programme(unsafe { GetShellWindow() }) == l.pid || en_a_une && !prie && !assez_vieux(naissance(l.p))
 }
 
 /// Il va partir : son numéro est gardé jusqu'à sa vraie fin.
