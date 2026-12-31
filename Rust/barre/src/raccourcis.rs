@@ -43,8 +43,6 @@ pub enum Autre {
     Derniere(usize),
     Menu(usize),
     Ouvrir(&'static str),
-    /// Le clavier suivant : Windows garde Windows + Espace pour lui, sans plus rien en faire.
-    Langue,
     /// Seul l'Explorateur sait le faire : il revient, puis reçoit la même touche.
     Rejouer(u32, u16),
     /// Les bureaux virtuels.
@@ -80,7 +78,6 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (ctrl, VK_L, Ouvrir("LiveCaptions.exe")),
         (ctrl, VK_S, Ouvrir("voiceaccess.exe")),
         (ctrl, VK_M, Ouvrir("ms-settings:easeofaccess-magnifier")),
-        (ctrl | MOD_ALT, VK_SPACE, Langue),
         (ctrl, VK_D, Impossible),
         (ctrl, VK_LEFT, Impossible),
         (ctrl, VK_RIGHT, Impossible),
@@ -105,8 +102,12 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (maj, VK_T),
         (ctrl, VK_C),
         (ctrl, VK_F),
+        (alt, VK_F),
     ];
     v.extend(a_lui.map(|(m, k)| (m, k, Rejouer(m.0, k.0))));
+    // La touche Office de certains claviers : ces quatre-là ensemble, et une lettre.
+    let office = MOD_WIN | MOD_CONTROL | MOD_ALT | MOD_SHIFT;
+    v.extend([VK_D, VK_L, VK_N, VK_O, VK_P, VK_T, VK_W, VK_X, VK_Y].map(|k| (office, k, Rejouer(office.0, k.0))));
     // La dixième est sur le 0, comme dans Windows.
     for n in 0..10 {
         let k = VIRTUAL_KEY(VK_0.0 + (n as u16 + 1) % 10);
@@ -198,10 +199,6 @@ pub fn faire(a: Autre) -> Option<Result<()>> {
         }),
         Menu(n) => Some(menu_du_programme(ici, n)),
         Ouvrir(q) => avec(ici, |b| if !(jeu && q.starts_with("ms-")) { b.ouvrir_programme(q) }).map(Ok),
-        Langue => {
-            langue_suivante();
-            None
-        }
         Rejouer(_, k) if jeu && ![VK_G.0, VK_R.0, VK_M.0, VK_T.0].contains(&k) => None,
         Rejouer(m, k) => {
             rendre_et_rejouer(m, k);
@@ -269,7 +266,10 @@ fn appuyer(avec: HOT_KEY_MODIFIERS, k: VIRTUAL_KEY) {
             INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if monte { plus | KEYEVENTF_KEYUP } else { plus }, ..Default::default() } } }
         };
         let tenues: Vec<_> = [(MOD_WIN, VK_LWIN), (MOD_CONTROL, VK_CONTROL), (MOD_ALT, VK_MENU), (MOD_SHIFT, VK_SHIFT)].into_iter().filter(|m| avec.contains(m.0)).map(|m| m.1).chain([k]).collect();
-        let v: Vec<INPUT> = tenues.iter().map(|k| une(*k, false)).chain(tenues.iter().rev().map(|k| une(*k, true))).collect();
+        // Une touche qui n'existe pas, avant de relâcher Windows : sinon, son menu Démarrer s'ouvre parfois en plus.
+        const PERSONNE: VIRTUAL_KEY = VIRTUAL_KEY(0xe8);
+        let monter = tenues.iter().rev().enumerate().flat_map(|(n, k)| [(n == 1).then(|| une(PERSONNE, false)), (n == 1).then(|| une(PERSONNE, true)), Some(une(*k, true))]).flatten();
+        let v: Vec<INPUT> = tenues.iter().map(|k| une(*k, false)).chain(monter).collect();
         unsafe { SendInput(&v, size_of::<INPUT>() as i32) };
     }
 }
@@ -386,10 +386,11 @@ fn menu_du_programme(ici: HWND, n: usize) -> Result<()> {
     })
     .unwrap_or(Ok(()))
 }
-fn langue_suivante() {
+/// Windows + Espace : Windows garde la touche, et prévient seulement qui tient sa barre. Avec Maj, dans l'autre sens.
+pub fn langue(envers: bool) {
     let devant = unsafe { GetForegroundWindow() }.0 as isize;
     let (v, ici) = (materiel::claviers(), materiel::clavier_de(devant));
-    let n = v.iter().position(|k| *k == ici).map_or(0, |n| (n + 1) % v.len());
+    let n = v.iter().position(|k| *k == ici).map_or(0, |n| (n + if envers { v.len() - 1 } else { 1 }) % v.len());
     if let Some(k) = v.get(n).filter(|_| v.len() > 1) {
         materiel::changer_de_clavier(devant, *k);
         capture::dire_a_part(&materiel::en_entier(*k));
@@ -470,7 +471,7 @@ mod essais {
     const A: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_ALT.0);
     const CM: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_CONTROL.0 | MOD_SHIFT.0);
     const RIEN: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(0);
-    const CAW: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_CONTROL.0 | MOD_ALT.0);
+    const OFFICE: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_WIN.0 | MOD_CONTROL.0 | MOD_ALT.0 | MOD_SHIFT.0);
     const CA: HOT_KEY_MODIFIERS = HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0);
     /// Tous les raccourcis de la page de Microsoft que l'Explorateur, Windows ou un de ses programmes tient. Ceux des dossiers, des textes et des
     /// fenêtres (Ctrl + C, Alt + F4…) sont faits par chaque programme.
@@ -551,9 +552,11 @@ mod essais {
         ("Windows + Ctrl + D", Nous(C, VK_D)),
         ("Windows + Ctrl + gauche ou droite", Nous(C, VK_LEFT)),
         ("Windows + Ctrl + F4", Nous(C, VK_F4)),
-        ("Windows + Espace", Morte),
-        ("Windows + Ctrl + Espace", Morte),
-        ("Ctrl + Alt + Windows + Espace", Nous(CAW, VK_SPACE)),
+        ("Windows + Espace", Barre),
+        ("Windows + Maj + Espace", Barre),
+        ("Windows + Ctrl + Espace", Barre),
+        ("Touche Office et une lettre", Nous(OFFICE, VK_W)),
+        ("Windows + Alt + F", Nous(A, VK_F)),
         ("Alt + Maj", Windows),
         ("Windows + Ctrl + L", Nous(C, VK_L)),
         ("Windows + Ctrl + M", Nous(C, VK_M)),
@@ -582,6 +585,7 @@ mod essais {
             VK_DOWN => VK_UP,
             k => k,
         };
+        let prises: Vec<_> = prises.into_iter().map(|(m, k)| (m, if m == OFFICE { VK_W } else { k })).collect();
         let dites: Vec<_> = TABLEAU.iter().filter_map(|t| if let Nous(m, k) = t.1 { Some((m, famille(k))) } else { None }).collect();
         for (m, k) in &prises {
             let fleche = matches!(*k, VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN);

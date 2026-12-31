@@ -181,9 +181,11 @@ Pendant un jeu en plein écran, seules les touches de la Game Bar le rappellent.
 | **Windows + Ctrl + D** | bureaux virtuels : impossible sans l'Explorateur, la barre le dit |
 | **Windows + Ctrl + gauche ou droite** | pareil |
 | **Windows + Ctrl + F4** | pareil |
-| **Windows + Espace** | morte : Windows garde la touche et ne change plus la langue du clavier. À la place : la ligne suivante, Alt + Maj, ou l'élément Langue de la barre |
-| **Ctrl + Alt + Windows + Espace** | langue du clavier suivante |
-| **Windows + Ctrl + Espace** | morte aussi |
+| **Windows + Espace** | langue du clavier suivante |
+| **Windows + Maj + Espace** | la précédente |
+| **Windows + Ctrl + Espace** | la suivante aussi |
+| **Touche Office et une lettre** | Word, Excel et les autres : l'Explorateur revient un moment |
+| **Windows + Alt + F** | envoyer un avis à Microsoft : l'Explorateur revient un moment |
 | **Alt + Maj** | langue du clavier suivante, par Windows, si ce raccourci est allumé dans ses réglages |
 | **Windows + plus** | loupe, par Windows |
 | **Windows + Ctrl + Entrée** | Narrateur, par Windows |

@@ -1012,6 +1012,14 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         if quoi == COMMANDE_DU_CLAVIER {
             return if interface::tenue() { fait("touche", touche_du_clavier(l.0 as u32 >> 16)) } else { LRESULT(0) };
         }
+        // Windows + Espace, vu sur Windows 11 : 4 en plus avec Maj.
+        const CHANGER_DE_LANGUE: u32 = 0x38;
+        if quoi == CHANGER_DE_LANGUE {
+            if premier && interface::tenue() {
+                raccourcis::langue(l.0 & 4 != 0);
+            }
+            return LRESULT(0);
+        }
         toutes(|b| b.nouvelle_de_windows(quoi, l.0));
         // Le clavier a changé de langue, ou la fenêtre devant a la sienne.
         const LANGUE: u32 = 8;

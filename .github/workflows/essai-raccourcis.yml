@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['unites 60','messages 400','menu 900','autres 1200','revient 1400','ecrans 900']
+        lot: ['unites 60','menu 900','capture 700','autres 1200','revient 1400','ecrans 900','memoire 500']
         exclude:
           - {machine: windows-11-arm, lot: 'ecrans 900'}
     runs-on: ${{ matrix.machine }}
@@ -37,6 +37,12 @@ jobs:
           case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; exit 0;; esac
           sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml; cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
+      - name: La version d'avant
+        if: startsWith(matrix.lot, 'memoire')
+        timeout-minutes: 12
+        run: |
+          git fetch -q --depth 1 origin 6af318b90392d95694481741a325ce9fc73db965; git worktree add -q -f --detach ../avant 6af318b90392d95694481741a325ce9fc73db965
+          cd ../avant/Rust/barre && sed -i 's/^lto = "fat"/lto = "thin"/' Cargo.toml && cargo build --release 2>&1 | tail -3 && cp target/release/Barre.exe "$GITHUB_WORKSPACE/prog/avant.exe"
       - name: Écrans virtuels
         if: startsWith(matrix.lot, 'ecrans')
         timeout-minutes: 14

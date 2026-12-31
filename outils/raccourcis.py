@@ -178,8 +178,8 @@ def essai_menu():
             if any('installées' in l.replace('&','') for l in v): ouvert=x; break
     verifier('clic droit sur le logo : le même menu',ouvert,ouvert)
     if ouvert: clic_droit(ouvert,y); time.sleep(.6); photo('menu-x-clic-droit'); presser(0,0x1B); time.sleep(.3)
-    presser(WIN,0x44); time.sleep(1); f=u.GetShellWindow(); u.SetForegroundWindow(f); r=rect(f); souris(r[2]-60,300); bouton(2); bouton(4); time.sleep(.3); dire('devant',classe(u.GetForegroundWindow() or 0)); presser(AL,0x73); t=attendre(menus,4); verifier('Alt + F4 sur le bureau : le menu pour éteindre',t and lire_menu(menus()[0]),menus() and lire_menu(menus()[0])); photo('alt-f4-bureau'); presser(0,0x1B); presser(WIN,0x44); verifier('et le bureau est toujours là',bureau_a_nous())
-    theme(True); dire('AppsUseLightTheme',ps1('(Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize) | Select-Object AppsUseLightTheme,SystemUsesLightTheme | Format-List')); [u.PostMessageW(f,0x10,0,0) for f in fen('Notepad')]; time.sleep(2); en_attente(20); devant_note(); presser(WIN,0x58); time.sleep(1); photo('menu-x-sombre'); dire('barre de titre du Bloc-notes, pour voir que le thème est passé',classe(u.GetForegroundWindow() or 0)); presser(0,0x44); time.sleep(.6); photo('menu-x-sombre-arreter'); presser(0,0x1B); presser(0,0x1B); theme(False)
+    presser(WIN,0x44); time.sleep(1); f=u.GetShellWindow(); u.SetForegroundWindow(f); r=rect(f); souris(r[2]-60,300); bouton(2); bouton(4); time.sleep(.3); dire('devant',classe(u.GetForegroundWindow() or 0)); presser(AL,0x73); t=attendre(menus,4); verifier('Alt + F4 sur le bureau : le menu pour éteindre',t and lire_menu(menus()[0]),menus() and lire_menu(menus()[0])); photo('alt-f4-bureau'); presser(0,0x1B); time.sleep(.5); verifier('Échap referme ce menu aussi',not menus()); presser(WIN,0x44); verifier('et le bureau est toujours là',bureau_a_nous())
+    theme(True); dire('AppsUseLightTheme',ps1('(Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize) | Select-Object AppsUseLightTheme,SystemUsesLightTheme | Format-List')); [u.PostMessageW(f,0x10,0,0) for f in fen('Notepad')]; time.sleep(2); en_attente(20); devant_note(); presser(WIN,0x58); t=attendre(menus,4); time.sleep(.6); verifier('le menu s\'ouvre en thème sombre',t); photo('menu-x-sombre'); dire('barre de titre du Bloc-notes, pour voir que le thème est passé',classe(u.GetForegroundWindow() or 0)); presser(0,0x44); time.sleep(.6); photo('menu-x-sombre-arreter'); presser(0,0x1B); presser(0,0x1B); theme(False)
     time.sleep(8); memoire('après'); journal(20)
 def images(): return sorted((x for x in os.listdir(IMAGES) if x.endswith('.png')),key=lambda x: os.path.getmtime(os.path.join(IMAGES,x))) if os.path.isdir(IMAGES) else []
 def formats_la(): u.OpenClipboard(None); u.EmptyClipboard(); u.CloseClipboard()
@@ -210,7 +210,7 @@ def essai_autres():
     place(); memoire('avant'); dire('prises',[n for n,x in table('avec la barre').items() if x=='prise'])
     PHOTOS.update({'Win+Ctrl+S','Win+N','Win+B','Win+T','Win+Z','Win+Tab','Ctrl+Alt+Tab','Win+Alt+1','Win+Ctrl+D','Win+,','Win+Origine','Win+Alt+haut','Win+U','Win+Alt+D'})
     tour('barre',[x for x in L if x[0] not in REVIENNENT and x[0] not in('Win+E','Win+Maj+S','Win+Ctrl+F4')])
-    ps1("$l=New-WinUserLanguageList fr-FR; $l.Add('en-US'); Set-WinUserLanguageList $l -Force"); time.sleep(3); devant_note(); f=u.GetForegroundWindow(); q=lambda: hex(u.GetKeyboardLayout(u.GetWindowThreadProcessId(f,None))); u1=q(); presser(WIN|CT|AL,0x20); time.sleep(.9); u2=q(); photo('barre-langue'); time.sleep(2.5); presser(WIN|CT|AL,0x20); time.sleep(1); verifier('Ctrl + Alt + Windows + Espace change la langue du clavier, puis revient',u1!=u2 and q()==u1,(u1,u2,q()))
+    ps1("$l=New-WinUserLanguageList fr-FR; $l.Add('en-US'); Set-WinUserLanguageList $l -Force"); time.sleep(3); devant_note(); f=u.GetForegroundWindow(); q=lambda: hex(u.GetKeyboardLayout(u.GetWindowThreadProcessId(f,None))); u1=q(); presser(WIN,0x20); time.sleep(.9); u2=q(); photo('barre-langue'); time.sleep(2.5); presser(WIN|MA,0x20); time.sleep(1); verifier('Windows + Espace change la langue du clavier, puis revient',u1!=u2 and q()==u1,(u1,u2,q()))
     for nom,m,vk in ('Win+Ctrl+L',WIN|CT,0x4C),: devant_note(); a=vue(); presser(m,vk); time.sleep(5); dire(nom,diff(a,vue()) or 'rien'); photo('barre-sous-titres'); nettoyer(a); [tuer(x['pid']) for x in des('LiveCaptions.exe')+des('VoiceAccess.exe')]
     devant_note(); presser(WIN|CT,0x44); time.sleep(.9); photo('barre-bureaux-virtuels')
     devant_note(); n=fen('Notepad')[0]; ke(0x5B,0); time.sleep(.05); ke(0xBC,0); time.sleep(.05); ke(0xBC,1); time.sleep(.8); a=bool(u.IsIconic(H(n))); photo('barre-virgule'); ke(0x5B,1); time.sleep(.8); verifier('Windows + virgule : le bureau tant que la touche est tenue',a and not u.IsIconic(H(n)),(a,bool(u.IsIconic(H(n))))); verifier('et le menu ne s\'ouvre pas en relâchant',not [f for f in fenetres() if 'recherche' in texte(f) and classe(f)=='OptiMonor.Barre'])
@@ -324,7 +324,15 @@ def essai_messages():
     threading.Thread(target=fil,daemon=True).start(); time.sleep(3); BRUITM={'0x84','0x20','0x200','0xa0','0x2a3','0x2a2','0xf','0x85','0x14','0xd','0xe'}
     for n,m,vk in MUETTES+[('Win seule',0,0x5B)]:
         devant_note(); time.sleep(.5); vus.clear(); presser(m,vk); time.sleep(1.5); dire('message',n,[x for x in vus if x[1] not in BRUITM][:14] or 'aucun')
-f_={'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
+def essai_memoire():
+    # Au repos, la version d'avant et celle-ci, chacune trois fois.
+    global BARRE
+    ici=BARRE
+    for tour_ in range(3):
+        for nom,quoi in ('avant',os.path.abspath('prog/avant.exe')),('maintenant',ici):
+            BARRE=quoi; ecrire_ini(Remplacer=1); S.Popen([quoi,'--langue','fr','--donnees',D],creationflags=0x8,**RIEN); t=prise(60); time.sleep(25); v=[x for x in processus() if x['nom'].lower() in('barre.exe','avant.exe')]; dire('MEMOIRE',nom,'privée',sum(x['privee'] for x in v),'présente',sum(x['presente'] for x in v),[(x['privee'],x['presente']) for x in v]); S.run([quoi,'--quitter','--donnees',D],timeout=40,**RIEN); attendre(explorateur_la,20); time.sleep(5)
+    BARRE=ici
+f_={'memoire':essai_memoire,'messages':essai_messages,'ecrans':essai_ecrans,'balayage':essai_balayage,'menu':essai_menu,'capture':essai_capture,'autres':essai_autres,'revient':essai_revient,'ouvertures2':essai_ouvertures2}.get(ETAPE)
 if f_:
     try: f_()
     except Exception:

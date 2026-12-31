@@ -77,7 +77,7 @@ fn lire(carte: &ID3D11Device, o: &IDXGIOutput5, d: &DXGI_OUTPUT_DESC1, blanc: f3
     let (l, h) = ((d.DesktopCoordinates.right - d.DesktopCoordinates.left) as usize, (d.DesktopCoordinates.bottom - d.DesktopCoordinates.top) as usize);
     unsafe {
         let c = carte.GetImmediateContext()?;
-        let copie = o.DuplicateOutput1(carte, 0, &[DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_B8G8R8A8_UNORM])?;
+        let copie = o.DuplicateOutput1(carte, 0, &[DXGI_FORMAT_R16G16B16A16_FLOAT])?;
         let mut image: Option<ID3D11Texture2D> = None;
         // La première image arrive parfois avant que Windows ne l'ait remplie.
         for _ in 0..5 {
@@ -106,26 +106,18 @@ fn lire(carte: &ID3D11Device, o: &IDXGIOutput5, d: &DXGI_OUTPUT_DESC1, blanc: f3
         image.GetDesc(&mut q);
         // Un écran debout est rendu couché.
         let couche = matches!(d.Rotation, DXGI_MODE_ROTATION_ROTATE90 | DXGI_MODE_ROTATION_ROTATE270);
-        if (q.Width as usize, q.Height as usize) != if couche { (h, l) } else { (l, h) } {
-            return Err(Error::new(E_FAIL, "taille inattendue"));
+        if q.Format != DXGI_FORMAT_R16G16B16A16_FLOAT || (q.Width as usize, q.Height as usize) != if couche { (h, l) } else { (l, h) } {
+            return Err(Error::new(E_FAIL, "image inattendue"));
         }
         let mut m = D3D11_MAPPED_SUBRESOURCE::default();
         c.Map(&image, 0, D3D11_MAP_READ, 0, Some(&mut m))?;
         let mut v = Vec::with_capacity(l * h);
-        let fin = q.Format == DXGI_FORMAT_R16G16B16A16_FLOAT;
-        let table = if fin { table(blanc) } else { vec![] };
+        let table = table(blanc);
         for y in 0..h {
-            let ou = |x| {
-                let (x, y) = couchee(d.Rotation, (x, y), (l, h));
-                (m.pData as *const u8).add(y * m.RowPitch as usize + x * if fin { 8 } else { 4 })
-            };
             v.extend((0..l).map(|x| {
-                if fin {
-                    let p = (ou(x) as *const [u16; 4]).read().map(|c| table[c as usize]);
-                    (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32
-                } else {
-                    (ou(x) as *const u32).read() & 0xff_ffff
-                }
+                let (x, y) = couchee(d.Rotation, (x, y), (l, h));
+                let p = ((m.pData as *const u8).add(y * m.RowPitch as usize) as *const [u16; 4]).add(x).read().map(|c| table[c as usize]);
+                (p[0] as u32) << 16 | (p[1] as u32) << 8 | p[2] as u32
             }));
         }
         c.Unmap(&image, 0);
