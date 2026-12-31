@@ -1,0 +1,17 @@
+début controle
+03:32:00 WINDOWS {'ProductName': 'Windows Server 2025 Datacenter', 'DisplayVersion': '24H2', 'CurrentBuild': '26100', 'UBR': 34034, 'EditionID': 'ServerDatacenter'}
+03:32:04 son : The command was successfully executed.
+1
+Running
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\controle.py", line 13, in <module>
+    etat('au départ'); ok=simple('départ',4)
+    ^^^^^^^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\controle.py", line 6, in etat
+    def etat(q): dire('  ',q,'| shell',etat_shell(),'| calme',calme_wnf(),'| officiel',mode_neuf(),'| dessinateur',modules('NotificationController'))
+                                                                                       ^^^^^^^^^^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\controle.py", line 5, in mode_neuf
+    r=subprocess.run([sys.executable,'-c','from winrt.windows.ui.notifications import ToastNotificationManager as T;print(int(T.get_default().notification_mode))'],capture_output=True,text=True); return (r.stdout or r.stderr[-200:]).strip()
+      ^^^^^^^^^^
+NameError: name 'subprocess' is not defined. Did you forget to import 'subprocess'?
+code de fin : 1
