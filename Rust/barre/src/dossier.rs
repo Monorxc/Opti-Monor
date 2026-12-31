@@ -55,10 +55,16 @@ pub fn est_l_explorateur(quoi: &str) -> bool {
     q.ends_with("\\explorer.exe") || q == "explorer.exe" || q.ends_with("microsoft.windows.explorer") || q.ends_with("\\file explorer.lnk")
 }
 
+/// La Corbeille. Avec notre explorateur, c'est lui : celle de Windows relance explorer.exe, que la barre vient de fermer.
+#[cfg_attr(feature = "scenario", allow(dead_code))]
+pub fn est_la_corbeille(quoi: &str) -> bool {
+    ["::{645FF040-5081-101B-9F08-00AA002F954E}", "shell:::{645FF040-5081-101B-9F08-00AA002F954E}", "shell:RecycleBinFolder"].iter().any(|x| x.eq_ignore_ascii_case(quoi))
+}
+
 /// Est-ce un dossier, et pas un programme ou une page de réglages ?
 #[cfg_attr(feature = "scenario", allow(dead_code))]
 pub fn en_est_un(quoi: &str) -> bool {
-    quoi == CE_PC || quoi.get(1..3) == Some(":\\") && Path::new(quoi).is_dir() || quoi.starts_with("\\\\") && Path::new(quoi).is_dir()
+    quoi == CE_PC || est_la_corbeille(quoi) || quoi.get(1..3) == Some(":\\") && Path::new(quoi).is_dir() || quoi.starts_with("\\\\") && Path::new(quoi).is_dir()
 }
 /// Le programme choisi, s'il existe encore.
 pub fn choisi(programme: Option<&str>) -> Option<PathBuf> {
@@ -67,9 +73,13 @@ pub fn choisi(programme: Option<&str>) -> Option<PathBuf> {
         p => Some(PathBuf::from(p)).filter(|p| p.is_file()),
     }
 }
+/// Le programme pour cet endroit-là : la Corbeille va toujours dans le nôtre s'il est là, un autre ne saurait pas forcément l'ouvrir.
+pub fn pour(quoi: &str, programme: Option<&str>) -> Option<PathBuf> {
+    if est_la_corbeille(quoi) { le_notre() } else { choisi(programme) }
+}
 /// Ouvre ce dossier. Vrai si le programme choisi, ou Windows, a accepté.
 pub fn ouvrir(quoi: &str, programme: Option<&str>) -> bool {
-    if let Some(p) = choisi(programme) {
+    if let Some(p) = pour(quoi, programme) {
         let mut c = Command::new(&p);
         if quoi != CE_PC && !est_l_explorateur(quoi) {
             c.arg(quoi);
@@ -94,6 +104,15 @@ mod essais {
             assert!(est_l_explorateur(q), "{q}");
         }
         assert!(!est_l_explorateur("C:\\Jeux\\iexplorer.exe") && !est_l_explorateur("C:\\Windows"));
+    }
+    #[test]
+    fn la_corbeille_dans_le_notre() {
+        for q in ["::{645FF040-5081-101B-9F08-00AA002F954E}", "::{645ff040-5081-101b-9f08-00aa002f954e}", "shell:RecycleBinFolder"] {
+            assert!(est_la_corbeille(q) && en_est_un(q) && !est_l_explorateur(q), "{q}");
+            assert_eq!(pour(q, Some("C:\\Windows\\notepad.exe")), le_notre(), "jamais dans un autre programme");
+        }
+        assert!(!est_la_corbeille(CE_PC) && !est_la_corbeille("C:\\$Recycle.Bin") && !est_la_corbeille(""));
+        assert_eq!(pour("C:\\Windows", Some("C:\\Windows\\notepad.exe")), Some(PathBuf::from("C:\\Windows\\notepad.exe")), "un dossier : celui de la personne");
     }
     #[test]
     fn trouve_celui_d_opti_monor() {

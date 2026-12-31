@@ -135,7 +135,7 @@ impl Panneau {
 }
 
 /// Place de la fenêtre du panneau : le plus grand qu'il puisse être.
-const FENETRE: (f32, f32) = (460.0, 640.0);
+pub const FENETRE: (f32, f32) = (460.0, 640.0);
 /// « Modifier la barre » : sa largeur, ses marges, et où commencent ses lignes.
 pub const REGLAGES: f32 = 440.0;
 pub const COTE: f32 = 18.0;

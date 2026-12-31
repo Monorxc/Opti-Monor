@@ -1669,7 +1669,7 @@ impl Barre {
         #[cfg(not(feature = "scenario"))]
         {
             // Un dossier passe toujours par le même endroit, avec le programme au choix.
-            let choisi = crate::dossier::choisi(self.reglages.dossiers.as_deref());
+            let choisi = crate::dossier::pour(quoi, self.reglages.dossiers.as_deref());
             match choisi.filter(|_| crate::dossier::en_est_un(quoi) || crate::dossier::est_l_explorateur(quoi)) {
                 Some(_) => drop(crate::dossier::ouvrir(quoi, self.reglages.dossiers.as_deref())),
                 None => self.c.ouvrir(quoi),

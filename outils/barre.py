@@ -971,7 +971,7 @@ if ETAPE=='jeutard':
     for quel,exe in (('avant',os.path.abspath('prog/vieille/Barre.exe')),('après',NEUVE)):
         if not os.path.exists(exe): continue
         BARRE=exe; verifier=vraie if quel=='après' else (lambda q,ok,d='': dire('AVANT','bon' if ok else 'RATÉ',q,d))
-        for tour in range(3):
+        for tour in range(4):
             titre(f"{quel}, tour {tour+1} : l'Explorateur, figé, ne part que bien après"); propre(); fige=False
             for essai in range(6):
                 n0=len(lignes_j()); p=pid_de(barre_windows()); h=k.OpenProcess(0x1F0FFF,False,p); ecrire_ini(Remplacer=1); lancer(); d=time.time()
@@ -982,7 +982,16 @@ if ETAPE=='jeutard':
                 if barre_windows(): fige=True; break
                 nt.NtResumeProcess(h); dire('déjà parti, essai',essai); attendre(bureau_a_nous,20); propre()
             if not fige: dire('jamais figé à temps',notes()); continue
-            t=attendre(lambda: any('ne part pas' in x for x in lignes_j()[n0:]),30); dire('renoncé après',t); time.sleep(3); nt.NtResumeProcess(h); d=time.time(); t=attendre(lambda: not barre_windows(),20,.02); dire('parti pour de bon après',t,'son programme vit encore :',vit(p))
+            t=attendre(lambda: any('ne part pas' in x for x in lignes_j()[n0:]),30); dire('renoncé après',t); time.sleep(3)
+            if tour:
+                # Figé une deuxième fois, juste après avoir rendu sa barre et son bureau : son programme garde la place du suivant.
+                moi=k.GetCurrentProcess(); C.windll.winmm.timeBeginPeriod(1); k.SetProcessAffinityMask(h,1); k.SetPriorityClass(h,0x40); k.SetProcessAffinityMask(moi,1); k.SetPriorityClass(moi,0x80); d=time.time(); nt.NtResumeProcess(h)
+                while time.time()-d<20:
+                    f=u.GetShellWindow()
+                    if not barre_windows() and (not f or pid_de(f)!=p): nt.NtSuspendProcess(h); break
+                    time.sleep(.0005)
+                k.SetPriorityClass(moi,0x20); k.SetProcessAffinityMask(moi,3); c_=W.DWORD(); k.GetExitCodeProcess(C.c_void_p(h),C.byref(c_)); dire('parti, puis figé après',round(time.time()-d,2),'son programme vit encore :',vit(p),'code',c_.value)
+            else: nt.NtResumeProcess(h); d=time.time(); t=attendre(lambda: not barre_windows(),20,.02); dire('parti pour de bon après',t,'son programme vit encore :',vit(p))
             t=attendre(lui_la,50,.05); verifier(f"{quel}, tour {tour+1} : la barre et le bureau de Windows sont revenus",t is not None,t); time.sleep(15); verifier(f'{quel}, tour {tour+1} : ils y restent, sans dossier ouvert ni relances en trop',lui_la() and not fen('CabinetWClass') and relances(n0)<=2,(lui_la(),len(fen('CabinetWClass')),relances(n0))); photo(f'{quel}-{tour+1}'); [print('      ',x) for x in lignes_j()[n0:]]
         titre(f"{quel} : l'Explorateur ne peut plus s'ouvrir du tout"); propre(); n0=len(lignes_j()); ecrire_ini(Remplacer=1,Explorateur=1); lancer(); attendre(lambda: principale()[0],20); time.sleep(12); dire('barre là',principale(),'Explorateur là',lui_la())
         empecher(True); q=k.OpenProcess(1,False,pid_de(barre_windows())); k.TerminateProcess(q,1); time.sleep(75); r=relances(n0); dire('relances en 75 s',r); photo(f'{quel}-perdu')

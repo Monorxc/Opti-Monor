@@ -14,8 +14,9 @@ use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
-/// Hauteur d'écran préparée : la barre et son panneau.
-pub const BANDE: f32 = 680.0;
+/// Hauteur d'écran préparée : la barre la plus haute, ce qui l'entoure, et le plus grand panneau. Au-delà, le verre n'a que sa couleur unie.
+pub const BANDE: f32 = 744.0;
+const _: () = assert!(BANDE >= crate::panneau::FENETRE.1 + 72.0 + 24.0 + 8.0);
 const BLEU: u32 = 0x4aa3ff;
 const ORANGE: u32 = 0xff7a45;
 /// Sans fond d'écran lisible.
