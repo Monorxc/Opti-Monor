@@ -99,11 +99,14 @@ pub fn basculer(sorte: Sorte) -> Result<()> {
         return Ok(());
     }
     let mut cible = avant.map_or_else(|| unsafe { GetForegroundWindow() }.0 as isize, |a| a.1);
-    if cible != 0 && fenetres::a_nous(h(cible)) {
+    if au_bureau(h(cible)) {
+        cible = 0;
+    } else if fenetres::a_nous(h(cible)) {
         // La recherche ou un panneau de la barre : la dernière fenêtre d'avant.
         cible = avec(chef(), |b| b.c.recentes.borrow().first().copied()).flatten().unwrap_or(0);
     }
-    if au_bureau(h(cible)) || !fenetres::existe(cible) {
+    // Réduite, elle prendrait ce qu'on lui écrit sans que rien ne se voie.
+    if !fenetres::visible(cible) {
         cible = 0;
     }
     montrer(sorte, cible, None)
