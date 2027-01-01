@@ -144,6 +144,46 @@ pub fn ouvrir(quoi: &str) -> bool {
         true
     })
 }
+/// Demandées par un autre programme, et restées masquées.
+static MASQUEES: Mutex<Vec<isize>> = Mutex::new(vec![]);
+/// Un autre programme demande `ms-settings:` ou la Calculatrice sans passer par nous : elle démarre, sa fenêtre s'ouvre, et Windows la garde
+/// masquée faute de quelqu'un pour la montrer (mesuré). C'est à ça que la demande se voit.
+pub fn remarquer(f: HWND) {
+    if interface::etat() != interface::Etat::Tenue || la() || fenetres::classe(f) != "Windows.UI.Core.CoreWindow" {
+        return;
+    }
+    MASQUEES.lock().unwrap_or_else(|e| e.into_inner()).push(f.0 as isize);
+    // Hors de cette annonce, et le temps que sa page s'ouvre.
+    unsafe { SetTimer(None, 0, 300, Some(les_montrer)) };
+}
+unsafe extern "system" fn les_montrer(_: HWND, _: u32, minuterie: usize, _: u32) {
+    let _ = KillTimer(None, minuterie);
+    let v = std::mem::take(&mut *MASQUEES.lock().unwrap_or_else(|e| e.into_inner()));
+    if interface::etat() != interface::Etat::Tenue || la() {
+        return;
+    }
+    for f in v.into_iter().map(fenetres::h).filter(|f| IsWindowVisible(*f).as_bool() && fenetres::masquee(*f)) {
+        let pid = interface::programme(f);
+        if let Some(id) = identite(pid).filter(|_| fenetres::chemin(pid).is_some_and(|c| a_montrer(&c))) {
+            noter("une application du Store demandée par un autre programme : elle va se montrer");
+            interface::faire_revenir_pour(&format!("shell:AppsFolder\\{id}"));
+        }
+    }
+}
+/// Le menu Démarrer, la recherche, le clavier à l'écran : des morceaux de Windows, faits pour rester cachés.
+fn a_montrer(chemin: &str) -> bool {
+    !chemin.to_lowercase().contains("\\systemapps\\")
+}
+fn identite(pid: u32) -> Option<String> {
+    use windows::Win32::Storage::Packaging::Appx::GetApplicationUserModelId;
+    unsafe {
+        let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let (mut n, mut b) = (256, [0u16; 256]);
+        let r = GetApplicationUserModelId(p, &mut n, Some(PWSTR(b.as_mut_ptr())));
+        let _ = CloseHandle(p);
+        (r.is_ok() && n > 1).then(|| String::from_utf16_lossy(&b[..n as usize - 1]))
+    }
+}
 impl Hote {
     fn passer(&mut self, e: Etape) {
         (self.etape, self.depuis) = (e, Instant::now());

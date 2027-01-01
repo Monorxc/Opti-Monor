@@ -40,6 +40,9 @@ unsafe extern "system" fn nouvelle(_: HWINEVENTHOOK, quoi: u32, f: HWND, objet: 
     if objet != OBJID_WINDOW.0 || enfant != 0 || f.is_invalid() {
         return;
     }
+    if quoi == EVENT_OBJECT_SHOW {
+        return crate::magasin::remarquer(f);
+    }
     if quoi == EVENT_SYSTEM_FOREGROUND {
         crate::remplacer::jeter_un_oeil();
     }
@@ -61,7 +64,7 @@ impl Crochets {
     pub fn poser(chef: HWND) -> Crochets {
         CHEF.store(chef.0 as isize, Ordering::Relaxed);
         let un = |a: u32, b: u32| unsafe { SetWinEventHook(a, b, None, Some(nouvelle), 0, 0, WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS) };
-        let fixes = [(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND), (EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND), (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND), (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED)].map(|(a, b)| un(a, b)).into_iter().filter(|h| !h.is_invalid()).collect();
+        let fixes = [(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND), (EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZEEND), (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND), (EVENT_OBJECT_CLOAKED, EVENT_OBJECT_UNCLOAKED), (EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW)].map(|(a, b)| un(a, b)).into_iter().filter(|h| !h.is_invalid()).collect();
         Crochets { fixes, devant: None }
     }
     /// Une autre fenêtre est passée devant : c'est elle qu'on suit.

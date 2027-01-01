@@ -173,28 +173,40 @@ if PARTIE=='tiers':
     def lignes(): 
         try: return {x['ProcessId']:x['CommandLine'] for x in json.loads(ps1("ConvertTo-Json @(Get-CimInstance Win32_Process | select ProcessId,CommandLine)",40))}
         except Exception as e: return {}
+    import threading; ANN=[]
+    def ecouter():
+        T=C.WINFUNCTYPE(None,C.c_void_p,W.DWORD,H,W.LONG,W.LONG,W.DWORD,W.DWORD); u.SetWinEventHook.argtypes=[W.UINT,W.UINT,C.c_void_p,T,W.DWORD,W.DWORD,W.UINT]; u.SetWinEventHook.restype=C.c_void_p
+        def un(h,e,f,o_,en,fil,t): f and o_==0 and ANN.append((time.time(),e,f,classe(f),pid_de(f),masquee(f)))
+        global GARDE; GARDE=T(un); [u.SetWinEventHook(a,b,None,GARDE,0,0,0) for a,b in((3,3),(0x8000,0x8003),(0x8017,0x8018))]; m=W.MSG()
+        while u.GetMessageW(C.byref(m),None,0,0)>0: u.DispatchMessageW(C.byref(m))
+    threading.Thread(target=ecouter,daemon=True).start()
+    def noyaux():
+        v=[]; f=None
+        while (f:=u.FindWindowExW(None,f,'Windows.UI.Core.CoreWindow',None)) and len(v)<60: v.append(f)
+        return v
     def montrer(q,voie,s=6,apres=None):
         titre(f'{q} ({voie})'); P0={x['pid'] for x in processus()}; F0={f:(bool(u.IsWindowVisible(f)),masquee(f),texte(f)) for f in fenetres(False)}; rep=os.path.abspath('rep-tiers.txt'); os.path.exists(rep) and os.remove(rep)
-        d=time.time(); p=S.Popen([sys.executable,'-S',LANCEUR,voie,q,rep],**RIEN); VP=set(); VF=dict(F0); fait=False
+        d=time.time(); p=S.Popen([sys.executable,'-S',LANCEUR,voie,q,rep],**RIEN); VP=set(); VF=dict(F0); fait=False; ANN.clear(); VN={f:(bool(u.IsWindowVisible(f)),masquee(f),texte(f)) for f in noyaux()}
         while time.time()-d<s:
             for x in processus():
                 if x['pid'] not in P0 and x['pid'] not in VP and x['nom'] not in('python.exe','conhost.exe'): VP.add(x['pid']); dire(f'{time.time()-d:.2f} programme',x['nom'],x['pid'],'père',nom_de(x['pere']))
             for f in fenetres(False):
                 e=(bool(u.IsWindowVisible(f)),masquee(f),texte(f))
                 if VF.get(f)!=e: VF[f]=e; dire(f'{time.time()-d:.2f} fenêtre',f,classe(f),e,nom_de(pid_de(f)),pid_de(f))
+            for f in noyaux():
+                e=(bool(u.IsWindowVisible(f)),masquee(f),texte(f))
+                if VN.get(f)!=e: VN[f]=e; dire(f'{time.time()-d:.2f} CŒUR',f,e,nom_de(pid_de(f)),pid_de(f))
+            while ANN:
+                x=ANN.pop(0)
+                if x[4] in VP or x[3].startswith(('Windows.UI.Core','ApplicationFrame')): dire(f'{x[0]-d:.2f} annonce {x[1]:#x}',*x[2:])
             if not fait and p.poll() is not None: fait=True; dire(f'{time.time()-d:.2f} réponse',open(rep).read() if os.path.exists(rep) else None)
             time.sleep(.02)
-        L=lignes(); [dire('commande',i,L.get(i)) for i in VP if L.get(i)]
         if apres:
             dire('puis',apres); r=ouvrir(apres,GESTES[apres],garder=True); time.sleep(4); dire({x:y for x,y in r.items() if x!='f'},'à l\'écran',decrire(cadre_ouvert())); photo('tiers-'+re.sub('[^a-z]','',q)[:12]); tout_fermer(); dire('repos',repos())
+        dire('À LA FIN',decrire(cadre_ouvert()),etat(),'réponse',open(rep).read() if os.path.exists(rep) else None); photo('fin-'+re.sub('[^a-z]','',q)[:12]+voie); tout_fermer(); time.sleep(1); dire('fermées, reste',decrire(cadre_ouvert())); dire('repos',repos(70)); time.sleep(12); dire('douze secondes après',etat(),decrire(cadre_ouvert())); journal(6)
         silence('taskkill','/f','/im','SystemSettings.exe'); time.sleep(1); dire(etat())
-    c=de('WindowsCalculator'); montrer('ms-settings:display','execute'); montrer('ms-settings:','execute',6,'Paramètres'); 
-    if c: montrer('calculator:','execute'); montrer(c['id'],'active'); montrer('ms-settings:display','execute',6,'Calculatrice'); montrer('ms-windows-store:','execute')
-    montrer('ms-settings:about','alias')
-    titre('Touche Windows et hôte : la fenêtre prise, le reste suivi'); r=ouvrir('Paramètres',GESTES['Paramètres'],garder=True); rep=os.path.abspath('rep-task.txt'); p=S.Popen([sys.executable,os.path.join(ICI,'taskman.py'),rep,'25'],**RIEN); time.sleep(3)
-    touches(0x5B); time.sleep(2); dire('devant après la touche',court_nom(u.GetForegroundWindow()),texte(u.GetForegroundWindow() or 0)); touches(0x1B); time.sleep(1); tout_fermer(); time.sleep(2); r=ouvrir('Paramètres',GESTES['Paramètres']); dire('Paramètres ensuite',r['t'],r['vu'])
-    if c: r=ouvrir('Calculatrice',GESTES['Calculatrice']); dire('Calculatrice ensuite',r['t'],r['vu'])
-    p.wait(40); print(open(rep).read()); tout_fermer(); dire('repos',repos())
+    c=de('WindowsCalculator'); montrer('ms-settings:display','execute',12); montrer('ms-settings:sound','execute',12); 
+    if c: montrer('calculator:','execute',12); montrer(c['id'],'active',12)
 if PARTIE=='cas':
     titre('Deux d\'un coup, rien d\'ouvert avant'); avant=montrees(); touches(0x5B,0x49); time.sleep(.15); GESTES['Calculatrice' if 'Calculatrice' in GESTES else 'Terminal'](); d=time.time(); q=lambda: [f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]; attendre(lambda: len(q())>1,30); verifier('les deux sont là',len(q())>1,(round(time.time()-d,2),decrire(q()),etat())); photo('deux'); fermer(q()); repos()
     titre('Une grosse copie vers le Bureau, faite par notre bureau')
