@@ -203,7 +203,7 @@ if PARTIE=='tiers':
             time.sleep(.02)
         if apres:
             dire('puis',apres); r=ouvrir(apres,GESTES[apres],garder=True); time.sleep(4); dire({x:y for x,y in r.items() if x!='f'},'à l\'écran',decrire(cadre_ouvert())); photo('tiers-'+re.sub('[^a-z]','',q)[:12]); tout_fermer(); dire('repos',repos())
-        dire('À LA FIN',decrire(cadre_ouvert()),etat(),'réponse',open(rep).read() if os.path.exists(rep) else None); photo('fin-'+re.sub('[^a-z]','',q)[:12]+voie); tout_fermer(); time.sleep(1); dire('fermées, reste',decrire(cadre_ouvert())); dire('repos',repos(70)); time.sleep(12); dire('douze secondes après',etat(),decrire(cadre_ouvert())); journal(6)
+        dire('À LA FIN',decrire(cadre_ouvert()),'programmes',[x['nom'] for x in processus() if x['nom'] in('SystemSettings.exe','CalculatorApp.exe')],'cadres visibles',len([f for f in fenetres(False) if classe(f)=='ApplicationFrameWindow' and u.IsWindowVisible(f) and not masquee(f)]),etat(),'réponse',open(rep).read() if os.path.exists(rep) else None); photo('fin-'+re.sub('[^a-z]','',q)[:12]+voie); tout_fermer(); time.sleep(1); dire('fermées, reste',decrire(cadre_ouvert())); dire('repos',repos(70)); time.sleep(12); dire('douze secondes après',etat(),decrire(cadre_ouvert())); journal(6)
         if not garder: silence('taskkill','/f','/im','SystemSettings.exe'); time.sleep(1); dire(etat())
     c=de('WindowsCalculator'); montrer('ms-settings:display','execute',12,garder=True); montrer('ms-settings:sound','execute',12); montrer('ms-settings:about','alias',12); 
     if c: montrer('calculator:','execute',12); montrer(c['id'],'active',12)

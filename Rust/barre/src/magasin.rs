@@ -144,13 +144,15 @@ pub fn ouvrir(quoi: &str) -> bool {
         true
     })
 }
+/// Ce qu'un autre programme a demandé, et que Windows a déjà démarré.
+static DEJA: Mutex<Vec<String>> = Mutex::new(vec![]);
 /// Les programmes du Store qui viennent de démarrer sans qu'on l'ait demandé.
 static DEMARRES: Mutex<Vec<u32>> = Mutex::new(vec![]);
 /// Un autre programme demande `ms-settings:` ou la Calculatrice sans passer par nous : elle démarre, et Windows ne la montre pas, faute de
 /// quelqu'un pour le faire. Selon le Windows, sa fenêtre reste masquée (Server 2025) ou n'est même pas créée (Windows 11) ; celle-ci, à elle
 /// seule et jamais visible, l'est toujours (mesuré). C'est à ça que la demande se voit.
 pub fn remarquer(f: HWND) {
-    if interface::etat() != interface::Etat::Tenue || la() || !matches!(fenetres::classe(f).as_str(), "XAMLMessageWindowClass" | "Windows.UI.Core.CoreWindow") {
+    if interface::etat() != interface::Etat::Tenue || pretee() || !matches!(fenetres::classe(f).as_str(), "XAMLMessageWindowClass" | "Windows.UI.Core.CoreWindow") {
         return;
     }
     let pid = interface::programme(f);
@@ -164,7 +166,7 @@ pub fn remarquer(f: HWND) {
 unsafe extern "system" fn les_montrer(_: HWND, _: u32, minuterie: usize, _: u32) {
     let _ = KillTimer(None, minuterie);
     let v = std::mem::take(&mut *DEMARRES.lock().unwrap_or_else(|e| e.into_inner()));
-    if interface::etat() != interface::Etat::Tenue || la() {
+    if interface::etat() != interface::Etat::Tenue || pretee() {
         return;
     }
     for pid in v {
@@ -173,6 +175,7 @@ unsafe extern "system" fn les_montrer(_: HWND, _: u32, minuterie: usize, _: u32)
         // Jamais par-dessus un jeu : certaines démarrent d'elles-mêmes.
         if besoin(&quoi) && !crate::batterie::un_jeu_devant() {
             noter("une application du Store demandée par un autre programme : elle va se montrer");
+            DEJA.lock().unwrap_or_else(|e| e.into_inner()).push(quoi.clone());
             interface::faire_revenir_pour(&quoi);
         }
     }
@@ -217,6 +220,7 @@ impl Hote {
         noter(&format!("applications du Store : {pourquoi}, l'Explorateur revient les ouvrir ({n} sur {ECHECS})"));
         self.arreter();
         self.passer(Etape::Rien);
+        DEJA.lock().unwrap_or_else(|e| e.into_inner()).clear();
         std::mem::take(&mut A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()))
     }
 }
@@ -317,8 +321,12 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     h.passer(Etape::La);
                     h.revenir(500);
                     let v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
-                    h.a_revoir = Some((v.clone(), Instant::now(), 0, ouvertes()));
-                    return Some(v);
+                    // Ce qu'un autre programme a demandé est déjà en route : il se montre de lui-même, sinon il est demandé à son tour.
+                    let deja = std::mem::take(&mut *DEJA.lock().unwrap_or_else(|e| e.into_inner()));
+                    let v2: Vec<_> = v.iter().filter(|q| !deja.contains(q)).cloned().collect();
+                    let avant = if v2.is_empty() { vec![] } else { ouvertes() };
+                    h.a_revoir = Some((v, Instant::now(), 0, avant));
+                    return Some(v2);
                 } else {
                     h.revenir(15);
                 }
@@ -407,6 +415,7 @@ pub fn rendre() {
         }
     });
     A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    DEJA.lock().unwrap_or_else(|e| e.into_inner()).clear();
     PRETEE.store(false, Ordering::Relaxed);
     ecarter();
 }
