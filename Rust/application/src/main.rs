@@ -85,11 +85,11 @@ mod winget;
 fn main() {
     std::panic::set_hook(Box::new(|p| fenetre::noter(&format!("arrêt imprévu : {p}"))));
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if admin::executer(&args) || spotify::executer(&args) || gpu::executer(&args) || disque::executer(&args) || chercheur::executer(&args) || archives::executer(&args) {
+    // Ce programme porte un paquet : c'est l'installateur, et jamais l'application.
+    if poser::executer() {
         return;
     }
-    // Ce programme porte un paquet : c'est l'installateur.
-    if args.is_empty() && poser::executer() {
+    if admin::executer(&args) || spotify::executer(&args) || gpu::executer(&args) || disque::executer(&args) || chercheur::executer(&args) || archives::executer(&args) {
         return;
     }
     remplacer::attendre(&args);

@@ -53,23 +53,29 @@ def installer(quoi):
     print(f'   fini en {time.time()-t0:.1f} s, code {c}',flush=True); return c
 neuf='paquet/Opti Monor Rust'; remplir(neuf,'prog/neuf.exe'); open(neuf+'/Application/Applis.psd1','a').write('\n# neuf\n')
 with open(neuf+'/Application/Lanceur/Barre.exe','ab') as f: f.write(b'neuf')
-shutil.make_archive('paquet','zip','paquet'); open('Opti Monor - installer.exe','wb').write(open('prog/neuf.exe','rb').read()+open('paquet.zip','rb').read())
+shutil.make_archive('paquet','zip','paquet'); z=zipfile.ZipFile('paquet.zip','a'); z.comment=b'a'*40; z.close() # comme « git archive »
+entier=open('prog/neuf.exe','rb').read()+open('paquet.zip','rb').read(); open('Opti Monor - installer.exe','wb').write(entier); open('coupe.exe','wb').write(entier[:-5000])
 d=os.path.expanduser('~')+r'\Downloads\Opti Monor Rust'; remplir(d,'prog/vieux.exe'); exe=d+r'\OptiMonorRust.exe'; barre=d+r'\Application\Lanceur\Barre.exe'
 donnees=d+r'\Application\Donnees'; os.makedirs(donnees+r'\barre'); open(donnees+r'\langue.txt','w').write('fr'); open(donnees+r'\barre\barre.ini','w').write('Hauteur=52\n'); open(donnees+r'\temoin.json','w').write('{"a":1}')
 run=winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Run',0,winreg.KEY_ALL_ACCESS); winreg.SetValueEx(run,'Opti Monor Barre',0,winreg.REG_SZ,f'"{barre}"')
 # 1. Tout est ouvert.
 subprocess.Popen([exe]); subprocess.Popen([barre],cwd=os.path.dirname(barre))
 a=attendre(lambda:fenetres('OptiMonorRust')); dire(bool(a),"l'ancienne version est ouverte",version(exe)); time.sleep(6)
-dire(bool(procs('Barre.exe')),'la barre est ouverte',str(procs('Barre.exe'))); vieux=a[0][1] if a else 0
+subprocess.run([barre,'--remplacer','oui'],timeout=90); etat=lambda:subprocess.run([barre,'--etat'],timeout=30).returncode
+dire(bool(attendre(lambda:etat()==2,60)),'la barre remplace celle de Windows',str(etat())); ini=lambda:dict(l.strip().split('=',1) for l in open(donnees+r'\barre\barre.ini',encoding='utf-8-sig',errors='replace') if '=' in l)
+dire(ini().get('Remplacer')=='1','ce choix est noté'); vieux=a[0][1] if a else 0
 installer('mise à jour')
 b=attendre(lambda:[x for x in fenetres('OptiMonorRust') if x[1]!=vieux]); dire(bool(b) and b[0][2].lower()==exe.lower(),'la nouvelle version est ouverte, au même endroit',str(b and b[0][2].split('\\')[-3:]))
-time.sleep(5); dire(version(exe)=='0.8.30','sa version',version(exe)); dire(len(fenetres('OptiMonorRust'))==1,'une seule application',str(len(fenetres('OptiMonorRust'))))
+time.sleep(5); dire(version(exe)=='0.8.31','sa version',version(exe)); dire(len(fenetres('OptiMonorRust'))==1,'une seule application',str(len(fenetres('OptiMonorRust'))))
 dire(open(barre,'rb').read().endswith(b'neuf') and bool(procs('Barre.exe')) and all(chemin(p).lower()==barre.lower() for p in procs('Barre.exe')),'la nouvelle barre est ouverte',str(procs('Barre.exe')))
+dire(bool(attendre(lambda:etat()==2,60)) and ini().get('Remplacer')=='1','la barre remplace de nouveau celle de Windows',str(etat()))
 dire(open(donnees+r'\temoin.json').read()=='{"a":1}' and 'Hauteur=52' in open(donnees+r'\barre\barre.ini',encoding='utf-8',errors='replace').read(),'les réglages sont là')
 def note():
     try: return winreg.QueryValueEx(winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Opti Monor'),'Dossier')[0]
     except OSError as e: return str(e)
 dire(note().lower()==d.lower(),'son dossier est noté'); dire(not os.path.exists(donnees+r'\maj'),'le paquet déballé est parti'); print('   bilan :',os.path.exists(donnees+r'\maj.json'))
+# Un téléchargement coupé, avec l'application ouverte : il le dit, et elle ne bouge pas.
+p=subprocess.Popen([ICI+'/coupe.exe']); b=attendre(lambda:[x for x in fenetres('#32770') if x[1]==p.pid],20); dire(bool(b) and len(fenetres('OptiMonorRust'))==1,'un fichier coupé le dit',str(b and textes(b[0][0]))); b and u.SendMessageW(b[0][0],0x466,2,0); p.wait(20)
 # 2. La même, encore : sans rien d'ouvert, avec un fichier manquant.
 subprocess.run(['taskkill','/f','/im','OptiMonorRust.exe'],capture_output=True); os.remove(d+r'\Application\Outils.psd1'); time.sleep(1)
 installer('réinstallation'); dire(os.path.exists(d+r'\Application\Outils.psd1') and bool(attendre(lambda:fenetres('OptiMonorRust'))),'le fichier manquant revient, et elle s\'ouvre')

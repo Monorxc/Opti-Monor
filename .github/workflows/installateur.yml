@@ -32,7 +32,7 @@ jobs:
           (cd Rust/barre && cargo build $T 2>&1 | tail -2)
           cd Rust/application && cargo build $T 2>&1 | tail -2
           mkdir -p ../../prog; S=target/x86_64-pc-windows-msvc/essai; cp $S/OptiMonorRust.exe ../../prog/neuf.exe; cp ../barre/$S/Barre.exe ../../prog/
-          sed -i 's/^version = "0.8.30"/version = "0.8.29"/' Cargo.toml && cargo build $T 2>&1 | tail -2; cp $S/OptiMonorRust.exe ../../prog/vieux.exe
+          sed -i 's/^version = "0.8.31"/version = "0.8.29"/' Cargo.toml && cargo build $T 2>&1 | tail -2; cp $S/OptiMonorRust.exe ../../prog/vieux.exe
       - name: Essayer
         timeout-minutes: 10
         run: python outils/installateur.py

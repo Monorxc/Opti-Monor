@@ -141,6 +141,11 @@ pub fn deballer(zip: &Path, vers: &Path) -> Rendu<Vec<PathBuf>> {
     }
     Ok(v.into_iter().map(|x| x.0).collect())
 }
+/// Tout y est, jusqu'au dernier octet.
+pub fn entier(o: &[u8]) -> bool {
+    let fin = (o.len().saturating_sub(22 + 65535)..=o.len().saturating_sub(22)).rev().find(|i| o[*i..].starts_with(b"PK\x05\x06"));
+    fin.is_some_and(|i| o.get(i + 20..i + 22).is_some_and(|x| i + 22 + u16::from_le_bytes([x[0], x[1]]) as usize == o.len())) && lire(o).is_some()
+}
 fn lire(o: &[u8]) -> Option<Vec<(PathBuf, Vec<u8>)>> {
     let deux = |i: usize| o.get(i..i + 2).map(|x| u16::from_le_bytes([x[0], x[1]]) as usize);
     let quatre = |i: usize| o.get(i..i + 4).map(|x| u32::from_le_bytes([x[0], x[1], x[2], x[3]]) as usize);

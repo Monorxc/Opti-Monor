@@ -21,6 +21,8 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Il ira dans ce dossier, avec un raccourci dans le menu Démarrer :\n%1\n\nTu as déjà Opti Monor ailleurs ? Choisis son dossier : il sera mis à jour, avec tes réglages.", "It will go in this folder, with a shortcut in the Start menu:\n%1\n\nDo you already have Opti Monor somewhere else? Choose its folder: it will be updated, with your settings."),
     ("Tu as déjà une version plus récente", "You already have a newer version"),
     ("Tu as la %1, ce fichier installe la %2. Rien n'a changé.\n\nDossier : %3", "You have %1, this file installs %2. Nothing has changed.\n\nFolder: %3"),
+    ("Ce fichier est incomplet", "This file is incomplete"),
+    ("L'installateur n'a pas été reçu en entier. Télécharge-le encore une fois. Rien n'a changé.", "The installer was not fully received. Download it again. Nothing has changed."),
     ("Installer", "Install"),
     ("Réinstaller", "Reinstall"),
     ("Autre dossier...", "Other folder..."),
@@ -40,23 +42,44 @@ const OU: &str = "Dossier";
 
 // ----------------------------------------------------------------- Le paquet ------
 
-/// Le paquet collé à la fin d'un programme. Un programme ordinaire n'a rien là.
-fn paquet(f: &Path) -> Option<Vec<u8>> {
-    let mut f = std::fs::File::open(f).ok()?;
-    let long = f.metadata().ok()?.len();
-    let mut fin = [0u8; 22];
-    f.seek(SeekFrom::Start(long.checked_sub(22)?)).ok()?;
-    f.read_exact(&mut fin).ok()?;
-    let quatre = |i: usize| u32::from_le_bytes([fin[i], fin[i + 1], fin[i + 2], fin[i + 3]]) as u64;
-    if !fin.starts_with(b"PK\x05\x06") || fin[20..] != [0, 0] {
+/// Ce que ce fichier porte après le programme.
+#[derive(Debug, PartialEq)]
+enum Porte {
+    /// Rien : l'application ordinaire.
+    Rien,
+    Paquet(Vec<u8>),
+    /// Quelque chose, mais pas un paquet entier : un téléchargement coupé. Surtout ne pas s'ouvrir comme l'application, dans un dossier qui n'est pas le sien.
+    Abime,
+}
+fn porte(f: &Path) -> Porte {
+    let Some(mut f) = std::fs::File::open(f).ok() else { return Porte::Rien };
+    let Some(fin) = fin_du_programme(&mut f) else { return Porte::Rien };
+    if f.metadata().map_or(0, |m| m.len()) <= fin {
+        return Porte::Rien;
+    }
+    let mut o = vec![];
+    if f.seek(SeekFrom::Start(fin)).and_then(|_| f.read_to_end(&mut o)).is_err() || !o.starts_with(b"PK\x03\x04") || !deballer::entier(&o) {
+        return Porte::Abime;
+    }
+    Porte::Paquet(o)
+}
+/// Où s'arrête le programme lui-même : la fin de sa dernière partie, ou de sa signature. Ce qui suit a été ajouté.
+fn fin_du_programme(f: &mut std::fs::File) -> Option<u64> {
+    let mut t = vec![];
+    f.take(4096).read_to_end(&mut t).ok()?;
+    let deux = |i: usize| t.get(i..i + 2).map(|x| u16::from_le_bytes([x[0], x[1]]) as usize);
+    let quatre = |i: usize| t.get(i..i + 4).map(|x| u32::from_le_bytes([x[0], x[1], x[2], x[3]]) as u64);
+    let pe = quatre(0x3c).filter(|_| t.starts_with(b"MZ"))? as usize;
+    if !t.get(pe..)?.starts_with(b"PE\0\0") || deux(pe + 24)? != 0x20b {
         return None;
     }
-    // La fin dit la taille de la liste, et où elle commence depuis le début du paquet.
-    let debut = (long - 22).checked_sub(quatre(12))?.checked_sub(quatre(16))?;
-    let mut o = vec![];
-    f.seek(SeekFrom::Start(debut)).ok()?;
-    f.read_to_end(&mut o).ok()?;
-    (debut > 0 && o.starts_with(b"PK\x03\x04")).then_some(o)
+    let (parties, options) = (deux(pe + 6)?, deux(pe + 20)?);
+    let mut fin = quatre(pe + 24 + 144)? + quatre(pe + 24 + 148)?; // la signature, s'il y en a une
+    for n in 0..parties {
+        let p = pe + 24 + options + n * 40;
+        fin = fin.max(quatre(p + 16)? + quatre(p + 20)?);
+    }
+    Some(fin)
 }
 
 // ------------------------------------------------------------------ Où il va ------
@@ -278,10 +301,17 @@ unsafe extern "system" fn suivre(f: HWND, quoi: TASKDIALOG_NOTIFICATIONS, _: WPA
 }
 /// Vrai : ce programme est l'installateur, et il a fini.
 pub fn executer() -> bool {
-    let Some(zip) = std::env::current_exe().ok().and_then(|e| paquet(&e)) else { return false };
+    let porte = std::env::current_exe().map_or(Porte::Rien, |e| porte(&e));
+    if porte == Porte::Rien {
+        return false;
+    }
     crate::langue::charger_sans_dossier();
-    let mut ou = trouver();
     let fermer = || vec![(ANNULER, t("Fermer"))];
+    let Porte::Paquet(zip) = porte else {
+        boite(&t("Ce fichier est incomplet"), &t("L'installateur n'a pas été reçu en entier. Télécharge-le encore une fois. Rien n'a changé."), &fermer(), None);
+        return true;
+    };
+    let mut ou = trouver();
     loop {
         let neuve = maj::version_ici();
         let cible = ou.clone().or_else(d_habitude).unwrap_or_default();
@@ -343,18 +373,25 @@ mod essais {
     #[test]
     fn seulement_un_programme_qui_porte_un_paquet() {
         let b = base("paquet");
-        let (nu, plein) = (b.join("nu.exe"), b.join("plein.exe"));
-        std::fs::write(&nu, [b"MZ".as_slice(), &[7; 4000]].concat()).unwrap();
-        std::fs::write(&plein, [b"MZ".as_slice(), &[7; 4000], &zip()].concat()).unwrap();
-        assert!(paquet(&nu).is_none() && paquet(&b.join("absent.exe")).is_none());
-        assert_eq!(paquet(&plein).unwrap(), zip());
-        // Un ZIP tout seul n'est pas un programme, et un fichier coupé ne s'installe pas.
-        std::fs::write(&nu, zip()).unwrap();
-        assert!(paquet(&nu).is_none());
-        let o = std::fs::read(&plein).unwrap();
-        std::fs::write(&nu, &o[..o.len() - 9]).unwrap();
-        assert!(paquet(&nu).is_none());
-        assert!(std::env::current_exe().ok().and_then(|e| paquet(&e)).is_none());
+        let moi = std::env::current_exe().unwrap();
+        assert_eq!(porte(&moi), Porte::Rien);
+        assert_eq!(porte(&b.join("absent.exe")), Porte::Rien);
+        let (f, programme) = (b.join("x.exe"), std::fs::read(&moi).unwrap());
+        let avec = |suite: &[u8]| {
+            std::fs::write(&f, [&programme, suite].concat()).unwrap();
+            porte(&f)
+        };
+        assert_eq!(avec(&zip()), Porte::Paquet(zip()));
+        // « git archive » écrit le numéro de la version à la fin du paquet : le premier installateur ne s'y est pas reconnu.
+        let mut signe = zip();
+        let n = signe.len();
+        signe[n - 2] = 40;
+        signe.extend([b'a'; 40]);
+        assert_eq!(avec(&signe), Porte::Paquet(signe.clone()));
+        // Coupé, à n'importe quel endroit : jamais l'application ordinaire.
+        for l in [1, 10, n / 2, n - 1, n, n + 39] {
+            assert_eq!(avec(&signe[..l]), Porte::Abime, "{l}");
+        }
         let _ = std::fs::remove_dir_all(b);
     }
     #[test]
