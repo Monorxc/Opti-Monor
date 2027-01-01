@@ -1,0 +1,397 @@
+//! L'installateur : ce même programme, avec le paquet complet collé à la fin du fichier. Un double-clic retrouve l'Opti Monor déjà là et le met à jour sur place, ou l'installe s'il n'y en a pas.
+//! L'échange est celui de remplacer.rs : profils, réglages et sauvegardes ne bougent pas, et tout revient au moindre problème.
+use crate::donnees::{Dossier, PROGRAMME};
+use crate::langue::{t, tf};
+use crate::pc::{self, Reg, Rendu};
+use crate::{compagnons, deballer, fenetre, liens, maj, remplacer, systeme};
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+use windows::core::{s, w, BOOL, HRESULT, HSTRING, PCWSTR};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::UI::Controls::*;
+use windows::Win32::UI::WindowsAndMessaging::*;
+
+pub const TEXTES: &[(&str, &str)] = &[
+    ("Installer Opti Monor %1 ?", "Install Opti Monor %1?"),
+    ("Mettre Opti Monor à jour ?", "Update Opti Monor?"),
+    ("Réinstaller Opti Monor %1 ?", "Reinstall Opti Monor %1?"),
+    ("Tu as la version %1, voici la %2.\n\nDossier : %3\n\nTes profils et tes réglages sont gardés. Opti Monor se ferme, se remplace et se rouvre ; la barre disparaît quelques secondes.", "You have version %1, this is %2.\n\nFolder: %3\n\nYour profiles and settings are kept. Opti Monor closes, is replaced and opens again; the bar disappears for a few seconds."),
+    ("Tu as déjà cette version.\n\nDossier : %1\n\nLes fichiers abîmés ou manquants sont remis. Tes profils et tes réglages sont gardés.", "You already have this version.\n\nFolder: %1\n\nDamaged or missing files are put back. Your profiles and settings are kept."),
+    ("Il ira dans ce dossier, avec un raccourci dans le menu Démarrer :\n%1\n\nTu as déjà Opti Monor ailleurs ? Choisis son dossier : il sera mis à jour, avec tes réglages.", "It will go in this folder, with a shortcut in the Start menu:\n%1\n\nDo you already have Opti Monor somewhere else? Choose its folder: it will be updated, with your settings."),
+    ("Tu as déjà une version plus récente", "You already have a newer version"),
+    ("Tu as la %1, ce fichier installe la %2. Rien n'a changé.\n\nDossier : %3", "You have %1, this file installs %2. Nothing has changed.\n\nFolder: %3"),
+    ("Installer", "Install"),
+    ("Réinstaller", "Reinstall"),
+    ("Autre dossier...", "Other folder..."),
+    ("Le dossier d'Opti Monor", "The Opti Monor folder"),
+    ("Un instant...", "One moment..."),
+    ("Opti Monor se ferme, puis la nouvelle version prend sa place. S'il te pose une question, réponds-lui. N'éteins pas le PC.", "Opti Monor closes, then the new version takes its place. If it asks you a question, answer it. Do not turn off the PC."),
+    ("L'installation n'a pas marché", "The installation did not work"),
+    ("%1\n\nRien n'a changé.", "%1\n\nNothing has changed."),
+    ("Opti Monor est encore ouvert. Termine ce qu'il est en train de faire, ferme-le, puis recommence.", "Opti Monor is still open. Finish what it is doing, close it, then try again."),
+    ("Ce dossier contient déjà autre chose. Choisis-en un vide.", "This folder already contains something else. Choose an empty one."),
+    ("Ce dossier contient l'ancienne version 1.11. Choisis-en un autre : les deux peuvent rester côte à côte.", "This folder contains the old 1.11 version. Choose another one: both can stay side by side."),
+];
+
+/// Où l'installateur a mis Opti Monor, pour le retrouver la fois d'après.
+const CLE: &str = "HKCU:\\Software\\Opti Monor";
+const OU: &str = "Dossier";
+
+// ----------------------------------------------------------------- Le paquet ------
+
+/// Le paquet collé à la fin d'un programme. Un programme ordinaire n'a rien là.
+fn paquet(f: &Path) -> Option<Vec<u8>> {
+    let mut f = std::fs::File::open(f).ok()?;
+    let long = f.metadata().ok()?.len();
+    let mut fin = [0u8; 22];
+    f.seek(SeekFrom::Start(long.checked_sub(22)?)).ok()?;
+    f.read_exact(&mut fin).ok()?;
+    let quatre = |i: usize| u32::from_le_bytes([fin[i], fin[i + 1], fin[i + 2], fin[i + 3]]) as u64;
+    if !fin.starts_with(b"PK\x05\x06") || fin[20..] != [0, 0] {
+        return None;
+    }
+    // La fin dit la taille de la liste, et où elle commence depuis le début du paquet.
+    let debut = (long - 22).checked_sub(quatre(12))?.checked_sub(quatre(16))?;
+    let mut o = vec![];
+    f.seek(SeekFrom::Start(debut)).ok()?;
+    f.read_to_end(&mut o).ok()?;
+    (debut > 0 && o.starts_with(b"PK\x03\x04")).then_some(o)
+}
+
+// ------------------------------------------------------------------ Où il va ------
+
+/// Opti Monor en Rust est ici, complet.
+fn la(d: &Path) -> bool {
+    d.join(PROGRAMME).is_file() && d.join("Application").is_dir()
+}
+/// Les fenêtres d'Opti Monor ouvertes, et leur programme.
+fn fenetres() -> Vec<(HWND, Option<PathBuf>)> {
+    let mut v = vec![];
+    let mut f = None;
+    // Dix au plus : une fenêtre fermée pendant la lecture ferait repartir du début.
+    for _ in 0..10 {
+        let Ok(x) = (unsafe { FindWindowExW(None, f, fenetre::CLASSE, None) }) else { break };
+        let mut n = 0;
+        unsafe { GetWindowThreadProcessId(x, Some(&mut n)) };
+        v.push((x, systeme::Processus { numero: n, nom: String::new() }.chemin().map(PathBuf::from)));
+        f = Some(x);
+    }
+    v
+}
+/// Celui qui sert déjà : ouvert, noté la dernière fois, lancé avec Windows, ou au bout d'un raccourci.
+fn trouver() -> Option<PathBuf> {
+    #[cfg(feature = "scenario")]
+    if let Ok(d) = std::env::var("OPTI_ESSAI_ICI") {
+        return Some(PathBuf::from(d)).filter(|d| la(d));
+    }
+    let ouvert = fenetres().into_iter().filter_map(|f| f.1?.parent().map(Path::to_path_buf));
+    let batteries = compagnons::dossier_de(Path::new(crate::batteries::programme_de_windows().trim().trim_matches('"')));
+    ouvert.chain([PathBuf::from(pc::lire_texte(CLE, OU))]).chain(compagnons::dossiers_connus()).chain(batteries).chain(liens::dossiers_connus()).chain(d_habitude()).find(|d| la(d))
+}
+fn d_habitude() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("Programs\\Opti Monor"))
+}
+/// Le dossier que la personne montre : celui d'Opti Monor, un de ceux qu'il contient, ou un endroit où en mettre un nouveau.
+fn montre(d: &Path) -> Rendu<PathBuf> {
+    if let Some(x) = d.ancestors().take(3).find(|x| la(x)).map(Path::to_path_buf).or_else(|| ["Opti Monor Rust", "Opti Monor"].iter().map(|n| d.join(n)).find(|x| la(x))) {
+        return Ok(x);
+    }
+    if d.join(crate::donnees::ANCIEN).is_file() {
+        return Err(t("Ce dossier contient l'ancienne version 1.11. Choisis-en un autre : les deux peuvent rester côte à côte."));
+    }
+    let x = if vide(d) { d.to_path_buf() } else { d.join("Opti Monor") };
+    if vide(&x) { Ok(x) } else { Err(t("Ce dossier contient déjà autre chose. Choisis-en un vide.")) }
+}
+fn vide(d: &Path) -> bool {
+    std::fs::read_dir(d).map_or(!d.exists(), |mut x| x.next().is_none())
+}
+/// « Retirer Opti Monor » : plus rien à retrouver.
+pub fn oublier(d: &Dossier) {
+    if pc::lire_texte(CLE, OU).eq_ignore_ascii_case(&d.0.display().to_string()) {
+        let _ = pc::enlever(CLE, OU);
+    }
+}
+
+// ------------------------------------------------------------------ Le travail ------
+
+/// Demande aux fenêtres ouvertes de se fermer, comme un clic sur leur croix : elles finissent leur travail, ou posent leur question.
+fn fermer(patience: Duration) -> Rendu<()> {
+    for (f, _) in fenetres() {
+        let _ = unsafe { PostMessageW(Some(f), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+    }
+    let fin = Instant::now() + patience;
+    while !fenetre::prendre_la_place() {
+        if Instant::now() > fin {
+            return Err(t("Opti Monor est encore ouvert. Termine ce qu'il est en train de faire, ferme-le, puis recommence."));
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    Ok(())
+}
+/// `rouvrir` : l'ancienne version était ouverte, et rien n'a changé.
+fn poser(zip: &[u8], ou: &Path, rouvrir: &std::sync::atomic::AtomicBool) -> Rendu<()> {
+    let d = Dossier(ou.to_path_buf());
+    let ouvert = fenetres().iter().any(|f| f.1.as_ref().is_some_and(|e| e.parent() == Some(ou)));
+    fermer(Duration::from_secs(60))?;
+    if !la(ou) {
+        neuf(zip, ou)?;
+        if !cfg!(feature = "scenario") {
+            // Sans son raccourci, il s'ouvre quand même : rien à défaire pour ça.
+            let _ = liens::regler(liens::Place::Demarrer, &d, true);
+        }
+        noter(ou);
+        return remplacer::ouvrir_la_nouvelle(&ou.join(PROGRAMME), Duration::from_secs(20));
+    }
+    let r = remplacer::reparer_ici(&d).and_then(|_| remplacer::installer_ici(&d, zip, &maj::version_ici()));
+    let rate = match r {
+        Ok(true) => {
+            noter(ou);
+            return Ok(());
+        }
+        Ok(false) => remplacer::bilan(&d).map(|b| b.message).unwrap_or_default(),
+        Err(e) => e,
+    };
+    let _ = std::fs::remove_dir_all(d.donnee("maj"));
+    rouvrir.store(ouvert, std::sync::atomic::Ordering::Release);
+    Err(rate)
+}
+fn noter(ou: &Path) {
+    if !cfg!(feature = "scenario") {
+        let _ = pc::ecrire(CLE, OU, &Reg::Texte(ou.display().to_string()));
+    }
+}
+/// Déballé à côté, puis mis à sa place d'un coup : jamais un dossier à moitié rempli.
+fn neuf(zip: &[u8], ou: &Path) -> Rendu<()> {
+    let dit = |e: std::io::Error| e.to_string();
+    let a_cote = ou.with_file_name(format!("Opti Monor.{}.neuf", std::process::id()));
+    let r = (|| {
+        std::fs::create_dir_all(&a_cote).map_err(dit)?;
+        let f = a_cote.join("paquet.zip");
+        std::fs::write(&f, zip).map_err(dit)?;
+        let v = deballer::deballer(&f, &a_cote.join("x"))?;
+        std::thread::sleep(Duration::from_millis(1500)); // le temps qu'un antivirus retire un fichier
+        let manque = v.iter().map(|f| a_cote.join("x").join(f)).find(|f| !f.is_file());
+        let racine = v.iter().find(|f| f.file_name().is_some_and(|n| n == PROGRAMME)).and_then(|f| f.parent()).map(|p| a_cote.join("x").join(p)).filter(|p| la(p));
+        match (manque, racine) {
+            (Some(f), _) => Err(tf("%1 a été retiré, sans doute par ton antivirus", &[&f.file_name().unwrap_or_default().to_string_lossy()])),
+            (_, None) => Err(t("le fichier reçu est incomplet")),
+            (None, Some(x)) => {
+                if ou.exists() {
+                    std::fs::remove_dir(ou).map_err(dit)?; // vide : sinon, Windows refuse
+                }
+                std::fs::create_dir_all(ou.parent().unwrap_or(ou)).and_then(|_| std::fs::rename(x, ou)).map_err(dit)
+            }
+        }
+    })();
+    let _ = std::fs::remove_dir_all(&a_cote);
+    r
+}
+
+// ----------------------------------------------------------------- La fenêtre ------
+
+/// La boîte de dialogue moderne de Windows. Elle demande ses propres composants : le manifeste n°2, pour elle seule.
+type Montrer = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut BOOL) -> HRESULT;
+fn montrer() -> Option<Montrer> {
+    use windows::Win32::System::ApplicationInstallationAndServicing::{ActivateActCtx, CreateActCtxW, ACTCTXW};
+    use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    unsafe {
+        let exe = HSTRING::from(std::env::current_exe().ok()?.as_os_str());
+        // 8 : le nom de la ressource est donné.
+        let a = ACTCTXW { cbSize: size_of::<ACTCTXW>() as u32, dwFlags: 8, lpSource: PCWSTR(exe.as_ptr()), lpResourceName: PCWSTR(2 as _), ..Default::default() };
+        let h = CreateActCtxW(&a).ok()?;
+        let mut reste = 0;
+        ActivateActCtx(Some(h), &mut reste).ok()?;
+        let m = LoadLibraryW(w!("comctl32.dll")).ok()?;
+        Some(std::mem::transmute::<unsafe extern "system" fn() -> isize, Montrer>(GetProcAddress(m, s!("TaskDialogIndirect"))?))
+    }
+}
+const OUI: i32 = 100;
+const AILLEURS: i32 = 101;
+const ANNULER: i32 = 2;
+fn boite(titre: &str, texte: &str, boutons: &[(i32, String)], occupe: Option<&std::sync::atomic::AtomicBool>) -> i32 {
+    #[cfg(feature = "scenario")]
+    {
+        println!("[{titre}] {} {}", texte.replace('\n', " / "), boutons.iter().map(|b| format!("<{}>", b.1)).collect::<String>());
+        if let Ok(r) = std::env::var("OPTI_ESSAI_REPONSE") {
+            while occupe.is_some_and(|o| o.load(std::sync::atomic::Ordering::Acquire)) {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            return if r == "non" { ANNULER } else { boutons.first().map_or(ANNULER, |b| b.0) };
+        }
+    }
+    let (nom, titre, texte) = (HSTRING::from("Opti Monor"), HSTRING::from(titre), HSTRING::from(texte));
+    let noms: Vec<HSTRING> = boutons.iter().map(|b| HSTRING::from(b.1.as_str())).collect();
+    let b: Vec<TASKDIALOG_BUTTON> = boutons.iter().zip(&noms).map(|(b, n)| TASKDIALOG_BUTTON { nButtonID: b.0, pszButtonText: PCWSTR(n.as_ptr()) }).collect();
+    let icone = unsafe { windows::Win32::System::LibraryLoader::GetModuleHandleW(None) }.unwrap_or_default();
+    let mut c = TASKDIALOGCONFIG {
+        cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+        hInstance: icone.into(),
+        dwFlags: TDF_SIZE_TO_CONTENT | if occupe.is_some() { TDF_SHOW_MARQUEE_PROGRESS_BAR | TDF_CALLBACK_TIMER } else { TDF_ALLOW_DIALOG_CANCELLATION },
+        dwCommonButtons: if occupe.is_some() { TDCBF_CANCEL_BUTTON } else { Default::default() },
+        pszWindowTitle: PCWSTR(nom.as_ptr()),
+        pszMainInstruction: PCWSTR(titre.as_ptr()),
+        pszContent: PCWSTR(texte.as_ptr()),
+        cButtons: b.len() as u32,
+        pButtons: b.as_ptr(),
+        pfCallback: Some(suivre),
+        lpCallbackData: occupe.map_or(0, |o| o as *const _ as isize),
+        ..Default::default()
+    };
+    c.Anonymous1.pszMainIcon = PCWSTR(1 as _);
+    let mut r = ANNULER;
+    match montrer() {
+        Some(f) if unsafe { f(&c, &mut r, std::ptr::null_mut(), std::ptr::null_mut()) }.is_ok() => r,
+        // Sans elle, la boîte ordinaire.
+        _ if occupe.is_some() => {
+            while occupe.is_some_and(|o| o.load(std::sync::atomic::Ordering::Acquire)) {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            ANNULER
+        }
+        _ => {
+            let dit = HSTRING::from(format!("{titre}\n\n{texte}"));
+            let genre = if boutons.iter().any(|b| b.0 == OUI) { MB_OKCANCEL } else { MB_OK };
+            if unsafe { MessageBoxW(None, &dit, &nom, genre) } == IDOK && genre == MB_OKCANCEL { OUI } else { ANNULER }
+        }
+    }
+}
+/// Pendant le travail : rien ne la ferme. Il est fini : elle s'en va seule.
+unsafe extern "system" fn suivre(f: HWND, quoi: TASKDIALOG_NOTIFICATIONS, _: WPARAM, _: LPARAM, d: isize) -> HRESULT {
+    use windows::Win32::Foundation::{S_FALSE, S_OK};
+    let Some(occupe) = (d as *const std::sync::atomic::AtomicBool).as_ref() else { return S_OK };
+    let occupe = occupe.load(std::sync::atomic::Ordering::Acquire);
+    let dire = |m: TASKDIALOG_MESSAGES, a: usize, b: isize| _ = SendMessageW(f, m.0 as u32, Some(WPARAM(a)), Some(LPARAM(b)));
+    match quoi {
+        TDN_CREATED => {
+            dire(TDM_SET_PROGRESS_BAR_MARQUEE, 1, 0);
+            dire(TDM_ENABLE_BUTTON, ANNULER as usize, 0);
+        }
+        TDN_TIMER if !occupe => {
+            dire(TDM_ENABLE_BUTTON, ANNULER as usize, 1);
+            dire(TDM_CLICK_BUTTON, ANNULER as usize, 0);
+        }
+        TDN_BUTTON_CLICKED if occupe => return S_FALSE,
+        _ => {}
+    }
+    S_OK
+}
+/// Vrai : ce programme est l'installateur, et il a fini.
+pub fn executer() -> bool {
+    let Some(zip) = std::env::current_exe().ok().and_then(|e| paquet(&e)) else { return false };
+    crate::langue::charger_sans_dossier();
+    let mut ou = trouver();
+    let fermer = || vec![(ANNULER, t("Fermer"))];
+    loop {
+        let neuve = maj::version_ici();
+        let cible = ou.clone().or_else(d_habitude).unwrap_or_default();
+        let deja = ou.as_deref().filter(|d| la(d)).map(|d| remplacer::version_de(&d.join(PROGRAMME)));
+        let chemin = cible.display().to_string();
+        let (titre, texte, oui) = match &deja {
+            None => (tf("Installer Opti Monor %1 ?", &[&neuve]), tf("Il ira dans ce dossier, avec un raccourci dans le menu Démarrer :\n%1\n\nTu as déjà Opti Monor ailleurs ? Choisis son dossier : il sera mis à jour, avec tes réglages.", &[&chemin]), Some(t("Installer"))),
+            Some(v) if maj::plus_recent(v, &neuve) == Some(true) => (t("Tu as déjà une version plus récente"), tf("Tu as la %1, ce fichier installe la %2. Rien n'a changé.\n\nDossier : %3", &[v, &neuve, &chemin]), None),
+            Some(v) if *v == neuve => (tf("Réinstaller Opti Monor %1 ?", &[&neuve]), tf("Tu as déjà cette version.\n\nDossier : %1\n\nLes fichiers abîmés ou manquants sont remis. Tes profils et tes réglages sont gardés.", &[&chemin]), Some(t("Réinstaller"))),
+            Some(v) => (t("Mettre Opti Monor à jour ?"), tf("Tu as la version %1, voici la %2.\n\nDossier : %3\n\nTes profils et tes réglages sont gardés. Opti Monor se ferme, se remplace et se rouvre ; la barre disparaît quelques secondes.", &[v, &neuve, &chemin]), Some(t("Mettre à jour"))),
+        };
+        let mut boutons: Vec<(i32, String)> = oui.into_iter().map(|o| (OUI, o)).collect();
+        boutons.extend([(AILLEURS, t("Autre dossier...")), (ANNULER, t("Annuler"))]);
+        match boite(&titre, &texte, &boutons, None) {
+            OUI => {}
+            AILLEURS => {
+                match systeme::choisir_dossier(0, &t("Le dossier d'Opti Monor")).map(|d| montre(Path::new(&d))) {
+                    Some(Ok(d)) => ou = Some(d),
+                    Some(Err(e)) => _ = boite(&t("Autre dossier..."), &e, &fermer(), None),
+                    None => {}
+                }
+                continue;
+            }
+            _ => return true,
+        }
+        let (occupe, rouvrir) = (std::sync::atomic::AtomicBool::new(true), std::sync::atomic::AtomicBool::new(false));
+        let r = std::thread::scope(|s| {
+            let travail = s.spawn(|| {
+                let r = std::panic::catch_unwind(|| poser(&zip, &cible, &rouvrir)).unwrap_or_else(|_| Err(t("Windows n'a pas répondu.")));
+                occupe.store(false, std::sync::atomic::Ordering::Release);
+                r
+            });
+            boite(&t("Un instant..."), &t("Opti Monor se ferme, puis la nouvelle version prend sa place. S'il te pose une question, réponds-lui. N'éteins pas le PC."), &[], Some(&occupe));
+            travail.join()
+        });
+        if let Ok(Err(e)) = r {
+            boite(&t("L'installation n'a pas marché"), &tf("%1\n\nRien n'a changé.", &[&crate::langue::lire(&e)]), &fermer(), None);
+            if rouvrir.load(std::sync::atomic::Ordering::Acquire) {
+                // L'ancienne, comme avant. Elle attend que ce programme soit parti.
+                let _ = remplacer::ouvrir_la_nouvelle(&cible.join(PROGRAMME), Duration::from_secs(20));
+            }
+        }
+        return true;
+    }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    fn base(nom: &str) -> PathBuf {
+        let b = std::env::temp_dir().join(format!("OptiMonorPoser-{nom}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&b);
+        std::fs::create_dir_all(&b).unwrap();
+        b
+    }
+    fn zip() -> Vec<u8> {
+        deballer::emballer(&[("Opti Monor Rust/OptiMonorRust.exe", b"neuf"), ("Opti Monor Rust/Application/Applis.psd1", b"liste")])
+    }
+    #[test]
+    fn seulement_un_programme_qui_porte_un_paquet() {
+        let b = base("paquet");
+        let (nu, plein) = (b.join("nu.exe"), b.join("plein.exe"));
+        std::fs::write(&nu, [b"MZ".as_slice(), &[7; 4000]].concat()).unwrap();
+        std::fs::write(&plein, [b"MZ".as_slice(), &[7; 4000], &zip()].concat()).unwrap();
+        assert!(paquet(&nu).is_none() && paquet(&b.join("absent.exe")).is_none());
+        assert_eq!(paquet(&plein).unwrap(), zip());
+        // Un ZIP tout seul n'est pas un programme, et un fichier coupé ne s'installe pas.
+        std::fs::write(&nu, zip()).unwrap();
+        assert!(paquet(&nu).is_none());
+        let o = std::fs::read(&plein).unwrap();
+        std::fs::write(&nu, &o[..o.len() - 9]).unwrap();
+        assert!(paquet(&nu).is_none());
+        assert!(std::env::current_exe().ok().and_then(|e| paquet(&e)).is_none());
+        let _ = std::fs::remove_dir_all(b);
+    }
+    #[test]
+    fn premiere_installation() {
+        let b = base("neuf");
+        let ou = b.join("Programs\\Opti Monor");
+        std::fs::create_dir_all(ou.parent().unwrap()).unwrap();
+        neuf(&zip(), &ou).unwrap();
+        assert!(la(&ou) && std::fs::read_dir(ou.parent().unwrap()).unwrap().count() == 1);
+        // Un paquet abîmé ne laisse rien.
+        let autre = b.join("Programs\\Autre");
+        assert!(neuf(b"PK rien", &autre).is_err() && !autre.exists());
+        let _ = std::fs::remove_dir_all(b);
+    }
+    #[test]
+    fn dossier_montre() {
+        crate::langue::forcer(None);
+        let b = base("montre");
+        let d = b.join("Opti Monor Rust");
+        neuf(&zip(), &d).unwrap();
+        for x in [d.clone(), d.join("Application"), b.clone()] {
+            assert_eq!(montre(&x).unwrap(), d);
+        }
+        let v = b.join("vide");
+        std::fs::create_dir_all(&v).unwrap();
+        assert_eq!(montre(&v).unwrap(), v);
+        std::fs::write(v.join("a.txt"), "à moi").unwrap();
+        assert_eq!(montre(&v).unwrap(), v.join("Opti Monor"));
+        std::fs::create_dir_all(v.join("Opti Monor\\x")).unwrap();
+        assert!(montre(&v).is_err());
+        std::fs::write(v.join(crate::donnees::ANCIEN), "x").unwrap();
+        assert!(montre(&v).is_err());
+        let _ = std::fs::remove_dir_all(b);
+    }
+    #[test]
+    fn dossier_d_un_programme() {
+        assert_eq!(compagnons::dossier_de(Path::new("D:\\Jeux\\Opti\\Application\\Lanceur\\Barre.exe")), Some(PathBuf::from("D:\\Jeux\\Opti")));
+        assert_eq!(compagnons::dossier_de(Path::new("D:\\Melangeur\\Melangeur.exe")), None);
+    }
+}

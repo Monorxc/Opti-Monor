@@ -1,0 +1,38 @@
+# Essai jetable de l'installateur, sur une machine neuve de GitHub. Rien n'est publié depuis cette branche.
+name: Essai de l'installateur
+on:
+  push:
+    branches: [essai-installateur]
+concurrency:
+  group: essai-installateur
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  essai:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 35
+    env:
+      PYTHONIOENCODING: utf-8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fabriquer
+        timeout-minutes: 22
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal && rustup default 1.101.0
+          rustup target add x86_64-pc-windows-msvc
+          T="--profile essai --target x86_64-pc-windows-msvc"
+          (cd Rust/barre && cargo build $T 2>&1 | tail -2)
+          cd Rust/application && cargo build $T 2>&1 | tail -2
+          mkdir -p ../../prog; S=target/x86_64-pc-windows-msvc/essai; cp $S/OptiMonorRust.exe ../../prog/neuf.exe; cp ../barre/$S/Barre.exe ../../prog/
+          sed -i 's/^version = "0.8.30"/version = "0.8.29"/' Cargo.toml && cargo build $T 2>&1 | tail -2; cp $S/OptiMonorRust.exe ../../prog/vieux.exe
+      - name: Essayer
+        timeout-minutes: 10
+        run: python outils/installateur.py

@@ -1,0 +1,100 @@
+# Publie l'aperçu en Rust : à chaque étiquette « rust-vX.Y.Z » envoyée, GitHub fabrique le programme à partir de ce code, prépare le ZIP et crée une version marquée « aperçu », avec les notes écrites dans l'étiquette.
+#   git tag -a rust-v0.8.1 --cleanup=verbatim -F notes.md
+#   git push origin rust-v0.8.1
+# Un aperçu n'est jamais « la dernière version » : Opti Monor ne le propose à personne comme mise à jour.
+# Téléchargé pendant la fabrication : le compilateur Rust, et les briques des Cargo.lock (Rust/application, Rust/logos, Rust/lecture, Rust/carte, Rust/musique, Rust/barre), comparées à leur empreinte.
+name: Publier l'aperçu en Rust
+
+on:
+  push:
+    tags: ['rust-v[0-9]+.[0-9]+*']
+
+permissions:
+  contents: write
+
+jobs:
+  # Un essai raté : rien n'est publié.
+  verifier:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verifier-rust.yml
+
+  publier:
+    needs: verifier
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_REPO: ${{ github.repository }}
+      ETIQUETTE: ${{ github.ref_name }}
+    steps:
+      - name: Prendre le code
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$ETIQUETTE" "https://github.com/$GH_REPO.git" projet
+          cd projet
+          version="${ETIQUETTE#rust-v}"
+          # Une étiquette sans notes, ou dont le numéro n'est pas celui du programme : on s'arrête là.
+          [ "$(git cat-file -t "refs/tags/$ETIQUETTE")" = tag ] || { echo "::error::Cette étiquette n'a pas de notes."; exit 1; }
+          grep -qFx "version = \"$version\"" Rust/application/Cargo.toml || { echo "::error::Le programme n'est pas en $version."; exit 1; }
+          grep -qF "Opti-Monor-Rust-$version.zip" README.md && grep -qF "Opti-Monor-Rust-$version.zip" README.fr.md || { echo "::error::Le mode d'emploi n'est pas en $version."; exit 1; }
+          git for-each-ref --format='%(contents)' "refs/tags/$ETIQUETTE" > ../notes.md
+
+      - name: Fabriquer les programmes
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --no-self-update
+          cd projet/Rust/application
+          cargo +1.101.0 build --release --locked
+          # Les logos des batteries prennent la place du Batteries.exe en C# de la version normale.
+          cd ../logos
+          cargo +1.101.0 build --release --locked
+          # Ce que la carte graphique et les périphériques disent à l'application : il remplace un programme en C# que Windows Defender prenait pour un virus.
+          cd ../lecture
+          cargo +1.101.0 build --release --locked
+          # Les réglages de la carte graphique, pour la version normale : pareil.
+          cd ../carte
+          cargo +1.101.0 build --release --locked
+          # Le lecteur de musique, et la barre des tâches d'Opti Monor.
+          cd ../musique
+          cargo +1.101.0 build --release --locked
+          python outils/verifier.py target/release/Musique.exe
+          cd ../barre
+          cargo +1.101.0 build --release --locked
+          # L'explorateur de fichiers, et le relais que Windows appelle quand il ouvre les dossiers.
+          cd ../explorateur
+          cargo +1.101.0 build --release --locked
+          # Le mélangeur de volume, à côté de l'horloge.
+          cd ../melangeur
+          cargo +1.101.0 build --release --locked
+          # Le gestionnaire des tâches, et le relais que Windows appelle avec Ctrl + Maj + Échap.
+          cd ../taches
+          cargo +1.101.0 build --release --locked
+
+      - name: Vérifier leurs numéros
+        shell: pwsh
+        run: |
+          $exe = 'projet/Rust/application/target/release/OptiMonorRust.exe'
+          $v = (Get-Item $exe).VersionInfo.FileVersion
+          if ("rust-v$v" -ne $env:ETIQUETTE) { Write-Output "::error::Le programme dit « $v »."; exit 1 }
+          $l = (Get-Item 'projet/Rust/logos/target/release/Batteries.exe').VersionInfo
+          if ($l.FileVersion -notmatch '^1\.\d+\.\d+(\.0)?$' -or $l.ProductName -ne 'Opti Monor') { Write-Output "::error::Les logos disent « $($l.ProductName) $($l.FileVersion) »."; exit 1 }
+          # Chacun doit marcher sur un PC où rien d'autre n'est installé. En majuscules, c'est la liste de ce dont il a besoin ; en minuscules, l'application en parle seulement, dans sa partie Visual C++.
+          foreach ($f in $exe, 'projet/Rust/logos/target/release/Batteries.exe', 'projet/Rust/lecture/target/release/Lecture.exe', 'projet/Rust/carte/target/release/Carte.exe', 'projet/Rust/musique/target/release/Musique.exe', 'projet/Rust/barre/target/release/Barre.exe', 'projet/Rust/explorateur/target/release/Dossiers.exe', 'projet/Rust/explorateur/target/release/Dossiers-relais.exe', 'projet/Rust/melangeur/target/release/Melangeur.exe', 'projet/Rust/taches/target/release/Taches.exe', 'projet/Rust/taches/target/release/Taches-relais.exe') {
+            if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($f)) -cmatch 'VCRUNTIME140\.dll') { Write-Output "::error::$f a besoin d'un fichier que tous les PC n'ont pas."; exit 1 }
+          }
+
+      - name: Faire le ZIP et publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${ETIQUETTE#rust-v}"
+          cd projet
+          # Le contenu habituel d'Opti Monor, avec le programme en Rust et les licences de ses briques en plus. Sans les tests, ni les sources qui ne servent qu'à fabriquer les .exe.
+          sans=(':(exclude)README.md' ':(exclude)Rust' ':(exclude)Application/Tests*.ps1' ':(exclude)Application/Lanceur/*.manifest' ':(exclude)Application/Lanceur/Fabriquer.ps1' ':(exclude)Application/Lanceur/Batteries.exe')
+          for source in Appareils Batteries Cachees Cadre Energie Fps Icones Jeux Logo Manettes OptiMonor Ouverture Pilotes Raccourcis Rig Systeme Verrou; do sans+=(":(exclude)Application/Lanceur/$source.cs"); done
+          git archive --format=zip --prefix='Opti Monor Rust/Application/Lanceur/' --add-file=Rust/logos/target/release/Batteries.exe --add-file=Rust/lecture/target/release/Lecture.exe --add-file=Rust/carte/target/release/Carte.exe --add-file=Rust/musique/target/release/Musique.exe --add-file=Rust/musique/Licences-musique.txt --add-file=Rust/barre/target/release/Barre.exe --add-file=Rust/explorateur/target/release/Dossiers.exe --add-file=Rust/explorateur/target/release/Dossiers-relais.exe --add-file=Rust/melangeur/target/release/Melangeur.exe --add-file=Rust/taches/target/release/Taches.exe --add-file=Rust/taches/target/release/Taches-relais.exe --prefix='Opti Monor Rust/' --add-file=Rust/application/target/release/OptiMonorRust.exe --add-file=Rust/Licences.txt -o "../Opti-Monor-Rust-$version.zip" HEAD -- . "${sans[@]}"
+          gh release create "$ETIQUETTE" "../Opti-Monor-Rust-$version.zip" --verify-tag --prerelease --latest=false --title "Opti Monor Rust $version (preview / aperçu)" --notes-file ../notes.md

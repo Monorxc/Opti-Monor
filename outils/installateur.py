@@ -1,0 +1,84 @@
+# Les vrais programmes, sur une machine jetable : mise à jour avec tout ouvert, réinstallation, première installation.
+import ctypes as C,glob,hashlib,json,os,shutil,subprocess,sys,time,winreg,zipfile
+from ctypes import wintypes as W
+u=C.windll.user32; k=C.windll.kernel32
+u.SendMessageW.argtypes=[W.HWND,C.c_uint,C.c_size_t,C.c_ssize_t]; k.OpenProcess.restype=C.c_void_p
+k.QueryFullProcessImageNameW.argtypes=[C.c_void_p,C.c_uint,C.c_wchar_p,C.POINTER(C.c_uint)]; k.CloseHandle.argtypes=[C.c_void_p]
+ICI=os.getcwd(); rate=[]; notes=[]
+def dire(ok,quoi,plus=''):
+    notes.append(f"{'OK   ' if ok else 'ECHEC'} {quoi} [{plus}]"); print(notes[-1],flush=True)
+    if not ok: rate.append(quoi)
+def chemin(pid):
+    h=k.OpenProcess(0x1000,False,pid)
+    if not h: return ''
+    t=C.create_unicode_buffer(1024); n=C.c_uint(1024); k.QueryFullProcessImageNameW(h,0,t,C.byref(n)); k.CloseHandle(h); return t.value
+def fenetres(classe):
+    v=[]
+    @C.WINFUNCTYPE(C.c_bool,W.HWND,W.LPARAM)
+    def f(h,_):
+        c=C.create_unicode_buffer(99); u.GetClassNameW(h,c,99)
+        if c.value==classe and u.IsWindowVisible(h):
+            p=W.DWORD(); u.GetWindowThreadProcessId(h,C.byref(p)); v.append((h,p.value,chemin(p.value)))
+        return True
+    u.EnumWindows(f,0); return v
+def attendre(f,s=40):
+    fin=time.time()+s
+    while time.time()<fin:
+        r=f()
+        if r: return r
+        time.sleep(.25)
+def textes(h):
+    v=[]
+    @C.WINFUNCTYPE(C.c_bool,W.HWND,W.LPARAM)
+    def f(c,_):
+        t=C.create_unicode_buffer(300); u.GetWindowTextW(c,t,300)
+        if t.value: v.append(t.value)
+        return True
+    u.EnumChildWindows(h,f,0); return v
+def procs(nom): 
+    o=subprocess.run(['tasklist','/fo','csv','/nh','/fi',f'imagename eq {nom}'],capture_output=True,text=True).stdout
+    return [int(l.split('","')[1]) for l in o.splitlines() if l.startswith('"')]
+def version(f): return subprocess.run(['powershell','-NoProfile','-Command',f"(Get-Item '{f}').VersionInfo.ProductVersion"],capture_output=True,text=True).stdout.strip()
+def remplir(d,exe):
+    l=d+'/Application/Lanceur'; os.makedirs(l); shutil.copy(exe,d+'/OptiMonorRust.exe'); shutil.copy('Config.psd1',d)
+    for f in glob.glob('Application/*.psd1'): shutil.copy(f,d+'/Application')
+    shutil.copytree('Application/Langues',d+'/Application/Langues'); shutil.copy('Application/Lanceur/Pilotes.js',l); shutil.copy('prog/Barre.exe',l)
+def installer(quoi):
+    t0=time.time(); p=subprocess.Popen([ICI+'/Opti Monor - installer.exe'])
+    b=attendre(lambda:[x for x in fenetres('#32770') if x[1]==p.pid],20)
+    if not b: dire(False,quoi+' : la boîte s\'ouvre',f'code {p.poll()}'); return None
+    print('   boîte :',textes(b[0][0]),flush=True); u.SendMessageW(b[0][0],0x466,100,0)
+    try: c=p.wait(150)
+    except subprocess.TimeoutExpired: dire(False,quoi+' : il finit',str([textes(x[0]) for x in fenetres('#32770')])); p.kill(); return None
+    print(f'   fini en {time.time()-t0:.1f} s, code {c}',flush=True); return c
+neuf='paquet/Opti Monor Rust'; remplir(neuf,'prog/neuf.exe'); open(neuf+'/Application/Applis.psd1','a').write('\n# neuf\n')
+with open(neuf+'/Application/Lanceur/Barre.exe','ab') as f: f.write(b'neuf')
+shutil.make_archive('paquet','zip','paquet'); open('Opti Monor - installer.exe','wb').write(open('prog/neuf.exe','rb').read()+open('paquet.zip','rb').read())
+d=os.path.expanduser('~')+r'\Downloads\Opti Monor Rust'; remplir(d,'prog/vieux.exe'); exe=d+r'\OptiMonorRust.exe'; barre=d+r'\Application\Lanceur\Barre.exe'
+donnees=d+r'\Application\Donnees'; os.makedirs(donnees+r'\barre'); open(donnees+r'\langue.txt','w').write('fr'); open(donnees+r'\barre\barre.ini','w').write('Hauteur=52\n'); open(donnees+r'\temoin.json','w').write('{"a":1}')
+run=winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Microsoft\Windows\CurrentVersion\Run',0,winreg.KEY_ALL_ACCESS); winreg.SetValueEx(run,'Opti Monor Barre',0,winreg.REG_SZ,f'"{barre}"')
+# 1. Tout est ouvert.
+subprocess.Popen([exe]); subprocess.Popen([barre],cwd=os.path.dirname(barre))
+a=attendre(lambda:fenetres('OptiMonorRust')); dire(bool(a),"l'ancienne version est ouverte",version(exe)); time.sleep(6)
+dire(bool(procs('Barre.exe')),'la barre est ouverte',str(procs('Barre.exe'))); vieux=a[0][1] if a else 0
+installer('mise à jour')
+b=attendre(lambda:[x for x in fenetres('OptiMonorRust') if x[1]!=vieux]); dire(bool(b) and b[0][2].lower()==exe.lower(),'la nouvelle version est ouverte, au même endroit',str(b and b[0][2].split('\\')[-3:]))
+time.sleep(5); dire(version(exe)=='0.8.30','sa version',version(exe)); dire(len(fenetres('OptiMonorRust'))==1,'une seule application',str(len(fenetres('OptiMonorRust'))))
+dire(open(barre,'rb').read().endswith(b'neuf') and bool(procs('Barre.exe')) and all(chemin(p).lower()==barre.lower() for p in procs('Barre.exe')),'la nouvelle barre est ouverte',str(procs('Barre.exe')))
+dire(open(donnees+r'\temoin.json').read()=='{"a":1}' and 'Hauteur=52' in open(donnees+r'\barre\barre.ini',encoding='utf-8',errors='replace').read(),'les réglages sont là')
+def note():
+    try: return winreg.QueryValueEx(winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Opti Monor'),'Dossier')[0]
+    except OSError as e: return str(e)
+dire(note().lower()==d.lower(),'son dossier est noté'); dire(not os.path.exists(donnees+r'\maj'),'le paquet déballé est parti'); print('   bilan :',os.path.exists(donnees+r'\maj.json'))
+# 2. La même, encore : sans rien d'ouvert, avec un fichier manquant.
+subprocess.run(['taskkill','/f','/im','OptiMonorRust.exe'],capture_output=True); os.remove(d+r'\Application\Outils.psd1'); time.sleep(1)
+installer('réinstallation'); dire(os.path.exists(d+r'\Application\Outils.psd1') and bool(attendre(lambda:fenetres('OptiMonorRust'))),'le fichier manquant revient, et elle s\'ouvre')
+time.sleep(4)
+# 3. Un PC sans Opti Monor.
+subprocess.run([barre,'--quitter']); [subprocess.run(['taskkill','/f','/im',x],capture_output=True) for x in ('OptiMonorRust.exe','Barre.exe')]; time.sleep(2)
+winreg.DeleteValue(run,'Opti Monor Barre'); winreg.DeleteValue(winreg.OpenKey(winreg.HKEY_CURRENT_USER,r'Software\Opti Monor',0,winreg.KEY_ALL_ACCESS),'Dossier'); shutil.move(d,ICI+'/ailleurs')
+installer('première installation'); n=os.environ['LOCALAPPDATA']+r'\Programs\Opti Monor'
+c=attendre(lambda:fenetres('OptiMonorRust')); dire(bool(c) and c[0][2].lower()==(n+r'\OptiMonorRust.exe').lower(),'installée et ouverte',str(c and c[0][2].split('\\')[-4:]))
+l=glob.glob(os.environ['APPDATA']+r'\Microsoft\Windows\Start Menu\Programs\Opti Monor*.lnk'); dire(len(l)==1,'son raccourci est dans le menu Démarrer',str([os.path.basename(x) for x in l])); dire(note().lower()==n.lower(),'son dossier est noté')
+for f in glob.glob(d+r'\*.log')+glob.glob(n+r'\*.log'): print(open(f,encoding='utf-8',errors='replace').read()[-800:])
+print(f"::{'error' if rate else 'notice'} title=Installateur::"+'%0A'.join(notes)); sys.exit(bool(rate))
