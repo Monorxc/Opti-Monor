@@ -1,38 +1,73 @@
-début b-coupures-10, essai 15
-15:53:28 délai de mise en avant retiré : True
-15:53:33 la barre prend la place, secondes : 1.8
-15:54:04 arrêt 1 tout 9 cachées tout est revenu 13.2 s
-15:54:31 arrêt 2 tout 6 cachées tout est revenu 3.0 s
-15:55:46 arrêt 3 tout 3 cachées tout est revenu 13.6 s
-15:56:14 arrêt 4 tout 6 cachées tout est revenu 3.0 s
-15:57:28 arrêt 5 tout 9 cachées tout est revenu 13.4 s
-15:57:56 arrêt 6 tout 9 cachées tout est revenu 3.0 s
-15:59:11 arrêt 7 tout 3 cachées tout est revenu 13.3 s
-15:59:40 arrêt 8 tout 3 cachées tout est revenu 3.0 s
-16:00:55 arrêt 9 tout 9 cachées tout est revenu 13.2 s
-16:01:24 arrêt 10 tout 9 cachées tout est revenu 3.0 s
-16:01:24 arrêts forcés réussis : 10 / 10
-16:01:24 fenêtres perdues, montrées à tort : (0, 0)
-16:01:24 cachées au moment de l'arrêt : [9, 6, 3, 6, 9, 9, 3, 3, 9, 9]
-16:01:24 secondes avant que tout soit revenu : {'tout': [13.2, 3.0, 13.6, 3.0, 13.4, 3.0, 13.3, 3.0, 13.2, 3.0]}
-16:01:24 puis barre et bureau revenus en : [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-16:01:24 réouvertures après une coupure de tout : sorte, écarts avant, écarts après : [('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 4, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0)]
-16:01:24 dossiers ouverts pour rien avant chaque prise : [0, 0, 1, 0, 1, 0, 1, 0, 1, 0]
-16:01:24 Après les arrêts : agrandies, réduites, au-dessus et places gardées : oui
-16:01:24 la fenêtre cachée par son programme : fois où elle a été montrée : 0
+début b-coupures-10, essai 16
+16:07:14 délai de mise en avant retiré : True
+16:07:19 la barre prend la place, secondes : 1.8
+16:07:51 arrêt 1 tout 9 cachées tout est revenu 13.6 s
+16:08:19 arrêt 2 tout 6 cachées tout est revenu 3.2 s
+16:09:33 arrêt 3 tout 3 cachées tout est revenu 13.1 s
+16:12:36 LA BARRE N'A PAS REPRIS : code de sortie, fenêtres revenues en, Explorateur, barres, dossiers : (('--sans-explorateur',), None, 0.45, 1, 3, 1)
+   journal :
+       31/12 16:08:13 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:08:13 annonces de fichiers : elles circulent
+       31/12 16:08:19 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:08:22 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 16:08:24 la copie ou la question du bureau est finie
+       31/12 16:08:25 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+       31/12 16:08:40 ouverte en administrateur, et pas pu se rouvrir sans : The parameter is incorrect. (0x80070057)
+       31/12 16:08:40 Ctrl + Alt + Maj + B est déjà pris par un autre programme : il ne rendra pas la barre de Windows
+       31/12 16:08:44 l'Explorateur manque : il est relancé
+       31/12 16:08:54 l'Explorateur manque : il est relancé
+       31/12 16:08:54 un Explorateur sans bureau (5368) gardait la place : il est arrêté
+       31/12 16:08:55 l'Explorateur s'est arrêté sans que nous l'ayons demandé (programme 5368, code 0x1)
+       31/12 16:09:06 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:09:06 annonces de fichiers : elles circulent
+       31/12 16:09:21 bureaux : 4 fenêtres remontrées
+       31/12 16:09:22 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 16:09:27 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 16:09:27 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:09:28 annonces de fichiers : elles circulent
+       31/12 16:09:33 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:09:38 la copie ou la question du bureau est finie
+       31/12 16:09:40 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 16:09:43 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 16:09:43 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:09:44 annonces de fichiers : elles circulent
+       31/12 16:09:55 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+       31/12 16:09:55 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:09:55 annonces de fichiers : elles circulent
+       31/12 16:10:06 3 messages rendus à la barre de Windows, née après eux (0x5bd 0x508 0x574)
+       31/12 16:10:06 1 messages rendus à la barre de Windows, née après eux (0x574)
+16:12:41 arrêt 4 tout 6 cachées tout est revenu 164.0 s
+16:13:54 arrêt 5 tout 9 cachées tout est revenu 13.5 s
+16:14:22 arrêt 6 tout 9 cachées tout est revenu 3.0 s
+16:15:36 arrêt 7 tout 3 cachées tout est revenu 13.6 s
+16:16:05 arrêt 8 tout 3 cachées tout est revenu 3.0 s
+16:17:19 arrêt 9 tout 9 cachées tout est revenu 13.4 s
+16:17:48 arrêt 10 tout 9 cachées tout est revenu 3.0 s
+16:17:48 journal : place déjà prise / le bureau ne tient pas : (0, 0)
+16:17:48 arrêts forcés réussis : 10 / 10
+16:17:48 fenêtres perdues, montrées à tort : (0, 0)
+16:17:48 cachées au moment de l'arrêt : [9, 6, 3, 6, 9, 9, 3, 3, 9, 9]
+16:17:48 secondes avant que tout soit revenu : {'tout': [13.6, 3.2, 13.1, 164.0, 13.5, 3.0, 13.6, 3.0, 13.4, 3.0]}
+16:17:48 puis barre et bureau revenus en : [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+16:17:48 réouvertures après une coupure de tout : sorte, écarts avant, écarts après : [('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 4, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0)]
+16:17:48 dossiers ouverts pour rien avant chaque prise : [0, 0, 1, 0, 0, 0, 1, 0, 1, 0]
+16:17:48 Après les arrêts : agrandies, réduites, au-dessus et places gardées : oui
+16:17:48 la fenêtre cachée par son programme : fois où elle a été montrée : 0
 
 ===== BILAN
 délai de mise en avant retiré : True
 la barre prend la place, secondes : 1.8
+LA BARRE N'A PAS REPRIS : code de sortie, fenêtres revenues en, Explorateur, barres, dossiers : (('--sans-explorateur',), None, 0.45, 1, 3, 1)
+journal : place déjà prise / le bureau ne tient pas : (0, 0)
 arrêts forcés réussis : 10 / 10
 fenêtres perdues, montrées à tort : (0, 0)
 cachées au moment de l'arrêt : [9, 6, 3, 6, 9, 9, 3, 3, 9, 9]
-secondes avant que tout soit revenu : {'tout': [13.2, 3.0, 13.6, 3.0, 13.4, 3.0, 13.3, 3.0, 13.2, 3.0]}
+secondes avant que tout soit revenu : {'tout': [13.6, 3.2, 13.1, 164.0, 13.5, 3.0, 13.6, 3.0, 13.4, 3.0]}
 puis barre et bureau revenus en : [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 réouvertures après une coupure de tout : sorte, écarts avant, écarts après : [('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 4, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0)]
-dossiers ouverts pour rien avant chaque prise : [0, 0, 1, 0, 1, 0, 1, 0, 1, 0]
+dossiers ouverts pour rien avant chaque prise : [0, 0, 1, 0, 0, 0, 1, 0, 1, 0]
 Après les arrêts : agrandies, réduites, au-dessus et places gardées : oui
 la fenêtre cachée par son programme : fois où elle a été montrée : 0
 
-::notice title=Bureaux coupures 1::délai de mise en avant retiré : True%0Ala barre prend la place, secondes : 1.8%0Aarrêts forcés réussis : 10 / 10%0Afenêtres perdues, montrées à tort : (0, 0)%0Acachées au moment de l'arrêt : [9, 6, 3, 6, 9, 9, 3, 3, 9, 9]%0Asecondes avant que tout soit revenu : {'tout': [13.2, 3.0, 13.6, 3.0, 13.4, 3.0, 13.3, 3.0, 13.2, 3.0]}%0Apuis barre et bureau revenus en : [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]%0Aréouvertures après une coupure de tout : sorte, écarts avant, écarts après : [('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 4, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0)]%0Adossiers ouverts pour rien avant chaque prise : [0, 0, 1, 0, 1, 0, 1, 0, 1, 0]%0AAprès les arrêts : agrandies, réduites, au-dessus et places gardées : oui%0Ala fenêtre cachée par son programme : fois où elle a été montrée : 0
+::notice title=Bureaux coupures 1::délai de mise en avant retiré : True%0Ala barre prend la place, secondes : 1.8%0ALA BARRE N'A PAS REPRIS : code de sortie, fenêtres revenues en, Explorateur, barres, dossiers : (('--sans-explorateur',), None, 0.45, 1, 3, 1)%0Ajournal : place déjà prise / le bureau ne tient pas : (0, 0)%0Aarrêts forcés réussis : 10 / 10%0Afenêtres perdues, montrées à tort : (0, 0)%0Acachées au moment de l'arrêt : [9, 6, 3, 6, 9, 9, 3, 3, 9, 9]%0Asecondes avant que tout soit revenu : {'tout': [13.6, 3.2, 13.1, 164.0, 13.5, 3.0, 13.6, 3.0, 13.4, 3.0]}%0Apuis barre et bureau revenus en : [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]%0Aréouvertures après une coupure de tout : sorte, écarts avant, écarts après : [('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0), ('ordinaire', 4, 0), ('par --sans-explorateur, place vide', 4, 0), ('ordinaire', 10, 0), ('par --sans-explorateur, place vide', 10, 0)]%0Adossiers ouverts pour rien avant chaque prise : [0, 0, 1, 0, 0, 0, 1, 0, 1, 0]%0AAprès les arrêts : agrandies, réduites, au-dessus et places gardées : oui%0Ala fenêtre cachée par son programme : fois où elle a été montrée : 0%0AJOURNAL 16:09:27 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005) / 16:09:27 l'Explorateur a laissé sa place : sa mémoire est rendue / 16:09:28 annonces de fichiers : elles circulent / 16:09:33 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours / 16:09:38 la copie ou la question du bureau est finie / 16:09:40 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005) / 16:09:43 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005) / 16:09:43 l'Explorateur a laissé sa place : sa mémoire est rendue / 16:09:44 annonces de fichiers : elles circulent / 16:09:55 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005) / 16:09:55 l'Explorateur a laissé sa place : sa mémoire est rendue / 16:09:55 annonces de fichiers : elles circulent / 16:10:06 3 messages rendus à la barre de Windows, née après eux (0x5bd 0x508 0x574) / 16:10:06 1 messages rendus à la barre de Windows, née après eux (0x574)
 code de fin : 0
