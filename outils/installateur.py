@@ -8,6 +8,12 @@ ICI=os.getcwd(); rate=[]; notes=[]
 def dire(ok,quoi,plus=''):
     notes.append(f"{'OK   ' if ok else 'ECHEC'} {quoi} [{plus}]"); print(notes[-1],flush=True)
     if not ok: rate.append(quoi)
+def arret(*e):
+    import traceback
+    t=''.join(traceback.format_exception(*e)); print(t)
+    for j in glob.glob(os.path.expanduser('~')+r'\Downloads\Opti Monor Rust\Application\Donnees\barre\barre.log'): t+=open(j,encoding='utf-8',errors='replace').read()[-1500:]
+    print('::error title=Arret::'+('\n'.join(notes)+'\n'+t).replace('%','%25').replace('\r','').replace('\n','%0A'),flush=True)
+sys.excepthook=arret
 def chemin(pid):
     h=k.OpenProcess(0x1000,False,pid)
     if not h: return ''
