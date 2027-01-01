@@ -146,6 +146,10 @@ pub fn entier(o: &[u8]) -> bool {
     let fin = (o.len().saturating_sub(22 + 65535)..=o.len().saturating_sub(22)).rev().find(|i| o[*i..].starts_with(b"PK\x05\x06"));
     fin.is_some_and(|i| o.get(i + 20..i + 22).is_some_and(|x| i + 22 + u16::from_le_bytes([x[0], x[1]]) as usize == o.len())) && lire(o).is_some()
 }
+/// Un seul fichier du paquet, en texte.
+pub fn un(o: &[u8], fin: &str) -> Option<String> {
+    String::from_utf8(lire(o)?.into_iter().find(|x| x.0.ends_with(fin))?.1).ok()
+}
 fn lire(o: &[u8]) -> Option<Vec<(PathBuf, Vec<u8>)>> {
     let deux = |i: usize| o.get(i..i + 2).map(|x| u16::from_le_bytes([x[0], x[1]]) as usize);
     let quatre = |i: usize| o.get(i..i + 4).map(|x| u32::from_le_bytes([x[0], x[1], x[2], x[3]]) as usize);

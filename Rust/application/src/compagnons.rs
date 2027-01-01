@@ -205,6 +205,20 @@ fn memoire(numero: u32) -> u64 {
 fn remplace(d: &Dossier) -> bool {
     remplace_dans(&std::fs::read_to_string(d.donnee("barre").join("barre.ini")).unwrap_or_default())
 }
+/// La barre, avant une mise à jour : ouverte, et à la place de celle de Windows.
+pub fn barre_avant(d: &Dossier) -> (bool, bool) {
+    let ouverte = !Barre.ouverts(d).is_empty() && barre_en_place();
+    (ouverte, ouverte && remplace(d))
+}
+/// Elle revient comme elle était. Arrêtée de force, elle a oublié qu'elle remplaçait celle de Windows.
+pub fn barre_apres(d: &Dossier, (ouverte, remplacait): (bool, bool)) {
+    if ouverte {
+        let _ = relancer(Barre, d);
+        if remplacait && !remplace(d) {
+            let _ = dire(Barre, d, &["--remplacer", "oui"]);
+        }
+    }
+}
 fn remplace_dans(ini: &str) -> bool {
     ini.lines().any(|l| l.split_once('=').is_some_and(|(k, v)| k.trim().eq_ignore_ascii_case("Remplacer") && v.trim() == "1"))
 }

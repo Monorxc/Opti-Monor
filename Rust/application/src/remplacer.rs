@@ -155,7 +155,7 @@ pub fn recevoir(d: &Dossier, m: &Derniere, suivre: &mut dyn FnMut(String)) -> Re
 // --------------------------------------------------------- Remplacer ------
 
 /// Un fichier encore tenu quelques secondes par l'antivirus ou par un programme qui se ferme : on réessaie.
-fn patient<T>(essais: u32, pause: u64, mut f: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+pub fn patient<T>(essais: u32, pause: u64, mut f: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
     for _ in 1..essais {
         if let Ok(v) = f() {
             return Ok(v);
@@ -419,7 +419,17 @@ pub fn installer_ici(d: &Dossier, zip: &[u8], version: &str) -> Rendu<bool> {
     std::fs::create_dir_all(f.parent().unwrap_or(&f)).and_then(|_| std::fs::write(&f, zip)).map_err(|e| e.to_string())?;
     let source = preparer(d, &m, Duration::from_millis(1000))?;
     let exe = d.0.join(PROGRAMME);
-    mettre_en_place(d, &source, &exe, &version_de(&exe), version)
+    let avant = version_de(&exe);
+    // Retiré par un antivirus : il revient d'abord, le reste suit comme d'habitude.
+    let manquait = !exe.is_file();
+    if manquait {
+        patient(20, 250, || copier_sur(&source.join(PROGRAMME), &exe)).map_err(|e| e.to_string())?;
+    }
+    let r = mettre_en_place(d, &source, &exe, &avant, version);
+    if manquait && !matches!(r, Ok(true)) {
+        let _ = std::fs::remove_file(&exe);
+    }
+    r
 }
 /// La version écrite dans un programme d'Opti Monor.
 pub fn version_de(exe: &Path) -> String {
@@ -431,7 +441,8 @@ fn mettre_en_place(d: &Dossier, source: &Path, exe: &Path, avant: &str, version:
         let logos = d.batteries_exe().display().to_string();
         let ouverts: Vec<_> = systeme::processus(&["Batteries"]).into_iter().filter(|p| p.chemin().is_some_and(|c| c.eq_ignore_ascii_case(&logos))).collect();
         // La barre rend d'abord celle de Windows ; le lecteur peut continuer, il sera neuf à sa prochaine ouverture.
-        let barre = crate::compagnons::fermer(crate::compagnons::Lequel::Barre, d).unwrap_or(false);
+        let barre = crate::compagnons::barre_avant(d);
+        let _ = crate::compagnons::fermer(crate::compagnons::Lequel::Barre, d);
         // Le mélangeur reste ouvert des semaines : sans ça, l'ancien continuerait.
         let melangeur = crate::compagnons::fermer(crate::compagnons::Lequel::Melangeur, d).unwrap_or(false);
         // Pareil pour le gestionnaire des tâches. Sa copie de Program Files, celle du raccourci de Windows, ne bouge pas : elle marche toujours, et « Nos programmes » propose de la mettre à jour.
@@ -444,9 +455,7 @@ fn mettre_en_place(d: &Dossier, source: &Path, exe: &Path, avant: &str, version:
         if !ouverts.is_empty() {
             let _ = systeme::ouvrir(&logos, "");
         }
-        if barre {
-            let _ = crate::compagnons::relancer(crate::compagnons::Lequel::Barre, d);
-        }
+        crate::compagnons::barre_apres(d, barre);
         if melangeur {
             let _ = crate::compagnons::relancer(crate::compagnons::Lequel::Melangeur, d);
         }

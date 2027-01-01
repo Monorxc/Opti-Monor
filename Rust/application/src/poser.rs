@@ -23,6 +23,10 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Tu as la %1, ce fichier installe la %2. Rien n'a changé.\n\nDossier : %3", "You have %1, this file installs %2. Nothing has changed.\n\nFolder: %3"),
     ("Ce fichier est incomplet", "This file is incomplete"),
     ("L'installateur n'a pas été reçu en entier. Télécharge-le encore une fois. Rien n'a changé.", "The installer was not fully received. Download it again. Nothing has changed."),
+    ("Opti Monor est bien dans ce dossier, mais il ne s'est pas ouvert : %1\n%2", "Opti Monor is in this folder, but it did not open: %1\n%2"),
+    ("Réparer Opti Monor ?", "Repair Opti Monor?"),
+    ("Réparer", "Repair"),
+    ("Il manque l'application dans ce dossier, peut-être retirée par ton antivirus. Elle revient, en version %1.\n\nDossier : %2\n\nTes profils et tes réglages sont gardés.", "The app is missing from this folder, maybe removed by your antivirus. It is put back, in version %1.\n\nFolder: %2\n\nYour profiles and settings are kept."),
     ("Installer", "Install"),
     ("Réinstaller", "Reinstall"),
     ("Autre dossier...", "Other folder..."),
@@ -54,17 +58,30 @@ enum Porte {
 fn porte(f: &Path) -> Porte {
     let Some(mut f) = std::fs::File::open(f).ok() else { return Porte::Rien };
     let Some(fin) = fin_du_programme(&mut f) else { return Porte::Rien };
-    if f.metadata().map_or(0, |m| m.len()) <= fin {
+    if f.metadata().map_or(0, |m| m.len()) <= fin.0 || fin.1 == Some(fin.0) {
         return Porte::Rien;
     }
+    let (fin, signature) = (fin.0, fin.1);
     let mut o = vec![];
-    if f.seek(SeekFrom::Start(fin)).and_then(|_| f.read_to_end(&mut o)).is_err() || !o.starts_with(b"PK\x03\x04") || !deballer::entier(&o) {
+    if f.seek(SeekFrom::Start(fin)).and_then(|_| f.read_to_end(&mut o)).is_err() {
+        return Porte::Abime;
+    }
+    if let Some(s) = signature {
+        // Signé, le paquet est entre le programme et la signature, avec quelques zéros pour l'aligner.
+        o.truncate(s.saturating_sub(fin) as usize);
+        for _ in 0..7 {
+            if o.last() == Some(&0) && !deballer::entier(&o) {
+                o.pop();
+            }
+        }
+    }
+    if !o.starts_with(b"PK\x03\x04") || !deballer::entier(&o) {
         return Porte::Abime;
     }
     Porte::Paquet(o)
 }
-/// Où s'arrête le programme lui-même : la fin de sa dernière partie, ou de sa signature. Ce qui suit a été ajouté.
-fn fin_du_programme(f: &mut std::fs::File) -> Option<u64> {
+/// Où s'arrête le programme lui-même, et où commence sa signature s'il en a une. Le reste a été ajouté.
+fn fin_du_programme(f: &mut std::fs::File) -> Option<(u64, Option<u64>)> {
     let mut t = vec![];
     f.take(4096).read_to_end(&mut t).ok()?;
     let deux = |i: usize| t.get(i..i + 2).map(|x| u16::from_le_bytes([x[0], x[1]]) as usize);
@@ -74,19 +91,30 @@ fn fin_du_programme(f: &mut std::fs::File) -> Option<u64> {
         return None;
     }
     let (parties, options) = (deux(pe + 6)?, deux(pe + 20)?);
-    let mut fin = quatre(pe + 24 + 144)? + quatre(pe + 24 + 148)?; // la signature, s'il y en a une
+    let signature = quatre(pe + 24 + 144).filter(|n| *n > 0);
+    let mut fin = 0;
     for n in 0..parties {
         let p = pe + 24 + options + n * 40;
         fin = fin.max(quatre(p + 16)? + quatre(p + 20)?);
     }
-    Some(fin)
+    Some((fin, signature))
 }
 
 // ------------------------------------------------------------------ Où il va ------
 
-/// Opti Monor en Rust est ici, complet.
+/// Opti Monor en Rust est ici. Son programme a pu être retiré par un antivirus : ses données et sa barre le disent encore.
 fn la(d: &Path) -> bool {
-    d.join(PROGRAMME).is_file() && d.join("Application").is_dir()
+    let reste = || d.join("Application\\Donnees").is_dir() && d.join("Application\\Lanceur\\Barre.exe").is_file() && !ancienne(d);
+    d.is_absolute() && d == vrai(d) && d.join("Application").is_dir() && (d.join(PROGRAMME).is_file() || reste())
+}
+/// La version 1.11, à laquelle l'installateur ne touche jamais.
+fn ancienne(d: &Path) -> bool {
+    d.join(crate::donnees::ANCIEN).is_file() || d.join("ModeJeu.ps1").is_file()
+}
+/// Un programme resté ouvert pendant une mise à jour tourne depuis la version mise de côté, dans les données : le vrai dossier est au-dessus.
+fn vrai(d: &Path) -> &Path {
+    let est = |p: &Path, n: &str| p.file_name().is_some_and(|x| x.eq_ignore_ascii_case(n));
+    d.ancestors().filter(|p| est(p, "Donnees") && p.parent().is_some_and(|x| est(x, "Application"))).last().and_then(|p| p.parent()?.parent()).unwrap_or(d)
 }
 /// Les fenêtres d'Opti Monor ouvertes, et leur programme.
 fn fenetres() -> Vec<(HWND, Option<PathBuf>)> {
@@ -110,17 +138,27 @@ fn trouver() -> Option<PathBuf> {
     }
     let ouvert = fenetres().into_iter().filter_map(|f| f.1?.parent().map(Path::to_path_buf));
     let batteries = compagnons::dossier_de(Path::new(crate::batteries::programme_de_windows().trim().trim_matches('"')));
-    ouvert.chain([PathBuf::from(pc::lire_texte(CLE, OU))]).chain(compagnons::dossiers_connus()).chain(batteries).chain(liens::dossiers_connus()).chain(d_habitude()).find(|d| la(d))
+    ouvert.chain(compagnons::dossiers_connus()).chain([PathBuf::from(pc::lire_texte(CLE, OU))]).chain(batteries).chain(liens::dossiers_connus()).chain(a_cote()).chain(d_habitude(1)).map(|d| vrai(&d).to_path_buf()).find(|d| la(d))
 }
-fn d_habitude() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("Programs\\Opti Monor"))
+/// Là où est l'installateur, ou juste à côté : un ZIP déballé dans Téléchargements, jamais ouvert depuis.
+fn a_cote() -> Vec<PathBuf> {
+    let ici = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
+    ici.map_or(vec![], |d| vec![d.clone(), d.join("Opti Monor Rust"), d.join("Opti Monor")])
+}
+fn d_habitude(n: u32) -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("Programs").join(if n < 2 { "Opti Monor".into() } else { format!("Opti Monor ({n})") }))
+}
+/// Où en mettre un nouveau : jamais dans un dossier qui contient déjà quelque chose.
+fn place_libre() -> Option<PathBuf> {
+    (1..50).filter_map(d_habitude).find(|d| vide(d))
 }
 /// Le dossier que la personne montre : celui d'Opti Monor, un de ceux qu'il contient, ou un endroit où en mettre un nouveau.
 fn montre(d: &Path) -> Rendu<PathBuf> {
+    let d = vrai(d);
     if let Some(x) = d.ancestors().take(3).find(|x| la(x)).map(Path::to_path_buf).or_else(|| ["Opti Monor Rust", "Opti Monor"].iter().map(|n| d.join(n)).find(|x| la(x))) {
         return Ok(x);
     }
-    if d.join(crate::donnees::ANCIEN).is_file() {
+    if d.ancestors().take(4).any(ancienne) {
         return Err(t("Ce dossier contient l'ancienne version 1.11. Choisis-en un autre : les deux peuvent rester côte à côte."));
     }
     let x = if vide(d) { d.to_path_buf() } else { d.join("Opti Monor") };
@@ -140,11 +178,16 @@ pub fn oublier(d: &Dossier) {
 
 /// Demande aux fenêtres ouvertes de se fermer, comme un clic sur leur croix : elles finissent leur travail, ou posent leur question.
 fn fermer(patience: Duration) -> Rendu<()> {
-    for (f, _) in fenetres() {
-        let _ = unsafe { PostMessageW(Some(f), WM_CLOSE, WPARAM(0), LPARAM(0)) };
-    }
     let fin = Instant::now() + patience;
+    let mut dit: Option<Instant> = None;
     while !fenetre::prendre_la_place() {
+        // Un changement en cours la retient : elle est priée de nouveau, sans la harceler.
+        if dit.is_none_or(|d| d.elapsed() > Duration::from_secs(15)) {
+            for (f, _) in fenetres() {
+                let _ = unsafe { PostMessageW(Some(f), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+            }
+            dit = Some(Instant::now());
+        }
         if Instant::now() > fin {
             return Err(t("Opti Monor est encore ouvert. Termine ce qu'il est en train de faire, ferme-le, puis recommence."));
         }
@@ -152,32 +195,40 @@ fn fermer(patience: Duration) -> Rendu<()> {
     }
     Ok(())
 }
-/// `rouvrir` : l'ancienne version était ouverte, et rien n'a changé.
-fn poser(zip: &[u8], ou: &Path, rouvrir: &std::sync::atomic::AtomicBool) -> Rendu<()> {
+/// Ce qui n'a pas marché, tel qu'il faut le dire.
+struct Rate {
+    message: String,
+    /// Tout est resté, ou revenu, comme avant.
+    intact: bool,
+    /// Le programme qui était ouvert, à rouvrir.
+    rouvrir: Option<PathBuf>,
+}
+fn poser(zip: &[u8], ou: &Path) -> std::result::Result<(), Rate> {
     let d = Dossier(ou.to_path_buf());
-    let ouvert = fenetres().iter().any(|f| f.1.as_ref().is_some_and(|e| e.parent() == Some(ou)));
-    fermer(Duration::from_secs(60))?;
+    let ouvert = fenetres().into_iter().find_map(|f| f.1);
+    // Pas encore fermée : elle est toujours là, rien à rouvrir.
+    fermer(Duration::from_secs(300)).map_err(|message| Rate { message, intact: true, rouvrir: None })?;
+    let rate = |message, intact| Rate { message, intact, rouvrir: ouvert.clone() };
     if !la(ou) {
-        neuf(zip, ou)?;
+        neuf(zip, ou).map_err(|e| rate(e, true))?;
         if !cfg!(feature = "scenario") {
             // Sans son raccourci, il s'ouvre quand même : rien à défaire pour ça.
             let _ = liens::regler(liens::Place::Demarrer, &d, true);
         }
         noter(ou);
-        return remplacer::ouvrir_la_nouvelle(&ou.join(PROGRAMME), Duration::from_secs(20));
+        return remplacer::ouvrir_la_nouvelle(&ou.join(PROGRAMME), Duration::from_secs(20)).map_err(|e| rate(tf("Opti Monor est bien dans ce dossier, mais il ne s'est pas ouvert : %1\n%2", &[&e, &ou.display()]), false));
     }
     let r = remplacer::reparer_ici(&d).and_then(|_| remplacer::installer_ici(&d, zip, &maj::version_ici()));
-    let rate = match r {
+    let (message, intact) = match r {
         Ok(true) => {
             noter(ou);
             return Ok(());
         }
-        Ok(false) => remplacer::bilan(&d).map(|b| b.message).unwrap_or_default(),
-        Err(e) => e,
+        Ok(false) => remplacer::bilan(&d).map(|b| (b.message, !b.incomplet)).unwrap_or_default(),
+        Err(e) => (e, true),
     };
     let _ = std::fs::remove_dir_all(d.donnee("maj"));
-    rouvrir.store(ouvert, std::sync::atomic::Ordering::Release);
-    Err(rate)
+    Err(rate(message, intact))
 }
 fn noter(ou: &Path) {
     if !cfg!(feature = "scenario") {
@@ -203,7 +254,7 @@ fn neuf(zip: &[u8], ou: &Path) -> Rendu<()> {
                 if ou.exists() {
                     std::fs::remove_dir(ou).map_err(dit)?; // vide : sinon, Windows refuse
                 }
-                std::fs::create_dir_all(ou.parent().unwrap_or(ou)).and_then(|_| std::fs::rename(x, ou)).map_err(dit)
+                std::fs::create_dir_all(ou.parent().unwrap_or(ou)).and_then(|_| remplacer::patient(20, 250, || std::fs::rename(&x, ou))).map_err(dit)
             }
         }
     })();
@@ -305,7 +356,7 @@ pub fn executer() -> bool {
     if porte == Porte::Rien {
         return false;
     }
-    crate::langue::charger_sans_dossier();
+    crate::langue::charger_sans_dossier(&if let Porte::Paquet(z) = &porte { deballer::un(z, "Langues/en.tsv") } else { None }.unwrap_or_default());
     let fermer = || vec![(ANNULER, t("Fermer"))];
     let Porte::Paquet(zip) = porte else {
         boite(&t("Ce fichier est incomplet"), &t("L'installateur n'a pas été reçu en entier. Télécharge-le encore une fois. Rien n'a changé."), &fermer(), None);
@@ -314,12 +365,13 @@ pub fn executer() -> bool {
     let mut ou = trouver();
     loop {
         let neuve = maj::version_ici();
-        let cible = ou.clone().or_else(d_habitude).unwrap_or_default();
+        let cible = ou.clone().or_else(place_libre).unwrap_or_default();
         let deja = ou.as_deref().filter(|d| la(d)).map(|d| remplacer::version_de(&d.join(PROGRAMME)));
         let chemin = cible.display().to_string();
         let (titre, texte, oui) = match &deja {
             None => (tf("Installer Opti Monor %1 ?", &[&neuve]), tf("Il ira dans ce dossier, avec un raccourci dans le menu Démarrer :\n%1\n\nTu as déjà Opti Monor ailleurs ? Choisis son dossier : il sera mis à jour, avec tes réglages.", &[&chemin]), Some(t("Installer"))),
             Some(v) if maj::plus_recent(v, &neuve) == Some(true) => (t("Tu as déjà une version plus récente"), tf("Tu as la %1, ce fichier installe la %2. Rien n'a changé.\n\nDossier : %3", &[v, &neuve, &chemin]), None),
+            Some(v) if v.is_empty() => (t("Réparer Opti Monor ?"), tf("Il manque l'application dans ce dossier, peut-être retirée par ton antivirus. Elle revient, en version %1.\n\nDossier : %2\n\nTes profils et tes réglages sont gardés.", &[&neuve, &chemin]), Some(t("Réparer"))),
             Some(v) if *v == neuve => (tf("Réinstaller Opti Monor %1 ?", &[&neuve]), tf("Tu as déjà cette version.\n\nDossier : %1\n\nLes fichiers abîmés ou manquants sont remis. Tes profils et tes réglages sont gardés.", &[&chemin]), Some(t("Réinstaller"))),
             Some(v) => (t("Mettre Opti Monor à jour ?"), tf("Tu as la version %1, voici la %2.\n\nDossier : %3\n\nTes profils et tes réglages sont gardés. Opti Monor se ferme, se remplace et se rouvre ; la barre disparaît quelques secondes.", &[v, &neuve, &chemin]), Some(t("Mettre à jour"))),
         };
@@ -328,7 +380,8 @@ pub fn executer() -> bool {
         match boite(&titre, &texte, &boutons, None) {
             OUI => {}
             AILLEURS => {
-                match systeme::choisir_dossier(0, &t("Le dossier d'Opti Monor")).map(|d| montre(Path::new(&d))) {
+                // Dans un fil neuf : celui-ci a déjà parlé aux tâches de Windows, et cette fenêtre-là demande un autre mode.
+                match std::thread::spawn(|| systeme::choisir_dossier(0, &t("Le dossier d'Opti Monor"))).join().ok().flatten().map(|d| montre(Path::new(&d))) {
                     Some(Ok(d)) => ou = Some(d),
                     Some(Err(e)) => _ = boite(&t("Autre dossier..."), &e, &fermer(), None),
                     None => {}
@@ -337,10 +390,10 @@ pub fn executer() -> bool {
             }
             _ => return true,
         }
-        let (occupe, rouvrir) = (std::sync::atomic::AtomicBool::new(true), std::sync::atomic::AtomicBool::new(false));
+        let occupe = std::sync::atomic::AtomicBool::new(true);
         let r = std::thread::scope(|s| {
             let travail = s.spawn(|| {
-                let r = std::panic::catch_unwind(|| poser(&zip, &cible, &rouvrir)).unwrap_or_else(|_| Err(t("Windows n'a pas répondu.")));
+                let r = std::panic::catch_unwind(|| poser(&zip, &cible)).unwrap_or_else(|_| Err(Rate { message: t("Windows n'a pas répondu."), intact: false, rouvrir: None }));
                 occupe.store(false, std::sync::atomic::Ordering::Release);
                 r
             });
@@ -348,11 +401,13 @@ pub fn executer() -> bool {
             travail.join()
         });
         if let Ok(Err(e)) = r {
-            boite(&t("L'installation n'a pas marché"), &tf("%1\n\nRien n'a changé.", &[&crate::langue::lire(&e)]), &fermer(), None);
-            if rouvrir.load(std::sync::atomic::Ordering::Acquire) {
-                // L'ancienne, comme avant. Elle attend que ce programme soit parti.
-                let _ = remplacer::ouvrir_la_nouvelle(&cible.join(PROGRAMME), Duration::from_secs(20));
+            // Le verrou est rendu : Opti Monor peut s'ouvrir pendant que ce message est lu.
+            fenetre::rendre_la_place();
+            if let Some(exe) = e.rouvrir.filter(|x| x.is_file()) {
+                let _ = std::process::Command::new(&exe).current_dir(exe.parent().unwrap_or(&cible)).spawn();
             }
+            let message = crate::langue::lire(&e.message);
+            boite(&t("L'installation n'a pas marché"), &if e.intact { tf("%1\n\nRien n'a changé.", &[&message]) } else { message }, &fermer(), None);
         }
         return true;
     }
@@ -392,6 +447,40 @@ mod essais {
         for l in [1, 10, n / 2, n - 1, n, n + 39] {
             assert_eq!(avec(&signe[..l]), Porte::Abime, "{l}");
         }
+        // Signé plus tard : la signature se met après le paquet, et le programme dit où elle commence.
+        let pe = u32::from_le_bytes(programme[0x3c..0x40].try_into().unwrap()) as usize + 24 + 144;
+        let signer = |suite: &[u8]| {
+            let mut o = [&programme, suite].concat();
+            o.resize(o.len().div_ceil(8) * 8, 0);
+            let ou = o.len() as u32;
+            o[pe..pe + 4].copy_from_slice(&ou.to_le_bytes());
+            o[pe + 4..pe + 8].copy_from_slice(&64u32.to_le_bytes());
+            o.extend([5; 64]);
+            std::fs::write(&f, o).unwrap();
+            porte(&f)
+        };
+        assert_eq!(signer(&signe), Porte::Paquet(signe.clone()));
+        assert_eq!(signer(&[]), Porte::Rien);
+        let _ = std::fs::remove_dir_all(b);
+    }
+    #[test]
+    fn ni_la_version_mise_de_cote_ni_le_dossier_courant() {
+        let b = base("vrai");
+        let d = b.join("Opti");
+        neuf(&zip(), &d).unwrap();
+        let cote = d.join("Application\\Donnees\\version-precedente");
+        std::fs::create_dir_all(cote.join("Application")).unwrap();
+        std::fs::write(cote.join(PROGRAMME), "x").unwrap();
+        assert!(la(&d) && !la(&cote) && !la(Path::new("")) && !la(Path::new("Opti")));
+        assert_eq!(montre(&cote).unwrap(), d);
+        // Le programme retiré par un antivirus : le dossier est toujours le bon. Celui de la 1.11, jamais.
+        std::fs::remove_file(d.join(PROGRAMME)).unwrap();
+        assert!(!la(&d));
+        std::fs::create_dir_all(d.join("Application\\Lanceur")).unwrap();
+        std::fs::write(d.join("Application\\Lanceur\\Barre.exe"), "x").unwrap();
+        assert!(la(&d));
+        std::fs::write(d.join("ModeJeu.ps1"), "x").unwrap();
+        assert!(!la(&d) && montre(&d.join("Application")).is_err());
         let _ = std::fs::remove_dir_all(b);
     }
     #[test]

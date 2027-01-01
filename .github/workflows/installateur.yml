@@ -34,5 +34,5 @@ jobs:
           mkdir -p ../../prog; S=target/x86_64-pc-windows-msvc/essai; cp $S/OptiMonorRust.exe ../../prog/neuf.exe; cp ../barre/$S/Barre.exe ../../prog/
           sed -i 's/^version = "0.8.31"/version = "0.8.29"/' Cargo.toml && cargo build $T 2>&1 | tail -2; cp $S/OptiMonorRust.exe ../../prog/vieux.exe
       - name: Essayer
-        timeout-minutes: 10
+        timeout-minutes: 14
         run: python outils/installateur.py

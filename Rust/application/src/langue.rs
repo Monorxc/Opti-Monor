@@ -116,9 +116,9 @@ pub fn charger(dossier: &Path) {
     let table = (code != "fr").then(|| std::fs::read_to_string(crate::donnees::Dossier(dossier.into()).catalogue(&format!("Langues\\{code}.tsv"))).ok()).flatten().map(|t| lire_table(&t));
     *TABLE.write().unwrap_or_else(|e| e.into_inner()) = table;
 }
-/// L'installateur, avant qu'un dossier existe : ses propres textes suffisent.
-pub fn charger_sans_dossier() {
-    *TABLE.write().unwrap_or_else(|e| e.into_inner()) = (windows() != "fr").then(|| lire_table(""));
+/// L'installateur, avant qu'un dossier existe : la table vient du paquet.
+pub fn charger_sans_dossier(table: &str) {
+    *TABLE.write().unwrap_or_else(|e| e.into_inner()) = (windows() != "fr").then(|| lire_table(table));
 }
 fn windows() -> String {
     let l = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() };

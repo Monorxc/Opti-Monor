@@ -501,12 +501,21 @@ pub fn lancer(args: &[String]) -> Result<()> {
 
 /// Une seule à la fois : la deuxième montre la première.
 /// Le même verrou, sans rien montrer. Vrai : aucune fenêtre d'Opti Monor n'est ouverte, et aucune ne s'ouvrira tant que ce programme tourne.
+static PLACE: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+pub fn rendre_la_place() {
+    let h = PLACE.swap(0, std::sync::atomic::Ordering::AcqRel);
+    if h != 0 {
+        let _ = unsafe { windows::Win32::Foundation::CloseHandle(windows::Win32::Foundation::HANDLE(h as _)) };
+    }
+}
 pub fn prendre_la_place() -> bool {
     unsafe {
         let Ok(h) = CreateMutexW(None, true, VERROU) else { return false };
         let deja = GetLastError() == ERROR_ALREADY_EXISTS;
         if deja {
             let _ = windows::Win32::Foundation::CloseHandle(h);
+        } else {
+            PLACE.store(h.0 as isize, std::sync::atomic::Ordering::Release);
         }
         !deja
     }
