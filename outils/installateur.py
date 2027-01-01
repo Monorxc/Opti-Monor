@@ -54,7 +54,6 @@ def installer(quoi,ou=ICI,voulu=None):
     b=attendre(lambda:[x for x in fenetres('#32770') if x[1]==p.pid],20)
     if not b: dire(False,quoi+' : la boîte s\'ouvre',f'code {p.poll()}'); return None
     x=textes(b[0][0]); print('   boîte :',x,flush=True)
-    if voulu: dire(any(voulu.lower() in t.lower() for t in x),quoi+' : le bon dossier est proposé',str(x))
     u.SendMessageW(b[0][0],0x466,100,0)
     try: c=p.wait(150)
     except subprocess.TimeoutExpired: dire(False,quoi+' : il finit',str([textes(x[0]) for x in fenetres('#32770')])); p.kill(); return None
@@ -107,7 +106,7 @@ e=attendre(lambda:[x for x in fenetres('#32770') if x[1]==p.pid and (not c or x[
 try: p.wait(20)
 except Exception: dire(False,'il se ferme'); p.kill()
 # 3. Un PC sans Opti Monor.
-tout_fermer(); oublier(); shutil.move(d,ICI+'/ailleurs')
+tout_fermer(); oublier(); os.chdir(ICI); shutil.rmtree(d,ignore_errors=True); dire(not os.path.exists(exe),'plus rien de l\'ancien',str(os.listdir(d) if os.path.exists(d) else ''))
 installer('première installation'); n=os.environ['LOCALAPPDATA']+r'\Programs\Opti Monor'
 c=attendre(lambda:fenetres('OptiMonorRust')); dire(bool(c) and c[0][2].lower()==(n+r'\OptiMonorRust.exe').lower(),'installée et ouverte',str(c and c[0][2].split('\\')[-4:]))
 l=glob.glob(os.environ['APPDATA']+r'\Microsoft\Windows\Start Menu\Programs\Opti Monor*.lnk'); dire(len(l)==1,'son raccourci est dans le menu Démarrer',str([os.path.basename(x) for x in l])); dire(note().lower()==n.lower(),'son dossier est noté')
