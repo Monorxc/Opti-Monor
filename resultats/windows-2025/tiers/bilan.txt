@@ -1,133 +1,547 @@
-début tiers, essai 15
-23:53:32 épinglées ['Terminal']
-23:53:40 la barre tient la place {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0} [('nous', 'visible', (0, 0, 1024, 768))]
+début tiers, essai 16
+00:07:03 épinglées ['Terminal']
+00:07:11 la barre tient la place {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0} [('nous', 'visible', (0, 0, 1024, 768))]
 
 ===== ms-settings:display (execute)
-23:53:41 0.12 programme SystemSettings.exe 4336 père svchost.exe
-23:53:41 0.70 fenêtre 131282 WorkerW (False, 0, '') SystemSettings.exe 4336
-23:53:41 0.71 fenêtre 196752 Windows.UI.Core.CoreWindow (False, 2, 'Settings') SystemSettings.exe 4336
-23:53:41 0.71 fenêtre 393404 IME (False, 0, 'Default IME') SystemSettings.exe 4336
-23:53:41 0.71 fenêtre 131238 IME (False, 2, 'Default IME') SystemSettings.exe 4336
-23:53:41 0.74 fenêtre 196752 Windows.UI.Core.CoreWindow (True, 2, 'Settings') SystemSettings.exe 4336
-23:53:42 1.12 fenêtre 131254 SystemSettingsHandlerWorkerWindowSta-00007FFED5020000 (False, 0, '') SystemSettings.exe 4336
-23:53:42 1.12 fenêtre 196708 IME (False, 0, 'Default IME') SystemSettings.exe 4336
-23:53:42 1.15 réponse rend 42
-23:53:47 commande 4336 "C:\Windows\ImmersiveControlPanel\SystemSettings.exe" -ServerName:microsoft.windows.immersivecontrolpanel
-23:53:48 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
-
-===== ms-settings: (execute)
-23:53:48 0.09 programme SystemSettings.exe 7908 père svchost.exe
-23:53:48 0.17 fenêtre 196818 Windows.UI.Core.CoreWindow (False, 2, 'Settings') SystemSettings.exe 7908
-23:53:48 0.17 fenêtre 262288 WorkerW (False, 0, '') SystemSettings.exe 7908
-23:53:48 0.17 fenêtre 196774 IME (False, 0, 'Default IME') SystemSettings.exe 7908
-23:53:48 0.18 fenêtre 458940 IME (False, 2, 'Default IME') SystemSettings.exe 7908
-23:53:48 0.20 fenêtre 196818 Windows.UI.Core.CoreWindow (True, 2, 'Settings') SystemSettings.exe 7908
-23:53:48 0.36 réponse rend 42
-23:53:54 commande 7908 "C:\Windows\ImmersiveControlPanel\SystemSettings.exe" -ServerName:microsoft.windows.immersivecontrolpanel
-23:53:54 puis Paramètres
-23:54:01 {'nom': 'Paramètres', 't': 1.92, 'devant': True, 'explorer': 0, 'noir': 0, 'sans_barre': 0, 'vu': [('ApplicationFrameWindow', 'Settings')]} à l'écran [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')]
-23:54:33 repos 31.67
-23:54:34 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
-
-===== ms-settings:about (alias)
-23:54:34 0.05 programme cmd.exe 5052 père python.exe
-23:54:34 0.10 programme SystemSettings.exe 9544 père svchost.exe
-23:54:34 0.19 fenêtre 262550 WorkerW (False, 0, '') SystemSettings.exe 9544
-23:54:34 0.20 fenêtre 196908 Windows.UI.Core.CoreWindow (False, 2, 'Settings') SystemSettings.exe 9544
-23:54:34 0.20 fenêtre 262468 IME (False, 0, 'Default IME') SystemSettings.exe 9544
-23:54:34 0.21 fenêtre 197056 IME (False, 2, 'Default IME') SystemSettings.exe 9544
-23:54:34 0.23 fenêtre 196908 Windows.UI.Core.CoreWindow (True, 2, 'Settings') SystemSettings.exe 9544
-23:54:34 0.42 réponse code 0
-23:54:34 0.63 programme updater.exe 1804 père svchost.exe
-23:54:34 0.64 programme sc.exe 3612 père svchost.exe
-23:54:34 0.64 programme taskhostw.exe 5720 père svchost.exe
-23:54:34 0.65 programme rundll32.exe 3604 père svchost.exe
-23:54:34 0.66 fenêtre 262472 COMTASKSWINDOWCLASS (False, 0, 'Task Host Window') taskhostw.exe 5720
-23:54:35 0.72 programme default-browser-agent.exe 7440 père svchost.exe
-23:54:35 0.72 programme DeviceCensus.exe 5080 père svchost.exe
-23:54:35 0.73 programme UsoClient.exe 996 père svchost.exe
-23:54:35 0.74 programme dllhost.exe 7436 père svchost.exe
-23:54:35 0.74 programme updater.exe 9812 père updater.exe
-23:54:35 0.76 programme svchost.exe 8056 père services.exe
-23:54:35 0.86 programme backgroundTaskHost.exe 7444 père svchost.exe
-23:54:35 0.92 programme RuntimeBroker.exe 3964 père svchost.exe
-23:54:35 0.97 programme firefox.exe 9092 père default-browser-agent.exe
-23:54:35 1.20 programme firefox.exe 4960 père firefox.exe
-23:54:36 2.67 programme sppsvc.exe 9212 père services.exe
-23:54:37 3.13 programme crashhelper.exe 4568 père firefox.exe
-23:54:37 3.46 fenêtre 196920 Mozilla_firefox_C:\Users\runneradmin\AppData\Roaming\Mozilla\Firefox\Background Tasks Profiles\r04d1dx0.MozillaBackgroundTask-308046B0AF4A39CB-defaultagent_RemoteWindow (False, 0, '') firefox.exe 4960
-23:54:37 3.46 fenêtre 196926 IME (False, 0, 'Default IME') firefox.exe 4960
-23:54:38 4.10 programme TrustedInstaller.exe 6964 père services.exe
-23:54:38 4.21 programme TiWorker.exe 1492 père svchost.exe
-23:54:40 commande 9092 "C:\Program Files\Mozilla Firefox\firefox.exe" --backgroundtask defaultagent do-task 308046B0AF4A39CB
-23:54:40 commande 7440 "C:\Program Files\Mozilla Firefox\default-browser-agent.exe" do-task "308046B0AF4A39CB"
-23:54:40 commande 6964 C:\Windows\servicing\TrustedInstaller.exe
-23:54:40 commande 9544 "C:\Windows\ImmersiveControlPanel\SystemSettings.exe" -ServerName:microsoft.windows.immersivecontrolpanel
-23:54:40 commande 1492 C:\Windows\winsxs\amd64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.26100.34029_none_554d7b126f0ecc0a\TiWorker.exe -Embedding
-23:54:40 commande 4568 "C:\Program Files\Mozilla Firefox\crashhelper.exe" "4960" "768" "C:\Users\RUNNER~1\AppData\Local\Temp\\" "772" "20261202184225" "784" "792"
-23:54:40 commande 4960 "C:\Program Files\Mozilla Firefox\firefox.exe" --backgroundtask defaultagent do-task 308046B0AF4A39CB
-23:54:40 commande 3964 C:\Windows\System32\RuntimeBroker.exe -Embedding
-23:54:41 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
-
-===== Touche Windows et hôte : la fenêtre prise, le reste suivi
-23:54:49 devant après la touche Windows.UI.Core./SearchHos3508 Search
-23:54:53 Paramètres ensuite 0.27 [('ApplicationFrameWindow', 'Settings')]
-avant 393406 TaskmanWndClass vider 1 0 prendre 1 0 maintenant True
-0.00 message 0x31f 0x1 0x0 suivi
-0.83 message 0xc029 0x11 0x400d2 suivi
-0.96 message 0xc029 0x26 0x400d2 suivi
-3.02 message 0xc029 0x26 0x400fc suivi
-3.04 message 0xc029 0x13 0x400d2 suivi
-3.10 message 0xc029 0x26 0x400d2 suivi
-3.19 message 0xc029 0x26 0x400d2 suivi
-3.21 message 0xc029 0x27 0x400fc suivi
-5.07 message 0xc029 0x26 0x300f2 suivi
-5.08 message 0xc029 0x13 0x300f2 suivi
-5.09 message 0xc029 0x27 0x3018c suivi
-6.11 message 0xc029 0x14 0x3018c suivi
-6.11 message 0xc029 0x11 0x3018c suivi
-6.12 message 0xc029 0x16 0x3018c suivi
-6.12 message 0xc029 0x12 0x3018c suivi
-6.12 message 0xc029 0x16 0x300f2 suivi
-6.13 message 0xc029 0x26 0x300f2 suivi
-6.13 message 0xc029 0x13 0x20042 suivi
-6.15 message 0xc029 0x12 0x300f2 suivi
-8.21 message 0xc029 0x11 0x40128 suivi
-8.26 message 0xc029 0x26 0x40128 suivi
-8.26 message 0xc029 0x13 0x40128 suivi
-8.34 message 0xc029 0x11 0x600a6 suivi
-8.38 message 0xc029 0x27 0x4018e suivi
-8.67 message 0xc029 0x26 0x600a6 suivi
-8.69 message 0xc029 0x16 0x600a6 suivi
-8.74 message 0xc029 0x26 0x600a6 suivi
-8.88 message 0xc029 0x14 0x600a6 suivi
-8.88 message 0xc029 0x11 0x600a6 suivi
-8.89 message 0xc029 0x16 0x600a6 suivi
-8.89 message 0xc029 0x12 0x600a6 suivi
-8.89 message 0xc029 0x16 0x40128 suivi
-8.89 message 0xc029 0x26 0x40128 suivi
-8.90 message 0xc029 0x13 0x20042 suivi
-8.92 message 0xc029 0x12 0x40128 suivi
-rendu True
-
-23:55:24 repos 15.23
-23:55:26 avant de rendre {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0}
-23:55:28 OK     « Rendre », une application ouverte : l'Explorateur revient {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
-23:55:31 OK     pas d'hôte ni de dossier de trop 
-23:55:31 OK     l'application vit encore 
+00:07:12 0.14 programme SystemSettings.exe 2944 père svchost.exe
+00:07:12 0.38 annonce 0x8000 197140 SystemUserAdapterWindowClass 2944 0
+00:07:12 0.38 annonce 0x8000 196872 XCPTimerClass 2944 0
+00:07:12 0.38 annonce 0x8000 196848 XAMLMessageWindowClass 2944 0
+00:07:12 0.78 fenêtre 196706 Windows.UI.Core.CoreWindow (False, 2, 'Settings') SystemSettings.exe 2944
+00:07:12 0.79 fenêtre 196770 IME (False, 2, 'Default IME') SystemSettings.exe 2944
+00:07:12 0.80 CŒUR 196706 (False, 2, 'Settings') SystemSettings.exe 2944
+00:07:12 0.78 annonce 0x8017 196706 Windows.UI.Core.CoreWindow 2944 2
+00:07:12 0.78 annonce 0x8017 196770 IME 2944 2
+00:07:12 0.78 annonce 0x8000 196770 IME 2944 2
+00:07:12 0.78 annonce 0x8000 196706 Windows.UI.Core.CoreWindow 2944 2
+00:07:12 0.79 annonce 0x8000 131468 IME 2944 0
+00:07:12 0.79 annonce 0x8000 196730 WorkerW 2944 0
+00:07:12 0.82 fenêtre 196730 WorkerW (False, 0, '') SystemSettings.exe 2944
+00:07:12 0.83 fenêtre 196706 Windows.UI.Core.CoreWindow (True, 2, 'Settings') SystemSettings.exe 2944
+00:07:12 0.83 fenêtre 131468 IME (False, 0, 'Default IME') SystemSettings.exe 2944
+00:07:12 0.83 CŒUR 196706 (True, 2, 'Settings') SystemSettings.exe 2944
+00:07:12 0.80 annonce 0x8000 131218 CicMarshalWndClass 2944 0
+00:07:12 0.81 annonce 0x8002 196706 Windows.UI.Core.CoreWindow 2944 2
+00:07:13 1.04 annonce 0x8000 196754 OleMainThreadWndClass 2944 0
+00:07:13 1.04 annonce 0x8000 458776 OleMainThreadWndClass 2944 0
+00:07:13 1.13 programme Barre.exe 9904 père Barre.exe
+00:07:13 1.13 annonce 0x8000 458862 OleMainThreadWndClass 9904 0
+00:07:13 1.15 fenêtre 196692 tooltips_class32 (False, 0, '') Barre.exe 9904
+00:07:13 1.16 fenêtre 196636 Progman (False, 0, 'Program Manager') Barre.exe 9904
+00:07:13 1.16 fenêtre 196688 IME (False, 0, 'Default IME') Barre.exe 9904
+00:07:13 1.13 annonce 0x8000 196688 IME 9904 0
+00:07:13 1.13 annonce 0x8000 196636 Progman 9904 0
+00:07:13 1.13 annonce 0x8000 196638 TrayCompact.Host 9904 0
+00:07:13 1.15 annonce 0x8000 196692 tooltips_class32 9904 0
+00:07:13 1.15 annonce 0x8000 196696 SysListView32 9904 0
+00:07:13 1.16 annonce 0x8000 327756 SysHeader32 9904 0
+00:07:13 1.16 annonce 0x8000 196668 SHELLDLL_DefView 9904 0
+00:07:13 1.19 fenêtre 196690 WorkerW (False, 0, '') Barre.exe 9904
+00:07:13 1.19 fenêtre 196636 Progman (True, 0, 'Program Manager') Barre.exe 9904
+00:07:13 1.16 annonce 0x8000 196712 WorkerW 9904 0
+00:07:13 1.17 annonce 0x8000 196690 WorkerW 9904 0
+00:07:13 1.17 annonce 0x8000 131284 OleMainThreadWndClass 9904 0
+00:07:13 1.18 annonce 0x8002 196668 SHELLDLL_DefView 9904 0
+00:07:13 1.18 annonce 0x8002 196696 SysListView32 9904 0
+00:07:13 1.18 annonce 0x8002 196636 Progman 9904 0
+00:07:13 1.20 annonce 0x8000 196694 OleMainThreadWndClass 9904 0
+00:07:13 1.20 annonce 0x8001 196694 OleMainThreadWndClass 9904 0
+00:07:13 1.21 annonce 0x8000 262230 OleMainThreadWndClass 2944 0
+00:07:13 1.33 fenêtre 196700 SystemSettingsHandlerWorkerWindowSta-00007FFCB26C0000 (False, 0, '') SystemSettings.exe 2944
+00:07:13 1.34 fenêtre 131436 IME (False, 0, 'Default IME') SystemSettings.exe 2944
+00:07:13 1.32 annonce 0x8000 131436 IME 2944 0
+00:07:13 1.32 annonce 0x8000 196700 SystemSettingsHandlerWorkerWindowSta-00007FFCB26C0000 2944 0
+00:07:13 1.41 réponse rend 42
+00:07:13 1.59 programme svchost.exe 3012 père services.exe
+00:07:13 1.76 fenêtre 196724 Progman (False, 0, 'Program Manager') Barre.exe 0
+00:07:13 1.76 annonce 0x3 196636 Progman 9904 0
+00:07:13 1.78 fenêtre 131592 MSCTFIME UI (False, 0, 'MSCTFIME UI') Barre.exe 9904
+00:07:13 1.76 annonce 0x8000 262260 CicMarshalWndClass 9904 0
+00:07:13 1.76 annonce 0x8001 262260 CicMarshalWndClass 9904 0
+00:07:13 1.76 annonce 0x8000 327796 CicMarshalWndClass 9904 0
+00:07:13 1.77 annonce 0x8000 131590 SystemUserAdapterWindowClass 9904 0
+00:07:13 1.77 annonce 0x8000 131592 MSCTFIME UI 9904 0
+00:07:13 1.81 programme ShellAppRuntime.exe 8476 père Barre.exe
+00:07:14 1.90 annonce 0x8000 131596 OleMainThreadWndClass 8476 0
+00:07:14 1.93 fenêtre 262648 DDEMLEvent (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 1.93 fenêtre 131594 DDEMLMom (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 1.93 fenêtre 328182 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8476
+00:07:14 1.91 annonce 0x8000 328182 IME 8476 0
+00:07:14 1.91 annonce 0x8000 131594 DDEMLMom 8476 0
+00:07:14 1.91 annonce 0x8000 262648 DDEMLEvent 8476 0
+00:07:14 1.96 annonce 0x8000 196780 WorkerW 8476 0
+00:07:14 2.01 fenêtre 131292 Progman (True, 0, 'Program Manager') ShellAppRuntime.exe 8476
+00:07:14 2.02 fenêtre 131266 MSCTFIME UI (False, 0, 'MSCTFIME UI') ShellAppRuntime.exe 8476
+00:07:14 2.00 annonce 0x8000 131252 OleMainThreadWndClass 8476 0
+00:07:14 2.00 annonce 0x8000 131292 Progman 8476 0
+00:07:14 2.00 annonce 0x8002 131292 Progman 8476 0
+00:07:14 2.00 annonce 0x3 131292 Progman 8476 0
+00:07:14 2.00 annonce 0x8000 131264 CicMarshalWndClass 8476 0
+00:07:14 2.00 annonce 0x8001 131264 CicMarshalWndClass 8476 0
+00:07:14 2.00 annonce 0x8000 196800 CicMarshalWndClass 8476 0
+00:07:14 2.00 annonce 0x8000 131262 SystemUserAdapterWindowClass 8476 0
+00:07:14 2.01 annonce 0x8000 131266 MSCTFIME UI 8476 0
+00:07:14 2.02 annonce 0x8000 131282 TaskmanWndClass 8476 0
+00:07:14 2.02 annonce 0x8000 655380 IME 8476 0
+00:07:14 2.02 annonce 0x8000 131280 WorkerW 8476 0
+00:07:14 2.02 annonce 0x8000 262270 OleMainThreadWndClass 8476 0
+00:07:14 2.05 fenêtre 131228 ApplicationManager_DesktopShellWindow (False, 2, '') ShellAppRuntime.exe 8476
+00:07:14 2.06 fenêtre 262278 WorkerW (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.06 fenêtre 131280 WorkerW (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.06 fenêtre 131282 TaskmanWndClass (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.07 fenêtre 131226 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8476
+00:07:14 2.07 fenêtre 655380 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8476
+00:07:14 2.03 annonce 0x8000 131226 IME 8476 0
+00:07:14 2.03 annonce 0x8000 262278 WorkerW 8476 0
+00:07:14 2.03 annonce 0x8000 131228 ApplicationManager_DesktopShellWindow 8476 0
+00:07:14 2.03 annonce 0x8017 131228 ApplicationManager_DesktopShellWindow 8476 2
+00:07:14 2.03 annonce 0x8000 131230 ApplicationManager_ImmersiveShellWindow 8476 0
+00:07:14 2.03 annonce 0x8002 131230 ApplicationManager_ImmersiveShellWindow 8476 0
+00:07:14 2.04 annonce 0x8000 131232 WorkerW 8476 0
+00:07:14 2.04 annonce 0x8000 131236 WorkerW 8476 0
+00:07:14 2.09 fenêtre 131260 ForegroundStaging (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.09 fenêtre 196732 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8476
+00:07:14 2.10 fenêtre 131486 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8476
+00:07:14 2.10 fenêtre 131466 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8476
+00:07:14 2.10 fenêtre 131462 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8476
+00:07:14 2.11 fenêtre 196774 GamingFallbackWindow (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.08 annonce 0x8000 196774 GamingFallbackWindow 8476 0
+00:07:14 2.08 annonce 0x8000 196776 SystemUserAdapterWindowClass 8476 0
+00:07:14 2.09 annonce 0x8000 131260 ForegroundStaging 8476 0
+00:07:14 2.09 annonce 0x8000 131462 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8017 131462 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8002 131462 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8000 131466 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8017 131466 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8002 131466 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8000 131486 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8017 131486 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8002 131486 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8000 196732 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8017 196732 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8002 196732 DummyDWMListenerWindow 8476 1
+00:07:14 2.09 annonce 0x8000 131246 AccessibilityEMWndClass 8476 0
+00:07:14 2.09 annonce 0x8000 131504 JointResizeAcc 8476 0
+00:07:14 2.10 annonce 0x8000 196740 OleMainThreadWndClass 8476 0
+00:07:14 2.14 fenêtre 131242 Postures Broadcast Listener Class (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.12 annonce 0x8000 524306 WorkerW 8476 0
+00:07:14 2.12 annonce 0x8000 131242 Postures Broadcast Listener Class 8476 0
+00:07:14 2.16 fenêtre 131222 EdgeUiInputTopWndClass (True, 1, '') ShellAppRuntime.exe 8476
+00:07:14 2.15 annonce 0x8000 131250 EdgeUiInputWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131482 EdgeUiInputWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131484 EdgeUiInputTopWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131216 EdgeUiInputWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131220 EdgeUiInputWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131212 EdgeUiInputWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131458 EdgeUiInputWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131460 EdgeUiInputWndClass 8476 0
+00:07:14 2.15 annonce 0x8000 131222 EdgeUiInputTopWndClass 8476 1
+00:07:14 2.15 annonce 0x8017 131222 EdgeUiInputTopWndClass 8476 1
+00:07:14 2.16 annonce 0x8002 131484 EdgeUiInputTopWndClass 8476 0
+00:07:14 2.16 annonce 0x8003 131484 EdgeUiInputTopWndClass 8476 0
+00:07:14 2.16 annonce 0x8002 131458 EdgeUiInputWndClass 8476 0
+00:07:14 2.16 annonce 0x8002 131222 EdgeUiInputTopWndClass 8476 1
+00:07:14 2.17 annonce 0x8000 393704 WorkerW 8476 0
+00:07:14 2.17 annonce 0x8000 196824 WindowManagementEvents 8476 0
+00:07:14 2.17 annonce 0x8000 196826 TabletModeCoverWindow 8476 0
+00:07:14 2.19 fenêtre 262376 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8476
+00:07:14 2.19 fenêtre 196826 TabletModeCoverWindow (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.17 annonce 0x8000 262376 DummyDWMListenerWindow 8476 1
+00:07:14 2.17 annonce 0x8017 262376 DummyDWMListenerWindow 8476 1
+00:07:14 2.17 annonce 0x8002 262376 DummyDWMListenerWindow 8476 1
+00:07:14 2.18 annonce 0x8000 196844 OleMainThreadWndClass 8476 0
+00:07:14 2.18 annonce 0x8000 131300 OleMainThreadWndClass 8476 0
+00:07:14 2.22 fenêtre 131328 ForegroundStaging (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.23 fenêtre 131330 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8476
+00:07:14 2.20 annonce 0x8000 131314 WorkerW 8476 0
+00:07:14 2.20 annonce 0x8000 196860 OleMainThreadWndClass 8476 0
+00:07:14 2.21 annonce 0x8000 131326 OleMainThreadWndClass 8476 0
+00:07:14 2.21 annonce 0x8000 131330 IME 8476 0
+00:07:14 2.21 annonce 0x8000 131328 ForegroundStaging 8476 0
+00:07:14 2.21 annonce 0x8000 131332 KBEMWndClass 8476 0
+00:07:14 2.22 annonce 0x8000 131334 Windows.UI.Core.CoreIndependentInputSource 8476 0
+00:07:14 2.24 annonce 0x8000 131356 Windows.UI.Core.CoreIndependentInputSource 8476 0
+00:07:14 2.24 annonce 0x8000 131344 OleMainThreadWndClass 8476 0
+00:07:14 2.24 annonce 0x8000 131360 WorkerW 8476 0
+00:07:14 2.27 programme StartMenuExperienceHost.exe 3344 père svchost.exe
+00:07:14 2.28 fenêtre 131360 WorkerW (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.30 annonce 0x8000 131470 SystemUserAdapterWindowClass 3344 0
+00:07:14 2.31 annonce 0x8000 131472 XCPTimerClass 3344 0
+00:07:14 2.31 annonce 0x8000 131474 XAMLMessageWindowClass 3344 0
+00:07:14 2.39 fenêtre 131368 Windows.UI.Core.CoreWindow (False, 2, 'Start') StartMenuExperienceHost.exe 3344
+00:07:14 2.39 fenêtre 131370 IME (False, 2, 'Default IME') StartMenuExperienceHost.exe 3344
+00:07:14 2.39 CŒUR 131368 (False, 2, 'Start') StartMenuExperienceHost.exe 3344
+00:07:14 2.38 annonce 0x8017 131368 Windows.UI.Core.CoreWindow 3344 2
+00:07:14 2.38 annonce 0x8017 131370 IME 3344 2
+00:07:14 2.38 annonce 0x8000 131370 IME 3344 2
+00:07:14 2.38 annonce 0x8000 131368 Windows.UI.Core.CoreWindow 3344 2
+00:07:14 2.42 fenêtre 131368 Windows.UI.Core.CoreWindow (True, 2, 'Start') StartMenuExperienceHost.exe 3344
+00:07:14 2.42 CŒUR 131368 (True, 2, 'Start') StartMenuExperienceHost.exe 3344
+00:07:14 2.40 annonce 0x8000 131372 CicMarshalWndClass 3344 0
+00:07:14 2.40 annonce 0x8001 131372 CicMarshalWndClass 3344 0
+00:07:14 2.40 annonce 0x8002 131368 Windows.UI.Core.CoreWindow 3344 2
+00:07:14 2.47 annonce 0x8000 196908 OleMainThreadWndClass 3344 0
+00:07:14 2.47 annonce 0x8000 262452 OleMainThreadWndClass 3344 0
+00:07:14 2.54 fenêtre 131338 WorkerW (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.54 fenêtre 131382 WorkerW (False, 0, '') ShellAppRuntime.exe 8476
+00:07:14 2.52 annonce 0x8000 131382 WorkerW 8476 0
+00:07:14 2.52 annonce 0x8000 131338 WorkerW 8476 0
+00:07:14 2.63 annonce 0x8000 131392 Static 3344 0
+00:07:14 2.65 annonce 0x8000 131394 OleMainThreadWndClass 8476 0
+00:07:14 2.67 annonce 0x8000 131298 OleMainThreadWndClass 3344 0
+00:07:14 2.78 programme Barre.exe 9888 père Barre.exe
+00:07:14 2.77 annonce 0x8000 131362 OleMainThreadWndClass 9888 0
+00:07:14 2.84 annonce 0x8000 262446 OleMainThreadWndClass 9888 0
+00:07:15 2.91 programme ApplicationFrameHost.exe 3768 père svchost.exe
+00:07:15 2.94 fenêtre 328036 ApplicationFrameWindow (False, 2, '') ApplicationFrameHost.exe 3768
+00:07:15 2.94 fenêtre 196898 IME (False, 2, 'Default IME') ApplicationFrameHost.exe 3768
+00:07:15 2.93 annonce 0x8000 327982 OleMainThreadWndClass 3768 0
+00:07:15 2.93 annonce 0x8017 328036 ApplicationFrameWindow 3768 2
+00:07:15 2.93 annonce 0x8017 196898 IME 3768 2
+00:07:15 2.93 annonce 0x8000 196898 IME 3768 2
+00:07:15 2.93 annonce 0x8000 328036 ApplicationFrameWindow 3768 2
+00:07:15 2.96 annonce 0x8000 262438 SystemUserAdapterWindowClass 3768 0
+00:07:15 2.97 annonce 0x8000 262388 ApplicationFrameTitleBarWindow 3768 6
+00:07:15 2.97 annonce 0x8000 196846 ApplicationFrameTitleBarWindow 3768 6
+00:07:15 2.97 annonce 0x8000 196814 ApplicationFrameInputSinkWindow 3768 6
+00:07:15 3.00 fenêtre 328036 ApplicationFrameWindow (True, 2, 'Settings') ApplicationFrameHost.exe 3768
+00:07:15 2.98 annonce 0x8002 328036 ApplicationFrameWindow 3768 2
+00:07:15 2.98 annonce 0x8002 196814 ApplicationFrameInputSinkWindow 3768 6
+00:07:15 2.98 annonce 0x8002 196846 ApplicationFrameTitleBarWindow 3768 6
+00:07:15 3.03 fenêtre 131210 ApplicationFrameWindow (True, 2, '') ShellAppRuntime.exe 8476
+00:07:15 3.03 fenêtre 131208 IME (False, 2, 'Default IME') ShellAppRuntime.exe 8476
+00:07:15 3.01 annonce 0x8000 196822 OleMainThreadWndClass 3768 0
+00:07:15 3.01 annonce 0x8017 131210 ApplicationFrameWindow 8476 2
+00:07:15 3.01 annonce 0x8017 131208 IME 8476 2
+00:07:15 3.02 annonce 0x8000 131208 IME 8476 2
+00:07:15 3.02 annonce 0x8000 131210 ApplicationFrameWindow 8476 2
+00:07:15 3.02 annonce 0x8000 131506 OleMainThreadWndClass 8476 0
+00:07:15 3.02 annonce 0x8000 131488 ApplicationFrameTitleBarWindow 8476 6
+00:07:15 3.02 annonce 0x8000 131432 ApplicationFrameTitleBarWindow 8476 6
+00:07:15 3.02 annonce 0x8000 131434 ApplicationFrameInputSinkWindow 8476 6
+00:07:15 3.02 annonce 0x8002 131210 ApplicationFrameWindow 8476 2
+00:07:15 3.02 annonce 0x8002 131434 ApplicationFrameInputSinkWindow 8476 6
+00:07:15 3.02 annonce 0x8002 131432 ApplicationFrameTitleBarWindow 8476 6
+00:07:15 3.03 annonce 0x8000 262536 OleMainThreadWndClass 3768 0
+00:07:15 3.10 fenêtre 131496 MSCTFIME UI (False, 2, 'MSCTFIME UI') ApplicationFrameHost.exe 3768
+00:07:15 3.09 annonce 0x3 328036 ApplicationFrameWindow 3768 2
+00:07:15 3.10 annonce 0x8000 131494 CicMarshalWndClass 3768 0
+00:07:15 3.10 annonce 0x8001 131494 CicMarshalWndClass 3768 0
+00:07:15 3.10 annonce 0x8000 197030 CicMarshalWndClass 3768 0
+00:07:15 3.10 annonce 0x8017 131496 MSCTFIME UI 3768 2
+00:07:15 3.10 annonce 0x8000 131496 MSCTFIME UI 3768 2
+00:07:15 3.15 fenêtre 328036 ApplicationFrameWindow (True, 0, 'Settings') ApplicationFrameHost.exe 3768
+00:07:15 3.16 fenêtre 131496 MSCTFIME UI (False, 0, 'MSCTFIME UI') ApplicationFrameHost.exe 3768
+00:07:15 3.16 fenêtre 196898 IME (False, 0, 'Default IME') ApplicationFrameHost.exe 3768
+00:07:15 3.16 fenêtre 196770 IME (False, 0, 'Default IME') SystemSettings.exe 2944
+00:07:15 3.12 annonce 0x8018 328036 ApplicationFrameWindow 3768 0
+00:07:15 3.12 annonce 0x8018 196898 IME 3768 0
+00:07:15 3.12 annonce 0x8018 131496 MSCTFIME UI 3768 0
+00:07:15 3.14 annonce 0x8003 196706 Windows.UI.Core.CoreWindow 2944 0
+00:07:15 3.14 annonce 0x8018 196706 Windows.UI.Core.CoreWindow 2944 0
+00:07:15 3.14 annonce 0x8018 196770 IME 2944 0
+00:07:15 3.14 annonce 0x8002 196706 Windows.UI.Core.CoreWindow 2944 0
+00:07:15 3.15 annonce 0x8000 131508 CicMarshalWndClass 2944 0
+00:07:15 3.16 annonce 0x8000 131224 MSCTFIME UI 2944 0
+00:07:15 3.19 programme Barre.exe 4272 père Barre.exe
+00:07:15 3.19 fenêtre 131224 MSCTFIME UI (False, 0, 'MSCTFIME UI') SystemSettings.exe 2944
+00:07:15 3.20 annonce 0x8000 262564 OleMainThreadWndClass 4272 0
+00:07:15 3.29 annonce 0x8000 393418 OleMainThreadWndClass 4272 0
+00:07:15 3.30 annonce 0x8000 66084 OleMainThreadWndClass 4272 0
+00:07:16 4.34 programme SearchHost.exe 8744 père svchost.exe
+00:07:16 4.36 annonce 0x8000 327792 SystemUserAdapterWindowClass 8744 0
+00:07:16 4.37 annonce 0x8000 197034 XCPTimerClass 8744 0
+00:07:16 4.37 annonce 0x8000 262698 XAMLMessageWindowClass 8744 0
+00:07:16 4.46 annonce 0x8017 66096 Windows.UI.Core.CoreWindow 8744 2
+00:07:16 4.48 fenêtre 66096 Windows.UI.Core.CoreWindow (False, 2, 'Search') SearchHost.exe 8744
+00:07:16 4.49 fenêtre 66100 IME (False, 2, 'Default IME') SearchHost.exe 8744
+00:07:16 4.49 CŒUR 66096 (True, 2, 'Search') SearchHost.exe 8744
+00:07:16 4.46 annonce 0x8017 66100 IME 8744 2
+00:07:16 4.46 annonce 0x8000 66100 IME 8744 2
+00:07:16 4.46 annonce 0x8000 66096 Windows.UI.Core.CoreWindow 8744 2
+00:07:16 4.47 annonce 0x8000 66106 CicMarshalWndClass 8744 0
+00:07:16 4.49 annonce 0x8002 66096 Windows.UI.Core.CoreWindow 8744 2
+00:07:16 4.71 fenêtre 66134 WorkerW (False, 0, '') RuntimeBroker.exe 2628
+00:07:16 4.71 fenêtre 66136 IME (False, 0, 'Default IME') RuntimeBroker.exe 2628
+00:07:24 À LA FIN [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')] {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0} réponse rend 42
+00:07:25 fermées, reste []
+00:07:55 repos 30.22
+00:08:07 douze secondes après {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0} []
    journal :
-       31/12 23:53:34 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 23:53:35 annonces de fichiers : elles circulent
-       31/12 23:53:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 23:54:00 la copie ou la question du bureau est finie
-       31/12 23:54:14 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
-       31/12 23:54:33 notre bureau a repris sa place
-       31/12 23:54:33 annonces de fichiers : elles circulent
-       31/12 23:55:24 notre bureau a repris sa place
-       31/12 23:55:24 annonces de fichiers : elles circulent
-       31/12 23:55:27 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 23:55:27 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 23:55:31 la copie ou la question du bureau est finie
+       01/01 00:07:13 une application du Store demandée par un autre programme : elle va se montrer
+       01/01 00:07:14 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       01/01 00:07:18 la copie ou la question du bureau est finie
+       01/01 00:07:45 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       01/01 00:07:55 notre bureau a repris sa place
+       01/01 00:07:55 annonces de fichiers : elles circulent
+00:08:08 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
+
+===== ms-settings:sound (execute)
+00:08:08 0.10 programme SystemSettings.exe 3532 père svchost.exe
+00:08:08 0.13 annonce 0x8000 262482 SystemUserAdapterWindowClass 3532 0
+00:08:08 0.13 annonce 0x8000 393538 XCPTimerClass 3532 0
+00:08:08 0.13 annonce 0x8000 196834 XAMLMessageWindowClass 3532 0
+00:08:08 0.22 fenêtre 196906 WorkerW (False, 0, '') SystemSettings.exe 3532
+00:08:08 0.22 fenêtre 196854 Windows.UI.Core.CoreWindow (False, 2, 'Settings') SystemSettings.exe 3532
+00:08:08 0.22 fenêtre 196928 IME (False, 0, 'Default IME') SystemSettings.exe 3532
+00:08:08 0.23 fenêtre 196904 IME (False, 2, 'Default IME') SystemSettings.exe 3532
+00:08:08 0.23 CŒUR 196854 (False, 2, 'Settings') SystemSettings.exe 3532
+00:08:08 0.20 annonce 0x8017 196854 Windows.UI.Core.CoreWindow 3532 2
+00:08:08 0.20 annonce 0x8017 196904 IME 3532 2
+00:08:08 0.20 annonce 0x8000 196904 IME 3532 2
+00:08:08 0.20 annonce 0x8000 196854 Windows.UI.Core.CoreWindow 3532 2
+00:08:08 0.21 annonce 0x8000 196928 IME 3532 0
+00:08:08 0.21 annonce 0x8000 196906 WorkerW 3532 0
+00:08:08 0.23 annonce 0x8000 197006 CicMarshalWndClass 3532 0
+00:08:08 0.23 annonce 0x8002 196854 Windows.UI.Core.CoreWindow 3532 2
+00:08:09 0.26 fenêtre 196854 Windows.UI.Core.CoreWindow (True, 2, 'Settings') SystemSettings.exe 3532
+00:08:09 0.26 CŒUR 196854 (True, 2, 'Settings') SystemSettings.exe 3532
+00:08:09 0.32 annonce 0x8000 262542 OleMainThreadWndClass 3532 0
+00:08:09 0.32 annonce 0x8000 197008 OleMainThreadWndClass 3532 0
+00:08:09 0.54 programme Barre.exe 9760 père Barre.exe
+00:08:09 0.57 fenêtre 262486 Progman (False, 0, 'Program Manager') Barre.exe 9760
+00:08:09 0.57 fenêtre 197010 IME (False, 0, 'Default IME') Barre.exe 9760
+00:08:09 0.55 annonce 0x8000 328020 OleMainThreadWndClass 9760 0
+00:08:09 0.56 annonce 0x8000 197010 IME 9760 0
+00:08:09 0.56 annonce 0x8000 262486 Progman 9760 0
+00:08:09 0.56 annonce 0x8000 196882 TrayCompact.Host 9760 0
+00:08:09 0.58 réponse rend 42
+00:08:09 0.60 fenêtre 196866 tooltips_class32 (False, 0, '') Barre.exe 9760
+00:08:09 0.60 fenêtre 262276 WorkerW (False, 0, '') Barre.exe 9760
+00:08:09 0.58 annonce 0x8000 196866 tooltips_class32 9760 0
+00:08:09 0.58 annonce 0x8000 196864 SysListView32 9760 0
+00:08:09 0.58 annonce 0x8000 196850 SysHeader32 9760 0
+00:08:09 0.59 annonce 0x8000 196862 SHELLDLL_DefView 9760 0
+00:08:09 0.59 annonce 0x8000 262396 WorkerW 9760 0
+00:08:09 0.60 annonce 0x8000 262276 WorkerW 9760 0
+00:08:09 0.60 annonce 0x8000 262316 OleMainThreadWndClass 9760 0
+00:08:09 0.63 fenêtre 262486 Progman (True, 0, 'Program Manager') Barre.exe 9760
+00:08:09 0.61 annonce 0x8002 196862 SHELLDLL_DefView 9760 0
+00:08:09 0.61 annonce 0x8002 196864 SysListView32 9760 0
+00:08:09 0.61 annonce 0x8002 262486 Progman 9760 0
+00:08:09 0.62 annonce 0x8000 459222 OleMainThreadWndClass 9760 0
+00:08:09 0.63 annonce 0x8001 459222 OleMainThreadWndClass 9760 0
+00:08:09 1.20 annonce 0x3 262486 Progman 9760 0
+00:08:09 1.21 annonce 0x8000 262172 CicMarshalWndClass 9760 0
+00:08:09 1.21 annonce 0x8001 262172 CicMarshalWndClass 9760 0
+00:08:09 1.21 annonce 0x8000 327708 CicMarshalWndClass 9760 0
+00:08:09 1.23 programme ShellAppRuntime.exe 8764 père Barre.exe
+00:08:09 1.23 fenêtre 393684 DDEMLEvent (False, 0, '') ShellAppRuntime.exe 8764
+00:08:09 1.24 fenêtre 262228 DDEMLMom (False, 0, '') ShellAppRuntime.exe 8764
+00:08:09 1.24 fenêtre 524758 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8764
+00:08:10 1.24 fenêtre 262232 MSCTFIME UI (False, 0, 'MSCTFIME UI') Barre.exe 9760
+00:08:10 1.21 annonce 0x8000 262204 SystemUserAdapterWindowClass 9760 0
+00:08:10 1.21 annonce 0x8000 262232 MSCTFIME UI 9760 0
+00:08:10 1.23 annonce 0x8000 393292 OleMainThreadWndClass 8764 0
+00:08:10 1.23 annonce 0x8000 524758 IME 8764 0
+00:08:10 1.23 annonce 0x8000 262228 DDEMLMom 8764 0
+00:08:10 1.23 annonce 0x8000 393684 DDEMLEvent 8764 0
+00:08:10 1.25 annonce 0x8000 197048 WorkerW 8764 0
+00:08:10 1.32 fenêtre 197042 WorkerW (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.32 fenêtre 197024 TaskmanWndClass (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.33 fenêtre 196746 Progman (True, 0, 'Program Manager') ShellAppRuntime.exe 8764
+00:08:10 1.33 fenêtre 262502 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8764
+00:08:10 1.33 fenêtre 196970 MSCTFIME UI (False, 0, 'MSCTFIME UI') ShellAppRuntime.exe 8764
+00:08:10 1.29 annonce 0x8000 262340 OleMainThreadWndClass 8764 0
+00:08:10 1.29 annonce 0x8000 196746 Progman 8764 0
+00:08:10 1.29 annonce 0x8002 196746 Progman 8764 0
+00:08:10 1.31 annonce 0x3 196746 Progman 8764 0
+00:08:10 1.31 annonce 0x8000 262280 CicMarshalWndClass 8764 0
+00:08:10 1.31 annonce 0x8000 196968 SystemUserAdapterWindowClass 8764 0
+00:08:10 1.31 annonce 0x8000 196970 MSCTFIME UI 8764 0
+00:08:10 1.31 annonce 0x8000 197024 TaskmanWndClass 8764 0
+00:08:10 1.31 annonce 0x8000 262502 IME 8764 0
+00:08:10 1.31 annonce 0x8000 197042 WorkerW 8764 0
+00:08:10 1.31 annonce 0x8000 196880 OleMainThreadWndClass 8764 0
+00:08:10 1.32 annonce 0x8000 196816 IME 8764 0
+00:08:10 1.32 annonce 0x8000 327806 WorkerW 8764 0
+00:08:10 1.32 annonce 0x8000 720916 ApplicationManager_DesktopShellWindow 8764 0
+00:08:10 1.33 annonce 0x8017 720916 ApplicationManager_DesktopShellWindow 8764 2
+00:08:10 1.33 annonce 0x8000 196798 ApplicationManager_ImmersiveShellWindow 8764 0
+00:08:10 1.33 annonce 0x8002 196798 ApplicationManager_ImmersiveShellWindow 8764 0
+00:08:10 1.33 annonce 0x8000 262336 WorkerW 8764 0
+00:08:10 1.33 annonce 0x8000 196818 WorkerW 8764 0
+00:08:10 1.36 fenêtre 720916 ApplicationManager_DesktopShellWindow (False, 2, '') ShellAppRuntime.exe 8764
+00:08:10 1.36 fenêtre 327806 WorkerW (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.36 fenêtre 196816 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8764
+00:08:10 1.39 fenêtre 328232 ForegroundStaging (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.39 fenêtre 393718 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8764
+00:08:10 1.39 fenêtre 196896 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8764
+00:08:10 1.39 fenêtre 196828 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8764
+00:08:10 1.40 fenêtre 131630 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8764
+00:08:10 1.40 fenêtre 131662 GamingFallbackWindow (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.37 annonce 0x8000 131662 GamingFallbackWindow 8764 0
+00:08:10 1.37 annonce 0x8000 197180 SystemUserAdapterWindowClass 8764 0
+00:08:10 1.37 annonce 0x8000 328232 ForegroundStaging 8764 0
+00:08:10 1.37 annonce 0x8000 131630 DummyDWMListenerWindow 8764 1
+00:08:10 1.37 annonce 0x8017 131630 DummyDWMListenerWindow 8764 1
+00:08:10 1.37 annonce 0x8002 131630 DummyDWMListenerWindow 8764 1
+00:08:10 1.37 annonce 0x8000 196828 DummyDWMListenerWindow 8764 1
+00:08:10 1.37 annonce 0x8017 196828 DummyDWMListenerWindow 8764 1
+00:08:10 1.37 annonce 0x8002 196828 DummyDWMListenerWindow 8764 1
+00:08:10 1.37 annonce 0x8000 196896 DummyDWMListenerWindow 8764 1
+00:08:10 1.37 annonce 0x8017 196896 DummyDWMListenerWindow 8764 1
+00:08:10 1.38 annonce 0x8002 196896 DummyDWMListenerWindow 8764 1
+00:08:10 1.38 annonce 0x8000 393718 DummyDWMListenerWindow 8764 1
+00:08:10 1.38 annonce 0x8017 393718 DummyDWMListenerWindow 8764 1
+00:08:10 1.38 annonce 0x8002 393718 DummyDWMListenerWindow 8764 1
+00:08:10 1.38 annonce 0x8000 196802 AccessibilityEMWndClass 8764 0
+00:08:10 1.38 annonce 0x8000 197130 JointResizeAcc 8764 0
+00:08:10 1.39 annonce 0x8000 197132 OleMainThreadWndClass 8764 0
+00:08:10 1.40 annonce 0x8000 328184 WorkerW 8764 0
+00:08:10 1.43 fenêtre 589842 Postures Broadcast Listener Class (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.41 annonce 0x8000 589842 Postures Broadcast Listener Class 8764 0
+00:08:10 1.45 fenêtre 196778 DummyDWMListenerWindow (True, 1, '') ShellAppRuntime.exe 8764
+00:08:10 1.45 fenêtre 262312 TabletModeCoverWindow (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.46 fenêtre 196768 EdgeUiInputTopWndClass (True, 1, '') ShellAppRuntime.exe 8764
+00:08:10 1.43 annonce 0x8000 262268 EdgeUiInputWndClass 8764 0
+00:08:10 1.43 annonce 0x8000 196748 EdgeUiInputWndClass 8764 0
+00:08:10 1.43 annonce 0x8000 196752 EdgeUiInputTopWndClass 8764 0
+00:08:10 1.43 annonce 0x8000 196756 EdgeUiInputWndClass 8764 0
+00:08:10 1.43 annonce 0x8000 196758 EdgeUiInputWndClass 8764 0
+00:08:10 1.43 annonce 0x8000 196762 EdgeUiInputWndClass 8764 0
+00:08:10 1.43 annonce 0x8000 196764 EdgeUiInputWndClass 8764 0
+00:08:10 1.44 annonce 0x8000 196766 EdgeUiInputWndClass 8764 0
+00:08:10 1.44 annonce 0x8000 196768 EdgeUiInputTopWndClass 8764 1
+00:08:10 1.44 annonce 0x8017 196768 EdgeUiInputTopWndClass 8764 1
+00:08:10 1.44 annonce 0x8002 196752 EdgeUiInputTopWndClass 8764 0
+00:08:10 1.44 annonce 0x8003 196752 EdgeUiInputTopWndClass 8764 0
+00:08:10 1.44 annonce 0x8002 196764 EdgeUiInputWndClass 8764 0
+00:08:10 1.44 annonce 0x8002 196768 EdgeUiInputTopWndClass 8764 1
+00:08:10 1.44 annonce 0x8000 196772 WorkerW 8764 0
+00:08:10 1.44 annonce 0x8000 262310 WindowManagementEvents 8764 0
+00:08:10 1.45 annonce 0x8000 262312 TabletModeCoverWindow 8764 0
+00:08:10 1.45 annonce 0x8000 196778 DummyDWMListenerWindow 8764 1
+00:08:10 1.45 annonce 0x8017 196778 DummyDWMListenerWindow 8764 1
+00:08:10 1.45 annonce 0x8002 196778 DummyDWMListenerWindow 8764 1
+00:08:10 1.46 annonce 0x8000 196782 OleMainThreadWndClass 8764 0
+00:08:10 1.46 annonce 0x8000 196786 OleMainThreadWndClass 8764 0
+00:08:10 1.48 annonce 0x8000 196796 WorkerW 8764 0
+00:08:10 1.48 annonce 0x8000 262360 OleMainThreadWndClass 8764 0
+00:08:10 1.52 fenêtre 262226 ForegroundStaging (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.52 fenêtre 197128 WorkerW (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.54 fenêtre 262224 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8764
+00:08:10 1.49 annonce 0x8000 262174 OleMainThreadWndClass 8764 0
+00:08:10 1.49 annonce 0x8000 262224 IME 8764 0
+00:08:10 1.49 annonce 0x8000 262226 ForegroundStaging 8764 0
+00:08:10 1.49 annonce 0x8000 262248 KBEMWndClass 8764 0
+00:08:10 1.49 annonce 0x8000 524398 Windows.UI.Core.CoreIndependentInputSource 8764 0
+00:08:10 1.52 annonce 0x8000 197126 Windows.UI.Core.CoreIndependentInputSource 8764 0
+00:08:10 1.52 annonce 0x8000 393332 OleMainThreadWndClass 8764 0
+00:08:10 1.52 annonce 0x8000 197128 WorkerW 8764 0
+00:08:10 1.57 programme StartMenuExperienceHost.exe 9128 père svchost.exe
+00:08:10 1.57 annonce 0x8000 131646 SystemUserAdapterWindowClass 9128 0
+00:08:10 1.58 annonce 0x8000 131628 XCPTimerClass 9128 0
+00:08:10 1.58 annonce 0x8000 131660 XAMLMessageWindowClass 9128 0
+00:08:10 1.67 fenêtre 131670 Windows.UI.Core.CoreWindow (False, 2, 'Start') StartMenuExperienceHost.exe 9128
+00:08:10 1.67 fenêtre 131672 IME (False, 2, 'Default IME') StartMenuExperienceHost.exe 9128
+00:08:10 1.67 CŒUR 131670 (False, 2, 'Start') StartMenuExperienceHost.exe 9128
+00:08:10 1.65 annonce 0x8017 131670 Windows.UI.Core.CoreWindow 9128 2
+00:08:10 1.65 annonce 0x8017 131672 IME 9128 2
+00:08:10 1.65 annonce 0x8000 131672 IME 9128 2
+00:08:10 1.65 annonce 0x8000 131670 Windows.UI.Core.CoreWindow 9128 2
+00:08:10 1.70 fenêtre 131670 Windows.UI.Core.CoreWindow (True, 2, 'Start') StartMenuExperienceHost.exe 9128
+00:08:10 1.70 CŒUR 131670 (True, 2, 'Start') StartMenuExperienceHost.exe 9128
+00:08:10 1.68 annonce 0x8002 131670 Windows.UI.Core.CoreWindow 9128 2
+00:08:10 1.74 annonce 0x8000 197194 OleMainThreadWndClass 9128 0
+00:08:10 1.74 annonce 0x8000 131656 OleMainThreadWndClass 9128 0
+00:08:10 1.80 fenêtre 131652 WorkerW (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.81 fenêtre 131654 WorkerW (False, 0, '') ShellAppRuntime.exe 8764
+00:08:10 1.79 annonce 0x8000 131654 WorkerW 8764 0
+00:08:10 1.79 annonce 0x8000 131652 WorkerW 8764 0
+00:08:10 1.90 annonce 0x8000 131650 Static 9128 0
+00:08:10 1.94 annonce 0x8000 327814 OleMainThreadWndClass 9128 0
+00:08:10 2.07 programme Barre.exe 8684 père Barre.exe
+00:08:10 2.06 annonce 0x8000 131648 OleMainThreadWndClass 8684 0
+00:08:10 2.12 annonce 0x8000 131664 OleMainThreadWndClass 8684 0
+00:08:10 2.14 annonce 0x8001 131664 OleMainThreadWndClass 8684 0
+00:08:10 2.20 fenêtre 197200 ApplicationFrameWindow (True, 2, 'Settings') ApplicationFrameHost.exe 3768
+00:08:10 2.21 fenêtre 393328 IME (False, 2, 'Default IME') ApplicationFrameHost.exe 3768
+00:08:10 2.16 annonce 0x8017 197200 ApplicationFrameWindow 3768 2
+00:08:10 2.16 annonce 0x8000 197200 ApplicationFrameWindow 3768 2
+00:08:10 2.17 annonce 0x8000 328234 ApplicationFrameTitleBarWindow 3768 6
+00:08:10 2.17 annonce 0x8000 131632 ApplicationFrameTitleBarWindow 3768 6
+00:08:10 2.17 annonce 0x8000 131636 ApplicationFrameInputSinkWindow 3768 6
+00:08:10 2.18 annonce 0x8002 197200 ApplicationFrameWindow 3768 2
+00:08:10 2.18 annonce 0x8002 131636 ApplicationFrameInputSinkWindow 3768 6
+00:08:10 2.18 annonce 0x8002 131632 ApplicationFrameTitleBarWindow 3768 6
+00:08:11 2.24 annonce 0x3 197200 ApplicationFrameWindow 3768 2
+00:08:11 2.28 fenêtre 196996 ApplicationFrameWindow (True, 2, '') ShellAppRuntime.exe 8764
+00:08:11 2.28 fenêtre 197200 ApplicationFrameWindow (True, 0, 'Settings') ApplicationFrameHost.exe 3768
+00:08:11 2.28 fenêtre 196998 IME (False, 2, 'Default IME') ShellAppRuntime.exe 8764
+00:08:11 2.29 fenêtre 196874 MSCTFIME UI (False, 0, 'MSCTFIME UI') ApplicationFrameHost.exe 3768
+00:08:11 2.29 fenêtre 393328 IME (False, 0, 'Default IME') ApplicationFrameHost.exe 3768
+00:08:11 2.26 annonce 0x8018 197200 ApplicationFrameWindow 3768 0
+00:08:11 2.26 annonce 0x8017 196996 ApplicationFrameWindow 8764 2
+00:08:11 2.26 annonce 0x8017 196998 IME 8764 2
+00:08:11 2.26 annonce 0x8000 196998 IME 8764 2
+00:08:11 2.26 annonce 0x8000 196996 ApplicationFrameWindow 8764 2
+00:08:11 2.27 annonce 0x8000 197018 OleMainThreadWndClass 8764 0
+00:08:11 2.27 annonce 0x8000 197020 ApplicationFrameTitleBarWindow 8764 6
+00:08:11 2.27 annonce 0x8000 197022 ApplicationFrameTitleBarWindow 8764 6
+00:08:11 2.27 annonce 0x8000 197040 ApplicationFrameInputSinkWindow 8764 6
+00:08:11 2.27 annonce 0x8002 196996 ApplicationFrameWindow 8764 2
+00:08:11 2.27 annonce 0x8002 197040 ApplicationFrameInputSinkWindow 8764 6
+00:08:11 2.27 annonce 0x8002 197022 ApplicationFrameTitleBarWindow 8764 6
+00:08:11 2.34 fenêtre 196888 MSCTFIME UI (False, 0, 'MSCTFIME UI') SystemSettings.exe 3532
+00:08:11 2.35 fenêtre 196904 IME (False, 0, 'Default IME') SystemSettings.exe 3532
+00:08:11 2.30 annonce 0x8003 196854 Windows.UI.Core.CoreWindow 3532 0
+00:08:11 2.30 annonce 0x8018 196854 Windows.UI.Core.CoreWindow 3532 0
+00:08:11 2.30 annonce 0x8018 196904 IME 3532 0
+00:08:11 2.30 annonce 0x8002 196854 Windows.UI.Core.CoreWindow 3532 0
+00:08:11 2.32 annonce 0x8000 262318 CicMarshalWndClass 3532 0
+00:08:11 2.32 annonce 0x8000 196888 MSCTFIME UI 3532 0
+00:08:12 3.66 programme SearchHost.exe 8848 père svchost.exe
+00:08:12 3.67 annonce 0x8000 459170 SystemUserAdapterWindowClass 8848 0
+00:08:12 3.67 annonce 0x8000 327964 XCPTimerClass 8848 0
+00:08:12 3.67 annonce 0x8000 393450 XAMLMessageWindowClass 8848 0
+00:08:12 3.77 fenêtre 131666 Windows.UI.Core.CoreWindow (False, 2, 'Search') SearchHost.exe 8848
+00:08:12 3.78 fenêtre 131680 IME (False, 2, 'Default IME') SearchHost.exe 8848
+00:08:12 3.78 CŒUR 131666 (False, 2, 'Search') SearchHost.exe 8848
+00:08:12 3.76 annonce 0x8017 131666 Windows.UI.Core.CoreWindow 8848 2
+00:08:12 3.76 annonce 0x8017 131680 IME 8848 2
+00:08:12 3.77 annonce 0x8000 131680 IME 8848 2
+00:08:12 3.77 annonce 0x8000 131666 Windows.UI.Core.CoreWindow 8848 2
+00:08:12 3.78 annonce 0x8000 262366 CicMarshalWndClass 8848 0
+00:08:12 3.81 CŒUR 131666 (True, 2, 'Search') SearchHost.exe 8848
+00:08:12 3.79 annonce 0x8002 131666 Windows.UI.Core.CoreWindow 8848 2
+00:08:12 4.03 fenêtre 196886 WorkerW (False, 0, '') RuntimeBroker.exe 2628
+00:08:12 4.03 fenêtre 262350 IME (False, 0, 'Default IME') RuntimeBroker.exe 2628
+00:08:20 11.30 fenêtre 393460 WorkerW (False, 0, '') ShellAppRuntime.exe 8764
+00:08:20 11.31 fenêtre 393660 IME (False, 0, 'Default IME') ShellAppRuntime.exe 8764
+00:08:20 11.29 annonce 0x8000 393660 IME 8764 0
+00:08:20 11.29 annonce 0x8000 393460 WorkerW 8764 0
+00:08:20 À LA FIN [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')] {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0} réponse rend 42
+00:08:21 fermées, reste []
+00:08:51 repos 29.41
+00:09:03 douze secondes après {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0} []
+   journal :
+       01/01 00:07:45 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       01/01 00:07:55 notre bureau a repris sa place
+       01/01 00:07:55 annonces de fichiers : elles circulent
+       01/01 00:08:09 une application du Store demandée par un autre programme : elle va se montrer
+       01/01 00:08:51 notre bureau a repris sa place
+       01/01 00:08:51 annonces de fichiers : elles circulent
+00:09:04 {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
+00:09:06 avant de rendre {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0}
+00:09:08 OK     « Rendre », une application ouverte : l'Explorateur revient {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
+00:09:11 OK     pas d'hôte ni de dossier de trop 
+00:09:11 OK     l'application vit encore 
+   journal :
+       01/01 00:07:05 l'Explorateur a laissé sa place : sa mémoire est rendue
+       01/01 00:07:06 annonces de fichiers : elles circulent
+       01/01 00:07:13 une application du Store demandée par un autre programme : elle va se montrer
+       01/01 00:07:14 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       01/01 00:07:18 la copie ou la question du bureau est finie
+       01/01 00:07:45 icônes près de l'heure : 1 sur 2 non redonnées par leur programme (AzureArcSysTray.exe), montrées telles que Windows les a gardées
+       01/01 00:07:55 notre bureau a repris sa place
+       01/01 00:07:55 annonces de fichiers : elles circulent
+       01/01 00:08:09 une application du Store demandée par un autre programme : elle va se montrer
+       01/01 00:08:51 notre bureau a repris sa place
+       01/01 00:08:51 annonces de fichiers : elles circulent
+       01/01 00:09:07 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       01/01 00:09:07 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       01/01 00:09:12 la copie ou la question du bureau est finie
 
 ===== BILAN tiers
 3 réussis, 0 ratés
