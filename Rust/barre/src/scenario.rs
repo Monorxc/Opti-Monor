@@ -2842,6 +2842,13 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             cliquer_panneau(b, z)?;
             dire(!depart_panneau::demande() && !depart_panneau::est_allume(), "« Annuler » ne change rien", String::new());
             b.fermer_panneau()?;
+            if b.avis.len() < 3 {
+                // Une machine sans les icônes témoins : directement à la place prise en haut, puis aux tailles.
+                b.reglages.mettre(Champ::Haut, 1);
+                b.appliquer(true)?;
+                PAS.set(8);
+                return Ok(());
+            }
             cliquer(b, Cible::Avis(0))?;
         }
         3 => {
