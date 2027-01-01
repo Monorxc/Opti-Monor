@@ -30,7 +30,8 @@ jobs:
           key: v1-${{ matrix.part }}-${{ hashFiles('Rust/**') }}
       - name: Fabriquer, comme pour une version donnée
         if: steps.garde.outputs.cache-hit != 'true'
-        run: bash outils/fabriquer.sh
+        run: |
+          set -o pipefail; bash outils/fabriquer.sh 2>&1 | tee p.txt || { echo "::error title=fabrique::$(tail -c 1500 p.txt | tr '\r\n' ' |')"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: {name: 'part-${{ matrix.part }}', path: sorti, retention-days: 1}
   paquet:
@@ -46,7 +47,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {path: parts}
-      - run: bash outils/paquet.sh
+      - run: |
+          set -o pipefail; bash outils/paquet.sh 2>&1 | tee p.txt || { echo "::error title=paquet::$(tail -c 1500 p.txt | tr '\r\n' ' |')"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: {name: prog, path: prog, retention-days: 1}
   essai:
