@@ -304,7 +304,7 @@ def arrets():
         time.sleep(3); dire('arrêt',i+1,sorte,len(caches)-1,'cachées',e or 'tout est revenu',temps[sorte][-1],'s')
     try: LG=open(os.path.join(D,'barre.log'),encoding='utf-8').read()
     except OSError: LG=''
-    note('journal : place déjà prise / le bureau ne tient pas',(LG.count('déjà prise'),LG.count('ne tient pas'))); [print('   ',x) for x in LG.splitlines() if 'déjà prise' in x]
+    note('journal : place déjà prise / Explorateur à moitié ouvert / le bureau ne tient pas',(LG.count('déjà prise'),LG.count('en même temps que notre'),LG.count('ne tient pas'))); [print('   ',x) for x in LG.splitlines() if 'déjà prise' in x or 'en même temps que notre' in x]
     note('arrêts forcés réussis',f'{bons} / {faits}'); note('fenêtres perdues, montrées à tort',(perdues,tort)); note('cachées au moment de l\'arrêt',cachees_); note('secondes avant que tout soit revenu',temps); note('puis barre et bureau revenus en',retours); note('réouvertures après une coupure de tout : sorte, écarts avant, écarts après',reouv); note('dossiers ouverts pour rien avant chaque prise',DOSSIERS); etats_gardes('Après les arrêts')
 try: {'changements':changements,'arrets':arrets,'coupures':arrets,'prises':prises,'magasin':magasin,'vu-magasin':vu_magasin}[LOT]()
 except Exception as e:

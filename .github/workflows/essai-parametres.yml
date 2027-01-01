@@ -16,7 +16,7 @@ jobs:
       max-parallel: 8
       matrix:
         machine: [windows-11-arm, windows-2025]
-        lot: ['tiers 560', 'b-coupures-10 860']
+        lot: ['tiers 560', 'b-coupures-10 860', 'b-coupures-11 860', 'b-coupures-12 860']
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 26
     env:

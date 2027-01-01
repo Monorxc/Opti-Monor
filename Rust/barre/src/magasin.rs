@@ -144,29 +144,36 @@ pub fn ouvrir(quoi: &str) -> bool {
         true
     })
 }
-/// Demandées par un autre programme, et restées masquées.
-static MASQUEES: Mutex<Vec<isize>> = Mutex::new(vec![]);
-/// Un autre programme demande `ms-settings:` ou la Calculatrice sans passer par nous : elle démarre, sa fenêtre s'ouvre, et Windows la garde
-/// masquée faute de quelqu'un pour la montrer (mesuré). C'est à ça que la demande se voit.
+/// Les programmes du Store qui viennent de démarrer sans qu'on l'ait demandé.
+static DEMARRES: Mutex<Vec<u32>> = Mutex::new(vec![]);
+/// Un autre programme demande `ms-settings:` ou la Calculatrice sans passer par nous : elle démarre, et Windows ne la montre pas, faute de
+/// quelqu'un pour le faire. Selon le Windows, sa fenêtre reste masquée (Server 2025) ou n'est même pas créée (Windows 11) ; celle-ci, à elle
+/// seule et jamais visible, l'est toujours (mesuré). C'est à ça que la demande se voit.
 pub fn remarquer(f: HWND) {
-    if interface::etat() != interface::Etat::Tenue || la() || fenetres::classe(f) != "Windows.UI.Core.CoreWindow" {
+    if interface::etat() != interface::Etat::Tenue || la() || !matches!(fenetres::classe(f).as_str(), "XAMLMessageWindowClass" | "Windows.UI.Core.CoreWindow") {
         return;
     }
-    MASQUEES.lock().unwrap_or_else(|e| e.into_inner()).push(f.0 as isize);
-    // Hors de cette annonce, et le temps que sa page s'ouvre.
-    unsafe { SetTimer(None, 0, 300, Some(les_montrer)) };
+    let pid = interface::programme(f);
+    let mut v = DEMARRES.lock().unwrap_or_else(|e| e.into_inner());
+    if !v.contains(&pid) {
+        v.push(pid);
+        // Hors de cette annonce.
+        unsafe { SetTimer(None, 0, 200, Some(les_montrer)) };
+    }
 }
 unsafe extern "system" fn les_montrer(_: HWND, _: u32, minuterie: usize, _: u32) {
     let _ = KillTimer(None, minuterie);
-    let v = std::mem::take(&mut *MASQUEES.lock().unwrap_or_else(|e| e.into_inner()));
+    let v = std::mem::take(&mut *DEMARRES.lock().unwrap_or_else(|e| e.into_inner()));
     if interface::etat() != interface::Etat::Tenue || la() {
         return;
     }
-    for f in v.into_iter().map(fenetres::h).filter(|f| IsWindowVisible(*f).as_bool() && fenetres::masquee(*f)) {
-        let pid = interface::programme(f);
-        if let Some(id) = identite(pid).filter(|_| fenetres::chemin(pid).is_some_and(|c| a_montrer(&c))) {
+    for pid in v {
+        let Some(id) = identite(pid).filter(|_| fenetres::chemin(pid).is_some_and(|c| a_montrer(&c))) else { continue };
+        let quoi = format!("shell:AppsFolder\\{id}");
+        // Jamais par-dessus un jeu : certaines démarrent d'elles-mêmes.
+        if besoin(&quoi) && !crate::batterie::un_jeu_devant() {
             noter("une application du Store demandée par un autre programme : elle va se montrer");
-            interface::faire_revenir_pour(&format!("shell:AppsFolder\\{id}"));
+            interface::faire_revenir_pour(&quoi);
         }
     }
 }

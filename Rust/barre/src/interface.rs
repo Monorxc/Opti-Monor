@@ -432,6 +432,28 @@ impl Interface {
     }
 }
 
+impl Interface {
+    /// Après une coupure, Windows relance l'Explorateur de lui-même. Nous avons pris le bureau pendant qu'il s'ouvrait : il ne lui reste que sa
+    /// barre et un dossier ouvert pour rien. Il est prié de repartir, comme au premier départ ; notre bureau ne bouge pas.
+    fn faire_repartir(&mut self) {
+        let bureau = unsafe { GetShellWindow() };
+        let Some(barre) = barres().first().map(|f| HWND(*f as _)).filter(|_| le_vrai_bureau() && !bureau.is_invalid() && a_nous(bureau)) else { return };
+        let lui = programme(barre);
+        if tombe_trop(&mut self.chutes, Instant::now()) {
+            noter("l'Explorateur revient sans cesse prendre sa barre : il reste");
+            self.echecs = ECHECS;
+            return self.faire_revenir();
+        }
+        noter(&format!("l'Explorateur s'est ouvert en même temps que notre bureau (programme {lui}) : il n'a que sa barre, il repart"));
+        self.lacher_l_explorateur();
+        self.explorateur = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, lui) }.unwrap_or_default();
+        ancien::noter_le_depart(lui);
+        let _ = unsafe { PostMessageW(Some(barre), QUITTER, WPARAM(0), LPARAM(0)) };
+        self.passer(Etat::Depart);
+        unsafe { SetTimer(Some(self.chef), crate::T_INTERFACE, 60, None) };
+    }
+}
+
 /// La session s'ouvre sans l'Explorateur : personne n'est à faire partir, la place est vide (voir `depart`).
 static VIDE: AtomicBool = AtomicBool::new(false);
 /// `--sans-explorateur` : dit si la barre doit bien le remplacer. À appeler une fois, avant d'ouvrir quoi que ce soit.
@@ -499,6 +521,7 @@ pub fn vouloir(chef: HWND, oui: bool) {
                 let suite = if i.echecs < ECHECS { Etat::Attend(None) } else { Etat::Garde };
                 i.passer(suite);
             }
+            Etat::Tenue => i.faire_repartir(),
             _ => {}
         }
         i.guetter();
@@ -717,6 +740,7 @@ pub fn le_bureau_dit(quoi: usize, f: isize) -> bool {
             }
             bureau::TENU => {
                 crate::coulisses::prendre(i.chef);
+                i.faire_repartir();
                 bords::verifier();
                 return true;
             }

@@ -184,7 +184,7 @@ if PARTIE=='tiers':
         v=[]; f=None
         while (f:=u.FindWindowExW(None,f,'Windows.UI.Core.CoreWindow',None)) and len(v)<60: v.append(f)
         return v
-    def montrer(q,voie,s=6,apres=None):
+    def montrer(q,voie,s=6,apres=None,garder=False):
         titre(f'{q} ({voie})'); P0={x['pid'] for x in processus()}; F0={f:(bool(u.IsWindowVisible(f)),masquee(f),texte(f)) for f in fenetres(False)}; rep=os.path.abspath('rep-tiers.txt'); os.path.exists(rep) and os.remove(rep)
         d=time.time(); p=S.Popen([sys.executable,'-S',LANCEUR,voie,q,rep],**RIEN); VP=set(); VF=dict(F0); fait=False; ANN.clear(); VN={f:(bool(u.IsWindowVisible(f)),masquee(f),texte(f)) for f in noyaux()}
         while time.time()-d<s:
@@ -198,14 +198,14 @@ if PARTIE=='tiers':
                 if VN.get(f)!=e: VN[f]=e; dire(f'{time.time()-d:.2f} CŒUR',f,e,nom_de(pid_de(f)),pid_de(f))
             while ANN:
                 x=ANN.pop(0)
-                if x[4] in VP or x[3].startswith(('Windows.UI.Core','ApplicationFrame')): dire(f'{x[0]-d:.2f} annonce {x[1]:#x}',*x[2:])
+                if nom_de(x[4]) in('SystemSettings.exe','CalculatorApp.exe') or x[3].startswith(('Windows.UI.Core','ApplicationFrame')): dire(f'{x[0]-d:.2f} annonce {x[1]:#x}',*x[2:])
             if not fait and p.poll() is not None: fait=True; dire(f'{time.time()-d:.2f} réponse',open(rep).read() if os.path.exists(rep) else None)
             time.sleep(.02)
         if apres:
             dire('puis',apres); r=ouvrir(apres,GESTES[apres],garder=True); time.sleep(4); dire({x:y for x,y in r.items() if x!='f'},'à l\'écran',decrire(cadre_ouvert())); photo('tiers-'+re.sub('[^a-z]','',q)[:12]); tout_fermer(); dire('repos',repos())
         dire('À LA FIN',decrire(cadre_ouvert()),etat(),'réponse',open(rep).read() if os.path.exists(rep) else None); photo('fin-'+re.sub('[^a-z]','',q)[:12]+voie); tout_fermer(); time.sleep(1); dire('fermées, reste',decrire(cadre_ouvert())); dire('repos',repos(70)); time.sleep(12); dire('douze secondes après',etat(),decrire(cadre_ouvert())); journal(6)
-        silence('taskkill','/f','/im','SystemSettings.exe'); time.sleep(1); dire(etat())
-    c=de('WindowsCalculator'); montrer('ms-settings:display','execute',12); montrer('ms-settings:sound','execute',12); 
+        if not garder: silence('taskkill','/f','/im','SystemSettings.exe'); time.sleep(1); dire(etat())
+    c=de('WindowsCalculator'); montrer('ms-settings:display','execute',12,garder=True); montrer('ms-settings:sound','execute',12); montrer('ms-settings:about','alias',12); 
     if c: montrer('calculator:','execute',12); montrer(c['id'],'active',12)
 if PARTIE=='cas':
     titre('Deux d\'un coup, rien d\'ouvert avant'); avant=montrees(); touches(0x5B,0x49); time.sleep(.15); GESTES['Calculatrice' if 'Calculatrice' in GESTES else 'Terminal'](); d=time.time(); q=lambda: [f for f in montrees()-avant if classe(f) not in BRUIT and not classe(f).startswith('OptiMonor')]; attendre(lambda: len(q())>1,30); verifier('les deux sont là',len(q())>1,(round(time.time()-d,2),decrire(q()),etat())); photo('deux'); fermer(q()); repos()
