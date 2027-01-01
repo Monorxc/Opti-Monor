@@ -1,12 +1,12 @@
 début ecransrempl
-01:01:14 OK     machine propre 
-01:01:17 photo ecransrempl-0-avant
-01:01:17     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(2892, 43)] | nos programmes [] | notes []
-01:01:17    explorateurs : [(2892, 'de', 'parti', 1896)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+01:13:08 OK     machine propre 
+01:13:11 photo ecransrempl-0-avant
+01:13:11     départ bureau Progman explorer.exe | barre de Windows True | travail (0, 0, 1024, 720) | explorateurs [(4584, 41)] | nos programmes [] | notes []
+01:13:11    explorateurs : [(4584, 'de', 'parti', 3508)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
 
 ===== Remplacement 0
-01:01:18 écrans 1
-01:01:25 ---- scenario.txt
+01:13:12 écrans 1
+01:13:21 ---- scenario.txt
 OK     au départ, la barre de Windows est là et rien n'est demandé [1 barres]
 OK     la nôtre se pose à côté, sans prendre de place [(0, 626)]
 OK     un raccourci déjà pris se dit dans le panneau []
@@ -21,18 +21,21 @@ OK     avec leur image []
 OK     la lecture de la barre cachée s'arrête []
 OK     ouvrir Windows sans l'Explorateur dit d'abord le risque []
 OK     « Annuler » ne change rien []
+OK     en haut, la place est prise en haut [Some(RECT { left: 0, top: 0, right: 1024, bottom: 68 })]
+OK     et revient en bas [Some(RECT { left: 0, top: 700, right: 1024, bottom: 720 })]
+OK     à sa plus grande taille, elle répond toujours [[55, 46, 51, 51] ms, Some(RECT { left: 0, top: 700, right: 1024, bottom: 720 })]
+OK     tout ce qui a été montré est en anglais [{}]
+OK     rendue, la barre de Windows est entière et la place libérée []
+OK     rendue, la nôtre n'est pas sur celle de Windows [Rect { x: 0.0, y: 662.0, w: 1024.0, h: 48.0 } []]
+OK     aucune erreur notée []
 
-01:01:25 ---- barre.log
-01/01 01:01:25 arrêt imprévu : panicked at src\scenario.rs:2871:41:
-index out of bounds: the len is 0 but the index is 1
-01/01 01:01:25 arrêt imprévu : panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core\src\panicking.rs:225:5:
-panic in a function that cannot unwind
-
-01:01:25 ECHEC  passage 0 : tout est OK (12, 2)
+01:13:21 ---- barre.log
+(absent)
+01:13:21 ECHEC  passage 0 : tout est OK (19, 2)
 
 ===== Remplacement 1
-01:01:29 écrans 1
-01:01:36 ---- scenario.txt
+01:13:25 écrans 1
+01:13:35 ---- scenario.txt
 OK     au départ, la barre de Windows est là et rien n'est demandé [1 barres]
 OK     la nôtre se pose à côté, sans prendre de place [(0, 626)]
 OK     un raccourci déjà pris se dit dans le panneau []
@@ -47,18 +50,21 @@ OK     avec leur image []
 OK     la lecture de la barre cachée s'arrête []
 OK     ouvrir Windows sans l'Explorateur dit d'abord le risque []
 OK     « Annuler » ne change rien []
+OK     en haut, la place est prise en haut [Some(RECT { left: 0, top: 0, right: 1024, bottom: 68 })]
+OK     et revient en bas [Some(RECT { left: 0, top: 700, right: 1024, bottom: 720 })]
+OK     à sa plus grande taille, elle répond toujours [[55, 48, 51, 47] ms, Some(RECT { left: 0, top: 700, right: 1024, bottom: 720 })]
+OK     tout ce qui a été montré est en anglais [{}]
+OK     rendue, la barre de Windows est entière et la place libérée []
+OK     rendue, la nôtre n'est pas sur celle de Windows [Rect { x: 0.0, y: 662.0, w: 1024.0, h: 48.0 } []]
+OK     aucune erreur notée []
 
-01:01:36 ---- barre.log
-01/01 01:01:36 arrêt imprévu : panicked at src\scenario.rs:2871:41:
-index out of bounds: the len is 0 but the index is 1
-01/01 01:01:36 arrêt imprévu : panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core\src\panicking.rs:225:5:
-panic in a function that cannot unwind
-
-01:01:36 ECHEC  passage 1 : tout est OK (12, 2)
+01:13:35 ---- barre.log
+(absent)
+01:13:35 ECHEC  passage 1 : tout est OK (19, 2)
 
 ===== Remplacement 2
-01:01:49 écrans 4
-01:01:56 ---- scenario.txt
+01:13:48 écrans 4
+01:13:58 ---- scenario.txt
 OK     au départ, la barre de Windows est là et rien n'est demandé [4 barres]
 OK     la nôtre se pose à côté, sans prendre de place [(0, 626)]
 OK     un raccourci déjà pris se dit dans le panneau []
@@ -73,18 +79,25 @@ OK     avec leur image []
 OK     la lecture de la barre cachée s'arrête []
 OK     ouvrir Windows sans l'Explorateur dit d'abord le risque []
 OK     « Annuler » ne change rien []
+OK     en haut, la place est prise en haut [Some(RECT { left: 0, top: 0, right: 1024, bottom: 68 })]
+OK     et revient en bas [Some(RECT { left: 0, top: 700, right: 1024, bottom: 768 })]
+OK     à sa plus grande taille, elle répond toujours [[59, 31, 31, 28] ms, Some(RECT { left: 0, top: 700, right: 1024, bottom: 720 })]
+OK     un jeu sur un écran : seule sa barre s'efface [[true, false]]
+OK     un clic sur l'autre écran ne la fait pas revenir par-dessus le jeu [[true, false]]
+OK     elle revient avec une fenêtre ordinaire sur cet écran [[false, false]]
+OK     pendant ce temps, l'autre barre lit moins souvent [Lent]
+OK     tout ce qui a été montré est en anglais [{}]
+OK     rendue, la barre de Windows est entière et la place libérée []
+OK     rendue, la nôtre n'est pas sur celle de Windows [Rect { x: 0.0, y: 662.0, w: 1024.0, h: 48.0 } []]
+OK     aucune erreur notée []
 
-01:01:56 ---- barre.log
-01/01 01:01:55 arrêt imprévu : panicked at src\scenario.rs:2871:41:
-index out of bounds: the len is 0 but the index is 1
-01/01 01:01:55 arrêt imprévu : panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core\src\panicking.rs:225:5:
-panic in a function that cannot unwind
-
-01:01:56 ECHEC  passage 2 : tout est OK (12, 2)
+01:13:58 ---- barre.log
+(absent)
+01:13:58 ECHEC  passage 2 : tout est OK (23, 2)
 
 ===== Remplacement 3
-01:02:14 écrans 4
-01:02:20 ---- scenario.txt
+01:14:16 écrans 4
+01:14:27 ---- scenario.txt
 OK     au départ, la barre de Windows est là et rien n'est demandé [4 barres]
 OK     la nôtre se pose à côté, sans prendre de place [(0, 626)]
 OK     un raccourci déjà pris se dit dans le panneau []
@@ -99,22 +112,29 @@ OK     avec leur image []
 OK     la lecture de la barre cachée s'arrête []
 OK     ouvrir Windows sans l'Explorateur dit d'abord le risque []
 OK     « Annuler » ne change rien []
+OK     en haut, la place est prise en haut [Some(RECT { left: 0, top: 0, right: 1024, bottom: 68 })]
+OK     et revient en bas [Some(RECT { left: 0, top: 700, right: 1024, bottom: 768 })]
+OK     à sa plus grande taille, elle répond toujours [[58, 25, 35, 29] ms, Some(RECT { left: 0, top: 700, right: 1024, bottom: 720 })]
+OK     un jeu sur un écran : seule sa barre s'efface [[true, false]]
+OK     un clic sur l'autre écran ne la fait pas revenir par-dessus le jeu [[true, false]]
+OK     elle revient avec une fenêtre ordinaire sur cet écran [[false, false]]
+OK     pendant ce temps, l'autre barre lit moins souvent [Lent]
+OK     tout ce qui a été montré est en anglais [{}]
+OK     rendue, la barre de Windows est entière et la place libérée []
+OK     rendue, la nôtre n'est pas sur celle de Windows [Rect { x: 0.0, y: 662.0, w: 1024.0, h: 48.0 } []]
+OK     aucune erreur notée []
 
-01:02:20 ---- barre.log
-01/01 01:02:20 arrêt imprévu : panicked at src\scenario.rs:2871:41:
-index out of bounds: the len is 0 but the index is 1
-01/01 01:02:20 arrêt imprévu : panicked at /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core\src\panicking.rs:225:5:
-panic in a function that cannot unwind
-
-01:02:20 ECHEC  passage 3 : tout est OK (12, 2)
+01:14:27 ---- barre.log
+(absent)
+01:14:27 ECHEC  passage 3 : tout est OK (23, 2)
 
 ===== Fin
-01:02:32 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
-01:02:32 réglages relus après 0.0 s
-01:02:32 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
-01:02:32 photo ecransrempl-99-fin
-01:02:32    explorateurs : [(2892, 'de', 'parti', 1896)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
-01:02:32 PLANTAGES 
+01:14:38 OK     Windows est comme au départ ((0, 0, 1024, 720), (0, 0, 1024, 720))
+01:14:38 réglages relus après 0.0 s
+01:14:38 OK     réglages de Windows inchangés (['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'], ['explorer.exe', None, '30000000feffffff0200000003000000300000003000000000000000d002000000040000000300006000000001000000'])
+01:14:38 photo ecransrempl-99-fin
+01:14:38    explorateurs : [(4584, 'de', 'parti', 3508)] | fenêtres [('Shell_TrayWnd', ''), ('EdgeUiInputTopWndClass', ''), ('Progman', 'Program Manager')]
+01:14:38 PLANTAGES 
 
 ===== BILAN ecransrempl
 3 réussis, 4 ratés
