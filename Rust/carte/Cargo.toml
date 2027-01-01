@@ -1,0 +1,23 @@
+[package]
+name = "opti-carte"
+description = "Ce qu'Opti Monor demande au pilote de la carte graphique : ses réglages, et les résolutions sur mesure"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.90"
+authors = ["Monorxc"]
+
+[[bin]]
+# Le même nom que le programme qu'il remplace : l'application le lance sans rien changer.
+name = "Carte"
+path = "src/main.rs"
+
+[dependencies.windows]
+version = "=0.62.2"
+features = ["Win32_Foundation", "Win32_System_LibraryLoader"]
+
+# Le plus petit possible, comme les logos.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
+strip = true
