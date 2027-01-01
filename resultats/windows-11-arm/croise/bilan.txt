@@ -1,233 +1,237 @@
-début croise, essai 13
-14:50:59 marque absente : l'Explorateur est relancé une fois 1.08
-14:50:59 0.74
-14:51:18 Paramètres sur le second bureau de Windows 1.45
-14:51:21 avant le départ {'t1': 'visible', 't2': 'visible', 't3': 'visible masquée 2'} attendu ensuite {'t3': 1, 't2': 0, 't1': 0} Paramètres masquée 2
-14:51:21 épinglées ['Calculatrice', 'Horloge', 'Store', 'Bloc-notes', 'Terminal', 'Paint']
-14:51:51 trente secondes après {'t1': 'visible', 't2': 'visible', 't3': 'visible masquée 2'} {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
-14:51:51 OK     application du Store sur un autre bureau de Windows : l'Explorateur reste, rien ne bouge (2,)
+début croise, essai 19
+16:44:29 marque absente : l'Explorateur est relancé une fois 1.14
+16:44:30 0.79
+16:44:53 Paramètres sur le second bureau de Windows 6.0
+16:44:56 avant le départ {'t1': 'visible masquée 2', 't2': 'visible masquée 2', 't3': 'visible masquée 2'} attendu ensuite {'t3': 1, 't2': 1, 't1': 1} Paramètres masquée 2
+16:44:56 épinglées ['Calculatrice', 'Horloge', 'Store', 'Bloc-notes', 'Terminal', 'Paint']
+16:45:26 trente secondes après {'t1': 'visible masquée 2', 't2': 'visible masquée 2', 't3': 'visible masquée 2'} {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
+16:45:26 OK     application du Store sur un autre bureau de Windows : l'Explorateur reste, rien ne bouge (2,)
    journal :
-       31/12 14:51:22 l'Explorateur garde sa place pour l'instant : Magasin
-14:51:51 fermée
-14:52:00 la barre tient la place {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0} [('nous', 'visible', (0, 0, 1024, 768))]
-14:52:03 OK     elle fermée, la barre prend la place : bureaux repris de Windows 
-14:52:03 OK     le second 
-14:52:04 OK     et retour 
+       31/12 16:44:56 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 16:45:06 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+16:45:26 fermée
+16:45:34 la barre tient la place {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0} [('nous', 'visible', (0, 0, 1024, 768))]
+16:45:37 OK     elle fermée, la barre prend la place : bureaux repris de Windows 
+16:45:38 OK     le second 
+16:45:39 OK     et retour 
    journal :
-       31/12 14:51:22 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 14:51:52 bureaux : 1 fenêtres ramenées d'un autre bureau de Windows
-       31/12 14:51:53 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:51:53 bureaux : 2 repris de Windows, 6 fenêtres
-       31/12 14:51:54 annonces de fichiers : elles circulent
-       31/12 14:52:04 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:44:56 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 16:45:06 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+       31/12 16:45:27 bureaux : 5 fenêtres ramenées d'un autre bureau de Windows
+       31/12 16:45:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:45:28 bureaux : 2 repris de Windows, 6 fenêtres
+       31/12 16:45:28 annonces de fichiers : elles circulent
+       31/12 16:45:38 bureaux : la fenêtre n'a pas pris le clavier
 
 ===== Tour 1
-14:52:06 OK     bureau 2 
-14:52:09 OK     Paramètres sur le bureau 2, sans l'Explorateur (2.46, True, 0)
-14:52:09 OK     les autres restent cachées 
-14:52:10 OK     bureau 1, le programme de Windows ouvert 
-14:52:10 OK     Paramètres s'y voient aussi 
-14:52:11 OK     bureau 2 de nouveau 
-14:52:42 repos 31.38
-14:52:42 OK     après son départ 
+16:45:40 OK     bureau 2 
+16:45:43 OK     Paramètres sur le bureau 2, sans l'Explorateur (2.29, True, 0)
+16:45:43 OK     les autres restent cachées 
+16:45:44 OK     bureau 1, le programme de Windows ouvert 
+16:45:44 OK     Paramètres s'y voient aussi 
+16:45:44 OK     bureau 2 de nouveau 
+16:46:17 repos 31.97
+16:46:17 OK     après son départ 
 
 ===== Tour 2
-14:52:44 OK     bureau 2 
-14:52:46 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.89, True, 0)
-14:52:46 OK     les autres restent cachées 
-14:52:47 OK     bureau 1, le programme de Windows ouvert 
-14:52:47 OK     Paramètres s'y voient aussi 
-14:52:48 OK     bureau 2 de nouveau 
-14:52:48 OK     arrêté d'un coup : notre bureau revient {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.01}
-14:52:49 OK     rien de perdu ni de remontré 
-14:52:50 OK     bureau 1 après 
-14:52:51 OK     bureau 2 après 
-14:53:06 APRÈS UN ARRÊT, la fenêtre se ferme-t-elle seule ? None [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')]
-14:53:31 redemandée None même fenêtre True
-14:53:32 OK     redemandée, elle se ferme []
-14:54:02 repos 30.68
+16:46:18 OK     bureau 2 
+16:46:21 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.98, True, 0)
+16:46:21 OK     les autres restent cachées 
+16:46:22 OK     bureau 1, le programme de Windows ouvert 
+16:46:22 OK     Paramètres s'y voient aussi 
+16:46:23 OK     bureau 2 de nouveau 
+16:46:23 OK     arrêté d'un coup : notre bureau revient {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
+16:46:24 OK     rien de perdu ni de remontré 
+16:46:25 OK     bureau 1 après 
+16:46:25 OK     bureau 2 après 
+16:46:41 APRÈS UN ARRÊT, la fenêtre se ferme-t-elle seule ? None [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')]
+16:47:06 redemandée None même fenêtre True
+16:47:06 OK     redemandée, elle se ferme []
+16:47:37 repos 30.68
 
 ===== Tour 3
-14:54:04 OK     bureau 2 
-14:54:06 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.93, True, 0)
-14:54:06 OK     les autres restent cachées 
-14:54:07 OK     bureau 1, le programme de Windows ouvert 
-14:54:07 OK     Paramètres s'y voient aussi 
-14:54:08 OK     bureau 2 de nouveau 
-14:54:40 repos 31.74
-14:54:40 OK     après son départ 
+16:47:38 OK     bureau 2 
+16:47:41 OK     Paramètres sur le bureau 2, sans l'Explorateur (2.03, True, 0)
+16:47:41 OK     les autres restent cachées 
+16:47:42 OK     bureau 1, le programme de Windows ouvert 
+16:47:42 OK     Paramètres s'y voient aussi 
+16:47:43 OK     bureau 2 de nouveau 
+16:48:15 repos 31.83
+16:48:15 OK     après son départ 
 
 ===== Tour 4
-14:54:41 OK     bureau 2 
-14:54:44 OK     Paramètres sur le bureau 2, sans l'Explorateur (2.0, True, 0)
-14:54:44 OK     les autres restent cachées 
-14:54:45 OK     bureau 1, le programme de Windows ouvert 
-14:54:45 OK     Paramètres s'y voient aussi 
-14:54:46 OK     bureau 2 de nouveau 
-14:55:18 repos 31.88
-14:55:18 OK     après son départ 
+16:48:16 OK     bureau 2 
+16:48:19 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.91, True, 0)
+16:48:19 OK     les autres restent cachées 
+16:48:20 OK     bureau 1, le programme de Windows ouvert 
+16:48:20 OK     Paramètres s'y voient aussi 
+16:48:21 OK     bureau 2 de nouveau 
+16:48:53 repos 31.91
+16:48:53 OK     après son départ 
 
 ===== Tour 5
-14:55:19 OK     bureau 2 
-14:55:22 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.98, True, 0)
-14:55:22 OK     les autres restent cachées 
-14:55:23 OK     bureau 1, le programme de Windows ouvert 
-14:55:23 OK     Paramètres s'y voient aussi 
-14:55:24 OK     bureau 2 de nouveau 
-14:55:56 repos 31.9
-14:55:56 OK     après son départ 
+16:48:54 OK     bureau 2 
+16:48:56 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.82, True, 0)
+16:48:56 OK     les autres restent cachées 
+16:48:58 OK     bureau 1, le programme de Windows ouvert 
+16:48:58 OK     Paramètres s'y voient aussi 
+16:48:59 OK     bureau 2 de nouveau 
+16:49:30 repos 31.76
+16:49:30 OK     après son départ 
 
 ===== Tour 6
-14:55:57 OK     bureau 2 
-14:56:00 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.95, True, 0)
-14:56:00 OK     les autres restent cachées 
-14:56:01 OK     bureau 1, le programme de Windows ouvert 
-14:56:01 OK     Paramètres s'y voient aussi 
-14:56:01 OK     bureau 2 de nouveau 
-14:56:33 repos 31.89
-14:56:33 OK     après son départ 
+16:49:32 OK     bureau 2 
+16:49:35 OK     Paramètres sur le bureau 2, sans l'Explorateur (1.88, True, 0)
+16:49:35 OK     les autres restent cachées 
+16:49:35 OK     bureau 1, le programme de Windows ouvert 
+16:49:35 OK     Paramètres s'y voient aussi 
+16:49:36 OK     bureau 2 de nouveau 
+16:50:08 repos 31.92
+16:50:08 OK     après son départ 
 
 ===== Il plante, l'application reste ouverte : l'Explorateur revient et reste
-14:56:48 Explorateur là en 10.87 {'t1': 'cachée marquée', 't2': 'cachée marquée', 't3': 'visible', 't4': 'cachée marquée'}
-14:57:04 OK     les fenêtres de tous les bureaux de la barre reviennent (15.44, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
-14:57:04 DOSSIER ouvert tout seul [('CabinetWClass', 'Home - File Explorer', 'explorer.exe')]
-14:57:38 OK     application fermée, notre bureau revient (33.95, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0})
-14:57:52 OK     après le plantage, aucune fenêtre perdue ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
+16:50:22 Explorateur là en 10.4 {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'cachée marquée'}
+16:50:40 OK     les fenêtres de tous les bureaux de la barre reviennent (17.38, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
+16:50:40 DOSSIER ouvert tout seul [('CabinetWClass', 'Home - File Explorer', 'explorer.exe')]
+16:51:13 OK     application fermée, notre bureau revient (33.01, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0})
+16:51:27 OK     après le plantage, aucune fenêtre perdue ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
    journal :
-       31/12 14:56:00 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:56:33 notre bureau a repris sa place
-       31/12 14:56:34 annonces de fichiers : elles circulent
-       31/12 14:56:38 ShellAppRuntime.exe s'est arrêté (code 0x5) : les applications du Store ouvertes ne répondent peut-être plus
-       31/12 14:56:38 annonces de fichiers non reprises (Some(false)) : le bureau suit ses dossiers seul
-       31/12 14:56:38 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:56:43 la copie ou la question du bureau est finie
-       31/12 14:56:58 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 14:57:04 bureaux : la place est rendue, 5 fenêtres remontrées
-       31/12 14:57:06 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:57:06 bureaux : 2 repris de Windows, 7 fenêtres
-       31/12 14:57:07 annonces de fichiers : elles circulent
+       31/12 16:50:08 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:50:08 annonces de fichiers : elles circulent
+       31/12 16:50:12 ShellAppRuntime.exe s'est arrêté (code 0x5) : les applications du Store ouvertes ne répondent peut-être plus
+       31/12 16:50:12 annonces de fichiers non reprises (Some(false)) : le bureau suit ses dossiers seul
+       31/12 16:50:13 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:50:18 la copie ou la question du bureau est finie
+       31/12 16:50:32 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 16:50:39 bureaux : la place est rendue, 3 fenêtres remontrées
+       31/12 16:50:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:50:42 bureaux : 2 repris de Windows, 7 fenêtres
+       31/12 16:50:43 annonces de fichiers : elles circulent
+       31/12 16:51:24 bureaux : la fenêtre n'a pas pris le clavier
 
 ===== Troisième arrêt : l'Explorateur fait le travail
-14:58:59 OK     montrés par l'Explorateur (None, [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')], {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0})
-14:59:44 quarante-cinq secondes après {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}
-14:59:44 OK     il reste : aucune fenêtre cachée par la barre {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
-14:59:47 OK     notre bureau revient encore (2.71, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0})
-15:00:01 OK     après le troisième arrêt, aucune fenêtre perdue ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
+16:52:34 OK     montrés par l'Explorateur (None, [('ApplicationFrameWindow', 'Settings', 'ApplicationFrameHost.exe')], {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0})
+16:53:19 quarante-cinq secondes après {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}
+16:53:19 OK     il reste : aucune fenêtre cachée par la barre {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
+16:53:20 OK     notre bureau revient encore (1.2, {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.07})
+16:53:35 OK     après le troisième arrêt, aucune fenêtre perdue ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
    journal :
-       31/12 14:57:06 bureaux : 2 repris de Windows, 7 fenêtres
-       31/12 14:57:07 annonces de fichiers : elles circulent
-       31/12 14:57:55 ShellAppRuntime.exe s'est arrêté (code 0x1) : les applications du Store ouvertes ne répondent peut-être plus
-       31/12 14:57:55 notre bureau a repris sa place
-       31/12 14:57:55 annonces de fichiers : elles circulent
-       31/12 14:57:58 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:58:03 la copie ou la question du bureau est finie
-       31/12 14:58:27 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 14:58:37 bureaux : la place est rendue, 0 fenêtres remontrées
-       31/12 14:59:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:59:46 bureaux : 2 repris de Windows, 7 fenêtres
-       31/12 14:59:47 annonces de fichiers : elles circulent
-15:00:10 OK     la barre fermée : toutes les fenêtres (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
-15:00:27 OK     la barre rouverte ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
+       31/12 16:50:43 annonces de fichiers : elles circulent
+       31/12 16:51:24 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:51:30 ShellAppRuntime.exe s'est arrêté (code 0x1) : les applications du Store ouvertes ne répondent peut-être plus
+       31/12 16:51:30 notre bureau a repris sa place
+       31/12 16:51:31 annonces de fichiers : elles circulent
+       31/12 16:51:34 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:51:39 la copie ou la question du bureau est finie
+       31/12 16:52:04 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 16:52:14 bureaux : la place est rendue, 0 fenêtres remontrées
+       31/12 16:53:20 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:53:20 bureaux : 2 repris de Windows, 7 fenêtres
+       31/12 16:53:21 annonces de fichiers : elles circulent
+16:53:43 OK     la barre fermée : toutes les fenêtres (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
+16:54:00 OK     la barre rouverte ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
 
 ===== La barre seule est tuée
-15:00:30 {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0}
-15:00:34 OK     secours : toutes les fenêtres sont remontrées (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
-15:00:34 OK     secours : l'Explorateur est revenu, aucun dossier (1.34, {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0})
-15:00:34 OK     secours : la liste des fenêtres cachées est vide ['barre.ini', 'barre.log', 'fond.tsv', 'icones.tsv', 'Rendre la barre de Windows.lnk', 'secours-2.tsv']
-15:00:42 la barre reprend en 7.51
-15:00:56 OK     la barre rouverte seule, tout est là ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
+16:54:03 {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0}
+16:54:07 OK     secours : toutes les fenêtres sont remontrées (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
+16:54:07 OK     secours : l'Explorateur est revenu, aucun dossier (1.52, {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0})
+16:54:08 OK     secours : la liste des fenêtres cachées est vide ['barre.ini', 'barre.log', 'fond.tsv', 'icones.tsv', 'Rendre la barre de Windows.lnk', 'secours-2.tsv']
+16:54:15 la barre reprend en 7.51
+16:54:30 OK     la barre rouverte seule, tout est là ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
 
 ===== Tous nos programmes sont tués d'un coup : le gardien de Windows
-15:00:57 OK     tout est caché 
-15:01:00 avant {'t1': 'cachée marquée', 't2': 'cachée marquée', 't3': 'cachée marquée', 't4': 'cachée marquée'} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0} ['arret\t1798758031 ; coupe ; interface\t1 ; hote\t4164\t134432316584282416 ; ']
-15:01:00 restent [12040, 6428, 10872]
-15:01:05 OK     garde : toutes les fenêtres sont remontrées (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
-15:01:05 OK     garde : un Explorateur, plus de ShellAppRuntime, aucun dossier (1.92, {'place': 'explorer.exe', 'explorer': 1, 'barres': 0, 'hote': 0, 'noir': 0.0})
-15:01:05 OK     garde : la liste des fenêtres cachées est vide ['barre.ini', 'barre.log', 'fond.tsv', 'garde.txt', 'icones.tsv', 'Rendre la barre de Windows.lnk', 'secours-2.tsv']
-15:01:05 garde.txt b'SUCCESS: The process with PID 4164 has been terminated.\r\n'
-15:01:05 OK     la barre n'est pas revenue à moitié []
-15:01:13 OK     rouverte ensuite {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
-15:01:28 OK     rien de perdu ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
-15:01:29 OK     un bureau neuf, tout caché 
-15:01:31 avant de rendre {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0}
-15:01:34 OK     « Rendre », une application ouverte : l'Explorateur revient {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
-15:01:37 OK     « Rendre » : toutes les fenêtres sont là (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
-15:01:37 OK     pas d'hôte ni de dossier de trop 
-15:01:37 OK     l'application vit encore 
+16:54:31 OK     tout est caché 
+16:54:33 avant {'t1': 'cachée marquée', 't2': 'cachée marquée', 't3': 'cachée marquée', 't4': 'cachée marquée'} {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0} ['arret\t1798764844 ; coupe ; interface\t1 ; hote\t11352\t134432384716412928 ; ']
+16:54:33 restent [11992, 2016, 8864]
+16:54:38 OK     garde : toutes les fenêtres sont remontrées (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
+16:54:38 OK     garde : un Explorateur, plus de ShellAppRuntime, aucun dossier (1.98, {'place': 'explorer.exe', 'explorer': 1, 'barres': 0, 'hote': 0, 'noir': 0.0})
+16:54:39 OK     garde : la liste des fenêtres cachées est vide ['barre.ini', 'barre.log', 'fond.tsv', 'garde.txt', 'icones.tsv', 'Rendre la barre de Windows.lnk', 'secours-2.tsv']
+16:54:39 garde.txt b'SUCCESS: The process with PID 11352 has been terminated.\r\n'
+16:54:39 OK     la barre n'est pas revenue à moitié []
+16:54:46 OK     rouverte ensuite {'place': 'nous', 'explorer': 0, 'barres': 2, 'hote': 0, 'noir': 0.0}
+16:55:01 OK     rien de perdu ({'t4': 0, 't3': 0, 't2': 0, 't1': 0}, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'})
+16:55:02 OK     un bureau neuf, tout caché 
+16:55:04 avant de rendre {'place': 'ShellAppRuntime.exe', 'explorer': 0, 'barres': 2, 'hote': 1, 'noir': 0.0}
+16:55:07 OK     « Rendre », une application ouverte : l'Explorateur revient {'place': 'explorer.exe', 'explorer': 1, 'barres': 2, 'hote': 0, 'noir': 0.0}
+16:55:10 OK     « Rendre » : toutes les fenêtres sont là (0.0, {'t1': 'visible', 't2': 'visible', 't3': 'visible', 't4': 'visible'}, {})
+16:55:10 OK     pas d'hôte ni de dossier de trop 
+16:55:11 OK     l'application vit encore 
    journal :
-       31/12 14:51:22 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 14:51:52 bureaux : 1 fenêtres ramenées d'un autre bureau de Windows
-       31/12 14:51:53 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:51:53 bureaux : 2 repris de Windows, 6 fenêtres
-       31/12 14:51:54 annonces de fichiers : elles circulent
-       31/12 14:52:04 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:52:07 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:52:09 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:52:11 la copie ou la question du bureau est finie
-       31/12 14:52:33 icônes près de l'heure : les 1 de Windows sont là
-       31/12 14:52:42 notre bureau a repris sa place
-       31/12 14:52:43 annonces de fichiers : elles circulent
-       31/12 14:52:46 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:52:48 ShellAppRuntime.exe s'est arrêté (code 0x1) : les applications du Store ouvertes ne répondent peut-être plus
-       31/12 14:52:48 notre bureau a repris sa place
-       31/12 14:52:49 annonces de fichiers : elles circulent
-       31/12 14:52:49 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:54:02 notre bureau a repris sa place
-       31/12 14:54:03 annonces de fichiers : elles circulent
-       31/12 14:54:06 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:54:40 notre bureau a repris sa place
-       31/12 14:54:40 annonces de fichiers : elles circulent
-       31/12 14:54:44 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:54:45 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:55:18 notre bureau a repris sa place
-       31/12 14:55:18 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:55:18 annonces de fichiers : elles circulent
-       31/12 14:55:22 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:55:23 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:55:56 notre bureau a repris sa place
-       31/12 14:55:56 annonces de fichiers : elles circulent
-       31/12 14:56:00 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 14:56:33 notre bureau a repris sa place
-       31/12 14:56:34 annonces de fichiers : elles circulent
-       31/12 14:56:38 ShellAppRuntime.exe s'est arrêté (code 0x5) : les applications du Store ouvertes ne répondent peut-être plus
-       31/12 14:56:38 annonces de fichiers non reprises (Some(false)) : le bureau suit ses dossiers seul
-       31/12 14:56:38 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:56:43 la copie ou la question du bureau est finie
-       31/12 14:56:58 l'Explorateur garde sa place pour l'instant : Dossiers
-       31/12 14:57:04 bureaux : la place est rendue, 5 fenêtres remontrées
-       31/12 14:57:06 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:57:06 bureaux : 2 repris de Windows, 7 fenêtres
-       31/12 14:57:07 annonces de fichiers : elles circulent
-       31/12 14:57:55 ShellAppRuntime.exe s'est arrêté (code 0x1) : les applications du Store ouvertes ne répondent peut-être plus
-       31/12 14:57:55 notre bureau a repris sa place
-       31/12 14:57:55 annonces de fichiers : elles circulent
-       31/12 14:57:58 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 14:58:03 la copie ou la question du bureau est finie
-       31/12 14:58:27 l'Explorateur garde sa place pour l'instant : Magasin
-       31/12 14:58:37 bureaux : la place est rendue, 0 fenêtres remontrées
-       31/12 14:59:46 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 14:59:46 bureaux : 2 repris de Windows, 7 fenêtres
-       31/12 14:59:47 annonces de fichiers : elles circulent
-       31/12 15:00:01 bureaux : la place est rendue, 0 fenêtres remontrées
-       31/12 15:00:13 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 15:00:13 bureaux : 2 repris de Windows, 6 fenêtres
-       31/12 15:00:13 annonces de fichiers : elles circulent
-       31/12 15:00:24 bureaux : la fenêtre n'a pas pris le clavier
-       31/12 15:00:31 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 15:00:31 arrêt imprévu : barre de Windows remise, la barre se rouvre
-       31/12 15:00:35 la copie ou la question du bureau est finie
-       31/12 15:00:42 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 15:00:42 bureaux : 2 repris de Windows, 7 fenêtres
-       31/12 15:00:42 annonces de fichiers : elles circulent
-       31/12 15:01:06 places des icônes du bureau non lues à temps : le dernier relevé sert
-       31/12 15:01:12 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
-       31/12 15:01:13 l'Explorateur a laissé sa place : sa mémoire est rendue
-       31/12 15:01:13 bureaux : 2 repris de Windows, 7 fenêtres
-       31/12 15:01:14 annonces de fichiers : elles circulent
-       31/12 15:01:32 bureaux : la place est rendue, 7 fenêtres remontrées
-       31/12 15:01:32 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
-       31/12 15:01:32 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
-       31/12 15:01:37 la copie ou la question du bureau est finie
+       31/12 16:44:56 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 16:45:06 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+       31/12 16:45:27 bureaux : 5 fenêtres ramenées d'un autre bureau de Windows
+       31/12 16:45:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:45:28 bureaux : 2 repris de Windows, 6 fenêtres
+       31/12 16:45:28 annonces de fichiers : elles circulent
+       31/12 16:45:38 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:45:43 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:46:08 icônes près de l'heure : les 1 de Windows sont là
+       31/12 16:46:17 notre bureau a repris sa place
+       31/12 16:46:17 annonces de fichiers : elles circulent
+       31/12 16:46:21 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:46:23 ShellAppRuntime.exe s'est arrêté (code 0x1) : les applications du Store ouvertes ne répondent peut-être plus
+       31/12 16:46:23 notre bureau a repris sa place
+       31/12 16:46:24 annonces de fichiers : elles circulent
+       31/12 16:47:26 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
+       31/12 16:47:37 notre bureau a repris sa place
+       31/12 16:47:37 annonces de fichiers : elles circulent
+       31/12 16:47:42 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:48:15 notre bureau a repris sa place
+       31/12 16:48:15 annonces de fichiers : elles circulent
+       31/12 16:48:16 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:48:19 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:48:20 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:48:52 notre bureau a repris sa place
+       31/12 16:48:53 annonces de fichiers : elles circulent
+       31/12 16:48:57 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:48:58 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:49:30 notre bureau a repris sa place
+       31/12 16:49:30 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:49:31 annonces de fichiers : elles circulent
+       31/12 16:49:35 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:49:35 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:50:08 notre bureau a repris sa place
+       31/12 16:50:08 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:50:08 annonces de fichiers : elles circulent
+       31/12 16:50:12 ShellAppRuntime.exe s'est arrêté (code 0x5) : les applications du Store ouvertes ne répondent peut-être plus
+       31/12 16:50:12 annonces de fichiers non reprises (Some(false)) : le bureau suit ses dossiers seul
+       31/12 16:50:13 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:50:18 la copie ou la question du bureau est finie
+       31/12 16:50:32 l'Explorateur garde sa place pour l'instant : Dossiers
+       31/12 16:50:39 bureaux : la place est rendue, 3 fenêtres remontrées
+       31/12 16:50:42 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:50:42 bureaux : 2 repris de Windows, 7 fenêtres
+       31/12 16:50:43 annonces de fichiers : elles circulent
+       31/12 16:51:24 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:51:30 ShellAppRuntime.exe s'est arrêté (code 0x1) : les applications du Store ouvertes ne répondent peut-être plus
+       31/12 16:51:30 notre bureau a repris sa place
+       31/12 16:51:31 annonces de fichiers : elles circulent
+       31/12 16:51:34 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:51:39 la copie ou la question du bureau est finie
+       31/12 16:52:04 l'Explorateur garde sa place pour l'instant : Magasin
+       31/12 16:52:14 bureaux : la place est rendue, 0 fenêtres remontrées
+       31/12 16:53:20 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:53:20 bureaux : 2 repris de Windows, 7 fenêtres
+       31/12 16:53:21 annonces de fichiers : elles circulent
+       31/12 16:53:35 bureaux : la place est rendue, 0 fenêtres remontrées
+       31/12 16:53:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:53:46 bureaux : 2 repris de Windows, 7 fenêtres
+       31/12 16:53:46 annonces de fichiers : elles circulent
+       31/12 16:53:57 bureaux : la fenêtre n'a pas pris le clavier
+       31/12 16:54:04 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:54:04 arrêt imprévu : barre de Windows remise, la barre se rouvre
+       31/12 16:54:09 la copie ou la question du bureau est finie
+       31/12 16:54:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:54:15 bureaux : 2 repris de Windows, 6 fenêtres
+       31/12 16:54:15 annonces de fichiers : elles circulent
+       31/12 16:54:40 icônes du bureau : l'Explorateur n'annonce pas son bureau (0 fenêtres connues) (0x80004005)
+       31/12 16:54:46 l'Explorateur a laissé sa place : sa mémoire est rendue
+       31/12 16:54:46 bureaux : 2 repris de Windows, 7 fenêtres
+       31/12 16:54:47 annonces de fichiers : elles circulent
+       31/12 16:55:05 bureaux : la place est rendue, 7 fenêtres remontrées
+       31/12 16:55:05 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+       31/12 16:55:05 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+       31/12 16:55:10 la copie ou la question du bureau est finie
 
 ===== BILAN croise
 75 réussis, 0 ratés
