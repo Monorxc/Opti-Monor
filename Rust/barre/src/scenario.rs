@@ -264,7 +264,7 @@ fn notes() -> String {
 /// Chaque réglette tenue jusqu'à ses deux bouts, seule puis avec les autres au plus grand, dans chaque forme (`--glisser` avec `EXTREMES`, l'échelle
 /// de l'écran). Ce qui va être fait est noté avant : une barre figée dit où.
 fn extremes(b: &mut Barre, n: usize, k: f32) -> Result<()> {
-    const TOUTES: [Champ; 5] = [Champ::Hauteur, Champ::Cote, Champ::Serre, Champ::Rond, Champ::Jour];
+    const TOUTES: [Champ; 6] = [Champ::Hauteur, Champ::Cote, Champ::Serre, Champ::Petites, Champ::Rond, Champ::Jour];
     let note = |t: String| {
         use std::io::Write;
         let _ = std::fs::OpenOptions::new().create(true).append(true).open(journal().with_file_name("extremes.txt")).and_then(|mut f| writeln!(f, "{t}"));
@@ -1905,6 +1905,20 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             b.avis = (0..12).map(|n| Avis { id: n.to_string(), chemin: systeme32("explorer.exe"), texte: format!("Icône {n}\nligne deux"), ..Default::default() }).collect();
             b.refaire(true)?;
             dire(b.places_avis.len() == 12 && b.ilot(Genre::Reseau).place.w > 0.0 && b.ilot(Genre::Son).place.w > 0.0, "douze icônes près de l'heure ; le réseau et le son sont à part", format!("{}", b.places_avis.len()));
+            // Serrées, puis écartées : chaque clic va toujours à la bonne icône.
+            let ecart = |b: &Barre| (b.places_avis[1].0 - b.places_avis[0].0, (b.place_de(Cible::Son).cx() - b.place_de(Cible::Rapides).cx()).abs() / b.k);
+            let normal = ecart(b);
+            for p in [10, 150] {
+                b.reglages.mettre(Champ::Petites, p);
+                b.refaire(true)?;
+                let e = ecart(b);
+                let y = b.ilot(Genre::Son).place.cy();
+                let juste = [Genre::Son, Genre::Reseau].iter().all(|g| b.element_sous(b.ilot(*g).place.cx(), y) == Some(*g as usize));
+                dire(juste && if p < 100 { e.0 < normal.0 && e.1 < normal.1 } else { e.0 > normal.0 && e.1 > normal.1 }, "l'écart des petites icônes se règle, et chacune garde son clic", format!("{p} % : {e:?}, {normal:?} au départ, {juste}"));
+            }
+            b.reglages.mettre(Champ::Petites, 100);
+            b.refaire(true)?;
+            dire(ecart(b) == normal, "et revient comme au départ", format!("{:?}", ecart(b)));
             for n in [0, 7, 11] {
                 viser_cible(b, Cible::Avis(n))?;
                 b.apercevoir()?;

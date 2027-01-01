@@ -19,6 +19,11 @@ const VERSION_32: &str = "Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVers
 const ESPACE: Duration = Duration::from_millis(400);
 /// Un programme de « une seule fois » se termine d'abord, comme avec Windows, mais pas sans fin.
 const UNE_FOIS: u32 = 60_000;
+/// Un programme à fenêtre noire ouvert pendant que le Terminal se ferme n'arrive pas à démarrer (mesuré : 2 sur 225 ; avec l'Explorateur,
+/// plus lent, aucun). Windows renonce au bout de trois secondes, avec ce code : rien du programme n'a tourné, le redemander ne le double pas.
+const PAS_DEMARRE: u32 = 0xC000_0142;
+const RENONCER: Duration = Duration::from_secs(8);
+const REDEMANDER: usize = 2;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Programme {
@@ -111,10 +116,8 @@ fn une_seule_fois(moi: Racine, ouvrir: &dyn Fn(&Programme) -> Option<HANDLE>) {
             continue; // elle se rouvrirait à chaque fois
         }
         if let Some(h) = ouvrir(&Programme { nom: nom.clone(), quoi: Quoi::Commande(commande) }) {
-            unsafe {
-                WaitForSingleObject(h, UNE_FOIS);
-                let _ = CloseHandle(h);
-            }
+            let _ = unsafe { WaitForSingleObject(h, UNE_FOIS) };
+            fermer(h);
         }
         if apres {
             retirer(&nom);
@@ -172,6 +175,36 @@ fn marquer(moi: Racine, session: u32, nom: &str) -> bool {
         drop(Cle(h));
     }
     d == REG_CREATED_NEW_KEY
+}
+
+fn fermer(h: HANDLE) {
+    let _ = unsafe { CloseHandle(h) };
+}
+fn pas_demarre(h: HANDLE) -> bool {
+    let mut c = 0;
+    unsafe { WaitForSingleObject(h, 0) == WAIT_OBJECT_0 && GetExitCodeProcess(h, &mut c).is_ok() && c == PAS_DEMARRE }
+}
+/// Redemande ceux que Windows n'a pas su démarrer, une fois les autres tranquilles. Rend leurs noms.
+fn redemander(mut ouverts: Vec<(&Programme, HANDLE)>, renoncer: Duration, espace: Duration, ouvrir: &dyn Fn(&Programme) -> Option<HANDLE>) -> Vec<String> {
+    let mut noms = vec![];
+    for tour in 0..=REDEMANDER {
+        let limite = std::time::Instant::now() + renoncer;
+        while std::time::Instant::now() < limite && ouverts.iter().any(|(_, h)| unsafe { WaitForSingleObject(*h, 0) } == WAIT_TIMEOUT) {
+            std::thread::sleep(Duration::from_millis(200).min(renoncer));
+        }
+        let (rates, bons): (Vec<_>, Vec<_>) = ouverts.into_iter().partition(|(_, h)| pas_demarre(*h));
+        bons.into_iter().chain(rates.iter().copied()).for_each(|(_, h)| fermer(h));
+        ouverts = vec![];
+        if rates.is_empty() || tour == REDEMANDER {
+            break;
+        }
+        for (p, _) in rates {
+            noms.push(p.nom.clone());
+            ouverts.extend(ouvrir(p).map(|h| (p, h)));
+            std::thread::sleep(espace);
+        }
+    }
+    noms
 }
 
 /// Ouvre une commande du registre comme Windows : telle quelle, puis en laissant Windows trouver avec quoi ouvrir le fichier.
@@ -249,15 +282,27 @@ pub fn tout_ouvrir(_: &[String], noter: &dyn Fn(&str)) -> i32 {
     if let Some(w) = std::env::var_os("SystemRoot") {
         let _ = std::env::set_current_dir(Path::new(&w).join("System32"));
     }
+    let mut ouverts = vec![];
     for p in &v {
-        if let Some(h) = ouvrir(p) {
-            let _ = unsafe { CloseHandle(h) };
-        }
+        ouverts.extend(ouvrir(p).map(|h| (p, h)));
         std::thread::sleep(ESPACE);
     }
     // En dernier, comme lui.
     if cles {
-        une_seule_fois(moi, &ouvrir);
+        une_seule_fois(moi, &|p| {
+            let h = ouvrir(p)?;
+            let _ = unsafe { WaitForSingleObject(h, UNE_FOIS) };
+            if !pas_demarre(h) {
+                return Some(h);
+            }
+            fermer(h);
+            noter(&format!("programme du démarrage redemandé : {}", p.nom));
+            std::thread::sleep(ESPACE * 3);
+            ouvrir(p)
+        });
+    }
+    for n in redemander(ouverts, RENONCER, ESPACE * 3, &ouvrir) {
+        noter(&format!("programme du démarrage redemandé : {n}"));
     }
     noter(&format!("programmes du démarrage : {} demandés", v.len()));
     0
@@ -276,6 +321,25 @@ mod essais {
     }
     fn noms(v: &[Programme]) -> Vec<&str> {
         v.iter().map(|p| p.nom.as_str()).collect()
+    }
+    #[test]
+    fn seul_celui_qui_n_a_pas_demarre_est_redemande() {
+        let p = |nom: &str, code: u32| (Programme { nom: nom.into(), quoi: Quoi::Commande(String::new()) }, code);
+        let v = [p("bon", 0), p("faute à lui", 1), p("pas démarré", PAS_DEMARRE)];
+        let finir = |code: u32| {
+            use std::os::windows::process::CommandExt;
+            let c = std::process::Command::new("cmd.exe").raw_arg(format!("/d /c exit {}", code as i32)).creation_flags(CREATE_NO_WINDOW.0).spawn().unwrap();
+            HANDLE(std::os::windows::io::IntoRawHandle::into_raw_handle(c) as _)
+        };
+        for (suite, fois) in [(0, 1), (PAS_DEMARRE, REDEMANDER)] {
+            let demandes = RefCell::new(vec![]);
+            let noms = redemander(v.iter().map(|(p, c)| (p, finir(*c))).collect(), Duration::from_secs(5), Duration::ZERO, &|p| {
+                demandes.borrow_mut().push(p.nom.clone());
+                Some(finir(suite))
+            });
+            assert_eq!(noms, vec!["pas démarré"; fois]);
+            assert_eq!(*demandes.borrow(), noms);
+        }
     }
     #[test]
     fn les_memes_que_l_explorateur_sans_ceux_qui_sont_eteints() {

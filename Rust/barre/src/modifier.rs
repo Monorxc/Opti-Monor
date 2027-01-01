@@ -195,7 +195,7 @@ impl Barre {
     pub fn sous_la_souris(&self) -> Option<Genre> {
         let p = self.pointeur();
         let (x, y) = ((p.x - self.coin.0) as f32, (p.y - self.coin.1) as f32);
-        self.ilots.iter().find(|i| i.place.w > 0.0 && self.prise_de(i.place).contains(x, y)).map(|i| i.genre).filter(|g| *g != Genre::Reste)
+        self.element_sous(x, y).map(|n| self.ilots[n].genre).filter(|g| *g != Genre::Reste)
     }
     /// Où l'élément tomberait sur cette barre. Rien : la souris n'est pas dessus.
     fn lieu(&self, g: Genre, p: POINT, garde: Option<Lieu>) -> Option<Lieu> {

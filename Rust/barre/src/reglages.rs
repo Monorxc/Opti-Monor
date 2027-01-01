@@ -121,6 +121,8 @@ champs! {
     Animations 0 0 2,
     // Hauteur et icônes à zéro : celles de TrayCompact.
     Hauteur 48 0 72, Cote 24 0 44, Serre 12 2 30, Jour 10 2 24, Rond 70 0 100,
+    // L'écart entre les petites icônes près de l'heure, en pour cent de celui de départ.
+    Petites 100 10 150,
     // Programmes
     Epingles 1 0 1, Noms 0 0 2, Apercus 1 0 1, Vue 100 60 160, Grandeur 1 0 1, Delai 250 0 1000, Large 150 60 240,
     // Mesures

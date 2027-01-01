@@ -15,6 +15,8 @@ pub struct Element {
     pub large: f32,
     /// Sa largeur réduite ; la même s'il ne se réduit pas.
     pub petit: f32,
+    /// Ce qui lui a été retiré de chaque côté pour le serrer contre ses voisins : rendu au bout de l'îlot.
+    pub creux: f32,
 }
 /// La barre où tout doit tenir, en pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -51,7 +53,8 @@ impl Regle {
         v
     }
     fn large(&self, e: &[Element], ile: &[Genre]) -> f32 {
-        e.iter().filter(|e| ile.contains(&e.genre)).map(|e| e.large).sum::<f32>() + self.serre * ile.len().saturating_sub(1) as f32
+        let creux = |g: Option<&Genre>| g.and_then(|g| e.iter().find(|e| e.genre == *g)).map_or(0.0, |e| e.creux);
+        e.iter().filter(|e| ile.contains(&e.genre)).map(|e| e.large).sum::<f32>() + self.serre * ile.len().saturating_sub(1) as f32 + creux(ile.first()) + creux(ile.last())
     }
     fn somme(&self, e: &[Element], iles: &[Vec<Genre>]) -> f32 {
         iles.iter().map(|i| self.large(e, i)).sum::<f32>() + self.jour * iles.len().saturating_sub(1) as f32
@@ -137,7 +140,7 @@ pub struct Tenue {
 /// « … » se met au début du côté droit : c'est là que Windows range aussi ce qui déborde.
 pub fn avec_le_reste(mut e: Vec<Element>, large: f32) -> Vec<Element> {
     let n = e.iter().position(|e| e.cote == Cote::Droite).unwrap_or(e.len());
-    e.insert(n, Element { genre: Genre::Reste, cote: Cote::Droite, colle: false, large, petit: large });
+    e.insert(n, Element { genre: Genre::Reste, cote: Cote::Droite, colle: false, large, petit: large, creux: 0.0 });
     e
 }
 /// Choisit ce qui reste à l'écran. `programmes` : combien, et la largeur de leur îlot pour `n` d'entre eux, au plus serré.
@@ -261,7 +264,9 @@ mod essais {
             .iter()
             .map(|p| {
                 let (a, b) = if p.montre && p.genre != Genre::Programmes { largeurs(p.genre, piles) } else { (0.0, 0.0) };
-                Element { genre: p.genre, cote: p.cote, colle: p.colle, large: px(a), petit: px(b) }
+                // Une fois sur deux, les petites icônes sont serrées.
+                let creux = if a > 0.0 && programmes % 2 == 1 && matches!(p.genre, Genre::Son | Genre::Reseau | Genre::Avis) { px(8.0) } else { 0.0 };
+                Element { genre: p.genre, cote: p.cote, colle: p.colle, large: px(a) - 2.0 * creux, petit: px(b) - 2.0 * creux, creux }
             })
             .collect();
         let programmes = if r.pose(Genre::Programmes).montre { programmes } else { 0 };
@@ -401,7 +406,7 @@ mod essais {
     #[test]
     fn au_milieu_quand_il_y_a_la_place() {
         let r = Regle { dim: 1000.0, bord: 12.0, jour: 10.0, serre: -7.0, uni: false, centre: 0 };
-        let e = |genre, cote, large| Element { genre, cote, colle: false, large, petit: large };
+        let e = |genre, cote, large| Element { genre, cote, colle: false, large, petit: large, creux: 0.0 };
         let v = [e(Genre::Recherche, Cote::Gauche, 100.0), e(Genre::Programmes, Cote::Milieu, 200.0), e(Genre::Heure, Cote::Droite, 80.0)];
         assert_eq!(r.groupes(&v).iter().map(|g| g.1).collect::<Vec<_>>(), [12.0, 400.0, 908.0]);
         // Un groupe vide ne garde pas de place.

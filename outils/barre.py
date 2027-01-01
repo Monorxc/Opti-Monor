@@ -1251,7 +1251,7 @@ if ETAPE in ('rempl','ecransrempl'):
         if ETAPE=='ecransrempl' and tour>1:
             appli=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); time.sleep(9)
             if u.GetSystemMetrics(80)<2: silence('DisplaySwitch.exe /extend'); time.sleep(6)
-        d_=os.path.abspath(f'donnees-rempl-{tour}'); os.makedirs(d_,exist_ok=True); titre(f'Remplacement {tour}'); dire('écrans',u.GetSystemMetrics(80)); j=''
+        d_=os.path.abspath(f'donnees-rempl-{tour}'); os.makedirs(d_,exist_ok=True); titre(f'Remplacement {tour}'); u.keybd_event(0x1B,0,0,0); u.keybd_event(0x1B,0,2,0); time.sleep(1); dire('écrans',u.GetSystemMetrics(80)); j=''
         p=S.Popen([os.path.abspath('prog/scenario.exe'),'--remplace','--donnees',d_],**RIEN)
         try: p.wait(70)
         except Exception: dire('trop long, arrêtée'); tuer(p.pid)

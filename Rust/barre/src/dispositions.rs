@@ -10,9 +10,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
 
 /// Ce qu'une disposition retient, en plus de la place des éléments et de la pilule.
-const RETENUS: [Champ; 33] = [
+const RETENUS: [Champ; 34] = [
     Champ::Transparence, Champ::Theme, Champ::Teinte, Champ::Vivacite, Champ::Clarte, Champ::Vive,
-    Champ::Centre, Champ::Haut, Champ::Verre, Champ::Couleur, Champ::Colle, Champ::Reunis, Champ::Hauteur, Champ::Cote, Champ::Serre, Champ::Jour, Champ::Rond, Champ::Epingles, Champ::Noms, Champ::Large,
+    Champ::Centre, Champ::Haut, Champ::Verre, Champ::Couleur, Champ::Colle, Champ::Reunis, Champ::Hauteur, Champ::Cote, Champ::Serre, Champ::Petites, Champ::Jour, Champ::Rond, Champ::Epingles, Champ::Noms, Champ::Large,
     Champ::Processeur, Champ::Graphique, Champ::Memoire, Champ::Hertz, Champ::Mesures, Champ::Piles, Champ::Morceau, Champ::Etat, Champ::Jourdate, Champ::Secondes, Champ::Cloche, Champ::Ligne, Champ::PSeul,
 ];
 /// Le nom, puis la disposition elle-même. Ce qui n'est pas écrit reste comme la personne l'a choisi : sa taille, sa couleur, le bord de l'écran, les secondes.

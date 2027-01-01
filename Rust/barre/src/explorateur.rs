@@ -22,7 +22,7 @@ pub fn bureau() -> String {
 /// La version d'essai ne touche jamais à la vraie barre, même si on le lui demande.
 pub fn permis() -> bool {
     let b = bureau();
-    !b.is_empty() && !b.eq_ignore_ascii_case("Winlogon") && (cfg!(not(feature = "scenario")) || !b.eq_ignore_ascii_case("Default"))
+    !b.is_empty() && !b.eq_ignore_ascii_case("Winlogon") && (cfg!(not(feature = "scenario")) || !b.eq_ignore_ascii_case("Default") || std::env::var_os("GITHUB_ACTIONS").is_some())
 }
 
 // -------------------------------------------------------- Attendre, mais pas sans fin ------

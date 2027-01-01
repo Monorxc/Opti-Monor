@@ -40,6 +40,8 @@ use windows_numerics::{Vector2, Vector3};
 
 /// Au bout de chaque îlot.
 const BOUT: f32 = 10.0;
+/// Les petites icônes près de l'heure.
+const PETITES: [Genre; 6] = [Genre::Avis, Genre::Cles, Genre::Micro, Genre::Langue, Genre::Reseau, Genre::Son];
 /// Ce que Windows raconte : une fenêtre clignote, une autre passe devant.
 pub const FLASH: u32 = 0x8006;
 pub const DEVANT: [u32; 2] = [4, 0x8004];
@@ -132,6 +134,8 @@ pub struct Ilot {
     pub morceaux: Vec<Morceau>,
     /// Ses largeurs, normale puis réduite, en pixels ; zéro : rien à montrer.
     larges: (f32, f32),
+    /// Ce qui lui a été retiré de chaque côté pour se serrer contre ses voisins, en pixels ; négatif s'il s'en écarte.
+    creux: f32,
     /// En pixels, dans la fenêtre de la barre. Largeur zéro : il n'y est pas.
     pub place: Rect,
 }
@@ -397,7 +401,7 @@ impl Barre {
             boite.Children()?.InsertAtTop(&calque.visual)?;
             verre.content.Children()?.InsertAtTop(&boite)?;
             s.racine.Children()?.InsertAtTop(&verre.root)?;
-            ilots.push(Ilot { genre, verre, accord: Accord::default(), boite, calque, morceaux: vec![], larges: (0.0, 0.0), place: Rect::default() });
+            ilots.push(Ilot { genre, verre, accord: Accord::default(), boite, calque, morceaux: vec![], larges: (0.0, 0.0), creux: 0.0, place: Rect::default() });
         }
         let boite_icones = gfx.compositor.CreateContainerVisual()?;
         ilots[Genre::Programmes as usize].verre.above.Children()?.InsertAtTop(&boite_icones)?;
@@ -998,15 +1002,16 @@ impl Barre {
             Genre::Reste => vec![],
             Genre::Avis => {
                 let mut v = vec![];
+                let ecart = 8.0 * r.de(Champ::Petites) as f32 / 100.0;
                 for a in &self.avis {
-                    entre(&mut v, 8.0);
+                    entre(&mut v, ecart);
                     v.push(match self.images_avis.get(&a.id) {
                         Some((_, b)) => Signe(Img(b.clone()), 16.0),
                         None => Icone('\u{ECAA}', 14.0, Ton::Pale),
                     });
                 }
                 if !self.caches.is_empty() {
-                    entre(&mut v, 8.0);
+                    entre(&mut v, ecart);
                     v.push(Icone(if r.oui(Champ::Haut) { '\u{E70D}' } else { '\u{E70E}' }, 11.0, Ton::Texte));
                 }
                 v
@@ -1133,17 +1138,26 @@ impl Barre {
             l => ((l + 2.0 * BOUT + 2.0).max(h.min(44.0)) * k).round(),
         };
         let l = large(&m);
+        // Près de l'heure, l'écart se règle : chacun cède la moitié de ce qui manque ou de ce qui est en trop.
+        let creux = if PETITES.contains(&g) && l > 0.0 {
+            let (marge, serre) = ((l - dessin::largeur(&m, &self.gfx.shared) * k) / 2.0, self.regle().serre);
+            let voulu = (2.0 * marge + serre) * self.reglages.de(Champ::Petites) as f32 / 100.0;
+            (marge - (voulu - serre) / 2.0).round()
+        } else {
+            0.0
+        };
+        let l = l - 2.0 * creux;
         let larges = if matches!(g, Genre::Musique | Genre::Batteries) {
             let autre = large(&self.contenu(g, !court));
             if court { (autre.max(l), l) } else { (l, autre.min(l)) }
         } else {
             (l, l)
         };
-        if m == self.ilots[n].morceaux && larges == self.ilots[n].larges && doux {
+        if m == self.ilots[n].morceaux && larges == self.ilots[n].larges && creux == self.ilots[n].creux && doux {
             return Ok(false);
         }
         let i = &mut self.ilots[n];
-        (i.morceaux, i.larges) = (m, larges);
+        (i.morceaux, i.larges, i.creux) = (m, larges, creux);
         i.place.w = if self.tenue.replies.contains(&g) { 0.0 } else { l };
         self.peindre_ilot(n)?;
         Ok(true)
@@ -1156,7 +1170,7 @@ impl Barre {
         Regle { dim: self.dim.0, bord: bord * self.k, jour: jour * self.k, serre, uni: self.reglages.oui(Champ::Reunis), centre: self.reglages.de(Champ::Centre) }
     }
     fn elements(&self, large: impl Fn(&Ilot) -> (f32, f32)) -> Vec<Element> {
-        self.reglages.ilots.iter().map(|p| (p, large(self.ilot(p.genre)))).map(|(p, l)| Element { genre: p.genre, cote: p.cote, colle: p.colle, large: l.0, petit: l.1 }).collect()
+        self.reglages.ilots.iter().map(|p| (p, large(self.ilot(p.genre)))).map(|(p, l)| Element { genre: p.genre, cote: p.cote, colle: p.colle, large: l.0, petit: l.1, creux: self.ilot(p.genre).creux }).collect()
     }
     /// Choisit ce qui reste sur la barre quand tout n'y tient pas. Vrai si ce choix a changé.
     fn tenir(&mut self, programmes: usize, pas: f32) -> Result<bool> {
@@ -1407,6 +1421,10 @@ impl Barre {
                 let debut = x;
                 let seul = genres.len() == 1 && !collee;
                 let largeur = genres.iter().map(|g| self.ilots[*g as usize].place.w).sum::<f32>() + serre * (genres.len() - 1) as f32;
+                let creux = |g: Option<&Genre>| g.map_or(0.0, |g| self.ilots[*g as usize].creux);
+                let (avant, apres) = (creux(genres.first()), creux(genres.last()));
+                let largeur = largeur + avant + apres;
+                x += avant;
                 // Un chiffre de plus ou de moins : inutile de faire glisser l'îlot pour si peu.
                 let ressort = |avant: Rect, but: Rect| match (avant.w - but.w).abs() + (avant.x - but.x).abs() > 26.0 * k {
                     // Repliée, on l'attend : elle s'ouvre plus vite.
@@ -1442,7 +1460,7 @@ impl Barre {
                     }
                     x += i.place.w + serre;
                 }
-                x += jour - serre;
+                x = debut + largeur + jour;
             }
         }
         for mut i in libres {
@@ -1524,6 +1542,15 @@ impl Barre {
             (_, false) => rect(r.x, r.y, r.w, self.dim.1 - r.y),
         }
     }
+    /// L'élément sous ce point. Deux voisins serrés se chevauchent : celui où le point est le plus loin du bord.
+    pub fn element_sous(&self, x: f32, y: f32) -> Option<usize> {
+        let dedans = |i: &Ilot| {
+            let c = i.creux.max(0.0);
+            let r = self.prise_de(rect(i.place.x - c, i.place.y, i.place.w + 2.0 * c, i.place.h));
+            (i.place.w > 0.0 && r.contains(x, y)).then(|| (x - r.x).min(r.right() - x))
+        };
+        self.ilots.iter().enumerate().filter_map(|(n, i)| dedans(i).map(|d| (n, d))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|x| x.0)
+    }
     fn curseur(&self) -> (f32, f32) {
         let p = self.pointeur();
         ((p.x - self.coin.0) as f32, (p.y - self.coin.1) as f32)
@@ -1601,7 +1628,7 @@ impl Barre {
             return if dehors { Ok(()) } else { self.frolee() };
         }
         let (x, y) = self.curseur();
-        let dessus = if dehors { None } else { self.ilots.iter().position(|i| i.place.w > 0.0 && self.prise_de(i.place).contains(x, y)) };
+        let dessus = if dehors { None } else { self.element_sous(x, y) };
         if dessus != self.dessus {
             let sens = if self.collee() { 0.0 } else if self.reglages.oui(Champ::Haut) { 2.0 } else { -2.0 };
             // L'îlot se soulève avec tout ce qu'il porte.

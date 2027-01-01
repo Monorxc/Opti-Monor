@@ -319,7 +319,7 @@ impl Barre {
                 Bascule("Écrire « Jeu » ou « Bureautique »", Champ::Etat),
                 Choix("Date", Champ::Jourdate, vec![("Non", 0), ("Mer. 30 déc.", 1), ("30/12/2026", 2)]),
                 Bascule("Secondes", Champ::Secondes),
-                Bascule("Musique et heure sur une ligne", Champ::Ligne),
+                Bascule(if self.reglages.pose(Genre::Musique).montre { "Heure, date et musique sur une ligne" } else { "Heure et date sur une ligne" }, Champ::Ligne),
                 Bascule("Notifications à côté de l'heure", Champ::Cloche),
                 Choix("Clic du milieu", Champ::Milieu, vec![("Rien", 0), ("Bureau", 1), ("Muet", 2), ("Tâches", 3)]),
             ],
@@ -426,7 +426,7 @@ impl Barre {
                 if !self.profils.is_empty() {
                     v.push(Profils);
                 }
-                v.extend([Reglette("Icônes", Champ::Cote, "px"), Reglette("Écart entre les icônes", Champ::Serre, "px")]);
+                v.extend([Reglette("Icônes", Champ::Cote, "px"), Reglette("Écart entre les programmes", Champ::Serre, "px"), Reglette("Écart des petites icônes", Champ::Petites, "%")]);
                 // Collée au bord, il n'y a plus d'îlots à arrondir ni à écarter.
                 if !self.collee() {
                     v.extend([Reglette("Arrondi", Champ::Rond, "%"), Reglette("Écart entre les îlots", Champ::Jour, "px")]);
