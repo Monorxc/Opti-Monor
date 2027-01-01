@@ -317,7 +317,10 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                     h.passer(Etape::La);
                     h.revenir(500);
                     let v = std::mem::take(&mut *A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()));
-                    h.a_revoir = Some((v.clone(), Instant::now(), 0, ouvertes()));
+                    // Demandée par un autre programme, elle est parfois déjà à l'écran : neuve, elle aussi. Sinon, fermée aussitôt, elle se rouvrirait.
+                    let (mut avant, neuves) = (ouvertes(), cadres());
+                    avant.retain(|f| !neuves.contains(f) || !unsafe { IsWindowVisible(fenetres::h(*f)) }.as_bool() || fenetres::masquee(fenetres::h(*f)));
+                    h.a_revoir = Some((v.clone(), Instant::now(), 0, avant));
                     return Some(v);
                 } else {
                     h.revenir(15);
