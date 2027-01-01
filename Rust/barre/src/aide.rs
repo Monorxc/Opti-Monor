@@ -312,7 +312,7 @@ fn repondre(d: &Demande) -> Vec<u8> {
         Demande::Epingles => epingles::de_la_barre().iter().map(epingles::ligne).collect::<String>().into_bytes(),
         Demande::EpinglesMenu => epingles::du_menu().iter().map(epingles::ligne).collect::<String>().into_bytes(),
         Demande::Applications => crate::index::applications().iter().map(|(n, o)| format!("{n}\t{o}\n")).collect::<String>().into_bytes(),
-        Demande::Ouvrir(q) => vec![crate::dossier::ouvrir_tout(q) as u8],
+        Demande::Ouvrir(q) => vec![crate::magasin::ouvrir_seule(q).unwrap_or_else(|| crate::dossier::ouvrir_tout(q)) as u8],
         Demande::Choisir(e, nom, sorte) => fenetres::choisir_fichier(*e, nom, sorte).map(String::into_bytes).unwrap_or_default(),
         Demande::Raccourci(q) => vec![fenetres::ecrire_raccourci(q).is_ok() as u8],
     }

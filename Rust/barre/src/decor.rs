@@ -15,10 +15,9 @@ use windows::Win32::Foundation::*;
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 /// Hauteur d'écran préparée : la barre la plus haute, ce qui l'entoure, et le plus grand panneau. Au-delà, le verre n'a que sa couleur unie.
-pub const BANDE: f32 = 744.0;
+pub const BANDE: f32 = 764.0;
 const _: () = assert!(BANDE >= crate::panneau::FENETRE.1 + 72.0 + 24.0 + 8.0);
 const BLEU: u32 = 0x4aa3ff;
-const ORANGE: u32 = 0xff7a45;
 /// Sans fond d'écran lisible.
 const UNI: u32 = 0x3a4150;
 /// Ce qu'il faut entre l'écriture la plus pâle et son verre.
@@ -81,11 +80,42 @@ impl Accord {
     }
 }
 
+/// La couleur du verre : d'après le fond d'écran, toujours claire, toujours sombre, ou celle de la personne.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Theme {
+    #[default]
+    Auto,
+    Clair,
+    Sombre,
+    Sien(Color),
+}
+impl Theme {
+    /// `moyenne` : ce qu'il y a derrière le verre. L'écriture se lit toujours : un ton entre les deux est poussé d'un côté.
+    fn accorder(self, moyenne: Color, avant: Option<bool>) -> Accord {
+        let (nuit, mut ton) = match self {
+            Theme::Auto => return Accord::sur(moyenne, avant),
+            Theme::Clair => (false, moyenne.mix(Color::WHITE, 0.70)),
+            Theme::Sombre => (true, moyenne.mix(rgb(0x12151c), 0.72)),
+            Theme::Sien(c) => (c.luminance() < 0.30, c),
+        };
+        while !nuit && ton.luminance() < if self == Theme::Clair { 0.66 } else { 0.60 } {
+            ton = ton.mix(Color::WHITE, 0.06);
+        }
+        while nuit && pale(&Accord { nuit, ton }.palette(rgb(BLEU))).contrast(ton) < LISIBLE + 0.2 {
+            ton = ton.mix(Color::BLACK, 0.06);
+        }
+        Accord { nuit, ton }
+    }
+}
+
 type Cuits = Option<(Couche, Couche)>;
 
 pub struct Decor {
     /// De 0 (clair) à 1 (teinté).
     pub v: f32,
+    theme: Theme,
+    /// Sans transparence : une couleur unie.
+    uni: bool,
     bande: RECT,
     haut: bool,
     papiers: Cuits,
@@ -101,7 +131,14 @@ pub struct Decor {
 
 impl Decor {
     pub fn nouveau(v: f32) -> Decor {
-        Decor { v, bande: RECT::default(), haut: false, papiers: None, arrive: Default::default(), brut: Default::default(), en_cours: false, fil: None, prevenir: (0, 0), serie: 0 }
+        Decor { v, theme: Theme::Auto, uni: false, bande: RECT::default(), haut: false, papiers: None, arrive: Default::default(), brut: Default::default(), en_cours: false, fil: None, prevenir: (0, 0), serie: 0 }
+    }
+    /// Sa couleur, et s'il laisse voir ce qu'il a derrière lui.
+    pub fn habiller(&mut self, theme: Theme, uni: bool) {
+        if (theme, uni) != (self.theme, self.uni) {
+            (self.theme, self.uni) = (theme, uni);
+            self.serie += 1;
+        }
     }
     /// Lit et prépare le fond d'écran de cette bande. `attendre` : avant la première image, pour ne pas montrer un verre vide.
     pub fn preparer(&mut self, bande: RECT, haut: bool, v: f32, relire: bool, prevenir: (isize, u32), attendre: bool) {
@@ -162,11 +199,12 @@ impl Decor {
         let b = self.bande;
         let place = rect(b.left as f32 - coin.0, b.top as f32 - coin.1, (b.right - b.left) as f32, (b.bottom - b.top) as f32);
         let y = if self.haut { 0.0 } else { 1.0 };
-        // Les deux couleurs d'Opti Monor, une à chaque bout : même sur un fond noir, le verre a quelque chose à dévier.
-        let lumieres = |a: f32| [(BLEU, 0.0), (ORANGE, 1.0)].map(|(c, x)| Lumiere { couleur: rgb(c).alpha(a), centre: (x, y), taille: (0.62, 1.15), place }).to_vec();
+        // Une lumière blanche, d'un bout à l'autre : même sur un fond noir, le verre a quelque chose à dévier, sans prendre une couleur qui
+        // n'est pas derrière lui.
+        let lumieres = |a: f32| vec![Lumiere { couleur: Color::WHITE.alpha(a), centre: (0.5, y), taille: (4.0, 1.15), place }];
         let (d, n) = self.papiers.clone().unzip();
         let faire = |p: Option<Couche>, a: f32| Derriere { uni: verre::bvr(rgb(UNI)), papiers: p.into_iter().collect(), coin, lumieres: lumieres(a) };
-        (faire(d, 0.05), faire(n, 0.20))
+        (faire(d, 0.04), faire(n, 0.20))
     }
     /// La part de l'écran préparée, en pixels.
     pub fn bande(&self) -> Rect {
@@ -202,16 +240,18 @@ impl Decor {
             let c = d.voir(r.x + r.w * ((i % N) as f32 + 0.5) / N as f32, r.y + r.h * ((i / N) as f32 + 0.5) / N as f32);
             (0..3).for_each(|n| s[n] += c[n] / (N * N) as f32 / 255.0);
         }
-        Accord::sur(Color { r: s[2], g: s[1], b: s[0], a: 1.0 }, avant)
+        self.theme.accorder(Color { r: s[2], g: s[1], b: s[0], a: 1.0 }, avant)
     }
     /// La matière d'un îlot. `voile` : 0 sur le bureau, 1 au-dessus d'une fenêtre.
     pub fn matiere(&self, voile: f32, panneau: bool, pal: &Palette) -> Matiere {
         let v = self.v;
         // Tout en bas de la réglette, la barre n'est presque plus qu'un reflet ; le calcul du verre en remet là où le texte en a besoin.
-        let mini = |depart: f32| if v < 0.1 { 0.08 + (depart + 0.05 - 0.08) * v * 10.0 } else { depart + 0.5 * v };
+        let mini = |depart: f32| if v < 0.1 { 0.08 + (depart + 0.05 - 0.08) * v * 10.0 } else if v > 0.8 { depart + 0.4 + (0.6 - depart) * (v - 0.8) * 5.0 } else { depart + 0.5 * v };
         let clair = if panneau { 0.66 + 0.26 * v } else { mini(0.30) };
-        let mele = |a: f32, b: f32| a + (b - a) * voile;
-        Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele(if panneau { 0.3 + 0.5 * v } else { mini(0.3) }, 0.85), texte: pale(pal), contraste: if pal.dark { LISIBLE } else { LISIBLE + 0.5 }, reflet: if pal.dark { 0.72 } else { 1.0 }, filet: Color::BLACK.alpha(0.0) }
+        // Un thème choisi peut être à l'opposé de ce qu'il y a derrière : son bord garde assez de sa couleur pour ne pas paraître flou.
+        let net = if self.theme == Theme::Auto { 0.0 } else { 0.7 };
+        let mele = |a: f32, b: f32| if self.uni { 1.0 } else { a + (b - a).max(0.0) * voile };
+        Matiere { teinte: pal.solid, mini: mele(clair, 0.95), bord: mele((if panneau { 0.3 + 0.5 * v } else { mini(0.3) }).max(net), 0.85), texte: pale(pal), contraste: if pal.dark { LISIBLE } else { LISIBLE + 0.5 }, reflet: if pal.dark { 0.72 } else { 1.0 }, filet: Color::BLACK.alpha(0.0) }
     }
     /// Celle du trait qui reste d'une barre repliée. Dessous, c'est une fenêtre dont on ne sait rien : il est toujours clair, avec un fin
     /// cerne, et se voit sur une page blanche comme sur une page noire.
@@ -361,6 +401,7 @@ mod essais {
         let c = couper(&i, (2, 5), (4, 9));
         assert_eq!((c.l, c.h, c.px[0][0], c.px[11][0]), (4, 3, 52, 75));
     }
+    const ORANGE: u32 = 0xff7a45;
     fn de(c: [f32; 3]) -> Color {
         Color { r: c[2] / 255.0, g: c[1] / 255.0, b: c[0] / 255.0, a: 1.0 }
     }
@@ -383,6 +424,28 @@ mod essais {
                         let pire = contraste(vu, verre::bvr(m.texte));
                         assert!(pire >= 4.5, "{fond:?} {autre:?} {a:?} verre {v} voile {voile} : {pire}");
                     }
+                }
+            }
+        }
+    }
+    /// Quelle que soit la couleur choisie, l'écriture se lit, avec ou sans transparence.
+    #[test]
+    fn chaque_theme_se_lit() {
+        let siens = (0..360).step_by(30).flat_map(|t| [0.0, 0.5, 1.0].into_iter().flat_map(move |s| (0..=10).map(move |l| Theme::Sien(Color::from_hsl(t as f32, s, l as f32 / 10.0)))));
+        for theme in [Theme::Clair, Theme::Sombre].into_iter().chain(siens) {
+            for fond in FONDS {
+                let a = theme.accorder(de(fond), None);
+                let pal = a.palette(rgb(0xff8a5b));
+                for (v, uni) in [(0.0, false), (0.2, false), (1.0, false), (0.2, true)] {
+                    let mut d = Decor::nouveau(v);
+                    d.habiller(theme, uni);
+                    let m = d.matiere(0.0, false, &pal);
+                    let t = verre::bvr(m.teinte);
+                    let f = teinte(genant(|_, _| fond, (0.0, 0.0, 9.0, 9.0), a.nuit), t, verre::bvr(m.texte), m.contraste, m.mini);
+                    let vu = [0, 1, 2].map(|i| fond[i] * (1.0 - f) + t[i] * f);
+                    let pire = contraste(vu, verre::bvr(m.texte));
+                    assert!(pire >= 4.5, "{theme:?} sur {fond:?}, verre {v}, uni {uni} : {pire}");
+                    assert!(!uni || f == 1.0);
                 }
             }
         }

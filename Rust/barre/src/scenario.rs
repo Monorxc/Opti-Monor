@@ -3,6 +3,7 @@
 use super::*;
 use crate::widgets::Widget;
 use crate::avis::Avis;
+use crate::depart_panneau::Geste;
 use crate::fenetres::Programme;
 use crate::musique::Piste;
 use crate::panneau::{Action, ONGLETS};
@@ -41,6 +42,12 @@ thread_local! {
     /// Ce que la barre aurait ouvert ou tapé.
     static FAIT: RefCell<Vec<String>> = const { RefCell::new(vec![]) };
     static FAUX: RefCell<Vec<Programme>> = const { RefCell::new(vec![]) };
+}
+/// Combien de bureaux virtuels montrer (dizaines), et lequel est à l'écran (unités) ; zéro : les vrais.
+static BUREAUX: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+pub fn bureaux() -> Option<(usize, usize)> {
+    let n = BUREAUX.load(Ordering::Relaxed);
+    (n > 0).then_some((n / 10, n % 10))
 }
 pub fn noter_touche(t: u16) {
     noter_ouverture(&format!("touche {t:x}"));
@@ -148,6 +155,8 @@ pub fn preparer(b: &mut Barre, args: &[String]) -> Result<()> {
     if !args.iter().any(|a| ["--photos", "--scenario", "--glisser", "--remplace", "--vitrine", "--allures", "--dispositions", "--largeurs", "--repli", "--cartes", "--memoire", "--duree", "--duree-lente"].contains(&a.as_str())) {
         return Ok(());
     }
+    // « --bureaux 42 » avec l'un des autres : le repère de quatre bureaux, le troisième à l'écran.
+    BUREAUX.store(crate::apres(args, "--bureaux").and_then(|n| n.parse().ok()).unwrap_or(0), Ordering::Relaxed);
     VITRINE.store(args.iter().any(|a| a == "--vitrine" || a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli"), Ordering::Relaxed);
     FOND.store(args.iter().any(|a| a == "--allures" || a == "--dispositions" || a == "--cartes" || a == "--largeurs" || a == "--repli") as usize, Ordering::Relaxed);
     let p = if VITRINE.load(Ordering::Relaxed) { programmes_de_windows() } else { faux_programmes(sous) };
@@ -240,9 +249,106 @@ fn photo(b: &Barre, nom: &str, large: (f32, f32)) {
     o.extend(px);
     let _ = std::fs::write(journal().with_file_name(format!("{nom}.bmp")), o);
 }
+/// Ce que ce fil a demandé au processeur, en millisecondes : le reste du temps, il attend quelqu'un.
+fn travail() -> u64 {
+    use windows::Win32::System::Threading::{GetCurrentThread, GetThreadTimes};
+    let mut t = [FILETIME::default(); 4];
+    let [a, b, c, d] = &mut t;
+    let _ = unsafe { GetThreadTimes(GetCurrentThread(), a, b, c, d) };
+    (t[2].dwLowDateTime as u64 + t[3].dwLowDateTime as u64) / 10_000
+}
+/// Ce que la barre a noté, sauf ses lenteurs : un scénario fait exprès cent réglages dans un seul message.
+fn notes() -> String {
+    std::fs::read_to_string(journal()).unwrap_or_default().lines().filter(|l| !l.contains("n'a pas répondu")).collect::<Vec<_>>().join("\n")
+}
+/// Chaque réglette tenue jusqu'à ses deux bouts, seule puis avec les autres au plus grand, dans chaque forme (`--glisser` avec `EXTREMES`, l'échelle
+/// de l'écran). Ce qui va être fait est noté avant : une barre figée dit où.
+fn extremes(b: &mut Barre, n: usize, k: f32) -> Result<()> {
+    const TOUTES: [Champ; 5] = [Champ::Hauteur, Champ::Cote, Champ::Serre, Champ::Rond, Champ::Jour];
+    let note = |t: String| {
+        use std::io::Write;
+        let _ = std::fs::OpenOptions::new().create(true).append(true).open(journal().with_file_name("extremes.txt")).and_then(|mut f| writeln!(f, "{t}"));
+    };
+    if n == 0 {
+        if k != 1.0 {
+            let e = b.ecran;
+            *ECRAN.lock().unwrap_or_else(|e| e.into_inner()) = Some((e, k));
+        }
+        b.ouvrir(Detail::Reglages)?;
+        return b.agir(Action::Onglet(panneau::ALLURE));
+    }
+    // Une seule réglette, secouée sans arrêt près du maximum : ce que fait une main qui hésite.
+    if std::env::var_os("SECOUER").is_some() {
+        if n > 90 {
+            dire(true, "une réglette secouée", String::new());
+            unsafe { PostQuitMessage(0) };
+            return Ok(());
+        }
+        let (c, d) = (TOUTES[(n / 9) % 2], travail());
+        let mut temps = vec![];
+        for x in 0..6 {
+            let t = Instant::now();
+            b.reglages.mettre(c, panneau::bornes(c).1 - (x % 3) as i32 * 4);
+            b.peindre_panneau()?;
+            b.appliquer(x == 5)?;
+            temps.push(t.elapsed().as_millis());
+        }
+        note(format!("{n} {c:?} {temps:?}, processeur {} ms ; {}", travail() - d, crate::etapes()));
+        return Ok(());
+    }
+    let (forme, tour) = ((n - 1) / 20, (n - 1) % 20);
+    if forme == 4 {
+        dire(true, "toutes les réglettes vont jusqu'au bout", String::new());
+        unsafe { PostQuitMessage(0) };
+        return Ok(());
+    }
+    if tour == 0 {
+        for (c, v) in [(Champ::Colle, (forme & 1) as i32), (Champ::Haut, (forme >> 1) as i32)] {
+            b.agir(Action::Regler(c, v))?;
+        }
+    }
+    let (c, part) = (TOUTES[tour % 5], [1.0, 0.0, 1.0, 1.0][tour / 5]);
+    let Some(z) = zone(b, |a| *a == Action::Glisser(c)) else { return Ok(()) };
+    note(format!("échelle {k}, forme {forme}, {c:?} à {part}"));
+    let depart = travail();
+    let t = Instant::now();
+    let p = b.panneau.p.a_l_ecran();
+    let en = |x: f32| (p.x + (z.x + z.w * x) * b.k, p.y + z.cy() * b.k);
+    let (debut, fin) = (en(0.5), en(part));
+    b.faux.0 = Some(debut);
+    b.appuyer_panneau()?;
+    let mut temps = vec![t.elapsed().as_millis()];
+    for x in [0.6, 0.8, 1.0] {
+        b.faux.0 = Some((debut.0 + (fin.0 - debut.0) * x, debut.1));
+        b.souris_panneau(false)?;
+        temps.push(t.elapsed().as_millis());
+        b.relire();
+        b.relire_epingles();
+        temps.push(t.elapsed().as_millis());
+        b.installer()?;
+        temps.push(t.elapsed().as_millis());
+        b.replacer_panneau()?;
+        temps.push(t.elapsed().as_millis());
+        b.revoir_les_doubles()?;
+        temps.push(t.elapsed().as_millis());
+    }
+    b.relacher_panneau()?;
+    temps.push(t.elapsed().as_millis());
+    b.fenetres()?;
+    note(format!("    étapes {temps:?}, processeur {} ms ; {} + {} icônes, {} programmes, {} entrées", travail() - depart, b.avis.len(), b.caches.len(), b.programmes.len(), b.entrees.len()));
+    let (ms, v) = (t.elapsed().as_millis(), b.reglages.de(c));
+    note(format!("    {v} en {ms} ms, fenêtre {:?}, panneau {:?}", b.dim, b.panneau.p.a_l_ecran()));
+    if ms > 800 {
+        dire(false, "une réglette au bout ne fige pas la barre", format!("{c:?} à {v}, échelle {k}, forme {forme} : {ms} ms"));
+    }
+    Ok(())
+}
 /// Une réglette qu'on fait glisser sans s'arrêter, une image toutes les 30 ms, puis plus rien (`--glisser`).
 pub fn glisser(b: &mut Barre) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);
+    if let Ok(k) = std::env::var("EXTREMES") {
+        return extremes(b, n as usize, k.parse().unwrap_or(1.0));
+    }
     if n == 0 {
         b.ouvrir(Detail::Reglages)?;
         b.agir(Action::Onglet(panneau::ALLURE))?;
@@ -308,6 +414,27 @@ pub fn cartes(b: &mut Barre) -> Result<()> {
             b.faux.2 = Some(if n == "oui" { vec![b.ecran] } else { vec![] });
             b.fenetres()?;
         }
+        // Les bureaux : « montrer 42 » en dessine quatre, le troisième à l'écran ; les autres mots agissent sur les vraies fenêtres du bureau invisible.
+        ("montrer", n) => {
+            BUREAUX.store(n.parse().unwrap_or(0), Ordering::Relaxed);
+            b.fenetres()?;
+            b.refaire(true)?;
+        }
+        ("nouveau", _) => crate::bureaux_ici::creer(),
+        ("clic", n) => cliquer(b, Cible::Virtuel(n.parse().unwrap_or(0)))?,
+        ("survol", n) => viser_cible(b, Cible::Virtuel(n.parse().unwrap_or(0)))?,
+        ("partir", _) => partir(b)?,
+        ("tout", n) => {
+            b.reglages.mettre(Champ::ToutBureau, (n == "oui") as i32);
+            crate::bureaux_ici::tout_montrer(n == "oui");
+        }
+        ("remontrer", _) => crate::bureaux_ici::tout_remontrer(),
+        ("bureaux", _) => {
+            crate::bureaux_ici::regarder();
+            let titres = |f: fn(HWND) -> bool| fenetres::toutes().into_iter().filter(|x| f(fenetres::h(*x))).map(fenetres::titre).collect::<Vec<_>>().join(", ");
+            let p = b.place_de(Cible::Virtuels);
+            dire(true, "bureaux", format!("{:?} ici : {} ; dans la barre : {} ; large de {:.0}", crate::bureaux_ici::etat(), titres(fenetres::compte), titres(fenetres::listee), p.w));
+        }
         ("haut", n) => {
             b.reglages.mettre(Champ::Haut, (n == "oui") as i32);
             b.installer()?;
@@ -347,6 +474,7 @@ pub fn degrades() -> Vec<verre::papier::Papier> {
                     1 => Some([([122.0, 178.0, 255.0], 0.14, 0.18, 0.75), ([255.0, 122.0, 144.0], 0.86, 0.15, 0.7), ([228.0, 138.0, 63.0], 0.98, 1.0, 0.6), ([200.0, 184.0, 32.0], 0.6, 1.1, 0.5)].iter().fold([165.0, 110.0, 215.0], |c, l| mele(c, l.0, lueur(l.1, l.2, l.3)))),
                     2 => Some(mele([250.0, 246.0, 240.0], [240.0, 226.0, 236.0], doux(x))),
                     3 => Some(mele([22.0, 14.0, 12.0], [44.0, 22.0, 30.0], lueur(0.6, 0.9, 0.6))),
+                    5 => Some([0.0; 3]),
                     4 => Some(if ((x * 24.0) as i32 + (y * 14.0) as i32) % 2 == 0 { [255.0; 3] } else { [0.0, 0.0, 30.0] }),
                     _ => None,
                 };
@@ -695,12 +823,23 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         }
         12 => {
             dire(b.repliee(), "le fichier reparti, elle se replie", String::new());
+            if let Some((nombre, ici)) = bureaux() {
+                BUREAUX.store(nombre * 10 + (ici + 1) % nombre, Ordering::Relaxed);
+                b.fenetres()?;
+                dire(b.repliee(), "changer de bureau ne la rouvre pas", String::new());
+            }
             // Rouverte au milieu du repli : elle repart de là où elle est.
             b.revenir_au_bord(true)?;
             b.se_retirer()?;
             std::thread::sleep(Duration::from_millis(50));
             b.revenir_au_bord(true)?;
             dire(!b.retiree && places(b), "le repli s'interrompt à tout moment", String::new());
+            let mut vus = vec![];
+            for c in [2, 1, 0] {
+                b.agir(Action::Regler(Champ::Animations, c))?;
+                vus.push(b.mouvement.reduced);
+            }
+            dire(vus == [true, false, !crate::barre::windows_anime()], "animations : jamais, toujours, comme Windows", format!("{vus:?}"));
             mettre_l_ecran(b, Some((1920, 1080, 1.0)))?;
             b.faux.2 = Some(vec![b.ecran]);
             b.fenetres()?;
@@ -794,7 +933,8 @@ pub fn replier(b: &mut Barre) -> Result<()> {
         }
         21 => {
             photo(b, "repli-reglages", (0.0, 1.0));
-            dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
+            let notes = notes();
+            dire(notes.is_empty(), "aucune erreur notée", notes);
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
         }
         _ => {}
@@ -943,6 +1083,7 @@ fn essayer_les_dispositions(b: &mut Barre) -> Result<()> {
         dire(fait && b.reglages.a_la_disposition(t) && garde_texte() == b.reglages.texte() && !croise && tient, "une disposition prête se met en un clic et tient sur l'écran", format!("{nom} : {fait} {} {} {croise} {tient} {:?}", b.reglages.a_la_disposition(t), garde_texte() == b.reglages.texte(), b.ilots.iter().filter(|i| i.place.w > 0.0).map(|i| (i.genre, i.place.x as i32, i.place.right() as i32)).collect::<Vec<_>>()));
     }
     // Le nom de la fenêtre de devant, dans « Fil ».
+    clic(b, Geste::Prete(PRETES.iter().position(|p| p.0 == "Fil").unwrap_or(0)))?;
     let f = Genre::Fenetre as usize;
     dire(b.ilots[f].place.w > 0.0 && b.titre_de_devant().is_some(), "« Fil » montre la fenêtre de devant", format!("{:?}", b.titre_de_devant()));
     let (avant, devant) = (b.ilots[f].morceaux.clone(), b.faux.1);
@@ -995,8 +1136,46 @@ fn essayer_les_dispositions(b: &mut Barre) -> Result<()> {
     b.fermer_panneau()
 }
 /// Les îlots sur des fonds très différents (`--allures`).
+/// Chaque ambiance, le verre uni, puis les dispositions (`--allures` avec `COLORIS`).
+fn coloris(b: &mut Barre, n: usize) -> Result<()> {
+    use crate::dispositions::{Geste, AMBIANCES};
+    let fin = AMBIANCES.len();
+    if n > 0 {
+        photo(b, &format!("coloris-{n}"), (0.0, 1.0));
+    }
+    if n == 0 {
+        b.agir(Action::Personnaliser)?;
+        b.agir(Action::Onglet(panneau::COLORIS))?;
+    }
+    match n {
+        n if n < fin => b.agir(Action::Disposition(Geste::Ambiance(n))),
+        n if n == fin => b.agir(Action::Regler(Champ::Transparence, 0)),
+        n if n == fin + 1 => {
+            b.agir(Action::Regler(Champ::Transparence, 1))?;
+            b.agir(Action::Regler(Champ::Verre, 100))
+        }
+        n if n == fin + 2 || n == fin + 3 => {
+            b.agir(Action::Disposition(Geste::Ambiance(0)))?;
+            b.agir(Action::Regler(Champ::Verre, 20))?;
+            b.agir(Action::Onglet(panneau::MODELES))?;
+            b.agir(Action::Disposition(Geste::Prete(n - fin + 2)))
+        }
+        _ => {
+            unsafe { PostQuitMessage(0) };
+            Ok(())
+        }
+    }
+}
 pub fn allures(b: &mut Barre) -> Result<()> {
     let n = PAS.replace(PAS.get() + 1);
+    if let Ok(fond) = std::env::var("COLORIS") {
+        if n == 0 {
+            FOND.store(fond.parse().unwrap_or(1), Ordering::Relaxed);
+            b.papier_vieux = true;
+            b.installer()?;
+        }
+        return coloris(b, n as usize);
+    }
     b.musique.pauser(true);
     b.suivi_avis.pauser(true);
     if n == 0 {
@@ -1778,11 +1957,12 @@ pub fn etape(b: &mut Barre) -> Result<()> {
                 let z: Vec<_> = b.panneau.zones.iter().filter(|z| !matches!(z.1, Action::Elargir(_))).collect();
                 let dedans = z.iter().all(|z| z.0.x >= 0.0 && z.0.right() <= l && z.0.y >= 0.0 && z.0.bottom() <= h);
                 let croise = z.iter().enumerate().any(|(i, a)| z[i + 1..].iter().any(|b| a.0.x + 0.5 < b.0.right() && b.0.x + 0.5 < a.0.right() && a.0.y + 0.5 < b.0.bottom() && b.0.y + 0.5 < a.0.bottom()));
-                dire(dedans && !croise, "tout tient dans l'onglet, rien ne se couvre", format!("{nom} : {} commandes, {l:.0} sur {h:.0}", z.len()));
+                let fautifs: Vec<_> = z.iter().enumerate().filter(|(i, a)| a.0.y < 0.0 || a.0.bottom() > h || a.0.right() > l || z[i + 1..].iter().any(|b| a.0.x + 0.5 < b.0.right() && b.0.x + 0.5 < a.0.right() && a.0.y + 0.5 < b.0.bottom() && b.0.y + 0.5 < a.0.bottom())).map(|(_, z)| z).take(3).collect();
+                dire(dedans && !croise, "tout tient dans l'onglet, rien ne se couvre", format!("{nom} : {} commandes, {l:.0} sur {h:.0} ; {fautifs:?}", z.len()));
             }
             // Chaque interrupteur et chaque choix, l'un après l'autre, avec un vrai clic.
             let mut faits_ = 0;
-            for o in [0, 2, 3, 4, panneau::ALLURE] {
+            for o in [0, 2, 3, 4, panneau::ALLURE, panneau::COLORIS] {
                 b.agir(Action::Onglet(o))?;
                 let choix: Vec<(Champ, i32)> = b.panneau.zones.iter().filter_map(|z| if let Action::Regler(c, v) = z.1 { Some((c, v)) } else { None }).collect();
                 for (c, v) in choix {
@@ -1807,6 +1987,9 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             let mut n = 0;
             let mut t = Duration::ZERO;
             for c in [Champ::Hauteur, Champ::Cote, Champ::Serre, Champ::Rond, Champ::Jour, Champ::Verre] {
+                if c == Champ::Verre {
+                    b.agir(Action::Onglet(panneau::COLORIS))?;
+                }
                 let Some(z) = zone(b, |a| *a == Action::Glisser(c)) else { continue };
                 let avant = b.reglages.de(c);
                 let p = b.panneau.p.a_l_ecran();
@@ -2098,7 +2281,8 @@ pub fn etape(b: &mut Barre) -> Result<()> {
             dire(!b.retiree && b.s.visible(), "la fenêtre s'écarte : elle revient", String::new());
             b.agir(Action::Regler(Champ::Cacher, 0))?;
             sans_traduction();
-            dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
+            let notes = notes();
+            dire(notes.is_empty(), "aucune erreur notée", notes);
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
         }
         _ => {}
@@ -2162,6 +2346,18 @@ fn essayer_de_modifier(b: &mut Barre) -> Result<()> {
         cliquer_panneau(b, z)?;
     }
     dire(b.reglages.texte() == depart && !b.annulable(), "Annuler revient pas à pas au départ", String::new());
+    for _ in 0..3 {
+        let z = zone(b, |a| *a == Action::Refaire).unwrap_or_default();
+        cliquer_panneau(b, z)?;
+    }
+    dire(b.reglages.texte() != depart && !b.refaisable() && garde_texte() == b.reglages.texte(), "l'autre flèche refait tout ce qui a été annulé", String::new());
+    b.annuler()?;
+    b.agir(Action::Regler(Champ::Verre, 33))?;
+    dire(!b.refaisable(), "après un nouveau changement, il n'y a plus rien à refaire", String::new());
+    while b.annulable() {
+        b.annuler()?;
+    }
+    dire(b.reglages.texte() == depart, "et tout s'annule encore", String::new());
     // Un îlot vide disparaît.
     for g in [Genre::Recherche, Genre::Taches, Genre::Mode] {
         b.agir(Action::Montrer(g))?;
@@ -2626,6 +2822,14 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             let z = zone(b, |a| *a == Action::Repondre(Some(false))).unwrap_or_default();
             cliquer_panneau(b, z)?;
         }
+        3 if depart_panneau::demande() => {
+            photo(b, "s-depart", (0.5, 1.0));
+            let z = zone(b, |a| *a == Action::Depart(Geste::Annuler)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(!depart_panneau::demande() && !depart_panneau::est_allume(), "« Annuler » ne change rien", String::new());
+            b.fermer_panneau()?;
+            cliquer(b, Cible::Avis(0))?;
+        }
         3 => {
             dire(remplacer::actif() && toutes_vides(), "un clic sur l'interrupteur : celle de Windows ne se voit plus, sur aucun écran", format!("{} barres", explorateur::barres().len()));
             dire(garde(b, Champ::Remplacer) == 1 && garde(b, Champ::Tous) == (ecrans > 1) as i32, "le choix est gardé, avec une barre par écran s'il y en avait une", format!("Tous={}", garde(b, Champ::Tous)));
@@ -2639,9 +2843,13 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
             dire(b.avis.len() == 3 && b.caches.is_empty(), "les icônes des programmes arrivent", format!("{:?}", b.avis.iter().map(|a| &a.texte).collect::<Vec<_>>()));
             dire(b.avis.iter().all(|a| a.image.is_some()), "avec leur image", String::new());
             dire(b.suivi_avis.en_pause(), "la lecture de la barre cachée s'arrête", String::new());
-            photo(b, "s-remplace", (0.0, 1.0));
-            b.fermer_panneau()?;
-            cliquer(b, Cible::Avis(0))?;
+            photo(b, "s-remplace", (0.5, 1.0));
+            // Ouvrir Windows sans l'Explorateur : proposé une fois la place tenue, expliqué avant d'être allumé.
+            let z = zone(b, |a| *a == Action::Depart(Geste::Demander)).unwrap_or_default();
+            cliquer_panneau(b, z)?;
+            dire(depart_panneau::demande() && zone(b, |a| *a == Action::Depart(Geste::Allumer)).is_some(), "ouvrir Windows sans l'Explorateur dit d'abord le risque", String::new());
+            PAS.set(n);
+            return Ok(());
         }
         4 => {
             // Le second clic rapproché en est un double.
@@ -2700,6 +2908,16 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
         }
         9 => {
             dire(toutes_vides() && b.prise.place.is_some_and(|r| r.top > b.ecran.top), "et revient en bas", format!("{:?}", b.prise.place));
+            // D'un bout à l'autre des tailles, avec la vraie place demandée à Windows à chaque fois.
+            let mut temps = vec![];
+            for (h, c) in [(72, 44), (32, 14), (72, 44), (48, 24)] {
+                let t = Instant::now();
+                b.reglages.mettre(Champ::Hauteur, h);
+                b.reglages.mettre(Champ::Cote, c);
+                b.appliquer(true)?;
+                temps.push(t.elapsed().as_millis());
+            }
+            dire(temps.iter().all(|t| *t < 1500), "à sa plus grande taille, elle répond toujours", format!("{temps:?} ms, {:?}", b.prise.place));
             b.agir(Action::Regler(Champ::Remplacer, 0))?;
         }
         10 => {}
@@ -2734,7 +2952,11 @@ pub fn remplace(v: &mut [Barre]) -> Result<()> {
         11 => {
             sans_traduction();
             dire(!remplacer::actif() && entieres() && b.prise.place.is_none(), "rendue, la barre de Windows est entière et la place libérée", String::new());
-            dire(!journal().is_file(), "aucune erreur notée", std::fs::read_to_string(journal()).unwrap_or_default());
+            let place = b.place_barre();
+            let dessus: Vec<RECT> = crate::barre::barres_de_windows(b.ecran).into_iter().filter(|r| (r.top as f32) < place.bottom() - 1.0 && r.bottom as f32 > place.y + 1.0).collect();
+            dire(dessus.is_empty(), "rendue, la nôtre n'est pas sur celle de Windows", format!("{place:?} {dessus:?}"));
+            let notes = notes();
+            dire(notes.is_empty(), "aucune erreur notée", notes);
             unsafe { SetTimer(Some(b.s.f), T_FIN, 10, None) };
         }
         _ => {}

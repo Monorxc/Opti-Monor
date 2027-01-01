@@ -14,7 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {machine: windows-11-arm, lot: 'scenario 400'}
+          - {machine: windows-11-arm, lot: 'rempl 360'}
+          - {machine: windows-2025, lot: 'ecransrempl 420'}
     concurrency:
       group: ${{ matrix.machine == 'windows-11-arm' && 'barre-arm' || format('scn-{0}', matrix.lot) }}
     runs-on: ${{ matrix.machine }}
@@ -35,7 +36,7 @@ jobs:
           case '${{ matrix.lot }}' in unites*) mkdir -p ../../sortie/unites; cargo test --profile essai > ../../sortie/unites/essais.txt 2>&1; tail -60 ../../sortie/unites/essais.txt; if [ $M = windows-2025 ]; then for n in ../../etapes/*; do rm -rf src; cp -r $n src; { echo "##### $n"; cargo test --profile essai 2>&1 | grep -aE '^error|^warning|-->|test result|FAILED|panicked'; } >> ../../sortie/unites/etapes.txt; done; fi; exit 0;; esac
           cargo build --release > ../../sortie/commun/fabrication.txt 2>&1; tail -40 ../../sortie/commun/fabrication.txt
           cp target/release/Barre.exe ../../prog/ && cp target/release/Barre.exe ../../prog/copie.exe
-          case '${{ matrix.lot }}' in scenario*) sed -i 's/Some(foule(20))/Some(foule(40))/' src/scenario.rs; cargo build --profile essai --features scenario 2>&1 | tail -5; cp target/essai/Barre.exe ../../prog/scenario.exe;; esac
+          case '${{ matrix.lot }}' in scenario*|*rempl*) sed -i 's/Some(foule(20))/Some(foule(40))/' src/scenario.rs; cargo build --profile essai --features scenario 2>&1 | tail -5; cp target/essai/Barre.exe ../../prog/scenario.exe;; esac
       - name: La version d'avant, pour comparer
         if: startsWith(matrix.lot, 'touchewin') || startsWith(matrix.lot, 'jeu') || contains(matrix.lot, '-avant')
         timeout-minutes: 8

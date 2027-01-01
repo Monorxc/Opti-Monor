@@ -10,16 +10,31 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
 
 /// Ce qu'une disposition retient, en plus de la place des éléments et de la pilule.
-const RETENUS: [Champ; 27] = [
+const RETENUS: [Champ; 33] = [
+    Champ::Transparence, Champ::Theme, Champ::Teinte, Champ::Vivacite, Champ::Clarte, Champ::Vive,
     Champ::Centre, Champ::Haut, Champ::Verre, Champ::Couleur, Champ::Colle, Champ::Reunis, Champ::Hauteur, Champ::Cote, Champ::Serre, Champ::Jour, Champ::Rond, Champ::Epingles, Champ::Noms, Champ::Large,
     Champ::Processeur, Champ::Graphique, Champ::Memoire, Champ::Hertz, Champ::Mesures, Champ::Piles, Champ::Morceau, Champ::Etat, Champ::Jourdate, Champ::Secondes, Champ::Cloche, Champ::Ligne, Champ::PSeul,
 ];
 /// Le nom, puis la disposition elle-même. Ce qui n'est pas écrit reste comme la personne l'a choisi : sa taille, sa couleur, le bord de l'écran, les secondes.
-pub const PRETES: [(&str, &str); 4] = [
-    ("Îlots", "Colle=0\nReunis=0\nCentre=0\nJour=10\nRond=70\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
-    ("Windows 11", "Colle=1\nReunis=0\nCentre=0\nVerre=35\nNoms=0\nLigne=0\nIlots=-g:Musique,-g:Mode,-g:Fenetre,m:Demarrer,+m:Recherche,+m:Taches,-+m:Bureau,+m:Programmes,-d:Systeme,-d:Batteries,-d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure"),
-    ("À gauche", "Colle=1\nReunis=0\nCentre=0\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,+g:Taches,-+g:Bureau,+g:Programmes,-g:Mode,-g:Fenetre,d:Musique,d:Systeme,+d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
-    ("Fil", "Colle=1\nReunis=0\nCentre=0\nVerre=2\nNoms=0\nMorceau=1\nJourdate=1\nLigne=1\nCloche=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,g:Fenetre,-g:Mode,-g:Taches,-g:Bureau,m:Programmes,d:Musique,-d:Systeme,-d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,-d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Batteries,Memoire"),
+pub const PRETES: [(&str, &str); 6] = [
+    ("Îlots", "Colle=0\nReunis=0\nCentre=0\nJour=10\nRond=70\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Recherche,+g:Taches,-+g:Bureau,+g:Mode,g:Bureaux,g:Musique,-g:Fenetre,m:Demarrer,+m:Programmes,d:Systeme,+d:Batteries,d:Pilule,d:Avis,d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
+    ("Windows 11", "Colle=1\nReunis=0\nCentre=0\nVerre=35\nNoms=0\nLigne=0\nIlots=g:Bureaux,-g:Musique,-g:Mode,-g:Fenetre,m:Demarrer,+m:Recherche,+m:Taches,-+m:Bureau,+m:Programmes,-d:Systeme,-d:Batteries,-d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure"),
+    ("À gauche", "Colle=1\nReunis=0\nCentre=0\nVerre=20\nNoms=0\nMesures=0\nMorceau=1\nLigne=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,+g:Taches,-+g:Bureau,+g:Programmes,g:Bureaux,-g:Mode,-g:Fenetre,d:Musique,d:Systeme,+d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,+d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Chaleur,Volume,Micro,Eveil"),
+    ("Fil", "Colle=1\nReunis=0\nCentre=0\nVerre=2\nNoms=0\nMorceau=1\nJourdate=1\nLigne=1\nCloche=0\nPSeul=1\nIlots=g:Demarrer,+g:Recherche,g:Bureaux,g:Fenetre,-g:Mode,-g:Taches,-g:Bureau,m:Programmes,d:Musique,-d:Systeme,-d:Batteries,d:Pilule,d:Avis,+d:Cles,+d:Micro,-d:Langue,+d:Reseau,+d:Son,d:Heure\nPiluleFermee=Batteries,Memoire"),
+    ("Dock", "Colle=0\nReunis=1\nCentre=1\nJour=10\nRond=70\nVerre=20\nNoms=0\nLigne=0\nIlots=g:Bureaux,-g:Mode,-g:Musique,-g:Fenetre,m:Demarrer,+m:Recherche,+m:Programmes,-m:Taches,-m:Bureau,-d:Systeme,-d:Batteries,-d:Pilule,d:Avis,+d:Cles,+d:Micro,-d:Langue,+d:Reseau,+d:Son,d:Heure"),
+    ("Jeu", "Colle=0\nReunis=0\nCentre=0\nJour=10\nRond=70\nVerre=20\nNoms=0\nMesures=1\nMorceau=0\nLigne=0\nPSeul=1\nIlots=g:Demarrer,+g:Programmes,g:Bureaux,-g:Recherche,-g:Taches,-g:Bureau,-g:Fenetre,m:Systeme,d:Musique,d:Batteries,-d:Pilule,d:Avis,+d:Cles,+d:Micro,-d:Langue,+d:Reseau,+d:Son,+d:Mode,d:Heure"),
+];
+/// Une ambiance : des couleurs seulement. Dans l'ordre : le thème, sa teinte, sa vivacité, sa clarté, la couleur vive et sa teinte.
+pub const COLORES: [Champ; 6] = [Champ::Theme, Champ::Teinte, Champ::Vivacite, Champ::Clarte, Champ::Couleur, Champ::Vive];
+pub const AMBIANCES: [(&str, [i32; 6]); 8] = [
+    ("D'origine", [0, 215, 45, 22, 0, 200]),
+    ("Givre", [1, 215, 45, 22, 1, 200]),
+    ("Nuit", [2, 215, 45, 22, 1, 200]),
+    ("Océan", [3, 205, 65, 20, 9, 187]),
+    ("Améthyste", [3, 268, 48, 24, 9, 285]),
+    ("Braise", [3, 12, 55, 18, 9, 24]),
+    ("Forêt", [3, 152, 42, 16, 9, 140]),
+    ("Sakura", [3, 338, 70, 86, 9, 338]),
 ];
 /// Autant que le panneau en montre.
 pub const AU_PLUS: usize = 10;
@@ -62,6 +77,20 @@ impl Reglages {
             self.pilule.ouverte = r.pilule.ouverte;
         }
         true
+    }
+    pub fn prendre_ambiance(&mut self, n: usize) {
+        COLORES.iter().zip(AMBIANCES[n].1).for_each(|(c, v)| self.mettre(*c, v));
+    }
+    pub fn a_l_ambiance(&self, n: usize) -> bool {
+        let mut r = self.clone();
+        r.prendre_ambiance(n);
+        // Une teinte qui ne sert pas ne compte pas.
+        let utile = |x: &Reglages| COLORES.map(|c| match c {
+            Champ::Teinte | Champ::Vivacite | Champ::Clarte if x.de(Champ::Theme) != 3 => -1,
+            Champ::Vive if x.de(Champ::Couleur) != 9 => -1,
+            c => x.de(c),
+        });
+        utile(&r) == utile(self)
     }
     /// C'est elle qui est en place.
     pub fn a_la_disposition(&self, t: &str) -> bool {
@@ -162,6 +191,7 @@ pub struct Modeles {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Geste {
     Prete(usize),
+    Ambiance(usize),
     Mienne(usize),
     Garder,
     Nommer(usize),
@@ -183,6 +213,10 @@ impl Barre {
         let r = match g {
             Geste::Prete(n) => {
                 self.reglages.prendre_disposition(PRETES[n].1);
+                return self.appliquer(true);
+            }
+            Geste::Ambiance(n) => {
+                self.reglages.prendre_ambiance(n);
                 return self.appliquer(true);
             }
             Geste::Mienne(n) => {
@@ -341,7 +375,7 @@ mod essais {
             assert_eq!(r.epingles.as_ref().map(|e| e.len()), Some(2));
             assert_eq!((0..PRETES.len()).filter(|n| r.a_la_disposition(PRETES[*n].1)).collect::<Vec<_>>(), [n], "une seule est en place");
             // Tous les éléments y ont une place, écrite une fois.
-            assert!(Genre::TOUS.iter().all(|g| t.matches(&format!(":{g:?}")).count() == 1), "{nom}");
+            assert!(Genre::TOUS.iter().all(|g| t.split([',', '\n']).filter(|m| m.ends_with(&format!(":{g:?}"))).count() == 1), "{nom}");
             assert_eq!(r.ilots.len(), Genre::TOUS.len());
         }
         let mut r = de("Version=7\n");
@@ -351,6 +385,20 @@ mod essais {
         assert!(r.pose(Genre::Fenetre).montre && r.oui(Champ::Ligne) && r.oui(Champ::Colle));
         r.prendre_disposition(PRETES[0].1);
         assert_eq!(r.ilots, de("Version=7\n").ilots, "les îlots sont l'allure de départ");
+    }
+    #[test]
+    fn les_ambiances_ne_changent_que_les_couleurs() {
+        let depart = de("Version=7\n");
+        assert!(depart.a_l_ambiance(0), "celle d'origine est l'allure de départ");
+        for n in 0..AMBIANCES.len() {
+            let mut r = depart.clone();
+            r.prendre_ambiance(n);
+            assert_eq!((0..AMBIANCES.len()).filter(|m| r.a_l_ambiance(*m)).collect::<Vec<_>>(), [n]);
+            assert!(CHAMPS.iter().all(|c| COLORES.contains(&c.0) || r.de(c.0) == depart.de(c.0)) && r.ilots == depart.ilots);
+            // Gardée avec la disposition, pour la donner à quelqu'un.
+            let mut autre = depart.clone();
+            assert!(autre.prendre_disposition(&r.disposition_ecrite()) && autre.a_l_ambiance(n));
+        }
     }
     #[test]
     fn rien_de_personnel_et_rien_de_casse() {

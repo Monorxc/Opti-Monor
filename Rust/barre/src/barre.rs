@@ -3,7 +3,7 @@ use crate::widgets::Widget;
 use crate::apercu::Apercu;
 use crate::avis::{self, Avis, Clic};
 use crate::clavier::windows_et;
-use crate::decor::{Accord, Bord, Decor, BANDE};
+use crate::decor::{Accord, Bord, Decor, Theme, BANDE};
 use crate::dessin::{self, Img, Morceau, Morceau::*, Ton};
 use crate::donnees::*;
 use crate::commun::{Commun, Vue};
@@ -50,6 +50,8 @@ const DEUX_LIGNES_HEURE: f32 = 38.0;
 /// `Champ::Fenetres` : les fenêtres s'arrêtent à la barre, ou passent devant elle. Zéro : la barre flotte par-dessus elles.
 pub const ARRETEES: i32 = 1;
 pub const DEVANT_ELLE: i32 = 2;
+/// Une couleur vive choisie par la personne, hors de la liste.
+const SIENNE: u32 = u32::MAX;
 /// Entre la barre et les bords gauche et droit de l'écran.
 const BORD: f32 = 12.0;
 
@@ -62,6 +64,9 @@ pub enum Cible {
     Rechercher,
     Taches,
     Bureau,
+    /// Un bureau virtuel ; le repère entier, quand il est derrière « … ».
+    Virtuel(usize),
+    Virtuels,
     Programme(usize),
     Avis(usize),
     /// La flèche : les icônes que Windows range derrière la sienne.
@@ -210,6 +215,8 @@ pub struct Barre {
     /// Milieu et demi-largeur des cases près de l'heure, puis des boutons de la musique, dans leur élément, en unités.
     pub places_avis: Vec<(f32, f32, Cible)>,
     pub places_musique: Vec<(f32, f32, Cible)>,
+    /// Le milieu de chaque numéro.
+    places_bureaux: Vec<f32>,
     pub vignettes: HashMap<String, Vignette>,
     boite_icones: ContainerVisual,
     pub panneau: Panneau,
@@ -325,6 +332,31 @@ pub fn infos(m: HMONITOR) -> MONITORINFO {
     let _ = unsafe { GetMonitorInfoW(m, &mut i) };
     i
 }
+/// Les barres de Windows montrées sur cet écran.
+pub fn barres_de_windows(ecran: RECT) -> Vec<RECT> {
+    crate::explorateur::barres()
+        .into_iter()
+        .filter_map(|f| {
+            let (h, mut r) = (HWND(f as _), RECT::default());
+            let la = unsafe { IsWindowVisible(h).as_bool() && GetWindowRect(h, &mut r).is_ok() };
+            (la && r.left < ecran.right && r.right > ecran.left && r.top <= ecran.bottom && r.bottom >= ecran.top).then_some(r)
+        })
+        .collect()
+}
+/// Ce qui reste à côté d'elles. La place annoncée par Windows ne suffit pas : une barre qui se masque toute seule n'en prend aucune et
+/// reviendrait par-dessus la nôtre ; juste après un échange, elle n'est pas encore à jour.
+fn a_cote(ecran: RECT, travail: RECT, barres: &[RECT]) -> RECT {
+    barres.iter().filter(|b| b.right - b.left > b.bottom - b.top).fold(travail, |mut l, b| {
+        let haut = b.bottom - b.top;
+        // Masquée, elle est presque toute hors de l'écran : son bord est le plus proche de son milieu.
+        if (b.top + b.bottom) / 2 < (ecran.top + ecran.bottom) / 2 {
+            l.top = l.top.max(ecran.top + haut);
+        } else {
+            l.bottom = l.bottom.min(ecran.bottom - haut);
+        }
+        l
+    })
+}
 /// L'écran entier, la place que Windows y laisse, et son échelle.
 fn mesures(m: HMONITOR) -> ((RECT, RECT), f32) {
     #[cfg(feature = "scenario")]
@@ -341,11 +373,22 @@ fn echelle(m: HMONITOR) -> f32 {
     x as f32 / 96.0
 }
 
+/// « Effets d'animation », dans les réglages de Windows.
+pub fn windows_anime() -> bool {
+    UISettings::new().and_then(|u| u.AnimationsEnabled()).unwrap_or(true)
+}
+fn sans_mouvement(choix: i32, windows: bool) -> bool {
+    match choix {
+        1 => false,
+        2 => true,
+        _ => !windows,
+    }
+}
+
 impl Barre {
     pub fn nouvelle(c: &Rc<Commun>, s: Surface, numero: usize) -> Result<Barre> {
         let gfx = c.gfx.clone();
-        let ui = UISettings::new()?;
-        let mouvement = Motion { reduced: !ui.AnimationsEnabled().unwrap_or(true), ..Default::default() };
+        let mouvement = Motion::default(); // `accorder_les_mouvements` la règle
         let mut ilots = vec![];
         for genre in Genre::TOUS.into_iter().chain([Genre::Reste]) {
             let verre = Glass::new(&gfx, (1.0, 1.0))?;
@@ -397,6 +440,7 @@ impl Barre {
             tenue: Tenue::default(),
             places_avis: vec![],
             places_musique: vec![],
+            places_bureaux: vec![],
             vignettes: HashMap::new(),
             k: 1.0,
             ecran: RECT::default(),
@@ -456,7 +500,12 @@ impl Barre {
             self.batteries.push(Batterie { nom: t("Ce PC").into(), genre: "pc".into(), pourcent: pourcent as i32, charge, mesure: maintenant() });
         }
     }
+    /// Coupés dans Windows, les mouvements le sont ici, sauf si la personne en décide autrement pour la barre.
+    pub fn accorder_les_mouvements(&mut self) {
+        self.mouvement.reduced = sans_mouvement(self.reglages.de(Champ::Animations), windows_anime());
+    }
     pub fn relire(&mut self) -> bool {
+        self.accorder_les_mouvements();
         let (actuel, profils) = tailles(&crate::traycompact::reglages(&self.ini));
         let choisi = self.reglages.profil.as_ref().and_then(|n| profils.iter().find(|p| p.nom == *n)).cloned();
         let mut taille = choisi.unwrap_or(actuel);
@@ -470,7 +519,7 @@ impl Barre {
         self.joindre_pile();
         let change = taille != self.taille || jeu != self.jeu || self.style.is_none();
         // Les deux couleurs d'Opti Monor : bleu en bureautique, orange en jeu.
-        let accent = match COULEURS[self.reglages.de(Champ::Couleur) as usize].1 {
+        let accent = match COULEURS.get(self.reglages.de(Champ::Couleur) as usize).map_or(SIENNE, |c| c.1) {
             0 => {
                 if jeu {
                     0xff8a5b
@@ -480,7 +529,7 @@ impl Barre {
             }
             c => c,
         };
-        self.accent = rgb(accent);
+        self.accent = if accent == SIENNE { self.reglages.vive() } else { rgb(accent) };
         self.palette = self.accord.palette(self.accent);
         (self.taille, self.profils, self.jeu) = (taille, profils, jeu);
         change
@@ -549,16 +598,19 @@ impl Barre {
     }
     /// Prendre la mesure de l'écran choisi et poser la fenêtre dessus.
     pub fn installer(&mut self) -> Result<()> {
+        crate::etape("les écrans");
         let m = self.mon_ecran();
         let ((ecran, travail), k) = mesures(m);
         self.moniteur = m.0 as isize;
         self.s.passer_derriere(self.derriere());
-        // À la place de celle de Windows, la barre va jusqu'au bord. À côté, elle se pose sur elle.
-        let libre = if remplacer::actif() { ecran } else { travail };
+        // À la place de celle de Windows, la barre va jusqu'au bord. À côté, ou pendant que celle de Windows revient, elle se pose sur elle.
+        crate::etape("la barre de Windows");
+        let libre = if remplacer::actif() && !remplacer::rend() { ecran } else { a_cote(ecran, travail, &barres_de_windows(ecran)) };
         let jour = self.jour_au_bord();
         // Posée à côté de celle de Windows, elle garde de la place pour son ombre ; sinon, rien ne dépasse du bord.
         let dehors = if remplacer::actif() || self.collee() || self.se_cache() { 0.0 } else { MARGE - jour };
         {
+            crate::etape("la fenêtre");
             (self.k, self.ecran) = (k, ecran);
             let h = ((MARGE + self.taille.barre + jour + dehors) * self.k).round() as i32;
             let l = libre.right - libre.left;
@@ -570,15 +622,25 @@ impl Barre {
         }
         let haut = self.reglages.oui(Champ::Haut);
         // Pendant qu'une réglette glisse, les autres fenêtres ne changent pas de taille à chaque image.
+        crate::etape("la place");
         if !self.panneau.tient_quelque_chose() {
             let besoin = self.besoin();
             remplacer::reserver(self.s.f, self.ecran, haut, besoin, &mut self.prise);
         }
+        crate::etape("le fond d'écran");
         let h = ((BANDE * self.k) as i32).min(self.ecran.bottom - self.ecran.top);
         let bande = if haut { RECT { bottom: self.ecran.top + h, ..self.ecran } } else { RECT { top: self.ecran.bottom - h, ..self.ecran } };
         let (relire, premier) = (std::mem::take(&mut self.papier_vieux), self.style.is_none() && self.fond.is_none());
+        let theme = match self.reglages.de(Champ::Theme) {
+            0 => Theme::Auto,
+            1 => Theme::Clair,
+            2 => Theme::Sombre,
+            _ => Theme::Sien(self.reglages.fond()),
+        };
+        self.decor.habiller(theme, !self.reglages.oui(Champ::Transparence));
         self.decor.preparer(bande, haut, self.reglages.de(Champ::Verre) as f32 / 100.0, relire, (self.s.f.0 as isize, M_PAPIER), premier);
         self.dire_vue();
+        crate::etape("les îlots");
         for i in &mut self.ilots {
             i.verre.resize_overlay(self.dim.0, self.dim.1)?;
             i.morceaux.clear();
@@ -602,6 +664,7 @@ impl Barre {
             self.vignettes.clear();
             (self.k_fait, self.fond) = (self.k, None);
         }
+        crate::etape("le fond des îlots");
         self.tapisser()?;
         self.refaire(false)?;
         if self.panneau.ouvert.is_none() {
@@ -695,6 +758,7 @@ impl Barre {
         if self.style.is_none() {
             return Ok(());
         }
+        crate::etape("le verre, préparer");
         let anime = !self.mouvement.reduced;
         let (k, serie, pal) = (self.k, self.decor.serie, self.palette);
         let mut encore = false;
@@ -725,7 +789,9 @@ impl Barre {
                 travaux.push(t);
             }
         }
+        crate::etape("le verre, calculer");
         verre::eclairer(travaux, &doux, &net);
+        crate::etape("le verre, poser");
         for (n, r, m) in neufs {
             let i = &self.iles[n];
             i.bord.poser(&i.verre, r, &m)?;
@@ -956,6 +1022,7 @@ impl Barre {
             Genre::Micro if self.etats.micro.is_empty() => vec![],
             Genre::Micro => vec![Icone('\u{E720}', 14.0, Ton::Texte)],
             Genre::Fenetre => self.contenu_fenetre(),
+            Genre::Bureaux => self.contenu_bureaux(),
             Genre::Langue => crate::materiel::langue(self.devant).map(|l| vec![mot(&l, Ton::Texte)]).unwrap_or_default(),
             Genre::Heure => {
                 let h = unsafe { GetLocalTime() };
@@ -992,6 +1059,17 @@ impl Barre {
         }
     }
 
+    /// Un numéro par bureau virtuel. Un seul : rien à montrer.
+    fn contenu_bureaux(&self) -> Vec<Morceau> {
+        let (nombre, ici) = crate::bureaux_ici::etat();
+        #[cfg(feature = "scenario")]
+        let (nombre, ici) = crate::scenario::bureaux().unwrap_or((nombre, ici));
+        if nombre < 2 {
+            return vec![];
+        }
+        let appelle = |n: usize| n != ici && self.alertes.iter().any(|f| crate::bureaux_ici::ailleurs(*f) && crate::bureaux_ici::de(*f) == crate::bureaux::Ou::Sur(n));
+        (0..nombre).flat_map(|n| [(n > 0).then_some(Espace(2.0)), Some(Morceau::Numero(n + 1, n == ici, appelle(n)))]).flatten().collect()
+    }
     /// La barre le montre elle-même, en élément ou dans la pilule : l'icône de Windows ferait double.
     fn montre_deja(&self, g: Genre) -> bool {
         let pilule = |w| self.reglages.pose(Genre::Pilule).montre && self.reglages.pilule.a(false, w);
@@ -1027,6 +1105,7 @@ impl Barre {
 
     /// Repeindre ce qui a changé, puis ranger les îlots. Rien ne bouge si rien n'a changé.
     pub fn refaire(&mut self, doux: bool) -> Result<()> {
+        crate::etape("le contenu");
         let mut change = !doux;
         for n in 0..self.ilots.len() {
             let genre = self.ilots[n].genre;
@@ -1114,6 +1193,7 @@ impl Barre {
     }
     /// Les programmes, puis le titre de la fenêtre de devant, qui s'arrête avant eux.
     fn refaire_les_deux(&mut self, tout: bool) -> Result<bool> {
+        crate::etape("les programmes");
         let p = self.refaire_programmes(tout)?;
         let f = self.refaire_element(Genre::Fenetre as usize, true)? && { self.refaire_programmes(false)?; true };
         Ok(p | f)
@@ -1148,6 +1228,7 @@ impl Barre {
                 let cible = |c: usize| if c < nombre { Cible::Avis(c) } else { Cible::Caches };
                 self.places_avis = places.iter().enumerate().map(|(c, p)| (p.0, p.1, cible(c))).collect();
             }
+            Genre::Bureaux => self.places_bureaux = places.iter().map(|p| p.0).collect(),
             Genre::Musique => {
                 // Sans la pochette ni le volume : les icônes du bout, lecture puis suivant.
                 let debut = places.iter().rposition(|p| !p.2).map_or(places.len(), |d| d + 1);
@@ -1282,6 +1363,7 @@ impl Barre {
         self.ranger(true)
     }
     pub fn ranger(&mut self, doux: bool) -> Result<()> {
+        crate::etape("les places");
         let (k, h) = (self.k, (self.taille.barre * self.k).round());
         let jour = self.ecarts().0 * k;
         let haut = self.reglages.oui(Champ::Haut);
@@ -1453,6 +1535,8 @@ impl Barre {
             Genre::Programmes => self.plan.cases.iter().position(|c| x >= c.0 && x < c.0 + c.1).map_or(Cible::Ilot(genre), Cible::Programme),
             Genre::Avis => self.places_avis.iter().min_by(|a, b| ((a.0 - x).abs() - a.1).total_cmp(&((b.0 - x).abs() - b.1))).map_or(Cible::Ilot(genre), |p| p.2),
             Genre::Musique => self.places_musique.iter().find(|p| (p.0 - x).abs() <= p.1 + 6.0).map_or(Cible::Ilot(genre), |p| p.2),
+            // Le plus proche : entre deux numéros, il n'y a rien à cliquer.
+            Genre::Bureaux => self.places_bureaux.iter().enumerate().min_by(|a, b| (a.1 - x).abs().total_cmp(&(b.1 - x).abs())).map_or(Cible::Virtuels, |p| Cible::Virtuel(p.0)),
             g => Barre::cible_de(g),
         }
     }
@@ -1469,6 +1553,7 @@ impl Barre {
             Genre::Micro => Cible::Micro,
             Genre::Langue => Cible::Langue,
             Genre::Reste => Cible::Reste,
+            Genre::Bureaux => Cible::Virtuels,
             g => Cible::Ilot(g),
         }
     }
@@ -1497,6 +1582,9 @@ impl Barre {
             Cible::Rechercher => self.ilot(Genre::Recherche).place,
             Cible::Taches => self.ilot(Genre::Taches).place,
             Cible::Bureau => self.ilot(Genre::Bureau).place,
+            Cible::Virtuels | Cible::Virtuel(_) if self.replie(Genre::Bureaux) => self.ilot(Genre::Reste).place,
+            Cible::Virtuels => self.ilot(Genre::Bureaux).place,
+            Cible::Virtuel(n) => self.places_bureaux.get(n).map_or(self.ilot(Genre::Bureaux).place, |x| dans(Genre::Bureaux, x - 11.0, 22.0)),
             Cible::Rapides => self.ilot(Genre::Reseau).place,
             Cible::Son if self.replie(Genre::Son) => self.ilot(Genre::Reste).place,
             Cible::Son => self.ilot(Genre::Son).place,
@@ -1640,6 +1728,11 @@ impl Barre {
             Cible::Rechercher => return self.basculer_recherche(),
             Cible::Taches => windows_et(Some(VK_TAB)),
             Cible::Bureau => windows_et(Some(VK_D)),
+            Cible::Virtuel(n) => {
+                self.fermer_apercu()?;
+                crate::bureaux_ici::changer(n);
+            }
+            Cible::Virtuels => _ = unsafe { PostMessageW(Some(self.s.f), crate::M_MENU, WPARAM(crate::bureaux_menu::DEMANDE), LPARAM(0)) },
             Cible::Rapides => windows_et(Some(VK_A)),
             Cible::Micro => self.ouvrir_programme("ms-settings:privacy-microphone"),
             // Leur menu attend une réponse : il s'ouvre une fois la barre libre.
@@ -2150,8 +2243,11 @@ impl Barre {
 
     /// Un réglage a changé : tout se remet en place, sans fermer ce qui est ouvert.
     pub fn appliquer(&mut self, garder: bool) -> Result<()> {
+        let debut = Instant::now();
         self.change |= garder;
         if garder {
+            // Une autre taille : ce que Windows a refusé pour l'ancienne ne compte plus.
+            self.prise.oublier_les_refus();
             self.retenir();
             if let Err(e) = self.reglages.garder() {
                 noter(&format!("réglages non gardés : {e}"));
@@ -2161,13 +2257,16 @@ impl Barre {
             // Un autre programme l'a déjà : l'interrupteur se remet sur non, plutôt que de mentir.
             self.reglages.mettre(Champ::Raccourci, 0);
         }
+        crate::etape("les fichiers");
         self.relire();
         self.relire_epingles();
         self.installer()?;
         if self.panneau.ouvert.is_some() {
             self.replacer_panneau()?;
         }
-        self.revoir_les_doubles()
+        let r = self.revoir_les_doubles();
+        crate::trop_long(debut, || format!("réglage, hauteur {}, icônes {}", self.reglages.de(Champ::Hauteur), self.reglages.de(Champ::Cote)));
+        r
     }
 
     /// Range ce qui a fini de s'effacer.
@@ -2206,6 +2305,20 @@ impl Drop for Barre {
 #[cfg(test)]
 mod essais {
     use super::*;
+    #[test]
+    fn jamais_sur_celle_de_windows() {
+        let r = |top, bottom| RECT { left: 0, top, right: 1920, bottom };
+        let (ecran, travail) = (r(0, 1080), r(0, 1032));
+        assert_eq!(super::a_cote(ecran, travail, &[r(1032, 1080)]), travail, "la place annoncée est juste");
+        assert_eq!(super::a_cote(ecran, ecran, &[r(1032, 1080)]), travail, "pas encore annoncée");
+        assert_eq!(super::a_cote(ecran, ecran, &[r(1078, 1126)]), travail, "elle se masque toute seule");
+        assert_eq!(super::a_cote(ecran, ecran, &[r(0, 48)]), r(48, 1080), "elle est en haut");
+        assert_eq!(super::a_cote(ecran, ecran, &[]), ecran, "il n'y en a pas");
+    }
+    #[test]
+    fn animations_au_choix() {
+        assert_eq!([(0, true), (0, false), (1, false), (2, true)].map(|(c, w)| super::sans_mouvement(c, w)), [false, true, false, true]);
+    }
     #[test]
     fn toutes_les_icones_restent_lisibles() {
         // Quarante programmes : les icônes se serrent, puis les dernières passent derrière « … ».

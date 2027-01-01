@@ -20,6 +20,10 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 static ACTIF: AtomicBool = AtomicBool::new(false);
+/// Elle est en train de la rendre : celle de Windows revient.
+pub fn rend() -> bool {
+    ICI.with(|i| i.try_borrow().is_ok_and(|i| i.as_ref().is_some_and(|r| r.rend)))
+}
 /// La barre tient-elle la place de celle de Windows en ce moment ? Oui jusqu'à ce que celle-ci soit vraiment revenue.
 pub fn actif() -> bool {
     ACTIF.load(Ordering::Relaxed)
@@ -310,6 +314,8 @@ pub fn rendre(ms: u64) -> bool {
     if !actif() {
         return true;
     }
+    // Avant tout le reste : rien ne doit rester caché, même si l'Explorateur tarde.
+    crate::bureaux_ici::tout_remontrer();
     let Some((auto, premiere)) = ICI.with(|i| {
         let mut i = i.try_borrow_mut().ok()?;
         let r = i.as_mut()?;
@@ -367,7 +373,9 @@ pub fn verifier(haut: bool, libre: bool) -> Suite {
             return Suite::Abandon;
         }
         let neuves = r.cacher();
-        if (r.haut, r.libre) != (haut, libre) || neuves || r.auto_avant.is_some() != (haut || libre) {
+        // Il part : ce réglage redevient celui de la personne avant, sinon il l'enregistrerait changé.
+        let a_remettre = r.seul && r.auto_avant.is_some() && !interface::tenue() && interface::va_partir();
+        if a_remettre || (r.haut, r.libre) != (haut, libre) || neuves || r.auto_avant.is_some() != (haut || libre) {
             r.ranger_l_autre(haut, libre);
         }
         if let Some(p) = &r.plateau {
@@ -397,7 +405,7 @@ pub struct Prise {
 }
 /// Demande au bord de l'écran la place qui manque à la barre, celle de Windows gardant la sienne.
 pub fn reserver(f: HWND, ecran: RECT, haut: bool, besoin: i32, deja: &mut Prise) {
-    if besoin <= 0 || !actif() || ICI.with(|i| i.try_borrow().is_ok_and(|i| i.as_ref().is_some_and(|r| r.rend))) {
+    if besoin <= 0 || !actif() || rend() {
         liberer(f, deja);
         return;
     }

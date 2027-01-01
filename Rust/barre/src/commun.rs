@@ -78,6 +78,8 @@ pub struct Commun {
     pub tire: RefCell<Option<crate::modifier::Tire>>,
     pub garde: RefCell<Option<crate::reglages::Reglages>>,
     pub histoire: RefCell<Vec<crate::reglages::Reglages>>,
+    /// Ce qui a été annulé, et peut être refait.
+    pub avenir: RefCell<Vec<crate::reglages::Reglages>>,
 }
 
 impl Commun {
@@ -111,6 +113,7 @@ impl Commun {
             tire: Default::default(),
             garde: Default::default(),
             histoire: Default::default(),
+            avenir: Default::default(),
         })
     }
 
@@ -176,7 +179,7 @@ impl Commun {
                 Reponse::Fichier(e, nom, ou) => a.fichier = Some((e, nom, ou)),
                 // Les applications du Store ne s'ouvrent pas sans l'Explorateur : il revient un moment.
                 // Un programme sur le disque n'a pas besoin de l'Explorateur : le redemander poserait la question de Windows une deuxième fois.
-                Reponse::Ouvert(q, false) if interface::tenue() && !q.to_lowercase().ends_with(".exe") => interface::faire_revenir_pour(&q),
+                Reponse::Ouvert(q, false) if interface::tenue() && !q.to_lowercase().ends_with(".exe") => if crate::magasin::la() { interface::par_l_explorateur(&q) } else { interface::faire_revenir_pour(&q) },
                 Reponse::Ouvert(q, false) => noter(&format!("Windows n'a pas pu ouvrir {q}")),
                 Reponse::Ouvert(..) | Reponse::Rien => {}
             }
@@ -198,6 +201,11 @@ impl Commun {
         if interface::tenue() && quoi.starts_with("ms-settings:") {
             return interface::faire_revenir_pour(quoi);
         }
+        self.lancer(quoi);
+    }
+    /// La même chose, sans se demander si l'Explorateur est là.
+    #[cfg_attr(feature = "scenario", allow(dead_code))]
+    pub fn lancer(&self, quoi: &str) {
         // L'aide ouvre à notre place : elle doit pouvoir laisser le programme passer devant.
         let _ = unsafe { AllowSetForegroundWindow(ASFW_ANY) };
         self.aide.demander(Demande::Ouvrir(quoi.into()));

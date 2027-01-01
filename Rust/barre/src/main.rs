@@ -9,7 +9,9 @@
 //!   Barre.exe --remplacer oui|non     garde ce choix et l'applique tout de suite
 //!   Barre.exe --rendre                remet celle de Windows quoi qu'il arrive, même si aucune barre n'est ouverte ; 1 si l'Explorateur n'a pas répondu
 //!   Barre.exe --etat                  0 fermée, 1 ouverte à côté, 2 ouverte à la place de celle de Windows
+//!   Barre.exe --sans-explorateur      ouverte par `Depart.exe` à la place de l'Explorateur (voir `depart`) ; 20 si elle ne doit pas le remplacer
 //!   --langue fr|en, --donnees <dossier> avec chacune
+//!   Barre.exe --remontrer             remontre les fenêtres des autres bureaux, si plus aucune barre ne les garde
 //!   --aide, --bureau, --secours et --capture : pour elle-même (voir `aide`, `bureau`, `secours` et `capture`)
 #![windows_subsystem = "windows"]
 mod aide;
@@ -23,6 +25,11 @@ mod barre;
 mod batterie;
 mod bords;
 mod bureau;
+mod bureaux;
+mod bureaux_ici;
+mod bureaux_menu;
+mod bureaux_windows;
+mod cachette;
 mod capture;
 mod centre;
 mod clavier;
@@ -30,6 +37,9 @@ mod commun;
 mod coulisses;
 mod decor;
 mod demarrage;
+#[allow(dead_code)] // le reste sert à `Depart.exe`
+mod depart;
+mod depart_panneau;
 mod depot;
 mod dessin;
 mod diaporama;
@@ -57,6 +67,7 @@ mod epingles;
 mod jeu;
 mod langue;
 mod lieux;
+mod magasin;
 mod materiel;
 mod memoire;
 mod menu_x;
@@ -174,6 +185,8 @@ const T_AILLEURS: usize = 12;
 pub const T_VOLUME: usize = 13;
 /// Les écrans, le fond ou le thème ont changé : on attend que tout soit rangé.
 const T_ECRANS: usize = 14;
+/// Les écrans ont vraiment changé. Quand c'est l'autre barre qui a repris sa place, non : oublier alors les refus ferait redemander sans fin.
+static ECRANS_CHANGES: AtomicBool = AtomicBool::new(false);
 const T_FICHIERS: usize = 15;
 const T_AVIS: usize = 16;
 /// Rendre à Windows la mémoire qui n'a servi qu'un instant : au départ, puis après la recherche ou un panneau.
@@ -365,6 +378,9 @@ fn accorder() -> Option<Result<()>> {
         let (voulu, haut, libre) = (premiere.reglages.oui(Champ::Remplacer), premiere.reglages.oui(Champ::Haut), b.iter().any(|b| b.sans_place()));
         // Sur un bureau d'essai, l'Explorateur n'est jamais touché.
         let seul = !premiere.reglages.oui(Champ::Explorateur) && interface::le_vrai_bureau();
+        if !voulu || premiere.reglages.oui(Champ::Explorateur) {
+            depart_panneau::rendre();
+        }
         // Un écran a pu être branché ou débranché depuis.
         b.iter_mut().for_each(|b| b.moniteur = b.mon_ecran().0 as isize);
         let mut replacer = false;
@@ -619,6 +635,7 @@ fn fenetres() -> Option<Result<()>> {
     evenements::relu();
     let _ = unsafe { KillTimer(Some(chef()), T_FENETRES) };
     remplacer::rester_devant();
+    bureaux_ici::regarder();
     let r = BARRES.with(|b| {
         let mut b = b.try_borrow_mut().ok()?;
         Some((|| {
@@ -640,6 +657,7 @@ fn fenetres() -> Option<Result<()>> {
             if !ouverte && b.iter().all(|b| b.cachee || b.retiree && b.facon() == repli::TOUJOURS_CACHEE) {
                 return Ok(());
             }
+            bureaux_ici::tout_montrer(b[0].reglages.oui(Champ::ToutBureau));
             let p = b[0].c.programmes();
             b.iter_mut().try_for_each(|b| b.regarder(p.clone()))
         })())
@@ -843,7 +861,7 @@ const C_LARGE: usize = 9;
 
 /// Le menu du clic droit. La barre n'est pas empruntée pendant qu'il est ouvert : il fait tourner sa propre boucle.
 fn menu(ici: HWND) -> Result<()> {
-    let (mut element, mut cloche) = (None, false);
+    let (mut element, mut cloche, mut vise) = (None, false, None);
     let Some((f, programme)) = avec(ici, |b| {
         let p = match b.vise {
             Some(Cible::Programme(n)) => b.entrees.get(n).cloned().map(|e| {
@@ -856,10 +874,12 @@ fn menu(ici: HWND) -> Result<()> {
         let _ = b.fermer_apercu();
         cloche = b.reglages.oui(Champ::Cloche);
         element = b.sous_la_souris().map(|g| (g, b.reglages.taille()));
+        vise = b.vise;
         (b.s.saisie, p)
     }) else {
         return Ok(());
     };
+    let bureaux = bureaux_menu::pour(vise, programme.as_ref().map_or(&[], |p| &p.1.fenetres));
     unsafe {
         let m = CreatePopupMenu()?;
         if let Some((_, e, nom, epingle)) = &programme {
@@ -872,6 +892,7 @@ fn menu(ici: HWND) -> Result<()> {
             }
             AppendMenuW(m, MF_SEPARATOR, 0, None)?;
         }
+        bureaux.ajouter(m)?;
         if let Some((g, taille)) = element {
             if g == Genre::Heure {
                 AppendMenuW(m, if cloche { MF_CHECKED } else { MF_STRING }, C_CLOCHE, &HSTRING::from(t("Cloche à côté de l'heure")))?;
@@ -909,6 +930,7 @@ fn menu(ici: HWND) -> Result<()> {
         avec(ici, |b| {
             b.compter(T_SOURIS_VIDE, 60);
             match (c, &programme) {
+                (c, _) if bureaux.faire(c) => Ok(()),
                 (C_PERSONNALISER, _) if b.panneau.ouvert == Some(Detail::Reglages) => Ok(()),
                 (C_PERSONNALISER, _) => b.agir(panneau::Action::Personnaliser),
                 (C_RETIRER, _) => element.map_or(Ok(()), |(g, _)| b.agir(panneau::Action::Montrer(g))),
@@ -1082,12 +1104,63 @@ fn clic_ailleurs(b: &mut Barre) -> Result<()> {
     Ok(())
 }
 
+/// Pendant ce temps, la barre n'a répondu à personne : de quoi retrouver pourquoi.
+pub fn trop_long(debut: std::time::Instant, quoi: impl FnOnce() -> String) {
+    let t = debut.elapsed().as_millis();
+    if t > 1500 {
+        noter(&format!("la barre n'a pas répondu pendant {t} ms : {} ; {}", quoi(), etapes()));
+    }
+}
+/// Les quatre étapes les plus longues de ce message.
+pub fn etapes() -> String {
+    etape("");
+    let mut v = ETAPES.with(|e| e.borrow().1.clone());
+    v.sort_by_key(|e| std::cmp::Reverse(e.1));
+    v.iter().take(4).map(|(nom, us, n)| format!("{nom} {} ms en {n} fois", us / 1000)).collect::<Vec<_>>().join(", ")
+}
+/// Une étape, le temps qu'elle a pris en microsecondes, et combien de fois.
+type Etape = (&'static str, u64, u32);
+thread_local! {
+    static PROFONDEUR: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// Ce que la barre fait et depuis quand, puis ce qu'ont pris les étapes de ce message.
+    static ETAPES: std::cell::RefCell<((&'static str, Option<std::time::Instant>), Vec<Etape>)> = const { std::cell::RefCell::new((("", None), vec![])) };
+}
+/// Note l'étape qui commence : ça ne coûte presque rien, et un blocage dit alors où il était.
+pub fn etape(nom: &'static str) {
+    ETAPES.with(|e| {
+        let e = &mut *e.borrow_mut();
+        let la = std::time::Instant::now();
+        if let (avant, Some(d)) = e.0 {
+            let us = (la - d).as_micros() as u64;
+            match e.1.iter_mut().find(|x| x.0 == avant) {
+                Some(x) => (x.1, x.2) = (x.1 + us, x.2 + 1),
+                None => e.1.push((avant, us, 1)),
+            }
+        }
+        e.0 = (nom, Some(la));
+    });
+}
 extern "system" fn fenetre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if let Some(r) = notifications::message(f, m, w, l) {
         return r;
     }
+    let debut = std::time::Instant::now();
+    // Un message reçu au milieu d'un autre ne remet pas le compte à zéro.
+    let dehors = PROFONDEUR.replace(PROFONDEUR.get() + 1) == 0;
+    if dehors {
+        ETAPES.with(|e| {
+            let e = &mut *e.borrow_mut();
+            e.0 = ("message", Some(debut));
+            e.1.clear();
+        });
+    }
     let r = traiter(f, m, w, l);
     suivre_les_reglages();
+    // Un menu ouvert par un clic attend la personne ; une minuterie, jamais.
+    PROFONDEUR.set(PROFONDEUR.get() - 1);
+    if m == WM_TIMER && dehors {
+        trop_long(debut, || format!("minuterie {}", w.0));
+    }
     notifications::suivre();
     r
 }
@@ -1253,8 +1326,11 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 _ => {
                     fait("écrans", accorder());
                     unsafe { SetTimer(Some(f), T_PLACE, 2000, None) };
+                    let changes = ECRANS_CHANGES.swap(false, Ordering::Relaxed);
                     fait("écrans", toutes(|b| {
-                        b.prise.oublier_les_refus();
+                        if changes {
+                            b.prise.oublier_les_refus();
+                        }
                         b.relire();
                         b.installer()?;
                         b.replacer_panneau()
@@ -1285,8 +1361,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     T_FINIR => b.finir(),
                     T_VOLUME => b.oublier_volume(),
                     T_REGLAGE => {
-                        b.arreter(T_REGLAGE);
-                        b.appliquer(false)
+                        b.essayer_la_reglette()
                     }
                     T_CONFIRME => b.oublier_confirmation(),
                     T_AILLEURS => clic_ailleurs(b),
@@ -1340,7 +1415,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }))
         }
         M_MENU => {
-            verifier("menu", if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else if w.0 >= DU_RESTE { menu_du_reste(f, w.0 - DU_RESTE) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
+            verifier("menu", if w.0 == bureaux_menu::DEMANDE { bureaux_menu::ouvrir(f) } else if w.0 < 2 { petit_menu(f, w.0 == 1, l.0) } else if w.0 >= DU_RESTE { menu_du_reste(f, w.0 - DU_RESTE) } else { widgets::Widget::TOUS.get(w.0 - 2).map_or(Ok(()), |w| menu_tuile(f, *w)) });
             return LRESULT(0);
         }
         // Une clé USB arrive ou s'en va.
@@ -1397,10 +1472,17 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         M_SECOURS => return fait("secours", accorder()),
         M_BUREAU if premier => {
+            if w.0 == bureau::PLUS_D_HOTE {
+                magasin::mort();
+                return LRESULT(0);
+            }
             if interface::le_bureau_dit(w.0, l.0) {
-                noter(if ancien::la() { "l'Explorateur a laissé sa place, mais son programme tourne encore" } else { "l'Explorateur a laissé sa place : sa mémoire est rendue" });
+                noter(if magasin::reprise() { "notre bureau a repris sa place" } else if ancien::la() { "l'Explorateur a laissé sa place, mais son programme tourne encore" } else { "l'Explorateur a laissé sa place : sa mémoire est rendue" });
+                bureaux_ici::reprendre_ceux_de_windows();
+                ECRANS_CHANGES.store(true, Ordering::Relaxed);
                 unsafe { SetTimer(Some(f), T_ECRANS, 50, None) };
                 demander_encore();
+                depart_panneau::apres_une_coupure();
             }
             return LRESULT(0);
         }
@@ -1433,7 +1515,13 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 "souris",
                 avec(f, |b| match ici {
                     Some(Ou::Barre) => b.souris(dehors),
-                    Some(Ou::Panneau) => b.souris_panneau(dehors),
+                    Some(Ou::Panneau) => {
+                        // Le bouton a été relâché sans qu'on nous le dise.
+                        if m == WM_MOUSEMOVE && w.0 & 1 == 0 {
+                            b.lacher_la_reglette()?;
+                        }
+                        b.souris_panneau(dehors)
+                    }
                     Some(Ou::Apercu) => b.souris_apercu(dehors),
                     Some(Ou::Recherche) => b.souris_recherche(dehors),
                     Some(Ou::Bascule) => b.souris_bascule(dehors),
@@ -1455,7 +1543,13 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             )
         }
         // La souris est prise par autre chose : l'élément reste où il est.
-        WM_CAPTURECHANGED if l.0 != f.0 as isize => return fait("glisser", lacher(false)),
+        WM_CAPTURECHANGED if l.0 != f.0 as isize => {
+            // Windows a repris la souris au milieu d'une réglette : elle n'est plus tenue.
+            if ici == Some(Ou::Panneau) {
+                fait("réglette", avec(f, |b| b.lacher_la_reglette()));
+            }
+            return fait("glisser", lacher(false));
+        }
         WM_LBUTTONUP => {
             if let Some(r) = lacher(true) {
                 return fait("glisser", Some(r));
@@ -1579,11 +1673,13 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             toutes(|b| {
                 b.papier_vieux |= !place;
+                b.accorder_les_mouvements();
                 if m != WM_SETTINGCHANGE {
                     b.style = None;
                 }
                 Ok(())
             });
+            ECRANS_CHANGES.store(true, Ordering::Relaxed);
             unsafe { SetTimer(Some(chef()), T_ECRANS, 800, None) };
             return LRESULT(0);
         }
@@ -1615,6 +1711,11 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 se_reveiller();
             }
             return LRESULT(0);
+        }
+        // Un programme peut encore demander d'enregistrer : aucune fenêtre ne doit rester cachée à ce moment-là.
+        WM_QUERYENDSESSION if premier => {
+            bureaux_ici::tout_remontrer();
+            return LRESULT(1);
         }
         // La session se ferme : tout est rendu avant, sinon Windows garderait « se cacher toute seule ».
         WM_ENDSESSION if premier && w.0 != 0 => {
@@ -1916,6 +2017,13 @@ fn main() {
     if let Some(quoi) = apres(&args, capture::COMMANDE) {
         std::process::exit(capture::tenir(quoi));
     }
+    // Demandé par le gardien de Windows quand plus aucun de nos programmes ne tourne : les fenêtres des autres bureaux reviennent.
+    if demande("--remontrer") {
+        if !remplacer::tenue() {
+            cachette::tout_remontrer();
+        }
+        return;
+    }
     if demande("--ouvrir-secours") {
         std::process::exit(secours::ouvrir(&args));
     }
@@ -1950,8 +2058,12 @@ fn main() {
     if let Some(c) = code {
         std::process::exit(c);
     }
+    let sans_lui = demande("--sans-explorateur");
+    if sans_lui && !interface::place_vide() {
+        std::process::exit(20);
+    }
     // Ouverte en administrateur, elle ouvrirait tous les programmes avec ces droits.
-    if explorateur::bureau().eq_ignore_ascii_case("Default") && cfg!(not(feature = "scenario")) && droits::trop() && droits::rouvrir(&args) {
+    if explorateur::bureau().eq_ignore_ascii_case("Default") && cfg!(not(feature = "scenario")) && !sans_lui && droits::trop() && droits::rouvrir(&args) {
         return;
     }
     unsafe {
@@ -1960,7 +2072,11 @@ fn main() {
             return;
         }
         // Une barre arrêtée avec la session, ou en même temps que son secours, n'a pas pu tout remettre : c'est fait maintenant.
-        let reste = !secours::finir_le_travail(1500);
+        if sans_lui {
+            // Arrêtée d'un coup avec son secours, puis rouverte par `Depart.exe` : les fenêtres de ses autres bureaux sont encore cachées.
+            cachette::tout_remontrer();
+        }
+        let reste = !sans_lui && !secours::finir_le_travail(1500);
         if let Err(e) = lancer(&args, reste) {
             noter(&format!("la barre n'a pas pu s'ouvrir : {e}"));
             BARRES.with(|b| b.take());

@@ -239,7 +239,8 @@ pub fn teinte(fond: [f32; 3], teinte: [f32; 3], texte: [f32; 3], voulu: f32, min
     while a < 0.97 && contraste(mele(a), texte) < voulu {
         a += 0.01;
     }
-    a.min(0.97)
+    // Une plaque voulue unie l'est vraiment.
+    a.min(mini.max(0.97))
 }
 
 #[cfg(test)]

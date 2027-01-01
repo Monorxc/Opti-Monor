@@ -36,6 +36,10 @@ pub const REFUSE: usize = 3;
 pub const PLUS_D_EXPLORATEUR: usize = 4;
 /// Un fond d'écran animé cherche où se dessiner.
 pub const FOND_ANIME: usize = 5;
+/// De Windows aussi : le programme qui montre les applications du Store s'est arrêté.
+pub const PLUS_D_HOTE: usize = 6;
+/// Ses icônes et son fond sont dessinés pour la première fois : jusque-là, sa fenêtre est ouverte et Windows n'en montre rien.
+pub const PEINT: usize = 7;
 /// Ce que ces programmes envoient tous au bureau de l'Explorateur, pour qu'il leur fasse une place derrière les icônes.
 const FAIS_UNE_PLACE: u32 = 0x052C;
 /// Windows relance l'Explorateur quand le programme qui tient l'interface s'arrête, sauf s'il finit avec ce code, comme l'Explorateur
@@ -43,6 +47,10 @@ const FAIS_UNE_PLACE: u32 = 0x052C;
 pub const FIN_VOULUE: i32 = 1;
 /// La barre : l'Explorateur est parti, à toi.
 pub const PRENDRE: u32 = WM_APP + 1;
+/// La barre : fais le travail du bureau, sans en prendre la place. Elle est prêtée (voir `magasin`).
+pub const ACCOMPAGNER: u32 = WM_APP + 3;
+/// La barre : un autre bureau s'ouvre, note tout de suite où sont les icônes.
+pub const GARDER: u32 = WM_APP + 4;
 /// Ce qui le distingue de celui de l'Explorateur, vu d'un autre programme. Le nom de sa fenêtre est le même : beaucoup de programmes
 /// reconnaissent le bureau à ce nom, les jeux en plein écran surtout.
 pub const MARQUE: PCWSTR = w!("OptiMonor.Bureau");
@@ -51,6 +59,7 @@ const PAS_UN_PLEIN_ECRAN: PCWSTR = w!("NonRudeHWND");
 const CLASSE: PCWSTR = w!("Progman");
 const T_OUBLIER: usize = 1;
 const T_RANGER: usize = 2;
+const T_PEINT: usize = 5;
 const T_GARDER: usize = 3;
 const T_NEUFS: usize = 4;
 /// Windows remplit la vue petit à petit : les icônes sont remises à leur place plusieurs fois, en millisecondes.
@@ -332,7 +341,13 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
         match m {
             WM_ERASEBKGND | WM_PRINTCLIENT => {
-                avec(&mut |b| b.peindre(HDC(w.0 as _)));
+                let dc = HDC(w.0 as _);
+                avec(&mut |b| b.peindre(dc));
+                // La liste des icônes demande son fond : elle se dessine, ce qu'elle ne fait qu'une fois remplie. Encore deux images d'écran.
+                let qui = WindowFromDC(dc);
+                if (qui.is_invalid() || crate::fenetres::classe(qui) == "SysListView32") && !PEINTE.with(|p| p.replace(true)) {
+                    SetTimer(Some(f), T_PEINT, 40, None);
+                }
                 return LRESULT(1);
             }
             // Toujours tout au fond, quoi qu'on demande.
@@ -350,7 +365,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             }
             m if m == PRENDRE => {
                 let chef = ICI.with(|i| i.borrow().as_ref().map(|b| b.chef)).unwrap_or_default();
-                let ok = SetShellWindow(f).as_bool();
+                let ok = GetShellWindow() == f || SetShellWindow(f).as_bool();
                 if !ok {
                     noter(&format!("le bureau n'a pas pu devenir celui de Windows : {:?}", GetLastError()));
                 }
@@ -359,6 +374,17 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     crate::guichet::tenir(f);
                 }
                 dire(chef, if ok { TENU } else { REFUSE }, f);
+                return LRESULT(0);
+            }
+            ACCOMPAGNER => {
+                crate::annonces::tenir(f);
+                crate::guichet::tenir(f);
+                return LRESULT(0);
+            }
+            GARDER => {
+                if let Some(mut b) = copie() {
+                    b.garder();
+                }
                 return LRESULT(0);
             }
             m if crate::annonces::recevoir(f, m, w, l) || crate::guichet::recevoir(f, m, w) => return LRESULT(0),
@@ -374,6 +400,12 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             FAIS_UNE_PLACE => {
                 let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
                 dire(chef, FOND_ANIME, f);
+                return LRESULT(0);
+            }
+            WM_TIMER if w.0 == T_PEINT => {
+                let _ = KillTimer(Some(f), T_PEINT);
+                let chef = ICI.with(|i| i.try_borrow().ok().and_then(|i| i.as_ref().map(|b| b.chef))).unwrap_or_default();
+                dire(chef, PEINT, f);
                 return LRESULT(0);
             }
             WM_TIMER if w.0 == T_OUBLIER => {
@@ -516,6 +548,8 @@ fn reperer(r: Option<Reperes>, t: Instant, la: u64) -> Reperes {
     }
 }
 thread_local! {
+    /// Ses icônes se sont dessinées une première fois.
+    static PEINTE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static REPERES: std::cell::Cell<Option<Reperes>> = const { std::cell::Cell::new(None) };
     /// Un message est en train d'être traité : Windows y fait parfois toute une copie, avec sa propre boucle.
     static DEDANS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

@@ -60,7 +60,9 @@ pub fn prendre(f: HWND) {
     let mut p = PRISES.lock().unwrap_or_else(|e| e.into_inner());
     // La fenêtre qui reçoit la touche Windows seule. C'est à son propre programme de le demander.
     unsafe {
-        if GetTaskmanWindow() != f && (!SetTaskmanWindow(f).as_bool() || GetTaskmanWindow() != f) {
+        // Celui qui montre les applications du Store en a besoin : c'est aussi par elle que Windows lui annonce les fenêtres. Reprise trop
+        // tôt, plus aucune ne se montre (mesuré).
+        if !crate::magasin::pretee() && GetTaskmanWindow() != f && (!SetTaskmanWindow(f).as_bool() || GetTaskmanWindow() != f) {
             crate::noter(&format!("la touche Windows n'ira pas à la barre : {:?}", GetLastError()));
         }
     }
@@ -105,14 +107,18 @@ fn demander(f: HWND, p: &mut Vec<i32>) -> Vec<String> {
     crate::presse::suivre();
     refusees
 }
-pub fn rendre(f: HWND) {
-    crate::alttab::prendre(f, false);
-    // Sans ça, l'Explorateur qui revient ne pourrait pas la reprendre.
+/// Un autre programme en a besoin.
+pub fn lacher_la_touche(f: HWND) {
     unsafe {
         if GetTaskmanWindow() == f && !f.is_invalid() {
             let _ = SetTaskmanWindow(HWND::default());
         }
     }
+}
+pub fn rendre(f: HWND) {
+    crate::alttab::prendre(f, false);
+    // Sans ça, l'Explorateur qui revient ne pourrait pas la reprendre.
+    lacher_la_touche(f);
     for n in PRISES.lock().unwrap_or_else(|e| e.into_inner()).drain(..) {
         let _ = unsafe { UnregisterHotKey(Some(f), n) };
     }
@@ -142,12 +148,15 @@ pub fn le_bureau(vouloir: Option<bool>) {
     let h = crate::fenetres::h;
     let reduite = |f: isize| unsafe { IsIconic(h(f)) }.as_bool();
     let ouvertes: Vec<isize> = crate::fenetres::toutes().into_iter().filter(|f| crate::fenetres::compte(h(*f)) && !reduite(*f)).collect();
-    reduites.retain(|f| reduite(*f));
+    // Celles d'un autre bureau attendent qu'on y revienne.
+    let la_bas: Vec<isize> = reduites.iter().copied().filter(|f| reduite(*f) && crate::bureaux_ici::ailleurs(*f)).collect();
+    reduites.retain(|f| reduite(*f) && !la_bas.contains(f));
     if vouloir.map_or(!reduites.is_empty() && ouvertes.iter().all(|f| restees.contains(f)), |v| !v) {
         // De la plus basse à la plus haute : elles se retrouvent dans le même ordre.
         for f in reduites.drain(..).rev() {
             let _ = unsafe { ShowWindowAsync(h(f), SW_SHOWNOACTIVATE) };
         }
+        *reduites = la_bas;
         return;
     }
     restees.clear();
@@ -162,6 +171,7 @@ pub fn le_bureau(vouloir: Option<bool>) {
     }
     // Déjà réduites avant : plus basses que celles-ci.
     neuves.append(reduites);
+    neuves.extend(la_bas);
     *reduites = neuves;
 }
 pub fn laquelle(n: i32) -> Option<Touche> {

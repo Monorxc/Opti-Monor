@@ -1,5 +1,5 @@
 //! L'icône, le nom et la compatibilité du programme. Sans les outils de Windows (rc.exe), le programme se fabrique quand même, sans icône.
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Ce que seule la barre ouverte utilise. Le secours et l'aide n'en ont pas besoin : sans ces bibliothèques, ils tiennent dans presque rien.
@@ -21,6 +21,12 @@ fn main() {
     let ici = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     // Le logo de l'application, là où il est déjà.
     let logo = ici.join(r"..\..\Application\Lanceur");
+    for (nom, quoi) in [("Barre", "Opti Monor Barre des tâches"), ("Depart", "Opti Monor Ouverture de session")] {
+        habiller(nom, quoi, &rc, &ici, &logo);
+    }
+}
+/// L'icône et la fiche d'un de nos deux programmes.
+fn habiller(nom: &str, quoi: &str, rc: &Path, ici: &Path, logo: &Path) {
     let sortie = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let v = std::env::var("CARGO_PKG_VERSION").unwrap();
     let virgules = v.replace('.', ",");
@@ -39,11 +45,11 @@ BEGIN
     BLOCK "040C04B0"
     BEGIN
       VALUE "CompanyName", "Monorxc"
-      VALUE "FileDescription", "Opti Monor Barre des tâches"
+      VALUE "FileDescription", "{quoi}"
       VALUE "FileVersion", "{v}"
       VALUE "ProductName", "Opti Monor"
       VALUE "ProductVersion", "{v}"
-      VALUE "OriginalFilename", "Barre.exe"
+      VALUE "OriginalFilename", "{nom}.exe"
     END
   END
   BLOCK "VarFileInfo"
@@ -53,11 +59,11 @@ BEGIN
 END
 "#
     );
-    let (de, res) = (sortie.join("barre.rc"), sortie.join("barre.res"));
+    let (de, res) = (sortie.join(format!("{nom}.rc")), sortie.join(format!("{nom}.res")));
     std::fs::write(&de, texte).unwrap();
     let fait = Command::new(rc).arg("/nologo").arg("/i").arg(ici.join("ressources")).arg("/i").arg(logo).arg("/fo").arg(&res).arg(&de).output();
     match fait {
-        Ok(o) if o.status.success() => println!("cargo:rustc-link-arg-bins={}", res.display()),
+        Ok(o) if o.status.success() => println!("cargo:rustc-link-arg-bin={nom}={}", res.display()),
         Ok(o) => println!("cargo:warning=icône : {}", String::from_utf8_lossy(&o.stdout).replace(['\r', '\n'], " ")),
         Err(e) => println!("cargo:warning=icône : {e}"),
     }

@@ -1244,6 +1244,24 @@ if ETAPE=='scenario':
     for o in ('--repli','--scenario'):
         titre('Version d\'essai '+o); r=S.run([sys.executable,'-u','outils/invisible.py','prog/scenario.exe',o,'110','scn'],stdin=S.DEVNULL,capture_output=True,timeout=150); x=(r.stdout+r.stderr).decode('utf-8','replace'); print(x,flush=True)
         verifier(o+' : tout est OK',x.startswith('fini') and x.count('OK') and 'ECHEC' not in x,(x.count('OK'),x.count('ECHEC')))
+if ETAPE in ('rempl','ecransrempl'):
+    # Le vrai remplacement, sur le vrai bureau : sa plus grande taille, puis rendue sans passer sur celle de Windows. Avec un écran, puis plusieurs.
+    for tour in range(4):
+        appli=None
+        if ETAPE=='ecransrempl' and tour>1:
+            appli=S.Popen([os.path.abspath('prog/ecrans.exe')],creationflags=0x08000000,**RIEN); time.sleep(9)
+            if u.GetSystemMetrics(80)<2: silence('DisplaySwitch.exe /extend'); time.sleep(6)
+        d_=os.path.abspath(f'donnees-rempl-{tour}'); os.makedirs(d_,exist_ok=True); titre(f'Remplacement {tour}'); dire('écrans',u.GetSystemMetrics(80)); j=''
+        p=S.Popen([os.path.abspath('prog/scenario.exe'),'--remplace','--donnees',d_],**RIEN)
+        try: p.wait(70)
+        except Exception: dire('trop long, arrêtée'); tuer(p.pid)
+        for n_ in ('scenario.txt','barre.log'):
+            try: x=open(os.path.join(d_,n_),encoding='utf-8',errors='replace').read()
+            except OSError: x='(absent)'
+            j+=x if n_=='scenario.txt' else ''; dire('---- '+n_); print(x,flush=True)
+        verifier(f'passage {tour} : tout est OK',j.count('OK') and 'ECHEC' not in j,(j.count('OK'),j.count('ECHEC')))
+        silence('taskkill /im scenario.exe /f'); attendre(explorateur_la,15); time.sleep(3)
+        if appli: tuer(appli.pid); time.sleep(5)
 if ETAPE=='film':
     # La barre repliée puis rouverte pour de vrai, d'un bord à l'autre d'un écran sombre : jamais blanche, et toujours de la même couleur.
     l,h=1024,768; f=os.path.abspath('sombre.png'); open(f,'wb').write(png(l,h,b''.join(b'\0'+b'\x10\x14\x20'*l for _ in range(h)))); u.SystemParametersInfoW(20,0,C.c_wchar_p(f),3); time.sleep(2)

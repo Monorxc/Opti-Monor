@@ -1,7 +1,7 @@
 //! Le reste des raccourcis de Windows qui mouraient avec l'Explorateur. `touches` les demande et les rend avec les siens ; ici, ce que chacun fait.
 //!
 //! Trois sortes de réponses : la nôtre, tout de suite ; un outil de Windows qui s'ouvre encore ; et, pour ce que seul l'Explorateur sait faire
-//! (dictée, widgets…), il revient un moment et la même touche lui est rejouée. Les bureaux virtuels n'existent qu'en lui : la barre le dit.
+//! (dictée, widgets…), il revient un moment et la même touche lui est rejouée. Les bureaux virtuels partent avec lui : la barre a les siens (`bureaux`).
 //! Le tableau complet, touche par touche, est en bas de ce fichier et dans la notice ; un essai vérifie que les trois se suivent.
 use crate::avis::Clic;
 use crate::barre::Cible;
@@ -11,7 +11,7 @@ use crate::ranger::Fleche;
 use crate::reglages::Genre;
 use crate::saisie::{self, Sorte};
 use crate::touches::{self, Touche};
-use crate::{alttab, avec, capture, fenetres, interface, materiel, menu_x, noter, ranger, sous_la_souris, T_AILLEURS, T_BASCULE};
+use crate::{alttab, avec, bureaux_ici, capture, fenetres, interface, materiel, menu_x, noter, ranger, sous_la_souris, T_AILLEURS, T_BASCULE};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -51,8 +51,11 @@ pub enum Autre {
     Saisie(Sorte),
     /// Seul l'Explorateur sait le faire : il revient, puis reçoit la même touche.
     Rejouer(u32, u16),
-    /// Les bureaux virtuels.
-    Impossible,
+    /// Les bureaux de la barre : un de plus, fermer celui-ci, celui d'à côté (vrai : à droite), y emporter la fenêtre de devant.
+    BureauNeuf,
+    BureauFerme,
+    BureauVoisin(bool),
+    BureauEmporte(bool),
 }
 use Autre::*;
 
@@ -87,10 +90,12 @@ pub fn liste() -> Vec<(HOT_KEY_MODIFIERS, VIRTUAL_KEY, Touche)> {
         (ctrl, VK_L, Ouvrir("LiveCaptions.exe")),
         (ctrl, VK_S, Ouvrir("voiceaccess.exe")),
         (ctrl, VK_M, Ouvrir("ms-settings:easeofaccess-magnifier")),
-        (ctrl, VK_D, Impossible),
-        (ctrl, VK_LEFT, Impossible),
-        (ctrl, VK_RIGHT, Impossible),
-        (ctrl, VK_F4, Impossible),
+        (ctrl, VK_D, BureauNeuf),
+        (ctrl, VK_LEFT, BureauVoisin(false)),
+        (ctrl, VK_RIGHT, BureauVoisin(true)),
+        (ctrl, VK_F4, BureauFerme),
+        (ctrl | MOD_SHIFT, VK_LEFT, BureauEmporte(false)),
+        (ctrl | MOD_SHIFT, VK_RIGHT, BureauEmporte(true)),
     ];
     let a_lui = [
         (w, VK_H),
@@ -217,8 +222,16 @@ pub fn faire(a: Autre) -> Option<Result<()>> {
             rendre_et_rejouer(m, k);
             None
         }
-        Impossible => {
-            capture::dire_a_part(t("Les bureaux virtuels ont besoin de la barre de Windows"));
+        BureauNeuf | BureauFerme | BureauVoisin(_) | BureauEmporte(_) => {
+            // Une liste ouverte montrerait des fenêtres qui viennent de partir.
+            avec(ici, |b| b.fermer_bascule());
+            match a {
+                BureauNeuf => bureaux_ici::creer(),
+                BureauFerme => bureaux_ici::fermer(None),
+                BureauVoisin(droite) => bureaux_ici::a_cote(droite),
+                BureauEmporte(droite) => bureaux_ici::emporter(droite),
+                _ => {}
+            }
             None
         }
     }
@@ -333,7 +346,7 @@ fn toutes_les_fenetres(b: &mut crate::barre::Barre) -> Result<()> {
     if fenetres::compte(devant) {
         b.c.passee_devant(devant.0 as isize);
     }
-    let v = fenetres::toutes().into_iter().filter(|f| fenetres::compte(h(*f)) && !fenetres::a_nous(h(*f))).collect();
+    let v = fenetres::toutes().into_iter().filter(|f| fenetres::listee(h(*f)) && !fenetres::a_nous(h(*f))).collect();
     let v = alttab::recentes(v, &b.c.recentes.borrow());
     if v.is_empty() {
         return Ok(());
@@ -599,6 +612,7 @@ mod essais {
         ("Windows + Ctrl + D", Nous(C, VK_D)),
         ("Windows + Ctrl + gauche ou droite", Nous(C, VK_LEFT)),
         ("Windows + Ctrl + F4", Nous(C, VK_F4)),
+        ("Windows + Ctrl + Maj + gauche ou droite", Nous(CM, VK_LEFT)),
         ("Windows + Espace", Barre),
         ("Windows + Maj + Espace", Barre),
         ("Windows + Ctrl + Espace", Barre),

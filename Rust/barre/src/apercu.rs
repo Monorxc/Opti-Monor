@@ -127,6 +127,8 @@ impl Barre {
             Cible::Rechercher => seul("Rechercher"),
             Cible::Taches => seul("Vue des tâches"),
             Cible::Bureau => seul("Afficher le bureau"),
+            Cible::Virtuels => seul("Bureaux virtuels"),
+            Cible::Virtuel(n) => Some((crate::bureaux_menu::nom(n), crate::bureaux_menu::dessus(n))),
             Cible::Rapides => Some((t("Réglages rapides").into(), vec![t(match self.etats.reseau {
                 crate::etats::Reseau::Aucun => "Pas de réseau",
                 crate::etats::Reseau::Cable => "Réseau par câble",

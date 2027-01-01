@@ -329,7 +329,12 @@ mod vrai {
             if appels { r.prendre(&i, eCommunications) } else { Ok(()) }
         });
         if r.is_err() {
-            crate::fenetres::lancer("ms-settings:sound");
+            // Sans l'Explorateur, les demander directement figerait la barre près d'une minute.
+            if crate::interface::tenue() {
+                crate::interface::faire_revenir_pour("ms-settings:sound");
+            } else {
+                crate::fenetres::lancer("ms-settings:sound");
+            }
         }
         r
     }

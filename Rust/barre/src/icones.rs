@@ -351,6 +351,10 @@ pub unsafe fn pour_notre_bureau(ecrans: &Ecrans) -> Releve {
     if let Some(b) = bon.as_ref().filter(|_| en_cours()) {
         return b.releve.clone();
     }
+    // Un autre bureau à nous est devant : il vient de noter les siennes, et l'Explorateur n'est pas là.
+    if !interface::nos_bureaux().is_empty() {
+        return pour_ces_ecrans(ecrans);
+    }
     let lu = vue_de_l_explorateur().and_then(|v| relever(&v)).map_err(|e| noter(&format!("icônes de l'Explorateur non lues, le dernier relevé sert : {e}"))).ok().filter(|l| l.taille > 0);
     let Some(lu) = lu else { return pour_ces_ecrans(ecrans) };
     let releve = bon.map_or_else(|| lu.clone(), |b| fondre(&b.releve, b.vues.as_ref().filter(|_| b.sur), &lu, existe));

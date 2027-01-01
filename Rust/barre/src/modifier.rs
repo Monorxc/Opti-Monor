@@ -109,6 +109,7 @@ pub fn dessin(g: Genre) -> char {
         Genre::Reseau => '\u{E701}',
         Genre::Son => '\u{E995}',
         Genre::Fenetre => '\u{E737}',
+        Genre::Bureaux => '\u{F0E2}',
         Genre::Heure => '\u{E823}',
         Genre::Pilule => '\u{E9E9}',
         Genre::Reste => '\u{E712}',
@@ -141,6 +142,7 @@ impl Barre {
     pub fn changer_d_edition(&self, oui: bool) {
         if self.c.edition.replace(oui) != oui {
             *self.c.histoire.borrow_mut() = vec![];
+            *self.c.avenir.borrow_mut() = vec![];
             *self.c.garde.borrow_mut() = oui.then(|| self.reglages.clone());
         }
     }
@@ -153,13 +155,27 @@ impl Barre {
                 h.remove(0);
             }
             h.push(std::mem::replace(g, self.reglages.clone()));
+            // Un nouveau changement : il n'y a plus rien à refaire.
+            self.c.avenir.borrow_mut().clear();
         }
     }
     pub fn annulable(&self) -> bool {
         !self.c.histoire.borrow().is_empty()
     }
+    pub fn refaisable(&self) -> bool {
+        !self.c.avenir.borrow().is_empty()
+    }
     pub fn annuler(&mut self) -> Result<()> {
-        let Some(h) = self.c.histoire.borrow_mut().pop() else { return Ok(()) };
+        self.voyager(true)
+    }
+    pub fn refaire_le_geste(&mut self) -> Result<()> {
+        self.voyager(false)
+    }
+    /// Un pas en arrière ou en avant : ce qui est là passe de l'autre côté.
+    fn voyager(&mut self, arriere: bool) -> Result<()> {
+        let (d_ou, vers) = if arriere { (&self.c.histoire, &self.c.avenir) } else { (&self.c.avenir, &self.c.histoire) };
+        let Some(h) = d_ou.borrow_mut().pop() else { return Ok(()) };
+        vers.borrow_mut().push(self.reglages.clone());
         let mut r = h.pour(self.numero);
         // Rendre ou prendre la place de la barre de Windows ne se fait pas en annulant.
         [Champ::Remplacer, Champ::Explorateur].iter().for_each(|c| r.mettre(*c, self.reglages.de(*c)));

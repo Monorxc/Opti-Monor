@@ -18,7 +18,7 @@ use smooth_compose::*;
 use smooth_shapes::color::{rgb, Palette};
 use smooth_shapes::{rect, Rect};
 use std::rc::Rc;
-use crate::dispositions::{Geste, Modeles, PRETES};
+use crate::dispositions::{Geste, Modeles, AMBIANCES, PRETES};
 use windows::core::*;
 use windows::Win32::System::SystemInformation::GetLocalTime;
 use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -61,7 +61,9 @@ pub enum Action {
     Batterie(usize),
     Disposition(Geste),
     Dossiers(bool),
+    Depart(crate::depart_panneau::Geste),
     Annuler,
+    Refaire,
     Fermer,
     /// Un élément se prend et se glisse ; sans bouger, un clic le montre ou le retire.
     Prendre(Genre),
@@ -102,6 +104,9 @@ pub struct Panneau {
     pub survol: Option<usize>,
     appui: Option<usize>,
     tenu: Option<(Action, Rect)>,
+    /// Le prochain essai de la réglette est déjà compté, et ce qu'a duré le dernier, en millisecondes.
+    essai_compte: bool,
+    rythme: u32,
     /// Ouverte avec le panneau du son, et ce qu'il en montre.
     table: Option<Table>,
     pub son: Son,
@@ -123,7 +128,7 @@ pub struct Panneau {
 }
 impl Panneau {
     pub fn nouveau(gfx: &Rc<Gfx>) -> Result<Panneau> {
-        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false, devant: 0, widget: None, mois: 0, modeles: Modeles::default(), dossiers: false })
+        Ok(Panneau { p: Plaquette::nouvelle(gfx, w!("Barre Opti Monor - détail"), false)?, ouvert: None, onglet: 0, zones: vec![], survol: None, appui: None, tenu: None, essai_compte: false, rythme: 0, table: None, son: Son::default(), raccourci_pris: false, demande: false, au_survol: false, devant: 0, widget: None, mois: 0, modeles: Modeles::default(), dossiers: false })
     }
 }
 
@@ -138,23 +143,27 @@ impl Panneau {
 }
 
 /// Place de la fenêtre du panneau : le plus grand qu'il puisse être.
-pub const FENETRE: (f32, f32) = (460.0, 640.0);
+pub const FENETRE: (f32, f32) = (460.0, 660.0);
 /// « Modifier la barre » : sa largeur, ses marges, et où commencent ses lignes.
 pub const REGLAGES: f32 = 440.0;
 pub const COTE: f32 = 18.0;
 pub const DEBUT: f32 = 58.0;
 /// Le premier est l'essentiel, sans bande d'onglets ; les autres, « Plus de réglages ».
-pub const ONGLETS: [&str; 8] = ["Modifier la barre", "Éléments", "Programmes", "Contenu", "Pilule", "Allure", "Écrans", "Modèles"];
+pub const ONGLETS: [&str; 9] = ["Modifier la barre", "Éléments", "Programmes", "Contenu", "Pilule", "Allure", "Couleurs", "Écrans", "Modèles"];
 #[cfg(feature = "scenario")]
 pub const ALLURE: usize = 5;
 pub const PILULE: usize = 4;
+/// Le verre, ses couleurs, et les ambiances prêtes.
+pub const COLORIS: usize = 6;
 /// L'onglet « Écrans ».
-pub const ECRANS: usize = 6;
+pub const ECRANS: usize = 7;
 /// Les dispositions prêtes, et les siennes.
-pub const MODELES: usize = 7;
+pub const MODELES: usize = 8;
 /// Les éléments à glisser : une grille.
 const GRILLE: (usize, f32) = (3, 33.0);
 const RANG: f32 = 32.0;
+/// Le tour des couleurs, en sept arrêts.
+const ARC: [u8; 7] = [0, 1, 2, 3, 4, 5, 6];
 /// Côté d'une case dans le panneau des icônes rangées, et combien par ligne.
 const CASE: f32 = 40.0;
 const PAR_LIGNE: usize = 5;
@@ -185,6 +194,8 @@ pub enum Croquis {
     Places(f32, f32),
     /// Une disposition prête.
     Prete(usize),
+    /// Des couleurs prêtes.
+    Ambiance(usize),
 }
 /// Une ligne de « Personnaliser ».
 #[derive(Clone, Debug, PartialEq)]
@@ -217,6 +228,9 @@ pub enum Ligne {
     /// Annuler, tout remettre, fermer.
     Pied,
     Reponses,
+    /// Ouvrir Windows sans l'Explorateur (voir `depart_panneau`).
+    Depart,
+    DepartReponses,
 }
 impl Ligne {
     pub fn haut(&self) -> f32 {
@@ -233,7 +247,7 @@ impl Ligne {
             Ligne::Croquis(..) => 92.0,
             Ligne::Plus => 40.0,
             Ligne::Garder => 40.0,
-            Ligne::Pied | Ligne::Reponses => 46.0,
+            Ligne::Pied | Ligne::Reponses | Ligne::DepartReponses => 46.0,
             _ => RANG,
         }
     }
@@ -242,7 +256,7 @@ impl Ligne {
 impl Barre {
     pub fn lignes(&self, onglet: usize) -> Vec<Ligne> {
         let mut v = self.lignes_de(onglet);
-        if !self.panneau.demande {
+        if !self.panneau.demande && !matches!(v.last(), Some(Ligne::DepartReponses)) {
             v.push(Ligne::Pied);
         }
         v
@@ -287,6 +301,7 @@ impl Barre {
                     Choix("Sur le Web avec", Champ::Web, vec![("Google", 0), ("Duck", 1), ("Brave", 2), ("Bing", 3)]),
                     Bascule("Alt + Espace ouvre la recherche", Champ::Raccourci),
                     Bascule("Alt + Tab de la barre, sans l'Explorateur", Champ::AltTab),
+                    Bascule("Montrer les fenêtres de tous les bureaux", Champ::ToutBureau),
                 ];
                 if self.panneau.dossiers {
                     v.extend([Dossiers, Note("Dossiers, l'explorateur de fichiers d'Opti Monor, pour ce que la barre ouvre. Windows + E aussi, quand elle remplace celle de Windows.")]);
@@ -319,8 +334,9 @@ impl Barre {
             MODELES => {
                 let m = &self.panneau.modeles;
                 let mut v = vec![
-                    Ligne::Croquis("En un clic", (0..PRETES.len()).map(|n| (self::Croquis::Prete(n), PRETES[n].0, Action::Disposition(Geste::Prete(n)))).collect()),
-                    Note("Ta taille et tes couleurs restent. « Annuler » remet la barre comme avant."),
+                    Ligne::Croquis("En un clic", (0..3).map(|n| (self::Croquis::Prete(n), PRETES[n].0, Action::Disposition(Geste::Prete(n)))).collect()),
+                    Ligne::Croquis("Ou encore", (3..PRETES.len()).map(|n| (self::Croquis::Prete(n), PRETES[n].0, Action::Disposition(Geste::Prete(n)))).collect()),
+                    Note("Ta taille et tes couleurs restent. La flèche en bas à gauche remet la barre comme avant."),
                     Titre("Les tiennes"),
                 ];
                 if m.miennes.liste.is_empty() {
@@ -331,16 +347,33 @@ impl Barre {
                 if m.miennes.liste.len() < crate::dispositions::AU_PLUS { v.push(Garder) } else { v.push(Note(crate::dispositions::PLEIN)) }
                 v
             }
+            COLORIS => {
+                let ambiances = |de: std::ops::Range<usize>| de.map(|n| (self::Croquis::Ambiance(n), AMBIANCES[n].0, Action::Disposition(Geste::Ambiance(n)))).collect();
+                let mut v = vec![Ligne::Croquis("Ambiances", ambiances(0..4)), Ligne::Croquis("Ou encore", ambiances(4..8)), Bascule("Effet de transparence", Champ::Transparence)];
+                if self.reglages.oui(Champ::Transparence) {
+                    v.push(Reglette("Opacité", Champ::Verre, "%"));
+                }
+                v.push(Choix("Thème", Champ::Theme, vec![("Fond d'écran", 0), ("Clair", 1), ("Sombre", 2), ("Le mien", 3)]));
+                if self.reglages.de(Champ::Theme) == 3 {
+                    v.extend([Reglette("Couleur du fond", Champ::Teinte, ""), Reglette("Intensité", Champ::Vivacite, "%"), Reglette("Clarté", Champ::Clarte, "%")]);
+                }
+                v.push(Couleurs);
+                if self.reglages.de(Champ::Couleur) == 9 {
+                    v.push(Reglette("Ma couleur", Champ::Vive, ""));
+                }
+                v
+            }
             ECRANS if self.panneau.demande => vec![
                 Titre("Avant de remplacer la barre de Windows"),
                 Note("L'Explorateur de Windows se ferme et rend sa mémoire. Tes programmes ouverts et tes fichiers ne bougent pas."),
                 Titre("Ce qui change"),
-                Note("Ouvrir les Paramètres ou une application du Store fait revenir l'Explorateur, le temps de s'en servir."),
+                Note("Les Paramètres et les applications du Store s'ouvrent sans l'Explorateur. La première prend deux secondes environ."),
                 Note("Avec Wallpaper Engine, ou s'il te manque quelque chose, garde le bureau de Windows : sa mémoire n'est alors pas rendue."),
                 Titre("Pour revenir"),
                 Note(if self.panneau.raccourci_pris { "Le même interrupteur. Ctrl + Alt + Maj + B est déjà pris par un autre programme. Aucun réglage de Windows n'est changé." } else { "Ctrl + Alt + Maj + B à tout moment, ou le même interrupteur. Aucun réglage de Windows n'est changé." }),
                 Reponses,
             ],
+            ECRANS if crate::depart_panneau::demande() => crate::depart_panneau::explication(),
             ECRANS => {
                 let mut v = vec![Bascule("Remplacer la barre de Windows", Champ::Remplacer)];
                 v.push(Note(if self.panneau.raccourci_pris { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B est déjà pris par un autre programme." } else { "Celle de Windows revient dès que celle-ci se ferme. Ctrl + Alt + Maj + B la rend à tout moment." }));
@@ -354,10 +387,11 @@ impl Barre {
                     v.push(Note(interface::mot().filter(|_| remplacer::actif()).unwrap_or(if self.reglages.oui(Champ::Explorateur) {
                         "La barre de Windows est seulement cachée : l'Explorateur garde sa mémoire."
                     } else {
-                        "L'Explorateur est fermé et sa mémoire rendue. Il revient un moment pour les Paramètres et les applications du Store."
+                        "L'Explorateur est fermé et sa mémoire rendue. Les Paramètres et les applications du Store s'ouvrent sans lui."
                     })));
                     if !self.reglages.oui(Champ::Explorateur) {
                         v.push(Bascule("Son des notifications", Champ::Tinte));
+                        crate::depart_panneau::lignes(&mut v);
                     }
                 }
                 v.push(Note(if interface::tenue() { "Si plus rien ne répond : Ctrl + Maj + Échap, Exécuter une nouvelle tâche, puis explorer.exe." } else { "Si plus rien ne répond : Ctrl + Maj + Échap, puis Explorateur Windows et Redémarrer." }));
@@ -381,6 +415,10 @@ impl Barre {
                     (crate::repli::RESTE, 0) => v.push(Note("Elle peut couvrir le bas d'une fenêtre. « Se replie » : il ne reste qu'un petit trait.")),
                     _ => {}
                 }
+                v.push(Choix("Animations", Champ::Animations, vec![("Comme Windows", 0), ("Toujours", 1), ("Jamais", 2)]));
+                if self.reglages.de(Champ::Animations) == 0 && self.mouvement.reduced {
+                    v.push(Note("Les animations sont coupées dans Windows. « Toujours » les montre quand même ici."));
+                }
                 v
             }
             _ => {
@@ -393,7 +431,6 @@ impl Barre {
                 if !self.collee() {
                     v.extend([Reglette("Arrondi", Champ::Rond, "%"), Reglette("Écart entre les îlots", Champ::Jour, "px")]);
                 }
-                v.extend([Reglette("Verre teinté", Champ::Verre, "%"), Couleurs]);
                 v.push(Choix("Position", Champ::Centre, vec![("Étalée", 0), ("À gauche", 2), ("Au centre", 1), ("À droite", 3)]));
                 if !self.collee() {
                     v.push(Bascule("Réunir les îlots", Champ::Reunis));
@@ -451,6 +488,7 @@ impl Barre {
     }
     /// Le met au-dessus de ce qui l'a ouvert, à la bonne taille.
     pub fn replacer_panneau(&mut self) -> Result<()> {
+        crate::etape("le panneau");
         let Some(d) = self.panneau.ouvert else { return Ok(()) };
         let Some(style) = self.style.clone_leger() else { return Ok(()) };
         let k = self.k;
@@ -498,6 +536,7 @@ impl Barre {
     }
     pub fn fermer_panneau(&mut self) -> Result<()> {
         if self.panneau.ouvert.take().is_some() {
+            crate::depart_panneau::agir(crate::depart_panneau::Geste::Annuler);
             self.finir_le_nom(true);
             (self.panneau.tenu, self.panneau.table, self.panneau.demande, self.panneau.au_survol, self.panneau.widget) = (None, None, false, false, None);
             self.changer_d_edition(false);
@@ -570,6 +609,7 @@ impl Barre {
                 return self.peindre_panneau();
             }
             self.arreter(T_REGLAGE);
+            self.panneau.essai_compte = false;
             return self.appliquer(true);
         }
         self.souris_panneau(false)?;
@@ -577,6 +617,19 @@ impl Barre {
             Some((_, a)) => self.agir(a),
             None => Ok(()),
         }
+    }
+    /// Montre où en est la réglette, pendant qu'elle est tenue.
+    pub fn essayer_la_reglette(&mut self) -> Result<()> {
+        self.arreter(T_REGLAGE);
+        self.panneau.essai_compte = false;
+        let debut = std::time::Instant::now();
+        let r = self.appliquer(false);
+        self.panneau.rythme = debut.elapsed().as_millis() as u32;
+        r
+    }
+    /// Plus personne ne tient la réglette, sans qu'un clic l'ait relâchée : elle garde la valeur où elle est.
+    pub fn lacher_la_reglette(&mut self) -> Result<()> {
+        if self.panneau.tenu.is_some() { self.relacher_panneau() } else { Ok(()) }
     }
     /// Un clic droit : les icônes rangées et les tuiles de la pilule ont leur menu.
     pub fn droit_panneau(&mut self) -> Result<()> {
@@ -611,7 +664,10 @@ impl Barre {
         if v as i32 != self.reglages.de(c) {
             self.reglages.mettre(c, v as i32);
             self.peindre_panneau()?;
-            self.compter(T_REGLAGE, 30);
+            // Une image à la fois : la suivante attend au moins le temps qu'a pris la dernière, et la souris qui bouge ne la repousse pas.
+            if !std::mem::replace(&mut self.panneau.essai_compte, true) {
+                self.compter(T_REGLAGE, self.panneau.rythme.clamp(30, 3000));
+            }
         }
         Ok(())
     }
@@ -634,7 +690,7 @@ impl Barre {
             }
             Action::OuvrirOpti => {
                 if let Some(d) = &self.opti {
-                    self.ouvrir_programme(&d.join("Opti Monor.exe").to_string_lossy());
+                    self.ouvrir_programme(&crate::donnees::application(d).to_string_lossy());
                 }
                 return self.fermer_panneau();
             }
@@ -648,7 +704,13 @@ impl Barre {
                 self.reglages.dossiers = oui.then(|| crate::dossier::LE_NOTRE.to_string());
                 return self.appliquer(true);
             }
+            Action::Depart(g) => {
+                crate::depart_panneau::agir(g);
+                self.panneau.survol = None;
+                return self.replacer_panneau();
+            }
             Action::Annuler => return self.annuler(),
+            Action::Refaire => return self.refaire_le_geste(),
             Action::Fermer => return self.fermer_panneau(),
             Action::Taille(n) => {
                 self.reglages.mettre_taille(n);
@@ -669,6 +731,7 @@ impl Barre {
                 return self.appliquer(true);
             }
             Action::Onglet(n) => {
+                crate::depart_panneau::agir(crate::depart_panneau::Geste::Annuler);
                 self.finir_le_nom(true);
                 (self.panneau.modeles.a_retirer, self.panneau.modeles.ennui) = (None, None);
                 self.panneau.onglet = n;
@@ -1109,6 +1172,24 @@ impl Barre {
                     interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
                     zones.push((r, Action::Dossiers(!oui)));
                 }
+                Ligne::Depart => {
+                    use crate::depart_panneau::{est_allume, Geste};
+                    nom("Ouvrir Windows sans l'Explorateur", r.w - 44.0);
+                    let oui = est_allume();
+                    interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
+                    zones.push((r, Action::Depart(if oui { Geste::Eteindre } else { Geste::Demander })));
+                }
+                Ligne::DepartReponses => {
+                    use crate::depart_panneau::Geste;
+                    let large = (r.w - 8.0) / 2.0;
+                    for (n, (m, g)) in [("Annuler", Geste::Annuler), ("Allumer", Geste::Allumer)].into_iter().enumerate() {
+                        let z = rect(r.x + n as f32 * (large + 8.0), r.y + 10.0, large, 32.0);
+                        let oui = g == Geste::Allumer;
+                        p.fill(z, 16.0, if oui { pal.accent } else if vise(zones) { pal.raised } else { pal.track });
+                        p.text(t(m), z, style(12.0, 600, if oui { pal.on_accent } else { pal.text }, Align::Center));
+                        zones.push((z, Action::Depart(g)));
+                    }
+                }
                 Ligne::Elements => {
                     for (n, g) in Genre::TOUS.into_iter().enumerate() {
                         let large = (r.w - 6.0 * (GRILLE.0 - 1) as f32) / GRILLE.0 as f32;
@@ -1193,6 +1274,7 @@ impl Barre {
                             Action::Regler(c, v) => self.reglages.de(c) == v,
                             Action::Facon(n) => (self.facon(), self.reglages.de(Champ::Fenetres)) == (FACONS[n].2, FACONS[n].3) || FACONS[n].2 > 0 && self.facon() == FACONS[n].2,
                             Action::Disposer(n) => self.reglages.disposition() == Some(n),
+                            Action::Disposition(Geste::Ambiance(n)) => self.reglages.a_l_ambiance(n),
                             Action::Disposition(Geste::Prete(n)) => self.reglages.a_la_disposition(PRETES[n].1),
                             _ => false,
                         };
@@ -1200,7 +1282,7 @@ impl Barre {
                         if ici || vise(zones) {
                             p.stroke(z, 13.0, if ici { 2.0 } else { 1.0 }, pal.accent);
                         }
-                        dessiner(p, c, rect(z.x, z.y + 5.0, z.w, 36.0).center(58.0, 34.0), pal);
+                        dessiner(p, c, rect(z.x, z.y + 5.0, z.w, 36.0).center(58.0f32.min(z.w - 8.0), 34.0), pal);
                         p.text(t(nom), rect(z.x + 2.0, z.bottom() - 19.0, z.w - 4.0, 15.0), style(10.5, if ici { 650 } else { 500 }, pal.text, Align::Center));
                         zones.push((z, a));
                     }
@@ -1258,19 +1340,35 @@ impl Barre {
                     let v = if self.reglages.de(c) >= mini { self.reglages.de(c) } else if c == Champ::Cote { self.taille.programme().round() as i32 } else { self.taille.barre as i32 };
                     let part = (v - mini) as f32 / (maxi - mini) as f32;
                     let rail = rect(z.x, z.cy() - 2.0, z.w, 4.0);
-                    p.fill(rail, 2.0, pal.raised);
-                    p.fill(rect(rail.x, rail.y, (rail.w * part).max(4.0), 4.0), 2.0, pal.accent);
+                    // Une teinte se choisit sur l'arc-en-ciel.
+                    let arc = match c {
+                        Champ::Teinte => Some(self.reglages.fond()),
+                        Champ::Vive => Some(self.reglages.vive()),
+                        _ => None,
+                    };
+                    if arc.is_some() {
+                        p.fill_gradient(rail.inset(0.0, -2.0), 4.0, &ARC.map(|n| (n as f32 / 6.0, smooth_shapes::color::Color::from_hsl(n as f32 * 60.0, 0.82, 0.62))), true);
+                    } else {
+                        p.fill(rail, 2.0, pal.raised);
+                        p.fill(rect(rail.x, rail.y, (rail.w * part).max(4.0), 4.0), 2.0, pal.accent);
+                    }
                     let (x, tenu) = (rail.x + rail.w * part, self.panneau.tenu.is_some_and(|t| t.0 == Action::Glisser(c)));
                     p.circle(x, rail.cy(), if tenu || vise(zones) { 8.0 } else { 7.0 }, smooth_shapes::color::Color::WHITE);
                     let ecart = if unite == "%" && anglais() { "" } else { " " };
-                    p.text(&format!("{v}{ecart}{unite}"), rect(r.right() - 50.0, r.y, 50.0, r.h), style(11.5, 600, pal.dim, Align::Right));
+                    if let Some(c) = arc {
+                        p.fill(rect(r.right() - 20.0, r.cy() - 9.0, 18.0, 18.0), 9.0, c);
+                        p.stroke(rect(r.right() - 20.0, r.cy() - 9.0, 18.0, 18.0), 9.0, 1.0, pal.dim);
+                    } else {
+                        p.text(&format!("{v}{ecart}{unite}"), rect(r.right() - 50.0, r.y, 50.0, r.h), style(11.5, 600, pal.dim, Align::Right));
+                    }
                     zones.push((z, Action::Glisser(c)));
                 }
                 Ligne::Couleurs => {
                     nom("Couleur", 90.0);
                     let d = 22.0;
-                    let mut x = r.right() - COULEURS.len() as f32 * (d + 4.0) + 4.0;
-                    for (n, (_, c)) in COULEURS.iter().enumerate() {
+                    let mut x = r.right() - (COULEURS.len() + 1) as f32 * (d + 4.0) + 4.0;
+                    // La dernière est la sienne, à choisir sur l'arc-en-ciel.
+                    for (n, c) in COULEURS.iter().map(|c| c.1).chain([0]).enumerate() {
                         let z = rect(x, r.y + 5.0, d, d);
                         let ici = self.reglages.de(Champ::Couleur) == n as i32;
                         if ici {
@@ -1279,8 +1377,10 @@ impl Barre {
                         if n == 0 {
                             // Moitié bleue, moitié orange : elle suit le mode.
                             p.fill_gradient(z.inset(3.5, 3.5), 7.5, &[(0.0, rgb(0x6fb1ea)), (0.49, rgb(0x6fb1ea)), (0.51, rgb(0xff8a5b)), (1.0, rgb(0xff8a5b))], true);
+                        } else if n == COULEURS.len() {
+                            p.fill_gradient(z.inset(3.5, 3.5), 7.5, &ARC.map(|n| (n as f32 / 6.0, smooth_shapes::color::Color::from_hsl(n as f32 * 60.0, 0.82, 0.62))), true);
                         } else {
-                            p.fill(z.inset(3.5, 3.5), 7.5, rgb(*c));
+                            p.fill(z.inset(3.5, 3.5), 7.5, rgb(c));
                         }
                         zones.push((z, Action::Regler(Champ::Couleur, n as i32)));
                         x += d + 4.0;
@@ -1326,15 +1426,23 @@ impl Barre {
                     }
                 }
                 Ligne::Pied => {
-                    let large = (r.w - 16.0) / 3.0;
-                    for (n, (m, a, actif)) in [("Annuler", Action::Annuler, self.annulable()), ("Comme au début", Action::Remettre, true), ("Terminé", Action::Fermer, true)].into_iter().enumerate() {
-                        let z = rect(r.x + n as f32 * (large + 8.0), r.y + 10.0, large, 32.0);
-                        let fin = a == Action::Fermer;
-                        p.fill(z, 16.0, if fin { pal.accent } else if vise(zones) && actif { pal.raised } else { pal.track });
-                        // « Annuler » veut dire deux choses, que l'anglais distingue.
-                        let m = if a == Action::Annuler && anglais() { "Undo" } else { t(m) };
-                        p.text(m, z, style(12.0, 600, if fin { pal.on_accent } else if actif { pal.text } else { pal.dim }, Align::Center));
+                    // Revenir en arrière, puis en avant.
+                    let mut x = r.x;
+                    for (i, a, actif) in [('\u{E7A7}', Action::Annuler, self.annulable()), ('\u{E7A6}', Action::Refaire, self.refaisable())] {
+                        let z = rect(x, r.y + 10.0, 46.0, 32.0);
+                        p.fill(z, 16.0, if vise(zones) && actif { pal.raised } else { pal.track });
+                        p.icon(i, z, 14.0, if actif { pal.text } else { pal.dim.alpha(pal.dim.a * 0.45) });
                         zones.push((z, a));
+                        x = z.right() + 8.0;
+                    }
+                    let large = (r.right() - x - 8.0) / 2.0;
+                    for (m, a) in [("Comme au début", Action::Remettre), ("Terminé", Action::Fermer)] {
+                        let z = rect(x, r.y + 10.0, large, 32.0);
+                        let fin = a == Action::Fermer;
+                        p.fill(z, 16.0, if fin { pal.accent } else if vise(zones) { pal.raised } else { pal.track });
+                        p.text(t(m), z, style(12.0, 600, if fin { pal.on_accent } else { pal.text }, Align::Center));
+                        zones.push((z, a));
+                        x = z.right() + 8.0;
                     }
                 }
             }
@@ -1525,7 +1633,7 @@ pub fn entre(v: f32, a: f32, b: f32) -> f32 {
     v.min(b).max(a)
 }
 /// Les bornes que montre une réglette.
-fn bornes(c: Champ) -> (i32, i32) {
+pub fn bornes(c: Champ) -> (i32, i32) {
     let b = CHAMPS[c as usize];
     (match c { Champ::Hauteur => 32, Champ::Cote => 14, _ => b.3 }, b.4)
 }
@@ -1571,15 +1679,37 @@ fn dessiner(p: &Painter, c: Croquis, e: Rect, pal: &Palette) {
                 // Trois îlots ; sinon une bande d'un bord à l'autre, et un simple trait pour le « Fil ».
                 0 => [(debut, 11.0), (milieu - 10.0, 20.0), (fin - 11.0, 11.0)].into_iter().for_each(|(x, l)| p.fill(rect(x, y, l, 6.0), 3.0, fenetre)),
                 3 => p.fill(rect(dedans.x, y - 1.0, dedans.w, 1.0), 0.5, trait_),
+                4 => p.fill(rect(milieu - 17.0, y, 34.0, 6.0), 3.0, fenetre),
+                5 => [(debut, 20.0), (milieu - 5.0, 10.0), (fin - 11.0, 11.0)].into_iter().for_each(|(x, l)| p.fill(rect(x, y, l, 6.0), 3.0, fenetre)),
                 _ => p.fill(rect(dedans.x, y - 0.5, dedans.w, 8.0), 2.0, fenetre),
             }
             match n {
-                2 => crate::dessin::logo(p, rect(debut + 1.0, y - 0.5, 6.0, 7.0), 5.5, pal.accent),
+                2 | 5 => crate::dessin::logo(p, rect(debut + 1.0, y - 0.5, 6.0, 7.0), 5.5, pal.accent),
                 3 => p.fill(rect(debut + 1.0, y + 2.0, 12.0, 2.0), 1.0, pal.accent),
+                4 => crate::dessin::logo(p, rect(milieu - 15.0, y - 0.5, 6.0, 7.0), 5.5, pal.accent),
                 _ => crate::dessin::logo(p, rect(milieu - 9.0, y - 0.5, 6.0, 7.0), 5.5, pal.accent),
             }
-            points(if n == 2 { debut + 12.0 } else { milieu + if n == 3 { -4.6 } else { 0.0 } }, 3);
-            p.fill(rect(fin - 9.0, y + 2.0, 7.0, 2.0), 1.0, trait_);
+            points(match n { 2 => debut + 12.0, 5 => debut + 10.0, 4 => milieu - 5.0, 3 => milieu - 4.6, _ => milieu }, 3);
+            p.fill(rect(if n == 4 { milieu + 8.0 } else { fin - 9.0 }, y + 2.0, 7.0, 2.0), 1.0, trait_);
+        }
+        Croquis::Ambiance(n) => {
+            // La barre dans ses couleurs, et la couleur vive dessus.
+            let [theme, t, s, l, couleur, vive] = AMBIANCES[n].1;
+            let hsl = |h: i32, s: f32, l: f32| smooth_shapes::color::Color::from_hsl(h as f32, s, l);
+            let b = rect(dedans.x + 2.0, e.cy() - 7.0, dedans.w - 4.0, 14.0);
+            match theme {
+                0 => p.fill_gradient(b, 7.0, &[(0.0, rgb(0x6fb1ea)), (1.0, rgb(0xff8a5b))], true),
+                1 => p.fill(b, 7.0, rgb(0xeef2f8)),
+                2 => p.fill(b, 7.0, rgb(0x171b23)),
+                _ => p.fill(b, 7.0, hsl(t, s as f32 / 100.0, l as f32 / 100.0)),
+            }
+            p.stroke(b, 7.0, 1.0, trait_);
+            let c = match (theme, couleur) {
+                (0, _) => smooth_shapes::color::Color::WHITE,
+                (_, 9) => hsl(vive, 0.82, 0.68),
+                (_, c) => rgb(COULEURS[c as usize].1),
+            };
+            (0..3).for_each(|n| p.circle(b.cx() - 8.0 + n as f32 * 8.0, b.cy(), 2.4, c));
         }
         Croquis::Places(logo, programmes) => {
             let b = rect(dedans.x + 1.0, e.cy() - 6.0, dedans.w - 2.0, 12.0);
