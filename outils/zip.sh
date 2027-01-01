@@ -1,5 +1,5 @@
 set -euo pipefail
-N="$PWD"
+N="$(pwd -W)"
 # Le dossier de travail à empaqueter : zip.sh <dossier> <version>. Tous les programmes y sont déjà fabriqués en version finale.
 D="${1:?}"; V="${2:?quelle version ?}"
 cd "$D"

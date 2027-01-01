@@ -140,6 +140,21 @@ if LOT=='plante':
         if reste()<170: dire('plus le temps :',nom); break
         fermer_session(); faux(corps); windows(f'{i}-{nom}',False,t=45,calme=3,demarrages=False)
         cmd('taskkill','/im','Depart.exe','/f'); time.sleep(1); os.replace(DEP+'.vrai',DEP)
+FACONS=[('se replie',3,0),('reste devant',0,0),('arrête la fenêtre',0,1),('passe derrière',0,2),("s'efface",2,0),('toujours cachée',1,0)]
+def facon(c_,f_):
+    i=(open(DON+r'\barre.ini',encoding='utf-8').read()).splitlines(); i=[l for l in i if not l.startswith(('Cacher','Fenetres'))]+[f'Cacher={c_}',f'Fenetres={f_}']; open(DON+r'\barre.ini','w',encoding='utf-8').write('\n'.join(i)+'\n')
+if LOT in('facons1','facons2'):
+    for i,(nom,c_,f_) in list(enumerate(FACONS,1))[slice(0,3) if LOT=='facons1' else slice(3,6)]:
+        if reste()<200: dire('plus le temps :',nom); break
+        fermer_session(); facon(c_,f_); nous(f'{i}-{nom}',calme=8); dire([l for l in open(DON+r'\barre.ini',encoding='utf-8').read().splitlines() if l.startswith(('Cacher','Fenetres'))]); dire('éteint',depart('--revenir')); c=depart('--activer'); verifier(f"{i}-{nom} : le réglage s'allume",c==0 and '--ouvrir-la-session' in (valeur() or ''),(c,valeur(),notes()))
+        if c: rallumer()
+if LOT=='cmdbloque':
+    SID=ps1(f"(Get-LocalUser {QUI}).SID.Value").strip()
+    for v_ in(1,2):
+        nom=f'{v_}-cmd bloqué (DisableCMD={v_})'; cmd('reg','add',rf'HKU\{SID}\Software\Policies\Microsoft\Windows\System','/v','DisableCMD','/t','REG_DWORD','/d',str(v_),'/f')
+        for n_ in(1,2):
+            e,g,d=ouverture(f'{nom}, ouverture {n_}',lambda e: a_nous(e) or a_windows(e),t=100,guet=0,calme=10); verifier(f'{nom}, ouverture {n_} : un bureau et une barre',e); z,v=arbre(d); photo_session(f'{v_}-{n_}'); dire('valeur',valeur(),notes()); journal(10)
+        cmd('reg','delete',rf'HKU\{SID}\Software\Policies\Microsoft\Windows\System','/v','DisableCMD','/f'); depart('--etat')==1 or rallumer()
 def pendant(nom,geste,arme,bouche='Thread.Sleep(600000);return 0;'):
     """Une vraie ouverture où la barre ne répond pas, et un accident au milieu."""
     if reste()<150: dire('plus le temps :',nom); return

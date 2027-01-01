@@ -2,7 +2,7 @@
 set -euo pipefail
 for d in parts/*/*/; do p=$(basename "$d"); [ $p = vieux ] || { mkdir -p Rust/$p/target/release; cp "$d"*.exe Rust/$p/target/release/; }; done
 V=$(sed -n 's/^version = "\(.*\)"/\1/p' Rust/application/Cargo.toml | head -1)
-bash outils/installer.sh "$PWD" "$V"; cat v43/zip.txt
+bash outils/installer.sh "$(pwd -W)" "$V"; cat v43/zip.txt
 mkdir -p prog; cp "v43/Opti Monor - installer $V.exe" prog/installer.exe; cp "v43/Opti Monor - essai $V.zip" prog/paquet.zip
 python - "$V" <<'P'
 import io,os,sys,zipfile,glob
