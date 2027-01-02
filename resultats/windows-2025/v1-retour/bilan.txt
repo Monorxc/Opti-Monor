@@ -1,0 +1,187 @@
+début v1 retour, essai 8
+
+===== Préparer la machine
+03:39:25 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+03:39:26 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+03:39:27 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+03:39:32 service (0, 'Running') identité 0
+03:39:32 SYSTEM 0 0
+03:39:33    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Initiating remote connection...')]
+03:39:48 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+03:39:48    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+03:39:49 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+03:39:55 session 1 en 23.4 s
+03:39:55 OK     une vraie session s'ouvre 
+03:40:20 droits 0
+03:40:21 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+03:40:23 OK     refus tant que la barre ne tient pas la place 6
+03:41:26 OK     la barre remplace l'Explorateur, comme aujourd'hui 63.1
+03:41:26 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+
+===== 1-la nouvelle ne s'ouvre pas
+03:41:27 OK     1-la nouvelle ne s'ouvre pas : le réglage est allumé avant 
+03:41:28 application [[6868, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+03:41:46 installateur {'code': 0, 'temps': 12.6, 'boites': [['Update', 'Other folder...', 'Cancel'], ['Cancel'], ['Close']], 'fautes': [], 'coupe': [], 'applis': [[11052, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]}
+      [0.75, {'shell': True, 'echange': False, 'appli': True, 'barre': True}]
+      [2.53, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+      [9.0, {'shell': False, 'echange': True, 'appli': True, 'barre': True}]
+      [9.01, {'shell': False, 'echange': True, 'appli': True, 'barre': False}]
+      [9.02, {'shell': False, 'echange': True, 'appli': True, 'barre': True}]
+      [11.84, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+03:41:46 OK     1-la nouvelle ne s'ouvre pas : il est éteint pendant tout l'échange []
+03:41:46 OK     1-la nouvelle ne s'ouvre pas : il dit que ça n'a pas marché [['Update', 'Other folder...', 'Cancel'], ['Cancel'], ['Close']]
+03:41:50 OK     1-la nouvelle ne s'ouvre pas : une seule application, à sa place [[11052, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+03:41:50 OK     1-la nouvelle ne s'ouvre pas : sa version 0.8.31
+03:41:50 OK     1-la nouvelle ne s'ouvre pas : les fichiers sont tous de la même version (ancienne) ancienne
+03:41:50 OK     1-la nouvelle ne s'ouvre pas : aucun fichier laissé au milieu []
+03:41:50 OK     1-la nouvelle ne s'ouvre pas : la barre tient la place, sans l'Explorateur 0.2
+03:41:53 OK     1-la nouvelle ne s'ouvre pas : le réglage est rallumé (0.1, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', {'Voulu': '1', 'Rates': None, 'Raison': None})
+03:41:55 OK     1-la nouvelle ne s'ouvre pas : et son veilleur, à sa place {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+03:41:55 OK     1-la nouvelle ne s'ouvre pas : les réglages sont gardés (b'{"a":1}', b'fr', ['Remplacer=1', 'Haut=0', 'Hauteur=52'])
+03:41:55 compte rendu restant None
+03:41:55 OK     1-la nouvelle ne s'ouvre pas : plus rien à rallumer 
+03:41:55 photo 1-la [True, 1024, 700, 'couleurs', 630, 'noir', 0.0]
+
+===== 2-ouverture après le retour en arrière
+03:41:56 session fermée 0.0
+03:41:59    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+03:42:00 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+03:42:01 session 3 en 2.4 s
+03:42:21 ÉTAT 2-ouverture après le retour en arrière
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:26 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 cmd.exe<parti:3 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:6 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
+03:42:21 OK     2-ouverture après le retour en arrière : la barre tient la place, sans l'Explorateur {'guet': 1798861321.2355785, 'interface': 1798861321.2355785, 'icones': 1798861321.2355785, 'notre barre': 1798861321.2355785, 'notre barre répond': 1798861321.2355785, 'pixels': 1798861322.7518103}
+   programmes ouverts, en secondes après userinit :
+        -0.32 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.31 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.27 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.21 sihost.exe                   < svchost.exe        sihost.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.04 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.06 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.08 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 3064 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.11 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 3064 
+         0.13 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.20 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.32 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 10468 65698 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.33 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 10468 65698 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in
+         0.35 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 10468 65698 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.37 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 10468 65698 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.28 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --programmes --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.29 azurearcsystray.exe          < depart.exe         C:\Windows\AzureArcSetup\Systray\AzureArcSysTray.exe
+         1.70 securityhealthsystray.exe    < depart.exe         C:\Windows\system32\SecurityHealthSystray.exe
+         1.99 rundll32.exe                 < svchost.exe        C:\Windows\System32\rundll32.exe shell32.dll,SHCreateLocalServerRunDll {9BA05972-F6A8-11CF-A442-00A0C90A8F39} -Embedding
+         2.10 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run.txt
+         2.13 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.26 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         2.50 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-Run.txt
+         2.53 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.86 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000308;0000000000000320; 
+         2.91 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run32.txt
+         2.94 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.24 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         3.36 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\M-Demarrage.cmd" "
+         3.40 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.46 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         3.79 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Demarrage-lnk.txt
+         3.83 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.92 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.21 servicefabriclocalclustermanager.exe < depart.exe         "C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager\ServiceFabricLocalClusterManager.exe" 
+         4.63 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\Users\essai\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\U-Demarrage.cmd" "
+         4.65 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.75 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.05 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Demarrage-lnk.txt
+         5.07 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.42 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         5.46 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce.txt
+         5.51 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.59 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.89 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce-point.txt
+         5.93 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.98 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+03:42:21 OK     2-ouverture après le retour en arrière : explorer.exe n'a jamais été ouvert []
+03:42:22 photo 2-ouverture [True, 1024, 700, 'couleurs', 627, 'noir', 0.0]
+03:42:24    selon Windows {'M-Run': [(3.8, 'depart.exe')], 'U-Run': [(4.2, 'depart.exe')], 'M-Run32': [(4.6, 'depart.exe')], 'M-Demarrage': [(5.0, 'depart.exe')], 'M-Demarrage-lnk': [(5.5, 'depart.exe')], 'U-Demarrage': [(6.3, 'depart.exe')], 'U-Demarrage-lnk': [(6.7, 'depart.exe')], 'U-RunOnce': [(7.1, 'depart.exe')], 'U-RunOnce-point': [(7.6, 'depart.exe')]} attente 2
+03:42:24 OK     2-ouverture après le retour en arrière : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+03:42:25 OK     2-ouverture après le retour en arrière : prêt pour la prochaine fois {'Voulu': '1', 'Rates': None, 'Raison': None}
+
+===== 3-pareil, application fermée avant
+03:42:25 OK     3-pareil, application fermée avant : le réglage est allumé avant 
+03:42:38 installateur {'code': 0, 'temps': 11.0, 'boites': [['Update', 'Other folder...', 'Cancel'], ['Cancel'], ['Close']], 'fautes': [], 'coupe': [], 'applis': [[9372, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]}
+      [0.56, {'shell': True, 'echange': False, 'appli': True, 'barre': True}]
+      [2.12, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+      [8.12, {'shell': False, 'echange': True, 'appli': True, 'barre': True}]
+      [10.33, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+03:42:38 OK     3-pareil, application fermée avant : il est éteint pendant tout l'échange []
+03:42:38 OK     3-pareil, application fermée avant : il dit que ça n'a pas marché [['Update', 'Other folder...', 'Cancel'], ['Cancel'], ['Close']]
+03:42:41 OK     3-pareil, application fermée avant : une seule application, à sa place [[9372, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+03:42:41 OK     3-pareil, application fermée avant : sa version 0.8.31
+03:42:41 OK     3-pareil, application fermée avant : les fichiers sont tous de la même version (ancienne) ancienne
+03:42:41 OK     3-pareil, application fermée avant : aucun fichier laissé au milieu []
+03:43:31 OK     3-pareil, application fermée avant : la barre tient la place, sans l'Explorateur 49.6
+03:43:36 OK     3-pareil, application fermée avant : le réglage est rallumé (2.46, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', {'Voulu': '1', 'Rates': None, 'Raison': None})
+03:43:37 OK     3-pareil, application fermée avant : et son veilleur, à sa place {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+03:43:37 OK     3-pareil, application fermée avant : les réglages sont gardés (b'{"a":1}', b'fr', ['Remplacer=1', 'Haut=0', 'Hauteur=52'])
+03:43:37 compte rendu restant None
+03:43:37 OK     3-pareil, application fermée avant : plus rien à rallumer 
+03:43:37 photo 3-pareil, [True, 1024, 700, 'couleurs', 637, 'noir', 0.0]
+
+===== 4-un antivirus retire Depart.exe pendant la mise à jour
+03:43:38 OK     4-un antivirus retire Depart.exe pendant la mise à jour : le réglage est allumé avant 
+03:43:38 application [[9372, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+03:43:54 installateur {'code': 0, 'temps': 10.9, 'boites': [['Update', 'Other folder...', 'Cancel'], ['Cancel'], ['Close']], 'fautes': [], 'coupe': [], 'applis': [[11864, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]}
+      [0.8, {'shell': True, 'echange': False, 'appli': True, 'barre': True}]
+      [2.71, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+      [8.68, {'shell': False, 'echange': True, 'appli': True, 'barre': True}]
+      [8.69, 'Depart.exe retiré']
+      [8.7, {'shell': False, 'echange': True, 'appli': False, 'barre': True}]
+      [8.7, {'shell': False, 'echange': True, 'appli': True, 'barre': True}]
+      [10.21, {'shell': False, 'echange': True, 'appli': True, 'barre': False}]
+      [10.22, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+03:43:54 OK     4-un antivirus retire Depart.exe pendant la mise à jour : il est éteint pendant tout l'échange []
+03:43:54 OK     4-un antivirus retire Depart.exe pendant la mise à jour : il dit que ça n'a pas marché [['Update', 'Other folder...', 'Cancel'], ['Cancel'], ['Close']]
+03:43:57 OK     4-un antivirus retire Depart.exe pendant la mise à jour : une seule application, à sa place [[11864, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+03:43:57 OK     4-un antivirus retire Depart.exe pendant la mise à jour : sa version 0.8.31
+03:43:57 OK     4-un antivirus retire Depart.exe pendant la mise à jour : les fichiers sont tous de la même version (ancienne) ancienne
+03:43:57 OK     4-un antivirus retire Depart.exe pendant la mise à jour : aucun fichier laissé au milieu []
+03:43:58 OK     4-un antivirus retire Depart.exe pendant la mise à jour : la barre tient la place, sans l'Explorateur 0.2
+03:44:00 OK     4-un antivirus retire Depart.exe pendant la mise à jour : le réglage est rallumé (0.16, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', {'Voulu': '1', 'Rates': None, 'Raison': None})
+03:44:02 OK     4-un antivirus retire Depart.exe pendant la mise à jour : et son veilleur, à sa place {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+03:44:02 OK     4-un antivirus retire Depart.exe pendant la mise à jour : les réglages sont gardés (b'{"a":1}', b'fr', ['Remplacer=1', 'Haut=0', 'Hauteur=52'])
+03:44:02 compte rendu restant None
+03:44:02 OK     4-un antivirus retire Depart.exe pendant la mise à jour : plus rien à rallumer 
+03:44:02 photo 4-un [True, 1024, 700, 'couleurs', 630, 'noir', 0.0]
+
+===== 5-puis la bonne version passe
+03:44:02 OK     5-puis la bonne version passe : le réglage est allumé avant 
+03:44:02 application [[11864, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+03:44:17 installateur {'code': 0, 'temps': 10.2, 'boites': [['Update', 'Other folder...', 'Cancel'], ['Cancel']], 'fautes': [], 'coupe': [], 'applis': [[3104, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]}
+      [0.8, {'shell': True, 'echange': False, 'appli': True, 'barre': True}]
+      [2.79, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+      [8.42, {'shell': False, 'echange': True, 'appli': True, 'barre': True}]
+      [9.97, {'shell': False, 'echange': False, 'appli': True, 'barre': True}]
+03:44:17 OK     5-puis la bonne version passe : il est éteint pendant tout l'échange []
+03:44:17 OK     5-puis la bonne version passe : il finit sans rien dire [['Update', 'Other folder...', 'Cancel'], ['Cancel']]
+03:44:21 OK     5-puis la bonne version passe : une seule application, à sa place [[3104, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+03:44:21 OK     5-puis la bonne version passe : sa version 0.8.32
+03:44:21 OK     5-puis la bonne version passe : les fichiers sont tous de la même version (neuve) neuve
+03:44:21 OK     5-puis la bonne version passe : aucun fichier laissé au milieu []
+03:44:21 OK     5-puis la bonne version passe : la barre tient la place, sans l'Explorateur 0.2
+03:44:24 OK     5-puis la bonne version passe : le réglage est rallumé (0.1, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', {'Voulu': '1', 'Rates': None, 'Raison': None})
+03:44:25 OK     5-puis la bonne version passe : et son veilleur, à sa place {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+03:44:25 OK     5-puis la bonne version passe : les réglages sont gardés (b'{"a":1}', b'fr', ['Remplacer=1', 'Haut=0', 'Hauteur=52'])
+03:44:25 compte rendu restant None
+03:44:25 OK     5-puis la bonne version passe : plus rien à rallumer 
+03:44:25 photo 5-puis [True, 1024, 700, 'couleurs', 545, 'noir', 0.0]
+
+===== BILAN
+56 réussis, 0 ratés
+03:44:26 session fermée 0.0
+code de fin : 0
