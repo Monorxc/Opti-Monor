@@ -76,6 +76,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("En ce moment, celui de Windows s'ouvre.", "Right now, the Windows one opens."),
     ("En ce moment, celui d'Opti Monor s'ouvre.", "Right now, the Opti Monor one opens."),
     ("Celui d'Opti Monor s'ouvre. Il marche, mais une version plus récente est prête.", "The Opti Monor one opens. It works, but a newer version is ready."),
+    ("Celui d'Opti Monor s'ouvre. Opti Monor a changé de place : remets-le en place pour qu'il retrouve tes réglages.", "The Opti Monor one opens. Opti Monor has moved: put it back in place so that it finds your settings again."),
     ("Un fichier de celui d'Opti Monor a disparu, sans doute à cause d'un antivirus. Remets-le en place, ou rends celui de Windows.", "A file of the Opti Monor one is gone, probably because of an antivirus. Put it back in place, or give the Windows one back."),
     ("Les fichiers de celui d'Opti Monor ont disparu, sans doute à cause d'un antivirus. Rends celui de Windows, ou mets Opti Monor à jour.", "The files of the Opti Monor one are gone, probably because of an antivirus. Give the Windows one back, or update Opti Monor."),
     ("Un autre programme a déjà cette place : %1. Opti Monor n'y touche pas.", "Another program already has this place: %1. Opti Monor does not touch it."),
@@ -95,7 +96,8 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Ctrl + Maj + Échap ouvre de nouveau celui de Windows.", "Ctrl + Shift + Esc opens the Windows one again."),
     ("Tu n'as pas donné ton accord à Windows : rien n'a changé.", "You did not give Windows your permission: nothing has changed."),
     ("Un autre programme a déjà la place du Gestionnaire de Windows : rien n'a changé.", "Another program already has the place of the Windows Task Manager: nothing has changed."),
-    ("Le programme copié ne s'ouvre pas, sans doute à cause d'un antivirus. Rien n'a été remplacé.", "The copied program does not open, probably because of an antivirus. Nothing was replaced."),
+    ("Le programme copié ne s'ouvre pas, sans doute à cause d'un antivirus : rien n'a changé.", "The copied program does not open, probably because of an antivirus: nothing has changed."),
+    ("Opti Monor a les droits d'administrateur : Windows ne te demanderait rien. Rouvre-le sans eux, puis recommence.", "Opti Monor has administrator rights: Windows would not ask you anything. Reopen it without them, then try again."),
     ("Celui de Windows n'a pas été remplacé.", "The Windows one was not replaced."),
     ("Celui de Windows n'a pas pu revenir.", "The Windows one could not come back."),
     ("Le Gestionnaire des tâches d'Opti Monor a perdu un fichier : Ctrl + Maj + Échap peut ne plus rien ouvrir. Va dans « Nos programmes ».", "The Opti Monor Task Manager lost a file: Ctrl + Shift + Esc may no longer open anything. Go to \"Our programs\"."),
@@ -403,6 +405,8 @@ pub enum Place {
     Nous,
     /// À nous, avec la version d'avant une mise à jour.
     Ancienne,
+    /// À nous, mais Opti Monor n'est plus là où ce gestionnaire le cherche.
+    Deplacee,
     /// À nous, mais un des deux fichiers manque.
     Abimee,
     /// Un autre programme : son nom.
@@ -412,7 +416,7 @@ pub enum Place {
 }
 impl Place {
     fn a_nous(&self) -> bool {
-        matches!(self, Place::Nous | Place::Ancienne | Place::Abimee)
+        matches!(self, Place::Nous | Place::Ancienne | Place::Deplacee | Place::Abimee)
     }
 }
 const GESTIONNAIRE: &str = "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe";
@@ -436,7 +440,8 @@ fn relais_en_place() -> Option<PathBuf> {
 fn copie() -> Option<PathBuf> {
     relais_en_place().map(|r| r.with_file_name("Taches.exe"))
 }
-fn juger(reglage: &str, lanceur: &Path) -> Place {
+/// `version` : celle écrite dans un programme.
+fn juger(reglage: &str, lanceur: &Path, version: &dyn Fn(&Path) -> Option<[u32; 4]>) -> Place {
     let Some(p) = appele(reglage) else { return Place::Windows };
     if !est_le_relais(&p) {
         let nom = p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned();
@@ -449,9 +454,18 @@ fn juger(reglage: &str, lanceur: &Path) -> Place {
     }
     // Opti Monor déplacé : il ne retrouve plus ses réglages, le remettre lui redit où il est.
     let perdu = reglage.split_once("--chez \"").and_then(|x| x.1.split_once('"')).is_some_and(|x| !Path::new(x.0).join("Taches.exe").is_file());
-    // Sans ceux d'ici, rien de plus récent à proposer.
-    let ancienne = noms.iter().all(|n| lanceur.join(n).is_file()) && (perdu || noms.iter().any(|n| std::fs::read(lanceur.join(n)).ok() != std::fs::read(p.with_file_name(n)).ok()));
-    if ancienne { Place::Ancienne } else { Place::Nous }
+    // Sans ceux d'ici, rien à copier : rien à proposer.
+    if !noms.iter().all(|n| lanceur.join(n).is_file()) {
+        return Place::Nous;
+    }
+    // De vraies versions : au moins un plus récent ici, et aucun plus ancien.
+    let paires: Vec<_> = noms.iter().map(|n| (version(&lanceur.join(n)), version(&p.with_file_name(n)))).collect();
+    let recent = paires.iter().all(|(a, c)| a.is_some() && a >= c) && paires.iter().any(|(a, c)| a > c);
+    match (recent, perdu) {
+        (true, _) => Place::Ancienne,
+        (false, true) => Place::Deplacee,
+        (false, false) => Place::Nous,
+    }
 }
 fn place(d: &Dossier) -> Place {
     #[cfg(feature = "scenario")]
@@ -459,16 +473,14 @@ fn place(d: &Dossier) -> Place {
         return match s.as_str() {
             "nous" => Place::Nous,
             "ancienne" => Place::Ancienne,
+            "deplacee" => Place::Deplacee,
             "abimee" => Place::Abimee,
             "autre" => Place::Autre("procexp64.exe".into()),
             "perdue" => Place::Perdue("procexp64.exe".into()),
             _ => Place::Windows,
         };
     }
-    juger(&pc::lire_texte(GESTIONNAIRE, "Debugger"), &d.0.join("Application\\Lanceur"))
-}
-pub fn a_la_place_du_gestionnaire(d: &Dossier) -> bool {
-    place(d).a_nous()
+    juger(&pc::lire_texte(GESTIONNAIRE, "Debugger"), &d.0.join("Application\\Lanceur"), &systeme::version_fichier)
 }
 /// `--installer` ou `--retirer`, avec les droits. La question de Windows vient de cette fenêtre-ci : posée par un programme sans fenêtre, elle resterait cachée dans la barre des tâches.
 fn avec_les_droits(d: &Dossier, quoi: &str) -> Rendu<i32> {
@@ -481,21 +493,63 @@ fn avec_les_droits(d: &Dossier, quoi: &str) -> Rendu<i32> {
 fn refuse(e: String) -> String {
     if crate::admin::refuse(&e) { t("Tu n'as pas donné ton accord à Windows : rien n'a changé.") } else { e }
 }
+/// Les droits d'administrateur donnés à ce seul programme : Windows ne demanderait alors rien avant de copier.
+fn eleve_a_part() -> bool {
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Security::*;
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    let (mut j, mut sorte, mut n) = (HANDLE::default(), TOKEN_ELEVATION_TYPE::default(), 0);
+    unsafe {
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut j).is_err() {
+            return false;
+        }
+        let lu = GetTokenInformation(j, TokenElevationType, Some(&mut sorte as *mut _ as _), size_of::<TOKEN_ELEVATION_TYPE>() as u32, &mut n).is_ok();
+        let _ = CloseHandle(j);
+        lu && sorte == TokenElevationTypeFull
+    }
+}
 pub fn prendre_la_place(d: &Dossier) -> Rendu<()> {
+    if eleve_a_part() && !pc::a_blanc() {
+        return Err(t("Opti Monor a les droits d'administrateur : Windows ne te demanderait rien. Rouvre-le sans eux, puis recommence."));
+    }
     let e = match avec_les_droits(d, "--installer").map_err(refuse)? {
         0 => return Ok(()),
         10 => "Un autre programme a déjà la place du Gestionnaire de Windows : rien n'a changé.",
-        13 => "Le programme copié ne s'ouvre pas, sans doute à cause d'un antivirus. Rien n'a été remplacé.",
+        13 => "Le programme copié ne s'ouvre pas, sans doute à cause d'un antivirus : rien n'a changé.",
         _ => "Celui de Windows n'a pas été remplacé.",
     };
     Err(t(e))
 }
-/// Rien à faire s'il n'est pas à nous : celui d'un autre programme ne bouge pas.
+/// Là où `--installer` range nos deux programmes.
+fn rangement() -> Option<PathBuf> {
+    use windows::Win32::UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+    unsafe {
+        let p = SHGetKnownFolderPath(&FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, None).ok()?;
+        let s = p.to_string();
+        windows::Win32::System::Com::CoTaskMemFree(Some(p.0 as _));
+        Some(PathBuf::from(s.ok()?).join("Opti Monor").join("Gestionnaire"))
+    }
+}
+/// Ce que le remplacement a posé est encore là, même si un autre programme a pris la place depuis.
+fn reste_de_nous_dans(cle: &str, rangement: Option<&Path>) -> bool {
+    ["OptiMonorAvant", "OptiMonorCle"].iter().any(|n| pc::lire(cle, n).is_some()) || rangement.is_some_and(|d| [RELAIS, "Taches.exe"].iter().any(|n| d.join(n).is_file()))
+}
+fn reste_de_nous() -> bool {
+    reste_de_nous_dans(GESTIONNAIRE, rangement().as_deref())
+}
+/// La place est à nous, ou il reste de quoi à enlever.
+pub fn a_la_place_du_gestionnaire_ou_ses_restes(d: &Dossier) -> bool {
+    place(d).a_nous() || reste_de_nous()
+}
+/// Rend la place et enlève ce que nous avions posé. La valeur d'un autre programme ne bouge pas.
 pub fn rendre_le_gestionnaire(d: &Dossier) -> Rendu<()> {
-    if !place(d).a_nous() {
+    if !a_la_place_du_gestionnaire_ou_ses_restes(d) {
         return Ok(());
     }
-    let ouvert = !Taches.ouverts(d).is_empty();
+    // D'abord fermé : ouvert, il garderait son fichier de Program Files, et son dossier, jusqu'au prochain démarrage.
+    if !Taches.ouverts(d).is_empty() {
+        let _ = dire(Taches, d, &["--quitter"]);
+    }
     match avec_les_droits(d, "--retirer") {
         Err(e) if crate::admin::refuse(&e) => return Err(refuse(e)),
         Ok(0) => {}
@@ -505,35 +559,42 @@ pub fn rendre_le_gestionnaire(d: &Dossier) -> Rendu<()> {
     if place(d).a_nous() && !pc::a_blanc() {
         return Err(t("Celui de Windows n'a pas pu revenir."));
     }
-    if ouvert {
-        // Resté ouvert, il garderait son fichier de Program Files jusqu'au prochain démarrage.
-        let _ = dire(Taches, d, &["--quitter"]);
-    }
     Ok(())
 }
-pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("rendre-gestionnaire", |_, _, _| effacer_le_reglage())];
-/// Avec les droits, et sans notre gestionnaire : efface le réglage, s'il est à nous, puis ce qui reste de nos deux fichiers.
-fn effacer_le_reglage() -> Rendu<Value> {
-    let Some(relais) = relais_en_place() else { return Ok(Value::Null) };
-    // Celui qui avait la place avant nous la reprend, s'il est encore là.
-    let avant = pc::lire_texte(GESTIONNAIRE, "OptiMonorAvant");
-    match appele(&avant).filter(|p| !p.is_absolute() || p.is_file()) {
-        Some(_) => pc::ecrire(GESTIONNAIRE, "Debugger", &Reg::Texte(avant))?,
-        None => pc::enlever(GESTIONNAIRE, "Debugger")?,
+pub const ADMIN: &[(&str, crate::admin::Travail)] = &[("rendre-gestionnaire", |_, _, _| effacer_le_reglage(GESTIONNAIRE, rangement()))];
+/// Avec les droits, et sans notre gestionnaire : efface le réglage s'il est à nous, puis nos notes et ce qui reste de nos deux fichiers.
+fn effacer_le_reglage(cle: &str, rangement: Option<PathBuf>) -> Rendu<Value> {
+    let relais = appele(&pc::lire_texte(cle, "Debugger")).filter(|p| est_le_relais(p));
+    if relais.is_none() && !reste_de_nous_dans(cle, rangement.as_deref()) {
+        return Ok(Value::Null);
+    }
+    if relais.is_some() {
+        // Celui qui avait la place avant nous la reprend, s'il est encore là.
+        let avant = pc::lire_texte(cle, "OptiMonorAvant");
+        match appele(&avant).filter(|p| !p.is_absolute() || p.is_file()) {
+            Some(_) => pc::ecrire(cle, "Debugger", &Reg::Texte(avant))?,
+            None => pc::enlever(cle, "Debugger")?,
+        }
     }
     // La clé n'existait pas avant nous : elle s'en va si elle est vide.
-    let neuve = pc::lire_nombre(GESTIONNAIRE, "OptiMonorCle") == Some(1);
+    let neuve = pc::lire_nombre(cle, "OptiMonorCle") == Some(1);
     for n in ["OptiMonorAvant", "OptiMonorCle"] {
-        pc::enlever(GESTIONNAIRE, n)?;
+        pc::enlever(cle, n)?;
     }
-    if neuve && pc::noms(GESTIONNAIRE).is_empty() && pc::cles(GESTIONNAIRE).is_empty() {
-        let _ = pc::enlever_cle(GESTIONNAIRE);
+    if neuve && pc::noms(cle).is_empty() && pc::cles(cle).is_empty() {
+        let _ = pc::enlever_cle(cle);
     }
-    for n in [RELAIS, "Taches.exe"] {
-        let _ = effet(&format!("effacer {n}"), || std::fs::remove_file(relais.with_file_name(n)));
+    for d in relais.and_then(|r| r.parent().map(Path::to_path_buf)).into_iter().chain(rangement) {
+        for n in [RELAIS, "Taches.exe"] {
+            if d.join(n).is_file() {
+                let _ = effet(&format!("effacer {n}"), || std::fs::remove_file(d.join(n)));
+            }
+        }
+        // Seulement s'ils sont vides : le sien, puis « Opti Monor ».
+        for v in [Some(d.as_path()), d.parent()].into_iter().flatten() {
+            let _ = effet("effacer le dossier vide", || std::fs::remove_dir(v));
+        }
     }
-    // Seulement s'il est vide.
-    let _ = relais.parent().map(|p| effet("effacer le dossier vide", || std::fs::remove_dir(p)));
     Ok(Value::Null)
 }
 
@@ -608,7 +669,7 @@ fn effacer_le_repli() {
 /// Ceux qui sont ouverts, qui partent avec Windows ou qui ouvrent les dossiers.
 pub fn restes(d: &Dossier) -> Vec<String> {
     let session = ouverture::reste(&mut Vrai::nouveau(d)).then(|| t("ouverture de Windows sans l'Explorateur"));
-    session.into_iter().chain(TOUS.into_iter().filter(|x| !x.ouverts(d).is_empty() || (*x == Taches && place(d).a_nous()) || part_avec_windows(*x, d) || crate::liens::a_son_lien(&x.exe(d)) || (*x == Dossiers && ouvre_les_dossiers())).map(Lequel::titre)).collect()
+    session.into_iter().chain(TOUS.into_iter().filter(|x| !x.ouverts(d).is_empty() || (*x == Taches && a_la_place_du_gestionnaire_ou_ses_restes(d)) || part_avec_windows(*x, d) || crate::liens::a_son_lien(&x.exe(d)) || (*x == Dossiers && ouvre_les_dossiers())).map(Lequel::titre)).collect()
 }
 /// Windows s'ouvre de nouveau avec l'Explorateur, et plus rien ne le changera. `Err` : le dossier ne doit pas être supprimé.
 pub fn rendre_l_ouverture(d: &Dossier) -> Rendu<()> {
@@ -734,6 +795,7 @@ impl Ici {
             Place::Windows => (t("En ce moment, celui de Windows s'ouvre."), Ton::Discret, Some(("Remplacer celui de Windows", "voir-compagnon"))),
             Place::Nous => (t("En ce moment, celui d'Opti Monor s'ouvre."), Ton::Bien, None),
             Place::Ancienne => (t("Celui d'Opti Monor s'ouvre. Il marche, mais une version plus récente est prête."), Ton::Discret, Some(("Le mettre à jour", "compagnon-remplacer"))),
+            Place::Deplacee => (t("Celui d'Opti Monor s'ouvre. Opti Monor a changé de place : remets-le en place pour qu'il retrouve tes réglages."), Ton::Discret, Some(("Le remettre en place", "compagnon-remplacer"))),
             Place::Abimee if !v.present => (t("Les fichiers de celui d'Opti Monor ont disparu, sans doute à cause d'un antivirus. Rends celui de Windows, ou mets Opti Monor à jour."), Ton::Alerte, None),
             Place::Abimee => (t("Un fichier de celui d'Opti Monor a disparu, sans doute à cause d'un antivirus. Remets-le en place, ou rends celui de Windows."), Ton::Alerte, Some(("Le remettre en place", "compagnon-remplacer"))),
             Place::Autre(p) => (tf("Un autre programme a déjà cette place : %1. Opti Monor n'y touche pas.", &[p]), Ton::Discret, None),
@@ -895,19 +957,42 @@ mod essais {
         assert!(!dit(Barre, &Vue { remplace: true, ..v.clone() }).contains("voir-compagnon"), "revenir en arrière ne demande rien");
         assert!(dit(Barre, &Vue { remplace: true, ouvert: false, ..v }).contains("voir-compagnon"), "fermée, la case n'est plus cochée");
     }
+    /// Un autre programme a pris la place ensuite : sa valeur reste, nos notes et nos fichiers partent, et le dossier vide avec.
+    #[test]
+    fn nos_restes_partent_meme_apres_un_autre() {
+        let cle = format!("HKCU:\\Software\\OptiMonorEssai-restes-{}", std::process::id());
+        let b = std::env::temp_dir().join(format!("OptiMonorEssai-restes-{}", std::process::id()));
+        let range = b.join("Opti Monor").join("Gestionnaire");
+        std::fs::create_dir_all(&range).unwrap();
+        [RELAIS, "Taches.exe"].iter().for_each(|n| std::fs::write(range.join(n), "x").unwrap());
+        pc::ecrire(&cle, "Debugger", &Reg::Texte("C:\\autre\\procexp.exe".into())).unwrap();
+        pc::ecrire(&cle, "OptiMonorAvant", &Reg::Texte("C:\\ancien.exe".into())).unwrap();
+        assert!(reste_de_nous_dans(&cle, Some(&range)));
+        effacer_le_reglage(&cle, Some(range.clone())).unwrap();
+        assert_eq!((pc::lire_texte(&cle, "Debugger"), pc::lire(&cle, "OptiMonorAvant").is_none()), ("C:\\autre\\procexp.exe".into(), true));
+        assert!(!b.join("Opti Monor").exists() && b.exists());
+        assert!(!reste_de_nous_dans(&cle, Some(&range)));
+        pc::enlever_cle(&cle).unwrap();
+        std::fs::remove_dir_all(&b).unwrap();
+    }
     #[test]
     fn a_qui_est_la_place() {
         let b = std::env::temp_dir().join(format!("OptiMonorEssai-place-{}", std::process::id()));
         let (lanceur, range) = (b.join("Lanceur"), b.join("Opti Monor\\Gestionnaire"));
-        for (f, x) in [(&lanceur, "neuf"), (&range, "neuf")] {
+        for (f, x) in [(&lanceur, "2"), (&range, "2")] {
             std::fs::create_dir_all(f).unwrap();
             [RELAIS, "Taches.exe"].iter().for_each(|n| std::fs::write(f.join(n), x).unwrap());
         }
         let nous = format!("\"{}\" --chez \"{}\" --", range.join(RELAIS).display(), lanceur.display());
-        let j = |v: &str| juger(v, &lanceur);
+        // Dans ces faux programmes, le contenu est la version.
+        let version = |f: &Path| std::fs::read_to_string(f).ok().and_then(|s| s.parse().ok()).map(|v| [v, 0, 0, 0]);
+        let j = |v: &str| juger(v, &lanceur, &version);
         assert_eq!([j(""), j("  "), j(&nous), j(&nous.to_uppercase())], [Place::Windows, Place::Windows, Place::Nous, Place::Nous]);
-        assert_eq!(j(&nous.replace("Lanceur", "Ancien")), Place::Ancienne, "Opti Monor déplacé : il faut lui redire où il est");
-        std::fs::write(lanceur.join("Taches.exe"), "plus neuf").unwrap();
+        assert_eq!(j(&nous.replace("Lanceur", "Ancien")), Place::Deplacee, "Opti Monor déplacé : il faut lui redire où il est");
+        std::fs::write(lanceur.join("Taches.exe"), "1").unwrap();
+        assert_eq!(j(&nous), Place::Nous, "plus ancien que la copie : rien à proposer");
+        assert_eq!(j(&nous.replace("Lanceur", "Ancien")), Place::Deplacee);
+        std::fs::write(lanceur.join("Taches.exe"), "3").unwrap();
         assert_eq!(j(&nous), Place::Ancienne);
         std::fs::remove_file(lanceur.join(RELAIS)).unwrap();
         assert_eq!(j(&nous), Place::Nous, "rien de plus récent à proposer");
@@ -928,7 +1013,8 @@ mod essais {
         assert!(!v.contains("compagnon-demarrage"), "il ne part pas avec Windows");
         let v = dit(true, Place::Nous);
         assert!(v.contains(rendre) && !v.contains(prendre) && !v.contains("Le mettre à jour"));
-        assert!([Place::Ancienne, Place::Abimee].into_iter().all(|p| { let v = dit(true, p); v.contains(rendre) && v.contains("compagnon-remplacer-Taches") }));
+        assert!(dit(true, Place::Deplacee).contains("a changé de place") && !dit(true, Place::Deplacee).contains("version plus récente"));
+        assert!([Place::Ancienne, Place::Deplacee, Place::Abimee].into_iter().all(|p| { let v = dit(true, p); v.contains(rendre) && v.contains("compagnon-remplacer-Taches") }));
         let v = dit(true, Place::Autre("procexp64.exe".into()));
         assert!(v.contains("procexp64.exe") && !v.contains(prendre) && !v.contains(rendre), "celui d'un autre ne bouge pas");
         assert!(dit(false, Place::Abimee).contains(rendre) && !dit(false, Place::Abimee).contains("Le remettre en place") && !dit(false, Place::Abimee).contains("compagnon-menu"), "effacé par un antivirus : la place se rend quand même");

@@ -54,10 +54,18 @@ fn meme_chemin(a: &Proc, b: &Proc) -> bool {
 fn chez_windows(p: &Path) -> bool {
     p.to_string_lossy().to_lowercase().starts_with(&format!("{}\\", dossier_de_windows()))
 }
+/// Nos programmes : chacun a sa ligne, même quand l'un a lancé l'autre. Sinon « Fin de tâche » sur Opti Monor emporterait la barre avec lui.
+fn a_nous(p: &Proc) -> bool {
+    ["optimonorrust.exe", "barre.exe", "batteries.exe", "taches.exe", "melangeur.exe", "dossiers.exe"].iter().any(|n| p.nom.eq_ignore_ascii_case(n))
+}
 /// Celui-ci fait-il partie de l'application de son père ?
 fn avec_son_pere(e: &Proc, p: &Proc) -> bool {
     // Tout part de l'Explorateur et des services : ce ne sont pas des applications.
     if e.session != p.session || ["explorer.exe", "services.exe", "svchost.exe", "winlogon.exe", "wininit.exe", "userinit.exe", "sihost.exe", "taskhostw.exe", "taches-relais.exe"].iter().any(|n| p.nom.eq_ignore_ascii_case(n)) {
+        return false;
+    }
+    // Un autre exemplaire du même programme reste avec lui.
+    if a_nous(e) && a_nous(p) && !meme_chemin(e, p) {
         return false;
     }
     if ["conhost.exe", "openconsole.exe", "msedgewebview2.exe"].iter().any(|n| e.nom.eq_ignore_ascii_case(n)) || meme_chemin(e, p) || e.paquet.is_some() && e.paquet == p.paquet {
@@ -113,6 +121,17 @@ pub mod essais {
     }
     fn montrer(v: &[Proc]) -> Vec<(Section, Vec<u32>)> {
         grouper(v).iter().map(|g| (g.section, g.membres.iter().map(|m| v[*m].cle.pid).collect())).collect()
+    }
+    #[test]
+    fn nos_programmes_restent_separes() {
+        let l = "D:\\Opti Monor\\Application\\Lanceur";
+        let mut v = vec![proc(10, 1, "D:\\Opti Monor\\OptiMonorRust.exe")];
+        v.extend(["Barre.exe", "Batteries.exe", "Taches.exe", "Melangeur.exe", "Dossiers.exe"].iter().enumerate().map(|(i, n)| proc(20 + i as u32, 10, &format!("{l}\\{n}"))));
+        // La barre a ouvert les logos ; le gestionnaire, une aide à lui.
+        v.push(proc(30, 20, &format!("{l}\\Batteries.exe")));
+        v.push(proc(31, 22, &format!("{l}\\Taches.exe")));
+        v.push(proc(32, 10, &format!("{l}\\outil.exe")));
+        assert_eq!(montrer(&v).into_iter().map(|g| g.1).collect::<Vec<_>>(), [vec![10, 32], vec![20], vec![21], vec![22, 31], vec![23], vec![24], vec![30]]);
     }
     #[test]
     fn comme_windows() {

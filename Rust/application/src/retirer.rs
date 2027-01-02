@@ -177,7 +177,7 @@ pub fn remettre(d: &Dossier, r: &Restes, parties: &[&'static str], suivre: &mut 
         }
     }
     // Ensuite, et seul : sans Opti Monor, il n'y aurait plus rien pour rendre Ctrl + Maj + Échap à Windows.
-    if voulue(PROGRAMME) && crate::compagnons::a_la_place_du_gestionnaire(d) {
+    if voulue(PROGRAMME) && crate::compagnons::a_la_place_du_gestionnaire_ou_ses_restes(d) {
         suivre(t("Windows te demande l'autorisation..."));
         if let Err(e) = crate::compagnons::rendre_le_gestionnaire(d) {
             return Bilan { faits: vec![Fait { nom: t("Gestionnaire des tâches"), texte: e, souci: true }], arrete: true, restes: r.clone(), ..Default::default() };

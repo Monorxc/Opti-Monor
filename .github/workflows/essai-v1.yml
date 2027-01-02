@@ -27,7 +27,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: sorti
-          key: v1-${{ matrix.part }}-${{ hashFiles('Rust/**') }}
+          key: v1-${{ matrix.part }}-${{ hashFiles('Rust/**', 'Ancien/**', 'outils/fabriquer.sh') }}
       - name: Fabriquer, comme pour une version donnée
         if: steps.garde.outputs.cache-hit != 'true'
         run: |
@@ -57,7 +57,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        lot: [garde0, vrai2, garde1, vrai1]
+        lot: [garde0, g_fige, vrai2, veilleur, g_etapes, g_droits, garde1, vrai1]
         machine: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 25

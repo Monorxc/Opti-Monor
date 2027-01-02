@@ -425,6 +425,15 @@ if LOT=='regles':
     # Remplacer=0, écrit à la main pendant que la session est fermée.
     fermer_session(); t=open(INI,encoding='utf-8').read(); open(INI,'w',encoding='utf-8').write(re.sub(r'(?m)^Remplacer=1','Remplacer=0',t)); la,s,d,v=chrono('R6-Remplacer=0 écrit à la main',cond=a_windows); verifier("R6 l'Explorateur, et réglage éteint avec sa raison",s is not None and valeur() is None and 'ne rempla' in (toutes_notes()['Raison'] or ''),(s,valeur(),toutes_notes())); time.sleep(3); un_seul('R6',d); propre('R6')
     dedans('commande',BAR,'--remplacer','oui'); allumer_(); cmd('taskkill','/im','Barre.exe','/f'); fermer_session(); time.sleep(2); os.replace(RACINE,T+r'\Supprime'); la,s,d,v=chrono('R7-dossier supprimé à la main',cond=a_windows); verifier("R7 l'Explorateur sans attente",s is not None and s<30,s); time.sleep(max(3,40-(s or 0))); un_seul('R7',d); photo_session('R7'); dire('ce qui reste, sans effet :',valeur(),tache()); os.replace(T+r'\Supprime',RACINE)
+if LOT=='veilleur':
+    # Les Paramètres, puis une application du Store, ouverts au moment où le veilleur regarde. Il ne doit rien toucher.
+    for i,(nom,quoi) in enumerate([('Paramètres','ms-settings:display'),('Store','ms-windows-store:'),('rien','')],1):
+        if reste()<200: dire('plus le temps :',nom); break
+        if not allumer_(): break
+        q=f'W{i}-veilleur pendant que {nom} est ouvert'; la,s,d,v=chrono(q); n0=len(log_depuis(0))
+        quoi and dire('ouvert',d1('ouvrir',60,quoi=quoi),'à',round(time.time()-d)); attendre(lambda: time.time()-d>20,30); dire('avant le veilleur',dedans('etat')['interface']); vus=[]
+        while time.time()-d<70: e=dedans('etat'); vus.append((round(time.time()-d),'nous' if a_nous(e) else 'windows' if a_windows(e) else 'rien',(e.get('interface') or [0,'?'])[1])); time.sleep(2)
+        dire(vus); photo_session(f'W{i}'); ex=[x for x in vies(d) if x['nom']=='explorer.exe']; verifier(q+" : la barre reste, l'Explorateur n'est pas ouvert",not ex and bool(dedans('etat')['notre']) and allume_(),([(round(x['ne']-d),x['de'],x['commande']) for x in ex],log_depuis(n0)[-3:],valeur(),toutes_notes()['Raison'])); t=tache(); verifier(q+' : la tâche a bien tourné, et rendu 0',t and t['resultat']==0,t)
 if LOT=='longue':
     # L'Explorateur ouvert par la tâche planifiée vit-il encore après la limite de celle-ci (15 minutes) ?
     scenario_(); allumer_(); panne_('plante@avant'); la,s,d,v=chrono('T1-ouvert par la tâche',150); panne_(None); verifier('T1 un bureau',s is not None,s); p0=[x for x in vies(d) if x['nom']=='explorer.exe' and not x['fin']]; dire([(x['pid'],x['de'],x['commande']) for x in p0]); att_=min(16.5*60,reste()-60); dire('attente',round(att_)); time.sleep(max(1,att_)); v=vies(d); q_=[x for x in v if x['nom']=='explorer.exe']; dire([(x['pid'],x['fin'] and round(x['fin']-d),x['code']) for x in q_]); e=un_seul('T1-seize minutes après',d); verifier("T1 le même Explorateur est toujours là",p0 and any(x['pid']==p0[0]['pid'] and not x['fin'] for x in q_)); dire(tache())

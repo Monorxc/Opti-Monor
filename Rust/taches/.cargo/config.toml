@@ -1,4 +1,5 @@
 # Le programme marche seul, comme l'ancien : sans ce réglage, il lui faut VCRUNTIME140.dll, que tous les PC n'ont pas.
 # Lu seulement si le programme est fabriqué depuis ce dossier (Rust/taches).
 [target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
+# /DEPENDENTLOADFLAG:0x800 : les bibliothèques dont il a besoin ne sont prises que dans le dossier de Windows, jamais à côté de lui.
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/DEPENDENTLOADFLAG:0x800"]

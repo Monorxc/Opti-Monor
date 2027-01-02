@@ -1,6 +1,6 @@
 # L'installateur, par les mêmes scripts que le vrai ; puis l'ancienne version, et un installateur dont l'application ne s'ouvre pas.
 set -euo pipefail
-for d in parts/*/*/; do p=$(basename "$d"); [ $p = vieux ] || [ $p = panne ] || { mkdir -p Rust/$p/target/release; cp "$d"*.exe Rust/$p/target/release/; }; done
+for d in parts/*/*/; do p=$(basename "$d"); [ $p = vieux ] || [ $p = panne ] || [ $p = ancien ] || { mkdir -p Rust/$p/target/release; cp "$d"*.exe Rust/$p/target/release/; }; done
 V=$(sed -n 's/^version = "\(.*\)"/\1/p' Rust/application/Cargo.toml | head -1)
 mkdir -p prog
 if [ -f Rust/paquet/faire.sh ]; then
@@ -33,4 +33,5 @@ refaire('prog/mauvais.exe',lambda n,d: plante if n.endswith('/OptiMonorRust.exe'
 open('prog/version.txt','w').write(sys.argv[1])
 P
 cp parts/*/panne/Depart.exe prog/depart-panne.exe 2>/dev/null || true
-ls -la prog
+mkdir -p prog/ancien; cp parts/*/ancien/*.exe prog/ancien/
+ls -la prog prog/ancien

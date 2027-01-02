@@ -1,5 +1,5 @@
 # etape.sh <programme> <nom> <délai en secondes> : une partie de l'essai, puis son journal envoyé sur cette branche d'essai, quoi qu'il arrive.
-P=$1; E=$2; D=$3; S=sortie/$E; mkdir -p "$S"
+P=$1; E=$2; case $E in g_*) P=g;; esac; D=$3; S=sortie/$E; mkdir -p "$S"
 envoyer() {
   for i in 1 2 3 4 5 6; do
     rm -rf ../envoi; git worktree prune; git fetch -q origin essai-v1 && git worktree add -q -f --detach ../envoi origin/essai-v1 || { sleep 3; continue; }

@@ -270,6 +270,8 @@ pub struct Appli {
     pub place: remplacer::Etat,
     /// Celui de Program Files est plus ancien que celui d'Opti Monor.
     pub place_vieille: bool,
+    /// Le dossier des réglages a existé depuis l'ouverture.
+    pub dossier_vu: std::cell::Cell<bool>,
 
     pub page: Page,
     pub procs: Vec<Proc>,
@@ -371,16 +373,27 @@ fn fusionner(avant: &[Rang], neuf: Vec<Rang>, parti: impl Fn(&Id) -> bool) -> Ve
     r
 }
 
+/// Un dossier qui était là et n'y est plus : « Retirer Opti Monor » est passé. Ne pas le remettre.
+fn garder_les_reglages(r: &Reglages, donnees: &Path, vu: &std::cell::Cell<bool>) {
+    if vu.get() && !donnees.is_dir() {
+        return;
+    }
+    if r.garder(donnees).is_ok() {
+        vu.set(true);
+    }
+}
+
 impl Appli {
     pub fn nouvelle(f: HWND, k: f32, donnees: PathBuf, reglages: Reglages, messager: Messager, consignes: Arc<Consignes>, page: Option<Page>) -> windows::core::Result<Appli> {
         let teintes = Teintes::nouvelles(&THEMES[reglages.theme]);
         let page = page.unwrap_or(PAGES[reglages.page]);
         let mut a = Appli {
-            f, k, taille: (1100.0, 700.0), grande: false, active: true, cachee: false, toile: Some(Toile::nouvelle(k)?), teintes, zones: vec![], donnees, reglages, admin: crate::droits::admin(), devant_un_jeu: false, place: remplacer::Etat::Windows, place_vieille: false,
+            f, k, taille: (1100.0, 700.0), grande: false, active: true, cachee: false, toile: Some(Toile::nouvelle(k)?), teintes, zones: vec![], donnees, reglages, admin: crate::droits::admin(), devant_un_jeu: false, place: remplacer::Etat::Windows, place_vieille: false, dossier_vu: Default::default(),
             page, procs: vec![], par_cle: HashMap::new(), perf: Perf::default(), groupes: vec![], entrees: None, services: None, description: Default::default(), releves: 0, rangs: vec![], deplies: HashSet::new(), choix: None, defile: [0.0; 5], cherche: String::new(), fige: false, frappe: None,
             fiches: Fiches::nouvelles((20.0 * k).round() as u32), histoires: HashMap::new(), volet: "cpu".into(), processeur: Default::default(),
             souris: (-1.0, -1.0), survol: None, survole: None, enfonce: None, vise: None, tenu: None, tire: None, presse: (-1.0, -1.0), barre: None, champ: None, question: None, questions: VecDeque::new(), panneau: None, options: false, menu: None, bulle: None, bulle_aide: None, attendus: vec![], en_route: HashSet::new(), apres: vec![], messager, consignes,
         };
+        a.dossier_vu.set(a.donnees.is_dir());
         a.arriver();
         Ok(a)
     }
@@ -403,7 +416,7 @@ impl Appli {
         }
     }
     pub fn garder(&self) {
-        let _ = self.reglages.garder(&self.donnees);
+        garder_les_reglages(&self.reglages, &self.donnees, &self.dossier_vu);
     }
     pub fn dire(&mut self, texte: impl Into<String>) {
         self.bulle = Some(texte.into()).filter(|s| !s.is_empty());
@@ -801,7 +814,9 @@ impl Appli {
             return self.dire(s);
         }
         let moi = v.cles.iter().any(|c| c.0.pid == std::process::id());
-        if let Some(pourquoi) = crate::vital::sensible(&v.exe, v.chemin.as_deref().map(PathBuf::as_path), moi) {
+        // Tous ceux de la ligne, pas seulement le premier : « Fin de tâche » les emporte ensemble.
+        let membres = v.cles.iter().filter_map(|c| self.par_cle.get(&c.0).map(|n| (&*self.procs[*n].nom, self.procs[*n].chemin.as_deref().map(PathBuf::as_path))));
+        if let Some(pourquoi) = crate::vital::sensible_d_un(membres, moi) {
             let barre = v.exe.eq_ignore_ascii_case("barre.exe");
             let suite = if moi { Suite::MeFermer } else if barre && !de_force { Suite::Barre(v.clone()) } else { Suite::Arreter(v.clone()) };
             return self.questionner(tf("Arrêter « %1 » ?", &[&v.nom]), t(pourquoi).into(), if moi { t("Fermer") } else { t("Arrêter quand même") }, true, suite);
@@ -840,7 +855,8 @@ impl Appli {
             }
         }
         let moi = tous.iter().any(|n| self.procs[*n].cle.pid == std::process::id());
-        tous.retain(|n| !self.procs[*n].vital && self.procs[*n].cle.pid != std::process::id());
+        let garde = actions::epargnes(&self.procs, std::process::id());
+        tous.retain(|n| !self.procs[*n].vital && !garde.contains(n));
         let mut noms: Vec<String> = vec![];
         for n in &tous {
             let s = self.nom_de(*n);
@@ -1109,6 +1125,8 @@ impl Appli {
             }
             Geste::Remplacer => match self.place.clone() {
                 remplacer::Etat::Autre(p) => self.dire(tf("Un autre programme tient déjà cette place (%1) : son réglage n'est pas touché.", &[&p])),
+                // Déjà administrateur, Windows copierait dans « Program Files » sans rien demander.
+                ref e if copie_refusee(e, self.place_vieille, crate::droits::eleve_a_part()) => self.dire(t("Ce gestionnaire a les droits d'administrateur : Windows ne te demanderait rien. Rouvre-le sans eux, puis recommence.")),
                 remplacer::Etat::Nous if self.place_vieille => self.questionner(t("Mettre à jour ?").into(), t("Opti Monor a une version plus récente de ce gestionnaire. Elle sera copiée à la place de celle que Ctrl + Maj + Échap ouvre. Windows demande ton accord.").into(), t("Mettre à jour"), false, Suite::Remplacer(true)),
                 remplacer::Etat::Nous => self.questionner(t("Rendre la place à Windows ?").into(), t("Ctrl + Maj + Échap ouvrira de nouveau le Gestionnaire des tâches de Windows. Windows demande ton accord.").into(), t("Rendre la place"), false, Suite::Remplacer(false)),
                 _ => self.questionner(t("Remplacer celui de Windows ?").into(), t("Ctrl + Maj + Échap et Ctrl + Alt + Suppr ouvriront ce gestionnaire. Celui de Windows n'est pas modifié : il reste dans le menu, et s'ouvre tout seul si celui-ci ne démarre pas. Une copie est rangée dans « Program Files ». Windows demande ton accord.").into(), t("Remplacer"), false, Suite::Remplacer(true)),
@@ -1672,7 +1690,7 @@ fn place(dire: bool) -> Nouvelle {
     }
     let e = remplacer::etat();
     let ici = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)).unwrap_or_default();
-    let vieux = e == remplacer::Etat::Nous && !remplacer::a_jour(&remplacer::source(&ici, crate::CHEZ.get().map_or(&ici, |c| c)));
+    let vieux = e == remplacer::Etat::Nous && remplacer::nouvelle_version(&remplacer::source(&ici, crate::CHEZ.get().map_or(&ici, |c| c)));
     Nouvelle::Place(e, vieux, dire)
 }
 /// Dans les essais, ce qui changerait le PC est seulement noté. Une version livrée n'arrive jamais ici.
@@ -1735,6 +1753,14 @@ pub fn servir_admin(mots: &[String]) -> u32 {
         _ => 87,
     }
 }
+/// Tout ce qui copie dans « Program Files » doit passer par la question de Windows. Rendre la place ne copie rien.
+fn copie_refusee(e: &remplacer::Etat, vieille: bool, eleve: bool) -> bool {
+    eleve && match e {
+        remplacer::Etat::Nous => vieille,
+        remplacer::Etat::Autre(_) => false,
+        remplacer::Etat::Windows | remplacer::Etat::Abime => true,
+    }
+}
 /// Pour la phrase du panneau des réglages.
 pub fn mots_de_place(e: &remplacer::Etat, vieille: bool) -> &'static str {
     match e {
@@ -1779,6 +1805,25 @@ mod essais {
         assert_eq!(fusionner(&avant, vers(&[A, g(1), g(2), F, g(3), g(4)]), |_| false).len(), 6);
         // Une nouvelle partie se range avant la suivante.
         assert_eq!(fusionner(&vers(&[F, g(3)]), vers(&[A, g(1), F, g(3)]), |_| false).iter().map(|x| x.id.clone()).collect::<Vec<_>>(), [A, g(1), F, g(3)]);
+    }
+    #[test]
+    fn pas_de_copie_deja_administrateur() {
+        use remplacer::Etat::*;
+        let v = |eleve| [(Windows, false), (Abime, false), (Nous, true), (Nous, false), (Autre("x".into()), false)].map(|(e, vieille)| copie_refusee(&e, vieille, eleve));
+        assert_eq!(v(true), [true, true, true, false, false]);
+        assert_eq!(v(false), [false; 5]);
+    }
+    #[test]
+    fn un_dossier_retire_ne_revient_pas() {
+        let d = std::env::temp_dir().join(format!("opti-taches-parti-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (r, vu) = (Reglages::default(), std::cell::Cell::new(false));
+        // La première fois, il se crée.
+        garder_les_reglages(&r, &d, &vu);
+        assert!(d.join("taches.ini").is_file() && vu.get());
+        std::fs::remove_dir_all(&d).unwrap();
+        garder_les_reglages(&r, &d, &vu);
+        assert!(!d.exists());
     }
     #[test]
     fn sans_accents() {

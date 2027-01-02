@@ -21,12 +21,15 @@ const PATIENCE: Duration = Duration::from_secs(8);
 const VEILLE: Duration = Duration::from_secs(4);
 
 fn main() {
+    droits::bibliotheques_de_windows_seulement();
     let _ = unsafe { SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS) };
     let (mut chez, mut de_windows) = (String::new(), vec![]);
     let mut mots = std::env::args_os().skip(1).map(|m| m.to_string_lossy().into_owned());
     while let Some(m) = mots.next() {
         match m.as_str() {
             "--present" => return,
+            // Demandé par le relais lui-même, une fois que Windows lui a donné les droits.
+            "--celui-de-windows" => std::process::exit(!remplacer::celui_de_windows(&mots.collect::<Vec<_>>()) as i32),
             "--chez" => chez = mots.next().unwrap_or_default(),
             // Le chemin de son programme, puis ses réglages.
             remplacer::FIN => de_windows = mots.by_ref().collect(),

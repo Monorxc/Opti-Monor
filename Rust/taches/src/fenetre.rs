@@ -27,6 +27,8 @@ const BULLE: PCWSTR = w!("OptiMonorTachesBulle");
 const M_CHAMP: u32 = WM_APP + 2;
 /// Un autre exemplaire vient d'être lancé : viens devant, sur cette page.
 pub const M_MONTRER: u32 = WM_APP + 0x51;
+/// « --quitter » : fermer proprement, même ouvert en administrateur.
+pub const M_QUITTER: u32 = WM_APP + 0x52;
 
 thread_local! {
     static APPLI: RefCell<Option<Appli>> = const { RefCell::new(None) };
@@ -57,7 +59,7 @@ fn rendre_la_memoire() {
 pub struct Depart {
     pub donnees: PathBuf,
     pub page: Option<Page>,
-    /// Le relais attend ce signal : la première image, avec une vraie liste.
+    /// Le relais attend ce signal : la première image.
     pub pret: Option<String>,
     #[cfg(feature = "scenario")]
     pub scenario: Option<PathBuf>,
@@ -93,6 +95,8 @@ pub fn ouvrir(d: Depart) -> Result<()> {
         let f = CreateWindowExW(Default::default(), CLASSE, &HSTRING::from(crate::langue::t("Gestionnaire des tâches")), WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, CW_USEDEFAULT, CW_USEDEFAULT, 1100, 700, None, None, Some(i), None)?;
         // Ouvert en administrateur, il laisse quand même un exemplaire ordinaire l'appeler. Ce message ne fait que montrer la fenêtre.
         let _ = ChangeWindowMessageFilterEx(f, M_MONTRER, MSGFLT_ALLOW, None);
+        // Celui-ci ne fait que fermer : un administrateur n'a rien à perdre à l'entendre.
+        let _ = ChangeWindowMessageFilterEx(f, M_QUITTER, MSGFLT_ALLOW, None);
         let k = GetDpiForWindow(f) as f32 / 96.0;
         let (messager, nouvelles) = Messager::nouveau(f);
         let m = messager.clone();
@@ -117,13 +121,14 @@ pub fn ouvrir(d: Depart) -> Result<()> {
         }
         habiller(f);
         au_dessus(f);
-        let _ = ShowWindow(f, SW_SHOW);
-        let _ = SetForegroundWindow(f);
-        let _ = UpdateWindow(f);
+        // Avant la première image : les essais notent aussi le signal « prêt ».
         #[cfg(feature = "scenario")]
         if let Some(s) = d.scenario {
             crate::scenario::commencer(f, &s);
         }
+        let _ = ShowWindow(f, SW_SHOW);
+        let _ = SetForegroundWindow(f);
+        let _ = UpdateWindow(f);
         let mut m = MSG::default();
         while GetMessageW(&mut m, None, 0, 0).as_bool() {
             let _ = TranslateMessage(&m);
@@ -674,6 +679,8 @@ impl Appli {
 /// La première image est montrée : le relais peut s'en aller.
 fn dire_pret() {
     if let Some(n) = PRET.with(|p| p.borrow_mut().take()) {
+        #[cfg(feature = "scenario")]
+        crate::scenario::noter(&format!("prêt après {} relevés", avec(|a| a.releves).unwrap_or(0)));
         unsafe {
             if let Ok(e) = OpenEventW(EVENT_MODIFY_STATE, false, &HSTRING::from(n)) {
                 let _ = SetEvent(e);
@@ -743,9 +750,10 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                         t.montrer(dc, z);
                     }
                     a.minuteur(T_REPOS, 1500);
-                    a.releves > 0
+                    true
                 });
                 let _ = EndPaint(f, &p);
+                // Dès la première image, liste lue ou non : un PC à genoux la lit tard, et le relais ouvrirait alors aussi celui de Windows.
                 if montre == Some(true) {
                     dire_pret();
                 }
@@ -1050,7 +1058,7 @@ extern "system" fn recevoir(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 }
                 return LRESULT(0);
             }
-            WM_CLOSE => {
+            WM_CLOSE | M_QUITTER => {
                 garder_la_place(f);
                 let _ = DestroyWindow(f);
                 return LRESULT(0);

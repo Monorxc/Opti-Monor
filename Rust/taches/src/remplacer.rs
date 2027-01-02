@@ -33,13 +33,14 @@ pub enum Etat {
     Autre(String),
 }
 /// Ce qui a empêché le remplacement. Le code de fin de `--installer` est 10 plus sa place ici.
-pub const RATES: [&str; 6] = [
+pub const RATES: [&str; 7] = [
     mot("Un autre programme tient déjà la place du Gestionnaire de Windows : son réglage n'est pas touché."),
     mot("Windows n'a pas dit où ranger les programmes."),
     mot("La copie dans « Program Files » n'a pas réussi : rien n'a changé."),
-    mot("Le programme copié ne s'ouvre pas : un antivirus l'a sans doute arrêté. Celui de Windows reste en place."),
+    mot("Le programme copié ne s'ouvre pas : un antivirus l'a sans doute arrêté. Rien n'a changé."),
     mot("Windows n'a pas laissé écrire son réglage : il faut les droits d'administrateur."),
     mot("Windows n'a pas laissé effacer le réglage : il faut les droits d'administrateur."),
+    mot("Le gestionnaire installé ne s'ouvre plus : un antivirus l'a sans doute arrêté. Celui de Windows a repris sa place."),
 ];
 pub fn phrase(code: u32) -> &'static str {
     RATES.get((code as usize).wrapping_sub(10)).copied().unwrap_or(RATES[4])
@@ -83,9 +84,38 @@ pub fn etat() -> Etat {
     let entiers = dossier().is_some_and(|d| d.join(RELAIS).is_file() && d.join(TACHES).is_file());
     juger(reg::texte(HKEY_LOCAL_MACHINE, CLE, VALEUR).as_deref(), entiers)
 }
-/// Ceux de Program Files sont-ils les mêmes que ceux d'à côté ? Non : une mise à jour est passée.
-pub fn a_jour(source: &Path) -> bool {
-    dossier().is_some_and(|d| [RELAIS, TACHES].iter().all(|n| std::fs::read(source.join(n)).is_ok_and(|a| std::fs::read(d.join(n)).is_ok_and(|b| a == b))))
+/// La version écrite dans un programme (« FileVersion »).
+pub fn version(f: &Path) -> Option<[u32; 4]> {
+    use windows::Win32::Storage::FileSystem::*;
+    let f = HSTRING::from(f.as_os_str());
+    unsafe {
+        let n = GetFileVersionInfoSizeW(&f, None);
+        let mut v = vec![0u8; n as usize];
+        GetFileVersionInfoW(&f, None, n, v.as_mut_ptr() as _).ok()?;
+        let (mut p, mut l) = (std::ptr::null_mut(), 0);
+        if n == 0 || !VerQueryValueW(v.as_ptr() as _, w!("\\"), &mut p, &mut l).as_bool() {
+            return None;
+        }
+        let i = &*(p as *const VS_FIXEDFILEINFO);
+        Some([i.dwFileVersionMS >> 16, i.dwFileVersionMS & 0xffff, i.dwFileVersionLS >> 16, i.dwFileVersionLS & 0xffff])
+    }
+}
+/// Les programmes de `de` sont-ils plus récents que ceux de `que` ? Il en faut au moins un plus récent, et aucun plus ancien.
+fn plus_recents(de: &Path, que: &Path, version: &dyn Fn(&Path) -> Option<[u32; 4]>) -> bool {
+    let mut oui = false;
+    for n in [RELAIS, TACHES] {
+        let Some(a) = version(&de.join(n)) else { return false };
+        match version(&que.join(n)) {
+            Some(b) if a < b => return false,
+            Some(b) => oui |= a > b,
+            None => oui = true,
+        }
+    }
+    oui
+}
+/// Ceux d'à côté sont-ils d'une version plus récente que ceux de Program Files ?
+pub fn nouvelle_version(source: &Path) -> bool {
+    dossier().is_some_and(|d| plus_recents(source, &d, &version))
 }
 /// La ligne que Windows appellera. `chez` : le dossier d'Opti Monor, pour la langue et les réglages.
 fn ligne(relais: &Path, chez: &Path) -> String {
@@ -108,20 +138,15 @@ pub fn prendre(source: &Path, chez: &Path) -> Fait {
         avant = reg::texte(HKEY_LOCAL_MACHINE, CLE, VALEUR);
     }
     let d = dossier().ok_or(11u32)?;
-    copier(source, &d)?;
-    // Un antivirus les arrête parfois dès le premier lancement : mieux vaut le savoir maintenant.
-    for n in [RELAIS, TACHES] {
-        let marche = std::process::Command::new(d.join(n)).arg("--present").status().is_ok_and(|s| s.code() == Some(0));
-        if !marche {
-            if ici != Etat::Nous && ici != Etat::Abime {
-                let _ = std::fs::remove_dir_all(&d);
-            }
-            // Sinon la place reste à nous : le relais, s'il marche, ouvre celui de Windows.
-            else if n == RELAIS {
-                let _ = rendre();
-            }
-            return Err(13);
+    // Une copie plus récente que ce qu'il y a à côté reste : seule la ligne est redite (Opti Monor déplacé).
+    let garder = ici == Etat::Nous && plus_recents(&d, source, &version);
+    if let Err(c) = copier(if garder { &d } else { source }, &d, &se_lance) {
+        // Rien de neuf à copier, et le relais en place ne s'ouvre plus : Ctrl + Maj + Échap n'ouvrirait rien.
+        if c == 13 && meme_dossier(source, &d) && matches!(ici, Etat::Nous | Etat::Abime) && !se_lance(&d.join(RELAIS)) {
+            rendre()?;
+            return Err(16);
         }
+        return Err(c);
     }
     let ecrire = || -> Result<()> {
         if reg::ouvrir(HKEY_LOCAL_MACHINE, CLE, KEY_READ).is_none() {
@@ -138,25 +163,68 @@ pub fn prendre(source: &Path, chez: &Path) -> Fait {
     }
     Ok(())
 }
-fn copier(source: &Path, d: &Path) -> Fait {
+/// Un antivirus les arrête parfois dès le premier lancement : mieux vaut le savoir avant.
+fn se_lance(p: &Path) -> bool {
+    std::process::Command::new(p).arg("--present").status().is_ok_and(|s| s.code() == Some(0))
+}
+fn meme_dossier(a: &Path, b: &Path) -> bool {
+    a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy())
+}
+/// Lu, et tenu : tant qu'il est ouvert, personne ne peut l'écrire, le renommer ni l'effacer.
+fn tenir(p: &Path) -> std::io::Result<(std::fs::File, Vec<u8>)> {
+    use std::io::Read;
+    use std::os::windows::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new().read(true).share_mode(windows::Win32::Storage::FileSystem::FILE_SHARE_READ.0).open(p)?;
+    let mut o = vec![];
+    f.read_to_end(&mut o)?;
+    Ok((f, o))
+}
+/// Les deux neufs sont écrits à côté et essayés (`marche`) avant de toucher aux anciens : au moindre raté, les anciens restent.
+fn copier(source: &Path, d: &Path, marche: &dyn Fn(&Path) -> bool) -> Fait {
     const RATE: u32 = 12;
-    if source.to_string_lossy().eq_ignore_ascii_case(&d.to_string_lossy()) {
-        return Ok(());
+    let noms = [RELAIS, TACHES];
+    if meme_dossier(source, d) {
+        return if noms.iter().all(|n| marche(&d.join(n))) { Ok(()) } else { Err(13) };
     }
-    std::fs::create_dir_all(d).map_err(|_| RATE)?;
-    for n in [RELAIS, TACHES] {
-        let (neuf, place) = (d.join(format!("{n}.neuf")), d.join(n));
-        std::fs::copy(source.join(n), &neuf).map_err(|_| RATE)?;
-        let vieux = mettre_de_cote(&place);
-        if std::fs::rename(&neuf, &place).is_err() {
-            if let Some(v) = vieux {
-                let _ = std::fs::rename(v, &place);
+    // Les dossiers d'à côté peuvent être écrits sans droits : ce qui a été lu est ce qui est écrit, et rien ne change pendant ce temps.
+    let lus = [tenir(&source.join(RELAIS)).map_err(|_| RATE)?, tenir(&source.join(TACHES)).map_err(|_| RATE)?];
+    let existait = d.is_dir();
+    let neufs = noms.map(|n| d.join(format!("{n}.neuf")));
+    let essayer = || -> Fait {
+        std::fs::create_dir_all(d).map_err(|_| RATE)?;
+        for (neuf, lu) in neufs.iter().zip(&lus) {
+            std::fs::write(neuf, &lu.1).map_err(|_| RATE)?;
+        }
+        if neufs.iter().all(|n| marche(n)) { Ok(()) } else { Err(13) }
+    };
+    let echanger = || -> Fait {
+        let mut faits: Vec<(PathBuf, Option<PathBuf>)> = vec![];
+        for (n, neuf) in noms.iter().zip(&neufs) {
+            let place = d.join(n);
+            faits.push((place.clone(), mettre_de_cote(&place)));
+            if std::fs::rename(neuf, &place).is_err() {
+                // Les deux vont ensemble : tous les anciens reviennent.
+                for (place, vieux) in faits.iter().rev() {
+                    if let Some(v) = vieux {
+                        mettre_de_cote(place);
+                        let _ = std::fs::rename(v, place);
+                    }
+                }
+                return Err(RATE);
             }
-            return Err(RATE);
+        }
+        Ok(())
+    };
+    let r = essayer().and_then(|()| echanger());
+    if r.is_err() {
+        neufs.iter().for_each(|n| drop(std::fs::remove_file(n)));
+        // Les dossiers créés pour rien, s'ils sont vides.
+        if !existait {
+            let _ = std::fs::remove_dir(d).and_then(|()| d.parent().map_or(Ok(()), std::fs::remove_dir));
         }
     }
     balayer(d);
-    Ok(())
+    r
 }
 /// Un programme ouvert ne s'efface pas, mais se renomme. Le nouveau nom ne sert qu'une fois : ce que Windows effacera au prochain démarrage n'est jamais un fichier remis en place depuis.
 fn mettre_de_cote(p: &Path) -> Option<PathBuf> {
@@ -171,6 +239,17 @@ fn balayer(d: &Path) {
     for f in std::fs::read_dir(d).into_iter().flatten().flatten().map(|f| f.path()) {
         if f.extension().is_some_and(|e| e == "vieux") && std::fs::remove_file(&f).is_err() {
             let _ = unsafe { MoveFileExW(&HSTRING::from(f.as_os_str()), None, MOVEFILE_DELAY_UNTIL_REBOOT) };
+        }
+    }
+}
+/// Le dossier des deux programmes, puis « Opti Monor », seulement vides. Encore pleins à cause d'un programme ouvert : `plus_tard`, dans cet ordre.
+fn enlever_les_dossiers(d: &Path, plus_tard: &dyn Fn(&Path)) {
+    if std::fs::remove_dir(d).is_err() {
+        plus_tard(d);
+    }
+    if let Some(p) = d.parent() {
+        if std::fs::remove_dir(p).is_err() && d.exists() {
+            plus_tard(p);
         }
     }
 }
@@ -198,36 +277,50 @@ pub fn rendre() -> Fait {
             mettre_de_cote(&d.join(n));
         }
         balayer(&d);
-        if std::fs::remove_dir(&d).is_err() {
+        enlever_les_dossiers(&d, &|v| {
             use windows::Win32::Storage::FileSystem::*;
-            // Vide au prochain démarrage, sauf si le remplacement a été remis d'ici là : Windows n'efface pas un dossier plein.
-            let _ = unsafe { MoveFileExW(&HSTRING::from(d.as_os_str()), None, MOVEFILE_DELAY_UNTIL_REBOOT) };
-        }
-        // Seulement s'il est vide.
-        let _ = d.parent().map(std::fs::remove_dir);
+            // Au prochain démarrage, sauf si le remplacement a été remis d'ici là : Windows n'efface pas un dossier plein.
+            let _ = unsafe { MoveFileExW(&HSTRING::from(v.as_os_str()), None, MOVEFILE_DELAY_UNTIL_REBOOT) };
+        });
     }
     Ok(())
 }
-/// Ouvre celui de Windows, même quand sa place est prise. Lancé « à déboguer », Windows ne lit pas la valeur ci-dessus ; il est lâché aussitôt, et vit sa vie.
+/// Ouvre celui de Windows, même quand sa place est prise, d'abord comme d'habitude : avec ses droits. La question de Windows est alors posée pour ce programme-ci.
 pub fn celui_de_windows(mots: &[String]) -> bool {
+    let demander = || {
+        let Ok(exe) = std::env::current_exe() else { return false };
+        let tout: Vec<String> = std::iter::once("--celui-de-windows".to_string()).chain(mots.iter().cloned()).collect();
+        crate::droits::avec_les_droits(&exe, &tout, true) == Some(Some(0))
+    };
+    dans_l_ordre(crate::droits::admin(), |sans_demander| lancer_celui_de_windows(mots, sans_demander), demander)
+}
+/// Comme d'habitude d'abord. Les droits ordinaires (`lancer(true)`) seulement si la personne les refuse, ou si cela rate.
+fn dans_l_ordre(admin: bool, lancer: impl Fn(bool) -> std::result::Result<(), WIN32_ERROR>, demander: impl FnOnce() -> bool) -> bool {
+    match lancer(false) {
+        Ok(()) => true,
+        Err(_) if admin => false,
+        Err(e) => e == ERROR_ELEVATION_REQUIRED && demander() || lancer(true).is_ok(),
+    }
+}
+/// Lancé « à déboguer », Windows ne lit pas la valeur ci-dessus ; il est lâché aussitôt, et vit sa vie.
+fn lancer_celui_de_windows(mots: &[String], sans_demander: bool) -> std::result::Result<(), WIN32_ERROR> {
     let mut o = [0u16; 300];
     let n = unsafe { windows::Win32::System::SystemInformation::GetSystemDirectoryW(Some(&mut o)) } as usize;
     let exe = PathBuf::from(String::from_utf16_lossy(&o[..n.min(300)])).join("Taskmgr.exe");
     let mut l = crate::droits::large(&std::iter::once(format!("\"{}\"", exe.display())).chain(mots.iter().map(|m| if m.contains(' ') { format!("\"{m}\"") } else { m.clone() })).collect::<Vec<_>>().join(" "));
-    // Sans droits, il demanderait à être administrateur et Windows refuserait de l'ouvrir ainsi : il prend alors ceux de la personne.
-    let mut autour: Vec<u16> = std::env::vars().filter(|(k, _)| !k.eq_ignore_ascii_case("__COMPAT_LAYER")).chain((!crate::droits::admin()).then(|| ("__COMPAT_LAYER".into(), "RunAsInvoker".into()))).flat_map(|(k, v)| crate::droits::large(&format!("{k}={v}"))).collect();
+    // Sans droits, Windows refuse de l'ouvrir ainsi s'il réclame ceux d'administrateur : « RunAsInvoker » lui fait prendre ceux de la personne.
+    // Ce qu'il lancera ensuite héritera de cette variable : Windows ne laisse pas la lui retirer sans écrire dans sa mémoire.
+    let mut autour: Vec<u16> = std::env::vars().filter(|(k, _)| !k.eq_ignore_ascii_case("__COMPAT_LAYER")).chain(sans_demander.then(|| ("__COMPAT_LAYER".into(), "RunAsInvoker".into()))).flat_map(|(k, v)| crate::droits::large(&format!("{k}={v}"))).collect();
     autour.push(0);
     unsafe {
         let (si, mut pi) = (STARTUPINFOW { cb: size_of::<STARTUPINFOW>() as u32, ..Default::default() }, PROCESS_INFORMATION::default());
-        if CreateProcessW(&HSTRING::from(exe.as_os_str()), Some(PWSTR(l.as_mut_ptr())), None, None, false, DEBUG_ONLY_THIS_PROCESS | CREATE_UNICODE_ENVIRONMENT, Some(autour.as_ptr() as _), None, &si, &mut pi).is_err() {
-            return false;
-        }
+        CreateProcessW(&HSTRING::from(exe.as_os_str()), Some(PWSTR(l.as_mut_ptr())), None, None, false, DEBUG_ONLY_THIS_PROCESS | CREATE_UNICODE_ENVIRONMENT, Some(autour.as_ptr() as _), None, &si, &mut pi).map_err(|_| GetLastError())?;
         let _ = DebugSetProcessKillOnExit(false);
         let lache = DebugActiveProcessStop(pi.dwProcessId).is_ok();
         let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(pi.dwProcessId);
         let _ = CloseHandle(pi.hThread);
         let _ = CloseHandle(pi.hProcess);
-        lache
+        if lache { Ok(()) } else { Err(ERROR_GEN_FAILURE) }
     }
 }
 /// La page que Windows voulait ouvrir : « /7 /startup » mène au démarrage, comme depuis les Paramètres.
@@ -248,6 +341,136 @@ mod essais {
         assert_eq!(juger(Some("\"C:\\Sys internals\\PROCEXP64.EXE\""), true), Etat::Autre("C:\\Sys internals\\PROCEXP64.EXE".into()));
         assert_eq!(juger(Some("C:\\Sys internals\\procexp.exe /e"), true), Etat::Autre("C:\\Sys internals\\procexp.exe".into()));
         assert!(!est_la(Path::new("C:\\rien du tout\\x.exe")) && est_la(Path::new("ntsd.exe")));
+    }
+    #[test]
+    fn le_dossier_vide_part() {
+        let (b, _, d) = faux("dossiers");
+        let tard = std::cell::RefCell::new(vec![]);
+        let noter = |p: &Path| tard.borrow_mut().push(p.to_path_buf());
+        std::fs::create_dir_all(&d).unwrap();
+        enlever_les_dossiers(&d, &noter);
+        assert!(!d.parent().unwrap().exists() && tard.borrow().is_empty());
+        // Encore un fichier ouvert : les deux attendent le prochain démarrage.
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("ouvert.vieux"), "").unwrap();
+        enlever_les_dossiers(&d, &noter);
+        assert_eq!(*tard.borrow(), [d.clone(), d.parent().unwrap().to_path_buf()]);
+        std::fs::remove_dir_all(&b).unwrap();
+    }
+    #[test]
+    fn celui_de_windows_d_abord_comme_d_habitude() {
+        use std::cell::RefCell;
+        let jouer = |admin, premier: WIN32_ERROR, accord: bool| {
+            let fait = RefCell::new(vec![]);
+            let r = dans_l_ordre(admin, |sans| {
+                fait.borrow_mut().push(if sans { "ordinaire" } else { "habituel" });
+                if sans || premier == ERROR_SUCCESS { Ok(()) } else { Err(premier) }
+            }, || {
+                fait.borrow_mut().push("demande");
+                accord
+            });
+            (r, fait.into_inner())
+        };
+        assert_eq!(jouer(false, ERROR_SUCCESS, false), (true, vec!["habituel"]));
+        assert_eq!(jouer(false, ERROR_ELEVATION_REQUIRED, true), (true, vec!["habituel", "demande"]));
+        assert_eq!(jouer(false, ERROR_ELEVATION_REQUIRED, false), (true, vec!["habituel", "demande", "ordinaire"]));
+        // Un autre raté : inutile de déranger avec une question.
+        assert_eq!(jouer(false, ERROR_FILE_NOT_FOUND, true), (true, vec!["habituel", "ordinaire"]));
+        assert_eq!(jouer(true, ERROR_FILE_NOT_FOUND, true), (false, vec!["habituel"]));
+    }
+    #[test]
+    fn de_vraies_versions() {
+        let w = PathBuf::from(std::env::var("SystemRoot").unwrap()).join("System32");
+        assert!(version(&w.join("kernel32.dll")).is_some_and(|v| v[0] >= 10));
+        assert_eq!(version(&w.join("rien du tout.exe")), None);
+        // Dans ces faux programmes, le contenu est la version.
+        let (b, source, d) = faux("versions");
+        std::fs::create_dir_all(&d).unwrap();
+        let lire = |p: &Path| std::fs::read_to_string(p).ok().and_then(|s| s.parse().ok()).map(|v| [v, 0, 0, 0]);
+        let cas = |a: [&str; 2], c: [&str; 2]| {
+            for (n, (a, c)) in [RELAIS, TACHES].iter().zip(a.into_iter().zip(c)) {
+                std::fs::write(source.join(n), a).unwrap();
+                std::fs::write(d.join(n), c).unwrap();
+            }
+            plus_recents(&source, &d, &lire)
+        };
+        assert!(cas(["2", "2"], ["1", "1"]) && cas(["2", "1"], ["1", "1"]));
+        assert!(!cas(["1", "1"], ["1", "1"]), "la même version, même octets différents");
+        assert!(!cas(["1", "1"], ["2", "2"]) && !cas(["3", "1"], ["2", "2"]), "plus ancien : rien à proposer");
+        assert!(cas(["1", "1"], ["sans", "sans"]) && !cas(["sans", "sans"], ["1", "1"]));
+        std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Deux faux programmes dans des dossiers à nous.
+    fn faux(nom: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let b = std::env::temp_dir().join(format!("opti-taches-{nom}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&b);
+        let (source, d) = (b.join("source"), b.join("Opti Monor").join("Gestionnaire"));
+        std::fs::create_dir_all(&source).unwrap();
+        for n in [RELAIS, TACHES] {
+            std::fs::write(source.join(n), format!("neuf {n}")).unwrap();
+        }
+        (b, source, d)
+    }
+    fn contenu(d: &Path) -> Vec<String> {
+        let mut v: Vec<String> = std::fs::read_dir(d).into_iter().flatten().flatten().map(|f| format!("{} = {}", f.file_name().to_string_lossy(), std::fs::read_to_string(f.path()).unwrap())).collect();
+        v.sort();
+        v
+    }
+    /// Le neuf qui ne s'ouvre pas n'est jamais mis à la place de l'ancien.
+    #[test]
+    fn essaye_avant_l_echange() {
+        let (b, source, d) = faux("essai-avant");
+        // Rien d'installé : il ne reste rien, pas même les dossiers.
+        assert_eq!(copier(&source, &d, &|_| false), Err(13));
+        assert!(!d.parent().unwrap().exists() && b.exists());
+        std::fs::create_dir_all(&d).unwrap();
+        for n in [RELAIS, TACHES] {
+            std::fs::write(d.join(n), format!("vieux {n}")).unwrap();
+        }
+        let avant = contenu(&d);
+        // Le second ne s'ouvre pas : le premier ne change pas non plus.
+        let vus = std::cell::RefCell::new(vec![]);
+        assert_eq!(copier(&source, &d, &|p| {
+            vus.borrow_mut().push(p.file_name().unwrap().to_string_lossy().into_owned());
+            !p.to_string_lossy().ends_with("Taches.exe.neuf")
+        }), Err(13));
+        assert_eq!(*vus.borrow(), ["Taches-relais.exe.neuf", "Taches.exe.neuf"]);
+        assert_eq!(contenu(&d), avant);
+        assert_eq!(copier(&source, &d, &|_| true), Ok(()));
+        assert_eq!(contenu(&d), ["Taches-relais.exe = neuf Taches-relais.exe", "Taches.exe = neuf Taches.exe"]);
+        std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Pendant la copie, les deux sources ne peuvent être ni écrites, ni remplacées.
+    #[test]
+    fn sources_tenues() {
+        let (b, source, d) = faux("tenues");
+        let essais = std::cell::Cell::new(0);
+        assert_eq!(copier(&source, &d, &|_| {
+            for n in [RELAIS, TACHES] {
+                let s = source.join(n);
+                assert!(std::fs::write(&s, "pirate").is_err(), "écrit : {n}");
+                assert!(std::fs::rename(&s, source.join("parti")).is_err(), "renommé : {n}");
+                assert!(std::fs::remove_file(&s).is_err(), "effacé : {n}");
+                assert!(std::fs::read(&s).is_ok());
+                essais.set(essais.get() + 1);
+            }
+            true
+        }), Ok(()));
+        assert_eq!(essais.get(), 4);
+        assert_eq!(std::fs::read_to_string(d.join(TACHES)).unwrap(), "neuf Taches.exe");
+        // Après, ils sont de nouveau libres.
+        std::fs::write(source.join(TACHES), "après").unwrap();
+        std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Windows lance bien un programme qui finit par « .neuf ».
+    #[test]
+    fn un_neuf_se_lance() {
+        let (b, source, _) = faux("neuf");
+        let p = source.join("essai.exe.neuf");
+        std::fs::copy(std::env::current_exe().unwrap(), &p).unwrap();
+        assert!(std::process::Command::new(&p).arg("--list").output().unwrap().status.success());
+        assert!(!se_lance(&source.join(TACHES)), "un faux fichier n'est pas un programme");
+        std::fs::remove_dir_all(&b).unwrap();
     }
     #[test]
     fn ce_que_windows_ajoute() {

@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Wdk::Graphics::Direct3D::*;
-use windows::Wdk::System::SystemInformation::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::NetworkManagement::IpHelper::*;
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
@@ -84,11 +83,7 @@ pub struct Processeur {
 }
 impl Processeur {
     pub fn lire(&mut self, lent: &Mutex<Lent>) -> Perf {
-        // Repos, noyau (repos compris), programmes, deux autres, un compte : pour chaque cœur.
-        let mut o = vec![[0i64; 6]; 256];
-        let mut n = 0;
-        let ok = unsafe { NtQuerySystemInformation(SYSTEM_INFORMATION_CLASS(8), o.as_mut_ptr() as _, (o.len() * 48) as u32, &mut n) } == STATUS_SUCCESS;
-        let ici: Vec<(i64, i64)> = o[..if ok { (n as usize / 48).min(256) } else { 0 }].iter().map(|c| (c[0], c[1] + c[2])).collect();
+        let ici = temps_des_coeurs();
         let part = |r: i64, t: i64| if t <= 0 { 0.0 } else { (1.0 - r as f64 / t as f64).clamp(0.0, 1.0) as f32 * 100.0 };
         let mut p = Perf::default();
         if self.avant.len() == ici.len() {
@@ -111,6 +106,22 @@ impl Processeur {
         }
         p
     }
+}
+windows_core::link!("ntdll.dll" "system" fn NtQuerySystemInformationEx(quoi: i32, entree: *const core::ffi::c_void, taille_entree: u32, sortie: *mut core::ffi::c_void, taille: u32, ecrit: *mut u32) -> windows::Win32::Foundation::NTSTATUS);
+/// Le repos et le total de chaque cœur logique. Au-delà de 64, Windows les range en groupes : chacun se demande à part.
+fn temps_des_coeurs() -> Vec<(i64, i64)> {
+    let mut v = vec![];
+    for groupe in 0..unsafe { windows::Win32::System::Threading::GetActiveProcessorGroupCount() } {
+        // Repos, noyau (repos compris), programmes, deux autres, un compte : pour chaque cœur.
+        let mut o = [[0i64; 6]; 64];
+        let mut n = 0;
+        if unsafe { NtQuerySystemInformationEx(8, &groupe as *const u16 as _, 2, o.as_mut_ptr() as _, size_of_val(&o) as u32, &mut n) } != STATUS_SUCCESS {
+            // Un total sans tous les groupes serait faux.
+            return vec![];
+        }
+        v.extend(o[..(n as usize / 48).min(64)].iter().map(|c| (c[0], c[1] + c[2])));
+    }
+    v
 }
 /// Le nom du processeur, sa vitesse de base en MHz, ses cœurs et ses cœurs logiques. Lu une fois.
 pub fn processeur() -> (String, u32, u32, u32) {
@@ -473,10 +484,8 @@ pub fn suivre(c: &Consignes, vers: &Arc<Mutex<Lent>>) {
             poser(&mut |l| (l.gpu, l.cartes) = (progs.clone(), v.clone()));
         }
         let pas = Duration::from_millis(c.rythme.load(Ordering::Relaxed).max(500) as u64);
-        // Par petits bouts : la fin du programme ne l'attend pas.
-        while debut.elapsed() < pas && !c.fin.load(Ordering::Relaxed) {
-            std::thread::sleep((pas - debut.elapsed().min(pas)).min(Duration::from_millis(250)));
-        }
+        // Fenêtre réduite : plus un seul réveil jusqu'à son retour. La fin du programme sonne aussi.
+        c.dormir(debut + pas);
     }
 }
 
@@ -491,6 +500,13 @@ mod essais {
         let (p, c) = occuper(&[l(1, 0, "3D", 20.0), l(2, 0, "3D", 15.0), l(1, 1, "Copy", 60.0), l(1, 0, "3D", 5.0)]);
         assert_eq!((p[&1], p[&2]), (60.0, 15.0));
         assert_eq!(c[&10], [("Copy".to_string(), 60.0), ("3D".to_string(), 40.0)]);
+    }
+    #[test]
+    fn tous_les_coeurs() {
+        let n = unsafe { windows::Win32::System::Threading::GetActiveProcessorCount(windows::Win32::System::Threading::ALL_PROCESSOR_GROUPS) };
+        let v = temps_des_coeurs();
+        assert_eq!(v.len(), n as usize);
+        assert!(v.iter().all(|c| c.0 > 0 && c.1 >= c.0), "{v:?}");
     }
     /// Lecture seule, sur le vrai PC.
     #[test]

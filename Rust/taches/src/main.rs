@@ -79,12 +79,14 @@ fn deja_ouvert(d: &fenetre::Depart, a_la_suite: bool) -> bool {
         }
     }
 }
-/// Ferme proprement la fenêtre ouverte. 0 : fermée, ou il n'y en avait pas. 1 : toujours là après cinq secondes.
+/// Ferme proprement la fenêtre ouverte, même celle d'un administrateur. 0 : fermée, ou il n'y en avait pas. 1 : toujours là après cinq secondes.
 fn quitter() -> i32 {
     let fin = Instant::now() + Duration::from_secs(5);
     unsafe {
         let mut f = None;
         while let Ok(n) = FindWindowExW(None, f, fenetre::CLASSE, None) {
+            // Windows ne laisse pas passer une croix vers un administrateur, mais notre message à nous, si. La croix reste pour un exemplaire d'avant.
+            let _ = PostMessageW(Some(n), fenetre::M_QUITTER, WPARAM(0), LPARAM(0));
             let _ = PostMessageW(Some(n), WM_CLOSE, WPARAM(0), LPARAM(0));
             f = Some(n);
         }
@@ -112,7 +114,7 @@ fn place(quoi: &str) -> i32 {
     let source = remplacer::source(&ici, &chez);
     if quoi == "--etat" {
         let (c, s) = match remplacer::etat() {
-            Etat::Nous => (0, t("Ctrl + Maj + Échap ouvre ce gestionnaire.").to_string() + if remplacer::a_jour(&source) { "" } else { t(" Une version plus récente est prête.") }),
+            Etat::Nous => (0, t("Ctrl + Maj + Échap ouvre ce gestionnaire.").to_string() + if remplacer::nouvelle_version(&source) { t(" Une version plus récente est prête.") } else { "" }),
             Etat::Windows => (1, t("Ctrl + Maj + Échap ouvre celui de Windows.").into()),
             Etat::Autre(p) => (2, tf("Un autre programme tient déjà cette place (%1) : son réglage n'est pas touché.", &[&p])),
             Etat::Abime => (3, t("Un fichier du remplacement manque : remets-le en place, ou retire-le.").into()),
@@ -144,6 +146,10 @@ fn place(quoi: &str) -> i32 {
     }
 }
 fn main() {
+    droits::bibliotheques_de_windows_seulement();
+    if droits::admin() {
+        droits::pas_de_jonctions_des_autres();
+    }
     let exe = std::env::current_exe().unwrap_or_default();
     let mut d = fenetre::Depart::default();
     let (mut langue, mut donnees, mut quoi, mut a_la_suite) = (None, None, None, false);
@@ -156,7 +162,7 @@ fn main() {
             // Les textes n'y servent pas : inutile de lire la langue.
             "--faire" => std::process::exit(aide::servir(&mots.next().unwrap_or_default(), &mots.next().unwrap_or_default()) as i32),
             "--admin" => std::process::exit(appli::servir_admin(&mots.collect::<Vec<_>>()) as i32),
-            "--celui-de-windows" => std::process::exit(!remplacer::celui_de_windows(&[]) as i32),
+            "--celui-de-windows" => std::process::exit(!remplacer::celui_de_windows(&mots.collect::<Vec<_>>()) as i32),
             "--installer" | "--retirer" | "--etat" => quoi = Some(m),
             "--chez" => drop(CHEZ.set(mots.next().unwrap_or_default().into())),
             "--donnees" => donnees = mots.next().map(PathBuf::from),

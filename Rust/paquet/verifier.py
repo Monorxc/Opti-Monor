@@ -2,7 +2,7 @@
     python Rust/paquet/verifier.py <version> <ZIP> <installateur> <OptiMonorRust.exe>
     python Rust/paquet/verifier.py --essai        essaie ce contrôle lui-même, sur de faux fichiers
 Rend 1 au moindre doute, avec la raison."""
-import io, os, re, struct, sys, zipfile
+import io, os, re, struct, sys, zipfile, zlib
 
 RACINE = 'Opti Monor Rust/'
 LANCEUR = RACINE + 'Application/Lanceur/'
@@ -56,7 +56,7 @@ def lire(o, nom):
         fin = o.rfind(b'PK\x05\x06')
         verifier(fin + 22 + struct.unpack_from('<H', o, fin + 20)[0] == len(o), f"{nom} est coupé, ou a quelque chose à sa suite")
         return {n: z.read(n) for n in noms}
-    except zipfile.BadZipFile as e:
+    except (zipfile.BadZipFile, zlib.error) as e:
         raise Refus(f'{nom} est abîmé : {e}')
 
 
@@ -121,9 +121,15 @@ def essai():
         b = io.BytesIO()
         with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
             z.comment = b'0' * 40  # git archive écrit le numéro du commit à la fin
-            for n, o in f.items():
+            for n, o in sorted(f.items()):
                 z.writestr(n, o)
         return b.getvalue()
+
+    def abimer(o, ou):
+        """Un octet changé dans le contenu du premier fichier, pas dans sa date ou son nom : là, rien ne serait abîmé."""
+        i = zipfile.ZipFile(io.BytesIO(o)).infolist()[0]
+        n = i.header_offset + 30 + len(i.filename.encode()) + int(ou * (i.compress_size - 1))
+        return o[:n] + bytes([o[n] ^ 0xff]) + o[n + 1:]
 
     p = programme()
     bon = {n: p if n.endswith('.exe') else b'x' for n in ATTENDUS} | {LANCEUR + 'TrayCompact/TrayCompact-1.1.1.dll': p}
@@ -140,7 +146,9 @@ def essai():
         'paquet pas collé au programme': ('1.2.3', avec(), p + b'\0' * 8 + paquet, p),
         'installateur avec un autre programme': ('1.2.3', avec(), p + emballer(bon | {PROGRAMME: programme((1, 2, 2))}), p),
         'ZIP coupé': ('1.2.3', avec()[:-30], p + paquet, p),
-        'ZIP abîmé': ('1.2.3', avec()[:2000] + b'?' + avec()[2001:], p + paquet, p),
+        'ZIP abîmé au début': ('1.2.3', abimer(avec(), 0), p + paquet, p),
+        'ZIP abîmé au milieu': ('1.2.3', abimer(avec(), 0.5), p + paquet, p),
+        'ZIP abîmé à la fin': ('1.2.3', abimer(avec(), 1), p + paquet, p),
         'sans Depart.exe': ('1.2.3', sans(LANCEUR + 'Depart.exe'), p + paquet, p),
         'sans passerelle': ('1.2.3', paquet, p + paquet, p),
         "l'ancien programme": ('1.2.3', avec(plus={PASSERELLE: programme((1, 11, 6))}), p + paquet, p),

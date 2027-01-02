@@ -145,6 +145,7 @@ R_RUN=r'Software\Microsoft\Windows\CurrentVersion\Run'
 if act=='installer': r=installer()
 if act=='clics': r=clics()
 if act=='store': r=ouvrir_de_loin()
+if act=='ouvrir': os.startfile(P_['quoi']); r=attendre(lambda: [texte(f) for f in cadres()],30)
 if act=='protocoles': r=[x for x in P_['noms'] if protocole(x)]
 if act=='gestionnaire': r=gestionnaire()
 if act=='registre': r=registre()

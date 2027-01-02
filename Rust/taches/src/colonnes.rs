@@ -17,7 +17,7 @@ pub struct Colonne {
 /// Ce que la souris tire.
 pub enum Tire {
     /// Le bord entre deux colonnes : où il a été pris, et leurs places à ce moment-là. L'une cède à l'autre.
-    Bord { x: f32, gauche: usize, avant: Vec<(usize, f32)> },
+    Bord { x: f32, gauche: usize, avant: Vec<(usize, f32)>, depart: Vec<Voulue> },
     /// Un titre, pour changer l'ordre : la colonne devant laquelle il ira ; rien : à la fin.
     Titre { n: usize, devant: Option<usize> },
 }
@@ -37,7 +37,7 @@ const MINI_NOM: f32 = 120.0;
 fn depart(page: Page) -> Vec<Depart> {
     let c = |n, titre, w, part, droite, des| Depart { n, titre, w, part, droite, des };
     match page {
-        Page::Programmes => vec![c(0, mot("Nom"), 0.0, 1.0, false, 0.0), c(1, mot("Processeur"), 86.0, 0.0, true, 0.0), c(2, mot("Mémoire"), 104.0, 0.0, true, 0.0), c(3, mot("Disque"), 96.0, 0.0, true, 0.0), c(4, mot("Réseau"), 96.0, 0.0, true, 640.0), c(5, mot("Carte graphique"), 104.0, 0.0, true, 560.0)],
+        Page::Programmes => vec![c(0, mot("Nom"), 0.0, 1.0, false, 0.0), c(1, mot("Processeur"), 86.0, 0.0, true, 0.0), c(2, mot("Mémoire"), 104.0, 0.0, true, 0.0), c(3, mot("Lu et écrit"), 96.0, 0.0, true, 0.0), c(4, mot("Réseau"), 96.0, 0.0, true, 640.0), c(5, mot("Carte graphique"), 104.0, 0.0, true, 560.0)],
         Page::Details => vec![c(0, mot("Nom"), 0.0, 1.0, false, 0.0), c(1, "PID", 66.0, 0.0, true, 0.0), c(2, mot("Compte"), 128.0, 0.0, false, 700.0), c(3, mot("Processeur"), 86.0, 0.0, true, 0.0), c(4, mot("Mémoire"), 104.0, 0.0, true, 0.0), c(5, mot("Fils"), 58.0, 0.0, true, 780.0), c(6, mot("Ligne de commande"), 0.0, 1.3, false, 620.0)],
         Page::Demarrage => vec![c(0, mot("Nom"), 0.0, 1.2, false, 0.0), c(1, mot("Éditeur"), 0.0, 1.0, false, 560.0), c(2, mot("Pour"), 128.0, 0.0, false, 640.0), c(3, mot("S'ouvre avec Windows"), 172.0, 0.0, true, 0.0)],
         Page::Services => vec![c(0, mot("Nom"), 0.0, 1.6, false, 0.0), c(1, mot("Nom court"), 0.0, 1.0, false, 640.0), c(2, mot("État"), 110.0, 0.0, false, 0.0), c(3, mot("Démarre"), 118.0, 0.0, false, 0.0), c(4, "PID", 66.0, 0.0, true, 700.0)],
@@ -47,8 +47,8 @@ fn depart(page: Page) -> Vec<Depart> {
 /// Toutes les colonnes de la page, dans l'ordre voulu : le nom d'abord, puis celles qu'un fichier ancien ne connaît pas, à la fin.
 fn completer(base: &[Depart], voulues: &[Voulue]) -> Vec<Voulue> {
     let mut v: Vec<Voulue> = vec![];
-    let nom = Voulue { n: 0, w: 0.0, montre: true };
-    for c in [nom].iter().chain(voulues).copied().chain(base.iter().map(|b| Voulue { n: b.n, w: 0.0, montre: true })) {
+    let nom = Voulue { n: 0, w: 0.0, montre: true, force: false };
+    for c in [nom].iter().chain(voulues).copied().chain(base.iter().map(|b| Voulue { n: b.n, w: 0.0, montre: true, force: false })) {
         if base.iter().any(|b| b.n == c.n) && !v.iter().any(|x| x.n == c.n) {
             v.push(c);
         }
@@ -59,16 +59,32 @@ fn completer(base: &[Depart], voulues: &[Voulue]) -> Vec<Voulue> {
 fn disposer(base: &[Depart], voulues: &[Voulue], x: f32, w: f32, large: f32) -> Vec<Colonne> {
     let v: Vec<(Depart, f32)> = completer(base, voulues).iter().filter(|c| c.montre).filter_map(|c| {
         let b = *base.iter().find(|b| b.n == c.n)?;
-        (large >= b.des).then_some((b, if c.w > 0.0 { c.w.max(MINI) } else { b.w }))
+        (c.force || large >= b.des).then_some((b, if c.w > 0.0 { c.w.max(MINI) } else { b.w }))
     }).collect();
     let fixe: f32 = v.iter().map(|c| c.1).sum();
     let souples = v.iter().filter(|c| c.1 == 0.0).count().saturating_sub(1) as f32;
-    let serre = ((w - MINI_NOM - souples * MINI) / fixe.max(1.0)).clamp(0.1, 1.0);
-    let reste = w - fixe * serre;
+    let place = w - MINI_NOM - souples * MINI;
+    // Aucune sous son minimum tant qu'il y a la place : celles qui y sont ne cèdent plus rien, les autres se resserrent.
+    let fixes: Vec<f32> = v.iter().map(|c| c.1).filter(|w| *w > 0.0).collect();
+    let tient = place >= fixes.len() as f32 * MINI;
+    let mut serre = (place / fixe.max(1.0)).clamp(0.1, 1.0);
+    while tient && serre < 1.0 {
+        let (bloquees, libres): (Vec<f32>, Vec<f32>) = fixes.iter().partition(|w| **w * serre <= MINI);
+        let neuf = ((place - bloquees.len() as f32 * MINI) / libres.iter().sum::<f32>().max(1.0)).clamp(0.0, 1.0);
+        if neuf >= serre - 0.0001 {
+            break;
+        }
+        serre = neuf;
+    }
+    let large_de = |voulu: f32| if tient { (voulu * serre).max(MINI) } else { voulu * serre };
+    let reste = w - fixes.iter().map(|w| large_de(*w)).sum::<f32>();
     let parts: f32 = v.iter().filter(|c| c.1 == 0.0).map(|c| c.0.part).sum();
+    let part_nom = v.iter().find(|c| c.0.n == 0).map_or(0.0, |c| c.0.part);
+    // Le nom garde son minimum, même quand une autre colonne sans largeur à elle demande sa part.
+    let nom = (reste * part_nom / parts.max(0.1)).max(MINI_NOM.min(reste));
     let mut x = x;
     v.into_iter().map(|(b, voulu)| {
-        let w = if voulu > 0.0 { voulu * serre } else { (reste * b.part / parts.max(0.1)).max(40.0) };
+        let w = if voulu > 0.0 { large_de(voulu) } else if b.n == 0 { nom } else { ((reste - nom) * b.part / (parts - part_nom).max(0.1)).max(40.0) };
         x += w;
         Colonne { n: b.n, titre: l(b.titre), x: x - w, w, droite: b.droite }
     }).collect()
@@ -82,6 +98,18 @@ fn tirer(avant: &[(usize, f32)], i: usize, d: f32) -> Vec<(usize, f32)> {
         let (a, b) = ((mini(v[i].0) - v[i].1).min(0.0), (v[i + 1].1 - mini(v[i + 1].0)).max(0.0));
         let d = d.clamp(a, b);
         (v[i].1, v[i + 1].1) = (v[i].1 + d, v[i + 1].1 - d);
+    }
+    v
+}
+/// Ce que la personne veut après avoir tiré un bord : seules les deux colonnes touchées changent. `avant`, `neuves` : les largeurs vues.
+fn retenir(base: &[Depart], depart: &[Voulue], avant: &[(usize, f32)], neuves: &[(usize, f32)]) -> Vec<Voulue> {
+    // Une largeur choisie est celle d'une fenêtre large : dans une étroite, elle se voit resserrée d'autant.
+    let voulu = |n: usize| depart.iter().find(|c| c.n == n).map_or(0.0, |c| if c.w > 0.0 { c.w.max(MINI) } else { base.iter().find(|b| b.n == n).map_or(0.0, |b| b.w) });
+    let serre = avant.iter().filter(|c| c.0 != 0 && voulu(c.0) > 0.0).map(|c| c.1 / voulu(c.0)).fold(1.0f32, f32::min).max(0.1);
+    let mut v = depart.to_vec();
+    for (a, b) in avant.iter().zip(neuves).filter(|(a, b)| a.0 != 0 && (a.1 - b.1).abs() >= 0.5) {
+        let w = voulu(a.0);
+        v.iter_mut().filter(|c| c.n == a.0).for_each(|c| c.w = if w > 0.0 { w * b.1 / a.1.max(1.0) } else { b.1 / serre }.round());
     }
     v
 }
@@ -140,7 +168,7 @@ impl Appli {
             self.vouloir(v);
             return self.garder();
         }
-        self.tire = Some(Tire::Bord { x, gauche, avant: c.iter().map(|c| (c.n, c.w)).collect() });
+        self.tire = Some(Tire::Bord { x, gauche, avant: c.iter().map(|c| (c.n, c.w)).collect(), depart: self.voulues() });
         self.tout();
     }
     /// Vrai si la souris tire une colonne : rien d'autre ne la suit.
@@ -153,19 +181,9 @@ impl Appli {
         }
         match &self.tire {
             None => false,
-            Some(Tire::Bord { x: de, gauche, avant }) => {
-                let d = x - de;
-                if d.abs() >= 1.0 || self.voulues().iter().any(|c| c.w > 0.0) {
-                    let neuves = tirer(avant, *gauche, d);
-                    let mut v = self.voulues();
-                    // Toutes les largeurs sont retenues : seules les deux voisines bougent. Le nom prend toujours ce qui reste.
-                    for c in v.iter_mut().filter(|c| c.n != 0) {
-                        if let Some(l) = neuves.iter().find(|l| l.0 == c.n) {
-                            c.w = l.1.round();
-                        }
-                    }
-                    self.vouloir(v);
-                }
+            Some(Tire::Bord { x: de, gauche, avant, depart: d }) => {
+                let v = retenir(&depart(self.page), d, avant, &tirer(avant, *gauche, x - de));
+                self.vouloir(v);
                 true
             }
             Some(Tire::Titre { n, .. }) => {
@@ -198,9 +216,11 @@ impl Appli {
         self.tout();
         true
     }
+    /// Cocher montre une colonne même dans une fenêtre étroite ; décocher la cache.
     pub fn montrer_colonne(&mut self, n: usize) {
+        let vue = self.colonnes().iter().any(|c| c.n == n);
         let mut v = self.voulues();
-        v.iter_mut().filter(|c| c.n == n && n != 0).for_each(|c| c.montre = !c.montre);
+        v.iter_mut().filter(|c| c.n == n && n != 0).for_each(|c| (c.montre, c.force) = (!vue, !vue));
         self.vouloir(v);
         self.garder();
     }
@@ -211,9 +231,14 @@ impl Appli {
         if base.is_empty() || !r(z.x, z.y, z.w, liste.y - z.y).contient(x, y) {
             return None;
         }
+        let vues = self.colonnes();
+        // La case dit ce qui se voit. Une de plus doit pouvoir tenir à côté du nom, au plus serré.
+        let tient = liste.w - 12.0 >= MINI_NOM + vues.len() as f32 * MINI;
         let mut v: Vec<Ligne> = self.voulues().iter().filter_map(|c| {
             let b = base.iter().find(|b| b.n == c.n)?;
-            Some(Ligne::nouvelle(l(b.titre), "", '\0', Geste::Montrer(c.n)).coche(c.montre).si(c.n != 0))
+            let vue = vues.iter().any(|x| x.n == c.n);
+            let raison = if vue || tient { "" } else { l("Fenêtre trop étroite") };
+            Some(Ligne::nouvelle(l(b.titre), raison, '\0', Geste::Montrer(c.n)).coche(vue).si(c.n != 0 && (vue || tient)))
         }).collect();
         v.extend([Ligne::trait_(), Ligne::nouvelle(l("Remettre comme au départ"), "", '\0', Geste::ColonnesDepart).si(!self.reglages.colonnes[self.page as usize].is_empty())]);
         Some(v)
@@ -225,7 +250,45 @@ mod essais {
     use super::*;
     const PAGES: [Page; 4] = [Page::Programmes, Page::Details, Page::Demarrage, Page::Services];
     fn voulue(n: usize, w: f32, montre: bool) -> Voulue {
-        Voulue { n, w, montre }
+        Voulue { n, w, montre, force: false }
+    }
+    /// Cochée exprès : elle se voit à toute largeur, et le nom garde sa place.
+    #[test]
+    fn cochee_se_voit() {
+        for p in PAGES {
+            let base = depart(p);
+            let v: Vec<Voulue> = base.iter().map(|b| Voulue { n: b.n, w: 0.0, montre: true, force: true }).collect();
+            // Juste assez large pour toutes au plus serré.
+            let mini = MINI_NOM + (base.len() - 1) as f32 * MINI;
+            for w in [mini, mini + 30.0, 560.0, 800.0, 1200.0f32] {
+                let c = disposer(&base, &v, 0.0, w, w + 12.0);
+                assert_eq!(c.len(), base.len(), "{w}");
+                let fin = c.last().unwrap();
+                assert!((fin.x + fin.w - w).abs() < 1.0, "{w} : {}", fin.x + fin.w);
+                assert!(c[0].w >= MINI_NOM - 1.0 && c.iter().all(|c| c.w >= 39.0), "{w} : {:?}", c.iter().map(|c| c.w).collect::<Vec<_>>());
+            }
+        }
+        // Sans l'avoir cochée, une fenêtre étroite la cache toujours.
+        assert!(disposer(&depart(Page::Programmes), &[], 0.0, 500.0, 512.0).iter().all(|c| c.n != 4));
+    }
+    #[test]
+    fn tirer_dans_une_fenetre_etroite() {
+        let base = depart(Page::Details);
+        let d = completer(&base, &[]);
+        let largeurs = |v: &[Voulue]| disposer(&base, v, 0.0, 340.0, 352.0).iter().map(|c| (c.n, c.w)).collect::<Vec<_>>();
+        let avant = largeurs(&d);
+        assert!(avant.iter().any(|c| c.0 == 1 && c.1 < 66.0), "resserrées : {avant:?}");
+        // Le bord entre « Processeur » et « Mémoire ».
+        let i = avant.iter().position(|c| c.0 == 3).unwrap();
+        let neuves = tirer(&avant, i, 10.0);
+        let v = retenir(&base, &d, &avant, &neuves);
+        assert_eq!(v.iter().filter(|c| c.w > 0.0).map(|c| c.n).collect::<Vec<_>>(), [3, 4]);
+        let apres = largeurs(&v);
+        for (a, b) in apres.iter().zip(&neuves) {
+            assert!((a.1 - b.1).abs() < 1.5, "{apres:?} {neuves:?}");
+        }
+        // Revenu au point de départ : rien n'est retenu.
+        assert_eq!(retenir(&base, &d, &avant, &tirer(&avant, i, 0.0)), d);
     }
     #[test]
     fn tout_tient_a_toutes_les_largeurs() {
