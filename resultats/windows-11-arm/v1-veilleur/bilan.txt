@@ -1,0 +1,82 @@
+début v1 veilleur, essai 4
+
+===== Préparer la machine
+16:56:29 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+16:56:30 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+16:56:30 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+16:57:02 service (0, 'Running') identité 0
+16:57:03 SYSTEM 0 0
+16:57:03    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+16:57:19 session 1 sur la console, en 16.7 s
+16:57:19 OK     une vraie session s'ouvre 
+16:57:45 droits 0
+16:57:46 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+16:58:32 OK     refus tant que la barre ne tient pas la place 6
+16:59:15 OK     la barre remplace l'Explorateur, comme aujourd'hui 42.9
+16:59:16 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+
+===== W1-veilleur pendant que Paramètres est ouvert
+16:59:53 session fermée 0.0
+16:59:55    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+16:59:57 session 4 sur la console, en 1.6 s
+   programmes ouverts, en secondes après userinit :
+        -0.25 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.23 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.01 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.11 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.14 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 12784 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.32 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 12784 
+         0.35 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.40 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.56 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.77 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 12676 131160 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.77 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.81 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 12676 131160 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
+         0.88 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 12676 131160 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.89 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 12676 131160 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+16:59:57    BUREAU LÀ 1.2 s après userinit ; explorer.exe ouvert à None
+17:00:05 ouvert 0.0 à 9
+17:00:15 avant le veilleur ['Progman', 'ShellAppRuntime.exe', '']
+17:01:06 [(20, 'rien', 'ShellAppRuntime.exe'), (23, 'rien', 'ShellAppRuntime.exe'), (25, 'rien', 'ShellAppRuntime.exe'), (27, 'rien', 'ShellAppRuntime.exe'), (29, 'rien', 'ShellAppRuntime.exe'), (31, 'rien', 'ShellAppRuntime.exe'), (33, 'rien', 'ShellAppRuntime.exe'), (35, 'rien', 'ShellAppRuntime.exe'), (38, 'rien', 'ShellAppRuntime.exe'), (40, 'rien', 'ShellAppRuntime.exe'), (42, 'rien', 'ShellAppRuntime.exe'), (45, 'rien', 'ShellAppRuntime.exe'), (47, 'rien', 'ShellAppRuntime.exe'), (49, 'rien', 'ShellAppRuntime.exe'), (51, 'rien', 'ShellAppRuntime.exe'), (54, 'rien', 'ShellAppRuntime.exe'), (56, 'rien', 'ShellAppRuntime.exe'), (59, 'rien', 'ShellAppRuntime.exe'), (61, 'rien', 'ShellAppRuntime.exe'), (63, 'rien', 'ShellAppRuntime.exe'), (65, 'rien', 'ShellAppRuntime.exe'), (67, 'rien', 'ShellAppRuntime.exe'), (69, 'rien', 'ShellAppRuntime.exe')]
+17:01:06 photo W1 [True, 1024, 768, 'couleurs', 71, 'noir', 0.24]
+17:01:08 ECHEC  W1-veilleur pendant que Paramètres est ouvert : la barre reste, l'Explorateur n'est pas ouvert ([(33, 'barre.exe', '"C:\\Windows\\explorer.exe"'), (33, 'svchost.exe', 'C:\\Windows\\explorer.exe /factory,{682159d9-c321-47ca-b3f1-30e36b2ec8b9} -Embedding'), (53, 'barre.exe', '"C:\\Windows\\explorer.exe"')], ["01/01 17:00:28.011 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur", "01/01 17:00:36.122 essai 1 : l'Explorateur ne tient pas encore la place", "01/01 17:00:56.266 essai 2 : l'Explorateur ne tient pas encore la place"], '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', None)
+17:01:34 ECHEC  W1-veilleur pendant que Paramètres est ouvert : la tâche a bien tourné, et rendu 0 {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T17:00:56.0000000-08:00', 'etat': 'Running', 'resultat': 267009, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+17:04:55 ECHEC  la barre reprend la place avant le cas suivant 
+  
+      depart.log
+      01/01 16:59:58.224 la barre tient la place après 1394 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 17:00:12.163 programmes du démarrage : 9 demandés
+      01/01 17:00:28.011 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur
+      01/01 17:00:36.122 essai 1 : l'Explorateur ne tient pas encore la place
+      01/01 17:00:56.266 essai 2 : l'Explorateur ne tient pas encore la place
+      01/01 17:01:41.484 veilleur : aucun bureau après l'ouverture de la session (SOuvre) : l'Explorateur
+      01/01 17:02:01.664 essai 1 : l'Explorateur ne tient pas encore la place
+      01/01 17:02:21.839 essai 2 : l'Explorateur ne tient pas encore la place
+  
+      barre.log
+      01/01 16:58:34 l'Explorateur garde sa place pour l'instant : Demarrage
+      01/01 16:59:14 icônes près de l'heure : 1 sur 1 non redonnées par leur programme (SecurityHealthSystray.exe), montrées telles que Windows les a gardées
+      01/01 16:59:15 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 16:59:15 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 16:59:15 annonces de fichiers : elles circulent
+      01/01 16:59:52 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      01/01 16:59:57 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 16:59:57 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      01/01 16:59:57 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 16:59:57 annonces de fichiers : elles circulent
+      01/01 16:59:58 une application du Store demandée par un autre programme : elle va se montrer
+      01/01 16:59:59 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      01/01 17:00:04 la copie ou la question du bureau est finie
+      01/01 17:01:39 l'Explorateur manque : il est relancé
+
+===== BILAN
+4 réussis, 3 ratés
+   raté : W1-veilleur pendant que Paramètres est ouvert : la barre reste, l'Explorateur n'est pas ouvert
+   raté : W1-veilleur pendant que Paramètres est ouvert : la tâche a bien tourné, et rendu 0
+   raté : la barre reprend la place avant le cas suivant
+17:04:57 session fermée 0.0
+code de fin : 0
