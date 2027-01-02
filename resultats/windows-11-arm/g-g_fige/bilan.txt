@@ -1,0 +1,66 @@
+début g g_fige, essai 8
+21:42:08 Windows Microsoft Windows 11 Enterprise
+21:42:09 OK     posé (0, 'Done.')
+21:42:13 OK     figé une seule fois, essai 1 : celui de Windows vient tout seul ('Taches.exe', 4.17)
+21:42:15 fige-0-1 | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), False)]
+21:42:38 photo fige-0-1 {X=0,Y=0,Width=1024,Height=768}
+21:42:38 ECHEC     et se voit en entier, essai 1 (0.0, 0.0)
+21:42:40 OK        la demande suivante, sans panne, ouvre un Gestionnaire qui marche, essai 1 (1.56, 2, 0)
+21:42:45 OK     figé une seule fois, essai 2 : celui de Windows vient tout seul ('Taches.exe', 3.96)
+21:42:47 fige-0-2 | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), False)]
+21:43:09 photo fige-0-2 {X=0,Y=0,Width=1024,Height=768}
+21:43:09 ECHEC     et se voit en entier, essai 2 (0.0, 0.0)
+21:43:11 OK        la demande suivante, sans panne, ouvre un Gestionnaire qui marche, essai 2 (1.56, 2, 0)
+21:43:15 OK     figé une seule fois, essai 3 : celui de Windows vient tout seul ('Taches.exe', 3.99)
+21:43:17 fige-0-3 | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), False)]
+21:43:40 photo fige-0-3 {X=0,Y=0,Width=1024,Height=768}
+21:43:40 ECHEC     et se voit en entier, essai 3 (0.0, 0.0)
+21:43:41 OK        la demande suivante, sans panne, ouvre un Gestionnaire qui marche, essai 3 (1.55, 2, 0)
+21:43:50 réglages C:\essai\Donnees\taches\taches.ini theme=0
+devant=0
+rythme=1000
+page=0
+fenetre=0,10,1024,700
+tri0=0
+tri1=0
+tri2=0
+t
+21:43:54 OK     figé une seule fois, essai 1 (« toujours au premier plan ») : celui de Windows vient tout seul ('Taches.exe', 3.99)
+21:43:56 fige-1-1 | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), True)]
+21:44:18 photo fige-1-1 {X=0,Y=0,Width=1024,Height=768}
+21:44:18 ECHEC     et se voit en entier, essai 1 (« toujours au premier plan ») (0.0, 0.0)
+21:44:23 OK     figé une seule fois, essai 2 (« toujours au premier plan ») : celui de Windows vient tout seul ('Taches.exe', 4.01)
+21:44:25 fige-1-2 | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), True)]
+21:44:47 photo fige-1-2 {X=0,Y=0,Width=1024,Height=768}
+21:44:47 ECHEC     et se voit en entier, essai 2 (« toujours au premier plan ») (0.0, 0.0)
+21:44:52 OK     figé une seule fois, essai 3 (« toujours au premier plan ») : celui de Windows vient tout seul ('Taches.exe', 3.99)
+21:44:54 fige-1-3 | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), True)]
+21:45:16 photo fige-1-3 {X=0,Y=0,Width=1024,Height=768}
+21:45:16 ECHEC     et se voit en entier, essai 3 (« toujours au premier plan ») (0.0, 0.0)
+
+===== Figé à chaque ouverture
+21:45:21 Ctrl + Maj + Échap demande 1 : celui de Windows après 4.04 | fenêtres à nous 1
+21:45:23 fige-toujours-Ctrl | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), True)]
+21:45:45 photo fige-toujours-Ctrl {X=0,Y=0,Width=1024,Height=768}
+21:45:45 OK     figé à chaque fois, Ctrl + Maj + Échap : celui de Windows s'ouvre dès la première demande [4.04]
+21:45:49 taskmgr.exe demande 1 : celui de Windows après 4.03 | fenêtres à nous 1
+21:45:51 fige-toujours-taskmgr.exe | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), True)]
+21:46:14 photo fige-toujours-taskmgr.exe {X=0,Y=0,Width=1024,Height=768}
+21:46:14 OK     figé à chaque fois, taskmgr.exe : celui de Windows s'ouvre dès la première demande [4.03]
+21:46:18 LaunchTM, comme Ctrl + Alt + Suppr demande 1 : celui de Windows après 4.14 | fenêtres à nous 1
+21:46:20 fige-toujours-LaunchTM | celui de Windows : part visible, titre (0.0, 0.0) (26, 26, 806, 616) devant True | le nôtre [((0, 10, 1024, 710), True)]
+21:46:43 photo fige-toujours-LaunchTM {X=0,Y=0,Width=1024,Height=768}
+21:46:43 OK     figé à chaque fois, LaunchTM, comme Ctrl + Alt + Suppr : celui de Windows s'ouvre dès la première demande [4.14]
+
+===== Sans panne : rien ne change
+21:46:51 OK     le nôtre reste seul, essai 1 ('Taches.exe', 0.12)
+21:46:58 OK     le nôtre reste seul, essai 2 ('Taches.exe', 0.11)
+21:47:05 OK     le nôtre reste seul, essai 3 ('Taches.exe', 0.1)
+
+===== Les autres sorties
+21:47:14 OK     « --celui-de-windows » l'ouvre 0
+21:47:15 OK     retiré : celui de Windows (0, 'Taskmgr.exe')
+
+===== BILAN
+18 réussis, 6 ratés
+code de fin : 0
