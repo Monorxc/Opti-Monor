@@ -1,0 +1,434 @@
+début v1 divers, essai 8
+
+===== Préparer la machine
+21:35:05 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+21:35:05 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+21:35:05 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+21:35:34 service (0, 'Running') identité 0
+21:35:34 SYSTEM 0 0
+21:35:34    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+21:35:49 session 1 sur la console, en 15.3 s
+21:35:49 OK     une vraie session s'ouvre 
+21:36:14 droits 0
+21:36:17 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+21:36:56 OK     refus tant que la barre ne tient pas la place 6
+21:37:22 OK     la barre remplace l'Explorateur, comme aujourd'hui 25.6
+21:37:23 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+
+===== 1-ouverture
+21:37:24 session fermée 0.0
+21:37:26    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+21:37:28 session 4 sur la console, en 1.5 s
+21:37:48 ÉTAT 1-ouverture
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:48 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:10 Barre.exe<parti:36 SystemPropertiesPerformance.exe<parti:2 svchost.exe<services.exe:2 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 SecurityHealthSystray.exe<parti:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<parti:26 ctfmon.exe<svchost.exe:4 SearchProtocolHost.exe<SearchIndexer.exe:2 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+21:37:48 OK     1-ouverture : la barre tient la place, sans l'Explorateur {'guet': 1798868248.1585786, 'notre barre': 1798868248.1586246, 'notre barre répond': 1798868248.1587164, 'pixels': 1798868249.1905253, 'interface': 1798868249.220991, 'icones': 1798868249.2210186}
+   programmes ouverts, en secondes après userinit :
+        -0.17 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.16 sihost.exe                   < svchost.exe        sihost.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.08 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.04 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.07 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.13 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 10288 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.20 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.30 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 10288 
+         0.36 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.36 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.52 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.65 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 6408 65724 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.67 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 6408 65724 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in 
+         0.72 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 6408 65724 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.74 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 6408 65724 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.63 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --programmes --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.68 securityhealthsystray.exe    < depart.exe         C:\Windows\system32\SecurityHealthSystray.exe
+         2.09 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run.txt
+         2.13 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.19 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         2.34 rundll32.exe                 < svchost.exe        C:\Windows\System32\rundll32.exe shell32.dll,SHCreateLocalServerRunDll {9BA05972-F6A8-11CF-A442-00A0C90A8F39} -Embedding
+         2.43 smartscreen.exe              < svchost.exe        C:\Windows\System32\smartscreen.exe -Embedding
+         2.50 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-Run.txt
+         2.55 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.92 onedrive.exe                 < depart.exe         "C:\Users\essai\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
+         3.08 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000003D4;00000000000003D8; 
+         3.33 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run32.txt
+         3.36 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.47 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         3.48 filecoauth.exe               < svchost.exe        "C:\Users\essai\AppData\Local\Microsoft\OneDrive\26.228.1122.0005\FileCoAuth.exe" -Embedding
+         3.77 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\M-Demarrage.cmd" "
+         3.81 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.18 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.23 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Demarrage-lnk.txt
+         4.28 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.59 taskhostw.exe                < svchost.exe        taskhostw.exe
+         4.60 taskhostw.exe                < svchost.exe        taskhostw.exe
+         4.69 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\Users\essai\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\U-Demarrage.cmd" "
+         4.73 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.88 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         5.12 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Demarrage-lnk.txt
+         5.16 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.23 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.54 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce.txt
+         5.58 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.76 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Os /CV NuP4qe8eNUC8xJwj.1.0.0
+         5.78 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Apps /CV NuP4qe8eNUC8xJwj.1.0.0
+         5.99 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce-point.txt
+         6.03 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         6.66 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /q /c del /q "C:\Users\essai\AppData\Local\Microsoft\OneDrive\Update\OneDriveSetup.exe"
+         6.71 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         6.79 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         7.01 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /q /c del /q "C:\Users\essai\AppData\Local\Microsoft\OneDrive\StandaloneUpdater\OneDriveSetup.exe"
+         7.07 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         7.19 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+        16.95 searchprotocolhost.exe       < searchindexer.exe  "C:\Windows\System32\SearchProtocolHost.exe" Global\UsGthrFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014_ Global\UsGthrCtrlFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014 1 -2147483646 "Softwar
+21:37:48 OK     1-ouverture : explorer.exe n'a jamais été ouvert []
+21:37:48 photo 1-ouverture [True, 1024, 768, 'couleurs', 672, 'noir', 0.01]
+21:37:50    selon Windows {'M-Run': [(2.8, 'depart.exe')], 'U-Run': [(3.2, 'depart.exe')], 'M-Run32': [(4.0, 'depart.exe')], 'M-Demarrage': [(4.4, 'depart.exe')], 'M-Demarrage-lnk': [(4.9, 'depart.exe')], 'U-Demarrage': [(5.4, 'depart.exe')], 'U-Demarrage-lnk': [(5.8, 'depart.exe')], 'U-RunOnce': [(6.2, 'depart.exe')], 'U-RunOnce-point': [(6.7, 'depart.exe')]} attente 2
+21:37:50 OK     1-ouverture : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+21:37:51 OK     1-ouverture : prêt pour la prochaine fois {'Voulu': '1', 'Rates': None, 'Raison': None}
+
+===== La barre entière arrêtée net en pleine session (code 5)
+21:37:51 [1, 1, 1]
+21:38:04 ÉTAT après
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Home - File Explorer
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:53 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:5 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 svchost.exe<services.exe:2 SecurityHealthSystray.exe<parti:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<parti:25 ctfmon.exe<svchost.exe:4 SearchProtocolHost.exe<SearchIndexer.exe:2 userinit.exe<winlogon.exe:1 explorer.exe<parti:101 svchost.exe<services.exe:3 StartMenuExperienceHost.exe<svchost.exe:67 SearchHost.exe<svchost.exe:42 WidgetBoard.exe<svchost.exe:5 RuntimeBroker.exe<svchost.exe:9 svchost.exe<services.exe:3 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:34 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:71 RuntimeBroker.exe<svchost.exe:6 mobsync.exe<svchost.exe:3 dllhost.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['CabinetWClass', 'Home - File Explorer', [122, 70, 922, 670], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+21:38:04 OK     l'Explorateur revient 2.2
+21:38:04 OK     rien relancé {}
+21:38:04 valeur '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
+  
+      depart.log
+      01/01 21:37:29.049 la barre tient la place après 1278 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 21:37:42.728 programmes du démarrage : 9 demandés
+      01/01 21:37:51.879 Windows redemande une interface en pleine session : l'Explorateur
+  
+      barre.log
+      01/01 21:36:59 l'Explorateur garde sa place pour l'instant : Demarrage
+      01/01 21:37:18 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+      01/01 21:37:21 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:37:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:37:21 annonces de fichiers : elles circulent
+      01/01 21:37:23 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      01/01 21:37:28 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:37:28 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      01/01 21:37:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:37:28 annonces de fichiers : elles circulent
+
+===== Maj tenue
+21:38:05 session fermée 0.0
+21:38:09 session 5 sur la console, en 1.4 s
+21:38:16 ÉTAT Maj
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:47 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 conhost.exe<python.exe:1 explorer.exe<parti:47 rundll32.exe<svchost.exe:2 svchost.exe<services.exe:4 StartMenuExperienceHost.exe<svchost.exe:67 SearchHost.exe<svchost.exe:42 RuntimeBroker.exe<svchost.exe:8 WidgetBoard.exe<svchost.exe:5 svchost.exe<services.exe:4 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:34 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:12 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:67 ctfmon.exe<svchost.exe:4 RuntimeBroker.exe<svchost.exe:6 mobsync.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+21:38:16 OK     Maj tenue : l'Explorateur 2.4
+21:38:16 OK     Maj tenue : la prochaine fois reste la nôtre 
+  
+      depart.log
+      01/01 21:37:29.049 la barre tient la place après 1278 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 21:37:42.728 programmes du démarrage : 9 demandés
+      01/01 21:37:51.879 Windows redemande une interface en pleine session : l'Explorateur
+      01/01 21:38:09.686 Maj est enfoncée : l'Explorateur, cette fois-ci
+  
+      barre.log
+      01/01 21:38:09 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:38:09 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      01/01 21:38:09 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:38:09 annonces de fichiers : elles circulent
+      01/01 21:38:09 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+
+===== 3-après Maj
+21:38:17 session fermée 0.0
+21:38:21 session 7 sur la console, en 1.4 s
+21:38:41 ÉTAT 3-après Maj
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:48 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:34 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<parti:2 cmd.exe<parti:15 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 SecurityHealthSystray.exe<parti:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<parti:26 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+21:38:41 OK     3-après Maj : la barre tient la place, sans l'Explorateur {'guet': 1798868301.7199664, 'interface': 1798868301.7199988, 'icones': 1798868301.720003, 'notre barre': 1798868301.7200098, 'notre barre répond': 1798868301.72007, 'pixels': 1798868302.801627}
+   programmes ouverts, en secondes après userinit :
+        -0.19 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.19 sihost.exe                   < svchost.exe        sihost.exe
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.05 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.18 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.18 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 11048 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.32 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 11048 
+         0.38 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.47 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.57 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 10080 131162 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.58 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.60 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 10080 131162 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
+         0.65 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 10080 131162 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.67 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 10080 131162 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.53 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --programmes --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.56 securityhealthsystray.exe    < depart.exe         C:\Windows\system32\SecurityHealthSystray.exe
+         1.96 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run.txt
+         2.00 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.07 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         2.28 rundll32.exe                 < svchost.exe        C:\Windows\System32\rundll32.exe shell32.dll,SHCreateLocalServerRunDll {9BA05972-F6A8-11CF-A442-00A0C90A8F39} -Embedding
+         2.29 smartscreen.exe              < svchost.exe        C:\Windows\System32\smartscreen.exe -Embedding
+         2.37 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-Run.txt
+         2.41 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.79 onedrive.exe                 < depart.exe         "C:\Users\essai\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
+         3.09 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000374;0000000000000388; 
+         3.19 filecoauth.exe               < svchost.exe        "C:\Users\essai\AppData\Local\Microsoft\OneDrive\26.228.1122.0005\FileCoAuth.exe" -Embedding
+         3.20 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run32.txt
+         3.29 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.66 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\M-Demarrage.cmd" "
+         3.72 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.78 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         4.10 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Demarrage-lnk.txt
+         4.14 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.18 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.52 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\Users\essai\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\U-Demarrage.cmd" "
+         4.56 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.89 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.95 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Demarrage-lnk.txt
+         4.99 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.04 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.36 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce.txt
+         5.40 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.57 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce-point.txt
+         5.61 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+21:38:41 OK     3-après Maj : explorer.exe n'a jamais été ouvert []
+21:38:42 photo 3-après [True, 1024, 768, 'couleurs', 672, 'noir', 0.01]
+21:38:44    selon Windows {'M-Run': [(2.6, 'depart.exe')], 'U-Run': [(3.0, 'depart.exe')], 'M-Run32': [(3.8, 'depart.exe')], 'M-Demarrage': [(4.3, 'depart.exe')], 'M-Demarrage-lnk': [(4.7, 'depart.exe')], 'U-Demarrage': [(5.1, 'depart.exe')], 'U-Demarrage-lnk': [(5.6, 'depart.exe')], 'U-RunOnce': [(6.0, 'depart.exe')], 'U-RunOnce-point': [(6.2, 'depart.exe')]} attente 2
+21:38:44 OK     3-après Maj : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+21:38:45 OK     3-après Maj : prêt pour la prochaine fois {'Voulu': '1', 'Rates': None, 'Raison': None}
+
+===== Le bureau arrêté net : Windows redemande un shell
+21:38:45 [3828, 'Barre.exe', 1]
+21:39:10 ÉTAT après
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:5 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:32 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<parti:2 cmd.exe<parti:11 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:9 SecurityHealthSystray.exe<parti:2 rundll32.exe<svchost.exe:3 smartscreen.exe<svchost.exe:2 OneDrive.exe<parti:26 ctfmon.exe<svchost.exe:4 svchost.exe<services.exe:3 SearchHost.exe<svchost.exe:44 WidgetBoard.exe<svchost.exe:5 RuntimeBroker.exe<svchost.exe:8 svchost.exe<services.exe:3 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:33 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:61 RuntimeBroker.exe<svchost.exe:6 Barre.exe<Barre.exe:23 RuntimeBroker.exe<svchost.exe:10 RuntimeBroker.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+21:39:10 OK     un bureau est là ([True, True], ['Barre.exe', False, True], ['Progman', 'Barre.exe', 'le nôtre'])
+  
+      depart.log
+      01/01 21:37:29.049 la barre tient la place après 1278 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 21:37:42.728 programmes du démarrage : 9 demandés
+      01/01 21:37:51.879 Windows redemande une interface en pleine session : l'Explorateur
+      01/01 21:38:09.686 Maj est enfoncée : l'Explorateur, cette fois-ci
+      01/01 21:38:22.381 la barre tient la place après 1151 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 21:38:34.665 programmes du démarrage : 9 demandés
+      01/01 21:38:45.434 Windows redemande une interface en pleine session : l'Explorateur
+  
+      barre.log
+      01/01 21:36:59 l'Explorateur garde sa place pour l'instant : Demarrage
+      01/01 21:37:18 Windows avait déplacé des icônes du bureau : 6 déplacements défaits
+      01/01 21:37:21 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:37:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:37:21 annonces de fichiers : elles circulent
+      01/01 21:37:23 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      01/01 21:37:28 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:37:28 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      01/01 21:37:28 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:37:28 annonces de fichiers : elles circulent
+      01/01 21:38:09 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:38:09 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      01/01 21:38:09 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:38:09 annonces de fichiers : elles circulent
+      01/01 21:38:09 l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour
+      01/01 21:38:21 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:38:21 icônes de l'Explorateur non lues, le dernier relevé sert : l'Explorateur n'est pas là (0x80004005)
+      01/01 21:38:21 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:38:21 annonces de fichiers : elles circulent
+      01/01 21:38:45 le bureau s'est arrêté (code 0x5) : l'Explorateur revient un moment
+      01/01 21:38:56 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:38:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:38:56 annonces de fichiers : elles circulent
+21:39:11 valeur '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session' {'Voulu': '1', 'Rates': None, 'Raison': None}
+
+===== Une installation attend Windows (RunOnce du PC)
+
+===== 4-installation
+21:39:12 session fermée 0.0
+21:39:15 session 6 sur la console, en 1.1 s
+21:39:42 ÉTAT 4-installation
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:51 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:5 ctfmon.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:10 explorer.exe<parti:48 SystemPropertiesPerformance.exe<parti:3 svchost.exe<services.exe:3 StartMenuExperienceHost.exe<svchost.exe:67 SearchHost.exe<svchost.exe:43 RuntimeBroker.exe<svchost.exe:8 WidgetBoard.exe<svchost.exe:5 svchost.exe<services.exe:3 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:34 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:12 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:60 RuntimeBroker.exe<svchost.exe:6 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<explorer.exe:27 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+21:39:42 OK     4-installation : l'Explorateur est là, bureau et barre 
+   programmes ouverts, en secondes après userinit :
+        -0.19 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.18 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.03 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.07 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000003D8;0000000000000364; 
+         0.09 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.18 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 5572 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.24 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.38 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 5572 
+         0.44 explorer.exe                 < depart.exe         "C:\Windows\explorer.exe"
+         0.54 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.62 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+         0.98 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+         0.99 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         0.99 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         1.11 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         1.14 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+         1.68 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+         1.74 msedgewebview2.exe           < searchhost.exe     "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2610.23000.200.0 --user-data-dir="C:\Users\essai\AppD
+         1.79 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=crashpad-handler --user-data-dir=C:\Users\essai\AppData\Local\Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\LocalState\EBWebVi
+         1.86 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --noerrdialogs --user-agent="Mozil
+         1.87 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26
+         1.95 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --noerrdialogs --user-agent="Mo
+         1.98 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=renderer --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26200.10251) AppleWebKit/537.36 
+         2.29 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         4.17 securityhealthsystray.exe    < explorer.exe       "C:\Windows\System32\SecurityHealthSystray.exe" 
+         4.17 smartscreen.exe              < svchost.exe        C:\Windows\System32\smartscreen.exe -Embedding
+         4.51 cmd.exe                      < explorer.exe       "C:\Windows\System32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Run.txt
+         4.52 mobsync.exe                  < svchost.exe        C:\Windows\System32\mobsync.exe -Embedding
+         4.54 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.60 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.40 cmd.exe                      < explorer.exe       "C:\Windows\System32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Run.txt
+         5.43 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.48 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         6.42 onedrive.exe                 < explorer.exe       "C:\Users\essai\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
+         6.75 filecoauth.exe               < svchost.exe        "C:\Users\essai\AppData\Local\Microsoft\OneDrive\26.228.1122.0005\FileCoAuth.exe" -Embedding
+         7.86 runonce.exe                  < explorer.exe       C:\Windows\SysWOW64\runonce.exe /Run6432
+         7.88 cmd.exe                      < explorer.exe       C:\Windows\system32\cmd.exe /c ""C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\M-Demarrage.cmd" "
+         7.91 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         7.95 cmd.exe                      < runonce.exe        "C:\Windows\System32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Run32.txt
+         7.97 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         7.99 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         8.13 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         8.79 cmd.exe                      < explorer.exe       "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Demarrage-lnk.txt
+         8.82 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         8.88 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         9.47 cmd.exe                      < explorer.exe       C:\Windows\system32\cmd.exe /c ""C:\Users\essai\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\U-Demarrage.cmd" "
+         9.51 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         9.56 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         9.71 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+        10.15 cmd.exe                      < explorer.exe       "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Demarrage-lnk.txt
+        10.18 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+        10.24 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+        10.83 cmd.exe                      < explorer.exe       "C:\Windows\System32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-RunOnce.txt
+        10.85 cmd.exe                      < explorer.exe       "C:\Windows\System32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-RunOnce-point.txt
+        10.86 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+        10.91 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+        10.92 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+        25.42 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        25.45 depart.exe                   < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+21:39:42 photo 4-installation [True, 1024, 768, 'couleurs', 647, 'noir', 0.0]
+21:39:44    selon Windows {'M-Run': [(5.1, 'explorer.exe')], 'U-Run': [(6.0, 'explorer.exe')], 'M-Demarrage': [(8.5, 'explorer.exe')], 'M-Run32': [(8.5, 'runonce.exe')], 'M-Demarrage-lnk': [(9.4, 'explorer.exe')], 'U-Demarrage': [(10.1, 'explorer.exe')], 'U-Demarrage-lnk': [(10.7, 'explorer.exe')], 'U-RunOnce': [(11.4, 'explorer.exe')], 'U-RunOnce-point': [(11.4, 'explorer.exe')]} attente 2
+21:39:44 OK     4-installation : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+21:39:44 OK     4-installation : sa barre est entière, pas cachée au bord [['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']]
+21:39:45 OK     4-installation : valeur remise ('\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depar', {'Voulu': '1', 'Rates': None, 'Raison': None})
+  
+      depart.log
+      01/01 21:37:51.879 Windows redemande une interface en pleine session : l'Explorateur
+      01/01 21:38:09.686 Maj est enfoncée : l'Explorateur, cette fois-ci
+      01/01 21:38:22.381 la barre tient la place après 1151 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 21:38:34.665 programmes du démarrage : 9 demandés
+      01/01 21:38:45.434 Windows redemande une interface en pleine session : l'Explorateur
+      01/01 21:39:15.259 une installation attend l'Explorateur pour finir : à lui, cette fois-ci
+  
+      barre.log
+      01/01 21:38:21 annonces de fichiers : elles circulent
+      01/01 21:38:45 le bureau s'est arrêté (code 0x5) : l'Explorateur revient un moment
+      01/01 21:38:56 notifications : Windows ne prévient pas, elles ne s'afficheront pas
+      01/01 21:38:56 l'Explorateur a laissé sa place : sa mémoire est rendue
+      01/01 21:38:56 annonces de fichiers : elles circulent
+      01/01 21:39:11 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+
+===== 5-la fois suivante
+21:40:00 session fermée 0.0
+21:40:04 session 8 sur la console, en 1.3 s
+21:40:24 ÉTAT 5-la fois suivante
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 Barre.exe<parti:33 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<parti:2 cmd.exe<parti:14 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:10 Barre.exe<Barre.exe:22 SecurityHealthSystray.exe<parti:2 WindowsTerminal.exe<svchost.exe:25 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<parti:27 ctfmon.exe<svchost.exe:4 conhost.exe<parti:1 OpenConsole.exe<svchost.exe:4 conhost.exe<parti:1 OpenConsole.exe<svchost.exe:3 conhost.exe<parti:1 OpenConsole.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [44, 52, 1088, 687], 'WindowsTerminal.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [18, 26, 1062, 661], 'WindowsTerminal.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [18, 26, 1062, 661], 'WindowsTerminal.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+21:40:24 OK     5-la fois suivante : la barre tient la place, sans l'Explorateur {'guet': 1798868404.4666078, 'interface': 1798868404.4666417, 'icones': 1798868404.4666455, 'notre barre': 1798868404.4666524, 'notre barre répond': 1798868404.4667065, 'pixels': 1798868405.4083235}
+   programmes ouverts, en secondes après userinit :
+        -0.17 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.16 sihost.exe                   < svchost.exe        sihost.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.08 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.04 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.06 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.16 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 2720 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.19 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.24 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 2720 
+         0.31 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.41 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.52 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.55 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 7876 65728 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.58 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 7876 65728 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in 
+         0.61 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 7876 65728 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.64 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 7876 65728 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.51 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --programmes --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.54 securityhealthsystray.exe    < depart.exe         C:\Windows\system32\SecurityHealthSystray.exe
+         1.95 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run.txt
+         1.99 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.04 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         2.23 rundll32.exe                 < svchost.exe        C:\Windows\System32\rundll32.exe shell32.dll,SHCreateLocalServerRunDll {9BA05972-F6A8-11CF-A442-00A0C90A8F39} -Embedding
+         2.26 smartscreen.exe              < svchost.exe        C:\Windows\System32\smartscreen.exe -Embedding
+         2.36 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-Run.txt
+         2.39 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.77 onedrive.exe                 < depart.exe         "C:\Users\essai\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
+         3.06 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000384;0000000000000388; 
+         3.16 filecoauth.exe               < svchost.exe        "C:\Users\essai\AppData\Local\Microsoft\OneDrive\26.228.1122.0005\FileCoAuth.exe" -Embedding
+         3.19 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run32.txt
+         3.26 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.64 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\M-Demarrage.cmd" "
+         3.68 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.07 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Demarrage-lnk.txt
+         4.11 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.13 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.50 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\Users\essai\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\U-Demarrage.cmd" "
+         4.53 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.91 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.92 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Demarrage-lnk.txt
+         4.96 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.33 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce.txt
+         5.39 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.52 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce-point.txt
+         5.57 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+21:40:24 OK     5-la fois suivante : explorer.exe n'a jamais été ouvert []
+21:40:24 photo 5-la [True, 1024, 768, 'couleurs', 633, 'noir', 0.04]
+21:40:26    selon Windows {'M-Run': [(2.5, 'depart.exe')], 'U-Run': [(2.9, 'depart.exe')], 'M-Run32': [(3.8, 'depart.exe')], 'M-Demarrage': [(4.2, 'depart.exe')], 'M-Demarrage-lnk': [(4.6, 'depart.exe')], 'U-Demarrage': [(5.1, 'depart.exe')], 'U-Demarrage-lnk': [(5.5, 'depart.exe')], 'U-RunOnce': [(5.9, 'depart.exe')], 'U-RunOnce-point': [(6.1, 'depart.exe')]} attente 2
+21:40:26 OK     5-la fois suivante : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+21:40:27 OK     5-la fois suivante : prêt pour la prochaine fois {'Voulu': '1', 'Rates': None, 'Raison': None}
+
+===== BILAN
+25 réussis, 0 ratés
+21:40:48 session fermée 0.0
+code de fin : 0
