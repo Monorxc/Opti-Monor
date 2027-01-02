@@ -1,0 +1,67 @@
+début v1 longue, essai 8
+
+===== Préparer la machine
+05:59:43 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+05:59:44 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+05:59:44 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+05:59:46 service (0, 'Running') identité 0
+05:59:46 SYSTEM 0 0
+05:59:47    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+06:00:08 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+06:00:08    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+06:00:09 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+06:00:10 session 1 en 23.9 s
+06:00:10 OK     une vraie session s'ouvre 
+06:00:35 droits 0
+06:00:36 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+06:00:37 OK     refus tant que la barre ne tient pas la place 6
+06:01:42 OK     la barre remplace l'Explorateur, comme aujourd'hui 65.4
+06:01:43 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+06:01:44 OK     le Depart.exe d'essai est en place, et le vrai ne connaît pas ces pannes 
+
+===== T1-ouvert par la tâche
+06:01:45 session fermée 0.0
+06:01:47    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+06:01:47 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+06:01:48 session 3 en 1.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.17 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.17 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.14 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.09 sihost.exe                   < svchost.exe        sihost.exe
+        -0.07 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.07 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.02 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.03 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.12 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.24 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         2.96 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000338;0000000000000318; 
+        25.43 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.43 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+06:02:20    BUREAU LÀ 31.9 s après userinit ; explorer.exe ouvert à None
+06:02:20 OK     T1 un bureau 31.9
+06:02:20 []
+06:02:20 attente 928
+06:17:48 [('0x1f78', None, None)]
+06:17:48 ÉTAT T1-seize minutes après
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 ShellHost.exe<sihost.exe:6 SystemPropertiesPerformance.exe<parti:2 taskhostw.exe<svchost.exe:3 ctfmon.exe<svchost.exe:5 explorer.exe<parti:30 StartMenuExperienceHost.exe<svchost.exe:43 SearchHost.exe<svchost.exe:29 RuntimeBroker.exe<svchost.exe:5 svchost.exe<services.exe:3 ServiceFabricLocalClusterManager.exe<explorer.exe:24 svchost.exe<services.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+06:17:48 OK     T1-seize minutes après : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+06:17:48 OK     T1-seize minutes après : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+06:17:48 OK     T1-seize minutes après : aucun programme du démarrage ouvert deux fois {}
+06:17:48 ECHEC  T1 le même Explorateur est toujours là 
+06:17:49 None
+
+===== BILAN
+9 réussis, 1 ratés
+   raté : T1 le même Explorateur est toujours là
+06:17:50 session fermée 0.0
+code de fin : 0
