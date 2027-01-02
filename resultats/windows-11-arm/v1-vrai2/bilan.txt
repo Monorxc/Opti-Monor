@@ -1,0 +1,222 @@
+début v1 vrai2, essai 8
+
+===== Préparer la machine
+19:27:04 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+19:27:04 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+19:27:04 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+19:27:32 service (0, 'Running') identité 0
+19:27:32 SYSTEM 0 0
+19:27:32    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+19:27:47 session 1 sur la console, en 15.0 s
+19:27:47 OK     une vraie session s'ouvre 
+19:28:12 droits 0
+19:28:13 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+19:28:50 OK     refus tant que la barre ne tient pas la place 6
+19:29:22 OK     la barre remplace l'Explorateur, comme aujourd'hui 32.3
+19:29:23 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+19:29:51 session fermée 0.0
+19:29:58 faux lanceur (0, '')
+
+===== V5-Depart.exe plante et Barre.exe abîmée, ouverture 1
+19:29:58 session fermée 0.0
+19:30:00    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+19:30:01 session 4 sur la console, en 0.9 s
+   programmes ouverts, en secondes après userinit :
+        -0.15 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.14 sihost.exe                   < svchost.exe        sihost.exe
+        -0.07 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.05 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.05 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.15 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.45 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         1.98 searchprotocolhost.exe       < searchindexer.exe  "C:\Windows\System32\SearchProtocolHost.exe" Global\UsGthrFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014_ Global\UsGthrCtrlFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014 1 -2147483646 "Softwar
+         2.07 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         2.14 werfault.exe                 < depart.exe         C:\Windows\system32\WerFault.exe -u -p 8948 -s 840
+         3.09 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000003AC;00000000000003E4; 
+        25.45 depart.exe                   < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        25.61 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        25.62 werfault.exe                 < depart.exe         C:\Windows\system32\WerFault.exe -u -p 11964 -s 848
+        29.87 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.10 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.18 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\BackgroundTaskHost.exe" -ServerName:BackgroundTaskHost.WebAccountProvider
+        30.25 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.44 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        87.89 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Os /CV fDtimYEY5kedu8+Y.1.0.0
+        87.90 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Apps /CV fDtimYEY5kedu8+Y.1.0.0
+       100.60 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+19:31:52    BUREAU LÀ None s après userinit ; explorer.exe ouvert à None
+19:32:14 V5-Depart.exe plante et Barre.exe abîmée, ouverture 1 => bureau après None valeur '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session' {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': None, 'Armee': None} tâche {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T19:30:26.0000000-08:00', 'etat': 'Ready', 'resultat': 3762504530, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+19:32:14 ÉTAT V5-Depart.exe plante et Barre.exe abîmée, ouverture 1
+   interface None | barre de Windows None | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 ShellHost.exe<sihost.exe:8 taskhostw.exe<svchost.exe:3 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 DefenderSessionHelper.exe<MsMpEng.exe:1 svchost.exe<services.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+19:32:14 photo V5-1 [True, 1024, 768, 'couleurs', 19, 'noir', 0.0]
+19:32:14 photo V5-Depart.exe-noir [True, 1024, 768, 'couleurs', 19, 'noir', 0.0]
+19:32:23 ÉTAT V5-Depart.exe plante et Barre.exe abîmée, ouverture 1, Ctrl + Maj + Échap
+   interface None | barre de Windows None | la nôtre None | devant Task Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:37 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:8 ShellHost.exe<sihost.exe:7 taskhostw.exe<svchost.exe:3 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 DefenderSessionHelper.exe<MsMpEng.exe:1 svchost.exe<services.exe:3 Taskmgr.exe<parti:48 conhost.exe<python.exe:1
+   fenêtre ['TaskManagerWindow', 'Task Manager', [104, 104, 884, 694], 'Taskmgr.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+19:32:23 gestionnaire [['Taskmgr.exe', 'parti', 48]]
+19:32:23 photo V5-Depart.exe-gestionnaire [True, 1024, 768, 'couleurs', 44, 'noir', 0.0]
+19:32:23 OK     V5-Depart.exe plante et Barre.exe abîmée, ouverture 1 : Ctrl + Maj + Échap ouvre le Gestionnaire des tâches 
+19:32:25 OK     V5-Depart.exe plante et Barre.exe abîmée, ouverture 1 : explorer.exe ouvert de là rend le bureau 1.9
+19:32:25 valeur ensuite '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
+
+===== V5-Depart.exe plante et Barre.exe abîmée, ouverture 2
+19:32:26 session fermée 0.0
+19:32:29 session 5 sur la console, en 1.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.15 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.15 sihost.exe                   < svchost.exe        sihost.exe
+        -0.07 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.06 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.06 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.26 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.40 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.42 werfault.exe                 < depart.exe         C:\Windows\system32\WerFault.exe -u -p 6900 -s 836
+         0.52 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         3.06 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000320;00000000000003D0; 
+        25.45 depart.exe                   < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        25.62 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        25.63 werfault.exe                 < depart.exe         C:\Windows\system32\WerFault.exe -u -p 12320 -s 844
+        29.76 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+        29.82 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+        29.87 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        29.94 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\BackgroundTaskHost.exe" -ServerName:BackgroundTaskHost.WebAccountProvider
+        29.98 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.17 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.21 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.43 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        30.52 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Os /CV gg114XiuDU+0x8ev.1.0.0
+        30.53 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Apps /CV gg114XiuDU+0x8ev.1.0.0
+        31.34 backgroundtransferhost.exe   < svchost.exe        "BackgroundTransferHost.exe" -ServerName:BackgroundTransferHost.1
+        31.83 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+        60.47 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXmtcan0h2tfbfy7k9kn8hbxb6dmzz1zh0.mca
+19:34:19    BUREAU LÀ None s après userinit ; explorer.exe ouvert à None
+19:34:39 V5-Depart.exe plante et Barre.exe abîmée, ouverture 2 => bureau après None valeur '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session' {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': None, 'Armee': None} tâche {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T19:32:54.0000000-08:00', 'etat': 'Ready', 'resultat': 3762504530, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+19:34:40 ÉTAT V5-Depart.exe plante et Barre.exe abîmée, ouverture 2
+   interface None | barre de Windows None | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:5 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 svchost.exe<services.exe:3 conhost.exe<python.exe:1
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+19:34:40 photo V5-2 [True, 1024, 768, 'couleurs', 19, 'noir', 0.0]
+19:34:40 photo V5-Depart.exe-noir [True, 1024, 768, 'couleurs', 19, 'noir', 0.0]
+19:34:48 ÉTAT V5-Depart.exe plante et Barre.exe abîmée, ouverture 2, Ctrl + Maj + Échap
+   interface None | barre de Windows None | la nôtre None | devant Task Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:38 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:5 ShellHost.exe<sihost.exe:7 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 svchost.exe<services.exe:3 Taskmgr.exe<parti:49 conhost.exe<python.exe:1
+   fenêtre ['TaskManagerWindow', 'Task Manager', [104, 104, 884, 694], 'Taskmgr.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+19:34:48 gestionnaire [['Taskmgr.exe', 'parti', 49]]
+19:34:48 photo V5-Depart.exe-gestionnaire [True, 1024, 768, 'couleurs', 43, 'noir', 0.0]
+19:34:48 OK     V5-Depart.exe plante et Barre.exe abîmée, ouverture 2 : Ctrl + Maj + Échap ouvre le Gestionnaire des tâches 
+19:34:51 OK     V5-Depart.exe plante et Barre.exe abîmée, ouverture 2 : explorer.exe ouvert de là rend le bureau 1.9
+19:34:51 valeur ensuite '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
+19:34:51 V5 bilan, secondes avant un bureau à chaque ouverture : [None, None]
+19:34:51 ECHEC  V5-Depart.exe plante et Barre.exe abîmée : au moins à la seconde ouverture, un bureau [None, None]
+
+===== V6-réparés
+19:34:52 session fermée 0.0
+19:34:56 session 6 sur la console, en 1.2 s
+   programmes ouverts, en secondes après userinit :
+        -0.18 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.18 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.06 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.17 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 9248 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.19 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+19:34:56    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à None
+19:34:56 OK     V6-réparés : un bureau, le nôtre ou celui de Windows 0.8
+19:35:36 ÉTAT V6-réparés
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:10 Barre.exe<parti:33 svchost.exe<services.exe:2 cmd.exe<parti:11 SystemPropertiesPerformance.exe<parti:2 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:9 Barre.exe<Barre.exe:22 SecurityHealthSystray.exe<parti:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<parti:25 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+19:35:36 OK     V6-réparés : un bureau et une barre, pas deux (['Progman', 'Barre.exe', 'le nôtre'], ['Barre.exe', False, True], [True, True])
+19:35:36 OK     V6-réparés : un seul Explorateur au plus, aucun dossier ouvert []
+19:35:36 OK     V6-réparés : aucun programme du démarrage ouvert deux fois {}
+19:35:57 valeur '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session' {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '8409122', 'Armee': '8409122'} {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T19:35:21.0000000-08:00', 'etat': 'Ready', 'resultat': 0, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+19:35:58 OK     le Depart.exe d'essai est en place, et le vrai ne connaît pas ces pannes 
+19:35:59 session fermée 0.0
+
+===== V7-plante@avant,plante@veiller sans Barre.exe
+19:36:02 session fermée 0.0
+19:36:05 session 7 sur la console, en 1.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.15 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.15 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.07 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.19 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.37 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         3.05 ctfmon.exe                   < svchost.exe        /QuitInfo:000000000000038C;00000000000003B8; 
+        25.43 depart.exe                   < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        29.86 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.09 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.15 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.40 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        32.54 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Os /CV 2MAlZiybnEGcYNrI.1.0.0
+        32.54 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Apps /CV 2MAlZiybnEGcYNrI.1.0.0
+        60.41 taskhostw.exe                < svchost.exe        taskhostw.exe $(Arg0)
+19:37:45    BUREAU LÀ None s après userinit ; explorer.exe ouvert à None
+19:38:05 V7-plante@avant,plante@veiller sans Barre.exe => bureau après None {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T19:36:30.0000000-08:00', 'etat': 'Ready', 'resultat': 3221225477, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+19:38:05 photo V7-plante@avant,plante@veiller-noir [True, 1024, 768, 'couleurs', 19, 'noir', 0.0]
+19:38:13 ÉTAT V7-plante@avant,plante@veiller sans Barre.exe, Ctrl + Maj + Échap
+   interface None | barre de Windows None | la nôtre None | devant Task Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:38 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 svchost.exe<services.exe:3 Taskmgr.exe<parti:47 conhost.exe<python.exe:1
+   fenêtre ['TaskManagerWindow', 'Task Manager', [104, 104, 884, 694], 'Taskmgr.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+19:38:13 gestionnaire [['Taskmgr.exe', 'parti', 47]]
+19:38:13 photo V7-plante@avant,plante@veiller-gestionnaire [True, 1024, 768, 'couleurs', 43, 'noir', 0.0]
+19:38:13 OK     V7-plante@avant,plante@veiller sans Barre.exe : Ctrl + Maj + Échap ouvre le Gestionnaire des tâches 
+19:38:15 OK     V7-plante@avant,plante@veiller sans Barre.exe : explorer.exe ouvert de là rend le bureau 1.8
+
+===== V7-plante@avant,plante@veiller sans Barre.exe, réparés
+19:38:16 session fermée 0.0
+19:38:19 session 8 sur la console, en 1.1 s
+   programmes ouverts, en secondes après userinit :
+        -0.17 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.15 sihost.exe                   < svchost.exe        sihost.exe
+        -0.08 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.08 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.04 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.06 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.14 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 6684 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.17 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.17 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.28 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 6684 
+         0.33 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.42 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.46 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.54 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 14164 65746 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.56 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 14164 65746 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in
+         0.60 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 14164 65746 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.62 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 14164 65746 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+19:38:20    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à None
+19:38:20 OK     V7-plante@avant,plante@veiller sans Barre.exe, réparés : un bureau 0.8
+
+===== BILAN
+16 réussis, 1 ratés
+   raté : V5-Depart.exe plante et Barre.exe abîmée : au moins à la seconde ouverture, un bureau
+19:38:20 session fermée 0.0
+code de fin : 0
