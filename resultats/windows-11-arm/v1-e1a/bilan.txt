@@ -1,167 +1,170 @@
-début v1 e1a, essai 7
+début v1 e1a, essai 8
 
 ===== Préparer la machine
-17:27:52 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
-17:27:52 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
-17:27:52 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
-17:28:20 service (0, 'Running') identité 0
-17:28:20 SYSTEM 0 0
-17:28:20    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
-17:28:39 session 1 sur la console, en 19.3 s
-17:28:39 OK     une vraie session s'ouvre 
-17:29:04 droits 0
-17:29:05 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
-17:29:42 OK     refus tant que la barre ne tient pas la place 6
-17:30:16 OK     la barre remplace l'Explorateur, comme aujourd'hui 33.1
-17:30:17 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
-17:30:44 application du Store : ms-windows-store:
+17:56:59 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+17:57:00 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+17:57:00 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+17:57:32 service (0, 'Running') identité 0
+17:57:32 SYSTEM 0 0
+17:57:32    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+17:57:49 session 1 sur la console, en 16.8 s
+17:57:49 OK     une vraie session s'ouvre 
+17:58:14 droits 0
+17:58:15 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+17:59:03 OK     refus tant que la barre ne tient pas la place 6
+17:59:36 OK     la barre remplace l'Explorateur, comme aujourd'hui 32.8
+17:59:37 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+18:00:07 application du Store : ms-windows-store:
 
 ===== E1a-Paramètres tôt, par la barre
-17:30:46 session fermée 0.0
-17:30:48    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
-17:30:49 session 4 sur la console, en 1.2 s
+18:00:09 session fermée 0.0
+18:00:12    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+18:00:13 session 4 sur la console, en 1.8 s
    programmes ouverts, en secondes après userinit :
+        -0.26 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.23 sihost.exe                   < svchost.exe        sihost.exe
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
          0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
-         0.03 taskhostw.exe                < svchost.exe        taskhostw.exe
-         0.04 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
-         0.05 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
-         0.10 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 7920 || (start %SystemRoot%\explorer.exe & exit 77)"
-         0.16 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
-         0.21 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 7920 
-         0.25 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-         0.34 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
-17:30:51    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à None
-17:31:14 ouvert ['Settings'] demandé à 6 s, là à 25.4 s après userinit
-17:31:34 OK     E1a-Paramètres tôt, par la barre : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [10532], 'toutes': [10532, 3908, 12644], 'gardien': [6344], 'hote': [2556]})
-17:32:11 [(45, 'prêté, barre là'), (47, 'prêté, barre là'), (48, 'prêté, barre là'), (50, 'prêté, barre là'), (52, 'prêté, barre là'), (53, 'prêté, barre là'), (55, 'prêté, barre là'), (57, 'prêté, barre là'), (58, 'prêté, barre là'), (60, 'prêté, barre là'), (62, 'prêté, barre là')]
-17:32:12 photo E1a [True, 1024, 768, 'couleurs', 288, 'noir', 0.0]
-17:32:31 veilleur [(25.5, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.6, '0x0')] barre {'la_barre': [10532], 'toutes': [10532, 3908, 12988], 'gardien': [6344], 'hote': []} {'la_barre': [10532], 'toutes': [10532, 3908, 12644], 'gardien': [6344], 'hote': [2556]}
+         0.06 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.14 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.15 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 11448 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.36 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 11448 
+         0.38 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.44 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.56 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.74 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 11768 131142 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.75 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.77 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 11768 131142 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
+         0.84 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 11768 131142 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.85 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 11768 131142 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+18:00:14    BUREAU LÀ 1.3 s après userinit ; explorer.exe ouvert à None
+18:00:22 ouvert ['Settings'] demandé à 6 s, là à 9.7 s après userinit
+18:00:23 OK     E1a-Paramètres tôt, par la barre : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [11768], 'hote': [10592]})
+18:00:23 place prêtée vue à 10.4
+18:01:16 [(11, 'prêté, barre là'), (13, 'prêté, barre là'), (15, 'prêté, barre là'), (16, 'prêté, barre là'), (18, 'prêté, barre là'), (20, 'prêté, barre là'), (21, 'prêté, barre là'), (23, 'prêté, barre là'), (25, 'prêté, barre là'), (26, 'prêté, barre là'), (28, 'prêté, barre là'), (30, 'prêté, barre là'), (32, 'prêté, barre là'), (33, 'prêté, barre là'), (35, 'prêté, barre là'), (36, 'prêté, barre là'), (38, 'prêté, barre là'), (40, 'prêté, barre là'), (42, 'prêté, barre là'), (43, 'prêté, barre là'), (45, 'prêté, barre là'), (47, 'prêté, barre là'), (48, 'prêté, barre là'), (50, 'prêté, barre là'), (52, 'prêté, barre là'), (54, 'prêté, barre là'), (55, 'prêté, barre là'), (57, 'prêté, barre là'), (59, 'prêté, barre là'), (60, 'prêté, barre là'), (62, 'prêté, barre là')]
+18:01:16 photo E1a [True, 1024, 768, 'couleurs', 301, 'noir', 0.0]
+18:01:43 veilleur [(25.4, 'barre.exe', 25.4, '0x0'), (25.4, 'depart.exe', 25.5, '0x0')] barre {'la_barre': [11768]} {'la_barre': [11768]}
    depart.log
-      01/01 17:30:50.457 la barre tient la place après 1196 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      01/01 17:31:03.337 programmes du démarrage : 9 demandés
-17:32:31 OK     E1a-Paramètres tôt, par la barre : la tâche est passée, et a fini avec 0 (0, [(25.5, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.6, '0x0')])
-17:32:31 OK     E1a-Paramètres tôt, par la barre : la même barre, toujours là ([10532], [10532])
-17:32:31 OK     E1a-Paramètres tôt, par la barre : aucun Explorateur, rien du veilleur dans le journal ([], [])
-17:32:31 OK     E1a-Paramètres tôt, par la barre : l'application est toujours ouverte ['Settings']
-17:32:33 OK     E1a-Paramètres tôt, par la barre : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
-17:33:04 OK     E1a-Paramètres tôt, par la barre : l'application fermée, le bureau est de nouveau à nous 29.6
+      01/01 18:00:14.682 la barre tient la place après 1364 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 18:00:27.515 programmes du démarrage : 9 demandés
+18:01:43 OK     E1a-Paramètres tôt, par la barre : la tâche est passée, et a fini avec 0 (0, [(25.4, 'barre.exe', 25.4, '0x0'), (25.4, 'depart.exe', 25.5, '0x0')])
+18:01:43 OK     E1a-Paramètres tôt, par la barre : la même barre, toujours là ([11768], [11768])
+18:01:43 OK     E1a-Paramètres tôt, par la barre : aucun Explorateur, rien du veilleur dans le journal ([], [])
+18:01:43 OK     E1a-Paramètres tôt, par la barre : l'application est toujours ouverte ['Settings']
+18:01:45 OK     E1a-Paramètres tôt, par la barre : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
+18:02:16 OK     E1a-Paramètres tôt, par la barre : l'application fermée, le bureau est de nouveau à nous 29.6
 
 ===== E1b-application du Store tôt, par un autre programme
-17:33:05 session fermée 0.0
-17:33:09 session 5 sur la console, en 1.2 s
+18:02:18 session fermée 0.0
+18:02:22 session 5 sur la console, en 1.7 s
    programmes ouverts, en secondes après userinit :
-        -0.18 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
-        -0.17 sihost.exe                   < svchost.exe        sihost.exe
-        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
-        -0.08 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.27 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.25 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe USER
          0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
-         0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
-         0.04 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
-         0.05 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
-         0.11 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 8676 || (start %SystemRoot%\explorer.exe & exit 77)"
-         0.19 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
-         0.29 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 8676 
-         0.33 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-         0.44 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
-         0.52 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 7796 131166 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-         0.54 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
-         0.54 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 7796 131166 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in
-         0.59 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 7796 131166 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
-         0.62 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 7796 131166 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-17:33:09    BUREAU LÀ 0.9 s après userinit ; explorer.exe ouvert à None
-17:33:32 ouvert 0.05 demandé à 6 s, là à 23.8 s après userinit
-17:33:53 OK     E1b-application du Store tôt, par un autre programme : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [7796], 'toutes': [7796, 2756, 11216], 'gardien': [13016], 'hote': [3484]})
-17:34:31 [(45, 'prêté, barre là'), (47, 'prêté, barre là'), (48, 'prêté, barre là'), (50, 'prêté, barre là'), (52, 'prêté, barre là'), (53, 'prêté, barre là'), (55, 'prêté, barre là'), (57, 'prêté, barre là'), (58, 'prêté, barre là'), (60, 'prêté, barre là'), (61, 'prêté, barre là')]
-17:34:31 photo E1b [True, 1024, 768, 'couleurs', 661, 'noir', 0.0]
-17:34:52 veilleur [(25.4, 'barre.exe', 25.4, '0x0'), (25.5, 'depart.exe', 25.5, '0x0')] barre {'la_barre': [7796], 'toutes': [7796, 2756, 7976], 'gardien': [13016], 'hote': []} {'la_barre': [7796], 'toutes': [7796, 2756, 11216], 'gardien': [13016], 'hote': [3484]}
+         0.08 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.09 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.17 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 3980 || (start %SystemRoot%\explorer.exe & exit 77)"
+18:02:22    BUREAU LÀ 1.2 s après userinit ; explorer.exe ouvert à None
+18:02:31 ouvert 0.0 demandé à 6 s, là à 10.0 s après userinit
+18:02:32 OK     E1b-application du Store tôt, par un autre programme : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [12760], 'hote': [10508]})
+18:02:32 place prêtée vue à 10.7
+18:03:24 [(11, 'prêté, barre là'), (13, 'prêté, barre là'), (14, 'prêté, barre là'), (16, 'prêté, barre là'), (18, 'prêté, barre là'), (19, 'prêté, barre là'), (21, 'prêté, barre là'), (23, 'prêté, barre là'), (24, 'prêté, barre là'), (26, 'prêté, barre là'), (28, 'prêté, barre là'), (30, 'prêté, barre là'), (31, 'prêté, barre là'), (33, 'prêté, barre là'), (35, 'prêté, barre là'), (36, 'prêté, barre là'), (38, 'prêté, barre là'), (40, 'prêté, barre là'), (41, 'prêté, barre là'), (43, 'prêté, barre là'), (45, 'prêté, barre là'), (46, 'prêté, barre là'), (48, 'prêté, barre là'), (50, 'prêté, barre là'), (51, 'prêté, barre là'), (53, 'prêté, barre là'), (55, 'prêté, barre là'), (56, 'prêté, barre là'), (58, 'prêté, barre là'), (60, 'prêté, barre là'), (61, 'prêté, barre là')]
+18:03:25 photo E1b [True, 1024, 768, 'couleurs', 681, 'noir', 0.0]
+18:03:52 veilleur [(25.4, 'barre.exe', 25.4, '0x0'), (25.4, 'depart.exe', 25.5, '0x0')] barre {'la_barre': [12760]} {'la_barre': [12760]}
    depart.log
-      01/01 17:33:09.933 la barre tient la place après 1166 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      01/01 17:33:21.747 programmes du démarrage : 9 demandés
-17:34:52 OK     E1b-application du Store tôt, par un autre programme : la tâche est passée, et a fini avec 0 (0, [(25.4, 'barre.exe', 25.4, '0x0'), (25.5, 'depart.exe', 25.5, '0x0')])
-17:34:52 OK     E1b-application du Store tôt, par un autre programme : la même barre, toujours là ([7796], [7796])
-17:34:52 OK     E1b-application du Store tôt, par un autre programme : aucun Explorateur, rien du veilleur dans le journal ([], [])
-17:34:52 OK     E1b-application du Store tôt, par un autre programme : l'application est toujours ouverte ['Microsoft Store']
-17:34:53 OK     E1b-application du Store tôt, par un autre programme : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
-17:35:25 OK     E1b-application du Store tôt, par un autre programme : l'application fermée, le bureau est de nouveau à nous 29.5
+      01/01 18:02:23.426 la barre tient la place après 1342 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 18:02:35.372 programmes du démarrage : 9 demandés
+18:03:52 OK     E1b-application du Store tôt, par un autre programme : la tâche est passée, et a fini avec 0 (0, [(25.4, 'barre.exe', 25.4, '0x0'), (25.4, 'depart.exe', 25.5, '0x0')])
+18:03:52 OK     E1b-application du Store tôt, par un autre programme : la même barre, toujours là ([12760], [12760])
+18:03:52 OK     E1b-application du Store tôt, par un autre programme : aucun Explorateur, rien du veilleur dans le journal ([], [])
+18:03:53 OK     E1b-application du Store tôt, par un autre programme : l'application est toujours ouverte ['Microsoft Store']
+18:03:54 OK     E1b-application du Store tôt, par un autre programme : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
+18:04:27 OK     E1b-application du Store tôt, par un autre programme : l'application fermée, le bureau est de nouveau à nous 30.2
 
 ===== E1c-Paramètres à 23,5 s, par la barre
-17:35:26 session fermée 0.0
-17:35:30 session 6 sur la console, en 1.4 s
+18:04:28 session fermée 0.0
+18:04:33 session 6 sur la console, en 2.0 s
    programmes ouverts, en secondes après userinit :
-        -0.19 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
-        -0.18 sihost.exe                   < svchost.exe        sihost.exe
-        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
-        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.28 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.26 sihost.exe                   < svchost.exe        sihost.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.00 taskhostw.exe                < svchost.exe        taskhostw.exe
          0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
-         0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
-         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
-         0.07 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
-         0.17 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 2248 || (start %SystemRoot%\explorer.exe & exit 77)"
-         0.18 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
-         0.29 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 2248 
-         0.33 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
-         0.34 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-         0.48 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
-         0.59 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 12624 196666 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-         0.61 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 12624 196666 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
-         0.65 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 12624 196666 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
-         0.68 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 12624 196666 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-17:35:30    BUREAU LÀ 1.0 s après userinit ; explorer.exe ouvert à None
-17:35:54 ouvert ['Settings'] demandé à 23.5 s, là à 25.6 s après userinit
-17:36:14 OK     E1c-Paramètres à 23,5 s, par la barre : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [12624], 'toutes': [12624, 8564, 5992], 'gardien': [8396], 'hote': [1496]})
-17:36:50 [(45, 'prêté, barre là'), (47, 'prêté, barre là'), (49, 'prêté, barre là'), (50, 'prêté, barre là'), (52, 'prêté, barre là'), (53, 'prêté, barre là'), (55, 'prêté, barre là'), (57, 'prêté, barre là'), (58, 'prêté, barre là'), (60, 'prêté, barre là'), (62, 'prêté, barre là')]
-17:36:50 photo E1c [True, 1024, 768, 'couleurs', 288, 'noir', 0.0]
-17:37:10 veilleur [(25.5, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.6, '0x0')] barre {'la_barre': [12624], 'toutes': [12624, 8564, 9856], 'gardien': [8396], 'hote': []} {'la_barre': [12624], 'toutes': [12624, 8564, 5992], 'gardien': [8396], 'hote': [1496]}
+         0.08 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.08 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.17 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 12724 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.31 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.36 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 12724 
+         0.43 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.58 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.72 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 10832 196690 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.72 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.75 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 10832 196690 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
+         0.82 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 10832 196690 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.84 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 10832 196690 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+18:04:33    BUREAU LÀ 1.3 s après userinit ; explorer.exe ouvert à None
+18:04:59 ouvert ['Settings'] demandé à 23.5 s, là à 27.5 s après userinit
+18:05:00 OK     E1c-Paramètres à 23,5 s, par la barre : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [10832], 'hote': [8680]})
+18:05:00 place prêtée vue à 28.2
+18:05:35 [(28, 'prêté, barre là'), (30, 'prêté, barre là'), (32, 'prêté, barre là'), (33, 'prêté, barre là'), (35, 'prêté, barre là'), (37, 'prêté, barre là'), (39, 'prêté, barre là'), (40, 'prêté, barre là'), (42, 'prêté, barre là'), (44, 'prêté, barre là'), (45, 'prêté, barre là'), (47, 'prêté, barre là'), (49, 'prêté, barre là'), (50, 'prêté, barre là'), (52, 'prêté, barre là'), (54, 'prêté, barre là'), (55, 'prêté, barre là'), (57, 'prêté, barre là'), (59, 'prêté, barre là'), (60, 'prêté, barre là'), (62, 'prêté, barre là')]
+18:05:36 photo E1c [True, 1024, 768, 'couleurs', 302, 'noir', 0.0]
+18:06:00 veilleur [(25.4, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.6, '0x0')] barre {'la_barre': [10832]} {'la_barre': [10832]}
    depart.log
-      01/01 17:35:30.882 la barre tient la place après 1214 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      01/01 17:35:42.679 programmes du démarrage : 9 demandés
-17:37:10 OK     E1c-Paramètres à 23,5 s, par la barre : la tâche est passée, et a fini avec 0 (0, [(25.5, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.6, '0x0')])
-17:37:10 OK     E1c-Paramètres à 23,5 s, par la barre : la même barre, toujours là ([12624], [12624])
-17:37:10 OK     E1c-Paramètres à 23,5 s, par la barre : aucun Explorateur, rien du veilleur dans le journal ([], [])
-17:37:10 OK     E1c-Paramètres à 23,5 s, par la barre : l'application est toujours ouverte ['Settings']
-17:37:11 OK     E1c-Paramètres à 23,5 s, par la barre : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
-17:37:43 OK     E1c-Paramètres à 23,5 s, par la barre : l'application fermée, le bureau est de nouveau à nous 30.4
+      01/01 18:04:33.899 la barre tient la place après 1280 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 18:04:45.821 programmes du démarrage : 9 demandés
+18:06:00 OK     E1c-Paramètres à 23,5 s, par la barre : la tâche est passée, et a fini avec 0 (0, [(25.4, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.6, '0x0')])
+18:06:00 OK     E1c-Paramètres à 23,5 s, par la barre : la même barre, toujours là ([10832], [10832])
+18:06:00 OK     E1c-Paramètres à 23,5 s, par la barre : aucun Explorateur, rien du veilleur dans le journal ([], [])
+18:06:00 OK     E1c-Paramètres à 23,5 s, par la barre : l'application est toujours ouverte ['Settings']
+18:06:02 OK     E1c-Paramètres à 23,5 s, par la barre : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
+18:06:34 OK     E1c-Paramètres à 23,5 s, par la barre : l'application fermée, le bureau est de nouveau à nous 29.8
 
 ===== E1d-Paramètres à 24,5 s, par un autre programme
-17:37:44 session fermée 0.0
-17:37:48 session 7 sur la console, en 1.1 s
+18:06:36 session fermée 0.0
+18:06:40 session 7 sur la console, en 1.9 s
    programmes ouverts, en secondes après userinit :
-        -0.18 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
-        -0.17 sihost.exe                   < svchost.exe        sihost.exe
-        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
-        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.25 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.23 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.03 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
          0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
-         0.03 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
-         0.04 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
-         0.05 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
-         0.15 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 7384 || (start %SystemRoot%\explorer.exe & exit 77)"
-         0.15 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
-         0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
-         0.29 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 7384 
-         0.32 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-         0.39 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
-         0.41 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
-         0.50 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 14004 196644 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-         0.52 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 14004 196644 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
-         0.56 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 14004 196644 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
-         0.57 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 14004 196644 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
-17:37:48    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à None
-17:38:14 ouvert 0.06 demandé à 24.5 s, là à 26.9 s après userinit
-17:38:33 OK     E1d-Paramètres à 24,5 s, par un autre programme : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [14004], 'toutes': [14004, 13516, 9516], 'gardien': [13684], 'hote': [12604]})
-17:39:07 [(46, 'prêté, barre là'), (48, 'prêté, barre là'), (49, 'prêté, barre là'), (51, 'prêté, barre là'), (52, 'prêté, barre là'), (54, 'prêté, barre là'), (56, 'prêté, barre là'), (57, 'prêté, barre là'), (59, 'prêté, barre là'), (61, 'prêté, barre là')]
-17:39:08 photo E1d [True, 1024, 768, 'couleurs', 296, 'noir', 0.0]
-17:39:27 veilleur [(25.4, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.5, '0x0')] barre {'la_barre': [14004], 'toutes': [14004, 13516, 6896], 'gardien': [13684], 'hote': []} {'la_barre': [14004], 'toutes': [14004, 13516, 9516], 'gardien': [13684], 'hote': [12604]}
+         0.07 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.08 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.23 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 7484 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.33 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.39 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 7484 
+         0.45 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.57 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.70 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 13072 196646 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.72 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.73 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 13072 196646 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
+         0.81 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 13072 196646 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.82 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 13072 196646 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+18:06:40    BUREAU LÀ 1.3 s après userinit ; explorer.exe ouvert à None
+18:07:07 ouvert 0.0 demandé à 24.5 s, là à 28.1 s après userinit
+18:07:07 OK     E1d-Paramètres à 24,5 s, par un autre programme : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [13072], 'hote': [6440]})
+18:07:07 place prêtée vue à 28.6
+18:07:43 [(29, 'prêté, barre là'), (30, 'prêté, barre là'), (32, 'prêté, barre là'), (34, 'prêté, barre là'), (36, 'prêté, barre là'), (37, 'prêté, barre là'), (39, 'prêté, barre là'), (41, 'prêté, barre là'), (42, 'prêté, barre là'), (44, 'prêté, barre là'), (46, 'prêté, barre là'), (47, 'prêté, barre là'), (49, 'prêté, barre là'), (51, 'prêté, barre là'), (52, 'prêté, barre là'), (54, 'prêté, barre là'), (55, 'prêté, barre là'), (57, 'prêté, barre là'), (59, 'prêté, barre là'), (60, 'prêté, barre là'), (62, 'prêté, barre là')]
+18:07:43 photo E1d [True, 1024, 768, 'couleurs', 309, 'noir', 0.0]
+18:08:07 veilleur [(25.4, 'barre.exe', 25.4, '0x0'), (25.4, 'depart.exe', 25.4, '0x0')] barre {'la_barre': [13072]} {'la_barre': [13072]}
    depart.log
-      01/01 17:37:49.011 la barre tient la place après 1105 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
-      01/01 17:38:00.846 programmes du démarrage : 9 demandés
-17:39:27 OK     E1d-Paramètres à 24,5 s, par un autre programme : la tâche est passée, et a fini avec 0 (0, [(25.4, 'barre.exe', 25.5, '0x0'), (25.5, 'depart.exe', 25.5, '0x0')])
-17:39:27 OK     E1d-Paramètres à 24,5 s, par un autre programme : la même barre, toujours là ([14004], [14004])
-17:39:27 OK     E1d-Paramètres à 24,5 s, par un autre programme : aucun Explorateur, rien du veilleur dans le journal ([], [])
-17:39:27 OK     E1d-Paramètres à 24,5 s, par un autre programme : l'application est toujours ouverte ['Settings']
-17:39:28 OK     E1d-Paramètres à 24,5 s, par un autre programme : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
-17:39:59 OK     E1d-Paramètres à 24,5 s, par un autre programme : l'application fermée, le bureau est de nouveau à nous 28.7
+      01/01 18:06:41.092 la barre tient la place après 1242 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 18:06:53.022 programmes du démarrage : 9 demandés
+18:08:07 OK     E1d-Paramètres à 24,5 s, par un autre programme : la tâche est passée, et a fini avec 0 (0, [(25.4, 'barre.exe', 25.4, '0x0'), (25.4, 'depart.exe', 25.4, '0x0')])
+18:08:07 OK     E1d-Paramètres à 24,5 s, par un autre programme : la même barre, toujours là ([13072], [13072])
+18:08:07 OK     E1d-Paramètres à 24,5 s, par un autre programme : aucun Explorateur, rien du veilleur dans le journal ([], [])
+18:08:08 OK     E1d-Paramètres à 24,5 s, par un autre programme : l'application est toujours ouverte ['Settings']
+18:08:09 OK     E1d-Paramètres à 24,5 s, par un autre programme : le réglage est toujours allumé '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session'
+18:08:42 OK     E1d-Paramètres à 24,5 s, par un autre programme : l'application fermée, le bureau est de nouveau à nous 30.5
 
 ===== BILAN
 32 réussis, 0 ratés
-17:40:00 session fermée 0.0
+18:08:42 session fermée 0.0
 code de fin : 0
