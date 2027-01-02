@@ -1,0 +1,124 @@
+début v1 e5, essai 7
+
+===== Préparer la machine
+17:48:59 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+17:49:00 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+17:49:00 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+17:49:34 service (0, 'Running') identité 0
+17:49:34 SYSTEM 0 0
+17:49:34    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+17:49:52 session 1 sur la console, en 17.8 s
+17:49:52 OK     une vraie session s'ouvre 
+17:50:17 droits 0
+17:50:18 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+17:51:07 OK     refus tant que la barre ne tient pas la place 6
+17:51:32 OK     la barre remplace l'Explorateur, comme aujourd'hui 25.5
+17:51:33 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+17:52:00 OK     le Depart.exe d'essai est en place, et le vrai ne connaît pas ces pannes 
+17:52:01 panne écrite 'lent@travail'
+17:52:03 session fermée 0.0
+
+===== E5a-Depart.exe en retard au travail
+17:52:05 session fermée 0.0
+17:52:07    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+17:52:09 session 4 sur la console, en 1.5 s
+   programmes ouverts, en secondes après userinit :
+        -0.27 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.25 sihost.exe                   < svchost.exe        sihost.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+        -0.02 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.06 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.08 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.14 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 10288 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.27 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.36 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 10288 
+         0.60 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         3.11 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000384;0000000000000360; 
+         9.84 searchprotocolhost.exe       < searchindexer.exe  "C:\Windows\System32\SearchProtocolHost.exe" Global\UsGthrFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014_ Global\UsGthrCtrlFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014 1 -2147483646 "Softwar
+        10.17 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+17:52:19    BUREAU LÀ 11.0 s après userinit ; explorer.exe ouvert à None
+17:52:19 OK     E5a-Depart.exe en retard au travail : la panne a bien eu lieu ['01/01 17:52:09.070 essai : lent@travail', "01/01 17:52:18.825 l'interpréteur de commandes n'a pas répondu : Depart.exe continue sans lui"]
+17:52:19 OK     E5a-Depart.exe en retard au travail : un bureau et une barre, en moins de 25 s 11.0
+17:52:54 ÉTAT E5a-Depart.exe en retard au travail
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:48 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:8 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:3 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 SearchProtocolHost.exe<SearchIndexer.exe:2 Barre.exe<parti:32 svchost.exe<services.exe:2 cmd.exe<parti:11 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:9 Barre.exe<Barre.exe:22 SecurityHealthSystray.exe<parti:2 rundll32.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 OneDriveSetup.exe<parti:9 OneDriveSetup.exe<OneDriveSetup.exe:10 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 670, 1024, 768], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'Barre.exe']
+17:52:54 OK     E5a-Depart.exe en retard au travail : un bureau et une barre, pas deux (['Progman', 'Barre.exe', 'le nôtre'], ['Barre.exe', False, True], [True, True])
+17:52:54 OK     E5a-Depart.exe en retard au travail : un seul Explorateur au plus, aucun dossier ouvert []
+17:52:54 OK     E5a-Depart.exe en retard au travail : aucun programme du démarrage ouvert deux fois {}
+17:52:54 photo E5a-Depart.exe [True, 1024, 768, 'couleurs', 673, 'noir', 0.01]
+17:52:54 OK     E5a-Depart.exe en retard au travail : tenu par nous 
+17:53:22    après : valeur '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session' {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '5295260', 'Armee': '5295260'} tâche {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T17:52:34.0000000-08:00', 'etat': 'Ready', 'resultat': 0, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+   depart.log
+      01/01 17:52:09.070 essai : lent@travail
+      01/01 17:52:18.825 l'interpréteur de commandes n'a pas répondu : Depart.exe continue sans lui
+      01/01 17:52:20.153 la barre tient la place après 1301 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      01/01 17:52:23.075 arrivé trop tard : un autre Depart.exe ouvre ou a ouvert la session
+      01/01 17:52:32.752 programmes du démarrage : 9 demandés
+17:53:26 OK     E5a le retardataire s'en va, réglage remis (['01/01 17:52:09.070 essai : lent@travail', "01/01 17:52:18.825 l'interpréteur de commandes n'a pas répondu : Depart.exe continue sans lui", '01/01 17:52:20.153 la barre tient la place après 1301 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois', '01/01 17:52:23.075 arrivé trop tard : un autre Depart.exe ouvre ou a ouvert la session', '01/01 17:52:32.752 programmes du démarrage : 9 demandés'], {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '5295260', 'Armee': '5295260'})
+17:53:28 panne écrite 'lent@travail'
+17:53:34 session fermée 0.0
+
+===== E5b-en retard, et Barre.exe absente
+17:53:37 session fermée 0.0
+17:53:41 session 5 sur la console, en 1.4 s
+   programmes ouverts, en secondes après userinit :
+        -0.26 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.24 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.03 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.06 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.12 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.14 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 10576 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.35 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.36 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 10576 
+         0.67 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         3.09 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000003CC;00000000000003A4; 
+        10.18 explorer.exe                 < depart.exe         "C:\Windows\explorer.exe"
+        10.47 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+        11.06 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+        11.12 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+        11.12 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        11.33 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+        11.48 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+        11.77 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+        12.23 msedgewebview2.exe           < searchhost.exe     "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2610.23000.200.0 --user-data-dir="C:\Users\essai\AppD
+        12.28 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=crashpad-handler --user-data-dir=C:\Users\essai\AppData\Local\Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\LocalState\EBWebVi
+        12.42 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --noerrdialogs --user-agent="Mozil
+        12.42 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26
+        12.52 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --noerrdialogs --user-agent="Mo
+        12.59 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=renderer --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26200.10251) AppleWebKit/537.36 
+17:53:53    BUREAU LÀ 12.9 s après userinit ; explorer.exe ouvert à 10.2
+17:53:53 OK     E5b-en retard, et Barre.exe absente : la panne a bien eu lieu ['01/01 17:53:41.296 essai : lent@travail', "01/01 17:53:51.039 l'interpréteur de commandes n'a pas répondu : Depart.exe continue sans lui", "01/01 17:53:51.062 la barre manque : l'Explorateur, et un autre essai la prochaine fois"]
+17:53:53 OK     E5b-en retard, et Barre.exe absente : un bureau et une barre, en moins de 40 s 12.9
+17:54:26 ÉTAT E5b-en retard, et Barre.exe absente
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:51 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 explorer.exe<parti:50 svchost.exe<services.exe:3 SearchHost.exe<svchost.exe:44 StartMenuExperienceHost.exe<svchost.exe:68 RuntimeBroker.exe<svchost.exe:10 svchost.exe<services.exe:3 WidgetBoard.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:33 msedgewebview2.exe<msedgewebview2.exe:3 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:58 RuntimeBroker.exe<svchost.exe:6 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<explorer.exe:44 rundll32.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+17:54:26 OK     E5b-en retard, et Barre.exe absente : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+17:54:26 OK     E5b-en retard, et Barre.exe absente : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+17:54:26 OK     E5b-en retard, et Barre.exe absente : aucun programme du démarrage ouvert deux fois {}
+17:54:26 photo E5b-en [True, 1024, 768, 'couleurs', 647, 'noir', 0.0]
+17:54:57    après : valeur '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --ouvrir-la-session' {'Voulu': '1', 'Rates': '1', 'Raison': "'la barre manque'", 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '6119978', 'Armee': '6119978'} tâche {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T17:54:06.0000000-08:00', 'etat': 'Ready', 'resultat': 0, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+   depart.log
+      01/01 17:53:41.296 essai : lent@travail
+      01/01 17:53:51.039 l'interpréteur de commandes n'a pas répondu : Depart.exe continue sans lui
+      01/01 17:53:51.062 la barre manque : l'Explorateur, et un autre essai la prochaine fois
+      01/01 17:53:55.298 arrivé trop tard : un autre Depart.exe ouvre ou a ouvert la session
+17:54:58 {'Voulu': '1', 'Rates': '1', 'Raison': "'la barre manque'", 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '6119978', 'Armee': '6119978'}
+
+===== BILAN
+17 réussis, 0 ratés
+17:55:00 session fermée 0.0
+code de fin : 0
