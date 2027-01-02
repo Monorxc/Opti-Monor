@@ -12,6 +12,7 @@ use crate::plateau::Plateau;
 use crate::{interface, lieux, noter, secours, M_SECOURS, T_GARDE};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, HMONITOR, MONITORINFO};
@@ -152,14 +153,38 @@ pub enum Accord {
     Jamais,
 }
 impl Accord {
-    /// Ce qui s'écrit dans les réglages. Rien : ils restent comme la personne les a laissés.
-    pub fn a_garder(self) -> Option<bool> {
+    /// Ce qui s'écrit dans les réglages. Rien : ils restent comme la personne les a laissés. `deja` : la place a déjà été tenue depuis l'ouverture
+    /// de la barre. Sinon, c'est peut-être seulement cette ouverture-ci qui va mal.
+    pub fn a_garder(self, deja: bool) -> Option<bool> {
         match self {
             Accord::Pris => Some(true),
             Accord::Bientot => None,
-            Accord::Jamais => Some(false),
+            Accord::Jamais => deja.then_some(false),
         }
     }
+}
+static DEJA: AtomicBool = AtomicBool::new(false);
+pub fn deja_tenue() -> bool {
+    DEJA.load(Ordering::Relaxed)
+}
+const PAS_CETTE_FOIS: &str = "La barre n'a pas pu prendre la place de celle de Windows, peut-être à cause d'un antivirus. Ton réglage est gardé : elle réessaiera à sa prochaine ouverture. Pour réessayer maintenant, éteins-le puis rallume-le.";
+const SECOURS_TOMBE: &str = "Le programme qui surveille la barre s'arrête sans cesse, peut-être à cause d'un antivirus : la barre de Windows est revenue. Tu peux réessayer.";
+/// Pourquoi la barre n'est pas à la place de celle de Windows, jusqu'à ce qu'elle la prenne.
+static RAISON: Mutex<Option<&str>> = Mutex::new(None);
+pub fn mot() -> Option<&'static str> {
+    *RAISON.lock().unwrap_or_else(|e| e.into_inner())
+}
+/// Elle n'y arrive pas. `deja` : elle y était, et les réglages s'éteignent.
+pub fn renoncer(deja: bool) {
+    *RAISON.lock().unwrap_or_else(|e| e.into_inner()) = Some(if deja { SECOURS_TOMBE } else { PAS_CETTE_FOIS });
+}
+/// Elle n'essaie plus d'elle-même : ce sera à sa prochaine ouverture, ou quand la personne le redemandera.
+pub fn pas_cette_fois() -> bool {
+    mot() == Some(PAS_CETTE_FOIS)
+}
+/// La personne l'a éteint, ou redemandé. Ce qui a éteint les réglages tout seul reste dit.
+pub fn redemander() {
+    RAISON.lock().unwrap_or_else(|e| e.into_inner()).take_if(|r| *r == PAS_CETTE_FOIS);
 }
 pub const REDEMANDER: u32 = ENTRE_ESSAIS.as_millis() as u32;
 /// Les essais ratés d'affilée, d'une demande à la suivante : rien d'autre ne reste d'une place qui n'a pas été prise.
@@ -430,6 +455,8 @@ pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]
     // Tant que rien n'a changé : où sont les icônes du bureau.
     crate::icones::avant(1500);
     ACTIF.store(true, Ordering::Relaxed);
+    DEJA.store(true, Ordering::Relaxed);
+    *RAISON.lock().unwrap_or_else(|e| e.into_inner()) = None;
     secours::noter_coupe();
     r.cacher();
     r.ranger_l_autre(haut, libre);
@@ -673,17 +700,30 @@ mod essais {
         let a = |s: f64| t0 + Duration::from_secs_f64(s);
         let mut d = Demandes::default();
         let rate = d.demander(a(0.0), || None::<()>).err().unwrap();
-        assert_eq!((rate, rate.a_garder()), (Accord::Bientot, None), "le choix de la personne reste");
+        assert_eq!((rate, rate.a_garder(false)), (Accord::Bientot, None), "le choix de la personne reste");
         assert_eq!(d.demander(a(0.1), || -> Option<()> { panic!("trop tôt pour réessayer") }).err(), Some(Accord::Bientot));
         // La fois d'après, il s'ouvre. Le compte suit : un secours qui s'arrête sans cesse finit par se voir.
         let (x, compte) = d.demander(a(1.0), || Some(7)).ok().unwrap();
-        assert_eq!((x, compte.fois, Accord::Pris.a_garder()), (7, 2, Some(true)));
+        assert_eq!((x, compte.fois, Accord::Pris.a_garder(false)), (7, 2, Some(true)));
         assert_eq!(d.0.fois, 0);
-        // Jamais : cinq essais, puis la barre de Windows reste, et c'est écrit.
+        // Jamais : cinq essais, puis la barre de Windows reste.
         let mut d = Demandes::default();
         let v: Vec<Accord> = (0..6).map(|n| d.demander(a(10.0 + n as f64), || None::<()>).err().unwrap()).collect();
         assert_eq!(v, [Accord::Bientot, Accord::Bientot, Accord::Bientot, Accord::Bientot, Accord::Bientot, Accord::Jamais]);
-        assert_eq!(Accord::Jamais.a_garder(), Some(false));
+        // Jamais tenue depuis l'ouverture : pour cette fois seulement, et la raison est là. Déjà tenue : c'est écrit.
+        assert_eq!([false, true].map(|deja| Accord::Jamais.a_garder(deja)), [None, Some(false)]);
+        assert!(mot().is_none() && !pas_cette_fois());
+        renoncer(false);
+        assert!(pas_cette_fois() && mot() == Some(PAS_CETTE_FOIS));
+        redemander();
+        assert!(mot().is_none(), "éteint puis rallumé : elle réessaie");
+        renoncer(true);
+        redemander();
+        assert!(!pas_cette_fois() && mot() == Some(SECOURS_TOMBE), "éteint tout seul : la raison reste, et rien n'empêche de redemander");
+        *RAISON.lock().unwrap() = None;
+        for m in [PAS_CETTE_FOIS, SECOURS_TOMBE] {
+            assert!(include_str!("anglais.tsv").lines().any(|l| l.split_once('\t').is_some_and(|x| x.0 == m)), "{m}");
+        }
         // Redemandé par la personne : un nouveau départ.
         assert!(d.demander(a(17.0), || Some(())).is_ok());
     }

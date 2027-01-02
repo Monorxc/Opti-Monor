@@ -382,9 +382,12 @@ impl Barre {
                 } else if interface::renonce() && !self.reglages.oui(Champ::Remplacer) {
                     v.push(Note("L'Explorateur s'est arrêté deux fois de suite : la barre de Windows est revenue. Tu peux réessayer, ou garder le bureau de Windows."));
                 }
+                if !self.reglages.oui(Champ::Remplacer) {
+                    v.extend(remplacer::mot().map(Note));
+                }
                 if self.reglages.oui(Champ::Remplacer) {
                     v.push(Bascule("Garder le bureau de Windows", Champ::Explorateur));
-                    v.push(Note(interface::mot().filter(|_| remplacer::actif()).unwrap_or(if self.reglages.oui(Champ::Explorateur) {
+                    v.push(Note(interface::mot().filter(|_| remplacer::actif() || interface::perdu()).or(remplacer::mot()).unwrap_or(if self.reglages.oui(Champ::Explorateur) {
                         "La barre de Windows est seulement cachée : l'Explorateur garde sa mémoire."
                     } else {
                         "L'Explorateur est fermé et sa mémoire rendue. Les Paramètres et les applications du Store s'ouvrent sans lui."

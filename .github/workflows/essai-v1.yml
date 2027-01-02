@@ -57,7 +57,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        lot: [f1a, f1b, f2, f3, coupe2]
+        lot: [coupe3, coupe2, coupe1, retirer, livre, e3, g_fige, cmdbloque, regles]
         machine: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 25

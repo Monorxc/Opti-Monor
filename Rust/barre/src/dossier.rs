@@ -120,7 +120,7 @@ mod essais {
     /// `where.exe` tient le rôle du nôtre : il s'ouvre, se plaint et s'arrête, sans rien montrer.
     #[test]
     fn le_gestionnaire_des_taches() {
-        let d = std::env::temp_dir().join(format!("opti-gestionnaire-{}", std::process::id()));
+        let d = crate::essai::place("opti-gestionnaire");
         std::fs::create_dir_all(&d).unwrap();
         let (barre, le_notre) = (d.join("Barre.exe"), d.join("Taches.exe"));
         assert!(!ouvrir_le_gestionnaire(&barre), "pas livré : celui de Windows");
@@ -147,7 +147,7 @@ mod essais {
     }
     #[test]
     fn trouve_celui_d_opti_monor() {
-        let d = std::env::temp_dir().join(format!("opti-dossiers-{}", std::process::id()));
+        let d = crate::essai::place("opti-dossiers");
         let _ = std::fs::remove_dir_all(&d);
         let barre = d.join("Barre Opti Monor\\Barre.exe");
         let poser = |f: &str| {

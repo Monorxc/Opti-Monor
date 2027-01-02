@@ -593,7 +593,7 @@ mod essais {
     }
     #[test]
     fn jamais_deux_fois_le_meme_nom() {
-        let d = std::env::temp_dir().join(format!("opti-capture-{}", std::process::id()));
+        let d = crate::essai::place("opti-capture");
         let _ = std::fs::remove_dir_all(&d);
         let v: Vec<PathBuf> = (0..3).map(|n| garder(&d, &[n]).unwrap()).collect();
         assert!((0..3).all(|n| std::fs::read(&v[n as usize]).unwrap() == [n]), "{v:?}");

@@ -421,7 +421,7 @@ mod essais {
     #[test]
     fn noms_de_fichiers() {
         assert_eq!(["a/b:c", "  Jeu   du soir ", "..", "con", "COM1.x", "Été ?"].map(nom_propre), ["a b c", "Jeu du soir", "", "con_", "COM1.x_", "Été"]);
-        let d = std::env::temp_dir().join(format!("opti-dispositions-{}", std::process::id()));
+        let d = crate::essai::place("opti-dispositions");
         let _ = std::fs::remove_dir_all(&d);
         let mut m = Miennes::lire(d.clone());
         let t = de("").disposition_ecrite();

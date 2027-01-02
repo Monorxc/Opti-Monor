@@ -14,6 +14,9 @@
 #[path = "../depart.rs"]
 #[allow(dead_code)]
 mod depart;
+#[cfg(test)]
+#[path = "../essai.rs"]
+mod essai;
 #[path = "../ouverture.rs"]
 mod ouverture;
 #[path = "../veilleur.rs"]
@@ -293,7 +296,7 @@ enum Apres {
     PourDeBon,
     Rien,
 }
-/// Zéro seulement si un bureau est là : le nôtre ou celui de Windows. Tout autre code, et l'interpréteur de commandes ouvre l'Explorateur.
+/// Zéro seulement si un bureau est là, le nôtre ou celui de Windows, ou la barre seule quand aucun des deux ne peut venir. Tout autre code, et l'interpréteur de commandes ouvre l'Explorateur.
 fn ouvrir_la_session(l: &Lieux, etait_arme: bool, premiere: bool) -> i32 {
     let r = Racine::la_personne();
     match a_qui_le_tour(veilleur::quelqu_un_tient(), premiere, || depart::ouverture().is_none_or(|n| depart::prendre_le_travail(r, n))) {
@@ -322,7 +325,8 @@ fn ouvrir_la_session(l: &Lieux, etait_arme: bool, premiere: bool) -> i32 {
             Apres::PourDeBon => _ = depart::revenir(r),
             _ => {}
         }
-        i32::from(!la)
+        // Avec la barre seule non plus, rien à ouvrir derrière : à côté d'un inconnu, l'Explorateur ne montre qu'un dossier.
+        i32::from(!la && !veilleur::faute_de_mieux(l))
     };
     // Windows rouvre l'interface quand elle plante : la session, elle, est ouverte depuis longtemps.
     if !premiere {

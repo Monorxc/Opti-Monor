@@ -333,6 +333,7 @@ pub fn laisser_finir(r: Racine, quoi: Option<String>) -> bool {
 pub const COUPEE: &str = "coupée";
 pub const OUBLIEE: &str = "Depart.exe n'a pas fait son travail";
 pub const PAS_VOULUE: &str = "la barre ne remplaçait plus l'Explorateur";
+pub const SECOURS_TOMBE: &str = "le secours de la barre s'arrête sans cesse";
 pub fn noter_raison(r: Racine, raison: &str) {
     r.noter(w!("Raison"), Some(&Valeur::texte(raison)));
 }
@@ -435,7 +436,7 @@ pub mod essais {
     pub struct Faux(pub Racine, std::path::PathBuf);
     impl Faux {
         pub fn nouveau(nom: &str) -> Faux {
-            let f = std::env::temp_dir().join(format!("opti-depart-{nom}-{}.dat", std::process::id()));
+            let f = crate::essai::place(&format!("opti-depart-{nom}.dat"));
             let _ = std::fs::remove_file(&f);
             let mut c = HKEY::default();
             let r = unsafe { RegLoadAppKeyW(&HSTRING::from(f.as_os_str()), &mut c, KEY_ALL_ACCESS.0, REG_PROCESS_APPKEY, None) };

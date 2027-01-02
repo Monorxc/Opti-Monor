@@ -318,6 +318,25 @@ fn fiches(dossiers: &[(String, String)], images: bool) -> Vec<Fiche> {
     v
 }
 
+/// Les fenêtres une par une, chacune demandée à partir de la précédente (0 : la première). Si celle-ci vient de se fermer, Windows refuse de dire la
+/// suite : il manquerait toutes les autres, et leurs icônes disparaîtraient un instant. Alors on repart du début.
+fn a_la_suite(mut apres: impl FnMut(isize) -> Result<isize>) -> Vec<isize> {
+    let (mut v, mut vues, mut f, mut reprises) = (vec![], std::collections::HashSet::new(), 0, 0);
+    loop {
+        match apres(f) {
+            Ok(x) => {
+                if vues.insert(x) {
+                    v.push(x);
+                }
+                f = x;
+            }
+            Err(e) if f != 0 && e.code() == ERROR_INVALID_WINDOW_HANDLE.to_hresult() && reprises < 20 => {
+                (f, reprises) = (0, reprises + 1);
+            }
+            Err(_) => return v,
+        }
+    }
+}
 /// Toutes les fenêtres, même cachées, rangées par programme.
 fn fenetres_par_programme() -> HashMap<String, Vec<isize>> {
     unsafe extern "system" fn une(f: HWND, l: LPARAM) -> BOOL {
@@ -328,11 +347,10 @@ fn fenetres_par_programme() -> HashMap<String, Vec<isize>> {
     unsafe {
         let _ = EnumWindows(Some(une), LPARAM(&mut toutes as *mut _ as isize));
         // Celles qui ne servent qu'à recevoir des messages ne sont pas dans la liste.
-        let mut f = HWND::default();
-        while let Ok(x) = FindWindowExW(Some(HWND_MESSAGE), Some(f), None, None) {
-            toutes.push(x.0 as isize);
-            f = x;
-        }
+        toutes.extend(a_la_suite(|f| {
+            SetLastError(WIN32_ERROR(0)); // « plus aucune » ne l'efface pas
+            FindWindowExW(Some(HWND_MESSAGE), Some(HWND(f as _)), None, None).map(|x| x.0 as isize)
+        }));
     }
     let mut noms: HashMap<u32, String> = HashMap::new();
     let mut par: HashMap<String, Vec<isize>> = HashMap::new();
@@ -426,15 +444,40 @@ mod essais {
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         let t = std::time::Instant::now();
         let mut l = Lecteur::default();
-        let v = l.lire();
+        let l_avant = l.lire();
         let premier = t.elapsed();
         let t = std::time::Instant::now();
         let encore = l.lire();
-        println!("{} icônes, {premier:?} puis {:?}", v.len(), t.elapsed());
-        for a in &v {
+        println!("{} icônes, {premier:?} puis {:?}", l_avant.len(), t.elapsed());
+        for a in &l_avant {
             println!("{} {:?} « {} » image {:?}", a.chemin.rsplit('\\').next().unwrap(), a.place, a.texte, a.image.as_ref().map(|i| i.0));
         }
-        assert_eq!(v.iter().map(|a| &a.id).collect::<Vec<_>>(), encore.iter().map(|a| &a.id).collect::<Vec<_>>());
+        // Un programme peut s'ouvrir ou se fermer pendant l'essai. Ce qui est là avant et après l'était au milieu, dans le même ordre.
+        let apres = Lecteur::default().lire();
+        let dans = |v: &[Avis], id: &str| v.iter().any(|a| a.id == id);
+        let ids = |v: &[Avis]| v.iter().map(|a| a.id.clone()).filter(|id| dans(&l_avant, id) && dans(&apres, id)).collect::<Vec<_>>();
+        assert_eq!(ids(&l_avant), ids(&encore));
+    }
+    #[test]
+    fn une_fenetre_fermee_ne_cache_pas_les_autres() {
+        // Trois fenêtres ; la deuxième se ferme juste après avoir été vue.
+        let (mut la, mut appels) = (vec![1, 2, 3], 0);
+        let v = a_la_suite(|f| {
+            appels += 1;
+            let n = if f == 0 { 0 } else { la.iter().position(|x| *x == f).ok_or(Error::from_hresult(ERROR_INVALID_WINDOW_HANDLE.to_hresult()))? + 1 };
+            let x = la.get(n).copied().ok_or(Error::empty());
+            if x == Ok(2) {
+                la.remove(1);
+            }
+            x
+        });
+        assert_eq!((v, appels), (vec![1, 2, 3], 6));
+        // C'est bien ce que Windows répond.
+        unsafe {
+            let f = CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), None, WINDOW_STYLE(0), 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None).unwrap();
+            DestroyWindow(f).unwrap();
+            assert_eq!(FindWindowExW(Some(HWND_MESSAGE), Some(f), None, None).unwrap_err().code(), ERROR_INVALID_WINDOW_HANDLE.to_hresult());
+        }
     }
     /// Lecture seule : le bouton existe et sait être appuyé. Rien n'est appuyé.
     #[test]

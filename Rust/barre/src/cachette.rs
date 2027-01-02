@@ -194,7 +194,7 @@ mod essais {
     }
     #[test]
     fn liste_ecrite_d_un_coup() {
-        let d = std::env::temp_dir().join(format!("om-bureaux-{}", std::process::id()));
+        let d = crate::essai::place("om-bureaux");
         std::fs::create_dir_all(&d).unwrap();
         let ou = d.join("bureaux-1.tsv");
         assert!(noter_dans(&ou, &[fiche(1, 2, 3), fiche(4, 5, 6)]));

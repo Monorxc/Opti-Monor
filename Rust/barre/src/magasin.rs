@@ -618,6 +618,8 @@ mod essais {
     }
     #[test]
     fn ce_qui_n_est_pas_une_application() {
+        // Comme la barre et son aide : chercher à qui est une adresse passe par COM.
+        unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) }.unwrap();
         assert!(besoin("ms-settings:") && besoin("ms-settings:sound"));
         for q in ["C:\\Windows\\explorer.exe", "taskmgr.exe", "", "shell:MyComputerFolder", "https://exemple.fr", "mailto:", "é:x", "shell:AppsFolder\\Pas.Installee_x!App", "shell:AppsFolder\\Brave"] {
             assert!(!besoin(q), "{q}");

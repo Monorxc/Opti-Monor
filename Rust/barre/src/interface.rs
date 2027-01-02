@@ -67,6 +67,7 @@ fn est_revenu() {
     ESSAIS.store(0, Ordering::Relaxed);
     DIT.store(false, Ordering::Relaxed);
     INCONNU.store(false, Ordering::Relaxed);
+    INCONNU_DIT.store(false, Ordering::Relaxed);
 }
 
 /// L'Explorateur qui plante deux fois dans ce temps ne supporte pas d'être remplacé ici.
@@ -209,6 +210,11 @@ pub fn gardee_par_un_inconnu() -> bool {
         noter(&n.map_or("la place du bureau est de nouveau libre".into(), |n| format!("ShellAppRuntime.exe ({}) tient la place du bureau, et rien ne dit qu'il est à nous : l'Explorateur n'est plus relancé", n.0)));
     }
     n.is_some()
+}
+static INCONNU_DIT: AtomicBool = AtomicBool::new(false);
+/// La personne n'irait pas le lire d'elle-même : à montrer maintenant ? Vrai une seule fois, tant que l'Explorateur n'est pas revenu.
+pub fn inconnu_a_dire() -> bool {
+    INCONNU.load(Ordering::Relaxed) && !INCONNU_DIT.swap(true, Ordering::Relaxed)
 }
 /// Ce que la personne doit savoir, s'il y a quelque chose à dire.
 pub fn mot() -> Option<&'static str> {
@@ -1083,11 +1089,17 @@ mod essais {
     /// Dit à la personne, dans les deux langues, et avant tout le reste.
     #[test]
     fn un_inconnu_se_dit() {
-        assert!(!gardee_par_un_inconnu() && mot() != Some(INCONNU_LA));
+        assert!(!gardee_par_un_inconnu() && mot() != Some(INCONNU_LA) && !inconnu_a_dire());
         INCONNU.store(true, Ordering::Relaxed);
-        let dit = mot();
+        let (dit, montre) = (mot(), [inconnu_a_dire(), inconnu_a_dire()]);
         INCONNU.store(false, Ordering::Relaxed);
+        let parti = inconnu_a_dire();
+        INCONNU.store(true, Ordering::Relaxed);
+        let revenu = inconnu_a_dire();
+        INCONNU.store(false, Ordering::Relaxed);
+        INCONNU_DIT.store(false, Ordering::Relaxed);
         assert_eq!(dit, Some(INCONNU_LA));
+        assert_eq!((montre, parti, revenu), ([true, false], false, false), "il se montre tout seul, une fois");
         assert!(include_str!("anglais.tsv").lines().any(|l| l.split_once('\t').is_some_and(|x| x.0 == INCONNU_LA)));
     }
     #[test]

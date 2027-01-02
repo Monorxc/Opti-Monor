@@ -245,7 +245,7 @@ pub mod essais {
     use super::*;
     /// Une fausse base, de la même forme que celle de Windows. Jamais la vraie.
     pub fn fausse_base(nom: &str, lignes: &[(i64, &str, &str, i64)]) -> PathBuf {
-        let ou = std::env::temp_dir().join(format!("opti-barre-{nom}-{}.db", std::process::id()));
+        let ou = crate::essai::place(&format!("opti-barre-{nom}.db"));
         let _ = std::fs::remove_file(&ou);
         let s = sqlite().unwrap();
         let mut b = std::ptr::null_mut();
@@ -279,7 +279,7 @@ pub mod essais {
     }
     #[test]
     fn base_d_une_autre_forme() {
-        let ou = std::env::temp_dir().join(format!("opti-barre-forme-{}.db", std::process::id()));
+        let ou = crate::essai::place("opti-barre-forme.db");
         std::fs::write(&ou, b"pas une base du tout, mais un fichier assez long pour en avoir l'air").unwrap();
         assert!(apres(&ou, 0, 5).is_err());
         let _ = std::fs::remove_file(&ou);

@@ -343,7 +343,7 @@ fn figee(pid: u32, classe: PCWSTR, patience: Duration) -> bool {
     }
     false
 }
-/// Le nôtre vient de se montrer : il est encore surveillé `veille`. Faux s'il tombe, ou si sa fenêtre reste muette `patience`. Parti avec 0, la personne l'a fermé.
+/// Le nôtre vient de se montrer : il est encore surveillé `veille`. Faux s'il tombe, ou si sa fenêtre reste muette `patience` : il est alors arrêté. Parti avec 0, la personne l'a fermé.
 #[allow(dead_code)] // pour le relais
 pub fn tient(p: HANDLE, classe: PCWSTR, veille: Duration, patience: Duration) -> bool {
     let parti = |attente: Duration| unsafe {
@@ -361,7 +361,12 @@ pub fn tient(p: HANDLE, classe: PCWSTR, veille: Duration, patience: Duration) ->
         }
         if figee(unsafe { GetProcessId(p) }, classe, patience) {
             // Muette parce qu'elle se fermait : elle a un instant pour finir.
-            return parti(pas) == Some(true);
+            if parti(pas) == Some(true) {
+                return true;
+            }
+            // Figé, il resterait devant celui de Windows. `p` est la prise reçue en l'ouvrant : jamais un autre programme.
+            let _ = unsafe { TerminateProcess(p, 1) };
+            return false;
         }
         if reste <= pas {
             return true;
@@ -387,32 +392,39 @@ mod essais {
         assert_eq!(juger(Some("C:\\Sys internals\\procexp.exe /e"), true), Etat::Autre("C:\\Sys internals\\procexp.exe".into()));
         assert!(!est_la(Path::new("C:\\rien du tout\\x.exe")) && est_la(Path::new("ntsd.exe")));
     }
-    /// Une fenêtre jamais montrée, tenue par un autre fil, qui répond ou non.
+    /// Dans un autre programme d'essai : une fenêtre jamais montrée, qui répond ou non, jusqu'à ce qu'on l'arrête.
     #[test]
     fn une_fenetre_figee_ne_tient_pas() {
+        use std::io::BufRead;
+        use std::os::windows::io::AsRawHandle;
         use windows::Win32::UI::WindowsAndMessaging::*;
-        let juger = |repond: bool| {
-            let (dire, prete) = std::sync::mpsc::channel();
-            let (finir, fini) = std::sync::mpsc::channel::<()>();
-            let fil = std::thread::spawn(move || unsafe {
-                let f = CreateWindowExW(Default::default(), w!("STATIC"), w!("essai"), WS_POPUP, 0, 0, 1, 1, None, None, None, None).unwrap();
-                dire.send(()).unwrap();
-                while fini.recv_timeout(Duration::from_millis(10)).is_err() {
-                    let mut m = MSG::default();
-                    while repond && PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
-                        DispatchMessageW(&m);
-                    }
+        if let Ok(repond) = std::env::var("OPTI_ESSAI_FENETRE") {
+            unsafe { CreateWindowExW(Default::default(), w!("STATIC"), w!("essai"), WS_POPUP, 0, 0, 1, 1, None, None, None, None).unwrap() };
+            println!("pret");
+            // Jamais plus longtemps, même oublié.
+            let fin = Instant::now() + Duration::from_secs(30);
+            while Instant::now() < fin {
+                let mut m = MSG::default();
+                while repond == "oui" && unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
+                    unsafe { DispatchMessageW(&m) };
                 }
-                let _ = DestroyWindow(f);
-            });
-            prete.recv().unwrap();
-            let r = tient(unsafe { GetCurrentProcess() }, w!("STATIC"), Duration::from_millis(900), Duration::from_millis(400));
-            finir.send(()).unwrap();
-            fil.join().unwrap();
-            r
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            return;
+        }
+        let juger = |repond: &str| {
+            let mut e = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", "remplacer::essais::une_fenetre_figee_ne_tient_pas", "--nocapture"]).env("OPTI_ESSAI_FENETRE", repond).stdout(std::process::Stdio::piped()).spawn().unwrap();
+            let mut lu = std::io::BufReader::new(e.stdout.take().unwrap()).lines();
+            assert!(lu.by_ref().any(|l| l.unwrap().ends_with("pret")));
+            let tient = tient(HANDLE(e.as_raw_handle()), w!("STATIC"), Duration::from_millis(900), Duration::from_millis(400));
+            std::thread::sleep(Duration::from_millis(200));
+            let ouvert = e.try_wait().unwrap().is_none();
+            let _ = e.kill();
+            let _ = e.wait();
+            (tient, ouvert)
         };
-        assert!(juger(true), "elle répond");
-        assert!(!juger(false), "figée");
+        assert_eq!(juger("oui"), (true, true), "elle répond : il reste ouvert");
+        assert_eq!(juger("non"), (false, false), "figée : il est arrêté");
     }
     #[test]
     fn parti_avec_zero_ou_tombe() {

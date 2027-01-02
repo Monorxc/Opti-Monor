@@ -399,6 +399,34 @@ pub fn ouvrir_l_explorateur(l: &Lieux) -> bool {
     }
     false
 }
+/// L'Explorateur n'a pas pu venir : un inconnu a la place du bureau, et l'essai a été fait. La barre s'ouvre alors seule : elle dit à la personne ce
+/// qui se passe, et rend l'Explorateur dès que l'autre s'en va. Vrai si elle est là et répond.
+pub fn faute_de_mieux(l: &Lieux) -> bool {
+    let coince = inconnu(&l.notes()).is_some_and(|n| deja_essaye(&l.notes(), n));
+    if a_ouvrir_faute_de_mieux(coince, la_barre().is_some()) {
+        l.noter("l'Explorateur ne peut pas venir : la barre s'ouvre seule");
+        if let Err(e) = sans_tuyaux(&mut barre_seule(l)).spawn() {
+            l.noter(&format!("la barre n'a pas pu s'ouvrir : {e}"));
+            return false;
+        }
+    }
+    let debut = Instant::now();
+    while coince && debut.elapsed() < Duration::from_secs(15) {
+        if la_barre().is_some_and(repond) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    false
+}
+pub fn a_ouvrir_faute_de_mieux(coince: bool, barre: bool) -> bool {
+    coince && !barre
+}
+pub fn barre_seule(l: &Lieux) -> Command {
+    let mut c = Command::new(&l.barre);
+    c.arg("--donnees").arg(&l.donnees);
+    c
+}
 
 // ------------------------------------------------------------------ Le veilleur ------
 
@@ -460,6 +488,9 @@ pub fn veiller(l: &Lieux) -> i32 {
             tout_arreter(l);
             // Lui d'abord : même si la suite échoue, la personne a son bureau.
             let tient = ouvrir_l_explorateur(l);
+            if !tient {
+                faute_de_mieux(l);
+            }
             rendre_si_oubliee(l, r, &ici);
             return i32::from(!tient);
         }
@@ -698,7 +729,7 @@ mod essais {
         fil.join().unwrap();
     }
     fn un_dossier(nom: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("opti-notes-{nom}-{}", std::process::id()));
+        let d = crate::essai::place(&format!("opti-notes-{nom}"));
         std::fs::create_dir_all(&d).unwrap();
         d
     }
@@ -871,7 +902,7 @@ mod essais {
     #[test]
     fn seul_le_programme_prete_et_note_s_arrete() {
         use std::os::windows::process::CommandExt;
-        let d = std::env::temp_dir().join(format!("opti-hote-{}", std::process::id()));
+        let d = crate::essai::place("opti-hote");
         std::fs::create_dir_all(&d).unwrap();
         let l = Lieux { depart: d.join("Depart.exe"), barre: d.join("Barre.exe"), donnees: d.clone() };
         let notes = l.notes();

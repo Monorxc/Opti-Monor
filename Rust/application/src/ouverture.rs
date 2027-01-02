@@ -192,7 +192,7 @@ pub fn avant_la_mise_a_jour(m: &mut dyn Monde) -> Rendu<()> {
 /// tarde trop : la note reste, et ce sera refait à la prochaine ouverture d'Opti Monor.
 pub fn rallumer(m: &mut dyn Monde) -> Option<String> {
     let mut debut = m.heure();
-    let mut planificateur_muet = false;
+    let mut muets = 0;
     loop {
         m.a_rallumer()?;
         let tient = m.barre_tient();
@@ -217,7 +217,7 @@ pub fn rallumer(m: &mut dyn Monde) -> Option<String> {
                     // Le planificateur de tâches de Windows. Arrêté au milieu, `Depart.exe` en a peut-être laissé une moitié : elle s'en va, et la note
                     // suit, sinon ce serait pris pour un choix de la personne.
                     Some(7 | TROP_LONG) => {
-                        planificateur_muet = true;
+                        muets += 1;
                         let _ = rendre(m);
                         let _ = m.noter(Some(m.marque()));
                         None
@@ -232,8 +232,9 @@ pub fn rallumer(m: &mut dyn Monde) -> Option<String> {
                 None
             };
             let fini = m.heure().saturating_sub(debut) >= PATIENCE;
-            if fini && pourquoi.is_none() && m.veut_la_barre() {
-                if planificateur_muet {
+            // Trois refus de suite du planificateur : inutile d'insister jusqu'au bout.
+            if (fini || muets >= 3) && pourquoi.is_none() && m.veut_la_barre() {
+                if muets > 0 {
                     return Some(t("« Ouvrir Windows sans l'Explorateur » est encore éteint depuis la mise à jour : les tâches planifiées de Windows, dont il a besoin, ne répondent pas pour l'instant. Opti Monor réessaiera à sa prochaine ouverture."));
                 }
                 return Some(t("« Ouvrir Windows sans l'Explorateur » est encore éteint depuis la mise à jour : la barre n'a pas repris la place de l'Explorateur à temps. Opti Monor réessaiera à sa prochaine ouverture."));
@@ -721,6 +722,15 @@ mod essais {
             assert_eq!(a_l_ouverture(&mut f), None);
             assert!(tient_la_session(&f) && f.note.is_none());
         }
+    }
+    #[test]
+    fn planificateur_muet_trois_fois_puis_la_prochaine_ouverture() {
+        crate::langue::forcer(None);
+        let mut f = Faux::allume(true);
+        avant_la_mise_a_jour(&mut f).unwrap();
+        f.forces.insert("--activer", Some(7));
+        assert!(a_l_ouverture(&mut f).unwrap().contains("réessaiera"));
+        assert_eq!((f.fois("--activer"), f.note.is_some()), (3, true));
     }
     /// Lent n'est pas absent : il est arrêté, et c'est dit autrement. Un programme de Windows joue son rôle.
     #[test]

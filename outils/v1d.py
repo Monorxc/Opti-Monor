@@ -37,7 +37,7 @@ def installer():
             if couper=='eteint' and not e['shell'] and not coupe: trancher('dès que le réglage est éteint')
             time.sleep(.004)
     def verrou():
-        f={'barre':bar,'programme':exe}[couper]+'.neuf'
+        f={'barre':bar,'programme':exe,'taches':d+r'\Application\Lanceur\Taches.exe'}[couper]+'.neuf'
         while not stop:
             h=k.CreateFileW(f,0x80000000,3,None,3,0,None) # lu et écrit par d'autres, mais pas renommé : l'échange attend ici
             if h and h!=C.c_void_p(-1).value:
@@ -52,7 +52,7 @@ def installer():
                 try: os.remove(f); frise.append([round(time.time()-t0,2),'Depart.exe retiré']); return
                 except OSError: pass
             time.sleep(.01)
-    F=[guet]+([verrou] if couper in('barre','programme') else [])+([voleur] if P_.get('voleur') else []); T=[threading.Thread(target=x,daemon=True) for x in F]
+    F=[guet]+([verrou] if couper in('barre','programme','taches') else [])+([voleur] if P_.get('voleur') else []); T=[threading.Thread(target=x,daemon=True) for x in F]
     boites=[]; h0=[]
     def boite(): return [f for f in fenetres() if classe(f)=='#32770' and pid_de(f)==p.pid]
     if attendre(lambda: boite() and enfants(boite()[0]),25) is None: return dict(erreur="la boîte ne s'ouvre pas",code=p.poll())
@@ -163,6 +163,7 @@ if act=='jeu':
 if act=='protocoles': r=[x for x in P_['noms'] if protocole(x)]
 if act=='gestionnaire': r=gestionnaire()
 if act=='registre': r=registre()
+if act=='reduire': r=[u.ShowWindow(f,6) for f in fenetres() if classe(f)=='OptiMonorRust']; time.sleep(1.5)
 if act=='applis': r=applis()
 if act=='fermer_appli': r=[u.PostMessageW(f,0x10,0,0) for f in fenetres() if classe(f)=='OptiMonorRust']
 if act=='tuer_tout': r=len(les_notres()); tuer(les_notres()); tuer(les_notres())

@@ -173,10 +173,11 @@ impl Lequel {
         systeme::processus(&[self.nom()]).into_iter().filter(|p| p.chemin().is_some_and(|c| ici.iter().any(|i| c.eq_ignore_ascii_case(i)) || est_l_ancien(&c, self.nom(), d))).collect()
     }
 }
-/// Ouvert pendant une mise à jour, il tourne encore depuis la version mise de côté.
-fn est_l_ancien(chemin: &str, nom: &str, d: &Dossier) -> bool {
+/// Ouvert pendant une mise à jour, il tourne encore depuis la version mise de côté. Défaite, elle l'a déplacé là sous un autre nom.
+pub fn est_l_ancien(chemin: &str, nom: &str, d: &Dossier) -> bool {
     let c = chemin.to_lowercase();
-    c.starts_with(&d.donnee("version-precedente").display().to_string().to_lowercase()) && c.ends_with(&format!("\\{}.exe", nom.to_lowercase()))
+    let nom = format!("\\{}.exe", nom.to_lowercase());
+    c.starts_with(&d.donnee("version-precedente").display().to_string().to_lowercase()) && c.strip_suffix(crate::remplacer::RETIRE).unwrap_or(&c).ends_with(&nom)
 }
 const ICI: Page = Page::NosProgrammes;
 /// Ce qu'un programme de ce dossier dit de lui.
@@ -219,6 +220,23 @@ pub fn barre_apres(d: &Dossier, (ouverte, remplacait): (bool, bool)) {
         let _ = relancer(Barre, d);
         if remplacait && !remplace(d) {
             let _ = dire(Barre, d, &["--remplacer", "oui"]);
+        }
+    }
+}
+/// À l'ouverture : une mise à jour coupée vient d'être défaite, et la barre ouverte tourne depuis un fichier mis de côté. Elle se rouvre depuis le
+/// sien : « Ouvrir Windows sans l'Explorateur » n'est rallumé que pour celle-là.
+fn ramener(d: &Dossier) {
+    use windows::core::{w, PCWSTR};
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
+    let mut numero = 0;
+    if let Ok(f) = unsafe { FindWindowW(w!("OptiMonor.Barre"), PCWSTR::null()) } {
+        unsafe { GetWindowThreadProcessId(f, Some(&mut numero)) };
+    }
+    let ouverte = systeme::Processus { numero, nom: Barre.nom().into() };
+    if numero != 0 && Barre.exe(d).is_file() && ouverte.chemin().is_some_and(|c| est_l_ancien(&c, Barre.nom(), d)) {
+        let avant = barre_avant(d);
+        if fermer(Barre, d) == Ok(true) {
+            barre_apres(d, avant);
         }
     }
 }
@@ -729,7 +747,10 @@ impl Ici {
                 }
                 false
             }
-            Barre => secourir(&d),
+            Barre => {
+                ramener(&d);
+                secourir(&d)
+            }
             // Seulement le dire : le remettre demande l'accord de la personne.
             Taches => matches!(place(&d), Place::Abimee),
             Musique | Melangeur => false,
@@ -1080,7 +1101,7 @@ mod essais {
     #[test]
     fn choix_de_la_barre() {
         let d = Dossier("D:\\Opti".into());
-        assert_eq!(["d:\\opti\\Application\\Donnees\\version-precedente-20261231\\Application\\Lanceur\\Dossiers.exe", "D:\\Opti\\Application\\Donnees\\version-precedente\\Application\\Lanceur\\Autre-Dossiers.exe", "D:\\Ailleurs\\Dossiers.exe"].map(|c| est_l_ancien(c, "Dossiers", &d)), [true, false, false]);
+        assert_eq!(["d:\\opti\\Application\\Donnees\\version-precedente-20261231\\Application\\Lanceur\\Dossiers.exe", "D:\\Opti\\Application\\Donnees\\version-precedente\\Application\\Lanceur\\Autre-Dossiers.exe", "D:\\Ailleurs\\Dossiers.exe", "D:\\Opti\\Application\\Dossiers.exe.retire"].map(|c| est_l_ancien(c, "Dossiers", &d)), [true, false, false, false]);
         assert_eq!(["[Barre]\r\nRemplacer = 1\r\n", "Remplacer=0", "", "; Remplacer\nAutre=1"].map(remplace_dans), [true, false, false, false]);
     }
     /// Sur un bureau à part, devant une fausse barre : rien de la personne n'est touché.

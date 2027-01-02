@@ -356,7 +356,7 @@ mod essais {
         mettre(moi, &run, "moi", Valeur { genre: REG_EXPAND_SZ.0, ..Valeur::texte("%SystemRoot%\\a.exe /b") });
         mettre(moi, &run, "vide", Valeur::texte(""));
         mettre(moi, &format!("{VERSION}\\Explorer\\StartupApproved\\Run"), "moi", Valeur { octets: vec![2; 12], ..non() });
-        let d = std::env::temp_dir().join(format!("opti-ouverture-{}", std::process::id()));
+        let d = crate::essai::place("opti-ouverture");
         std::fs::create_dir_all(&d).unwrap();
         for f in ["b.lnk", "a.cmd", "desktop.ini", "coupe.lnk"] {
             std::fs::write(d.join(f), "").unwrap();

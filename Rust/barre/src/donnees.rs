@@ -145,7 +145,7 @@ mod essais {
 
     #[test]
     fn demande_de_mode() {
-        let d = std::env::temp_dir().join(format!("barre-mode-{}", std::process::id()));
+        let d = crate::essai::place("barre-mode");
         let donnees = d.join("Application\\Donnees");
         std::fs::create_dir_all(&donnees).unwrap();
         assert!(dossier_opti(&donnees).is_none(), "un dossier sans programme");

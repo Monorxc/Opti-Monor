@@ -24,7 +24,11 @@ pub const RACCOURCI_A_LUI: usize = 2;
 /// Une par session de Windows : deux personnes connectées en même temps ne remettent pas la barre l'une de l'autre.
 pub fn fichier() -> std::path::PathBuf {
     #[cfg(test)]
-    return std::env::temp_dir().join(format!("opti-secours-{}-{:?}.tsv", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+    {
+        // Les mêmes tout au long d'un essai, et seulement pour lui.
+        thread_local! { static ICI: std::path::PathBuf = crate::essai::place("opti-secours.tsv"); }
+        ICI.with(Clone::clone)
+    }
     #[cfg(not(test))]
     lieux::donnees().join(format!("secours-{}.tsv", crate::veilleur::session()))
 }
@@ -277,7 +281,7 @@ fn repond(f: HWND, ms: u32) -> bool {
 pub fn garder(pid: u32, chef: isize, ouverture: u32) {
     unsafe {
         let Ok(p) = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else {
-            return remettre_sans_limite();
+            return remettre_sans_limite(|| false);
         };
         let evenement = |nom: HSTRING| CreateEventW(None, true, false, &nom).unwrap_or_default();
         let (fin, depart) = (evenement(nom_de_fin(pid, ouverture)), evenement(nom_de_depart(pid)));
@@ -346,25 +350,38 @@ pub fn garder(pid: u32, chef: isize, ouverture: u32) {
         if signale(fin) {
             return;
         }
-        remettre_sans_limite();
-        if signale(depart) || !crate::reglages::Reglages::lire(lieux::reglages()).oui(crate::reglages::Champ::Remplacer) {
-            return; // fermée ou rendue exprès
+        // Fermée ou rendue exprès.
+        let expres = || signale(depart) || !crate::reglages::Reglages::lire(lieux::reglages()).oui(crate::reglages::Champ::Remplacer);
+        remettre_sans_limite(expres);
+        if expres() {
+            return;
         }
         if remplacer::tenue() {
             return; // une autre barre a déjà repris la place, avec son propre secours
         }
-        let la = maintenant();
-        let deja = arrets(&lignes(), la).len();
-        changer(|l| !l.starts_with("arret\t") || arrets(&[l.to_string()], la).len() == 1, Some(format!("arret\t{la}")));
+        let deja = compter_l_arret(maintenant());
         if deja > 0 {
             noter("deux arrêts imprévus en cinq minutes : la barre ne remplace plus celle de Windows");
             crate::reglages::ecrire_remplacer(false, false);
             changer(|l| !l.starts_with("arret\t"), None);
-            return;
+        } else {
+            noter("arrêt imprévu : barre de Windows remise, la barre se rouvre");
         }
-        noter("arrêt imprévu : barre de Windows remise, la barre se rouvre");
-        relancer();
+        if a_rouvrir(deja, crate::interface::gardee_par_un_inconnu()) {
+            relancer();
+        }
     }
+}
+/// Note cet arrêt, et rend combien d'autres comptent encore. Pas pu le noter : il compte double, sinon la barre se rouvrirait sans fin.
+fn compter_l_arret(la: i64) -> usize {
+    let deja = arrets(&lignes(), la).len();
+    changer(|l| !l.starts_with("arret\t") || arrets(&[l.to_string()], la).len() == 1, Some(format!("arret\t{la}")));
+    if arrets(&lignes(), la).is_empty() { deja.max(1) } else { deja }
+}
+/// Après un deuxième arrêt, seulement si l'Explorateur ne peut pas venir : la barre est tout ce qu'il reste à la personne. Elle ne remplace plus
+/// rien, n'a donc plus de secours, et personne ne la rouvrira une troisième fois.
+fn a_rouvrir(deja: usize, inconnu: bool) -> bool {
+    deja == 0 || inconnu
 }
 pub fn relancer() {
     let Ok(exe) = std::env::current_exe() else { return };
@@ -375,16 +392,20 @@ pub fn relancer() {
 
 // ----------------------------------------------------------------- Tout remettre ------
 
+/// Ne plus attendre l'Explorateur ? Un inconnu a sa place : la barre se rouvre, et dit à la personne ce qui se passe. Fermée exprès, elle ne se
+/// rouvre pas : il faut rester jusqu'à ce que l'autre s'en aille, et rendre l'Explorateur.
+fn cesser(tenue: bool, inconnu: bool, expres: bool) -> bool {
+    tenue || inconnu && !expres
+}
 /// L'Explorateur peut être figé ou absent des heures : tant que sa barre n'est pas revenue, un essai toutes les deux secondes.
-fn remettre_sans_limite() {
+fn remettre_sans_limite(expres: impl Fn() -> bool) {
     let mut dit = false;
     while !remettre_tout(3000) {
         if !std::mem::replace(&mut dit, true) {
             noter("l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour");
         }
         std::thread::sleep(Duration::from_secs(2));
-        // Sans fin non plus, ici : la barre se rouvre, et dit à la personne ce qui se passe.
-        if remplacer::tenue() || crate::interface::gardee_par_un_inconnu() {
+        if cesser(remplacer::tenue(), crate::interface::gardee_par_un_inconnu(), expres()) {
             return;
         }
     }
@@ -400,6 +421,21 @@ pub fn remettre_tout(ms: u64) -> bool {
     // Revenue, mais figée par un Explorateur plus ancien, même si personne ne l'a noté.
     remettre_ce_qui_reste(ms, &[]) && crate::interface::reveiller(ms, false)
 }
+/// Les notes, pour tout remettre. Illisibles, elles disent peut-être un réglage à remettre : une autre fois (`None`). Illisibles pour de bon, la
+/// personne ne reste pas sans barre : tout le reste est remis, et elles ne sont pas effacées. Ce réglage-là attend alors la prochaine ouverture.
+fn de_quoi_remettre(rates: &AtomicU32) -> Option<std::io::Result<Vec<String>>> {
+    let la = notes();
+    let Err(e) = &la else {
+        rates.store(0, Ordering::Relaxed);
+        return Some(la);
+    };
+    let n = rates.fetch_add(1, Ordering::Relaxed) + 1;
+    if n == ASSEZ_LU {
+        noter(&format!("les notes du secours ne se lisent pas ({e}) : la barre de Windows est remise sans elles"));
+    }
+    (n >= ASSEZ_LU).then_some(la)
+}
+const ASSEZ_LU: u32 = 5;
 fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
     // Les fenêtres des autres bureaux d'abord : elles n'attendent personne. Une barre qui tient la place garde les siennes.
     if !remplacer::tenue() {
@@ -417,8 +453,12 @@ fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
     } else if !crate::interface::relancer_si_absent(ms) {
         return false;
     }
-    // Illisibles, elles disent peut-être un réglage à remettre : une autre fois.
-    let Ok(la) = notes() else { return false };
+    static RATES: AtomicU32 = AtomicU32::new(0);
+    let la = match de_quoi_remettre(&RATES) {
+        None => return false,
+        Some(Err(_)) => return remplacer::remettre(None, ms, sauf),
+        Some(Ok(la)) => la,
+    };
     let fait = remplacer::remettre(etat_note(), ms, sauf);
     if !fait {
         return false;
@@ -433,6 +473,20 @@ fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
 #[cfg(test)]
 mod essais {
     use super::*;
+    /// Un programme de Windows garde la place du bureau : avant, trois chemins laissaient la personne sans barre ni bureau.
+    #[test]
+    fn le_dernier_filet_a_cote_d_un_inconnu() {
+        // Deuxième arrêt en cinq minutes : la barre revient quand même, puisque l'Explorateur ne peut pas.
+        assert_eq!([(0, false), (0, true), (1, false), (1, true)].map(|(deja, inconnu)| a_rouvrir(deja, inconnu)), [true, true, false, true]);
+        // Fermée exprès : le secours attend que l'autre s'en aille. Une barre qui a repris la place a le sien.
+        assert!(cesser(false, true, false) && !cesser(false, true, true) && !cesser(false, false, true) && cesser(true, true, true));
+        // L'Explorateur raté par le veilleur ou par Depart.exe : la barre, une seule fois, et jamais à la place d'un Explorateur qui peut venir.
+        use crate::veilleur::{a_ouvrir_faute_de_mieux, barre_seule, Lieux};
+        assert_eq!([(true, false), (true, true), (false, false)].map(|(inconnu, barre)| a_ouvrir_faute_de_mieux(inconnu, barre)), [true, false, false]);
+        let l = Lieux::ici(Some("D:\\Opti\\Donnees\\barre".into()));
+        let c = barre_seule(&l);
+        assert_eq!((c.get_program(), c.get_args().collect::<Vec<_>>()), (l.barre.as_os_str(), vec!["--donnees".as_ref(), l.donnees.as_os_str()]), "sans « --sans-explorateur » : elle refuserait de s'ouvrir, la place est prise");
+    }
     #[test]
     fn seuls_les_arrets_recents_comptent() {
         let l: Vec<String> = ["arret\t1000", "arret\t700", "arret\t699", "etat\t2", "arret\tx", "arret\t1100"].map(String::from).into();
@@ -450,6 +504,26 @@ mod essais {
         drop(tenu);
         assert_eq!(lignes(), ["hote\t5\t6"]);
         assert!(noter_hote(None) && !fichier().exists());
+    }
+    /// Tenues pour de bon par un autre programme : avant, la barre de Windows n'était jamais remise.
+    #[test]
+    fn des_notes_illisibles_ne_retiennent_pas_la_barre() {
+        use std::os::windows::fs::OpenOptionsExt;
+        noter_etat(Some(3));
+        let rates = AtomicU32::new(0);
+        let tenir = || std::fs::OpenOptions::new().read(true).share_mode(0).open(fichier()).unwrap();
+        let combien = |n: u32| (0..n).map(|_| de_quoi_remettre(&rates).map(|l| l.is_ok())).collect::<Vec<_>>();
+        let tenu = tenir();
+        assert_eq!(combien(6), [None, None, None, None, Some(false), Some(false)], "quelques essais, puis sans elles");
+        drop(tenu);
+        assert_eq!(lignes(), ["etat\t3"], "elles ne sont pas effacées");
+        assert_eq!(combien(1), [Some(true)], "de nouveau lisibles : comme d'habitude");
+        let tenu = tenir();
+        assert_eq!(combien(2), [None, None], "et le compte repart");
+        assert_eq!(compter_l_arret(1000), 1, "un arrêt qui ne se note pas : la barre ne se rouvre pas sans fin");
+        drop(tenu);
+        assert_eq!([1000, 1001, 2000].map(compter_l_arret), [0, 1, 0]);
+        changer(|_| false, None);
     }
     #[test]
     fn liste_des_logos() {

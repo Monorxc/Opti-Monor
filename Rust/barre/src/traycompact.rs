@@ -102,7 +102,7 @@ mod essais {
     }
     #[test]
     fn tailles_gardees_sans_lui() {
-        let d = std::env::temp_dir().join(format!("barre-tailles-{}", std::process::id()));
+        let d = crate::essai::place("barre-tailles");
         std::fs::create_dir_all(&d).unwrap();
         let (ini, copie) = (d.join("TrayCompact.ini"), d.join("tailles.ini"));
         let taille = |b: u32| format!("[TrayCompact]\r\nBarre={b}\r\n[Profil 1]\r\nNom=\"Énorme\"\r\nBarre=60\r\n");

@@ -376,7 +376,7 @@ mod essais {
         let d = Instant::now();
         let mut n = [0u8; 4];
         assert!(o.de.read_exact(&mut n).is_err() && d.elapsed() < Duration::from_secs(5));
-        assert!(l.depassee());
+        assert!(l.depassee(), "finie toute seule au bout de {:?} : {:?}", d.elapsed(), o.enfant.wait());
         drop(l);
         let l = Limite::poser(&o.enfant, 300).unwrap();
         std::thread::sleep(Duration::from_millis(500));

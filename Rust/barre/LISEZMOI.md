@@ -52,9 +52,9 @@ n'est gardé par Windows, sauf « se cacher toute seule » quand la nôtre est e
 | Ce qui arrive | Ce qui se passe |
 | --- | --- |
 | La barre plante ou est arrêtée de force | la barre de Windows revient, puis la nôtre se rouvre |
-| Deuxième fois en cinq minutes | la barre de Windows reste, `Remplacer` repasse à 0 |
+| Deuxième fois en cinq minutes | la barre de Windows reste, `Remplacer` repasse à 0. Un programme de Windows occupe la place du bureau : la nôtre se rouvre quand même, à côté, et le dit |
 | La barre se fige | le secours l'arrête au bout de 10 à 15 secondes, puis comme un plantage |
-| Le secours est arrêté, ou tarde à s'ouvrir la première fois | la barre en rouvre un, ou réessaie une seconde après si ça rate ; après cinq fois en une minute, elle rend la place. Quand Windows s'arrête, elle n'y touche pas |
+| Le secours est arrêté, ou tarde à s'ouvrir la première fois | la barre en rouvre un, ou réessaie une seconde après si ça rate ; après cinq fois en une minute, elle rend la place, `Remplacer` repasse à 0 et le panneau dit pourquoi. Jamais prise depuis l'ouverture de la barre, le réglage reste : elle y renonce pour cette fois, et le dit. Quand Windows s'arrête, elle n'y touche pas |
 | La barre est arrêtée par « arrêter l'arborescence » | le secours n'en fait pas partie : il reste et fait son travail |
 | Les deux sont arrêtés d'un coup (antivirus, `taskkill /IM Barre.exe`) | plus personne ne peut agir : rouvrir la barre, le raccourci, ou redémarrer l'Explorateur |
 | L'Explorateur est figé ou absent | tout reste en place, un essai toutes les deux secondes, sans limite, jusqu'à ce qu'il réponde |

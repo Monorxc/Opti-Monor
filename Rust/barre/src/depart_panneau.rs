@@ -164,6 +164,14 @@ pub fn rendre() {
         });
     }
 }
+/// Pareil, mais pas par la personne : elle verra pourquoi.
+pub fn rendre_parce_que(raison: &str) {
+    let allume = est_allume();
+    rendre();
+    if allume && !est_allume() {
+        depart::noter_raison(Racine::la_personne(), raison);
+    }
+}
 /// Cette barre a été ouverte par `Depart.exe` : lui seul remet la valeur, une fois la preuve faite.
 pub static OUVERTE_PAR_LUI: AtomicBool = AtomicBool::new(false);
 /// Ses réglages, à l'ouverture de la session : un antivirus ou une sauvegarde les tient parfois quelques secondes. Illisibles ne veut pas
@@ -244,6 +252,7 @@ fn mot(refus: Option<Refus>, allume: Option<(bool, bool)>, raison: Option<&str>)
         (None, None, Some(depart::COUPEE)) => "Deux fois de suite, l'ouverture de Windows a été coupée avant la fin : l'Explorateur ouvre de nouveau ta session. Tu peux le rallumer.",
         (None, None, Some(depart::OUBLIEE)) => "Le programme qui devait ouvrir ta session n'a pas marché, peut-être à cause d'un antivirus : l'Explorateur ouvre de nouveau ta session.",
         (None, None, Some(depart::PAS_VOULUE)) => "La barre ne remplaçait plus celle de Windows à l'ouverture : l'Explorateur ouvre de nouveau ta session.",
+        (None, None, Some(depart::SECOURS_TOMBE)) => "Le programme qui surveille la barre s'arrêtait sans cesse, peut-être à cause d'un antivirus : l'Explorateur ouvre de nouveau ta session.",
         (None, None, Some(_)) => "La barre n'a pas tenu à l'ouverture, deux fois de suite : l'Explorateur ouvre de nouveau ta session.",
         (None, None, None) => "Aujourd'hui, Windows ouvre l'Explorateur, puis la barre le ferme. Ici, il ne s'ouvre plus du tout.",
     }
@@ -286,7 +295,7 @@ mod essais {
         // Toutes différentes, et toutes traduites.
         let mut v = [Refus::Dossier, Refus::Autre, Refus::Regle, Refus::Bloque, Refus::Ecriture, Refus::Veilleur].map(|r| mot(Some(r), None, None)).to_vec();
         v.extend([(true, true), (true, false), (false, true)].map(|a| mot(None, Some(a), None)));
-        v.extend([None, Some(depart::COUPEE), Some(depart::OUBLIEE), Some(depart::PAS_VOULUE), Some("x")].map(sans));
+        v.extend([None, Some(depart::COUPEE), Some(depart::OUBLIEE), Some(depart::PAS_VOULUE), Some(depart::SECOURS_TOMBE), Some("x")].map(sans));
         let n = v.len();
         v.sort();
         v.dedup();
@@ -352,7 +361,7 @@ mod essais {
     #[test]
     fn des_reglages_occupes_s_attendent() {
         use std::os::windows::fs::OpenOptionsExt;
-        let f = std::env::temp_dir().join(format!("opti-depart-occupe-{}.ini", std::process::id()));
+        let f = crate::essai::place("opti-depart-occupe.ini");
         assert!(lisible(&f, Duration::ZERO), "absent");
         std::fs::write(&f, "Remplacer=1").unwrap();
         let tenir = || std::fs::OpenOptions::new().read(true).share_mode(0).open(&f).unwrap();

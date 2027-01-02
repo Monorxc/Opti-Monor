@@ -63,6 +63,8 @@ mod index;
 mod interface;
 mod ejection;
 mod environnement;
+#[cfg(test)]
+mod essai;
 mod executer;
 mod epingles;
 mod jeu;
@@ -394,10 +396,15 @@ fn accorder() -> Option<Result<()>> {
         if !voulu || premiere.reglages.oui(Champ::Explorateur) {
             depart_panneau::rendre();
         }
+        if !voulu {
+            remplacer::redemander();
+        }
         // Un écran a pu être branché ou débranché depuis.
         b.iter_mut().for_each(|b| b.moniteur = b.mon_ecran().0 as isize);
         let mut replacer = false;
-        if voulu && !remplacer::actif() {
+        if voulu && !remplacer::actif() && remplacer::pas_cette_fois() {
+            // La raison est dans le panneau. Les réglages restent allumés.
+        } else if voulu && !remplacer::actif() {
             // Windows avait une barre sur chaque écran : la nôtre aussi.
             let partout = vient_d_etre_choisi && explorateur::barres().len() > 1;
             let accord = remplacer::prendre(chef(), haut, libre, seul, &moniteurs(&b));
@@ -411,7 +418,11 @@ fn accorder() -> Option<Result<()>> {
                 // Refait à chaque fois : le dossier d'Opti Monor a pu changer de place.
                 b[0].c.aide.demander(Demande::Raccourci(remplacer::raccourci().to_string_lossy().into_owned()));
             }
-            if let Some(oui) = accord.a_garder() {
+            let deja = remplacer::deja_tenue();
+            if accord == remplacer::Accord::Jamais {
+                renoncer(deja);
+            }
+            if let Some(oui) = accord.a_garder(deja) {
                 for b in b.iter_mut() {
                     b.reglages.mettre(Champ::Remplacer, oui as i32);
                     if partout && pris {
@@ -442,6 +453,8 @@ fn accorder() -> Option<Result<()>> {
                     noter(if trop && interface::perdu() { "l'Explorateur ne revient pas, même relancé : la barre ne remplace plus celle de Windows" } else if trop { "l'Explorateur s'est arrêté deux fois de suite : la barre de Windows est rendue" } else { "le secours ne tient pas : la barre de Windows est rendue" });
                     if trop {
                         unsafe { SetTimer(Some(chef()), T_DIRE, 3000, None) };
+                    } else {
+                        renoncer(true);
                     }
                     b.iter_mut().for_each(|b| b.reglages.mettre(Champ::Remplacer, 0));
                     if let Err(e) = b[0].reglages.garder() {
@@ -480,10 +493,25 @@ fn accorder() -> Option<Result<()>> {
         })())
     })
 }
+/// La place ne se prend pas, ou ne se garde pas : la raison se montre. Déjà tenue, « Ouvrir Windows sans l'Explorateur » s'éteint aussi, et garde la sienne.
+fn renoncer(deja: bool) {
+    remplacer::renoncer(deja);
+    if deja {
+        depart_panneau::rendre_parce_que(depart::SECOURS_TOMBE);
+    }
+    unsafe { SetTimer(Some(chef()), T_DIRE, 3000, None) };
+}
+/// Un programme de Windows occupe la place du bureau : le panneau s'ouvre de lui-même pour le dire.
+fn montrer_l_inconnu() {
+    if interface::inconnu_a_dire() {
+        unsafe { SetTimer(Some(chef()), T_DIRE, 1000, None) };
+    }
+}
 /// L'Explorateur s'en va, ou revient : un pas de plus.
 fn suivre_l_interface() -> Option<Result<()>> {
     let avant = (interface::etat(), interface::mot());
     let (encore, a_ouvrir) = interface::avancer();
+    montrer_l_inconnu();
     if let Some(ms) = encore {
         unsafe { SetTimer(Some(chef()), T_INTERFACE, ms, None) };
     }
@@ -597,6 +625,7 @@ fn remplacer_ici(f: HWND, oui: usize) {
     if oui > 1 {
         return;
     }
+    remplacer::redemander();
     let fait = avec(f, |b| {
         b.reglages.mettre(Champ::Remplacer, oui as i32);
         verifier("réglage", b.appliquer(true));
@@ -623,6 +652,7 @@ fn finir_de_rendre() -> Option<Result<()>> {
     if !libres || !secours::finir_le_travail(200) {
         unsafe { SetTimer(Some(chef()), T_RENDRE, 3000, None) };
     }
+    montrer_l_inconnu();
     None
 }
 /// Après un réglage : les autres barres le suivent.

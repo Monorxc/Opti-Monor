@@ -662,7 +662,7 @@ mod essais {
     }
     #[test]
     fn un_disque_absent_un_instant_n_efface_rien() {
-        let ici = std::env::temp_dir().join(format!("optimonor-icones-{}", std::process::id()));
+        let ici = crate::essai::place("optimonor-icones");
         std::fs::create_dir_all(&ici).unwrap();
         std::fs::write(ici.join("la"), "x").unwrap();
         let dedans = |n: &str| ici.join(n).to_string_lossy().into_owned();

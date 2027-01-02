@@ -72,7 +72,14 @@ fn tas() -> (usize, usize) {
 fn modules() -> Vec<String> {
     let mut v = vec![];
     unsafe {
-        let Ok(h) = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0) else { return v };
+        // Une bibliothèque se charge ou s'en va pendant la lecture : Windows répond ERROR_BAD_LENGTH et demande de recommencer.
+        let lire = || CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, 0);
+        let (mut h, mut n) = (lire(), 0);
+        while n < 100 && h.as_ref().is_err_and(|e| e.code() == ERROR_BAD_LENGTH.to_hresult()) {
+            std::thread::yield_now();
+            (h, n) = (lire(), n + 1);
+        }
+        let Ok(h) = h else { return v };
         let mut m = MODULEENTRY32W { dwSize: size_of::<MODULEENTRY32W>() as u32, ..Default::default() };
         let mut encore = Module32FirstW(h, &mut m).is_ok();
         while encore {

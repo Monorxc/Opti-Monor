@@ -21,6 +21,8 @@ const NOUVELLE_LISTE: &str = "Config (nouvelle liste).psd1";
 const BILAN: &str = "maj.json";
 /// Ce qui est en train d'être échangé : si le PC s'éteint au milieu, la prochaine ouverture remet l'ancienne version.
 const EN_COURS: &str = "maj-en-cours.json";
+/// Ce qui suit le nom d'un nouveau fichier retiré parce que l'échange est défait : ouvert, il ne s'efface pas.
+pub const RETIRE: &str = ".retire";
 /// Un antivirus retire un fichier dans la seconde qui suit sa copie.
 const ANTIVIRUS: Duration = Duration::from_millis(1500);
 
@@ -269,7 +271,7 @@ fn ecarter(e: &Echange, garde: &Path) -> std::io::Result<()> {
     std::fs::remove_file(&e.cible).or_else(|_| {
         let ou = e.ancien.as_deref().and_then(Path::parent).unwrap_or(garde);
         std::fs::create_dir_all(ou)?;
-        std::fs::rename(&e.cible, ou.join(format!("{}.retire", court(&e.cible))))
+        std::fs::rename(&e.cible, ou.join(format!("{}{RETIRE}", court(&e.cible))))
     })
 }
 /// Avant l'installateur : un échange coupé au milieu est d'abord défait.
@@ -935,6 +937,38 @@ mod essais {
         ecrire(&d.donnee(EN_COURS), &json!({ "Retour": true, "Faits": [{ "Cible": dehors, "Ancien": null }, { "Cible": d.0.join("..\\dehors.txt"), "Ancien": null }] }).to_string());
         assert!(reparer_pour(&d, &exe) && lire(dehors) == "à moi");
         std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Le programme qui dort de l'essai d'après, rien d'autre.
+    #[test]
+    #[ignore]
+    fn dort() {
+        if std::env::var_os("OPTI_ESSAI_DORT").is_some() {
+            std::thread::sleep(Duration::from_secs(30));
+        }
+    }
+    /// Coupée, puis défaite alors que la nouvelle barre est ouverte : elle a changé de place, et doit encore être reconnue pour être fermée et rouverte.
+    #[test]
+    fn la_barre_ouverte_pendant_le_retour() {
+        let (b, d) = base("barre");
+        let barre = d.0.join("Application\\Lanceur\\Barre.exe");
+        let ancien = d.donnee("version-precedente").join("Application\\Lanceur\\Barre.exe");
+        ecrire(&ancien, "ancienne barre");
+        std::fs::create_dir_all(barre.parent().unwrap()).unwrap();
+        std::fs::copy(std::env::current_exe().unwrap(), &barre).unwrap();
+        let mut p = std::process::Command::new(&barre).args(["--exact", "remplacer::essais::dort", "--ignored"]).env("OPTI_ESSAI_DORT", "1").stdout(std::process::Stdio::null()).spawn().unwrap();
+        // L'application, elle, n'avait pas encore sa nouvelle version.
+        ecrire(&a_cote_de(&d.0.join(PROGRAMME)), "neuf rust");
+        let gardee = d.donnee("version-precedente").join(PROGRAMME);
+        let v = Echanges { garde: d.donnee("version-precedente"), journal: d.donnee(EN_COURS), ..Default::default() };
+        v.noter(&[Echange { cible: barre.clone(), ancien: Some(ancien) }, Echange { cible: d.0.join(PROGRAMME), ancien: Some(gardee) }], false).unwrap();
+        let fait = reparer_pour(&d, &d.0.join(PROGRAMME));
+        let ou = systeme::Processus { numero: p.id(), nom: "Barre".into() }.chemin();
+        let _ = p.kill();
+        let _ = p.wait();
+        assert!(fait && lire(barre) == "ancienne barre", "l'échange est défait");
+        let ou = ou.unwrap();
+        assert!(crate::compagnons::est_l_ancien(&ou, "Barre", &d), "{ou}");
+        let _ = std::fs::remove_dir_all(&b);
     }
     #[test]
     fn celle_qui_s_arrete_aussitot() {

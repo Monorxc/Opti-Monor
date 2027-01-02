@@ -529,7 +529,7 @@ mod essais {
     }
     #[test]
     fn usages_gardes() {
-        let f = std::env::temp_dir().join("barre-opti-usages-essai.tsv");
+        let f = crate::essai::place("barre-opti-usages.tsv");
         let u = HashMap::from([("shell:AppsFolder\\Brave".to_string(), 3), ("ms-settings:sound".to_string(), 1)]);
         garder_usages(&f, &u).unwrap();
         assert_eq!(lire_usages(&f), u);

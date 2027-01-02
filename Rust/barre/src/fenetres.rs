@@ -648,12 +648,20 @@ mod essais {
             assert!(!e.cle.is_empty() && (e.lancer.ends_with(".lnk") || e.chemin.is_empty()), "{e:?}");
         }
     }
+    /// Lecture seule du vrai PC. La personne s'en sert : un programme peut s'ouvrir ou se fermer entre deux lectures, mais ceux qui restent
+    /// gardent leur ordre, et un nouveau se met au bout.
     #[test]
     fn vraies_fenetres() {
+        // Comme la barre. Sans COM sur ce fil, Windows prêterait celui d'un autre essai, et le reprendrait au milieu d'une lecture.
+        unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) }.unwrap();
         let (mut c, mut o) = (Connues::new(), vec![]);
-        let p = ouverts(&mut c, &mut o);
-        let encore = ouverts(&mut c, &mut o);
-        assert_eq!(p.iter().map(|p| &p.cle).collect::<Vec<_>>(), encore.iter().map(|p| &p.cle).collect::<Vec<_>>(), "les icônes ne changent pas de place");
-        assert!(p.iter().all(|p| !p.fenetres.is_empty()));
+        let [avant, encore, apres] = [0, 1, 2].map(|_| {
+            let p = ouverts(&mut c, &mut o);
+            assert!(p.iter().all(|p| !p.fenetres.is_empty()));
+            p.into_iter().map(|p| p.cle).collect::<Vec<_>>()
+        });
+        let restent: Vec<_> = avant.iter().filter(|c| encore.contains(c)).cloned().collect();
+        assert_eq!(encore[..restent.len()], restent, "les icônes ne changent pas de place");
+        assert!(avant.iter().filter(|c| apres.contains(c)).all(|c| encore.contains(c)), "là avant et après, donc là au milieu : {avant:?} {encore:?}");
     }
 }

@@ -106,6 +106,10 @@ def a_jour(programmes):
                 # « programme: source source... », une espace dans un chemin étant écrite « \\ ».
                 sources = [x.replace('\\ ', ' ') for x in re.split(r'(?<!\\) ', d.readline().partition(': ')[2].strip()) if x]
             verifier(sources, f"{nom} : sa liste de sources est vide")
+            # Ses réglages de compilation aussi, que Cargo n'écrit pas dans sa liste : le programme est dans « <son dossier>/target/release ».
+            chez = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(p))))
+            config = os.path.join(chez, '.cargo', 'config.toml')
+            sources += [os.path.join(chez, 'Cargo.toml'), os.path.join(chez, 'Cargo.lock')] + ([config] if os.path.exists(config) else [])
             for s in sources:
                 # Un dossier entier compte avec tout ce qu'il contient.
                 for x in [s, *(os.path.join(a, b) for a, dossiers, fichiers in os.walk(s) for b in dossiers + fichiers)]:
@@ -223,17 +227,20 @@ def essai():
 def essai_des_sources():
     with tempfile.TemporaryDirectory() as t:
         dans = os.path.join(t, 'un dossier')
-        os.makedirs(os.path.join(dans, 'images'))
-        exe, code, image = (os.path.join(dans, x) for x in ('Essai.exe', 'main.rs', os.path.join('images', 'a.ico')))
-        for x in (exe, code, image):
+        sortie = os.path.join(dans, 'target', 'release')
+        for x in (sortie, os.path.join(dans, 'images'), os.path.join(dans, '.cargo')):
+            os.makedirs(x)
+        exe, code, image = os.path.join(sortie, 'Essai.exe'), os.path.join(dans, 'main.rs'), os.path.join(dans, 'images', 'a.ico')
+        reglages = [os.path.join(dans, x) for x in ('Cargo.toml', 'Cargo.lock', os.path.join('.cargo', 'config.toml'))]
+        for x in (exe, code, image, *reglages):
             open(x, 'wb').close()
 
         def dater(**quand):
-            for x, q in {exe: 2000, code: 1000, image: 1000, os.path.dirname(image): 1000, **{{'code': code, 'image': image}[k]: v for k, v in quand.items()}}.items():
+            for x, q in {exe: 2000, code: 1000, image: 1000, os.path.dirname(image): 1000, **dict.fromkeys(reglages, 1000), **{{'code': code, 'image': image}[k]: v for k, v in quand.items()}}.items():
                 os.utime(x, (q, q))
 
         def noter(*sources):
-            with open(os.path.join(dans, 'Essai.d'), 'w', encoding='utf-8') as d:
+            with open(os.path.join(sortie, 'Essai.d'), 'w', encoding='utf-8') as d:
                 d.write(' '.join(x.replace(' ', '\\ ') for x in (exe + ':', *sources)) + '\n')
 
         def refuse(quoi):
@@ -251,14 +258,24 @@ def essai_des_sources():
         refuse('une source changée depuis')
         dater(image=3000)
         refuse("un fichier changé depuis, dans un dossier")
+        for x in reglages:
+            dater()
+            os.utime(x, (3000, 3000))
+            refuse(f'{os.path.basename(x)} changé depuis')
         dater()
+        os.remove(reglages[2])
+        a_jour([exe])  # sans « config.toml », rien à comparer
+        os.remove(reglages[1])
+        refuse('plus de Cargo.lock')
+        open(reglages[1], 'wb').close()
+        os.utime(reglages[1], (1000, 1000))
         noter(code, os.path.join(dans, 'parti.rs'))
         refuse('une source disparue')
         noter()
         refuse('une liste vide')
-        os.remove(os.path.join(dans, 'Essai.d'))
+        os.remove(os.path.join(sortie, 'Essai.d'))
         refuse('aucune liste')
-    print('Sources essayées : 1 programme à jour accepté, 5 mauvais refusés.')
+    print('Sources essayées : 1 programme à jour accepté, 9 mauvais refusés.')
 
 
 if __name__ == '__main__':
