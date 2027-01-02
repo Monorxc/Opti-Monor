@@ -1,0 +1,154 @@
+début v1 lanceur2, essai 8
+
+===== Préparer la machine
+04:52:31 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+04:52:31 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+04:52:31 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+04:52:35 service (0, 'Running') identité 0
+04:52:36 SYSTEM 0 0
+04:52:38    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+04:52:59 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+04:52:59    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+04:52:59 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+04:53:01 session 1 en 25.5 s
+04:53:01 OK     une vraie session s'ouvre 
+04:53:26 droits 0
+04:53:27 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+04:53:28 OK     refus tant que la barre ne tient pas la place 6
+04:54:32 OK     la barre remplace l'Explorateur, comme aujourd'hui 63.6
+04:54:33 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+04:54:34 session fermée 0.0
+
+===== L1-Depart.exe absent
+04:54:38 session fermée 0.0
+04:54:40    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', '')]
+04:54:41 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+04:54:41 session 3 en 1.7 s
+   programmes ouverts, en secondes après userinit :
+        -0.25 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.25 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.21 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.16 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.22 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+04:54:42    BUREAU LÀ 0.7 s après userinit ; explorer.exe ouvert à 0.0
+04:54:42 OK     L1-Depart.exe absent : l'Explorateur, sans attente 0.7
+04:55:31 ÉTAT L1-Depart.exe absent
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 explorer.exe<parti:35 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:3 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<explorer.exe:24 rundll32.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+04:55:31 OK     L1-Depart.exe absent : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+04:55:31 OK     L1-Depart.exe absent : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+04:55:31 OK     L1-Depart.exe absent : aucun programme du démarrage ouvert deux fois {}
+04:55:34 OK     L1-Depart.exe absent : la valeur est rendue (None, {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+04:56:13 session fermée 0.0
+04:56:16 refus True (0, 'processed file: C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe\r\nSuccessfully processed 1 files; Failed processing 0 files')
+
+===== L2-Depart.exe refusé
+04:56:16 session fermée 0.0
+04:56:19    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+04:56:20 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+04:56:20 session 4 en 2.1 s
+   programmes ouverts, en secondes après userinit :
+        -0.24 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.24 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.20 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.15 sihost.exe                   < svchost.exe        sihost.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.04 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.58 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         0.58 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+04:56:21    BUREAU LÀ 1.4 s après userinit ; explorer.exe ouvert à 0.0
+04:56:21 OK     L2-Depart.exe refusé : l'Explorateur, sans attente 1.4
+04:57:10 ÉTAT L2-Depart.exe refusé
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 explorer.exe<parti:34 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:29 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<explorer.exe:24 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+04:57:10 OK     L2-Depart.exe refusé : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+04:57:10 OK     L2-Depart.exe refusé : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+04:57:10 OK     L2-Depart.exe refusé : aucun programme du démarrage ouvert deux fois {}
+04:57:13 OK     L2-Depart.exe refusé : la valeur est rendue (None, {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+04:57:13 refus False (0, 'processed file: C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe\r\nSuccessfully processed 1 files; Failed processing 0 files')
+04:57:51 session fermée 0.0
+
+===== L3-Depart.exe abîmé
+04:57:54 session fermée 0.0
+04:57:57    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+04:57:58 photo mstsc-5 {X=0,Y=0,Width=1024,Height=768}
+04:57:58 session 5 en 1.8 s
+   programmes ouverts, en secondes après userinit :
+        -0.26 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.26 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.21 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.17 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+        -0.03 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.04 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.55 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         0.55 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+04:57:59    BUREAU LÀ 0.9 s après userinit ; explorer.exe ouvert à 0.0
+04:57:59 OK     L3-Depart.exe abîmé : l'Explorateur, sans attente 0.9
+04:58:48 ÉTAT L3-Depart.exe abîmé
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 ShellHost.exe<sihost.exe:6 explorer.exe<parti:34 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:3 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<explorer.exe:24 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+04:58:48 OK     L3-Depart.exe abîmé : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+04:58:48 OK     L3-Depart.exe abîmé : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+04:58:48 OK     L3-Depart.exe abîmé : aucun programme du démarrage ouvert deux fois {}
+04:58:51 OK     L3-Depart.exe abîmé : la valeur est rendue (None, {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+04:59:30 session fermée 0.0
+
+===== L4-Depart.exe dossier déplacé
+04:59:33 session fermée 0.0
+04:59:36    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+04:59:37 photo mstsc-6 {X=0,Y=0,Width=1024,Height=768}
+04:59:37 session 6 en 2.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.25 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.24 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.20 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.15 sihost.exe                   < svchost.exe        sihost.exe
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.58 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         0.58 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+04:59:38    BUREAU LÀ 1.5 s après userinit ; explorer.exe ouvert à 0.0
+04:59:38 OK     L4-Depart.exe dossier déplacé : l'Explorateur, sans attente 1.5
+05:00:27 ÉTAT L4-Depart.exe dossier déplacé
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:32 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 explorer.exe<parti:34 ShellHost.exe<sihost.exe:6 SearchHost.exe<svchost.exe:29 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+05:00:27 OK     L4-Depart.exe dossier déplacé : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+05:00:27 OK     L4-Depart.exe dossier déplacé : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+05:00:27 OK     L4-Depart.exe dossier déplacé : aucun programme du démarrage ouvert deux fois {}
+05:00:30 OK     L4-Depart.exe dossier déplacé : la valeur reste, sans mal ('\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': None, 'Armee': None}, {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-02T05:00:02.0000000+00:00', 'etat': 'Ready', 'resultat': 2147946720, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']})
+
+===== BILAN
+24 réussis, 0 ratés
+05:00:30 session fermée 0.0
+code de fin : 0
