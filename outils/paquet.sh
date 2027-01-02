@@ -1,11 +1,11 @@
 # L'installateur, par les mêmes scripts que le vrai ; puis l'ancienne version, et un installateur dont l'application ne s'ouvre pas.
 set -euo pipefail
-for d in parts/*/*/; do p=$(basename "$d"); [ $p = vieux ] || [ $p = panne ] || [ $p = ancien ] || { mkdir -p Rust/$p/target/release; cp "$d"*.exe Rust/$p/target/release/; }; done
+for d in parts/*/*/; do p=$(basename "$d"); [ $p = vieux ] || [ $p = panne ] || [ $p = ancien ] || { mkdir -p Rust/$p/target/release; cp "$d"*.exe "$d"*.d Rust/$p/target/release/; }; done
 V=$(sed -n 's/^version = "\(.*\)"/\1/p' Rust/application/Cargo.toml | head -1)
 mkdir -p prog
 if [ -f Rust/paquet/faire.sh ]; then
   # Le lecteur de musique ne vient jamais sur une branche d'essai : un autre petit programme tient sa place.
-  mkdir -p Rust/musique/target/release; cp Rust/lecture/target/release/Lecture.exe Rust/musique/target/release/Musique.exe; echo essai > Rust/musique/Licences-musique.txt
+  mkdir -p Rust/musique/target/release; cp Rust/lecture/target/release/Lecture.exe Rust/musique/target/release/Musique.exe; cp Rust/lecture/target/release/Lecture.d Rust/musique/target/release/Musique.d; echo essai > Rust/musique/Licences-musique.txt
   python Rust/paquet/verifier.py --essai | tail -1; bash Rust/paquet/faire.sh "$V" v43
   cp "v43/Opti-Monor-installer-$V.exe" prog/installer.exe; python -c "import sys;i=open('prog/installer.exe','rb').read();b=open('Rust/application/target/release/OptiMonorRust.exe','rb').read();open('prog/paquet.zip','wb').write(i[len(b):])"
 else
