@@ -1,0 +1,291 @@
+début v1 garde1, essai 8
+
+===== Préparer la machine
+02:43:14 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+02:43:14 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+02:43:14 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+02:43:17 service (0, 'Running') identité 0
+02:43:17 SYSTEM 0 0
+02:43:19    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Initiating remote connection...')]
+02:43:32 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+02:43:32    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+02:43:33 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+02:43:38 session 1 en 20.5 s
+02:43:38 OK     une vraie session s'ouvre 
+02:44:03 droits 0
+02:44:05 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+02:44:06 OK     refus tant que la barre ne tient pas la place 6
+02:45:09 OK     la barre remplace l'Explorateur, comme aujourd'hui 62.9
+02:45:10 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+02:45:11 OK     le Depart.exe d'essai est en place, et le vrai ne connaît pas ces pannes 
+02:45:11 panne écrite 'plante@avant'
+02:45:12 session fermée 0.0
+
+===== B1-plante avant tout
+02:45:14 session fermée 0.0
+02:45:17    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+02:45:18 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+02:45:18 session 3 en 1.9 s
+   programmes ouverts, en secondes après userinit :
+        -0.32 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.31 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.27 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.19 sihost.exe                   < svchost.exe        sihost.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.04 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         2.88 ctfmon.exe                   < svchost.exe        /QuitInfo:000000000000031C;000000000000033C; 
+        25.37 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.36 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        31.51 explorer.exe                 < barre.exe          "C:\Windows\explorer.exe"
+        31.67 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+        32.25 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        32.25 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+        32.40 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+02:45:52    BUREAU LÀ 33.1 s après userinit ; explorer.exe ouvert à 31.5
+02:45:52 OK     B1-plante avant tout : la panne a bien eu lieu ['02/01 02:45:18.560 essai : plante@avant', "02/01 02:45:50.023 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur", "02/01 02:45:50.577 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows"]
+02:45:52 OK     B1-plante avant tout : un bureau et une barre, en moins de 45 s 33.1
+02:46:04 ÉTAT B1-plante avant tout
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 ShellHost.exe<sihost.exe:6 ctfmon.exe<svchost.exe:3 explorer.exe<parti:38 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 dllhost.exe<svchost.exe:1 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:46:04 OK     B1-plante avant tout : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+02:46:04 OK     B1-plante avant tout : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+02:46:04 OK     B1-plante avant tout : aucun programme du démarrage ouvert deux fois {}
+02:46:04 photo B1-plante [True, 1024, 700, 'couleurs', 532, 'noir', 0.0]
+02:46:04 OK     B1-plante avant tout : tenu par windows 
+02:46:06    après : valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None} tâche None
+   depart.log
+      02/01 02:45:18.560 essai : plante@avant
+      02/01 02:45:50.023 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur
+      02/01 02:45:50.577 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows
+02:46:07 OK     B1-plante avant tout : la raison est notée, et tout est rendu ({'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+
+===== B1-plante avant tout, ouverture suivante
+02:46:17 session fermée 0.0
+02:46:20    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+02:46:21 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+02:46:22 session 4 en 2.1 s
+   programmes ouverts, en secondes après userinit :
+        -0.29 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.28 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.23 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.17 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.01 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.25 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+02:46:22    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à 0.0
+02:46:22 OK     B1-plante avant tout, ouverture suivante : un bureau tout de suite 0.8
+02:46:25 ÉTAT B1-plante avant tout, ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Terminal
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:35 TSTheme.exe<svchost.exe:1 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 rundll32.exe<svchost.exe:2 StartMenuExperienceHost.exe<svchost.exe:43 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 dllhost.exe<svchost.exe:1 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 WindowsTerminal.exe<svchost.exe:12 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['CASCADIA_HOSTING_WINDOW_CLASS', 'Terminal', [122, 130, 1166, 765], 'WindowsTerminal.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:46:25 OK     B1-plante avant tout, ouverture suivante : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+02:46:25 OK     B1-plante avant tout, ouverture suivante : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+02:46:25 OK     B1-plante avant tout, ouverture suivante : aucun programme du démarrage ouvert deux fois {}
+02:46:25 OK     B1-plante avant tout, ouverture suivante : tenue par windows 
+02:46:27    valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}
+02:47:53 panne écrite 'fige@avant'
+02:47:53 session fermée 0.0
+
+===== B2-se fige avant tout
+02:47:56 session fermée 0.0
+02:47:58    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+02:47:59 photo mstsc-5 {X=0,Y=0,Width=1024,Height=768}
+02:48:00 session 5 en 2.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.30 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.29 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.25 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.18 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+        -0.03 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         2.88 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000278;0000000000000314; 
+        25.42 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.40 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        31.57 explorer.exe                 < barre.exe          "C:\Windows\explorer.exe"
+        32.13 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+        32.13 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        32.28 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+02:48:33    BUREAU LÀ 33.6 s après userinit ; explorer.exe ouvert à 31.6
+02:48:33 OK     B2-se fige avant tout : la panne a bien eu lieu ['02/01 02:47:59.872 essai : fige@avant', "02/01 02:48:31.392 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur", "02/01 02:48:31.760 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows"]
+02:48:33 OK     B2-se fige avant tout : un bureau et une barre, en moins de 45 s 33.6
+02:48:45 ÉTAT B2-se fige avant tout
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<svchost.exe:2 winlogon.exe<svchost.exe:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 ShellHost.exe<sihost.exe:6 ctfmon.exe<svchost.exe:3 explorer.exe<parti:37 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:43 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 mobsync.exe<svchost.exe:2 smartscreen.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:48:45 OK     B2-se fige avant tout : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+02:48:45 OK     B2-se fige avant tout : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+02:48:45 OK     B2-se fige avant tout : aucun programme du démarrage ouvert deux fois {}
+02:48:45 photo B2-se [True, 1024, 700, 'couleurs', 532, 'noir', 0.0]
+02:48:45 OK     B2-se fige avant tout : tenu par windows 
+02:48:47    après : valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None} tâche None
+   depart.log
+      02/01 02:47:59.872 essai : fige@avant
+      02/01 02:48:31.392 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur
+      02/01 02:48:31.760 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows
+02:48:48 OK     B2-se fige avant tout : la raison est notée, et tout est rendu ({'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+
+===== B2-se fige avant tout, ouverture suivante
+02:48:48 session fermée 0.0
+02:48:51    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Initiating remote connection...')]
+02:48:52 photo mstsc-6 {X=0,Y=0,Width=1024,Height=768}
+02:48:53 session 6 en 2.1 s
+   programmes ouverts, en secondes après userinit :
+        -0.30 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.30 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.25 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.18 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+02:48:53    BUREAU LÀ 0.7 s après userinit ; explorer.exe ouvert à 0.0
+02:48:53 OK     B2-se fige avant tout, ouverture suivante : un bureau tout de suite 0.7
+02:48:56 ÉTAT B2-se fige avant tout, ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:28 DefenderSessionHelper.exe<MsMpEng.exe:1 TSTheme.exe<svchost.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:43 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 dllhost.exe<svchost.exe:1 svchost.exe<services.exe:4 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:48:56 OK     B2-se fige avant tout, ouverture suivante : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+02:48:56 OK     B2-se fige avant tout, ouverture suivante : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+02:48:56 OK     B2-se fige avant tout, ouverture suivante : aucun programme du démarrage ouvert deux fois {}
+02:48:56 OK     B2-se fige avant tout, ouverture suivante : tenue par windows 
+02:48:58    valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}
+02:50:26 panne écrite 'panique@debut'
+02:50:26 session fermée 0.0
+
+===== B3-panique au début
+02:50:28 session fermée 0.0
+02:50:33 session 7 en 2.6 s
+   programmes ouverts, en secondes après userinit :
+        -0.32 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.31 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.26 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.21 sihost.exe                   < svchost.exe        sihost.exe
+        -0.17 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.04 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.05 explorer.exe                 < depart.exe         "C:\Windows\explorer.exe"
+         0.87 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         0.88 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         1.04 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+02:50:35    BUREAU LÀ 2.3 s après userinit ; explorer.exe ouvert à 0.0
+02:50:35 OK     B3-panique au début : la panne a bien eu lieu ['02/01 02:50:32.671 essai : panique@debut']
+02:50:35 OK     B3-panique au début : un bureau et une barre, en moins de 45 s 2.3
+02:51:17 ÉTAT B3-panique au début
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:30 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 ShellHost.exe<sihost.exe:6 explorer.exe<parti:35 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 ctfmon.exe<svchost.exe:3 smartscreen.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:24 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:51:17 OK     B3-panique au début : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+02:51:17 OK     B3-panique au début : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+02:51:17 OK     B3-panique au début : aucun programme du démarrage ouvert deux fois {}
+02:51:18 photo B3-panique [True, 1024, 700, 'couleurs', 532, 'noir', 0.0]
+02:51:18 OK     B3-panique au début : tenu par windows 
+02:51:21    après : valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None} tâche None
+   depart.log
+      02/01 02:50:32.671 essai : panique@debut
+      02/01 02:50:58.038 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows
+02:52:04 panne écrite 'fige@debut'
+02:52:05 session fermée 0.0
+
+===== B4-se fige au début
+02:52:07 session fermée 0.0
+02:52:11 session 8 en 1.9 s
+   programmes ouverts, en secondes après userinit :
+        -0.30 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.29 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.24 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.18 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.03 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.09 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         2.87 ctfmon.exe                   < svchost.exe        /QuitInfo:000000000000038C;00000000000001E0; 
+        20.04 explorer.exe                 < depart.exe         "C:\Windows\explorer.exe"
+        20.59 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        20.59 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+02:52:32    BUREAU LÀ 20.7 s après userinit ; explorer.exe ouvert à 20.0
+02:52:32 OK     B4-se fige au début : la panne a bien eu lieu ['02/01 02:52:11.244 essai : fige@debut', "02/01 02:52:31.274 trop long : Depart.exe s'arrête, l'Explorateur est ouvert"]
+02:52:32 OK     B4-se fige au début : un bureau et une barre, en moins de 45 s 20.7
+02:52:56 ÉTAT B4-se fige au début
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:28 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 ShellHost.exe<sihost.exe:6 taskhostw.exe<svchost.exe:3 ctfmon.exe<svchost.exe:3 explorer.exe<parti:34 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:25 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:52:56 OK     B4-se fige au début : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+02:52:56 OK     B4-se fige au début : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+02:52:56 OK     B4-se fige au début : aucun programme du démarrage ouvert deux fois {}
+02:52:56 photo B4-se [True, 1024, 700, 'couleurs', 532, 'noir', 0.0]
+02:52:56 OK     B4-se fige au début : tenu par windows 
+02:53:00    après : valeur None {'Voulu': '1', 'Rates': '1', 'Raison': '"Depart.exe s\'est figé"', 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '6727060', 'Armee': None} tâche {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-02T02:52:36.0000000+00:00', 'etat': 'Ready', 'resultat': 0, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+   depart.log
+      02/01 02:52:11.244 essai : fige@debut
+      02/01 02:52:31.274 trop long : Depart.exe s'arrête, l'Explorateur est ouvert
+
+===== B4-se fige au début, ouverture suivante
+02:53:00 session fermée 0.0
+02:53:05 session 9 en 2.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.29 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.29 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.24 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.18 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.03 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.05 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+02:53:05    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à 0.0
+02:53:05 OK     B4-se fige au début, ouverture suivante : un bureau tout de suite 0.8
+02:53:08 ÉTAT B4-se fige au début, ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 DefenderSessionHelper.exe<MsMpEng.exe:1 TSTheme.exe<svchost.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:35 ShellHost.exe<sihost.exe:6 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 dllhost.exe<svchost.exe:1 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 cmd.exe<explorer.exe:1 conhost.exe<cmd.exe:1 OpenConsole.exe<svchost.exe:2 conhost.exe<python.exe:1 WindowsTerminal.exe<svchost.exe:4
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:53:08 OK     B4-se fige au début, ouverture suivante : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+02:53:08 OK     B4-se fige au début, ouverture suivante : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+02:53:08 OK     B4-se fige au début, ouverture suivante : aucun programme du démarrage ouvert deux fois {}
+02:53:10    valeur None {'Voulu': '1', 'Rates': '1', 'Raison': '"Depart.exe s\'est figé"', 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': None, 'Armee': None}
+
+===== BILAN
+45 réussis, 0 ratés
+02:53:11 session fermée 0.0
+code de fin : 0
