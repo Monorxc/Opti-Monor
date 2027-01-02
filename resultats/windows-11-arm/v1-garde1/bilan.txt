@@ -1,0 +1,347 @@
+début v1 garde1, essai 8
+
+===== Préparer la machine
+18:40:07 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+18:40:08 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+18:40:08 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+18:40:40 service (0, 'Running') identité 0
+18:40:40 SYSTEM 0 0
+18:40:41    console laissée 2 (0, '') [(0, '', 'Services', 4), (1, '', 'Console', 1), (2, 'runneradmin', '', 4), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+18:41:01 session 1 sur la console, en 21.4 s
+18:41:01 OK     une vraie session s'ouvre 
+18:41:27 droits 0
+18:41:28 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+18:42:15 OK     refus tant que la barre ne tient pas la place 6
+18:42:47 OK     la barre remplace l'Explorateur, comme aujourd'hui 32.6
+18:42:48 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+18:43:19 OK     le Depart.exe d'essai est en place, et le vrai ne connaît pas ces pannes 
+18:43:20 panne écrite 'plante@avant'
+18:43:23 session fermée 0.0
+
+===== B1-plante avant tout
+18:43:27 session fermée 0.0
+18:43:29    console laissée 3 (0, '') [(0, '', 'Services', 4), (2, 'runneradmin', '', 4), (3, '', '', 8), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)]
+18:43:31 session 4 sur la console, en 1.5 s
+   programmes ouverts, en secondes après userinit :
+         4.04 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000390;00000000000003A4; 
+         7.43 searchprotocolhost.exe       < searchindexer.exe  "C:\Windows\System32\SearchProtocolHost.exe" Global\UsGthrFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014_ Global\UsGthrCtrlFltPipeMssGthrPipe_S-1-5-21-550492585-2127130952-1759354641-10014 1 -2147483646 "Softwar
+        26.30 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        26.74 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Os /CV 2KuKK8v+g0aS2Uil.1.0.0
+        26.75 monotificationux.exe         < mousocoreworker.exe C:\Windows\uus\ARM64\MoNotificationUx.exe /ClearActiveNotifications /Branding Apps /CV 2KuKK8v+g0aS2Uil.1.0.0
+        30.76 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.96 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        31.05 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        31.20 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\BackgroundTaskHost.exe" -ServerName:BackgroundTaskHost.WebAccountProvider
+        31.29 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        31.32 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        32.50 explorer.exe                 < barre.exe          "C:\Windows\explorer.exe"
+        32.75 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+        33.45 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+        33.49 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+        33.49 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        33.69 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+        33.90 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+18:44:05    BUREAU LÀ 34.2 s après userinit ; explorer.exe ouvert à 32.5
+18:44:05 OK     B1-plante avant tout : la panne a bien eu lieu ['01/01 18:43:30.585 essai : plante@avant', "01/01 18:44:02.011 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur", "01/01 18:44:02.817 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows"]
+18:44:05 OK     B1-plante avant tout : un bureau et une barre, en moins de 45 s 34.2
+18:44:16 ÉTAT B1-plante avant tout
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 SearchProtocolHost.exe<SearchIndexer.exe:2 explorer.exe<parti:53 svchost.exe<services.exe:3 SearchHost.exe<svchost.exe:44 StartMenuExperienceHost.exe<svchost.exe:72 RuntimeBroker.exe<svchost.exe:10 svchost.exe<services.exe:3 WidgetBoard.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:33 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:69 RuntimeBroker.exe<svchost.exe:6 mobsync.exe<svchost.exe:3 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 dllhost.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+18:44:16 OK     B1-plante avant tout : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+18:44:16 OK     B1-plante avant tout : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+18:44:16 OK     B1-plante avant tout : aucun programme du démarrage ouvert deux fois {}
+18:44:16 photo B1-plante [True, 1024, 768, 'couleurs', 679, 'noir', 0.0]
+18:44:16 OK     B1-plante avant tout : tenu par windows 
+18:44:51    après : valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None} tâche None
+   depart.log
+      01/01 18:43:30.585 essai : plante@avant
+      01/01 18:44:02.011 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur
+      01/01 18:44:02.817 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows
+18:44:51 OK     B1-plante avant tout : la raison est notée, et tout est rendu ({'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+
+===== B1-plante avant tout, ouverture suivante
+18:44:53 session fermée 0.0
+18:44:57 session 5 sur la console, en 1.5 s
+   programmes ouverts, en secondes après userinit :
+        -0.27 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.24 sihost.exe                   < svchost.exe        sihost.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.02 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.07 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.07 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.28 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.48 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+         0.52 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         1.01 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+         1.04 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         1.04 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         1.24 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         1.52 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+         1.77 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+         1.87 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppX42r8evwg359fn5xfrxhj5nv2n3dnya3e.mca
+         2.02 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXpybpk6fj2fe0gb0jan49e6dncngk3pa1.mca
+         2.15 msedgewebview2.exe           < searchhost.exe     "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2610.23000.200.0 --user-data-dir="C:\Users\essai\AppD
+18:44:59    BUREAU LÀ 3.1 s après userinit ; explorer.exe ouvert à 0.1
+18:44:59 OK     B1-plante avant tout, ouverture suivante : un bureau tout de suite 3.1
+18:45:02 ÉTAT B1-plante avant tout, ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:50 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:5 userinit.exe<winlogon.exe:3 explorer.exe<userinit.exe:53 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 rundll32.exe<svchost.exe:2 SystemPropertiesPerformance.exe<userinit.exe:2 svchost.exe<services.exe:3 dllhost.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:67 SearchHost.exe<svchost.exe:43 dllhost.exe<svchost.exe:2 RuntimeBroker.exe<svchost.exe:8 svchost.exe<services.exe:3 WidgetBoard.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:16 backgroundTaskHost.exe<svchost.exe:14 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:31 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:64 RuntimeBroker.exe<svchost.exe:6 mobsync.exe<svchost.exe:3 ctfmon.exe<svchost.exe:4 RuntimeBroker.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+18:45:02 OK     B1-plante avant tout, ouverture suivante : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+18:45:03 OK     B1-plante avant tout, ouverture suivante : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+18:45:03 OK     B1-plante avant tout, ouverture suivante : aucun programme du démarrage ouvert deux fois {}
+18:45:03 OK     B1-plante avant tout, ouverture suivante : tenue par windows 
+18:45:04    valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}
+18:46:29 panne écrite 'fige@avant'
+18:46:30 session fermée 0.0
+
+===== B2-se fige avant tout
+18:46:33 session fermée 0.0
+18:46:36 session 6 sur la console, en 1.4 s
+   programmes ouverts, en secondes après userinit :
+        -0.23 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.22 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.07 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.08 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.25 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.50 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         3.10 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000002B0;00000000000003A0; 
+        25.39 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        29.80 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.08 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.16 securityhealthhost.exe       < svchost.exe        \\?\C:\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe {08728914-3F57-4D52-9E31-49DAECA5A80A} -Embedding
+        30.37 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        31.57 explorer.exe                 < barre.exe          "C:\Windows\explorer.exe"
+        32.09 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+        32.13 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+        32.15 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        32.34 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+        32.36 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+        32.91 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXapskvk16gk8da8kch5g4qxh42vxccved.mca
+        32.91 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:SettingsUXHostApp.AppXmv1c0pbdanavj7ad5gerdmazk0b9fmqa.mca
+        32.91 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+18:47:09    BUREAU LÀ 33.9 s après userinit ; explorer.exe ouvert à 31.6
+18:47:09 OK     B2-se fige avant tout : la panne a bien eu lieu ['01/01 18:46:36.045 essai : fige@avant', "01/01 18:47:07.493 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur", "01/01 18:47:07.867 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows"]
+18:47:09 OK     B2-se fige avant tout : un bureau et une barre, en moins de 45 s 33.9
+18:47:21 ÉTAT B2-se fige avant tout
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:65 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 explorer.exe<parti:51 svchost.exe<services.exe:3 SearchHost.exe<svchost.exe:42 StartMenuExperienceHost.exe<svchost.exe:68 RuntimeBroker.exe<svchost.exe:8 WidgetBoard.exe<svchost.exe:5 svchost.exe<services.exe:3 backgroundTaskHost.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:3 backgroundTaskHost.exe<svchost.exe:16 msedgewebview2.exe<SearchHost.exe:38 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:57 RuntimeBroker.exe<svchost.exe:6 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 mobsync.exe<svchost.exe:3 OneDrive.exe<explorer.exe:43 Microsoft.SharePoint.exe<OneDrive.exe:25 FileCoAuth.exe<svchost.exe:5 runonce.exe<explorer.exe:8 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+18:47:21 OK     B2-se fige avant tout : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+18:47:21 OK     B2-se fige avant tout : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+18:47:21 OK     B2-se fige avant tout : aucun programme du démarrage ouvert deux fois {}
+18:47:21 photo B2-se [True, 1024, 768, 'couleurs', 680, 'noir', 0.0]
+18:47:21 OK     B2-se fige avant tout : tenu par windows 
+18:47:47    après : valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None} tâche None
+   depart.log
+      01/01 18:46:36.045 essai : fige@avant
+      01/01 18:47:07.493 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur
+      01/01 18:47:07.867 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows
+18:47:47 OK     B2-se fige avant tout : la raison est notée, et tout est rendu ({'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+
+===== B2-se fige avant tout, ouverture suivante
+18:47:48 session fermée 0.0
+18:47:54 session 7 sur la console, en 3.4 s
+   programmes ouverts, en secondes après userinit :
+        -0.23 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.21 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.01 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.00 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.06 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.09 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.23 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.78 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+         0.82 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         0.84 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         0.91 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         1.01 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         1.11 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+         1.62 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:SettingsUXHostApp.AppXmv1c0pbdanavj7ad5gerdmazk0b9fmqa.mca
+         1.62 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+         1.71 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXapskvk16gk8da8kch5g4qxh42vxccved.mca
+         1.99 msedgewebview2.exe           < searchhost.exe     "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2610.23000.200.0 --user-data-dir="C:\Users\essai\AppD
+         2.10 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=crashpad-handler --user-data-dir=C:\Users\essai\AppData\Local\Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\LocalState\EBWebVi
+         2.22 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26
+         2.22 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --noerrdialogs --user-agent="Mozil
+         2.35 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --noerrdialogs --user-agent="Mo
+18:47:54    BUREAU LÀ 2.9 s après userinit ; explorer.exe ouvert à 0.1
+18:47:54 OK     B2-se fige avant tout, ouverture suivante : un bureau tout de suite 2.9
+18:47:57 ÉTAT B2-se fige avant tout, ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:61 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 explorer.exe<userinit.exe:52 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 svchost.exe<services.exe:3 dllhost.exe<svchost.exe:3 SearchHost.exe<svchost.exe:43 StartMenuExperienceHost.exe<svchost.exe:65 SystemPropertiesPerformance.exe<userinit.exe:2 dllhost.exe<svchost.exe:2 RuntimeBroker.exe<svchost.exe:7 svchost.exe<services.exe:3 WidgetBoard.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:3 backgroundTaskHost.exe<svchost.exe:16 backgroundTaskHost.exe<svchost.exe:5 msedgewebview2.exe<SearchHost.exe:29 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:64 RuntimeBroker.exe<svchost.exe:6 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 mobsync.exe<svchost.exe:3 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 296, 731, 488], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+18:47:57 OK     B2-se fige avant tout, ouverture suivante : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+18:47:57 OK     B2-se fige avant tout, ouverture suivante : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+18:47:57 OK     B2-se fige avant tout, ouverture suivante : aucun programme du démarrage ouvert deux fois {}
+18:47:57 OK     B2-se fige avant tout, ouverture suivante : tenue par windows 
+18:47:59    valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}
+18:49:23 panne écrite 'panique@debut'
+18:49:24 session fermée 0.0
+
+===== B3-panique au début
+18:49:27 session fermée 0.0
+18:49:32 session 8 sur la console, en 3.4 s
+   programmes ouverts, en secondes après userinit :
+        -0.22 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.21 sihost.exe                   < svchost.exe        sihost.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.01 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.07 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.08 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.14 explorer.exe                 < depart.exe         "C:\Windows\explorer.exe"
+         0.38 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.61 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.95 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+         0.98 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         0.98 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         1.23 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         1.29 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+         1.88 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+         1.93 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXapskvk16gk8da8kch5g4qxh42vxccved.mca
+         1.97 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:SettingsUXHostApp.AppXmv1c0pbdanavj7ad5gerdmazk0b9fmqa.mca
+         2.08 msedgewebview2.exe           < searchhost.exe     "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2610.23000.200.0 --user-data-dir="C:\Users\essai\AppD
+         2.14 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=crashpad-handler --user-data-dir=C:\Users\essai\AppData\Local\Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\LocalState\EBWebVi
+         2.24 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --noerrdialogs --user-agent="Mozil
+         2.24 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26
+18:49:32    BUREAU LÀ 2.8 s après userinit ; explorer.exe ouvert à 0.1
+18:49:32 OK     B3-panique au début : la panne a bien eu lieu ['01/01 18:49:30.102 essai : panique@debut']
+18:49:32 OK     B3-panique au début : un bureau et une barre, en moins de 45 s 2.8
+18:50:15 ÉTAT B3-panique au début
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 explorer.exe<parti:46 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 svchost.exe<services.exe:3 StartMenuExperienceHost.exe<svchost.exe:66 SearchHost.exe<svchost.exe:43 RuntimeBroker.exe<svchost.exe:8 svchost.exe<services.exe:3 WidgetBoard.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:16 backgroundTaskHost.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:3 msedgewebview2.exe<SearchHost.exe:35 msedgewebview2.exe<msedgewebview2.exe:3 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:9 msedgewebview2.exe<msedgewebview2.exe:48 RuntimeBroker.exe<svchost.exe:6 ctfmon.exe<svchost.exe:4 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<explorer.exe:44 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 296, 731, 488], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+18:50:15 OK     B3-panique au début : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+18:50:15 OK     B3-panique au début : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+18:50:15 OK     B3-panique au début : aucun programme du démarrage ouvert deux fois {}
+18:50:15 photo B3-panique [True, 1024, 768, 'couleurs', 679, 'noir', 0.0]
+18:50:15 OK     B3-panique au début : tenu par windows 
+18:50:41    après : valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None} tâche None
+   depart.log
+      01/01 18:49:30.102 essai : panique@debut
+      01/01 18:49:55.445 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows
+18:51:01 panne écrite 'fige@debut'
+18:51:02 session fermée 0.0
+
+===== B4-se fige au début
+18:51:04 session fermée 0.0
+18:51:08 session 9 sur la console, en 1.3 s
+   programmes ouverts, en secondes après userinit :
+        -0.25 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.23 sihost.exe                   < svchost.exe        sihost.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.16 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.05 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.08 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.23 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.54 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         3.09 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000003C8;00000000000003EC; 
+        20.10 explorer.exe                 < depart.exe         "C:\Windows\explorer.exe"
+        20.59 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+        20.63 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+        20.63 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        20.83 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+        20.90 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+        21.34 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:SettingsUXHostApp.AppXmv1c0pbdanavj7ad5gerdmazk0b9fmqa.mca
+        21.34 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+        21.45 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXapskvk16gk8da8kch5g4qxh42vxccved.mca
+        21.63 msedgewebview2.exe           < searchhost.exe     "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2610.23000.200.0 --user-data-dir="C:\Users\essai\AppD
+        21.72 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=crashpad-handler --user-data-dir=C:\Users\essai\AppData\Local\Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\LocalState\EBWebVi
+        21.85 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --noerrdialogs --user-agent="Mozil
+        21.85 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26
+        21.97 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --noerrdialogs --user-agent="Mo
+        22.00 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=renderer --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26200.10251) AppleWebKit/537.36 
+18:51:30    BUREAU LÀ 22.4 s après userinit ; explorer.exe ouvert à 20.1
+18:51:30 OK     B4-se fige au début : la panne a bien eu lieu ['01/01 18:51:07.677 essai : fige@debut', "01/01 18:51:27.726 trop long : Depart.exe s'arrête, l'Explorateur est ouvert"]
+18:51:30 OK     B4-se fige au début : un bureau et une barre, en moins de 45 s 22.4
+18:51:52 ÉTAT B4-se fige au début
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:49 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 SystemPropertiesPerformance.exe<parti:2 ctfmon.exe<svchost.exe:4 explorer.exe<parti:49 svchost.exe<services.exe:3 SearchHost.exe<svchost.exe:39 StartMenuExperienceHost.exe<svchost.exe:65 RuntimeBroker.exe<svchost.exe:8 svchost.exe<services.exe:4 WidgetBoard.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:3 backgroundTaskHost.exe<svchost.exe:16 backgroundTaskHost.exe<svchost.exe:5 msedgewebview2.exe<SearchHost.exe:37 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:59 RuntimeBroker.exe<svchost.exe:6 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 OneDrive.exe<explorer.exe:45 RuntimeBroker.exe<svchost.exe:2 RuntimeBroker.exe<svchost.exe:6 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 319, 731, 511], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+18:51:52 OK     B4-se fige au début : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+18:51:52 OK     B4-se fige au début : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+18:51:52 OK     B4-se fige au début : aucun programme du démarrage ouvert deux fois {}
+18:51:53 photo B4-se [True, 1024, 768, 'couleurs', 680, 'noir', 0.0]
+18:51:53 OK     B4-se fige au début : tenu par windows 
+18:52:19    après : valeur None {'Voulu': '1', 'Rates': '1', 'Raison': '"Depart.exe s\'est figé"', 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '11072581', 'Armee': None} tâche {'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-01T18:51:32.0000000-08:00', 'etat': 'Ready', 'resultat': 0, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+   depart.log
+      01/01 18:51:07.677 essai : fige@debut
+      01/01 18:51:27.726 trop long : Depart.exe s'arrête, l'Explorateur est ouvert
+
+===== B4-se fige au début, ouverture suivante
+18:52:20 session fermée 0.0
+18:52:25 session 10 sur la console, en 3.3 s
+   programmes ouverts, en secondes après userinit :
+        -0.22 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.20 sihost.exe                   < svchost.exe        sihost.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.00 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.05 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.08 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.22 crossdeviceresume.exe        < sihost.exe         "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\CrossDeviceResume.exe" /tileid MicrosoftWindows.Client.CBS_cw5n1h2txyewy!CrossDeviceResumeApp
+         0.71 softlandingtask.exe          < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SoftLandingTask\SoftLandingTask.exe" -Embedding
+         0.76 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         0.77 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         0.97 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+         1.12 widgetboard.exe              < svchost.exe        "C:\Program Files\WindowsApps\MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy\WidgetBoard.exe" -RegisterProcessAsComServer -ServerName:Microsoft.Windows.WidgetBoardServer
+         1.42 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXe9cvj1thv1hmcw0cs98xm3r97tyzy2xs.mca
+         1.44 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:App.AppXapskvk16gk8da8kch5g4qxh42vxccved.mca
+         1.53 backgroundtaskhost.exe       < svchost.exe        "C:\Windows\system32\backgroundTaskHost.exe" -ServerName:SettingsUXHostApp.AppXmv1c0pbdanavj7ad5gerdmazk0b9fmqa.mca
+         1.91 msedgewebview2.exe           < searchhost.exe     "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --embedded-browser-webview=1 --webview-exe-name=SearchHost.exe --webview-exe-version=2610.23000.200.0 --user-data-dir="C:\Users\essai\AppD
+         2.02 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=crashpad-handler --user-data-dir=C:\Users\essai\AppData\Local\Packages\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\LocalState\EBWebVi
+         2.15 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=network.mojom.NetworkService --lang=en-US --service-sandbox-type=none --noerrdialogs --user-agent="Mozil
+         2.15 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=gpu-process --gpu-recent-crash-count=0 --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26
+         2.27 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=utility --utility-sub-type=storage.mojom.StorageService --lang=en-US --service-sandbox-type=service --noerrdialogs --user-agent="Mo
+         2.28 msedgewebview2.exe           < msedgewebview2.exe "C:\Program Files (x86)\Microsoft\EdgeWebView\Application\159.0.4402.55\msedgewebview2.exe" --type=renderer --noerrdialogs --user-agent="Mozilla/5.0 (Windows NT 10.0; Cortana 1.18.9.23723; 10.0.0.0.26200.10251) AppleWebKit/537.36 
+18:52:26    BUREAU LÀ 2.7 s après userinit ; explorer.exe ouvert à 0.1
+18:52:26 OK     B4-se fige au début, ouverture suivante : un bureau tout de suite 2.7
+18:52:29 ÉTAT B4-se fige au début, ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:3 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:57 DefenderSessionHelper.exe<MsMpEng.exe:1 sihost.exe<svchost.exe:9 svchost.exe<services.exe:2 svchost.exe<services.exe:9 taskhostw.exe<svchost.exe:4 userinit.exe<winlogon.exe:3 explorer.exe<userinit.exe:52 ShellHost.exe<sihost.exe:8 CrossDeviceResume.exe<sihost.exe:9 svchost.exe<services.exe:3 dllhost.exe<svchost.exe:3 StartMenuExperienceHost.exe<svchost.exe:66 SearchHost.exe<svchost.exe:42 dllhost.exe<svchost.exe:2 RuntimeBroker.exe<svchost.exe:8 svchost.exe<services.exe:3 WidgetBoard.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:16 backgroundTaskHost.exe<svchost.exe:5 backgroundTaskHost.exe<svchost.exe:3 msedgewebview2.exe<SearchHost.exe:30 msedgewebview2.exe<msedgewebview2.exe:2 msedgewebview2.exe<msedgewebview2.exe:13 msedgewebview2.exe<msedgewebview2.exe:16 msedgewebview2.exe<msedgewebview2.exe:8 msedgewebview2.exe<msedgewebview2.exe:64 SystemPropertiesPerformance.exe<userinit.exe:2 RuntimeBroker.exe<svchost.exe:6 SecurityHealthSystray.exe<explorer.exe:2 smartscreen.exe<svchost.exe:2 mobsync.exe<svchost.exe:3 ctfmon.exe<svchost.exe:4 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 720, 1024, 768], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 296, 731, 488], 'SystemPropertiesPerformance.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 768], 'explorer.exe']
+18:52:29 OK     B4-se fige au début, ouverture suivante : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+18:52:29 OK     B4-se fige au début, ouverture suivante : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+18:52:29 OK     B4-se fige au début, ouverture suivante : aucun programme du démarrage ouvert deux fois {}
+18:52:30    valeur None {'Voulu': '1', 'Rates': '1', 'Raison': '"Depart.exe s\'est figé"', 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': None, 'Armee': None}
+
+===== BILAN
+45 réussis, 0 ratés
+18:52:31 session fermée 0.0
+code de fin : 0
