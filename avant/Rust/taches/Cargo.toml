@@ -1,0 +1,50 @@
+[package]
+name = "opti-taches"
+description = "Le gestionnaire des tâches d'Opti Monor : léger, et ouvert même quand un jeu bloque le PC"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+authors = ["Monorxc"]
+
+[[bin]]
+name = "Taches"
+path = "src/main.rs"
+
+# Ce que Windows appelle à la place du sien quand le remplacement est allumé : voir `relais.rs`.
+[[bin]]
+name = "Taches-relais"
+path = "src/relais.rs"
+test = false
+
+[features]
+# Joue une suite d'ordres sur un bureau invisible, prend des photos, montre des programmes inventés, et ne touche qu'aux programmes du dossier d'essai. Jamais dans une version livrée.
+scenario = []
+
+[dependencies]
+windows-core = "=0.62.2"
+
+[dependencies.windows]
+version = "=0.62.2"
+features = [
+  "Wdk_Foundation", "Wdk_Graphics_Direct3D", "Wdk_System_SystemInformation", "Wdk_System_Threading",
+  "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Graphics_Imaging", "Win32_Graphics_Direct2D_Common",
+  "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock",
+  "Win32_Security", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx", "Win32_System_Com", "Win32_System_DataExchange", "Win32_System_Diagnostics_Debug", "Win32_System_Environment", "Win32_System_IO", "Win32_System_Ioctl", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Performance",
+  "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Services", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Time",
+  "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = "s"
+strip = true
+
+# Presque aussi rapide que la version finale, mais compilée en quelques secondes : pour travailler.
+[profile.essai]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 2
+strip = false
+incremental = true

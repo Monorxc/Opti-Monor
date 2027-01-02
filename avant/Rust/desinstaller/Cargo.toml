@@ -1,0 +1,24 @@
+[package]
+name = "desinstaller"
+description = "Le moteur du désinstallateur d'Opti Monor : la liste des programmes, leur vrai désinstallateur, puis ce qu'il a laissé. Ne dépend pas de l'application."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+authors = ["Monorxc"]
+
+[dependencies]
+windows-core = "=0.62.2"
+
+[dependencies.windows]
+version = "=0.62.2"
+features = [
+  "ApplicationModel", "ApplicationModel_Core", "Foundation", "Management_Deployment",
+  "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Environment", "Win32_System_Ole", "Win32_System_Registry", "Win32_System_Services", "Win32_System_SystemInformation",
+  "Win32_System_TaskScheduler", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_WinRT", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging",
+]
+
+# Seulement pour les essais : cargo le fabrique lui-même avant de les lancer, même un seul. L'application, qui se sert de la bibliothèque, ne le prend pas.
+[[bin]]
+name = "faux_desinstalleur"
+path = "outils/faux_desinstalleur.rs"
+test = false

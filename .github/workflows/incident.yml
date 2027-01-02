@@ -1,0 +1,46 @@
+# Essai jetable : l'incident de la barre, devant un vrai Explorateur.
+name: Incident
+on:
+  push:
+    branches: [essai-installateur]
+concurrency:
+  group: incident
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  fabrique:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: garde
+        with: {path: prog, key: "inc-${{ hashFiles('avant/Rust/**', 'apres/Rust/**') }}"}
+      - if: steps.garde.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --no-self-update > /dev/null
+          for v in avant apres; do mkdir -p prog/$v; (cd $v/Rust/barre && cargo +1.101.0 build --release --locked 2>&1 | tail -3); cp $v/Rust/barre/target/release/*.exe prog/$v/; done
+      - uses: actions/upload-artifact@v4
+        with: {name: prog, path: prog, retention-days: 1}
+  essai:
+    needs: fabrique
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        machine: [windows-11-arm, windows-2025]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 25
+    env: {PYTHONIOENCODING: utf-8, M: "${{ matrix.machine }}"}
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: prog, path: prog}
+      - run: |
+          mkdir -p inc/controle; cp apres/Rust/barre/controle/commun.py inc/controle/; cp outils/incident.py inc/; R=0
+          for v in avant apres; do timeout 660 python -u inc/incident.py sortie-$v prog/$v/Barre.exe $v < /dev/null 2>&1 | tee $v.txt; [ ${PIPESTATUS[0]} = 0 ] || R=1; grep -q BILAN $v.txt || echo "::error title=$v arrêté en route::$(tail -c 1500 $v.txt | tr '\r\n' ' |')"; done
+          git config user.name essai; git config user.email essai@users.noreply.github.com; mkdir -p resultats/$M; cp *.txt resultats/$M/; cp -r sortie-* resultats/$M/ 2>/dev/null
+          git add -f resultats/$M; git commit -qm "résultat $M"; for i in 1 2 3 4; do git pull -q --rebase origin essai-installateur && git push -q origin HEAD:essai-installateur && break; sleep 3; done; exit $R
