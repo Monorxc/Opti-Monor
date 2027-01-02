@@ -160,7 +160,7 @@ def ordinaire(ligne,sortie=None):
     """Sans droits, dans cette session : « runas /trustlevel », comme le propose Windows."""
     f=os.path.join(r'C:\essai','ord.cmd'); open(f,'w',encoding='utf-8').write('@echo off\n'+ligne+(f' > {sortie} 2>&1' if sortie else '')+'\n> C:\\essai\\code.txt echo %errorlevel%\n'); os.path.exists(r'C:\essai\code.txt') and os.remove(r'C:\essai\code.txt'); c,s=lancer('runas','/trustlevel:0x20000',f); t=attendre(lambda: os.path.exists(r'C:\essai\code.txt'),25); time.sleep(.3); return open(r'C:\essai\code.txt').read().strip() if t is not None else ('rien',c,s)
 def droits_():
-    E=neufs(); ps1("icacls C:\\essai /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q"); titre('Un lanceur sans droits'); dire(ordinaire('whoami /groups',r'C:\essai\qui.txt')); q=open(r'C:\essai\qui.txt',errors='replace').read() if os.path.exists(r'C:\essai\qui.txt') else ''; moyen='S-1-16-8192' in q; dire('qui',q[-900:]); dire('contrôle de compte (EnableLUA)',ps1("(Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System').EnableLUA")); verifier('le lanceur est bien sans droits',moyen,re_(q))
+    E=neufs(); ps1("icacls C:\\essai /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q"); titre('Un lanceur sans droits'); dire(ordinaire(r'C:\Windows\System32\whoami.exe /groups',r'C:\essai\qui.txt')); q=open(r'C:\essai\qui.txt',errors='replace').read() if os.path.exists(r'C:\essai\qui.txt') else ''; moyen='S-1-16-8192' in q; dire('qui',q[-900:]); dire('contrôle de compte (EnableLUA)',ps1("(Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System').EnableLUA")); verifier('le lanceur est bien sans droits',moyen,re_(q))
     for nom,exe,veut in(('0.1.0, témoin',os.path.join(R,'prog','ancien','Taches.exe'),None),('0.2.0',E,True)):
         titre('4. --quitter sans droits vers un exemplaire administrateur, '+nom); d=r'C:\essai\donnees-'+nom[:5]; S.Popen([exe,'--donnees',d],stdin=S.DEVNULL); attendre(lambda:visible('Taches.exe'),15); time.sleep(4); t0=time.time(); r=ordinaire(f'"{exe}" --quitter'); t=attendre(lambda:not des('Taches.exe'),6); dire(nom,'code',r,'fermé',t is not None,round(time.time()-t0,1),'s, réglages',os.path.exists(d+r'\taches.ini')); veut and verifier('il se ferme, réglages écrits',t is not None and os.path.exists(d+r'\taches.ini'),(r,os.listdir(d) if os.path.isdir(d) else None)); vider()
     titre('5. Élevé, jamais à travers une jonction'); os.makedirs(r'C:\essai\cible',exist_ok=True); dire('jonction faite sans droits',ordinaire(r'mklink /J C:\essai\lien C:\essai\cible')); dire(ps1('(Get-Item C:\\essai\\lien).LinkType; (Get-Acl C:\\essai\\lien).Owner'))
@@ -171,9 +171,14 @@ def part_visible(f):
     """La part de cette fenêtre que la souris peut toucher, et celle de sa barre de titre."""
     a,b,c,d=rect(f); v=lambda pts: round(sum(u.GetAncestor(u.WindowFromPoint(W.POINT(x,y)),2)==f for x,y in pts)/len(pts),2)
     return v([(a+(c-a)*i//11,b+(d-b)*j//11) for i in range(1,11) for j in range(1,11)]),v([(a+(c-a)*i//21,b+14) for i in range(1,21)])
+def sans_accueil():
+    """Windows 11 ARM couvre tout l'écran avec ses questions sur la vie privée, à la première ouverture du compte du coureur."""
+    with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE,r'SOFTWARE\Policies\Microsoft\Windows\OOBE') as c: winreg.SetValueEx(c,'DisablePrivacyExperience',0,4,1)
+    for n in('WWAHost.exe','UserOOBEBroker.exe','CloudExperienceHostBroker.exe'): dire('accueil',n,S.run(['taskkill','/f','/im',n],stdin=S.DEVNULL,stdout=S.PIPE,stderr=S.STDOUT).stdout.decode('utf-8','replace').strip()[:120])
+    time.sleep(3); dire('devant',classe(u.GetForegroundWindow()),[(classe(f),rect(f)) for f in fenetres()][:10])
 def fige():
     """Il s'affiche, dit « prêt », puis se fige. Une fois ; puis à chaque ouverture ; puis « toujours au premier plan »."""
-    E=neufs(); c,s=lancer(E,'--installer'); verifier('posé',c==0,(c,s)); INI=r'C:\essai\Donnees\taches\taches.ini'
+    sans_accueil(); E=neufs(); c,s=lancer(E,'--installer'); verifier('posé',c==0,(c,s)); INI=r'C:\essai\Donnees\taches\taches.ini'
     G=[('Ctrl + Maj + Échap',lambda:touches(0x11,0x10,0x1B)),('taskmgr.exe',ouvre('taskmgr.exe')),('LaunchTM, comme Ctrl + Alt + Suppr',ouvre('LaunchTM.exe'))]; pris=set(); oui=[True]; quand=[]; pause=[1.2]
     def guet():
         while True:

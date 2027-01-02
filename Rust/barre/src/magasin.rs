@@ -220,6 +220,27 @@ impl Hote {
         std::mem::take(&mut A_OUVRIR.lock().unwrap_or_else(|e| e.into_inner()))
     }
 }
+/// Jamais sans qu'il soit noté : si la barre s'arrêtait là, personne ne saurait qu'il est à nous, et il garderait la place du bureau. Il est annoncé
+/// avant de s'ouvrir, et son numéro suit aussitôt. L'ouvrir en pause pendant ce temps marcherait aussi, mais c'est un geste de virus.
+fn ouvrir_et_noter(c: &mut Command, annoncer: impl FnOnce() -> bool, noter: impl Fn(Option<(u32, u64)>) -> bool) -> std::result::Result<Child, String> {
+    if !annoncer() {
+        noter(None);
+        return Err(format!("{NOM} ne peut pas être noté, il ne s'ouvre pas"));
+    }
+    let mut p = c.spawn().map_err(|e| {
+        noter(None);
+        format!("{NOM} ne s'ouvre pas ({e})")
+    })?;
+    if noter(Some((p.id(), crate::ancien::ne_le(p.id())))) {
+        return Ok(p);
+    }
+    let h = HANDLE(p.as_raw_handle() as _);
+    if unsafe { TerminateProcess(h, bureau::FIN_VOULUE as u32).is_ok() && WaitForSingleObject(h, 3000) == WAIT_OBJECT_0 } {
+        noter(None);
+    }
+    let _ = p.try_wait();
+    Err(format!("{NOM} n'a pas pu être noté, il est arrêté"))
+}
 /// Le programme de la fenêtre qui tient la place du bureau de Windows. Zéro : personne.
 fn a_la_place() -> u32 {
     let f = unsafe { GetShellWindow() };
@@ -267,14 +288,13 @@ unsafe extern "system" fn un_pas(_: HWND, _: u32, minuterie: usize, _: u32) {
                 if interface::premier_parti() && a_la_place() == 0 {
                     touches::lacher_la_touche(crate::chef());
                     // Rien de nous ne doit rester accroché à lui.
-                    match Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
+                    match ouvrir_et_noter(Command::new(programme()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()), secours::annoncer_hote, secours::noter_hote) {
                         Ok(p) => {
-                            secours::noter_hote(Some((p.id(), crate::ancien::ne_le(p.id()))));
                             h.lui = Some((p, None));
                             h.passer(Etape::Naissance);
                             h.revenir(15);
                         }
-                        Err(e) => rates = Some(h.abandonner(&format!("{NOM} ne s'ouvre pas ({e})"))),
+                        Err(e) => rates = Some(h.abandonner(&e)),
                     }
                 } else if interface::premier_copie() {
                     // Il finit d'écrire de gros fichiers et n'entend rien d'autre. L'Explorateur ne pourrait pas revenir non plus : on l'attend.
@@ -418,7 +438,9 @@ pub fn ecarter() -> bool {
     ecarter_si(interface::le_vrai_bureau(), &programme())
 }
 fn ecarter_si(permis: bool, programme: &std::path::Path) -> bool {
-    let Some(n) = secours::hote_note() else { return true };
+    // Illisibles, elles ne prouvent rien : s'il tient la place, il est traité comme un inconnu (voir `interface::gardee_par_un_inconnu`).
+    let Ok(l) = secours::notes() else { return true };
+    let Some(n) = crate::veilleur::l_hote(&l, programme) else { return true };
     let fini = permis && crate::veilleur::arreter_l_hote(n, programme);
     if fini {
         secours::noter_hote(None);
@@ -431,7 +453,7 @@ pub fn liberer_la_place(vide: impl Fn() -> bool, barre_la: bool) -> bool {
     liberer(vide, barre_la, ecarter)
 }
 fn liberer(vide: impl Fn() -> bool, barre_la: bool, ecarter: impl FnOnce() -> bool) -> bool {
-    vide() || !barre_la && secours::hote_note().is_some() && ecarter() && crate::explorateur::patienter(1000, None, vide)
+    vide() || !barre_la && secours::notes().is_ok_and(|l| l.iter().any(|l| secours::parle_de_l_hote(l))) && ecarter() && crate::explorateur::patienter(1000, None, vide)
 }
 
 // ------------------------------------------------- Lesquelles en ont besoin ? ------
@@ -532,6 +554,7 @@ mod essais {
         let faux = crate::veilleur::dossier_de_windows().join("System32\\PING.EXE");
         let p = RefCell::new(Command::new(&faux).args(["-n", "60", "127.0.0.1"]).stdin(Stdio::null()).stdout(Stdio::null()).creation_flags(0x0800_0000).spawn().unwrap());
         let vide = || p.borrow_mut().try_wait().unwrap().is_some();
+        let note = || crate::veilleur::hote_note(&secours::notes().unwrap());
         let (pid, ecarter) = (p.borrow().id(), || ecarter_si(true, &faux));
         secours::noter_hote(None);
         assert!(!liberer(vide, false, ecarter) && !vide(), "pas noté : il n'est pas à nous");
@@ -541,9 +564,43 @@ mod essais {
         // Ce qui repart de zéro à l'ouverture ne l'oublie pas, tant qu'il est là.
         secours::session_neuve();
         assert!(!liberer(vide, true, ecarter) && !vide(), "une autre barre s'en sert");
-        assert!(!ecarter_si(false, &faux) && secours::hote_note().is_some(), "pas arrêté : il reste noté, pour un autre essai");
+        assert!(!ecarter_si(false, &faux) && note().is_some(), "pas arrêté : il reste noté, pour un autre essai");
         assert!(liberer(vide, false, ecarter) && vide(), "la place est libre");
-        assert_eq!(secours::hote_note(), None);
+        assert_eq!(note(), None);
+    }
+    /// Pas noté : il ne reste pas ouvert. Une autre barre ne saurait pas qu'il est à nous.
+    #[test]
+    fn jamais_ouvert_sans_etre_note() {
+        use std::os::windows::process::CommandExt;
+        let ping = || {
+            let mut c = Command::new(crate::veilleur::dossier_de_windows().join("System32\\PING.EXE"));
+            c.args(["-n", "60", "127.0.0.2"]).stdin(Stdio::null()).stdout(Stdio::null()).creation_flags(0x0800_0000);
+            c
+        };
+        let vus = RefCell::new(vec![]);
+        let refuser = |h: Option<(u32, u64)>| {
+            vus.borrow_mut().push(h);
+            h.is_none()
+        };
+        assert!(ouvrir_et_noter(&mut ping(), || false, refuser).is_err());
+        assert_eq!(vus.take(), [None], "pas même ouvert");
+        assert!(ouvrir_et_noter(&mut ping(), || true, refuser).is_err());
+        let vus = vus.take();
+        let (pid, ne) = vus[0].unwrap();
+        assert!(ne > 0 && crate::veilleur::chemin(pid).is_empty() | (crate::ancien::ne_le(pid) != ne) && vus[1].is_none(), "ouvert, pas noté : arrêté");
+        // La barre arrêtée net entre l'ouverture et la note : l'annonce suffit à le retrouver.
+        assert!(secours::annoncer_hote());
+        let mut p = ping().spawn().unwrap();
+        assert!(crate::veilleur::l_hote(&secours::notes().unwrap(), &crate::veilleur::dossier_de_windows().join("System32\\PING.EXE")).is_some());
+        p.kill().unwrap();
+        p.wait().unwrap();
+        let mut p = ouvrir_et_noter(&mut ping(), secours::annoncer_hote, secours::noter_hote).unwrap();
+        assert!(p.try_wait().unwrap().is_none());
+        assert_eq!(crate::veilleur::hote_note(&secours::notes().unwrap()), Some((p.id(), crate::ancien::ne_le(p.id()))));
+        p.kill().unwrap();
+        p.wait().unwrap();
+        assert!(secours::noter_hote(None));
+        assert!(ouvrir_et_noter(&mut Command::new("C:\\pas la.exe"), secours::annoncer_hote, secours::noter_hote).is_err() && secours::notes().unwrap().is_empty());
     }
     #[test]
     fn les_programmes_ordinaires_n_en_ont_pas_besoin() {

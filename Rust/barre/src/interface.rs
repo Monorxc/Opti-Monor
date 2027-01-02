@@ -49,8 +49,11 @@ const EN_TOUT: u32 = 8;
 const DOUCEMENT: i64 = 60;
 static ESSAIS: AtomicU32 = AtomicU32::new(0);
 static DIT: AtomicBool = AtomicBool::new(false);
-/// L'Explorateur ne revient pas, même relancé plusieurs fois.
+/// L'Explorateur ne revient pas, même relancé plusieurs fois ; ou il ne le peut pas.
 pub fn perdu() -> bool {
+    assez_essaye() || INCONNU.load(Ordering::Relaxed)
+}
+fn assez_essaye() -> bool {
     ESSAIS.load(Ordering::Relaxed) >= VITE
 }
 /// Secondes à laisser depuis la dernière relance, après tant d'essais. Rien : assez essayé.
@@ -63,6 +66,7 @@ fn a_relancer() -> bool {
 fn est_revenu() {
     ESSAIS.store(0, Ordering::Relaxed);
     DIT.store(false, Ordering::Relaxed);
+    INCONNU.store(false, Ordering::Relaxed);
 }
 
 /// L'Explorateur qui plante deux fois dans ce temps ne supporte pas d'être remplacé ici.
@@ -96,7 +100,7 @@ pub fn trop_d_arrets() -> bool {
     let trop = ICI.with(|i| i.try_borrow_mut().is_ok_and(|mut i| {
         i.arrets.retain(|t| t.elapsed() < RAPPROCHES);
         i.arrets.len() > 1 && { i.arrets.clear(); true }
-    })) || perdu() && !DIT.swap(true, Ordering::Relaxed);
+    })) || assez_essaye() && !DIT.swap(true, Ordering::Relaxed);
     if trop {
         RENONCE.store(true, Ordering::Relaxed);
     }
@@ -195,9 +199,23 @@ pub fn va_partir() -> bool {
         _ => false,
     }))
 }
+const INCONNU_LA: &str = "Un programme de Windows occupe la place du bureau, et l'Explorateur ne peut pas revenir. Enregistre ton travail, puis ferme ta session et rouvre-la.";
+static INCONNU: AtomicBool = AtomicBool::new(false);
+/// Un `ShellAppRuntime.exe` que rien ne dit à nous tient la place du bureau, et l'Explorateur a déjà été essayé à côté de lui : il n'ouvrirait
+/// qu'un dossier de plus à chaque fois. Ni arrêté, ni réessayé, jusqu'à ce qu'il s'en aille.
+pub fn gardee_par_un_inconnu() -> bool {
+    let n = crate::veilleur::inconnu(&secours::fichier()).filter(|n| crate::veilleur::deja_essaye(&secours::fichier(), *n));
+    if INCONNU.swap(n.is_some(), Ordering::Relaxed) != n.is_some() {
+        noter(&n.map_or("la place du bureau est de nouveau libre".into(), |n| format!("ShellAppRuntime.exe ({}) tient la place du bureau, et rien ne dit qu'il est à nous : l'Explorateur n'est plus relancé", n.0)));
+    }
+    n.is_some()
+}
 /// Ce que la personne doit savoir, s'il y a quelque chose à dire.
 pub fn mot() -> Option<&'static str> {
     use ancien::Occupe;
+    if INCONNU.load(Ordering::Relaxed) {
+        return Some(INCONNU_LA);
+    }
     if perdu() {
         return Some("Windows n'arrive pas à rouvrir son bureau et sa barre. Enregistre ton travail, puis ferme ta session et rouvre-la : ils reviendront.");
     }
@@ -287,6 +305,10 @@ pub fn relancer_si_absent(ms: u64) -> bool {
         return true;
     }
     if depuis < ABSENT {
+        return false;
+    }
+    // Ce qui est à nous s'en va d'abord : le reste ne l'est pas.
+    if crate::magasin::ecarter() && gardee_par_un_inconnu() {
         return false;
     }
     if a_relancer() {
@@ -913,7 +935,7 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
         return reveiller(ms, true);
     }
     // Il tient la place du bureau de Windows : à côté de lui, l'Explorateur n'ouvrirait qu'un dossier.
-    if !crate::magasin::ecarter() {
+    if !crate::magasin::ecarter() || gardee_par_un_inconnu() {
         return false;
     }
     // L'ancien d'abord, et notre bureau reste ouvert jusque-là : à côté de lui, le nouveau se figerait.
@@ -945,6 +967,9 @@ pub fn remettre_l_explorateur(ms: u64) -> bool {
         // Windows le relance parfois lui-même quand notre bureau se ferme : un second n'ouvrirait qu'un dossier.
         crate::plateau::laisser_naitre();
         if !patienter(400, None, || !barres().is_empty()) {
+            if let Some(n) = crate::veilleur::inconnu(&secours::fichier()) {
+                crate::veilleur::noter_l_essai(&secours::fichier(), n);
+            }
             lancer_l_explorateur();
         }
     }
@@ -1055,6 +1080,16 @@ fn cacher_les_reduites() {
 #[cfg(test)]
 mod essais {
     use super::*;
+    /// Dit à la personne, dans les deux langues, et avant tout le reste.
+    #[test]
+    fn un_inconnu_se_dit() {
+        assert!(!gardee_par_un_inconnu() && mot() != Some(INCONNU_LA));
+        INCONNU.store(true, Ordering::Relaxed);
+        let dit = mot();
+        INCONNU.store(false, Ordering::Relaxed);
+        assert_eq!(dit, Some(INCONNU_LA));
+        assert!(include_str!("anglais.tsv").lines().any(|l| l.split_once('\t').is_some_and(|x| x.0 == INCONNU_LA)));
+    }
     #[test]
     fn l_explorateur_n_est_pas_relance_sans_fin() {
         let p: Vec<_> = (0..10).map(pause).collect();

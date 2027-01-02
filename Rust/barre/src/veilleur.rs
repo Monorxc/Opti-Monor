@@ -45,6 +45,10 @@ impl Lieux {
         });
         Lieux { barre: ici.join("Barre.exe"), depart: ici.join("Depart.exe"), donnees }
     }
+    /// Les notes du secours, pour cette session.
+    fn notes(&self) -> PathBuf {
+        self.donnees.join(format!("secours-{}.tsv", session()))
+    }
     pub fn noter(&self, t: &str) {
         let f = self.donnees.join("depart.log");
         if std::fs::metadata(&f).is_ok_and(|m| m.len() > 64 << 10) {
@@ -58,6 +62,96 @@ impl Lieux {
 }
 pub fn dossier_de_windows() -> PathBuf {
     PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into()))
+}
+
+// ------------------------------------------------------------------ Les notes ------
+
+// `secours-<session>.tsv` : ce qu'il faudrait remettre si tout s'arrêtait là, une ligne par chose. La barre, son secours et le veilleur y écrivent, et
+// n'importe lequel peut être arrêté net au milieu. Une ligne perdue, c'est un bureau qui ne revient pas.
+
+/// Un antivirus, ou l'un de nos programmes, tient parfois ce fichier juste à cet instant.
+fn insister<T>(mut quoi: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    for _ in 0..10 {
+        match quoi() {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => std::thread::sleep(Duration::from_millis(15)),
+            r => return r,
+        }
+    }
+    quoi()
+}
+/// Absent : rien de noté. Illisible : une erreur, jamais « rien ». Pendant qu'un autre les remplace, Windows dit parfois « absent » un instant
+/// (mesuré) : ce n'est cru qu'avec le verrou en main.
+pub fn lire_les_notes(f: &Path) -> std::io::Result<Vec<String>> {
+    match lire(f) {
+        Ok(Some(v)) => Ok(v),
+        Ok(None) => lire_avec(f, &Verrou::prendre(f)),
+        Err(e) => Err(e),
+    }
+}
+fn lire_avec(f: &Path, verrou: &Option<Verrou>) -> std::io::Result<Vec<String>> {
+    // Sans lui, quelques regards de plus.
+    for _ in 0..if verrou.is_some() { 0 } else { 3 } {
+        if let Some(v) = lire(f)? {
+            return Ok(v);
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    }
+    Ok(lire(f)?.unwrap_or_default())
+}
+fn lire(f: &Path) -> std::io::Result<Option<Vec<String>>> {
+    match insister(|| std::fs::read(f)) {
+        Ok(t) => Ok(Some(String::from_utf8_lossy(&t).lines().map(str::to_string).collect())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+/// Un seul programme à la fois lit puis écrit ces notes-là : un verrou par session et par fichier.
+struct Verrou(HANDLE);
+impl Verrou {
+    /// Arrêté net, celui qui le tenait ne bloque personne : Windows le rend. Figé, il n'est attendu qu'un instant.
+    const ATTENTE: u32 = 1000;
+    fn nom(f: &Path) -> HSTRING {
+        // Le même dossier s'écrit de plusieurs façons.
+        let d = f.parent().and_then(|d| std::fs::canonicalize(d).ok()).unwrap_or_default().join(f.file_name().unwrap_or_default());
+        let n = d.to_string_lossy().to_lowercase().bytes().fold(0xcbf2_9ce4_8422_2325_u64, |n, o| (n ^ o as u64).wrapping_mul(0x100_0000_01b3));
+        HSTRING::from(format!("Local\\OptiMonor.Notes.{n:016x}"))
+    }
+    fn prendre(f: &Path) -> Option<Verrou> {
+        unsafe {
+            let h = CreateMutexW(None, false, &Self::nom(f)).ok()?;
+            if matches!(WaitForSingleObject(h, Self::ATTENTE), WAIT_OBJECT_0 | WAIT_ABANDONED) {
+                return Some(Verrou(h));
+            }
+            let _ = CloseHandle(h);
+            None
+        }
+    }
+}
+impl Drop for Verrou {
+    fn drop(&mut self) {
+        let _ = unsafe { (ReleaseMutex(self.0), CloseHandle(self.0)) };
+    }
+}
+/// Lit, change, écrit. Illisibles : rien n'est touché. Écrites à côté puis mises à leur place d'un coup : elles sont celles d'avant ou les neuves,
+/// jamais une moitié. Sans le verrou, elles s'écrivent quand même : mieux vaut risquer une ligne que ne rien noter.
+pub fn changer_les_notes(f: &Path, quoi: impl FnOnce(&[String]) -> Vec<String>) -> std::io::Result<()> {
+    let verrou = Verrou::prendre(f);
+    let avant = lire_avec(f, &verrou)?;
+    let v = quoi(&avant);
+    if v == avant {
+        return Ok(());
+    }
+    if v.is_empty() {
+        return insister(|| std::fs::remove_file(f)).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) });
+    }
+    let mut neuf = f.as_os_str().to_owned();
+    neuf.push(if verrou.is_some() { ".neuf".to_string() } else { format!(".neuf{}", std::process::id()) });
+    // Sans forcer l'écriture sur le disque : un programme arrêté net n'y perd rien, et un disque chargé garderait le verrou des dixièmes de seconde.
+    let fait = insister(|| std::fs::write(&neuf, v.join("\n") + "\n")).and_then(|()| insister(|| std::fs::rename(&neuf, f)));
+    if fait.is_err() {
+        let _ = std::fs::remove_file(&neuf);
+    }
+    fait
 }
 
 // ------------------------------------------------------------------ Vu du dehors ------
@@ -136,6 +230,10 @@ pub fn sans_tuyaux(c: &mut Command) -> &mut Command {
 }
 /// Les autres programmes de ce nom, dans cette session, qui viennent bien de ce fichier. Jamais celui-ci.
 pub fn de_cette_session(nom: &str, fichier: Option<&Path>) -> Vec<u32> {
+    programmes(nom, fichier, None)
+}
+/// `ouvert_par` : seulement ceux que ce programme-là a ouverts.
+fn programmes(nom: &str, fichier: Option<&Path>, ouvert_par: Option<u32>) -> Vec<u32> {
     let (moi, mut v) = (session(), vec![]);
     let fichier = fichier.map(|f| f.to_string_lossy().to_lowercase());
     unsafe {
@@ -145,7 +243,7 @@ pub fn de_cette_session(nom: &str, fichier: Option<&Path>) -> Vec<u32> {
         while encore {
             let n = String::from_utf16_lossy(&e.szExeFile[..e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len())]);
             let mut la = u32::MAX;
-            if n.eq_ignore_ascii_case(nom) && e.th32ProcessID != GetCurrentProcessId() && ProcessIdToSessionId(e.th32ProcessID, &mut la).is_ok() && la == moi && fichier.as_ref().is_none_or(|f| chemin(e.th32ProcessID).to_lowercase() == *f) {
+            if n.eq_ignore_ascii_case(nom) && ouvert_par.is_none_or(|p| p == e.th32ParentProcessID) && e.th32ProcessID != GetCurrentProcessId() && ProcessIdToSessionId(e.th32ProcessID, &mut la).is_ok() && la == moi && fichier.as_ref().is_none_or(|f| chemin(e.th32ProcessID).to_lowercase() == *f) {
                 v.push(e.th32ProcessID);
             }
             encore = Process32NextW(s, &mut e).is_ok();
@@ -172,31 +270,71 @@ pub fn tout_arreter(l: &Lieux) {
     tout_arreter_avec(l, &hote());
 }
 fn tout_arreter_avec(l: &Lieux, hote: &Path) {
-    let notes = l.donnees.join(format!("secours-{}.tsv", session()));
+    let notes = l.notes();
+    let garder = |debuts: &[&str]| {
+        if let Err(e) = changer_les_notes(&notes, |v| v.iter().filter(|x| debuts.iter().any(|d| x.starts_with(d))).cloned().collect()) {
+            l.noter(&format!("les notes du secours n'ont pas pu être changées : {e}"));
+        }
+    };
     for _ in 0..4 {
         // Le réglage de la barre de Windows qui attend d'être remis, lui, reste noté.
-        garder_les_notes(&notes, &["etat\t", "hote\t"]);
+        garder(&["etat\t", "hote"]);
         let v = de_cette_session("Barre.exe", Some(&l.barre));
         if v.is_empty() {
             break;
         }
         arreter(v);
     }
-    if hote_note(&std::fs::read_to_string(&notes).unwrap_or_default()).is_none_or(|n| arreter_l_hote(n, hote)) {
-        garder_les_notes(&notes, &["etat\t"]);
+    if lire_les_notes(&notes).is_ok_and(|n| l_hote(&n, hote).is_none_or(|h| arreter_l_hote(h, hote))) {
+        garder(&["etat\t", ESSAYE]);
     }
 }
-fn garder_les_notes(notes: &Path, debuts: &[&str]) {
-    let garde: String = std::fs::read_to_string(notes).unwrap_or_default().lines().filter(|x| debuts.iter().any(|d| x.starts_with(d))).map(|x| format!("{x}\n")).collect();
-    let _ = if garde.is_empty() { std::fs::remove_file(notes) } else { std::fs::write(notes, garde) };
+/// Ouvert par nous et noté : son numéro et sa naissance.
+pub const HOTE: &str = "hote\t";
+/// Il va être ouvert : le numéro de la barre, et l'heure. Arrêtée avant d'avoir noté le sien, elle laisse de quoi le reconnaître.
+pub const ANNONCE: &str = "hote_de\t";
+/// Un programme qui n'est pas à nous tient la place, et l'Explorateur a été essayé à côté de lui : son numéro et sa naissance.
+const ESSAYE: &str = "hote_essaye\t";
+fn paire(notes: &[String], debut: &str) -> Option<(u32, u64)> {
+    let (a, b) = notes.iter().find_map(|l| l.strip_prefix(debut)?.split_once('\t'))?;
+    Some((a.parse().ok()?, b.parse().ok()?))
 }
 /// Son numéro et sa naissance, tels que la barre les a notés.
-pub fn hote_note(notes: &str) -> Option<(u32, u64)> {
-    let (pid, ne) = notes.lines().find_map(|l| l.strip_prefix("hote\t")?.split_once('\t'))?;
-    Some((pid.parse().ok()?, ne.parse().ok()?))
+pub fn hote_note(notes: &[String]) -> Option<(u32, u64)> {
+    paire(notes, HOTE)
 }
-/// Seulement celui que la barre a ouvert et noté (`secours::noter_hote`) : son numéro, sa naissance et son fichier sont vérifiés, car Windows
-/// ressert les numéros. Vrai s'il n'y en a plus.
+/// Celui qui est à nous : noté ; ou seulement annoncé, et ouvert par cette barre-là, à ce moment-là.
+pub fn l_hote(notes: &[String], hote: &Path) -> Option<(u32, u64)> {
+    hote_note(notes).or_else(|| {
+        const SECONDE: u64 = 10_000_000;
+        let (barre, heure) = paire(notes, ANNONCE)?;
+        let nom = hote.file_name()?.to_string_lossy().into_owned();
+        let v = programmes(&nom, Some(hote), Some(barre)).into_iter().map(|p| (p, naissance(p)));
+        v.filter(|x| (heure.saturating_sub(SECONDE)..heure + 30 * SECONDE).contains(&x.1)).max_by_key(|x| x.1)
+    })
+}
+/// Le programme de Windows fait pour ça tient la place du bureau, et rien ne dit qu'il est à nous : personne ne l'arrête.
+pub fn inconnu(notes: &Path) -> Option<(u32, u64)> {
+    let f = unsafe { GetShellWindow() };
+    if f.is_invalid() { None } else { inconnu_ici(programme(f), notes, &hote()) }
+}
+fn inconnu_ici(pid: u32, notes: &Path, hote: &Path) -> Option<(u32, u64)> {
+    let lui = hote.as_os_str().eq_ignore_ascii_case(chemin(pid)).then(|| (pid, naissance(pid)))?;
+    // Illisibles, elles ne prouvent rien non plus.
+    (lire_les_notes(notes).ok().and_then(|n| l_hote(&n, hote)) != Some(lui)).then_some(lui)
+}
+/// À côté de lui, l'Explorateur n'ouvre qu'un dossier. Un seul essai donc, tous nos programmes compris.
+pub fn deja_essaye(notes: &Path, lui: (u32, u64)) -> bool {
+    *DEJA.lock().unwrap_or_else(|e| e.into_inner()) == Some(lui) || lire_les_notes(notes).is_ok_and(|n| paire(&n, ESSAYE) == Some(lui))
+}
+pub fn noter_l_essai(notes: &Path, lui: (u32, u64)) {
+    // Ici aussi : ces notes-là ne s'écrivent peut-être pas.
+    *DEJA.lock().unwrap_or_else(|e| e.into_inner()) = Some(lui);
+    let _ = changer_les_notes(notes, |v| v.iter().filter(|l| !l.starts_with(ESSAYE)).cloned().chain([format!("{ESSAYE}{}\t{}", lui.0, lui.1)]).collect());
+}
+static DEJA: std::sync::Mutex<Option<(u32, u64)>> = std::sync::Mutex::new(None);
+/// Seulement celui que la barre a ouvert (voir `l_hote`) : son numéro, sa naissance et son fichier sont vérifiés, car Windows ressert les numéros.
+/// Vrai s'il n'y en a plus.
 pub fn arreter_l_hote((pid, ne): (u32, u64), hote: &Path) -> bool {
     unsafe {
         let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid) else { return naissance(pid) != ne };
@@ -208,7 +346,7 @@ pub fn arreter_l_hote((pid, ne): (u32, u64), hote: &Path) -> bool {
     }
 }
 /// Zéro : il n'est plus là.
-fn naissance(pid: u32) -> u64 {
+pub fn naissance(pid: u32) -> u64 {
     let mut t = [FILETIME::default(); 4];
     let [a, b, c, d] = &mut t;
     unsafe {
@@ -234,6 +372,13 @@ pub fn ouvrir_l_explorateur(l: &Lieux) -> bool {
                 return true;
             }
             std::thread::sleep(Duration::from_millis(100));
+        }
+        if let Some(n) = inconnu(&l.notes()) {
+            if deja_essaye(&l.notes(), n) {
+                l.noter(&format!("ShellAppRuntime.exe ({}) tient la place du bureau, et rien ne dit qu'il est à nous : l'Explorateur n'est plus essayé", n.0));
+                return false;
+            }
+            noter_l_essai(&l.notes(), n);
         }
         let debut = Instant::now();
         match sans_tuyaux(&mut Command::new(&exe)).spawn() {
@@ -304,6 +449,12 @@ pub fn veiller(l: &Lieux) -> i32 {
         }
         let Some(p) = patience(v) else { break };
         if avant.1.elapsed() >= p || debut.elapsed() > Duration::from_secs(240) {
+            // L'Explorateur ne peut pas venir, et c'est déjà essayé : la barre est tout ce qu'il reste à la personne, et elle le lui dit.
+            if inconnu(&l.notes()).is_some_and(|n| deja_essaye(&l.notes(), n)) && la_barre().is_some_and(repond) {
+                l.noter("veilleur : un programme de Windows tient la place du bureau, et n'est pas à nous : la barre reste");
+                rendre_si_oubliee(l, r, &ici);
+                return 1;
+            }
             l.noter(&format!("veilleur : aucun bureau après l'ouverture de la session ({v:?}) : l'Explorateur"));
             arreter(de_cette_session("Depart.exe", Some(&l.depart)));
             tout_arreter(l);
@@ -546,6 +697,176 @@ mod essais {
         });
         fil.join().unwrap();
     }
+    fn un_dossier(nom: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("opti-notes-{nom}-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+    fn ajouter(f: &Path, ligne: &str) -> std::io::Result<()> {
+        changer_les_notes(f, |v| v.iter().cloned().chain([ligne.to_string()]).collect())
+    }
+    /// Arrêtée au milieu, l'écriture laisse les notes d'avant : rien ne s'écrit jamais dans le fichier que les autres lisent.
+    #[test]
+    fn les_notes_changent_d_un_coup() {
+        use std::io::Read;
+        let d = un_dossier("coup");
+        let f = d.join("secours-1.tsv");
+        ajouter(&f, "hote\t5\t6").unwrap();
+        // Ouvert avant le changement, ce fichier garde son texte : il a été remplacé, pas vidé puis réécrit.
+        let mut ancien = std::fs::File::open(&f).unwrap();
+        ajouter(&f, "coupe").unwrap();
+        let mut t = String::new();
+        ancien.read_to_string(&mut t).unwrap();
+        assert_eq!(t, "hote\t5\t6\n");
+        assert_eq!(lire_les_notes(&f).unwrap(), ["hote\t5\t6", "coupe"]);
+        drop(ancien);
+        changer_les_notes(&f, |_| vec![]).unwrap();
+        assert!(!f.exists() && lire_les_notes(&f).unwrap().is_empty());
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 0, "rien ne traîne à côté");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    /// Illisibles un instant : réessayées. Illisibles pour de bon : « je ne sais pas », et rien n'est réécrit ni effacé.
+    #[test]
+    fn des_notes_illisibles_ne_sont_pas_vides() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = un_dossier("illisible");
+        let l = Lieux { depart: d.join("Depart.exe"), barre: d.join("Barre.exe"), donnees: d.clone() };
+        let f = l.notes();
+        ajouter(&f, "etat\t2").unwrap();
+        ajouter(&f, "place\t7").unwrap();
+        let tenir = || std::fs::OpenOptions::new().read(true).share_mode(0).open(&f).unwrap();
+        let tenu = tenir();
+        assert!(lire_les_notes(&f).is_err() && ajouter(&f, "coupe").is_err());
+        tout_arreter_avec(&l, &hote());
+        drop(tenu);
+        assert_eq!(lire_les_notes(&f).unwrap(), ["etat\t2", "place\t7"], "intactes");
+        let tenu = tenir();
+        let fil = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(50));
+            drop(tenu);
+        });
+        ajouter(&f, "coupe").unwrap();
+        fil.join().unwrap();
+        assert_eq!(lire_les_notes(&f).unwrap(), ["etat\t2", "place\t7", "coupe"]);
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    const ECRIRE: (&str, &str) = ("OPTI_ESSAI_NOTES", "OPTI_ESSAI_QUI");
+    const FOIS: usize = 80;
+    /// Le rôle de l'autre programme dans l'essai suivant. Seul, il ne fait rien.
+    #[test]
+    fn celui_qui_ecrit() {
+        let (Some(f), Ok(qui)) = (std::env::var_os(ECRIRE.0), std::env::var(ECRIRE.1)) else { return };
+        for n in 0..FOIS {
+            ajouter(Path::new(&f), &format!("{qui}\t{n}")).unwrap();
+        }
+    }
+    /// La barre et son secours notent en même temps : aucune ligne ne se perd, et celle qui compte est là à chaque instant.
+    #[test]
+    fn deux_programmes_ecrivent_en_meme_temps() {
+        let d = un_dossier("deux");
+        let f = d.join("secours-1.tsv");
+        ajouter(&f, "hote\t5\t6").unwrap();
+        let mut v: Vec<_> = ["a", "b"].map(|q| sans_tuyaux(Command::new(std::env::current_exe().unwrap()).args(["--exact", "veilleur::essais::celui_qui_ecrit"]).env(ECRIRE.0, &f).env(ECRIRE.1, q)).spawn().unwrap()).into();
+        let mut vivants = true;
+        while vivants {
+            vivants = v.iter_mut().any(|p| p.try_wait().unwrap().is_none());
+            assert_eq!(hote_note(&lire_les_notes(&f).unwrap()), Some((5, 6)));
+        }
+        assert!(v.iter_mut().all(|p| p.wait().unwrap().success()));
+        let l = lire_les_notes(&f).unwrap();
+        for q in ["a", "b"] {
+            assert_eq!(l.iter().filter(|l| l.starts_with(q)).count(), FOIS, "{q}");
+        }
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    /// Un autre est en train de les remplacer : « absent » n'est pas cru avant qu'il ait fini.
+    #[test]
+    fn absentes_un_instant_ne_veut_pas_dire_vides() {
+        let d = un_dossier("instant");
+        let f = d.join("secours-1.tsv");
+        let (g, (pris, attendre)) = (f.clone(), std::sync::mpsc::channel());
+        let fil = std::thread::spawn(move || {
+            let _v = Verrou::prendre(&g).unwrap();
+            pris.send(()).unwrap();
+            std::thread::sleep(Duration::from_millis(150));
+            std::fs::write(&g, "hote\t5\t6\n").unwrap();
+        });
+        attendre.recv().unwrap();
+        assert_eq!(hote_note(&lire_les_notes(&f).unwrap()), Some((5, 6)));
+        fil.join().unwrap();
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    /// Un programme arrêté net avec le verrou en main ne bloque personne ; un programme figé, un instant seulement.
+    #[test]
+    fn le_verrou_ne_bloque_personne() {
+        let d = un_dossier("verrou");
+        let f = d.join("secours-1.tsv");
+        let g = f.clone();
+        // Ce fil finit sans le rendre, comme un programme arrêté.
+        std::thread::spawn(move || std::mem::forget(Verrou::prendre(&g).unwrap())).join().unwrap();
+        let debut = Instant::now();
+        ajouter(&f, "un").unwrap();
+        assert!(debut.elapsed() < Duration::from_millis(700), "{:?}", debut.elapsed());
+        let (dire, entendre) = std::sync::mpsc::channel::<()>();
+        let (pris, attendre) = std::sync::mpsc::channel();
+        // Le même dossier, écrit autrement : le même verrou.
+        let g = PathBuf::from(d.join(".").to_string_lossy().to_uppercase()).join("SECOURS-1.TSV");
+        let fil = std::thread::spawn(move || {
+            let v = Verrou::prendre(&g);
+            pris.send(v.is_some()).unwrap();
+            let _ = entendre.recv();
+        });
+        assert!(attendre.recv().unwrap());
+        let debut = Instant::now();
+        ajouter(&f, "deux").unwrap();
+        assert!((Duration::from_millis(800)..Duration::from_secs(3)).contains(&debut.elapsed()), "{:?}", debut.elapsed());
+        dire.send(()).unwrap();
+        fil.join().unwrap();
+        assert_eq!(lire_les_notes(&f).unwrap(), ["un", "deux"]);
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    /// La barre est arrêtée net entre l'ouverture du programme prêté et la note de son numéro : l'annonce suffit à le retrouver.
+    #[test]
+    fn annonce_puis_arretee_net() {
+        use std::os::windows::process::CommandExt;
+        let windows = dossier_de_windows().join("System32\\PING.EXE");
+        let d = un_dossier("annonce");
+        let mut p = sans_tuyaux(Command::new(&windows).args(["-n", "60", "127.0.0.3"])).creation_flags(CREATE_NO_WINDOW.0).spawn().unwrap();
+        let lui = (p.id(), naissance(p.id()));
+        // D'autres essais ouvrent ce même programme : le plus récent n'est pas forcément celui-ci, mais c'est l'un des nôtres.
+        let vus = programmes("ping.exe", Some(&windows), Some(std::process::id()));
+        assert!(vus.contains(&lui.0) && l_hote(&[format!("{ANNONCE}{}\t{}", std::process::id(), lui.1)], &windows).is_some());
+        assert_eq!(l_hote(&[format!("{ANNONCE}{}\t{}", std::process::id() + 1, lui.1)], &windows), None, "ouvert par un autre");
+        assert_eq!(l_hote(&[format!("{ANNONCE}{}\t{}", std::process::id(), lui.1 + 40 * 10_000_000)], &windows), None, "ouvert bien avant");
+        assert_eq!(l_hote(&[format!("{HOTE}3\t4")], &windows), Some((3, 4)));
+        p.kill().unwrap();
+        p.wait().unwrap();
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    /// Le 02/01/2027 : la note perdue, l'Explorateur s'ouvrait en boucle à côté du programme qui tenait la place, et n'ouvrait que des dossiers.
+    #[test]
+    fn un_seul_essai_a_cote_d_un_inconnu() {
+        let d = un_dossier("inconnu");
+        let f = d.join("secours-1.tsv");
+        // Ce programme d'essai joue celui qui tient la place.
+        let (moi, ici) = (std::process::id(), std::env::current_exe().unwrap());
+        let lui = (moi, naissance(moi));
+        assert_eq!(inconnu_ici(moi, &f, &hote()), None, "pas ce fichier-là : l'Explorateur, ou notre bureau");
+        assert_eq!(inconnu_ici(moi, &f, &ici), Some(lui));
+        assert!(!deja_essaye(&f, lui), "le premier essai est permis");
+        noter_l_essai(&f, lui);
+        assert!(deja_essaye(&f, lui));
+        // Un autre de nos programmes le sait par les notes ; et celui-ci s'en souvient sans elles.
+        *DEJA.lock().unwrap() = None;
+        assert!(deja_essaye(&f, lui) && !deja_essaye(&f, (moi, lui.1 + 1)), "un autre programme, plus tard : un essai de nouveau");
+        std::fs::remove_file(&f).unwrap();
+        *DEJA.lock().unwrap() = Some(lui);
+        assert!(deja_essaye(&f, lui));
+        // Noté, il est à nous : ce n'est plus un inconnu.
+        ajouter(&f, &format!("{HOTE}{}\t{}", lui.0, lui.1)).unwrap();
+        assert_eq!(inconnu_ici(moi, &f, &ici), None);
+        std::fs::remove_dir_all(d).unwrap();
+    }
     /// Le programme prêté s'arrête, s'il est bien celui que nous avons noté. Un autre, qui porte le même numéro ou le même nom, jamais.
     #[test]
     fn seul_le_programme_prete_et_note_s_arrete() {
@@ -553,7 +874,7 @@ mod essais {
         let d = std::env::temp_dir().join(format!("opti-hote-{}", std::process::id()));
         std::fs::create_dir_all(&d).unwrap();
         let l = Lieux { depart: d.join("Depart.exe"), barre: d.join("Barre.exe"), donnees: d.clone() };
-        let notes = d.join(format!("secours-{}.tsv", session()));
+        let notes = l.notes();
         // Un programme à nous, ouvert pour l'essai, sans fenêtre.
         let hote = dossier_de_windows().join("System32\\PING.EXE");
         let mut p = sans_tuyaux(Command::new(&hote).args(["-n", "60", "127.0.0.1"])).creation_flags(CREATE_NO_WINDOW.0).spawn().unwrap();

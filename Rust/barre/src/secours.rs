@@ -3,6 +3,7 @@
 //! Deux arrêts en cinq minutes : la barre renonce d'elle-même à remplacer celle de Windows.
 use crate::evenements::Attente;
 use crate::explorateur::{self, patienter};
+use crate::veilleur::{ANNONCE, HOTE};
 use crate::{langue, lieux, maintenant, noter, remplacer};
 use std::os::windows::io::AsRawHandle;
 use std::process::Command;
@@ -10,7 +11,6 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 use windows::core::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -22,35 +22,22 @@ pub const RACCOURCI_PRIS: usize = 1;
 pub const RACCOURCI_A_LUI: usize = 2;
 
 /// Une par session de Windows : deux personnes connectées en même temps ne remettent pas la barre l'une de l'autre.
-fn fichier() -> std::path::PathBuf {
-    let mut n = 0;
-    let _ = unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut n) };
-    lieux::donnees().join(format!("secours-{n}.tsv"))
+pub fn fichier() -> std::path::PathBuf {
+    #[cfg(test)]
+    return std::env::temp_dir().join(format!("opti-secours-{}-{:?}.tsv", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+    #[cfg(not(test))]
+    lieux::donnees().join(format!("secours-{}.tsv", crate::veilleur::session()))
 }
-/// Ce qu'il faudrait remettre si la barre s'arrêtait là : une ligne par chose.
+/// Ce qu'il faudrait remettre si la barre s'arrêtait là : une ligne par chose. Une erreur : le fichier est là, mais ne se lit pas.
+pub fn notes() -> std::io::Result<Vec<String>> {
+    crate::veilleur::lire_les_notes(&fichier())
+}
+/// Là où ne rien savoir revient à ne rien avoir noté.
 fn lignes() -> Vec<String> {
-    std::fs::read_to_string(fichier()).unwrap_or_default().lines().map(str::to_string).collect()
+    notes().unwrap_or_default()
 }
 fn changer(garder: impl Fn(&str) -> bool, neuve: Option<String>) {
-    let avant = lignes();
-    let v: Vec<String> = avant.iter().filter(|l| garder(l)).cloned().chain(neuve).collect();
-    if v == avant {
-        return;
-    }
-    let ecrire = || {
-        let r = if v.is_empty() { std::fs::remove_file(fichier()) } else { std::fs::write(fichier(), v.join("\n") + "\n") };
-        r.or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) })
-    };
-    // Un antivirus, ou l'autre de nos programmes, le lit parfois juste à cet instant.
-    let mut r = ecrire();
-    for _ in 0..10 {
-        if r.is_ok() {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(15));
-        r = ecrire();
-    }
-    if let Err(e) = r {
+    if let Err(e) = crate::veilleur::changer_les_notes(&fichier(), |v| v.iter().filter(|l| garder(l)).cloned().chain(neuve).collect()) {
         noter(&format!("secours : {e}"));
     }
 }
@@ -77,14 +64,14 @@ static OUVERTURE: AtomicU32 = AtomicU32::new(0);
 pub fn noter_interface(oui: bool) -> bool {
     let l = format!("interface\t{}", OUVERTURE.load(Ordering::Relaxed));
     changer(|x| !x.starts_with("interface\t") && (oui || !x.starts_with("relance\t")), oui.then(|| l.clone()));
-    interface_notee() == oui
+    notes().is_ok_and(|l| l.iter().any(|l| l.starts_with("interface\t")) == oui)
 }
 pub fn interface_notee() -> bool {
     lignes().iter().any(|l| l.starts_with("interface\t"))
 }
 /// Une session qui s'ouvre sans l'Explorateur : ce qui parlait des programmes de la précédente ne vaut plus rien.
 pub fn session_neuve() {
-    changer(|l| l.starts_with("etat\t") || l.starts_with("arret\t") || l.starts_with("hote\t"), None);
+    changer(|l| l.starts_with("etat\t") || l.starts_with("arret\t") || l.starts_with("hote"), None);
 }
 /// L'Explorateur qui a laissé sa place : son numéro, sa naissance, et s'il était occupé au dernier regard. Le gardien de Windows lit aussi
 /// cette ligne : lui ne sait pas reconnaître une copie, il n'arrête donc que celui qui n'est pas noté « occupé ».
@@ -98,11 +85,21 @@ pub fn noter_ancien(a: Option<(u32, u64, bool)>) {
 /// Le programme de Windows qui montre les applications du Store, ouvert par nous : son numéro et sa naissance. Il tient la place du bureau :
 /// celui qui remet l'Explorateur l'arrête d'abord. Seul `magasin` efface cette ligne, quand il n'est plus là : sans elle, personne n'oserait
 /// l'arrêter, et ni l'Explorateur ni une autre barre ne pourraient prendre la place.
-pub fn noter_hote(h: Option<(u32, u64)>) {
-    changer(|l| !l.starts_with("hote\t"), h.map(|(pid, ne)| format!("hote\t{pid}\t{ne}")));
+/// Vrai si c'est bien écrit.
+pub fn noter_hote(h: Option<(u32, u64)>) -> bool {
+    remplacer_l_hote(h.map(|(pid, ne)| format!("{HOTE}{pid}\t{ne}")))
 }
-pub fn hote_note() -> Option<(u32, u64)> {
-    crate::veilleur::hote_note(&lignes().join("\n"))
+/// Juste avant de l'ouvrir : s'il ne peut pas être noté, mieux vaut le savoir avant ; et si la barre s'arrête aussitôt après, il se retrouve.
+pub fn annoncer_hote() -> bool {
+    let f = unsafe { windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime() };
+    remplacer_l_hote(Some(format!("{ANNONCE}{}\t{}", std::process::id(), (f.dwHighDateTime as u64) << 32 | f.dwLowDateTime as u64)))
+}
+pub fn parle_de_l_hote(l: &str) -> bool {
+    l.starts_with(HOTE) || l.starts_with(ANNONCE)
+}
+fn remplacer_l_hote(l: Option<String>) -> bool {
+    changer(|l| !parle_de_l_hote(l), l.clone());
+    notes().is_ok_and(|n| n.iter().filter(|l| parle_de_l_hote(l)).eq(l.iter()))
 }
 fn est_l_ancien(l: &str) -> bool {
     l.starts_with("ancien\t") || l.starts_with("occupe\t")
@@ -386,7 +383,8 @@ fn remettre_sans_limite() {
             noter("l'Explorateur est absent ou ne répond pas : la barre de Windows sera remise dès son retour");
         }
         std::thread::sleep(Duration::from_secs(2));
-        if remplacer::tenue() {
+        // Sans fin non plus, ici : la barre se rouvre, et dit à la personne ce qui se passe.
+        if remplacer::tenue() || crate::interface::gardee_par_un_inconnu() {
             return;
         }
     }
@@ -394,7 +392,7 @@ fn remettre_sans_limite() {
 /// À l'ouverture : une barre d'avant a pu être arrêtée avec son secours. Vrai s'il ne reste rien à remettre.
 /// Même sans rien de noté, une barre de Windows vide qui n'est pas aux logos de batterie est remise.
 pub fn finir_le_travail(ms: u64) -> bool {
-    let note = lignes().iter().any(|l| !l.starts_with("arret\t") && !est_l_ancien(l));
+    let note = notes().map_or(true, |l| l.iter().any(|l| !l.starts_with("arret\t") && !l.starts_with("hote_") && !est_l_ancien(l)));
     remettre_ce_qui_reste(ms, &cachees_par_les_logos()) || !note && explorateur::barres().is_empty()
 }
 /// Remet tout ce que la barre avait changé, d'après ce qu'elle avait noté. Vrai si la barre de Windows est là.
@@ -419,14 +417,16 @@ fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
     } else if !crate::interface::relancer_si_absent(ms) {
         return false;
     }
+    // Illisibles, elles disent peut-être un réglage à remettre : une autre fois.
+    let Ok(la) = notes() else { return false };
     let fait = remplacer::remettre(etat_note(), ms, sauf);
     if !fait {
         return false;
     }
     // Les places réservées en dernier : elles demandent une réponse de l'Explorateur, et ne cachent rien à personne.
-    let places: Vec<isize> = lignes().iter().filter_map(|l| l.strip_prefix("place\t")?.parse().ok()).collect();
+    let places: Vec<isize> = la.iter().filter_map(|l| l.strip_prefix("place\t")?.parse().ok()).collect();
     let toutes = places.iter().all(|f| explorateur::retirer(*f));
-    changer(|l| l.starts_with("arret\t") || l.starts_with("hote\t") || est_l_ancien(l) || !toutes && l.starts_with("place\t"), None);
+    changer(|l| l.starts_with("arret\t") || l.starts_with("hote") || est_l_ancien(l) || !toutes && l.starts_with("place\t"), None);
     toutes
 }
 
@@ -438,6 +438,18 @@ mod essais {
         let l: Vec<String> = ["arret\t1000", "arret\t700", "arret\t699", "etat\t2", "arret\tx", "arret\t1100"].map(String::from).into();
         assert_eq!(arrets(&l, 1000), [1000], "à cinq minutes pile, il ne compte plus ; un arrêt dans le futur non plus");
         assert_eq!(arrets(&l, 999), [700], "{:?}", arrets(&l, 999));
+    }
+    /// Écrit, ou pas : celui qui demande le sait.
+    #[test]
+    fn note_ou_pas_c_est_dit() {
+        use std::os::windows::fs::OpenOptionsExt;
+        assert!(annoncer_hote() && noter_hote(Some((5, 6))));
+        assert_eq!(lignes(), ["hote\t5\t6"], "l'annonce a fait son temps");
+        let tenu = std::fs::OpenOptions::new().read(true).share_mode(0).open(fichier()).unwrap();
+        assert!(!annoncer_hote() && !noter_hote(Some((7, 8))) && !noter_hote(None) && !noter_interface(true) && !noter_interface(false));
+        drop(tenu);
+        assert_eq!(lignes(), ["hote\t5\t6"]);
+        assert!(noter_hote(None) && !fichier().exists());
     }
     #[test]
     fn liste_des_logos() {
