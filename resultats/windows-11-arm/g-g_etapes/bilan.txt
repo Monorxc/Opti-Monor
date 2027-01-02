@@ -1,0 +1,20 @@
+début g g_etapes, essai 4
+17:05:25 Windows Microsoft Windows 11 Enterprise
+
+===== 1. Une mise à jour qui ne s'ouvre pas
+17:05:26 OK     posé (0, 'Done.', {'Taches-relais.exe': '44d00e6c657408a1', 'Taches.exe': 'cde2b7818c6f14c3'}, {'OptiMonorCle': 1, 'Debugger': '"C:\\Program Files\\Opti Monor\\Gestionnaire\\Taches-relais.exe" --chez "C:\\essai\\Lanceur" --'})
+Traceback (most recent call last):
+  File "D:\a\Opti-Monor\Opti-Monor\outils\g.py", line 187, in <module>
+    dire('Windows',ps1('(Get-CimInstance Win32_OperatingSystem).Caption')); dict(g_place=place,g_etapes=etapes,g_droits=droits_,g_fige=fige)[LOT]()
+                                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "D:\a\Opti-Monor\Opti-Monor\outils\g.py", line 147, in etapes
+    shutil.copy(r'C:\Windows\System32\where.exe',E); c,s=lancer(os.path.join(PF,'Taches.exe'),'--chez',ESS,'--installer'); verifier('refusée, code 13',c==13,(c,s)); verifier('rien de changé, rien laissé',poses()==a and cle()==d,(poses(),cle())); verifier('et toujours à nous',lancer(os.path.join(PF,'Taches.exe'),'--chez',ESS,'--etat')[0]==0); n,t=sorte(ouvre('taskmgr.exe')); verifier('il s\'ouvre toujours',n=='Taches.exe',(n,t)); vider()
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.13.17\arm64\Lib\shutil.py", line 428, in copy
+    copyfile(src, dst, follow_symlinks=follow_symlinks)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\hostedtoolcache\windows\Python\3.13.17\arm64\Lib\shutil.py", line 262, in copyfile
+    with open(dst, 'wb') as fdst:
+         ~~~~^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: 'C:\\essai\\Lanceur\\Taches.exe'
+code de fin : 1
