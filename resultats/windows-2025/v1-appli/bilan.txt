@@ -1,0 +1,59 @@
+début v1 appli, essai 8
+
+===== Préparer la machine
+05:19:14 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+05:19:15 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+05:19:15 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+05:19:19 service (0, 'Running') identité 0
+05:19:19 SYSTEM 0 0
+05:19:21    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+05:19:37 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+05:19:38    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+05:19:39 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+05:19:39 session 1 en 19.5 s
+05:19:39 OK     une vraie session s'ouvre 
+05:20:07 droits 0
+05:20:09 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+05:20:15 OK     refus tant que la barre ne tient pas la place 6
+05:21:09 OK     la barre remplace l'Explorateur, comme aujourd'hui 54.2
+05:21:10 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+05:21:10 OK     le Depart.exe d'essai est en place, et le vrai ne connaît pas ces pannes 
+
+===== D1-Opti Monor ouvert sur un écran noir
+05:21:12 session fermée 0.0
+05:21:15    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+05:21:16 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+05:21:16    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+05:21:16 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+05:21:17 session 3 en 2.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.20 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.20 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.17 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.12 sihost.exe                   < svchost.exe        sihost.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.22 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.24 taskhostw.exe                < svchost.exe        taskhostw.exe
+         2.91 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000348;0000000000000370; 
+        30.03 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.42 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+05:22:02    BUREAU LÀ None s après userinit ; explorer.exe ouvert à None
+05:22:02 bureau None
+05:22:02 OK     D1-Opti Monor ouvert sur un écran noir : l'écran était bien noir None
+05:22:03 [[4520, 'C:\\essai-session\\Opti Monor\\OptiMonorRust.exe']]
+05:22:17 ['[\'tout\', "ControlType.Group |  | True\\r\\nControlType.Button | Apparence | True\\r\\nControlType.Button | Réduire | True\\r\\nControlType.Button | Agrandir | True\\r\\nControlType.Button | Fermer | True\\r\\nControlType.Button | Retour | False\\r\\nControlType.Button | Avancer | False\\r\\nControlType.Tab |  | True\\r\\nControlType.ComboBox | Profil affiché : Bureautique, mode Bureautique (actif) | True\\r\\nControlType.TabItem | Recherche | True\\r\\nControlType.TabItem | Accueil | True\\r\\nControlType.TabItem | Profils | True\\r\\nControlType.TabItem | Souris | True\\r\\nControlType.TabItem | Écrans | True\\r\\nControlType.TabItem | Batteries | True\\r\\nControlType.TabItem | Barre des tâches | True\\r\\nControlType.TabItem | Alimentation | True\\r\\nControlType.TabItem | Réglages | True\\r\\nControlType.TabItem | Confidentialité | True\\r\\nControlType.TabItem | Applis | True\\r\\nControlType.TabItem | Outils | True\\r\\nControlType.TabItem | Nos programmes | True\\r\\nControlType.TabItem | Mises à jour (20) | True\\r\\nControlType.TabItem | Périphériques | True\\r\\nControlType.TabItem | Carte graphique | True\\r\\nControlType.TabItem | FPS | True\\r\\nControlType.TabItem | Nettoyage | True\\r\\nControlType.TabItem | Fichiers | True\\r\\nControlType.TabItem | Événements | True\\r\\nControlType.TabItem | Conseils | True\\r\\nControlType.TabItem | Opti Monor | True\\r\\nControlType.Button | Mode Bureautique | True\\r\\nControlType.Button | Mode Jeu | True\\r\\nControlType.Group | Accueil | True\\r\\nControlType.Text | Tu es en Bureautique | True\\r\\nControlType.Text | Un clic change de mode. Le profil choisi règle alors la souris, les écrans et Windows d\'un coup. | True\\r\\nControlType.Text | Bureautique | True\\r\\nControlType.Text | Jeu | True\\r\\nControlType.Text | Actif | True\\r\\nControlType.Text | Tes applis et tes services tournent normalement. | True\\r\\nControlType.Text | Ferme les applis que tu choisis et met en pause les services inutiles en jeu. | True\\r\\nControlType.Text | Ne règle rien pour l\'instant. | True\\r\\nControlType.Text | Ne règle rien pour l\'instant. | True\\r\\nControlType.Text | Profil | True\\r\\nControlType.ComboBox | Profil : Bureautique | True\\r\\nControlType.Text | Profil | True\\r\\nControlType.ComboBox | Profil : Jeu | True\\r\\nControlType.Button | Réappliquer ce profil | True\\r\\nControlType.Button | Passer en mode Jeu | True\\r\\nControlType.Text | En ce moment | True\\r\\nControlType.Button | Souris : Pas de souris Logitech | True\\r\\nControlType.Button | Écrans : 32 Hz 1024 × 700 | True\\r\\nControlType.Button | Batteries : Aucun appareil sans fil trouvé. | True\\r\\nControlType.Button | Mises à jour : 20 disponibles 7-Zip 26.06 (x64), AWS Command Line Interface v2 et 18 autres | True\\r\\nControlType.Text | Souris | True\\r\\nControlType.Text | Écrans | True\\r\\nControlType.Text | Batteries | True\\r\\nControlType.Text | Mises à jour | True\\r\\nControlType.Text | Pas de souris Logitech | True\\r\\nControlType.Text | 32 Hz | True\\r\\nControlType.Text | 20 disponibles | True\\r\\nControlType.Text | Aucun appareil sans fil trouvé. | True\\r\\nControlType.Text | 1024 × 700 | True\\r\\nControlType.Text | 7-Zip 26.06 (x64), AWS Command Line Interface v2 et 18 autres | True\\r\\nControlType.Text | Ton PC | True\\r\\nControlType.Button | Réglages conseillés pour ton PC | True\\r\\nControlType.Text | EPYC 9V74, 16 Go. 3 réglages sont conseillés ici. | True\\r\\nControlType.Text | Applis et Mode Jeu | True\\r\\nControlType.Button | Fermer les lanceurs de jeux | True\\r\\nControlType.Text | Steam, Epic, Riot, Battle.net... tous d\'un coup, sans changer de mode. | True\\r\\nControlType.Button | Modifier la liste | True\\r\\nControlType.Text | Les applis proposées à la fermeture et les services à mettre en pause ou à garder, dans le Bloc-notes. | True\\r\\nControlType.Button | Dernier changement de mode | False\\r\\nControlType.Text | Ce qui a été réglé, fermé, rouvert et mis en pause la dernière fois. | True\\r\\nControlType.Window | Réglages conseillés pour ton PC | True\\r\\nControlType.Text | Réglages conseillés pour ton PC | True\\r\\nControlType.Text | Choisis d\'après tes composants et ce que tu utilises. Rien ne change tant que tu n\'appliques pas, et tu pourras revenir à ton état d\'origine dans Réglages. | True\\r\\nControlType.Button | Réglages 7 | True\\r\\nControlType.Button | À faire toi-même 4 | True\\r\\nControlType.Button | Ton PC 6 | True\\r\\nControlType.Button | Plus tard | True\\r\\nControlType.Button | Appliquer ces 3 réglages | True\\r\\nControlType.Group |  | True\\r\\nControlType.Text | Conseillé sur ce PC | True\\r\\nControlType.Text | Enregistrement Xbox (Game DVR) | True\\r\\nControlType.Button | Appliquer : Enregistrement Xbox (Game DVR) | True\\r\\nControlType.Text | activé →  | True\\r\\nControlType.Text | désactivé | True\\r\\nControlType.Text | Capture de clips en arrière-plan pendant le jeu. À couper si tu ne t\'en sers pas. | True\\r\\nControlType.Text | Accélération de la souris | True\\r\\nControlType.Button | Appliquer : Accélération de la souris | True\\r\\nControlType.Text | activé →  | True\\r\\nControlType.Text | désactivé | True\\r\\nControlType.Text | Coupée, le même geste donne toujours le même déplacement : mieux pour viser. C\'est « Améliorer la précision du pointeur » dans Windows. | True\\r\\nControlType.Text | Pilotes par Windows Update | True\\r\\nControlType.Button | Appliquer : Pilotes par Windows Update | True\\r\\nControlType.Text | activé →  | True\\r\\nControlType.Text | désactivé | True\\r\\nControlType.Text | Coupé, Windows ne remplace pas le pilote graphique que tu as installé toi-même. | True\\r\\nControlType.Text | À toi de voir : laisse-les si c\'est voulu | True\\r\\nControlType.Text | Windows Update automatique | True\\r\\nControlType.Text | Coupé, Windows n\'installe plus rien tout seul : tu lances la recherche toi-même, dans Paramètres > Windows Update. Le mode Jeu le met déjà en pause. Le rallumer remet aussi le service ci-dessous. | True\\r\\nControlType.Button | Appliquer : Windows Update automatique | True\\r\\nControlType.Text | activé en partie →  | True\\r\\nControlType.Text | activé | True\\r\\nControlType.Text | Antivirus Microsoft Defender | True\\r\\nControlType.Text | Analyse tes fichiers et tes téléchargements en temps réel. Le couper ne donne aucun FPS en plus : mieux vaut exclure ton dossier de jeux (bouton ci-dessous). | True\\r\\nControlType.Button | Appliquer : Antivirus Microsoft Defender | True\\r\\nControlType.Text | désactivé →  | True\\r\\nControlType.Text | activé | True\\r\\nControlType.Text | Demandes d\'autorisation (UAC) | True\\r\\nControlType.Text | La fenêtre « Voulez-vous autoriser cette application… ». Coupées, les programmes deviennent administrateur sans te demander. Opti Monor aussi. | True\\r\\nControlType.Button | Appliquer : Demandes d\'autorisation (UAC) | True\\r\\nControlType.Text | désactivé →  | True\\r\\nControlType.Text | activé | True\\r\\nControlType.Text | Windows Search (indexation) | True\\r\\nControlType.Button | Appliquer : Windows Search (indexation) | True\\r\\nControlType.Text | désactivé →  | True\\r\\nControlType.Text | activé | True\\r\\nControlType.Text | Coupé, le service est arrêté et désactivé : chercher un fichier marche encore, mais plus lentement. Le mode Jeu le met déjà en pause. | True"]']
+05:22:17 photo D1 [True, 1024, 700, 'couleurs', 480, 'noir', 0.0]
+05:22:19 OK     D1-Opti Monor ouvert sur un écran noir : la valeur est rendue, raison notée, plus de tâche (None, {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None})
+05:22:19 ECHEC  D1-Opti Monor ouvert sur un écran noir : et c'est dit 
+
+===== BILAN
+7 réussis, 1 ratés
+   raté : D1-Opti Monor ouvert sur un écran noir : et c'est dit
+05:22:19 session fermée 0.0
+code de fin : 0
