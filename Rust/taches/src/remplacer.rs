@@ -4,6 +4,7 @@
 use crate::langue::mot;
 use crate::registre as reg;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::System::Com::CoTaskMemFree;
@@ -11,7 +12,10 @@ use windows::Win32::System::Diagnostics::Debug::{DebugActiveProcessStop, DebugSe
 use windows::Win32::System::Registry::*;
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Shell::*;
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId, IsWindow, SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_NULL};
 
+/// La classe de la fenêtre principale. Ici pour que le relais la connaisse aussi.
+pub const CLASSE: PCWSTR = if cfg!(feature = "scenario") { w!("OptiMonorTachesEssai") } else { w!("OptiMonorTaches") };
 const CLE: &str = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\taskmgr.exe";
 const VALEUR: &str = "Debugger";
 /// Ce qu'il y avait avant nous, s'il y avait quelque chose.
@@ -323,6 +327,47 @@ fn lancer_celui_de_windows(mots: &[String], sans_demander: bool) -> std::result:
         if lache { Ok(()) } else { Err(ERROR_GEN_FAILURE) }
     }
 }
+/// Une fenêtre de ce programme, de cette classe, qui ne répond pas dans ce temps-là.
+fn figee(pid: u32, classe: PCWSTR, patience: Duration) -> bool {
+    let mut f = None;
+    while let Ok(n) = unsafe { FindWindowExW(None, f, classe, None) } {
+        f = Some(n);
+        let mut a = 0;
+        unsafe {
+            GetWindowThreadProcessId(n, Some(&mut a));
+            // Refusé (il a plus de droits que nous) ou fenêtre fermée entre-temps : ce n'est pas une panne.
+            if a == pid && SendMessageTimeoutW(n, WM_NULL, WPARAM(0), LPARAM(0), SMTO_ABORTIFHUNG, patience.as_millis() as u32, None).0 == 0 && GetLastError() != ERROR_ACCESS_DENIED && IsWindow(Some(n)).as_bool() {
+                return true;
+            }
+        }
+    }
+    false
+}
+/// Le nôtre vient de se montrer : il est encore surveillé `veille`. Faux s'il tombe, ou si sa fenêtre reste muette `patience`. Parti avec 0, la personne l'a fermé.
+#[allow(dead_code)] // pour le relais
+pub fn tient(p: HANDLE, classe: PCWSTR, veille: Duration, patience: Duration) -> bool {
+    let parti = |attente: Duration| unsafe {
+        (WaitForSingleObject(p, attente.as_millis() as u32) == WAIT_OBJECT_0).then(|| {
+            let mut c = 1;
+            let _ = GetExitCodeProcess(p, &mut c);
+            c == 0
+        })
+    };
+    let (fin, pas) = (Instant::now() + veille, Duration::from_millis(250));
+    loop {
+        let reste = fin.saturating_duration_since(Instant::now());
+        if let Some(bien) = parti(reste.min(pas)) {
+            return bien;
+        }
+        if figee(unsafe { GetProcessId(p) }, classe, patience) {
+            // Muette parce qu'elle se fermait : elle a un instant pour finir.
+            return parti(pas) == Some(true);
+        }
+        if reste <= pas {
+            return true;
+        }
+    }
+}
 /// La page que Windows voulait ouvrir : « /7 /startup » mène au démarrage, comme depuis les Paramètres.
 #[allow(dead_code)] // pour le relais
 pub fn page_voulue(mots: &[String]) -> Option<&'static str> {
@@ -341,6 +386,44 @@ mod essais {
         assert_eq!(juger(Some("\"C:\\Sys internals\\PROCEXP64.EXE\""), true), Etat::Autre("C:\\Sys internals\\PROCEXP64.EXE".into()));
         assert_eq!(juger(Some("C:\\Sys internals\\procexp.exe /e"), true), Etat::Autre("C:\\Sys internals\\procexp.exe".into()));
         assert!(!est_la(Path::new("C:\\rien du tout\\x.exe")) && est_la(Path::new("ntsd.exe")));
+    }
+    /// Une fenêtre jamais montrée, tenue par un autre fil, qui répond ou non.
+    #[test]
+    fn une_fenetre_figee_ne_tient_pas() {
+        use windows::Win32::UI::WindowsAndMessaging::*;
+        let juger = |repond: bool| {
+            let (dire, prete) = std::sync::mpsc::channel();
+            let (finir, fini) = std::sync::mpsc::channel::<()>();
+            let fil = std::thread::spawn(move || unsafe {
+                let f = CreateWindowExW(Default::default(), w!("STATIC"), w!("essai"), WS_POPUP, 0, 0, 1, 1, None, None, None, None).unwrap();
+                dire.send(()).unwrap();
+                while fini.recv_timeout(Duration::from_millis(10)).is_err() {
+                    let mut m = MSG::default();
+                    while repond && PeekMessageW(&mut m, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&m);
+                    }
+                }
+                let _ = DestroyWindow(f);
+            });
+            prete.recv().unwrap();
+            let r = tient(unsafe { GetCurrentProcess() }, w!("STATIC"), Duration::from_millis(900), Duration::from_millis(400));
+            finir.send(()).unwrap();
+            fil.join().unwrap();
+            r
+        };
+        assert!(juger(true), "elle répond");
+        assert!(!juger(false), "figée");
+    }
+    #[test]
+    fn parti_avec_zero_ou_tombe() {
+        use std::os::windows::io::AsRawHandle;
+        let fin_de = |code: &str| {
+            let mut e = std::process::Command::new("cmd").args(["/c", "exit", code]).spawn().unwrap();
+            let r = tient(HANDLE(e.as_raw_handle()), w!("OptiMonorAucune"), Duration::from_secs(5), Duration::from_secs(1));
+            let _ = e.wait();
+            r
+        };
+        assert!(fin_de("0") && !fin_de("1"));
     }
     #[test]
     fn le_dossier_vide_part() {

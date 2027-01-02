@@ -1,4 +1,4 @@
-//! Ce que Windows appelle à la place de son Gestionnaire, quand le remplacement est allumé. Il ouvre le nôtre et reste quelques secondes : si le nôtre manque, plante ou ne montre rien, celui de Windows s'ouvre à sa place.
+//! Ce que Windows appelle à la place de son Gestionnaire, quand le remplacement est allumé. Il ouvre le nôtre et reste quelques secondes : si le nôtre manque, plante, se fige ou ne montre rien, celui de Windows s'ouvre à sa place.
 #![windows_subsystem = "windows"]
 #[allow(dead_code)]
 mod droits;
@@ -19,6 +19,8 @@ use windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 const PATIENCE: Duration = Duration::from_secs(8);
 /// Une fois ouvert, il doit tenir au moins ce temps-là.
 const VEILLE: Duration = Duration::from_secs(4);
+/// Pendant ce temps-là, une fenêtre qui ne répond pas aussi longtemps est figée.
+const MUETTE: Duration = Duration::from_secs(2);
 
 fn main() {
     droits::bibliotheques_de_windows_seulement();
@@ -75,7 +77,7 @@ fn ouvrir(chez: &str, de_windows: &[String]) -> bool {
             x if x.0 == WAIT_OBJECT_0.0 + 1 => return code() == 0,
             _ => return false,
         }
-        // Ouvert. S'il tombe dans les premières secondes, il tomberait aussi la prochaine fois.
-        WaitForSingleObject(p.0, VEILLE.as_millis() as u32) != WAIT_OBJECT_0 || code() == 0
+        // Ouvert. S'il tombe ou se fige dans les premières secondes, il ferait de même la prochaine fois.
+        remplacer::tient(p.0, remplacer::CLASSE, VEILLE, MUETTE)
     }
 }

@@ -138,51 +138,74 @@ ESS=r'C:\essai\Lanceur'; VX=r'C:\vieux\Lanceur'
 def sha(f): return hashlib.sha256(open(f,'rb').read()).hexdigest()[:16]
 def poses(): return {x:sha(os.path.join(PF,x)) for x in sorted(os.listdir(PF))} if os.path.isdir(PF) else {}
 def neufs(d=ESS):
-    os.makedirs(d,exist_ok=True); [shutil.copy(os.path.join(PROG,n),d) for n in('Taches.exe','Taches-relais.exe')]; return os.path.join(d,'Taches.exe')
+    os.makedirs(d,exist_ok=True); [copier(os.path.join(PROG,n),os.path.join(d,n)) for n in('Taches.exe','Taches-relais.exe')]; return os.path.join(d,'Taches.exe')
+def copier(a,b):
+    for _ in range(40):
+        try: return shutil.copy(a,b)
+        except OSError as e: time.sleep(.3)
+    dire('pas pu copier',b,e)
 def attente_reboot(): return ps1("(Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager').PendingFileRenameOperations | Select-String 'Opti Monor'").split('\n')
 def suspendre(pid,oui=True):
     h=k.OpenProcess(0x800,False,pid); f=nt.NtSuspendProcess if oui else nt.NtResumeProcess; f.argtypes=[C.c_void_p]; r=f(h); k.CloseHandle(h); return r
 def etapes():
     E=neufs(); titre('1. Une mise à jour qui ne s\'ouvre pas'); c,s=lancer(E,'--installer'); a=poses(); d=cle(); verifier('posé',c==0 and lancer(E,'--etat')[0]==0,(c,s,a,d))
-    shutil.copy(r'C:\Windows\System32\where.exe',E); c,s=lancer(os.path.join(PF,'Taches.exe'),'--chez',ESS,'--installer'); verifier('refusée, code 13',c==13,(c,s)); verifier('rien de changé, rien laissé',poses()==a and cle()==d,(poses(),cle())); verifier('et toujours à nous',lancer(os.path.join(PF,'Taches.exe'),'--chez',ESS,'--etat')[0]==0); n,t=sorte(ouvre('taskmgr.exe')); verifier('il s\'ouvre toujours',n=='Taches.exe',(n,t)); vider()
+    copier(r'C:\Windows\System32\where.exe',E); c,s=lancer(os.path.join(PF,'Taches.exe'),'--chez',ESS,'--installer'); verifier('refusée, code 13',c==13,(c,s)); verifier('rien de changé, rien laissé',poses()==a and cle()==d,(poses(),cle())); verifier('et toujours à nous',lancer(os.path.join(PF,'Taches.exe'),'--chez',ESS,'--etat')[0]==0); n,t=sorte(ouvre('taskmgr.exe')); verifier('il s\'ouvre toujours',n=='Taches.exe',(n,t)); vider()
     E=neufs(); c,s=lancer(E,'--installer'); verifier('les vrais fichiers remis : posé',c==0,(c,s))
     titre('2. Une version plus ancienne à côté'); os.makedirs(VX,exist_ok=True); [shutil.copy(os.path.join('prog','ancien',n),VX) for n in('Taches.exe','Taches-relais.exe')]; a=poses(); N=os.path.join(PF,'Taches.exe')
-    c,s=lancer(N,'--chez',VX,'--etat','--langue','fr'); verifier("elle n'est pas dite plus récente",'plus récente' not in s,(c,s)); c,s=lancer(N,'--chez',VX,'--installer','--langue','fr'); verifier('déplacé vers elle : code 0, mêmes fichiers, bonne adresse',c==0 and poses()==a and VX.lower() in str(cle()).lower(),(c,s,cle()))
+    c,s=lancer(N,'--chez',VX,'--etat','--langue','fr'); verifier("elle n'est pas dite plus récente",'plus récente' not in s,(c,s)); c,s=lancer(N,'--chez',VX,'--installer','--langue','fr'); verifier('déplacé vers elle : code 0, mêmes fichiers, bonne adresse',c==0 and poses()==a and f'--chez "{VX}"' in cle()['Debugger'],(c,s,poses()==a,cle()))
     lancer(N,'--chez',VX,'--retirer'); vider(); c,s=lancer(os.path.join(VX,'Taches.exe'),'--installer','--langue','fr'); dire('0.1.0 posée',c,s,poses()); c,s=lancer(E,'--etat','--langue','fr'); verifier('la nouvelle se propose','plus récente' in s,(c,s)); c,s=lancer(E,'--installer'); verifier('mise à jour de la 0.1.0 vers la 0.2.0',c==0 and poses().get('Taches.exe')==sha(E),(c,s,poses()))
     titre('3. Un autre a pris la place'); poser(r'C:\Windows\System32\cmd.exe'); c,s=lancer(E,'--retirer','--langue','fr'); verifier("sa valeur reste, nos notes et nos fichiers partent",c==0 and cle()=={'Debugger':r'C:\Windows\System32\cmd.exe'} and not os.path.exists(r'C:\Program Files\Opti Monor'),(c,s,cle(),os.path.exists(r'C:\Program Files\Opti Monor')))
     oter(); lancer(E,'--installer'); poser(r'C:\Windows\System32\cmd.exe'); c,s=lancer(os.path.join(PF,'Taches.exe'),'--retirer','--langue','fr'); x=attente_reboot(); verifier('pareil par le fichier qui s\'efface lui-même',c==0 and cle()=={'Debugger':r'C:\Windows\System32\cmd.exe'} and (not os.path.exists(PF) or any('Gestionnaire' in l for l in x)),(c,s,cle(),x)); oter(); dire('le dossier',os.path.exists(PF) and os.listdir(PF))
 def ordinaire(ligne,sortie=None):
     """Sans droits, dans cette session : « runas /trustlevel », comme le propose Windows."""
-    f=os.path.join(r'C:\essai','ord.cmd'); open(f,'w',encoding='utf-8').write('@echo off\n'+ligne+(f' > {sortie} 2>&1' if sortie else '')+f'\necho %errorlevel%> C:\\essai\\code.txt\n'); os.path.exists(r'C:\essai\code.txt') and os.remove(r'C:\essai\code.txt'); c,s=lancer('runas','/trustlevel:0x20000',f); t=attendre(lambda: os.path.exists(r'C:\essai\code.txt'),25); time.sleep(.3); return open(r'C:\essai\code.txt').read().strip() if t is not None else ('rien',c,s)
+    f=os.path.join(r'C:\essai','ord.cmd'); open(f,'w',encoding='utf-8').write('@echo off\n'+ligne+(f' > {sortie} 2>&1' if sortie else '')+'\n> C:\\essai\\code.txt echo %errorlevel%\n'); os.path.exists(r'C:\essai\code.txt') and os.remove(r'C:\essai\code.txt'); c,s=lancer('runas','/trustlevel:0x20000',f); t=attendre(lambda: os.path.exists(r'C:\essai\code.txt'),25); time.sleep(.3); return open(r'C:\essai\code.txt').read().strip() if t is not None else ('rien',c,s)
 def droits_():
-    E=neufs(); ps1("icacls C:\\essai /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q"); titre('Un lanceur sans droits'); dire(ordinaire('whoami /groups',r'C:\essai\qui.txt')); q=open(r'C:\essai\qui.txt',errors='replace').read() if os.path.exists(r'C:\essai\qui.txt') else ''; moyen='S-1-16-8192' in q; verifier('le lanceur est bien sans droits',moyen,re_(q))
+    E=neufs(); ps1("icacls C:\\essai /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q"); titre('Un lanceur sans droits'); dire(ordinaire('whoami /groups',r'C:\essai\qui.txt')); q=open(r'C:\essai\qui.txt',errors='replace').read() if os.path.exists(r'C:\essai\qui.txt') else ''; moyen='S-1-16-8192' in q; dire('qui',q[-900:]); dire('contrôle de compte (EnableLUA)',ps1("(Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System').EnableLUA")); verifier('le lanceur est bien sans droits',moyen,re_(q))
     for nom,exe,veut in(('0.1.0, témoin',os.path.join(R,'prog','ancien','Taches.exe'),None),('0.2.0',E,True)):
         titre('4. --quitter sans droits vers un exemplaire administrateur, '+nom); d=r'C:\essai\donnees-'+nom[:5]; S.Popen([exe,'--donnees',d],stdin=S.DEVNULL); attendre(lambda:visible('Taches.exe'),15); time.sleep(4); t0=time.time(); r=ordinaire(f'"{exe}" --quitter'); t=attendre(lambda:not des('Taches.exe'),6); dire(nom,'code',r,'fermé',t is not None,round(time.time()-t0,1),'s, réglages',os.path.exists(d+r'\taches.ini')); veut and verifier('il se ferme, réglages écrits',t is not None and os.path.exists(d+r'\taches.ini'),(r,os.listdir(d) if os.path.isdir(d) else None)); vider()
     titre('5. Élevé, jamais à travers une jonction'); os.makedirs(r'C:\essai\cible',exist_ok=True); dire('jonction faite sans droits',ordinaire(r'mklink /J C:\essai\lien C:\essai\cible')); dire(ps1('(Get-Item C:\\essai\\lien).LinkType; (Get-Acl C:\\essai\\lien).Owner'))
-    S.Popen([E,'--donnees',r'C:\essai\lien'],stdin=S.DEVNULL); ouv=attendre(lambda:visible('Taches.exe'),15); time.sleep(4); c,_=lancer(E,'--quitter'); verifier('rien écrit de l\'autre côté du lien',os.listdir(r'C:\essai\cible')==[],(ouv is not None,c,os.listdir(r'C:\essai\cible'))); vider()
+    S.Popen([E,'--donnees',r'C:\essai\lien'],stdin=S.DEVNULL); ouv=attendre(lambda:visible('Taches.exe'),15); time.sleep(4); c,_=lancer(E,'--quitter'); verifier('rien écrit de l\'autre côté du lien',os.path.isjunction(r'C:\essai\lien') and os.listdir(r'C:\essai\cible')==[],(ouv is not None,c,os.listdir(r'C:\essai\cible'))); vider()
 def re_(q): import re; return re.findall(r'S-1-16-\d+',q)
+u.WindowFromPoint.restype=H; u.WindowFromPoint.argtypes=[W.POINT]; u.GetAncestor.restype=H; u.GetAncestor.argtypes=[H,W.UINT]
+def part_visible(f):
+    """La part de cette fenêtre que la souris peut toucher, et celle de sa barre de titre."""
+    a,b,c,d=rect(f); v=lambda pts: round(sum(u.GetAncestor(u.WindowFromPoint(W.POINT(x,y)),2)==f for x,y in pts)/len(pts),2)
+    return v([(a+(c-a)*i//11,b+(d-b)*j//11) for i in range(1,11) for j in range(1,11)]),v([(a+(c-a)*i//21,b+14) for i in range(1,21)])
 def fige():
-    """Il s'affiche, dit « prêt », puis se fige. Une fois ; puis à chaque ouverture."""
-    E=neufs(); c,s=lancer(E,'--installer'); verifier('posé',c==0,(c,s))
-    G=[('Ctrl + Maj + Échap',lambda:touches(0x11,0x10,0x1B)),('taskmgr.exe',ouvre('taskmgr.exe')),('LaunchTM, comme Ctrl + Alt + Suppr',ouvre('LaunchTM.exe'))]; pris=set(); oui=[True]; quand=[]
+    """Il s'affiche, dit « prêt », puis se fige. Une fois ; puis à chaque ouverture ; puis « toujours au premier plan »."""
+    E=neufs(); c,s=lancer(E,'--installer'); verifier('posé',c==0,(c,s)); INI=r'C:\essai\Donnees\taches\taches.ini'
+    G=[('Ctrl + Maj + Échap',lambda:touches(0x11,0x10,0x1B)),('taskmgr.exe',ouvre('taskmgr.exe')),('LaunchTM, comme Ctrl + Alt + Suppr',ouvre('LaunchTM.exe'))]; pris=set(); oui=[True]; quand=[]; pause=[1.2]
     def guet():
         while True:
             if oui[0]:
                 for f in visible('Taches.exe'):
                     p=pid_de(f)
-                    if p not in pris: time.sleep(.15); pris.add(p); suspendre(p); quand.append(time.time())
+                    # Après « prêt » : le relais l'a déjà entendu.
+                    if p not in pris: time.sleep(pause[0]); pris.add(p); suspendre(p); quand.append(time.time())
             time.sleep(.01)
     threading.Thread(target=guet,daemon=True).start()
-    titre('Figé une seule fois'); sorte(G[0][1]); time.sleep(1); oui[0]=False; un=set(x['pid'] for x in des('Taches.exe')); w=attendre(lambda:visible('Taskmgr.exe'),14); dire('figé à',len(quand),'celui de Windows, tout seul, après',w); photo('fige-une-fois')
-    if w is None:
-        d=time.time(); G[0][1](); t=attendre(lambda:[f for f in visible('Taches.exe') if pid_de(f) not in un] or visible('Taskmgr.exe'),16); dire('seconde demande : quelque chose qui marche après',t); verifier('figé une fois : la seconde demande ouvre un Gestionnaire qui marche',t is not None,t); photo('fige-seconde')
-    else: verifier('figé une fois : celui de Windows vient tout seul',True,w)
-    vider(); titre('Figé à chaque ouverture'); oui[0]=True; r={}
+    def voir(nom,w):
+        time.sleep(2); m=visible('Taskmgr.exe'); n=visible('Taches.exe'); q=part_visible(m[0]) if m else None; dire(nom,'| celui de Windows : part visible, titre',q,m and rect(m[0]),'devant',bool(m) and u.GetForegroundWindow()==m[0],'| le nôtre',[(rect(f),bool(u.GetWindowLongW(f,-20)&8)) for f in n]); photo(nom); return q
+    for devant in(0,1):
+        t_=' (« toujours au premier plan »)' if devant else ''
+        if devant:
+            oui[0]=False; sorte(ouvre('taskmgr.exe')); time.sleep(3); lancer(E,'--quitter'); vider(); x=open(INI,encoding='utf-8').read() if os.path.exists(INI) else None; dire('réglages',INI,x and x[:80]); 
+            if x is None: dire([os.path.join(a,f) for a,_,z in os.walk(r'C:\essai') for f in z][:12]); verifier('taches.ini trouvé',False); return
+            open(INI,'w',encoding='utf-8',newline='').write(x.replace('devant=0','devant=1')); oui[0]=True
+        for essai in(1,2,3): # le premier est plus lent à s'ouvrir
+            vider(); oui[0]=True; n,t=sorte(G[0][1]); d=time.time(); w=attendre(lambda:visible('Taskmgr.exe'),16); oui[0]=False; verifier(f'figé une seule fois, essai {essai}{t_} : celui de Windows vient tout seul',w is not None,(n,w)); q=voir(f'fige-{devant}-{essai}',w); w is not None and verifier(f"   et se voit en entier, essai {essai}{t_}",q and q[0]>=.95 and q[1]>=.9,q)
+            if w is None or devant: continue
+            # Celui de Windows fermé, le nôtre toujours figé : la demande suivante, cette fois sans panne.
+            S.run(['taskkill','/im','Taskmgr.exe','/f'],**dict(stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL)); un=set(x['pid'] for x in des('Taches.exe')); G[0][1](); t=attendre(lambda:[f for f in visible('Taches.exe') if pid_de(f) not in un] or visible('Taskmgr.exe'),16); verifier(f'   la demande suivante, sans panne, ouvre un Gestionnaire qui marche, essai {essai}',t is not None,(t,len(visible('Taches.exe')),len(visible('Taskmgr.exe'))))
+    titre('Figé à chaque ouverture')
     for nom,g in G:
+        vider(); oui[0]=True; r=[]
         for essai in(1,2,3):
-            g(); w=attendre(lambda:visible('Taskmgr.exe'),16); r[nom,essai]=w; dire(nom,'demande',essai,': celui de Windows après',w,'| fenêtres à nous',len(visible('Taches.exe')))
+            g(); w=attendre(lambda:visible('Taskmgr.exe'),16); r.append(w); dire(nom,'demande',essai,': celui de Windows après',w,'| fenêtres à nous',len(visible('Taches.exe')))
             if w is not None: break
-        photo('fige-toujours-'+nom.split()[0]); verifier(f'figé à chaque fois, {nom} : celui de Windows finit par s\'ouvrir',w is not None,r); vider()
-    titre('Les autres sorties'); g=G[0][1]; g(); time.sleep(2); c,s=lancer(E,'--celui-de-windows'); verifier("« --celui-de-windows » l'ouvre",attendre(lambda:visible('Taskmgr.exe'),10) is not None,c); vider(); oui[0]=False; c,s=lancer(E,'--retirer'); n,t=sorte(ouvre('taskmgr.exe')); verifier('retiré depuis Opti Monor : celui de Windows',c==0 and n=='Taskmgr.exe',(c,n)); vider()
+        voir('fige-toujours-'+nom.split()[0].strip(','),w); verifier(f"figé à chaque fois, {nom} : celui de Windows s'ouvre dès la première demande",r[0] is not None,r)
+    titre('Sans panne : rien ne change'); vider(); oui[0]=False
+    for essai in(1,2,3): n,t=sorte(ouvre('taskmgr.exe')); time.sleep(7); verifier(f'le nôtre reste seul, essai {essai}',n=='Taches.exe' and not visible('Taskmgr.exe') and len(visible('Taches.exe'))==1 and not des('Taches-relais.exe'),(n,t)); vider()
+    titre('Les autres sorties'); oui[0]=True; G[0][1](); time.sleep(8); oui[0]=False; S.run(['taskkill','/im','Taskmgr.exe','/f'],stdin=S.DEVNULL,stdout=S.DEVNULL,stderr=S.DEVNULL); c,s=lancer(E,'--celui-de-windows'); verifier("« --celui-de-windows » l'ouvre",attendre(lambda:visible('Taskmgr.exe'),10) is not None,c); vider(); c,s=lancer(E,'--retirer'); n,t=sorte(ouvre('taskmgr.exe')); verifier('retiré : celui de Windows',c==0 and n=='Taskmgr.exe',(c,n)); vider()
 dire('Windows',ps1('(Get-CimInstance Win32_OperatingSystem).Caption')); dict(g_place=place,g_etapes=etapes,g_droits=droits_,g_fige=fige)[LOT]()
 titre('BILAN'); print(sum(VUS_),'réussis,',VUS_.count(False),'ratés'); sys.stdout.flush(); os._exit(0)

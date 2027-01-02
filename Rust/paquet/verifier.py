@@ -1,8 +1,9 @@
 """Lit les deux fichiers d'une version avant de les publier. N'ouvre aucun programme, ne change rien.
     python Rust/paquet/verifier.py <version> <ZIP> <installateur> <OptiMonorRust.exe>
+    python Rust/paquet/verifier.py --sources <programme>...   refuse un programme plus vieux que ses sources (avant d'emballer)
     python Rust/paquet/verifier.py --essai        essaie ce contrôle lui-même, sur de faux fichiers
 Rend 1 au moindre doute, avec la raison."""
-import io, os, re, struct, sys, zipfile, zlib
+import io, os, re, struct, sys, tempfile, zipfile, zlib
 
 RACINE = 'Opti Monor Rust/'
 LANCEUR = RACINE + 'Application/Lanceur/'
@@ -15,6 +16,12 @@ ATTENDUS = ({RACINE + x for x in ('OptiMonorRust.exe', 'Config.psd1', 'Licences.
 TRAYCOMPACT = re.compile(re.escape(LANCEUR) + r'TrayCompact/TrayCompact-[\d.]+\.dll')  # son numéro est dans son nom
 # Le lecteur publié n'a rien de Spotify (Rust/musique/outils/verifier.py regarde plus loin), et personne n'a son adresse ici.
 MOTS = [b'librespot', b'@gmail.', b'@hotmail.', b'@outlook.']
+# Par ces variables, les essais jouent un refus ou une panne : un programme qui les lit est une version d'essai.
+ESSAIS = re.compile(rb'OPTI_ESSAI_[A-Z_]{0,16}|OPTI_DEPART_PANNE')
+# Les seules de la version donnée, dans OptiMonorRust.exe : lues avec « --a-blanc » seulement, où rien ne change sur le PC.
+A_BLANC = (b'OPTI_ESSAI_ANCIEN', b'OPTI_ESSAI_DOSSIER', b'OPTI_ESSAI_FICHIER', b'OPTI_ESSAI_SANS_BARRE')
+# Sans cela, la barre ou « Depart.exe » est d'avant le veilleur : l'ouverture de Windows sans l'Explorateur n'aurait pas de filet.
+VEILLEUR = b'--veiller-l-ouverture'
 DOSSIER = re.compile(rb'[a-z]:[\\/]+users[\\/]+([^\\/\0"<>|%()\t\r\n]{1,40})[\\/]', re.I)
 NEUTRES = {b'runneradmin', b'public', b'default'}
 
@@ -73,6 +80,10 @@ def contenu(f, nom):
             # En majuscules, c'est la liste de ce dont il a besoin ; en minuscules, l'application en parle seulement.
             verifier(b'VCRUNTIME140.dll' not in o, f"{nom} : {n} a besoin d'un fichier que tous les PC n'ont pas")
         simple = o.replace(b'\0', b'')
+        if n.endswith(('.exe', '.dll')):
+            for s in (o, simple):  # tel quel, puis écrit en UTF-16
+                for m in ESSAIS.finditer(s):
+                    verifier(n == PROGRAMME and s.startswith(A_BLANC, m.start()), f"{nom} : {n} est une version d'essai ({m.group().decode()})")
         for m in MOTS:
             verifier(m not in o.lower() and m not in simple.lower(), f'{nom} : {n} contient « {m.decode()} »')
         # Le dossier de la personne qui fabrique. Sur GitHub, il n'y en a pas ; ailleurs, le programme ne se publie pas.
@@ -81,6 +92,26 @@ def contenu(f, nom):
             if os.environ.get('GITHUB_ACTIONS'):
                 raise Refus(f"{nom} : {n} contient le dossier d'une personne")
             print(f"  à savoir : {n} contient le dossier d'une personne. Fabriqué ici, il ne se publie pas.")
+    for n in ('Barre.exe', 'Depart.exe'):
+        verifier(VEILLEUR in f[LANCEUR + n], f"{nom} : {n} ne sait pas veiller sur l'ouverture de Windows ({VEILLEUR.decode()}) : il est trop vieux")
+
+
+def a_jour(programmes):
+    """Aucun programme n'est plus vieux que ce dont Cargo l'a fait : la liste est dans son fichier « .d », à côté de lui."""
+    for p in programmes:
+        nom = os.path.basename(p)
+        try:
+            fait = os.path.getmtime(p)
+            with open(os.path.splitext(p)[0] + '.d', encoding='utf-8') as d:
+                # « programme: source source... », une espace dans un chemin étant écrite « \\ ».
+                sources = [x.replace('\\ ', ' ') for x in re.split(r'(?<!\\) ', d.readline().partition(': ')[2].strip()) if x]
+            verifier(sources, f"{nom} : sa liste de sources est vide")
+            for s in sources:
+                # Un dossier entier compte avec tout ce qu'il contient.
+                for x in [s, *(os.path.join(a, b) for a, dossiers, fichiers in os.walk(s) for b in dossiers + fichiers)]:
+                    verifier(os.path.getmtime(x) <= fait, f"{nom} est plus vieux que {x} : recompile-le")
+        except OSError as e:
+            raise Refus(f"{nom} : impossible de savoir s'il est à jour ({e})")
 
 
 def tout(version, zip_, installateur, programme):
@@ -133,10 +164,21 @@ def essai():
 
     p = programme()
     bon = {n: p if n.endswith('.exe') else b'x' for n in ATTENDUS} | {LANCEUR + 'TrayCompact/TrayCompact-1.1.1.dll': p}
+    barre, depart = LANCEUR + 'Barre.exe', LANCEUR + 'Depart.exe'
+    bon[barre] = bon[depart] = p + VEILLEUR
     avec = lambda **c: emballer(bon | {PASSERELLE: p} | c.get('plus', {}))
     sans = lambda n: emballer({k: v for k, v in (bon | {PASSERELLE: p}).items() if k != n})
     paquet = emballer(bon)
     assert tout('1.2.3', avec(), p + paquet, p) == len(bon)
+
+    def avec_dans(n, o):
+        """La même version, où un programme est remplacé dans les deux fichiers."""
+        f = bon | {n: o}
+        q = f[PROGRAMME]
+        return '1.2.3', emballer(f | {PASSERELLE: q}), q + emballer(f), q
+
+    dans_le_programme = lambda s: p[:6000] + s + p[6000 + len(s):]  # rien à sa suite : c'est OptiMonorRust.exe
+    assert tout(*avec_dans(PROGRAMME, dans_le_programme(b''.join(A_BLANC)))) == len(bon)
     refuses = {
         'autre version': ('1.2.4', avec(), p + paquet, p),
         'numéro à deux nombres': ('1.2', avec(), p + paquet, p),
@@ -157,8 +199,16 @@ def essai():
         'contenus différents': ('1.2.3', avec(plus={RACINE + 'Licences.txt': b'y'}), p + paquet, p),
     }
     for quoi, sur in [('runtime manquant', b'VCRUNTIME140.dll'), ('une adresse', b'quelqu.un@' b'gmail.com'), ('une adresse en UTF-16', ('quelqu.un@' 'gmail.com').encode('utf-16-le'))]:
-        f = bon | {LANCEUR + 'Barre.exe': p + sur}
-        refuses[quoi] = ('1.2.3', emballer(f | {PASSERELLE: p}), p + emballer(f), p)
+        refuses[quoi] = avec_dans(barre, bon[barre] + sur)
+    refuses |= {
+        "un programme d'essai": avec_dans(LANCEUR + 'Taches.exe', p + b'OPTI_ESSAI_JONCTIONS'),
+        "l'application d'essai": avec_dans(PROGRAMME, dans_le_programme(b'OPTI_ESSAI_REFUS')),
+        "une variable à blanc, ailleurs que dans l'application": avec_dans(barre, bon[barre] + A_BLANC[1]),
+        'les pannes du départ': avec_dans(depart, bon[depart] + b'OPTI_DEPART_PANNE'),
+        'un essai en UTF-16': avec_dans(LANCEUR + 'Musique.exe', p + 'OPTI_ESSAI_ICI'.encode('utf-16-le')),
+        'une barre sans veilleur': avec_dans(barre, p),
+        'un départ sans veilleur': avec_dans(depart, p),
+    }
     for quoi, cas in refuses.items():
         try:
             tout(*cas)
@@ -166,13 +216,61 @@ def essai():
             print(f'  refusé, {quoi} : {e}')
         else:
             sys.exit(f'ESSAI RATÉ : « {quoi} » est passé')
-    print(f'Contrôle essayé : 1 bon accepté, {len(refuses)} mauvais refusés.')
+    print(f'Contrôle essayé : 2 bons acceptés, {len(refuses)} mauvais refusés.')
+    essai_des_sources()
+
+
+def essai_des_sources():
+    with tempfile.TemporaryDirectory() as t:
+        dans = os.path.join(t, 'un dossier')
+        os.makedirs(os.path.join(dans, 'images'))
+        exe, code, image = (os.path.join(dans, x) for x in ('Essai.exe', 'main.rs', os.path.join('images', 'a.ico')))
+        for x in (exe, code, image):
+            open(x, 'wb').close()
+
+        def dater(**quand):
+            for x, q in {exe: 2000, code: 1000, image: 1000, os.path.dirname(image): 1000, **{{'code': code, 'image': image}[k]: v for k, v in quand.items()}}.items():
+                os.utime(x, (q, q))
+
+        def noter(*sources):
+            with open(os.path.join(dans, 'Essai.d'), 'w', encoding='utf-8') as d:
+                d.write(' '.join(x.replace(' ', '\\ ') for x in (exe + ':', *sources)) + '\n')
+
+        def refuse(quoi):
+            try:
+                a_jour([exe])
+            except Refus as e:
+                print(f'  refusé, {quoi} : {e}')
+            else:
+                sys.exit(f'ESSAI RATÉ : « {quoi} » est passé')
+
+        noter(code, os.path.dirname(image))
+        dater()
+        a_jour([exe])
+        dater(code=3000)
+        refuse('une source changée depuis')
+        dater(image=3000)
+        refuse("un fichier changé depuis, dans un dossier")
+        dater()
+        noter(code, os.path.join(dans, 'parti.rs'))
+        refuse('une source disparue')
+        noter()
+        refuse('une liste vide')
+        os.remove(os.path.join(dans, 'Essai.d'))
+        refuse('aucune liste')
+    print('Sources essayées : 1 programme à jour accepté, 5 mauvais refusés.')
 
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     if sys.argv[1:] == ['--essai']:
         essai()
+    elif sys.argv[1:2] == ['--sources'] and sys.argv[2:]:
+        try:
+            a_jour(sys.argv[2:])
+        except Refus as e:
+            print(f'::error::{e}' if os.environ.get('GITHUB_ACTIONS') else f'REFUSÉ : {e}')
+            sys.exit(1)
     elif len(sys.argv) == 5:
         try:
             n = tout(sys.argv[1], *(open(x, 'rb').read() for x in sys.argv[2:]))

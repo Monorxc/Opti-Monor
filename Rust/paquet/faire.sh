@@ -13,10 +13,15 @@ rm -f "$ZIP" "$INSTALLATEUR" "$PAQUET"
 # Seulement ce que la version en Rust lit ou ouvre : ni l'ancien « Opti Monor.exe », ni les scripts de la 1.11.x. verifier.py connaît la même liste.
 avec=(Config.psd1 'Application/*.psd1' Application/Langues/en.tsv Application/Lanceur/Pilotes.js 'Application/Lanceur/TrayCompact/*.exe' 'Application/Lanceur/TrayCompact/*.dll')
 ajouts=(--prefix='Opti Monor Rust/Application/Lanceur/')
+programmes=(Rust/application/target/release/OptiMonorRust.exe)
 for f in logos/Batteries lecture/Lecture carte/Carte musique/Musique barre/Barre barre/Depart explorateur/Dossiers explorateur/Dossiers-relais melangeur/Melangeur taches/Taches taches/Taches-relais; do
-  ajouts+=(--add-file="Rust/${f%/*}/target/release/${f#*/}.exe")
+  programmes+=("Rust/${f%/*}/target/release/${f#*/}.exe")
+  ajouts+=(--add-file="${programmes[-1]}")
 done
 ajouts+=(--add-file=Rust/musique/Licences-musique.txt --prefix='Opti Monor Rust/' --add-file=Rust/application/target/release/OptiMonorRust.exe --add-file=Rust/Licences.txt --add-file='Rust/paquet/A LIRE EN PREMIER.txt')
+
+# Avant d'emballer : un programme oublié à la dernière compilation partirait tel qu'il était.
+python Rust/paquet/verifier.py --sources "${programmes[@]}"
 
 git archive --format=zip "${ajouts[@]}" -o "$PAQUET" HEAD -- "${avec[@]}"
 cat Rust/application/target/release/OptiMonorRust.exe "$PAQUET" > "$INSTALLATEUR"

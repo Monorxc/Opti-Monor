@@ -57,7 +57,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        lot: [garde0, g_fige, vrai2, veilleur, g_etapes, g_droits, garde1, vrai1]
+        lot: [g_fige, g_etapes, g_droits, garde1, vrai1, g_place, taches, maj]
         machine: [windows-11-arm, windows-2025]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 25

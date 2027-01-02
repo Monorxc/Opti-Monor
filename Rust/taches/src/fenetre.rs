@@ -21,7 +21,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-pub const CLASSE: PCWSTR = if cfg!(feature = "scenario") { w!("OptiMonorTachesEssai") } else { w!("OptiMonorTaches") };
+pub use crate::remplacer::CLASSE;
 const BULLE: PCWSTR = w!("OptiMonorTachesBulle");
 /// Un champ est fini : 1 validé, 0 abandonné, 2 quitté.
 const M_CHAMP: u32 = WM_APP + 2;

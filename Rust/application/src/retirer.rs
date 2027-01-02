@@ -160,9 +160,9 @@ pub struct Bilan {
     pub faits: Vec<Fait>,
     /// Une partie de ce qui est remis attend un redémarrage.
     pub redemarrer: bool,
-    /// Le Gestionnaire de Windows n'est pas revenu : rien d'autre n'a été touché, et le dossier ne doit pas être supprimé.
+    /// Notre gestionnaire ou l'ouverture de Windows n'a pas été rendu : rien d'autre n'a été touché, et le dossier ne doit pas être supprimé.
     pub arrete: bool,
-    /// Ce qu'il faut d'abord, quand ce n'est pas le Gestionnaire de Windows qui arrête tout.
+    /// Ce qu'il faut d'abord, quand ce n'est pas le gestionnaire des tâches qui arrête tout.
     pub d_abord: String,
 }
 /// Remet les parties demandées, puis relit tout. À lancer à part. `suivre` : la phrase à montrer pendant ce temps.
