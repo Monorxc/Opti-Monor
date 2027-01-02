@@ -1,0 +1,27 @@
+début g g_droits, essai 8
+21:52:02 Windows Microsoft Windows 11 Enterprise
+
+===== Un lanceur sans droits
+21:52:03 1
+21:52:03 qui whoami: extra operand '/groups'
+Try 'whoami --help' for more information.
+
+21:52:25 contrôle de compte (EnableLUA) 1
+21:52:25 ECHEC  le lanceur est bien sans droits []
+
+===== 4. --quitter sans droits vers un exemplaire administrateur, 0.1.0, témoin
+21:52:30 0.1.0, témoin code 0 fermé True 0.6 s, réglages True
+
+===== 4. --quitter sans droits vers un exemplaire administrateur, 0.2.0
+21:52:35 0.2.0 code 0 fermé True 0.5 s, réglages True
+21:52:35 OK     il se ferme, réglages écrits ('0', ['taches.ini'])
+
+===== 5. Élevé, jamais à travers une jonction
+21:52:35 jonction faite sans droits 0
+21:52:59 Junction
+runnervm6bgbx\runneradmin
+21:53:03 OK     rien écrit de l'autre côté du lien (True, 0, [])
+
+===== BILAN
+2 réussis, 1 ratés
+code de fin : 0
