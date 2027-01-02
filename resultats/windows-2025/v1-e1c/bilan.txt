@@ -1,0 +1,231 @@
+début v1 e1c, essai 8
+
+===== Préparer la machine
+02:15:01 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+02:15:01 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+02:15:02 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+02:15:04 service (0, 'Running') identité 0
+02:15:05 SYSTEM 0 0
+02:15:06    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Initiating remote connection...')]
+02:15:20 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+02:15:20    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+02:15:21 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+02:15:23 session 1 en 18.1 s
+02:15:23 OK     une vraie session s'ouvre 
+02:15:48 droits 0
+02:15:49 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+02:15:50 OK     refus tant que la barre ne tient pas la place 6
+02:16:53 OK     la barre remplace l'Explorateur, comme aujourd'hui 63.4
+02:16:54 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+
+===== 0-ouverture
+02:16:55 session fermée 0.0
+02:16:58    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+02:16:59 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+02:16:59 session 3 en 1.9 s
+02:17:31 ÉTAT 0-ouverture
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:27 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:4 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:18 svchost.exe<services.exe:2 cmd.exe<parti:2 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:6 SystemPropertiesPerformance.exe<parti:2 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:24 taskhostw.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
+02:17:31 OK     0-ouverture : la barre tient la place, sans l'Explorateur {'guet': 1798856219.6303394, 'interface': 1798856219.6303394, 'icones': 1798856219.6303394, 'notre barre': 1798856219.6303394, 'notre barre répond': 1798856219.6303394, 'pixels': 1798856221.1643932}
+   programmes ouverts, en secondes après userinit :
+        -0.21 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.20 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.17 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.12 sihost.exe                   < svchost.exe        sihost.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.01 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.05 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 7736 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.07 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 7736 
+         0.08 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.15 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.25 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 10652 131164 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.26 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 10652 131164 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i i
+         0.28 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 10652 131164 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.29 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 10652 131164 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.33 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         1.11 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --programmes --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.13 azurearcsystray.exe          < depart.exe         C:\Windows\AzureArcSetup\Systray\AzureArcSysTray.exe
+         1.53 securityhealthsystray.exe    < depart.exe         C:\Windows\system32\SecurityHealthSystray.exe
+         1.92 rundll32.exe                 < svchost.exe        C:\Windows\System32\rundll32.exe shell32.dll,SHCreateLocalServerRunDll {9BA05972-F6A8-11CF-A442-00A0C90A8F39} -Embedding
+         1.94 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run.txt
+         1.96 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.09 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         2.34 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-Run.txt
+         2.36 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.43 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         2.74 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run32.txt
+         2.76 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.94 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000002BC;0000000000000344; 
+         3.17 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\M-Demarrage.cmd" "
+         3.19 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.59 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Demarrage-lnk.txt
+         3.61 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.98 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.00 servicefabriclocalclustermanager.exe < depart.exe         "C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager\ServiceFabricLocalClusterManager.exe" 
+         4.42 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\Users\essai\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\U-Demarrage.cmd" "
+         4.44 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.83 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Demarrage-lnk.txt
+         4.85 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.04 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         5.24 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce.txt
+         5.26 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.33 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.39 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         5.58 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce-point.txt
+         5.61 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.74 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+        25.42 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        25.44 depart.exe                   < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        30.01 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.41 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+02:17:31 OK     0-ouverture : explorer.exe n'a jamais été ouvert []
+02:17:34    selon Windows {'M-Run': [(3.2, 'depart.exe')], 'U-Run': [(3.6, 'depart.exe')], 'M-Run32': [(4.0, 'depart.exe')], 'M-Demarrage': [(4.4, 'depart.exe')], 'M-Demarrage-lnk': [(4.8, 'depart.exe')], 'U-Demarrage': [(5.7, 'depart.exe')], 'U-Demarrage-lnk': [(6.1, 'depart.exe')], 'U-RunOnce': [(6.5, 'depart.exe')], 'U-RunOnce-point': [(6.8, 'depart.exe')]} attente 2
+02:17:34 OK     0-ouverture : chaque programme du démarrage une seule fois {'manque': [], 'sans_trace': [], 'double': {}, 'éteints': [], 'vus': ['M-Demarrage', 'M-Demarrage-lnk', 'M-Run', 'M-Run32', 'U-Demarrage', 'U-Demarrage-lnk', 'U-Run', 'U-RunOnce', 'U-RunOnce-point']}
+02:17:34 OK     0-ouverture : prêt pour la prochaine fois {'Voulu': '1', 'Rates': None, 'Raison': None}
+02:17:35 notre bureau revenu après 0.2
+02:17:35 OK     E1g1-barre neuve, sans rien : notre barre au départ 0.2
+02:17:46 OK     E1g1-barre neuve, sans rien : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [10652], 'toutes': [10652, 11084, 10964], 'gardien': [6612], 'hote': [3588]})
+02:17:48 coupé {'la_barre': [10652], 'toutes': [10652, 11084, 10964], 'gardien': [6612], 'hote': [3588]} reste {'la_barre': [], 'toutes': [], 'gardien': [], 'hote': [3588]} {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t3588\t134433298565380122']}
+02:17:48 OK     E1g1-barre neuve, sans rien : plus aucune barre à nous, et le programme prêté vit encore ({'la_barre': [], 'toutes': [], 'gardien': [], 'hote': [3588]}, {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t3588\t134433298565380122']})
+02:17:48 OK     E1g1-barre neuve, sans rien : la ligne « hote » est notée {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t3588\t134433298565380122']}
+02:18:39 l'Explorateur complet après None ; notre bureau, Paramètres toujours ouverts, après None
+02:18:39 ECHEC  E1g1-barre neuve, sans rien : l'Explorateur tient tout pendant ce temps 
+02:18:39 photo E1g1-attente [True, 1024, 700, 'couleurs', 217, 'noir', 0.0]
+02:18:40 Paramètres fermés : notre bureau après 1.0
+02:18:40 OK     E1g1-barre neuve, sans rien : notre bureau et notre barre ensuite 52.5
+02:18:43 OK     E1g1-barre neuve, sans rien : l'ancien programme prêté est parti, sa ligne aussi ([3588], [], {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1']})
+02:18:43 OK     E1g1-barre neuve, sans rien : l'Explorateur ouvert une seule fois, sans dossier [(0.5, '"C:\\Windows\\explorer.exe"')]
+02:18:44 photo E1g1 [True, 1024, 700, 'couleurs', 563, 'noir', 0.0]
+  
+      depart.log
+      02/01 02:17:00.123 la barre tient la place après 1032 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      02/01 02:17:12.986 programmes du démarrage : 10 demandés
+  
+      barre.log
+      02/01 02:16:59 annonces de fichiers : elles circulent
+      02/01 02:17:35 une application du Store demandée par un autre programme : elle va se montrer
+      02/01 02:17:36 annonces de fichiers non reprises (Some(false)) : le bureau suit ses dossiers seul
+      02/01 02:17:58 l'Explorateur garde sa place pour l'instant : Magasin
+      02/01 02:18:08 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+      02/01 02:18:29 icônes près de l'heure : les 1 de Windows sont là
+      02/01 02:18:40 l'Explorateur a laissé sa place : sa mémoire est rendue
+      02/01 02:18:40 annonces de fichiers : elles circulent
+02:18:44 notre bureau revenu après 0.2
+02:18:44 OK     E1g2-barre neuve, sans rien : notre barre au départ 0.2
+02:18:54 OK     E1g2-barre neuve, sans rien : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [6148], 'toutes': [6148, 11100, 10128], 'gardien': [9188], 'hote': [6772]})
+02:18:56 coupé {'la_barre': [6148], 'toutes': [6148, 11100, 10128], 'gardien': [9188], 'hote': [6772]} reste {'la_barre': [], 'toutes': [], 'gardien': [], 'hote': [6772]} {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t6772\t134433299253872068']}
+02:18:56 OK     E1g2-barre neuve, sans rien : plus aucune barre à nous, et le programme prêté vit encore ({'la_barre': [], 'toutes': [], 'gardien': [], 'hote': [6772]}, {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t6772\t134433299253872068']})
+02:18:56 OK     E1g2-barre neuve, sans rien : la ligne « hote » est notée {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t6772\t134433299253872068']}
+02:19:47 l'Explorateur complet après None ; notre bureau, Paramètres toujours ouverts, après None
+02:19:47 ECHEC  E1g2-barre neuve, sans rien : l'Explorateur tient tout pendant ce temps 
+02:19:47 photo E1g2-attente [True, 1024, 700, 'couleurs', 217, 'noir', 0.0]
+02:19:50 Paramètres fermés : notre bureau après 2.6
+02:19:50 OK     E1g2-barre neuve, sans rien : notre bureau et notre barre ensuite 54.1
+02:19:53 OK     E1g2-barre neuve, sans rien : l'ancien programme prêté est parti, sa ligne aussi ([6772], [], {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1']})
+02:19:53 OK     E1g2-barre neuve, sans rien : l'Explorateur ouvert une seule fois, sans dossier [(0.5, '"C:\\Windows\\explorer.exe"')]
+02:19:53 photo E1g2 [True, 1024, 700, 'couleurs', 563, 'noir', 0.0]
+  
+      depart.log
+      02/01 02:17:00.123 la barre tient la place après 1032 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      02/01 02:17:12.986 programmes du démarrage : 10 demandés
+  
+      barre.log
+      02/01 02:18:44 une application du Store demandée par un autre programme : elle va se montrer
+      02/01 02:18:45 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      02/01 02:18:50 la copie ou la question du bureau est finie
+      02/01 02:19:06 l'Explorateur garde sa place pour l'instant : Magasin
+      02/01 02:19:16 Windows avait déplacé des icônes du bureau : 4 déplacements défaits
+      02/01 02:19:38 icônes près de l'heure : les 1 de Windows sont là
+      02/01 02:19:50 l'Explorateur a laissé sa place : sa mémoire est rendue
+      02/01 02:19:50 annonces de fichiers : elles circulent
+02:19:54 notre bureau revenu après 0.2
+02:19:54 OK     E1h-programme prêté sans sa ligne : pas à nous : notre barre au départ 0.2
+02:20:04 OK     E1h-programme prêté sans sa ligne : pas à nous : la place du bureau est bien prêtée, sinon l'essai ne prouve rien (['Progman', 'ShellAppRuntime.exe', ''], {'la_barre': [7012], 'toutes': [7012, 8432, 1988], 'gardien': [8784], 'hote': [8592]})
+02:20:06 coupé {'la_barre': [7012], 'toutes': [7012, 8432, 1988], 'gardien': [8784], 'hote': [8592]} reste {'la_barre': [], 'toutes': [], 'gardien': [], 'hote': [8592]} {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t8592\t134433299953250864']}
+02:20:06 OK     E1h-programme prêté sans sa ligne : pas à nous : plus aucune barre à nous, et le programme prêté vit encore ({'la_barre': [], 'toutes': [], 'gardien': [], 'hote': [8592]}, {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t8592\t134433299953250864']})
+02:20:06 OK     E1h-programme prêté sans sa ligne : pas à nous : la ligne « hote » est notée {'secours-1.tsv': ['coupe'], 'secours-3.tsv': ['coupe', 'interface\t1', 'hote\t8592\t134433299953250864']}
+02:20:56 OK     E1h-programme prêté sans sa ligne : pas à nous : il n'est pas arrêté ([8592], [8592])
+02:20:56 ÉTAT E1h-programme prêté sans sa ligne : pas à nous
+   interface ['Progman', 'ShellAppRuntime.exe', ''] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Home - File Explorer
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:35 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:6 taskhostw.exe<svchost.exe:4 ShellHost.exe<sihost.exe:6 svchost.exe<services.exe:2 SystemPropertiesPerformance.exe<parti:2 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:24 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:3 ApplicationFrameHost.exe<svchost.exe:13 svchost.exe<services.exe:2 SystemSettings.exe<svchost.exe:28 ShellAppRuntime.exe<parti:12 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 Barre.exe<parti:40 cmd.exe<parti:2 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 explorer.exe<svchost.exe:148 rundll32.exe<svchost.exe:1 Barre.exe<Barre.exe:1 dllhost.exe<svchost.exe:2 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - détail - souris', [518, -66, 1050, 666], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - détail', [518, -66, 1050, 666], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['CabinetWClass', 'Home - File Explorer', [200, 26, 1000, 626], 'explorer.exe']
+   fenêtre ['CabinetWClass', 'Home - File Explorer', [174, 0, 974, 600], 'explorer.exe']
+   fenêtre ['CabinetWClass', 'Home - File Explorer', [148, 86, 948, 686], 'explorer.exe']
+   fenêtre ['CabinetWClass', 'Home - File Explorer', [122, 60, 922, 660], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 284, 731, 476], 'SystemPropertiesPerformance.exe']
+   fenêtre ['ApplicationFrameWindow', '', [0, 0, 1024, 700], 'ShellAppRuntime.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'ShellAppRuntime.exe']
+   fenêtre ['ApplicationFrameWindow', 'Settings', [40, 32, 856, 673], 'ApplicationFrameHost.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'ShellAppRuntime.exe']
+02:20:56 photo E1h [True, 1024, 700, 'couleurs', 135, 'noir', 0.08]
+02:20:56 Explorateur ouvert [(4.8, '"C:\\Windows\\explorer.exe"'), (4.8, 'C:\\Windows\\explorer.exe /factory,{682159d9-c321-47ca-b3f1-30e36b2ec8b9} -Embedding'), (14.7, '"C:\\Windows\\explorer.exe"'), (24.7, '"C:\\Windows\\explorer.exe"'), (34.7, '"C:\\Windows\\explorer.exe"')]
+  
+      depart.log
+      02/01 02:17:00.123 la barre tient la place après 1032 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois
+      02/01 02:17:12.986 programmes du démarrage : 10 demandés
+  
+      barre.log
+      02/01 02:19:50 annonces de fichiers : elles circulent
+      02/01 02:19:54 une application du Store demandée par un autre programme : elle va se montrer
+      02/01 02:19:55 le bureau a rendu la place ; il finit d'abord la copie ou la question en cours
+      02/01 02:20:00 la copie ou la question du bureau est finie
+      02/01 02:20:10 l'Explorateur manque : il est relancé
+      02/01 02:20:20 l'Explorateur manque : il est relancé
+      02/01 02:20:30 l'Explorateur manque : il est relancé
+      02/01 02:20:40 l'Explorateur manque : il est relancé
+      02/01 02:20:40 l'Explorateur ne revient pas, même relancé : la barre ne remplace plus celle de Windows
+      02/01 02:20:41 la barre de Windows ne répond pas encore : elle sera rendue dès qu'elle le fera
+      02/01 02:20:41 l'ouverture de Windows est comme avant
+      02/01 02:20:50 icônes du bureau : l'Explorateur n'est pas revenu (0x80004005)
+02:20:59 barre.ini ['Remplacer=0'] {'Voulu': None, 'Rates': None, 'Raison': None, 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': '3519397', 'Armee': '3519397'} None
+
+===== E1h-ouverture suivante
+02:21:12 session fermée 0.0
+02:21:14    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+02:21:15 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+02:21:15 session 4 en 1.7 s
+   programmes ouverts, en secondes après userinit :
+        -0.21 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.20 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26100.4-0\DefenderSessionHelper.exe"
+        -0.17 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.13 sihost.exe                   < svchost.exe        sihost.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.09 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.00 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.02 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.25 systempropertiesperformance.exe < userinit.exe       "C:\Windows\System32\SystemPropertiesPerformance.exe" /pagefile
+         0.49 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+         0.49 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+         0.60 runtimebroker.exe            < svchost.exe        C:\Windows\System32\RuntimeBroker.exe -Embedding
+02:21:16    BUREAU LÀ 1.3 s après userinit ; explorer.exe ouvert à 0.0
+02:21:16 1.3
+02:21:16 ÉTAT E1h-ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant System Properties
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:31 ctfmon.exe<svchost.exe:3 TSTheme.exe<svchost.exe:1 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 userinit.exe<winlogon.exe:2 taskhostw.exe<svchost.exe:3 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 SystemPropertiesPerformance.exe<userinit.exe:2 StartMenuExperienceHost.exe<svchost.exe:46 SearchHost.exe<svchost.exe:34 RuntimeBroker.exe<svchost.exe:7 svchost.exe<services.exe:6 dllhost.exe<svchost.exe:1 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['#32770', 'System Properties', [311, 262, 731, 454], 'SystemPropertiesPerformance.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+02:21:17 OK     E1h-ouverture suivante : un bureau complet, à nous ou à Windows 
+02:21:17 photo E1h-suivante [True, 1024, 700, 'couleurs', 485, 'noir', 0.0]
+
+===== BILAN
+28 réussis, 2 ratés
+   raté : E1g1-barre neuve, sans rien : l'Explorateur tient tout pendant ce temps
+   raté : E1g2-barre neuve, sans rien : l'Explorateur tient tout pendant ce temps
+02:21:17 session fermée 0.0
+code de fin : 0
