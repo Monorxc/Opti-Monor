@@ -500,7 +500,7 @@ if LOT=='e1c':
     for i in(1,2):
         if reste()<200: dire('plus le temps'); break
         q=f'E1g{i}-barre neuve, sans rien'; h=prevue(q); d=time.time(); dedans('lancer',BAR); w=attendre_etat(a_windows,20); r=attendre_etat(a_nous,30); dire("l'Explorateur complet après",w,'; notre bureau, Paramètres toujours ouverts, après',r)
-        if r is None: verifier(q+" : l'Explorateur tient tout pendant ce temps",a_windows(dedans('etat'))); photo_session(f'E1g{i}-attente'); cmd('taskkill','/f','/im','SystemSettings.exe'); x=time.time(); r=attendre_etat(a_nous,60); dire('Paramètres fermés : notre bureau après',round(time.time()-x,1))
+        if r is None: e=dedans('etat'); verifier(q+" : pendant ce temps, le bureau de Windows et une barre",en_place(e) and e['interface'][1].lower()=='explorer.exe',(e['interface'],e['barre'],e['notre'])); photo_session(f'E1g{i}-attente'); cmd('taskkill','/f','/im','SystemSettings.exe'); x=time.time(); r=attendre_etat(a_nous,60); dire('Paramètres fermés : notre bureau après',round(time.time()-x,1))
         dt=round(time.time()-d,1); verifier(q+' : notre bureau et notre barre ensuite',r is not None,dt); time.sleep(3); ancien_parti(q,h); ex=explorateurs(d); verifier(q+" : l'Explorateur ouvert une seule fois, sans dossier",len([x for x in ex if '/factory' not in x[1]])==1 and not any(f[0]=='CabinetWClass' for f in dedans('etat')['fenetres']),ex); photo_session(f'E1g{i}'); journal(8)
     q="E1h-programme prêté sans sa ligne : pas à nous"; h=prevue(q)
     for f in glob.glob(DON+r'\secours-*.tsv'): x=(lu_(f) or b'').decode('utf-8','replace'); open(f,'w',encoding='utf-8',newline='').write(''.join(l for l in x.splitlines(True) if not l.startswith('hote\t')))
@@ -538,4 +538,46 @@ if LOT=='accident2':
             if reste()<230: dire('plus le temps :',nom); break
             if not allumer_(): break
             titre(nom); fermer_session(); bouchon('Thread.Sleep(600000);return 0;'); marques(); d=DEBUT[0]=time.time(); ouvrir_session(); attendre(lambda: any(x['nom'].lower()=='depart.exe' for x in processus()),15); time.sleep(4); verifier(nom+' : la valeur est déjà retirée',valeur() is None,valeur()); geste(); r=attendre_etat(a_windows,100); verifier(nom+" : l'Explorateur est là",r is not None,r); time.sleep(40); un_seul(nom,d); dire(valeur(),toutes_notes()); remettre()
+# ---- Partie F : les notes du secours perdues, tenues par un autre, ou coupées.
+def lignes_notes(): return [l for v in notes_secours().values() for l in v]
+def perdre_hote():
+    for f in glob.glob(DON+r'\secours-*.tsv'): x=(lu_(f) or b'').decode('utf-8','replace'); open(f,'w',encoding='utf-8',newline='').write(''.join(l for l in x.splitlines(True) if not l.startswith('hote\t')))
+    dire('ligne effacée, il reste',lignes_notes())
+def blog(): return (lu_(DON+r'\barre.log') or b'').decode('utf-8','replace').splitlines()
+def dossiers(e): return sum(f[0]=='CabinetWClass' for f in e.get('fenetres') or [])
+def f1_cas(nom,geste,combien=180):
+    """La ligne perdue, le geste, puis trois minutes à regarder."""
+    cmd('schtasks','/change','/tn',TACHE,'/disable'); ok,b=vers_prete(nom); h=b['hote']; perdre_hote(); n0=len(blog()); n1=len(log_depuis(0)); d=time.time(); geste(b); vus=[]; maxi=0; essaye=set()
+    while time.time()-d<combien:
+        e=dedans('etat'); maxi=max(maxi,dossiers(e)); q=(e['interface'] and e['interface'][1],bool(e['notre'] and all(e['notre'])),dossiers(e)); essaye|={l for l in lignes_notes() if l.startswith('hote_essaye')}
+        if not vus or vus[-1][1:]!=q: vus.append((round(time.time()-d),)+q)
+        time.sleep(2)
+    dire('suite (secondes, bureau tenu par, notre barre visible, dossiers)',vus); e=montrer(nom); photo_session(nom.split('-')[0]); ex=[x for x in explorateurs(d) if '/factory' not in x[1].lower() and '-embedding' not in x[1].lower()]; l=blog()[n0:]; l2=log_depuis(n1); print(*(l[-14:]+['-- depart.log']+l2[-5:]),sep='\n      '); dit=[x for x in l+l2 if "rien ne dit qu'il est à nous" in x]
+    verifier(nom+' : explorer.exe ouvert une fois au plus',len(ex)<=1,ex); verifier(nom+' : une fenêtre de dossier au plus',maxi<=1,maxi); verifier(nom+' : la ligne « hote_essaye »',bool(essaye),(essaye,lignes_notes())); verifier(nom+' : « rien ne dit » une seule fois par journal',dit and len([x for x in l if "rien ne dit qu'il est à nous" in x])<=1,dit); verifier(nom+' : notre barre vit et se voit',bool(e['notre'] and all(e['notre'])),e['notre']); verifier(nom+" : le programme de Windows n'est pas arrêté",h and set(h)<=set(barres_()['hote']),(h,barres_()['hote']))
+    d=time.time(); cmd('taskkill','/f','/im',HOTE); w=attendre_etat(lambda e: a_windows(e) or a_nous(e),90); dire('programme arrêté à la main : un bureau complet après',w); cmd('taskkill','/f','/im','SystemSettings.exe'); verifier(nom+' : arrêté à la main, un bureau et une barre reviennent',w is not None,w); d1('fermer_dossiers',30); r=attendre_etat(a_nous,100); verifier(nom+' : puis notre bureau, Paramètres et dossiers fermés',r is not None,(r,round(time.time()-d))); dire('Remplacer',[l for l in (lu_(DON+r'\barre.ini') or b'').decode('utf-8','replace').splitlines() if l.startswith('Remplacer')],lignes_notes()); photo_session(nom.split('-')[0]+'-fin')
+    if r is None: dedans('commande',BAR,'--remplacer','oui'); dire('remise à la main',attendre_etat(a_nous,120))
+def tuer_(v): dire('arrêtés',v,cmd('taskkill','/f',*[y for x in v for y in('/pid',str(x))]))
+if LOT=='f1a':
+    nous('0-ouverture',calme=32,photo_=False); f1_cas('F1a-la barre seule arrêtée',lambda b: tuer_(b['la_barre']))
+    def tout_puis_barre(b): tuer_(b['gardien']+barres_()['toutes']); time.sleep(1.5); dire('reste',barres_()); dedans('lancer',BAR)
+    f1_cas('F1b-tout arrêté, barre rouverte',tout_puis_barre)
+if LOT=='f1b':
+    nous('0-ouverture',calme=32,photo_=False)
+    def tout_puis_tache(b): tuer_(b['gardien']+barres_()['toutes']); time.sleep(1.5); dedans('lancer',BAR); time.sleep(3); cmd('schtasks','/change','/tn',TACHE,'/enable'); dire('tâche',cmd('schtasks','/run','/tn',TACHE))
+    f1_cas('F1c-tout arrêté, barre rouverte, puis la tâche',tout_puis_tache)
+    def tache_seule(b): tuer_(b['gardien']+barres_()['toutes']); time.sleep(1.5); cmd('schtasks','/change','/tn',TACHE,'/enable'); dire('tâche',cmd('schtasks','/run','/tn',TACHE))
+    allumer_(); nous('1-ouverture suivante',calme=32,photo_=False); f1_cas('F1d-tout arrêté, la tâche seule, sans rouvrir la barre',tache_seule,90)
+if LOT=='f2':
+    nous('0-ouverture',calme=32,photo_=False); k.CreateFileW.restype=C.c_void_p; k.CreateFileW.argtypes=[C.c_wchar_p,W.DWORD,W.DWORD,C.c_void_p,W.DWORD,W.DWORD,C.c_void_p]; k.CloseHandle.argtypes=[C.c_void_p]
+    for i,par in((1,False),(2,True)):
+        q=f'F2{i}-notes tenues, Paramètres demandés '+('par la barre' if par else 'par un autre programme'); f=max(glob.glob(DON+r'\secours-*.tsv'),key=os.path.getmtime); avant=lu_(f); n0=len(blog()); h=k.CreateFileW(f,0x80000000,0,None,3,0,None); verifier(q+' : fichier tenu',h not in(None,C.c_void_p(-1).value),(f,avant)); parametres(par); time.sleep(30); e=montrer(q); b=barres_(); photo_session(f'F2{i}'); k.CloseHandle(h); apres=lu_(f); l=blog()[n0:]; print(*l[-12:],sep='\n      ')
+        verifier(q+' : le programme prêté ne reste pas ouvert',not b['hote'],b); verifier(q+" : un bureau et une barre, et Paramètres s'ouvre",en_place(e) and any(x[0]=='ApplicationFrameWindow' and x[1] for x in e['fenetres']),e['interface']); verifier(q+' : « ne peut pas être noté » est dit',any('ne peut pas être noté' in x for x in l)); verifier(q+" : ses lignes d'avant sont toutes là",avant==apres or set((avant or b'').split())<=set((apres or b'').split()),(avant,apres)); cmd('taskkill','/f','/im','SystemSettings.exe'); r=attendre_etat(a_nous,120); verifier(q+' : puis notre bureau',r is not None,r)
+if LOT=='f3':
+    nous('0-ouverture',calme=32,photo_=False); cmd('schtasks','/change','/tn',TACHE,'/disable'); S_=[]
+    for i in range(20):
+        if reste()<130: dire('plus le temps, essais faits :',i); break
+        ms=i*1500//19; f=os.path.join(F,'demande.py'); open(f,'w',encoding='utf-8').write("os.startfile('ms-settings:about'); r=1"); dedans('python',f); time.sleep(ms/1000); v=barres_(); cmd('taskkill','/f',*[y for x in v['gardien']+v['toutes'] for y in('/pid',str(x))]); time.sleep(.4); v=barres_(); v['toutes'] and cmd('taskkill','/f',*[y for x in v['gardien']+v['toutes'] for y in('/pid',str(x))]); brut_=notes_secours(); hote=barres_()['hote']; dedans('lancer',BAR); t=attendre_etat(en_place,90); e=dedans('etat'); neufs=[os.path.basename(x) for x in glob.glob(DON+r'\secours-*.neuf*')]; cmd('taskkill','/f','/im','SystemSettings.exe'); cmd('taskkill','/f','/im','ApplicationFrameHost.exe'); r=attendre_etat(a_nous,90); mauvais=[n for n,l in brut_.items() if not l or any(not re.match(r'(coupe|etat\t\d+|interface\t\d+|hote\t\d+\t\d+|hote_essaye\t.*|place\t-?\d+|ancien\t\d+\t\d+|occupe\t\d+\t\d+|relance\t\d+|arret\t\d+)$',x) for x in l)]; reste_=[os.path.basename(x) for x in glob.glob(DON+r'\secours-*.neuf*')]
+        S_.append((ms,t,r)); verifier(f'F3 {i+1}/20 à {ms} ms : bureau et barre, notes entières, rien qui traîne',t is not None and not mauvais and not reste_ and dossiers(e)<=1,dict(prete=hote,bureau_apres=t,a_nous_apres=r,notes=brut_,neuf_au_milieu=neufs,neuf_ensuite=reste_,dossiers=dossiers(e)))
+        if r is None: dire('remise à la main'); photo_session(f'F3-{i+1}'); d1('fermer_dossiers',30); dedans('commande',BAR,'--remplacer','oui'); dire(attendre_etat(a_nous,60))
+    dire(S_); print(*blog()[-15:],sep='\n      '); cmd('schtasks','/change','/tn',TACHE,'/enable')
 bilan(); fermer_session(); fin(); os._exit(0)

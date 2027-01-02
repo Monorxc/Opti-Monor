@@ -147,6 +147,7 @@ if act=='clics': r=clics()
 if act=='store': r=ouvrir_de_loin()
 if act=='ouvrir': os.startfile(P_['quoi']); r=attendre(lambda: [texte(f) for f in cadres()],30)
 if act=='cadres': attendre(cadres,20); r=[texte(f) for f in cadres()]
+if act=='fermer_dossiers': r=[u.PostMessageW(f,0x10,0,0) for f in fenetres() if classe(f)=='CabinetWClass']
 if act=='fermer_cadres': r=[(texte(f),u.PostMessageW(f,0x10,0,0)) for f in cadres()]; attendre(lambda: not cadres(),8)
 if act=='jeu':
     # Un jeu en plein écran : il se réduit quand il perd la main, et n'écoute rien pendant 2,5 s quand on y revient.
