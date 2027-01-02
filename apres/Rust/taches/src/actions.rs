@@ -107,6 +107,9 @@ pub fn fermer(cles: &[(Cle, String)], fenetres: &[isize]) -> Fait<usize> {
 }
 /// De force : ce qui n'est pas enregistré est perdu.
 pub fn arreter(c: Cle) -> Fait {
+    if c.pid == std::process::id() {
+        return Err(Refus::Autre(t("Ce gestionnaire ne s'arrête pas lui-même.").into()));
+    }
     let p = ouvrir(c, PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, true)?;
     unsafe {
         TerminateProcess(p.0, 1).map_err(traduire)?;
@@ -134,15 +137,23 @@ pub fn arbre(procs: &[Proc], racine: Cle) -> Vec<usize> {
     }
     v
 }
+/// Ce gestionnaire, et les autres exemplaires qu'il a lancés pour lui (ouvrir un dossier, faire un changement avec les droits) : « Arrêter » ne les vise jamais.
+pub fn epargnes(procs: &[Proc], moi: u32) -> HashSet<usize> {
+    let Some(m) = procs.iter().find(|p| p.cle.pid == moi) else { return Default::default() };
+    let pareil = |p: &Proc| p.cle.pid == moi || matches!((&p.chemin, &m.chemin), (Some(a), Some(b)) if a.as_os_str().eq_ignore_ascii_case(b.as_os_str()));
+    arbre(procs, m.cle).into_iter().filter(|n| pareil(&procs[*n])).collect()
+}
 /// Ceux que ces programmes ont lancés, et qui ne sont pas encore dans la liste. Eux-mêmes sont peut-être déjà fermés.
 pub fn enfants_de(procs: &[Proc], connus: &[Cle]) -> Vec<(Cle, String)> {
-    procs.iter().filter(|p| !p.vital && !connus.contains(&p.cle) && connus.iter().any(|c| c.pid == p.pere && c.cree <= p.cle.cree)).filter(|p| !procs.iter().any(|x| x.cle.pid == p.pere && !connus.contains(&x.cle))).map(|p| (p.cle, p.nom.to_string())).collect()
+    let garde = epargnes(procs, std::process::id());
+    procs.iter().enumerate().filter(|(n, p)| !garde.contains(n) && !p.vital && !connus.contains(&p.cle) && connus.iter().any(|c| c.pid == p.pere && c.cree <= p.cle.cree)).filter(|(_, p)| !procs.iter().any(|x| x.cle.pid == p.pere && !connus.contains(&x.cle))).map(|(_, p)| (p.cle, p.nom.to_string())).collect()
 }
 /// Arrête tout l'arbre, le père d'abord : il ne relance pas ses enfants. Rend combien sont arrêtés, et ceux qui restent avec leur raison.
 pub fn arreter_ceux(v: &[(Cle, String)]) -> (usize, Vec<(String, Refus)>) {
     let mut rates = vec![];
     let mut n = 0;
-    for (c, nom) in v {
+    // Jamais nous : la question a promis que ce gestionnaire reste ouvert.
+    for (c, nom) in v.iter().filter(|x| x.0.pid != std::process::id()) {
         match arreter(*c) {
             Ok(()) => n += 1,
             Err(Refus::Parti) => {}
@@ -293,6 +304,23 @@ mod essais {
             assert!(p.vital);
         }
         assert!(vus >= 5, "{vus}");
+    }
+    /// L'arbre de ce qui nous a lancés ne nous emporte pas, ni au premier tour ni aux suivants.
+    #[test]
+    fn jamais_nous() {
+        let moi = std::process::id();
+        let p = |pid: u32, pere: u32, cree: i64, chemin: &str| Proc { cle: Cle { pid, cree }, pere, chemin: Some(std::sync::Arc::new(chemin.into())), ..Default::default() };
+        let (a, b, c) = (moi + 1, moi + 2, moi + 3);
+        let v = [p(a, 1, 100, "C:\\x\\pere.exe"), p(moi, a, 110, "C:\\x\\Taches.exe"), p(b, moi, 120, "C:\\x\\taches.exe"), p(c, a, 130, "C:\\x\\autre.exe")];
+        assert_eq!(enfants_de(&v, &[v[0].cle]).iter().map(|x| x.0.pid).collect::<Vec<_>>(), [c]);
+        let mut garde: Vec<usize> = epargnes(&v, moi).into_iter().collect();
+        garde.sort();
+        assert_eq!(garde, [1, 2], "nous et notre aide");
+        // Même demandé en toutes lettres : le programme d'essai est toujours là pour le vérifier.
+        let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, moi) }.map(Prise).unwrap();
+        let ici = Cle { pid: moi, cree: cree(h.0).unwrap() };
+        assert_eq!(arreter_ceux(&[(ici, "moi".into())]), (0, vec![]));
+        assert!(matches!(arreter(ici), Err(Refus::Autre(_))));
     }
     #[test]
     fn priorite_et_coeurs() {

@@ -28,6 +28,22 @@ fn eleve(j: &Prise) -> bool {
 pub fn admin() -> bool {
     jeton(unsafe { GetCurrentProcess() }, TOKEN_QUERY).is_some_and(|j| eleve(&j))
 }
+/// Les droits d'administrateur donnés par Windows à ce seul programme, en plus des droits habituels. Faux aussi quand le contrôle de compte est coupé : là, Windows ne demande jamais rien à personne.
+pub fn eleve_a_part() -> bool {
+    let (mut sorte, mut n) = (TOKEN_ELEVATION_TYPE::default(), 0);
+    jeton(unsafe { GetCurrentProcess() }, TOKEN_QUERY).is_some_and(|j| unsafe { GetTokenInformation(j.0, TokenElevationType, Some(&mut sorte as *mut _ as _), size_of::<TOKEN_ELEVATION_TYPE>() as u32, &mut n) }.is_ok()) && sorte == TokenElevationTypeFull
+}
+/// Les bibliothèques demandées par leur nom ne sont cherchées que chez Windows : un fichier posé à côté du programme n'entre pas. À appeler en tout premier.
+pub fn bibliotheques_de_windows_seulement() {
+    use windows::Win32::System::LibraryLoader::{SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32};
+    let _ = unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) };
+}
+/// Avec les droits : Windows ne suit plus les jonctions posées par un programme sans droits.
+pub fn pas_de_jonctions_des_autres() -> bool {
+    // Un seul réglage : « EnforceRedirectionTrust ».
+    let regle = 1u32;
+    unsafe { SetProcessMitigationPolicy(ProcessRedirectionTrustPolicy, &regle as *const u32 as _, size_of::<u32>()) }.is_ok()
+}
 /// Une barre oblique à la fin (« D:\ ») mangerait le guillemet qui ferme.
 fn ligne(exe: &Path, mots: &[String]) -> String {
     let mut l = format!("\"{}\"", exe.display());
@@ -146,6 +162,42 @@ fn abaisse() -> Option<Prise> {
 #[cfg(test)]
 mod essais {
     use super::*;
+    /// Dans un autre programme d'essai : le réglage ne se défait pas.
+    #[test]
+    fn regle_des_jonctions() {
+        if std::env::var_os("OPTI_ESSAI_JONCTIONS").is_some() {
+            assert!(pas_de_jonctions_des_autres());
+            let mut lu = 0u32;
+            unsafe { GetProcessMitigationPolicy(GetCurrentProcess(), ProcessRedirectionTrustPolicy, &mut lu as *mut u32 as _, 4) }.unwrap();
+            assert_eq!(lu & 1, 1);
+            let b = std::path::PathBuf::from(std::env::var_os("OPTI_ESSAI_JONCTIONS").unwrap());
+            // Posée sans droits : Windows refuse de la suivre (448). Posée par un administrateur, il la suit.
+            if !admin() {
+                assert!(std::fs::write(b.join("lien").join("x"), "x").is_err());
+            }
+            return;
+        }
+        let b = std::env::temp_dir().join(format!("opti-taches-jonctions-{}", std::process::id()));
+        std::fs::create_dir_all(b.join("cible")).unwrap();
+        assert!(std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(b.join("lien")).arg(b.join("cible")).output().unwrap().status.success());
+        let o = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", "droits::essais::regle_des_jonctions", "--nocapture"]).env("OPTI_ESSAI_JONCTIONS", &b).output().unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stdout));
+        std::fs::remove_dir(b.join("lien")).unwrap();
+        std::fs::remove_dir_all(&b).unwrap();
+    }
+    /// Écrit dans le programme lui-même (`.cargo/config.toml`) : Windows ne cherche ses bibliothèques que chez lui.
+    #[test]
+    fn bibliotheques_liees() {
+        let o = std::fs::read(std::env::current_exe().unwrap()).unwrap();
+        let n = |a: usize, l: usize| o[a..a + l].iter().rev().fold(0usize, |s, b| s << 8 | *b as usize);
+        let pe = n(0x3c, 4);
+        let (sections, facultatif) = (n(pe + 6, 2), pe + 24);
+        // La dixième entrée de la table : les réglages de chargement.
+        let adresse = n(facultatif + 112 + 10 * 8, 4);
+        let s = (0..sections).map(|i| facultatif + n(pe + 20, 2) + i * 40).find(|s| (n(s + 12, 4)..n(s + 12, 4) + n(s + 8, 4)).contains(&adresse)).unwrap();
+        let ici = adresse - n(s + 12, 4) + n(s + 20, 4);
+        assert_eq!(n(ici + 0x4e, 2), 0x800);
+    }
     #[test]
     fn la_ligne() {
         assert_eq!(ligne(Path::new(r"C:\Mes jeux\D.exe"), &[r"D:\".into(), r"C:\Un dossier".into()]), r#""C:\Mes jeux\D.exe" "D:" "C:\Un dossier""#);

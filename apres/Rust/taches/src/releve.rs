@@ -324,6 +324,20 @@ impl Consignes {
         *self.cloche.0.lock().unwrap_or_else(|e| e.into_inner()) = true;
         self.cloche.1.notify_all();
     }
+    /// Jusqu'à ce moment. En pause : sans aucun réveil, jusqu'à ce que la cloche dise qu'elle est finie. La cloche ne presse pas, la fin si.
+    pub fn dormir(&self, jusqu: Instant) {
+        let mut g = self.cloche.0.lock().unwrap_or_else(|e| e.into_inner());
+        while !self.fin.load(Ordering::Relaxed) {
+            let reste = jusqu.saturating_duration_since(Instant::now());
+            if self.pause.load(Ordering::Relaxed) {
+                g = self.cloche.1.wait(g).unwrap_or_else(|e| e.into_inner());
+            } else if reste.is_zero() {
+                break;
+            } else {
+                g = self.cloche.1.wait_timeout(g, reste).unwrap_or_else(|e| e.into_inner()).0;
+            }
+        }
+    }
     /// Jusqu'à ce moment, ou jusqu'à la cloche. En pause : jusqu'à la cloche seulement.
     fn attendre(&self, jusqu: Instant) {
         let mut g = self.cloche.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -475,6 +489,26 @@ mod essais {
         let total: f32 = b.procs.iter().map(|p| p.cpu).sum();
         assert!(total <= 130.0, "{total}");
         println!("mesurés au réseau : {}", b.procs.iter().filter(|p| p.reseau.is_some()).count());
+    }
+    #[test]
+    fn en_pause_il_dort() {
+        use std::sync::atomic::Ordering::Relaxed;
+        let c = Arc::new(Consignes::default());
+        c.pause.store(true, Relaxed);
+        let (dire, fini) = std::sync::mpsc::channel();
+        let c2 = c.clone();
+        std::thread::spawn(move || {
+            // L'heure est déjà passée : seule la pause le retient.
+            c2.dormir(Instant::now());
+            dire.send(()).unwrap();
+        });
+        assert!(fini.recv_timeout(Duration::from_millis(300)).is_err());
+        // Une autre cloche pendant la pause ne le fait pas travailler.
+        c.sonner();
+        assert!(fini.recv_timeout(Duration::from_millis(100)).is_err());
+        c.pause.store(false, Relaxed);
+        c.sonner();
+        assert!(fini.recv_timeout(Duration::from_secs(5)).is_ok());
     }
     #[test]
     fn reponse_abimee() {

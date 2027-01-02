@@ -26,7 +26,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("Un fichier de la mise à jour d'avant n'est pas revenu à sa place. Redémarre le PC, puis réessaie.", "A file from the previous update did not return to its place. Restart the PC, then try again."),
     ("elle s'est arrêtée aussitôt (code %1)", "it stopped right away (code %1)"),
     ("Opti Monor n'est pas retiré", "Opti Monor is not removed"),
-    ("Il faut d'abord que Ctrl + Maj + Échap ouvre de nouveau le Gestionnaire de Windows. Le reste n'a pas bougé : garde le dossier, recommence, et réponds « Oui » à la question de Windows.", "Ctrl + Shift + Esc must first open the Windows Task Manager again. Nothing else has changed: keep the folder, try again, and answer \"Yes\" to the Windows question."),
+    ("Le gestionnaire des tâches d'Opti Monor n'est pas encore enlevé : Windows demande ton accord pour cela. Le reste n'a pas bougé : garde le dossier, recommence, et réponds « Oui » à la question de Windows.", "Opti Monor's Task Manager is not removed yet: Windows needs your approval for that. Nothing else has changed: keep the folder, try again, and answer \"Yes\" to the Windows question."),
     ("Windows n'a pas répondu.", "Windows did not answer."),
     ("Version %1", "Version %1"),
     ("Prends le fichier ZIP « Opti-Monor-Rust ». Ferme Opti Monor, puis extrais-le par-dessus l'ancien dossier.%1", "Get the \"Opti-Monor-Rust\" ZIP file. Close Opti Monor, then extract it over the old folder.%1"),
@@ -281,7 +281,7 @@ impl Retrait {
         if b.arrete {
             return Fiche {
                 titre: t("Opti Monor n'est pas retiré"),
-                texte: if b.d_abord.is_empty() { t("Il faut d'abord que Ctrl + Maj + Échap ouvre de nouveau le Gestionnaire de Windows. Le reste n'a pas bougé : garde le dossier, recommence, et réponds « Oui » à la question de Windows.") } else { b.d_abord.clone() },
+                texte: if b.d_abord.is_empty() { t("Le gestionnaire des tâches d'Opti Monor n'est pas encore enlevé : Windows demande ton accord pour cela. Le reste n'a pas bougé : garde le dossier, recommence, et réponds « Oui » à la question de Windows.") } else { b.d_abord.clone() },
                 blocs: blocs(b.faits.iter().map(|f| Ligne::nouvelle(f.nom.clone(), f.texte.clone()).ton(Ton::Alerte)).collect()),
                 boutons: vec![(t("Garder Opti Monor"), false, Action::FermerVolet), (t("Recommencer"), true, faire("retirer", Value::Null))],
                 ..Default::default()
@@ -437,9 +437,10 @@ impl Ici {
     }
 
     /// Une mise à jour a éteint « Ouvrir Windows sans l'Explorateur » : il revient quand la barre tient de nouveau la place. Rien s'il ne l'était pas avant.
+    /// Et s'il n'a pas marché à cette ouverture de Windows, il s'éteint.
     fn rallumer(&self, c: &mut Ctx) {
         let Some(d) = c.dossier().filter(|_| !pc::a_blanc()) else { return };
-        c.faire("depart", move || sauf(|| crate::ouverture::rallumer(&mut crate::ouverture::Vrai::nouveau(&d))).flatten());
+        c.faire("depart", move || sauf(|| crate::ouverture::a_l_ouverture(&mut crate::ouverture::Vrai::nouveau(&d))).flatten());
     }
     fn garder(&mut self, retrait: bool, c: &mut Ctx) {
         let Some(d) = c.dossier() else { return };
@@ -983,11 +984,12 @@ mod essais {
         r.copie = Some(Err("Pas enregistrée : plein".into()));
         let f = r.fiche();
         assert_eq!((f.titre.as_str(), boutons(&f)[0], f.texte.starts_with("Tu peux recommencer, ou continuer quand même. Pour finir")), ("Il reste quelque chose à remettre", "Recommencer", true));
-        // Le Gestionnaire de Windows n'est pas revenu : supprimer le dossier n'est jamais proposé.
+        // Le nôtre n'est pas enlevé : supprimer le dossier n'est jamais proposé.
         r.fini = Some(retirer::Bilan { faits: vec![fait(true)], arrete: true, ..Default::default() });
         let f = r.fiche();
         assert_eq!((f.titre.as_str(), boutons(&f)), ("Opti Monor n'est pas retiré", vec!["Garder Opti Monor", "Recommencer"]));
-        assert!(f.texte.contains("Ctrl + Maj + Échap"));
+        // Il ne reste parfois que nos fichiers, Ctrl + Maj + Échap ouvrant déjà celui de Windows : le texte est juste dans les deux cas.
+        assert!(f.texte.starts_with("Le gestionnaire des tâches d'Opti Monor n'est pas encore enlevé") && !f.texte.contains("Ctrl + Maj + Échap"), "{}", f.texte);
         // Pareil quand la session de Windows s'ouvre encore avec nous.
         r.fini = Some(retirer::Bilan { faits: vec![fait(true)], arrete: true, d_abord: "D'abord.".into(), ..Default::default() });
         let f = r.fiche();

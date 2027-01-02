@@ -1,6 +1,6 @@
 //! Pour les essais : joue une suite d'ordres, une ligne à la fois, dans la vraie fenêtre, sur un bureau que personne ne voit. Jamais dans une version livrée.
 //!
-//! `touche ctrl+maj+N`, `texte été`, `clic 300 200`, `double`, `droit`, `tirer x y vers [tenir]`, `lacher x y`, `survol`, `roulette -3`, `choisir <nom>`, `page services`, `attendre 200`, `calme`, `photo nom`, `noter`, `menu`, `chrono`, `theme 5`, `taille 900 600`, `echelle 1.5`, `faire <quoi>`, `question`, `fin`.
+//! `touche ctrl+maj+N`, `texte été`, `clic 300 200`, `double`, `droit`, `tirer x y vers [tenir]`, `lacher x y`, `survol`, `roulette -3`, `choisir <nom>`, `page services`, `attendre 200`, `calme`, `photo nom`, `noter`, `menu`, `chrono`, `theme 5`, `taille 900 600`, `echelle 1.5`, `faire <quoi>`, `question`, `quitter`, `fin`.
 //! Ce qui changerait le PC est seulement noté, et seuls les programmes rangés dans le dossier `--essai` peuvent être touchés.
 use crate::appli::*;
 use crate::fenetre::{avec, finir};
@@ -259,6 +259,13 @@ pub fn suivant(f: HWND) {
             v.sort();
             noter(&format!("{reste} dessin : {:?}", v[7]));
         }
+        // Ce que « --quitter » envoie.
+        "quitter" => unsafe {
+            let _ = KillTimer(Some(f), T_SCENARIO);
+            noter("quitter");
+            let _ = PostMessageW(Some(f), crate::fenetre::M_QUITTER, WPARAM(0), LPARAM(0));
+            return;
+        },
         "fin" => unsafe {
             let _ = KillTimer(Some(f), T_SCENARIO);
             let _ = PostMessageW(Some(f), WM_CLOSE, WPARAM(0), LPARAM(0));

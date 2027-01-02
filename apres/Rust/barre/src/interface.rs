@@ -224,7 +224,7 @@ pub fn mot() -> Option<&'static str> {
 /// L'Explorateur est-il l'interface de Windows ? Sa barre et son bureau sont là.
 pub fn explorateur_la() -> bool {
     let b = unsafe { GetShellWindow() };
-    !barres().is_empty() && !b.is_invalid() && !a_nous(b)
+    !b.is_invalid() && !a_nous(b) && barres().first().is_some_and(|f| crate::veilleur::du_meme(programme(HWND(*f as _)), programme(b), |p| fenetres::chemin(p).unwrap_or_default()))
 }
 /// Notre bureau, vu de n'importe lequel de nos programmes.
 pub fn a_nous(f: HWND) -> bool {
@@ -463,7 +463,8 @@ pub fn place_vide() -> bool {
     if !le_vrai_bureau() || !r.oui(Champ::Remplacer) || r.oui(Champ::Explorateur) {
         return false;
     }
-    if unsafe { GetShellWindow() }.is_invalid() && barres().is_empty() {
+    let vide = || unsafe { GetShellWindow() }.is_invalid() && barres().is_empty();
+    if crate::magasin::liberer_la_place(vide, crate::remplacer::tenue() || crate::veilleur::la_barre().is_some()) {
         secours::session_neuve();
         crate::depart_panneau::OUVERTE_PAR_LUI.store(true, Ordering::Relaxed);
         VIDE.store(true, Ordering::Relaxed);

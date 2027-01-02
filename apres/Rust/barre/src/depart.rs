@@ -3,14 +3,18 @@
 //!
 //! La règle qui protège du PC ouvert sur un écran noir : la valeur n'est là que quand tout va bien. `Depart.exe` commence par la **retirer**,
 //! et ne la remet qu'une fois la preuve faite que la barre tient la place. Si quoi que ce soit s'arrête entre les deux, coupure de courant
-//! comprise, l'ouverture suivante est celle de Windows. Et si `Depart.exe` lui-même manque, la même ligne la retire et ouvre l'Explorateur.
+//! comprise, l'ouverture suivante est celle de Windows. Si `Depart.exe` manque, Windows ouvre l'Explorateur de lui-même ; s'il s'ouvre mais
+//! plante avant de l'avoir retirée, un veilleur le voit quelques secondes après (voir `veilleur.rs`), et la barre ou l'application ensuite
+//! (voir `oubliee`). La valeur n'est donc jamais posée sans ce veilleur.
 //!
 //! Rien n'est écrit hors de la personne (HKCU), et tout passe par `Racine` : les essais ont leur propre registre, dans un fichier à eux.
+use crate::veilleur;
 use windows::core::*;
 use windows::Win32::Foundation::*;
 use windows::Win32::Security::*;
 use windows::Win32::System::Registry::*;
 use windows::Win32::System::Threading::*;
+use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CLEANBOOT};
 
 const WINLOGON: PCWSTR = w!("Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon");
 const SHELL: PCWSTR = w!("Shell");
@@ -110,12 +114,14 @@ pub fn lire_dans(c: &Cle, nom: PCWSTR) -> Option<Valeur> {
 pub fn ligne(depart: &str) -> String {
     format!("\"{depart}\" {OUVRIR}")
 }
-/// La suite, confiée à l'interpréteur de commandes : si `Depart.exe` plante ou se fait arrêter, c'est lui qui retire la valeur et ouvre
-/// l'Explorateur. Rien à nous n'est nécessaire pour ça. Les chemins sont entiers : un autre `reg.exe`, posé dans le dossier de départ, ne
-/// prendrait pas la place du vrai. Pas directement dans `Shell` : il ouvrirait la fenêtre du Terminal à chaque fois (mesuré).
+/// La suite, confiée à l'interpréteur de commandes : si `Depart.exe` plante ou se fait arrêter, c'est lui qui ouvre l'Explorateur. Rien à
+/// nous n'est nécessaire pour ça. La valeur, elle, est déjà retirée. Pas directement dans `Shell` : il ouvrirait la fenêtre du Terminal à
+/// chaque fois (mesuré).
 pub fn garde(depart: &str, suite: &str) -> String {
-    format!("/d /s /c \"\"{depart}\" {TRAVAIL} {suite} || (%SystemRoot%\\System32\\reg.exe delete \"HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon\" /v Shell /f & start %SystemRoot%\\explorer.exe)\"")
+    format!("/d /s /c \"\"{depart}\" {TRAVAIL} {suite} || (start %SystemRoot%\\explorer.exe & exit {EXPLORATEUR_OUVERT})\"")
 }
+/// L'interpréteur finit avec ce code quand il a ouvert l'Explorateur.
+pub const EXPLORATEUR_OUVERT: i32 = 77;
 pub const TRAVAIL: &str = "--travail";
 pub const OUVRIR: &str = "--ouvrir-la-session";
 /// Cette ligne est-elle à nous, où que le dossier ait été avant ?
@@ -142,6 +148,8 @@ pub enum Refus {
     Bloque,
     /// Windows n'a pas voulu l'écrire.
     Ecriture,
+    /// Le planificateur de tâches de Windows refuse notre tâche ou ne répond pas : sans elle, rien ne surveille l'ouverture.
+    Veilleur,
 }
 /// Ce qui est propre à ce PC, lu par `verifier_le_pc`.
 #[derive(Clone, Default)]
@@ -176,7 +184,7 @@ fn refus(r: Racine, depart: &str, pc: &Pc) -> Option<Refus> {
 pub fn possible(r: Racine, depart: &str, pc: &Pc) -> std::result::Result<(), Refus> {
     refus(r, depart, pc).map_or(Ok(()), Err)
 }
-/// La valeur d'avant est notée et posée sur le disque **avant** que la nôtre soit écrite.
+/// La valeur d'avant est notée et posée sur le disque **avant** que la nôtre soit écrite, et le veilleur est en place avant elle aussi.
 pub fn activer(r: Racine, depart: &str, pc: &Pc) -> std::result::Result<(), Refus> {
     possible(r, depart, pc)?;
     let avant = r.lire(WINLOGON, SHELL).filter(|v| !a_nous(&v.en_texte()));
@@ -187,11 +195,11 @@ pub fn activer(r: Racine, depart: &str, pc: &Pc) -> std::result::Result<(), Refu
         }
     }
     let notes = r.noter(w!("Rates"), None) && r.noter(w!("Raison"), None) && r.noter(w!("Ligne"), Some(&Valeur::texte(&ligne(depart)))) && r.noter(w!("Voulu"), Some(&Valeur::nombre(1)));
-    if notes && armer(r) {
-        return Ok(());
+    let fait = if notes { armer_ou_pourquoi(r) } else { Err(Refus::Ecriture) };
+    if fait.is_err() {
+        revenir(r);
     }
-    revenir(r);
-    Err(Refus::Ecriture)
+    fait
 }
 /// La personne l'a-t-elle demandé ? Vrai aussi pendant l'ouverture, quand la valeur est retirée.
 pub fn est_voulu(r: Racine) -> bool {
@@ -205,10 +213,33 @@ pub fn ailleurs(r: Racine, depart: &str) -> bool {
 pub fn est_arme(r: Racine) -> bool {
     r.lire(WINLOGON, SHELL).is_some_and(|v| a_nous(&v.en_texte()))
 }
-/// Remet notre ligne, si la personne le veut toujours et si personne d'autre n'a pris la place entre-temps.
+/// Remet notre ligne, si la personne le veut toujours et si personne d'autre n'a pris la place entre-temps. Jamais sans le veilleur : un
+/// outil de nettoyage a pu retirer sa tâche.
 pub fn armer(r: Racine) -> bool {
-    let libre = r.lire(WINLOGON, SHELL).is_none_or(|v| a_nous(&v.en_texte()) || celle_de_windows(&v.en_texte()));
-    est_voulu(r) && libre && r.note(w!("Ligne")).is_some_and(|l| r.mettre(WINLOGON, SHELL, Some(&l)))
+    armer_ou_pourquoi(r).is_ok()
+}
+fn armer_ou_pourquoi(r: Racine) -> std::result::Result<(), Refus> {
+    let libre = || r.lire(WINLOGON, SHELL).is_none_or(|v| a_nous(&v.en_texte()) || celle_de_windows(&v.en_texte()));
+    let l = r.note(w!("Ligne")).filter(|_| est_voulu(r) && libre()).ok_or(Refus::Ecriture)?;
+    // Noté d'abord : ce qui a peut-être été posé devra être retiré.
+    if !r.noter(w!("Veilleur"), Some(&Valeur::nombre(1))) {
+        return Err(Refus::Ecriture);
+    }
+    if !programme_de(&l.en_texte()).is_some_and(|d| veilleur::assurer(&d)) {
+        return Err(Refus::Veilleur);
+    }
+    // Le planificateur a pu prendre des secondes : la personne a pu l'éteindre pendant ce temps.
+    if !est_voulu(r) || !libre() {
+        return Err(Refus::Ecriture);
+    }
+    if let Some(n) = ouverture() {
+        marquer(r, w!("Armee"), n);
+    }
+    if r.mettre(WINLOGON, SHELL, Some(&l)) { Ok(()) } else { Err(Refus::Ecriture) }
+}
+/// Le `Depart.exe` que nomme notre ligne.
+fn programme_de(ligne: &str) -> Option<String> {
+    ligne.strip_prefix('"')?.split_once('"').map(|x| x.0.to_string())
 }
 /// Remet la valeur d'avant, sans rien oublier de ce que la personne a demandé. Une valeur qui n'est pas à nous n'est jamais touchée.
 pub fn desarmer(r: Racine) -> bool {
@@ -216,6 +247,14 @@ pub fn desarmer(r: Racine) -> bool {
 }
 /// « Revenir comme avant », pour de bon. Vrai si rien de nous ne reste dans l'ouverture de Windows.
 pub fn revenir(r: Racine) -> bool {
+    let fait = rendre_la_valeur(r);
+    if fait {
+        congedier_le_veilleur(r);
+    }
+    fait
+}
+/// Le registre seulement : fait tout de suite, sans rien demander au planificateur. La tâche part ensuite, avec `congedier_le_veilleur`.
+pub fn rendre_la_valeur(r: Racine) -> bool {
     let fait = desarmer(r);
     if fait {
         for n in [w!("Voulu"), w!("Ligne"), w!("Avant"), w!("Rates")] {
@@ -224,14 +263,44 @@ pub fn revenir(r: Racine) -> bool {
     }
     fait
 }
+/// La tâche est-elle encore à retirer ?
+pub fn veilleur_a_congedier(r: Racine) -> bool {
+    !est_voulu(r) && !est_arme(r) && r.note(w!("Veilleur")).is_some()
+}
+/// Tant que la valeur est là, le veilleur reste. Pas retiré cette fois, il s'en va de lui-même à la prochaine ouverture. Prend parfois des secondes.
+pub fn congedier_le_veilleur(r: Racine) {
+    if veilleur_a_congedier(r) && veilleur::retirer() {
+        r.noter(w!("Veilleur"), None);
+    }
+}
+/// La personne l'éteint elle-même : ce qui n'allait pas avant ne la regarde plus.
+pub fn eteindre(r: Racine) -> bool {
+    let fait = revenir(r);
+    if fait {
+        oublier_la_raison(r);
+    }
+    fait
+}
+pub fn oublier_la_raison(r: Racine) {
+    r.noter(w!("Raison"), None);
+}
 
 // ------------------------------------------------------- Les ouvertures ratées ------
 
 /// Une ouverture commence : comptée ratée tant que la preuve n'est pas faite. Rend combien l'étaient déjà.
 pub fn compter(r: Racine) -> u32 {
-    let n = r.note(w!("Rates")).map_or(0, |v| v.en_nombre());
+    let n = rates(r);
     r.noter(w!("Rates"), Some(&Valeur::nombre(n.saturating_add(1))));
     n
+}
+/// Combien de suite, celle en cours comprise.
+pub fn rates(r: Racine) -> u32 {
+    r.note(w!("Rates")).map_or(0, |v| v.en_nombre())
+}
+/// Celle-ci est laissée exprès à l'Explorateur : ce n'est pas un raté.
+pub fn ne_pas_compter(r: Racine) {
+    let n = rates(r).saturating_sub(1);
+    r.noter(w!("Rates"), (n > 0).then(|| Valeur::nombre(n)).as_ref());
 }
 pub fn reussie(r: Racine) {
     r.noter(w!("Rates"), None);
@@ -239,16 +308,16 @@ pub fn reussie(r: Racine) {
 }
 /// Elle a raté. Vrai si on réessaiera à la prochaine ouverture ; sinon, tout est rendu à Windows et la raison reste écrite.
 pub fn ratee(r: Racine, raison: &str) -> bool {
-    r.noter(w!("Raison"), Some(&Valeur::texte(raison)));
-    let encore = r.note(w!("Rates")).map_or(0, |v| v.en_nombre()) < RATES;
+    noter_raison(r, raison);
+    let encore = rates(r) < RATES;
     encore || !revenir(r)
 }
 /// L'ouverture d'avant a été coupée net : la valeur est restée retirée. Remise, sauf si c'est déjà arrivé trop de fois.
 pub fn reprendre(r: Racine) -> bool {
-    if r.note(w!("Rates")).map_or(0, |v| v.en_nombre()) < RATES {
+    if rates(r) < RATES {
         return armer(r);
     }
-    r.noter(w!("Raison"), Some(&Valeur::texte("coupée")));
+    noter_raison(r, COUPEE);
     revenir(r);
     false
 }
@@ -260,6 +329,13 @@ pub fn laisser_finir(r: Racine, quoi: Option<String>) -> bool {
     r.noter(w!("Fini"), v.as_ref());
     neuve
 }
+/// Les raisons qui ne sont pas la faute de la barre : elles ont leur propre phrase (voir `depart_panneau`).
+pub const COUPEE: &str = "coupée";
+pub const OUBLIEE: &str = "Depart.exe n'a pas fait son travail";
+pub const PAS_VOULUE: &str = "la barre ne remplaçait plus l'Explorateur";
+pub fn noter_raison(r: Racine, raison: &str) {
+    r.noter(w!("Raison"), Some(&Valeur::texte(raison)));
+}
 /// Pourquoi la dernière ouverture n'a pas marché, pour le dire à la personne.
 pub fn raison(r: Racine) -> Option<String> {
     r.note(w!("Raison")).map(|v| v.en_texte()).filter(|t| !t.is_empty())
@@ -267,21 +343,55 @@ pub fn raison(r: Racine) -> Option<String> {
 
 // ------------------------------------------------------- Cette session-ci ------
 
-/// Le numéro que Windows donne à cette ouverture-ci, jamais deux fois le même avant un redémarrage.
-pub fn ouverture() -> Option<u64> {
+/// Un renseignement sur le compte de ce programme, ou sur son double (administrateur et ordinaire sont deux pour Windows).
+fn jeton<T: Default>(quoi: TOKEN_INFORMATION_CLASS, double: bool) -> Option<T> {
     unsafe {
         let mut j = HANDLE::default();
         OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut j).ok()?;
-        let (mut s, mut n) = (TOKEN_STATISTICS::default(), 0);
-        let r = GetTokenInformation(j, TokenStatistics, Some(&mut s as *mut _ as _), size_of::<TOKEN_STATISTICS>() as u32, &mut n);
+        let mut n = 0;
+        if double {
+            let mut d = TOKEN_LINKED_TOKEN::default();
+            let r = GetTokenInformation(j, TokenLinkedToken, Some(&mut d as *mut _ as _), size_of::<TOKEN_LINKED_TOKEN>() as u32, &mut n);
+            let _ = CloseHandle(j);
+            r.ok()?;
+            j = d.LinkedToken;
+        }
+        let mut s = T::default();
+        let r = GetTokenInformation(j, quoi, Some(&mut s as *mut _ as _), size_of::<T>() as u32, &mut n);
         let _ = CloseHandle(j);
-        r.ok()?;
-        Some((s.AuthenticationId.HighPart as u32 as u64) << 32 | s.AuthenticationId.LowPart as u64)
+        r.ok().map(|_| s)
     }
 }
-/// Vrai la première fois pour cette ouverture de session, faux ensuite. Windows relance le programme de `Shell` quand le bureau plante :
-/// ce n'est alors plus une ouverture, et la personne a déjà ses programmes.
-pub fn premiere_fois(r: Racine, quoi: PCWSTR, ouverture: u64) -> bool {
+fn numero(double: bool) -> Option<u64> {
+    jeton::<TOKEN_STATISTICS>(TokenStatistics, double).map(|s| (s.AuthenticationId.HighPart as u32 as u64) << 32 | s.AuthenticationId.LowPart as u64)
+}
+/// Le numéro que Windows donne à cette ouverture-ci, jamais deux fois le même avant un redémarrage.
+pub fn ouverture() -> Option<u64> {
+    numero(false)
+}
+/// Tous les numéros de cette ouverture-ci : un programme administrateur n'a pas le même que les autres.
+pub fn ouvertures() -> Vec<u64> {
+    [false, true].into_iter().filter_map(numero).collect()
+}
+/// Le numéro du compte (« S-1-5-21-… »).
+pub fn sid() -> Option<String> {
+    use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
+    unsafe {
+        let mut j = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut j).ok()?;
+        let (mut o, mut n) = ([0u64; 32], 0);
+        let r = GetTokenInformation(j, TokenUser, Some(o.as_mut_ptr() as _), 256, &mut n);
+        let _ = CloseHandle(j);
+        r.ok()?;
+        let mut t = PWSTR::null();
+        ConvertSidToStringSidW((*(o.as_ptr() as *const TOKEN_USER)).User.Sid, &mut t).ok()?;
+        let s = t.to_string().ok();
+        let _ = LocalFree(Some(HLOCAL(t.0 as _)));
+        s
+    }
+}
+/// Note ce numéro, pour cette ouverture seulement : Windows l'efface avec elle. Faux s'il y était déjà.
+fn marquer(r: Racine, quoi: PCWSTR, ouverture: u64) -> bool {
     let mut c = HKEY::default();
     unsafe {
         if RegCreateKeyExW(r.0, SESSION, None, None, REG_OPTION_VOLATILE, KEY_READ | KEY_WRITE | KEY_WOW64_64KEY, None, &mut c, None).is_err() {
@@ -295,6 +405,27 @@ pub fn premiere_fois(r: Racine, quoi: PCWSTR, ouverture: u64) -> bool {
         let _ = RegSetValueExW(c.0, quoi, None, REG_VALUE_TYPE(v.genre), Some(&v.octets));
         true
     }
+}
+fn marquee(r: Racine, quoi: PCWSTR, ici: &[u64]) -> bool {
+    r.lire(SESSION, quoi).is_some_and(|v| v.octets.first_chunk().is_some_and(|o| ici.contains(&u64::from_le_bytes(*o))))
+}
+/// `Depart.exe` prend cette ouverture en main. Vrai la première fois, faux ensuite : Windows relance le programme de `Shell` quand le
+/// bureau plante ; ce n'est alors plus une ouverture, et la personne a déjà ses programmes.
+pub fn commence(r: Racine, ouverture: u64) -> bool {
+    marquer(r, w!("Ouverte"), ouverture)
+}
+/// Un seul programme ouvre la session, même si l'autre arrive quand le travail est déjà fini. Vrai pour le premier.
+pub fn prendre_le_travail(r: Racine, ouverture: u64) -> bool {
+    marquer(r, w!("Travail"), ouverture)
+}
+pub fn a_commence(r: Racine, ici: &[u64]) -> bool {
+    marquee(r, w!("Ouverte"), ici)
+}
+/// La valeur était là à l'ouverture de cette session, et `Depart.exe` n'a pas fait son travail : absent, refusé, planté, arrêté ou figé.
+/// Elle y serait encore à chaque allumage : elle est à rendre. Posée pendant cette session-ci, elle n'a pas encore servi.
+pub fn oubliee(r: Racine, ici: &[u64]) -> bool {
+    // En mode sans échec, Windows a pu ouvrir la session autrement.
+    est_arme(r) && !ici.is_empty() && !marquee(r, w!("Armee"), ici) && !a_commence(r, ici) && unsafe { GetSystemMetrics(SM_CLEANBOOT) } == 0
 }
 
 #[cfg(test)]
@@ -444,9 +575,132 @@ pub mod essais {
     fn une_seule_ouverture_par_session() {
         let f = Faux::nouveau("session");
         let r = f.0;
-        assert!(premiere_fois(r, w!("Ouverte"), 7) && !premiere_fois(r, w!("Ouverte"), 7));
-        assert!(premiere_fois(r, w!("Programmes"), 7), "chaque chose a sa marque");
-        assert!(premiere_fois(r, w!("Ouverte"), 8), "la session suivante");
-        assert!(ouverture().is_some());
+        assert!(commence(r, 7) && !commence(r, 7));
+        assert!(marquer(r, w!("Armee"), 7), "chaque chose a sa marque");
+        assert!(commence(r, 8), "la session suivante");
+        let ici = ouvertures();
+        assert!(ici.contains(&ouverture().unwrap()) && ici.len() <= 2);
+    }
+    /// Ce que Windows fait à la fermeture de la session : les marques d'une seule ouverture s'effacent.
+    fn session_suivante(r: Racine) {
+        assert!(unsafe { RegDeleteTreeW(r.0, SESSION) }.is_ok());
+    }
+    /// `Depart.exe` s'ouvre, puis plante, est arrêté ou se fige avant d'avoir retiré la valeur : sans ce contrôle, l'écran serait noir à chaque allumage.
+    #[test]
+    fn une_ouverture_oubliee_se_voit() {
+        let f = Faux::nouveau("oubliee");
+        let (r, ici) = (f.0, ouvertures());
+        assert!(!oubliee(r, &ici), "jamais allumé");
+        activer(r, DEPART, &pc()).unwrap();
+        assert!(!oubliee(r, &ici), "allumé à l'instant : il servira la prochaine fois");
+        session_suivante(r);
+        assert!(est_arme(r) && oubliee(r, &ici), "la valeur a servi, et personne n'a rien fait");
+        assert!(!oubliee(r, &[]), "sans savoir où l'on est, rien n'est conclu");
+        // L'ouverture ordinaire : il prend la main, retire la valeur, puis la remet.
+        assert!(commence(r, ici[0]) && !oubliee(r, &ici));
+        desarmer(r);
+        assert!(!oubliee(r, &ici));
+        assert!(armer(r) && !oubliee(r, &ici));
+        // Une autre session de Windows encore ouverte, ou un numéro d'avant : ce n'est pas celle-ci.
+        session_suivante(r);
+        assert!(commence(r, ici[0] ^ 1) && oubliee(r, &ici));
+        noter_raison(r, OUBLIEE);
+        assert!(revenir(r) && !oubliee(r, &ici) && shell(r).is_none());
+        assert_eq!(raison(r).as_deref(), Some(OUBLIEE), "la raison reste, pour le dire");
+    }
+    /// Le planificateur peut mettre des secondes à répondre : rendre l'ouverture à Windows ne l'attend pas, et ne l'interroge même pas.
+    #[test]
+    fn rendre_la_valeur_n_attend_pas_le_planificateur() {
+        use crate::veilleur::planificateur::{DEMANDES, MUET, TACHE};
+        let f = Faux::nouveau("sans-attendre");
+        let r = f.0;
+        activer(r, DEPART, &pc()).unwrap();
+        MUET.set(true);
+        let avant = DEMANDES.get();
+        assert!(rendre_la_valeur(r) && shell(r).is_none() && !est_voulu(r));
+        assert_eq!(DEMANDES.get(), avant);
+        assert!(veilleur_a_congedier(r), "la tâche est encore à retirer : c'est noté");
+        congedier_le_veilleur(r);
+        assert!(veilleur_a_congedier(r), "muet : une autre fois");
+        // Muet, il n'est pas interrogé trois fois de suite : la personne attendrait pour rien.
+        let avant = DEMANDES.get();
+        assert_eq!(activer(r, DEPART, &pc()), Err(Refus::Veilleur));
+        assert_eq!(DEMANDES.get() - avant, 2, "une question, puis un essai pour retirer la tâche");
+        MUET.set(false);
+        congedier_le_veilleur(r);
+        assert!(!veilleur_a_congedier(r) && TACHE.with(|t| t.borrow().is_none()));
+        // Rallumé entre-temps : la tâche n'est plus à retirer.
+        activer(r, DEPART, &pc()).unwrap();
+        congedier_le_veilleur(r);
+        assert!(est_arme(r) && TACHE.with(|t| t.borrow().is_some()));
+    }
+    #[test]
+    fn jamais_sans_le_veilleur() {
+        use crate::veilleur::planificateur::{REFUSE, TACHE};
+        let tache = || TACHE.with(|t| t.borrow().clone());
+        let f = Faux::nouveau("veilleur");
+        let r = f.0;
+        REFUSE.set(true);
+        assert_eq!(activer(r, DEPART, &pc()), Err(Refus::Veilleur), "pas de veilleur, pas de réglage");
+        assert!(shell(r).is_none() && !est_voulu(r));
+        REFUSE.set(false);
+        activer(r, DEPART, &pc()).unwrap();
+        assert_eq!(tache().as_deref(), Some(DEPART));
+        // Le dossier déménage : lui aussi.
+        activer(r, r"D:\Depart.exe", &pc()).unwrap();
+        assert_eq!(tache().as_deref(), Some(r"D:\Depart.exe"));
+        // Retirée par un outil de nettoyage : remise avant la valeur. Impossible : la valeur ne revient pas.
+        TACHE.with(|t| t.borrow_mut().take());
+        desarmer(r);
+        REFUSE.set(true);
+        assert!(!armer(r) && shell(r).is_none());
+        REFUSE.set(false);
+        assert!(armer(r) && tache().is_some());
+        // Windows refuse de la retirer : l'ouverture est rendue quand même, et c'est réessayé.
+        REFUSE.set(true);
+        assert!(revenir(r) && shell(r).is_none() && tache().is_some());
+        REFUSE.set(false);
+        assert!(revenir(r) && tache().is_none() && r.note(w!("Veilleur")).is_none());
+    }
+    #[test]
+    fn eteint_par_la_personne_la_raison_s_efface() {
+        let f = Faux::nouveau("raison");
+        let r = f.0;
+        activer(r, DEPART, &pc()).unwrap();
+        compter(r);
+        ratee(r, "la barre manque");
+        assert!(est_voulu(r) && raison(r).is_some());
+        assert!(eteindre(r) && raison(r).is_none());
+    }
+    #[test]
+    fn laissee_a_l_explorateur_n_est_pas_un_rate() {
+        let f = Faux::nouveau("exprès");
+        let r = f.0;
+        activer(r, DEPART, &pc()).unwrap();
+        for _ in 0..5 {
+            compter(r);
+            ne_pas_compter(r);
+        }
+        assert_eq!(rates(r), 0);
+        compter(r);
+        compter(r);
+        ne_pas_compter(r);
+        assert_eq!(rates(r), 1, "celui d'avant compte toujours");
+    }
+    #[test]
+    fn la_garde_ouvre_l_explorateur_et_le_dit() {
+        let g = garde(DEPART, "--arme");
+        assert!(g.contains("explorer.exe & exit 77") && g.contains("--travail --arme"));
+        assert!(!g.contains("reg"), "elle n'écrit rien");
+        // Jouée pour de vrai, sans l'Explorateur : un programme qui finit mal, un programme absent, un programme qui finit bien.
+        for (programme, voulu) in [("where.exe", EXPLORATEUR_OUVERT), ("rien-de-tel.exe", EXPLORATEUR_OUVERT), ("cmd.exe", 0)] {
+            use std::os::windows::process::CommandExt;
+            let (s32, nul) = (std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32"), std::process::Stdio::null);
+            let l = garde(&s32.join(programme).to_string_lossy(), "--arme").replace("start %SystemRoot%\\explorer.exe", "cd .");
+            assert!(!l.contains("explorer"));
+            let c = std::process::Command::new(s32.join("cmd.exe")).raw_arg(l).stdin(nul()).stdout(nul()).stderr(nul()).creation_flags(CREATE_NO_WINDOW.0).status().unwrap();
+            assert_eq!(c.code(), Some(voulu), "{programme}");
+        }
+        assert_eq!(programme_de(&ligne(DEPART)).as_deref(), Some(DEPART));
     }
 }

@@ -1173,9 +1173,9 @@ impl Barre {
                     zones.push((r, Action::Dossiers(!oui)));
                 }
                 Ligne::Depart => {
-                    use crate::depart_panneau::{est_allume, Geste};
+                    use crate::depart_panneau::{se_montre_allume, Geste};
                     nom("Ouvrir Windows sans l'Explorateur", r.w - 44.0);
-                    let oui = est_allume();
+                    let oui = se_montre_allume();
                     interrupteur(p, pal, rect(r.right() - 36.0, r.y, 36.0, r.h), oui);
                     zones.push((r, Action::Depart(if oui { Geste::Eteindre } else { Geste::Demander })));
                 }

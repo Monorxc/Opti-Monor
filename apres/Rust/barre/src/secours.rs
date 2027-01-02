@@ -84,7 +84,7 @@ pub fn interface_notee() -> bool {
 }
 /// Une session qui s'ouvre sans l'Explorateur : ce qui parlait des programmes de la précédente ne vaut plus rien.
 pub fn session_neuve() {
-    changer(|l| l.starts_with("etat\t") || l.starts_with("arret\t"), None);
+    changer(|l| l.starts_with("etat\t") || l.starts_with("arret\t") || l.starts_with("hote\t"), None);
 }
 /// L'Explorateur qui a laissé sa place : son numéro, sa naissance, et s'il était occupé au dernier regard. Le gardien de Windows lit aussi
 /// cette ligne : lui ne sait pas reconnaître une copie, il n'arrête donc que celui qui n'est pas noté « occupé ».
@@ -96,15 +96,13 @@ pub fn noter_ancien(a: Option<(u32, u64, bool)>) {
     changer(|x| !est_l_ancien(x), l);
 }
 /// Le programme de Windows qui montre les applications du Store, ouvert par nous : son numéro et sa naissance. Il tient la place du bureau :
-/// celui qui remet l'Explorateur l'arrête d'abord.
+/// celui qui remet l'Explorateur l'arrête d'abord. Seul `magasin` efface cette ligne, quand il n'est plus là : sans elle, personne n'oserait
+/// l'arrêter, et ni l'Explorateur ni une autre barre ne pourraient prendre la place.
 pub fn noter_hote(h: Option<(u32, u64)>) {
     changer(|l| !l.starts_with("hote\t"), h.map(|(pid, ne)| format!("hote\t{pid}\t{ne}")));
 }
 pub fn hote_note() -> Option<(u32, u64)> {
-    lignes().iter().find_map(|l| {
-        let (pid, ne) = l.strip_prefix("hote\t")?.split_once('\t')?;
-        Some((pid.parse().ok()?, ne.parse().ok()?))
-    })
+    crate::veilleur::hote_note(&lignes().join("\n"))
 }
 fn est_l_ancien(l: &str) -> bool {
     l.starts_with("ancien\t") || l.starts_with("occupe\t")
@@ -428,7 +426,7 @@ fn remettre_ce_qui_reste(ms: u64, sauf: &[isize]) -> bool {
     // Les places réservées en dernier : elles demandent une réponse de l'Explorateur, et ne cachent rien à personne.
     let places: Vec<isize> = lignes().iter().filter_map(|l| l.strip_prefix("place\t")?.parse().ok()).collect();
     let toutes = places.iter().all(|f| explorateur::retirer(*f));
-    changer(|l| l.starts_with("arret\t") || est_l_ancien(l) || !toutes && l.starts_with("place\t"), None);
+    changer(|l| l.starts_with("arret\t") || l.starts_with("hote\t") || est_l_ancien(l) || !toutes && l.starts_with("place\t"), None);
     toutes
 }
 

@@ -8,6 +8,8 @@ pub struct Voulue {
     pub n: usize,
     pub w: f32,
     pub montre: bool,
+    /// Cochée par la personne : elle se voit même dans une fenêtre étroite.
+    pub force: bool,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Reglages {
@@ -23,10 +25,12 @@ pub struct Reglages {
     pub tris: [(usize, bool); 5],
     /// Pour chaque page, l'ordre et la largeur des colonnes ; rien : comme au départ.
     pub colonnes: [Vec<Voulue>; 5],
+    /// Les lignes qu'on ne connaît pas (une autre version les a écrites) : elles sont gardées.
+    pub autres: Vec<String>,
 }
 impl Default for Reglages {
     fn default() -> Self {
-        Reglages { theme: 0, devant: false, rythme: 1000, page: 0, fenetre: None, tris: [(0, false); 5], colonnes: Default::default() }
+        Reglages { theme: 0, devant: false, rythme: 1000, page: 0, fenetre: None, tris: [(0, false); 5], colonnes: Default::default(), autres: vec![] }
     }
 }
 impl Reglages {
@@ -39,7 +43,13 @@ impl Reglages {
     /// Une valeur absente ou impossible garde celle de départ.
     fn de(s: &str) -> Reglages {
         let mut r = Reglages::default();
-        for (k, v) in s.trim_start_matches('\u{feff}').lines().filter_map(|l| l.split_once('=')) {
+        for ligne in s.trim_start_matches('\u{feff}').lines() {
+            let Some((k, v)) = ligne.split_once('=') else {
+                if !ligne.trim().is_empty() {
+                    r.autres.push(ligne.into());
+                }
+                continue;
+            };
             let (k, v) = (k.trim(), v.trim());
             match k {
                 "theme" => r.theme = v.parse().ok().filter(|n| *n < crate::themes::THEMES.len()).unwrap_or(0),
@@ -52,12 +62,13 @@ impl Reglages {
                         r.colonnes[n] = v.split(',').filter_map(|c| {
                             let m: Vec<u32> = c.split(':').map(|x| x.trim().parse().ok()).collect::<Option<_>>()?;
                             let [n, w, montre] = m[..] else { return None };
-                            (n < 16 && w < 4000).then_some(Voulue { n: n as usize, w: w as f32, montre: montre != 0 })
+                            (n < 16 && w < 4000).then_some(Voulue { n: n as usize, w: w as f32, montre: montre != 0, force: montre == 2 })
                         }).collect();
-                    }
-                    if let Some(n) = k.strip_prefix("tri").and_then(|n| n.parse::<usize>().ok()).filter(|n| *n < 5) {
+                    } else if let Some(n) = k.strip_prefix("tri").and_then(|n| n.parse::<usize>().ok()).filter(|n| *n < 5) {
                         let (c, i) = v.strip_suffix('-').map_or((v, false), |c| (c, true));
                         r.tris[n] = (c.parse().unwrap_or(0), i);
+                    } else {
+                        r.autres.push(ligne.into());
                     }
                 }
             }
@@ -73,15 +84,34 @@ impl Reglages {
             s += &format!("tri{n}={c}{}\r\n", if *i { "-" } else { "" });
         }
         for (n, c) in self.colonnes.iter().enumerate().filter(|c| !c.1.is_empty()) {
-            s += &format!("colonnes{n}={}\r\n", c.iter().map(|c| format!("{}:{}:{}", c.n, c.w.round() as u32, c.montre as u8)).collect::<Vec<_>>().join(","));
+            s += &format!("colonnes{n}={}\r\n", c.iter().map(|c| format!("{}:{}:{}", c.n, c.w.round() as u32, if c.force { 2 } else { c.montre as u8 })).collect::<Vec<_>>().join(","));
+        }
+        for l in &self.autres {
+            s += l;
+            s += "\r\n";
         }
         s
     }
     pub fn garder(&self, d: &Path) -> std::io::Result<()> {
-        std::fs::create_dir_all(d)?;
-        let (f, neuf) = (Self::fichier(d), d.join("taches.neuf"));
-        std::fs::write(&neuf, self.vers()).and_then(|_| std::fs::rename(&neuf, f)).inspect_err(|_| drop(std::fs::remove_file(&neuf)))
+        self.garder_avec(d, crate::droits::admin())
     }
+    /// Avec les droits d'administrateur, le dossier de la personne reste le sien : un programme sans droits pourrait y poser un lien vers un fichier de Windows.
+    fn garder_avec(&self, d: &Path, eleve: bool) -> std::io::Result<()> {
+        use std::io::Write;
+        let (f, neuf) = (Self::fichier(d), d.join("taches.neuf"));
+        if eleve && [d, &f, &neuf].iter().any(|p| est_un_lien(p)) {
+            return Err(std::io::ErrorKind::PermissionDenied.into());
+        }
+        std::fs::create_dir_all(d)?;
+        // Toujours un fichier neuf : jamais écrit à travers ce qui porterait déjà ce nom.
+        let _ = std::fs::remove_file(&neuf);
+        let ecrire = || std::fs::OpenOptions::new().write(true).create_new(true).open(&neuf)?.write_all(self.vers().as_bytes());
+        ecrire().and_then(|()| std::fs::rename(&neuf, f)).inspect_err(|_| drop(std::fs::remove_file(&neuf)))
+    }
+}
+/// Un lien ou une jonction, pas un vrai dossier ni un vrai fichier.
+fn est_un_lien(p: &Path) -> bool {
+    std::fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink())
 }
 /// Où ce programme range ses données, et où est écrite la langue choisie dans Opti Monor.
 /// Livré dans `Application\Lanceur` : `Application\Donnees\taches`. Ailleurs : un dossier `taches` à côté du programme.
@@ -108,11 +138,30 @@ mod essais {
     fn aller_retour() {
         let d = std::env::temp_dir().join(format!("opti-taches-reglages-{}", std::process::id()));
         assert_eq!(Reglages::lire(&d), Reglages::default());
-        let r = Reglages { theme: 5, devant: true, rythme: 2000, page: 3, fenetre: Some([-1200, 40, 900, 700]), tris: [(2, true), (0, false), (1, true), (0, false), (4, false)], colonnes: [vec![], vec![], vec![Voulue { n: 0, w: 0.0, montre: true }, Voulue { n: 3, w: 120.0, montre: false }], vec![], vec![]] };
+        let r = Reglages { theme: 5, devant: true, rythme: 2000, page: 3, fenetre: Some([-1200, 40, 900, 700]), tris: [(2, true), (0, false), (1, true), (0, false), (4, false)], colonnes: [vec![], vec![], vec![Voulue { n: 0, w: 0.0, montre: true, force: false }, Voulue { n: 3, w: 120.0, montre: false, force: false }, Voulue { n: 1, w: 0.0, montre: true, force: true }], vec![], vec![]], autres: vec!["zoom=2".into(), "# à moi".into()] };
         r.garder(&d).unwrap();
         assert_eq!(Reglages::lire(&d), r);
         std::fs::remove_dir_all(&d).unwrap();
-        assert_eq!(Reglages::de("theme=99\nrythme=3\npage=9\nfenetre=1,2,3\ntri9=1\ntri0=x\ncolonnes0=x:1,99:5:1,1:2\ncolonnes9=0:0:1\nabîmé"), Reglages::default());
+        let x = Reglages::de("theme=99\nrythme=3\npage=9\nfenetre=1,2,3\ntri9=1\ntri0=x\ncolonnes0=x:1,99:5:1,1:2\ncolonnes9=0:0:1\n\nabîmé");
+        // Une valeur impossible est oubliée ; une ligne inconnue est gardée telle quelle.
+        assert_eq!(x, Reglages { autres: vec!["tri9=1".into(), "colonnes9=0:0:1".into(), "abîmé".into()], ..Default::default() });
+        assert_eq!(Reglages::de(&x.vers()), x);
+    }
+    /// Une jonction posée à la place du dossier : élevé, rien n'est écrit au bout.
+    #[test]
+    fn jamais_a_travers_un_lien() {
+        let b = std::env::temp_dir().join(format!("opti-taches-lien-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&b);
+        let (cible, lien) = (b.join("cible"), b.join("taches"));
+        std::fs::create_dir_all(&cible).unwrap();
+        assert!(std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&lien).arg(&cible).output().unwrap().status.success());
+        assert!(Reglages::default().garder_avec(&lien, true).is_err());
+        assert_eq!(std::fs::read_dir(&cible).unwrap().count(), 0);
+        // Sans droits, une jonction de la personne reste la sienne.
+        Reglages::default().garder_avec(&lien, false).unwrap();
+        assert!(cible.join("taches.ini").is_file());
+        std::fs::remove_dir(&lien).unwrap();
+        std::fs::remove_dir_all(&b).unwrap();
     }
     #[test]
     fn a_leur_place() {

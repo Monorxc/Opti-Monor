@@ -27,6 +27,13 @@ pub fn marque(h: HANDLE) -> bool {
     let mut oui: BOOL = FALSE;
     unsafe { IsProcessCritical(h, &mut oui) }.is_ok() && oui.as_bool()
 }
+/// La même question pour toute une ligne : le premier de ses programmes qui en demande une.
+pub fn sensible_d_un<'a>(membres: impl IntoIterator<Item = (&'a str, Option<&'a Path>)>, moi: bool) -> Option<&'static str> {
+    if moi {
+        return sensible("", None, true);
+    }
+    membres.into_iter().find_map(|(nom, chemin)| sensible(nom, chemin, false))
+}
 /// Ce qui se passerait si on l'arrêtait. `None` : rien de spécial.
 pub fn sensible(nom: &str, chemin: Option<&Path>, moi: bool) -> Option<&'static str> {
     if moi {
@@ -64,6 +71,14 @@ mod essais {
         assert!(est_vital(4, "System", None) && est_vital(0, "", None) && est_vital(120, "Registry", Some(Path::new("Registry"))));
         assert!(!est_vital(900, "csrss.exe", Some(Path::new("C:\\Users\\x\\csrss.exe"))), "un faux ne se protège pas en prenant ce nom");
         assert!(!est_vital(900, "notepad.exe", Some(&s("notepad.exe"))) && !est_vital(900, "svchost.exe", Some(&s("svchost.exe"))));
+    }
+    #[test]
+    fn toute_la_ligne() {
+        let b = Path::new("D:\\Opti Monor\\Application\\Lanceur\\Barre.exe");
+        let v = || [("notepad.exe", None), ("Barre.exe", Some(b))];
+        assert_eq!(sensible_d_un(v(), false), sensible("Barre.exe", Some(b), false));
+        assert!(sensible_d_un(v(), false).is_some() && sensible_d_un([("notepad.exe", None)], false).is_none());
+        assert_eq!(sensible_d_un(v(), true), sensible("", None, true));
     }
     #[test]
     fn demandes() {

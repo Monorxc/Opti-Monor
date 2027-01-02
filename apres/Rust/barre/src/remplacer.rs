@@ -128,8 +128,58 @@ impl Ouvertures {
         self.ratee = Some(debut + duree);
         self.fois += if duree >= TRES_LONG { 2 } else { 0 };
     }
+    /// Un essai de plus, si ce n'est ni trop tôt, ni un de trop.
+    fn essayer<T>(&mut self, la: Instant, quoi: impl FnOnce() -> Option<T>) -> std::result::Result<T, Garde> {
+        if self.trop_tot(la) {
+            return Err(Garde::Bientot);
+        }
+        if !self.encore(la) {
+            return Err(Garde::Jamais);
+        }
+        quoi().ok_or_else(|| {
+            self.rater(la, la.elapsed());
+            Garde::Bientot
+        })
+    }
 }
-#[derive(Clone, Copy, PartialEq)]
+/// Ce que `prendre` a obtenu.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Accord {
+    Pris,
+    /// Pas cette fois : redemander dans `REDEMANDER` millisecondes. Ce que la personne a choisi ne change pas.
+    Bientot,
+    /// Impossible ici, ou raté trop de fois de suite.
+    Jamais,
+}
+impl Accord {
+    /// Ce qui s'écrit dans les réglages. Rien : ils restent comme la personne les a laissés.
+    pub fn a_garder(self) -> Option<bool> {
+        match self {
+            Accord::Pris => Some(true),
+            Accord::Bientot => None,
+            Accord::Jamais => Some(false),
+        }
+    }
+}
+pub const REDEMANDER: u32 = ENTRE_ESSAIS.as_millis() as u32;
+/// Les essais ratés d'affilée, d'une demande à la suivante : rien d'autre ne reste d'une place qui n'a pas été prise.
+#[derive(Default)]
+struct Demandes(Ouvertures);
+impl Demandes {
+    /// `quoi` ouvre tout ce qu'il faut pour prendre la place, le secours d'abord. Réussi, le compte suit le remplacement.
+    fn demander<T>(&mut self, la: Instant, quoi: impl FnOnce() -> Option<T>) -> std::result::Result<(T, Ouvertures), Accord> {
+        match self.0.essayer(la, quoi) {
+            Ok(x) => Ok((x, std::mem::take(&mut self.0))),
+            Err(Garde::Jamais) => {
+                // La personne pourra le redemander : ce sera un nouveau départ.
+                self.0 = Ouvertures::default();
+                Err(Accord::Jamais)
+            }
+            Err(_) => Err(Accord::Bientot),
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Garde {
     La,
     /// Pas cette fois : à retenter bientôt.
@@ -193,7 +243,10 @@ struct Remplacement {
     /// On la rend, mais l'Explorateur n'a pas encore répondu.
     rend: bool,
 }
-thread_local! { static ICI: RefCell<Option<Remplacement>> = const { RefCell::new(None) }; }
+thread_local! {
+    static ICI: RefCell<Option<Remplacement>> = const { RefCell::new(None) };
+    static DEMANDES: RefCell<Demandes> = RefCell::default();
+}
 
 unsafe extern "system" fn regarder(_: HWINEVENTHOOK, quoi: u32, f: HWND, objet: i32, enfant: i32, _: u32, _: u32) {
     if objet != 0 || enfant != 0 {
@@ -329,51 +382,51 @@ impl Remplacement {
             return Garde::La;
         }
         self.gardien = None;
-        let la = Instant::now();
-        if self.rouvert.trop_tot(la) {
-            return Garde::Bientot;
+        match self.rouvert.essayer(Instant::now(), || secours::Gardien::ouvrir(self.chef, M_SECOURS, self.seul)) {
+            Ok(g) => {
+                self.gardien = Some(g);
+                Garde::La
+            }
+            Err(g) => g,
         }
-        if !self.rouvert.encore(la) {
-            return Garde::Jamais;
-        }
-        self.gardien = secours::Gardien::ouvrir(self.chef, M_SECOURS, self.seul);
-        if self.gardien.is_some() {
-            return Garde::La;
-        }
-        self.rouvert.rater(la, la.elapsed());
-        Garde::Bientot
     }
 }
 
 /// Prend la place de la barre de Windows. `chef` : la fenêtre de notre première barre ; `ecrans` : ceux où il y en a une à nous.
 /// `libre` : elle se cache toute seule, et ne prend donc aucune place.
-pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]) -> bool {
+pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]) -> Accord {
     if actif() {
-        return true;
+        return Accord::Pris;
     }
     if !permis() {
         noter("remplacement refusé : ce programme n'est pas sur un bureau où il peut le faire");
-        return false;
+        return Accord::Jamais;
     }
     // Ce qu'une barre d'avant n'a pas pu remettre reste dû : c'est ce réglage-là qui est celui de la personne.
     let auto_avant = secours::etat_note();
-    let mut r = Remplacement { chef, crochet: HWINEVENTHOOK::default(), ecoute: 0, connues: vec![], renee: false, ecrans: ecrans.to_vec(), reprises: Reprises::default(), haut, libre, seul, auto_avant, gardien: None, rouvert: Ouvertures::default(), plateau: None, rend: false };
-    // Le secours d'abord : si la suite se passe mal, il est déjà là.
-    if r.garder() != Garde::La {
-        noter("remplacement refusé : le secours n'a pas pu s'ouvrir");
-        return false;
-    }
-    // Puis la fenêtre des icônes, qui dit aussi aux logos et à l'application qui tient la place.
-    match Plateau::ouvrir(chef) {
-        Ok(p) => r.plateau = Some(p),
-        Err(e) => {
-            noter(&format!("remplacement refusé : icônes près de l'heure : {e}"));
-            if let Some(g) = r.gardien.take() {
-                g.congedier();
+    // Le secours d'abord : si la suite se passe mal, il est déjà là. Puis la fenêtre des icônes, qui dit aussi aux logos et à l'application qui
+    // tient la place.
+    let ouvrir = || {
+        let gardien = secours::Gardien::ouvrir(chef, M_SECOURS, seul)?;
+        match Plateau::ouvrir(chef) {
+            Ok(p) => Some((gardien, p)),
+            Err(e) => {
+                noter(&format!("icônes près de l'heure : {e}"));
+                gardien.congedier();
+                None
             }
-            return false;
         }
-    }
+    };
+    let ((gardien, plateau), rouvert) = match DEMANDES.with(|d| d.borrow_mut().demander(Instant::now(), ouvrir)) {
+        Ok(x) => x,
+        Err(p) => {
+            if p == Accord::Jamais {
+                noter("remplacement refusé : le secours ou les icônes près de l'heure n'ont pas pu s'ouvrir, plusieurs fois de suite");
+            }
+            return p;
+        }
+    };
+    let mut r = Remplacement { chef, crochet: HWINEVENTHOOK::default(), ecoute: 0, connues: vec![], renee: false, ecrans: ecrans.to_vec(), reprises: Reprises::default(), haut, libre, seul, auto_avant, gardien: Some(gardien), rouvert, plateau: Some(plateau), rend: false };
     // Tant que rien n'a changé : où sont les icônes du bureau.
     crate::icones::avant(1500);
     ACTIF.store(true, Ordering::Relaxed);
@@ -384,7 +437,7 @@ pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]
     // Une fois la fenêtre rangée : les programmes répondent tout de suite, et il faut pouvoir les entendre.
     crate::plateau::demander_les_icones();
     crate::taches::annoncer(crate::fenetres::toutes().into_iter().filter(|f| unsafe { IsWindowVisible(HWND(*f as _)) }.as_bool()));
-    true
+    Accord::Pris
 }
 /// Rend sa place à la barre de Windows, en l'attendant `ms` au plus. Faux : elle n'est pas encore revenue. Tout reste alors en place,
 /// le secours compris, et il faut rappeler.
@@ -449,7 +502,7 @@ pub fn verifier(haut: bool, libre: bool) -> Suite {
         r.rend = false;
         match r.garder() {
             Garde::La => {}
-            Garde::Bientot => _ = unsafe { SetTimer(Some(r.chef), T_GARDE, ENTRE_ESSAIS.as_millis() as u32, None) },
+            Garde::Bientot => _ = unsafe { SetTimer(Some(r.chef), T_GARDE, REDEMANDER, None) },
             Garde::Jamais => return Suite::Abandon,
         }
         let neuves = r.cacher();
@@ -611,6 +664,28 @@ mod essais {
         assert!(renonce(10, 50).is_some_and(|t| t > 4500), "demandé vingt fois par seconde, il lui faut autant de temps");
         assert_eq!(renonce(6000, 1000), Some(14_000), "chacun fige la barre six secondes : deux suffisent");
         assert_eq!(renonce(10, 20_000), None, "trois par minute : il y a toujours un essai de plus");
+    }
+    /// À l'ouverture, un antivirus retient le secours une seconde : avant, la barre renonçait au premier essai, l'écrivait dans les réglages, et
+    /// « Ouvrir Windows sans l'Explorateur » s'éteignait avec.
+    #[test]
+    fn un_premier_essai_rate_ne_change_pas_les_reglages() {
+        let t0 = Instant::now();
+        let a = |s: f64| t0 + Duration::from_secs_f64(s);
+        let mut d = Demandes::default();
+        let rate = d.demander(a(0.0), || None::<()>).err().unwrap();
+        assert_eq!((rate, rate.a_garder()), (Accord::Bientot, None), "le choix de la personne reste");
+        assert_eq!(d.demander(a(0.1), || -> Option<()> { panic!("trop tôt pour réessayer") }).err(), Some(Accord::Bientot));
+        // La fois d'après, il s'ouvre. Le compte suit : un secours qui s'arrête sans cesse finit par se voir.
+        let (x, compte) = d.demander(a(1.0), || Some(7)).ok().unwrap();
+        assert_eq!((x, compte.fois, Accord::Pris.a_garder()), (7, 2, Some(true)));
+        assert_eq!(d.0.fois, 0);
+        // Jamais : cinq essais, puis la barre de Windows reste, et c'est écrit.
+        let mut d = Demandes::default();
+        let v: Vec<Accord> = (0..6).map(|n| d.demander(a(10.0 + n as f64), || None::<()>).err().unwrap()).collect();
+        assert_eq!(v, [Accord::Bientot, Accord::Bientot, Accord::Bientot, Accord::Bientot, Accord::Bientot, Accord::Jamais]);
+        assert_eq!(Accord::Jamais.a_garder(), Some(false));
+        // Redemandé par la personne : un nouveau départ.
+        assert!(d.demander(a(17.0), || Some(())).is_ok());
     }
     #[test]
     fn place_tenue() {

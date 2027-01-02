@@ -54,7 +54,7 @@ n'est gardé par Windows, sauf « se cacher toute seule » quand la nôtre est e
 | La barre plante ou est arrêtée de force | la barre de Windows revient, puis la nôtre se rouvre |
 | Deuxième fois en cinq minutes | la barre de Windows reste, `Remplacer` repasse à 0 |
 | La barre se fige | le secours l'arrête au bout de 10 à 15 secondes, puis comme un plantage |
-| Le secours est arrêté | la barre en rouvre un, ou réessaie une seconde après si ça rate ; après cinq fois en une minute, elle rend la place. Quand Windows s'arrête, elle n'y touche pas |
+| Le secours est arrêté, ou tarde à s'ouvrir la première fois | la barre en rouvre un, ou réessaie une seconde après si ça rate ; après cinq fois en une minute, elle rend la place. Quand Windows s'arrête, elle n'y touche pas |
 | La barre est arrêtée par « arrêter l'arborescence » | le secours n'en fait pas partie : il reste et fait son travail |
 | Les deux sont arrêtés d'un coup (antivirus, `taskkill /IM Barre.exe`) | plus personne ne peut agir : rouvrir la barre, le raccourci, ou redémarrer l'Explorateur |
 | L'Explorateur est figé ou absent | tout reste en place, un essai toutes les deux secondes, sans limite, jusqu'à ce qu'il réponde |
@@ -70,6 +70,8 @@ place ; un premier clic explique le risque, un second allume. Il faut `Depart.ex
 
 Windows ouvre alors `Depart.exe` à la place d'`explorer.exe`, par la valeur `Shell` de la personne
 (`HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon`). Rien n'est écrit pour tout le PC. L'ancienne valeur est notée avant.
+Une tâche planifiée de la personne, « Opti Monor - Ouverture de Windows », est posée avec ce réglage et part avec lui : sans elle, il ne
+s'allume pas.
 
 - **La valeur n'est là que quand tout va bien.** `Depart.exe` commence par la retirer, confie la suite à un interpréteur de commandes sans
   fenêtre, ouvre la barre, attend la preuve qu'elle tient la place (30 secondes au plus), puis remet la valeur et s'en va.
@@ -80,14 +82,23 @@ Windows ouvre alors `Depart.exe` à la place d'`explorer.exe`, par la valeur `Sh
 
 | Ce qui arrive | Ce qui se passe |
 | --- | --- |
-| `Depart.exe` absent, déplacé, refusé ou abîmé | Windows ouvre l'Explorateur de lui-même |
-| `Depart.exe` arrêté net | l'interpréteur de commandes retire la valeur et ouvre l'Explorateur |
+| `Depart.exe` absent, refusé ou abîmé | Windows ouvre l'Explorateur de lui-même ; la tâche planifiée rend ensuite le réglage à Windows |
+| Le dossier entier est déplacé ou supprimé | Windows ouvre l'Explorateur de lui-même ; la barre suit quand elle est rouverte |
+| `Depart.exe` s'ouvre, puis plante ou se fige avant d'avoir retiré la valeur | 25 secondes après l'ouverture, la tâche planifiée ouvre `Barre.exe --veiller-l-ouverture` (ou `Depart.exe`, si `Barre.exe` manque), qui ne voit aucun bureau : il ouvre l'Explorateur et rend le réglage à Windows. La barre et l'application refont ce contrôle |
+| `Depart.exe` arrêté net ensuite | l'interpréteur de commandes ouvre l'Explorateur |
+| L'interpréteur de commandes est bloqué | `Depart.exe` continue sans lui |
 | La barre manque, plante, est refusée ou ne répond pas | l'Explorateur s'ouvre ; un autre essai la fois suivante |
+| Paramètres ou une application du Store est ouverte quand la tâche regarde | la place du bureau est prêtée à un programme de Windows : la barre, installée et qui répond, suffit. Il n'est arrêté que si l'Explorateur doit vraiment revenir, et seulement celui que la barre a noté |
+| Le planificateur de tâches de Windows ne répond pas | le réglage ne s'allume pas, et le dit ; l'éteindre marche quand même tout de suite, et la tâche part plus tard. La barre n'attend jamais |
+| `--travail` arrive quand l'autre a déjà ouvert la session | il s'en va sans rien ouvrir |
+| La barre est réglée pour se cacher | ce n'est pas une panne : elle dit elle-même quand elle est installée |
 | Deux ouvertures ratées de suite | tout est rendu à Windows, et le panneau le dit |
 | Le PC s'éteint au milieu | l'ouverture suivante est celle de Windows |
 
 **Pour revenir** : le même interrupteur, ne plus remplacer la barre de Windows, Ctrl + Alt + Maj + B, ou `Depart.exe --revenir`. Sans aucun de nos programmes :
 Ctrl + Maj + Échap, « Exécuter une nouvelle tâche », `explorer.exe`, puis effacer cette valeur `Shell`.
+
+Pas couvert : `Depart.exe` qui plante d'entrée **et** `Barre.exe` inutilisable le même jour. Il reste alors Ctrl + Maj + Échap.
 
 Le journal est dans `Donnees\barre\depart.log`. `Depart.exe --etat` : 0 éteint, 1 allumé, 2 allumé mais la dernière ouverture n'a pas fini.
 
