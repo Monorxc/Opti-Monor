@@ -375,7 +375,7 @@ if LOT=='garde0':
     cmd('schtasks','/delete','/tn',TACHE,'/f'); verifier('A3 la tâche est supprimée à la main',tache() is None); la,s,d,v=chrono('A3-ouverture sans la tâche'); time.sleep(4); t=tache(); verifier('A3 elle est reposée',t and a_nous(dedans('etat')),(t,log_depuis(0)[-3:]))
     c=depart('--revenir'); verifier('A4 --revenir : code 0',c==0,c); propre('A4')
     c=depart('--activer'); x=ps1("$s=New-Object -ComObject Schedule.Service;$s.Connect();$f=$s.GetFolder('\\');$x=$f.GetTask('"+TACHE+"').Xml;$f.DeleteTask('"+TACHE+"',0);$t=$f.RegisterTask('"+TACHE+"',$x,6,$null,$null,3,'D:(A;;FA;;;"+SID+")(A;;FA;;;SY)(A;;FA;;;BA)');$t.Name"); dire('reposée par un administrateur',c,x[-300:],tache()); c=depart('--revenir'); verifier("A5 posée par un administrateur, retirée par la personne",c==0 and tache() is None,(c,tache()))
-    x=ps1("$s=New-Object -ComObject Schedule.Service;$s.Connect();$f=$s.GetFolder('\\');$d=$f.GetSecurityDescriptor(4);$d;$f.SetSecurityDescriptor(($d -replace '^(D:[A-Z]*)','$1(D;;FA;;;"+SID+")'),0);$f.GetSecurityDescriptor(4)"); sd=x.strip().splitlines()[0] if x.strip() else ''; dire('planificateur refusé',x[-300:]); c=depart('--activer'); verifier('A6 planificateur refusé : pas allumé, rien écrit',c==5,c); dire(ps1("$s=New-Object -ComObject Schedule.Service;$s.Connect();$s.GetFolder('\\').SetSecurityDescriptor('"+sd+"',0)")); propre('A6')
+    x=ps1("$s=New-Object -ComObject Schedule.Service;$s.Connect();$f=$s.GetFolder('\\');$d=$f.GetSecurityDescriptor(4);$d;$f.SetSecurityDescriptor(($d -replace '^(D:[A-Z]*)','$1(D;;FA;;;"+SID+")'),0);$f.GetSecurityDescriptor(4)"); sd=x.strip().splitlines()[0] if x.strip() else ''; dire('planificateur refusé',x[-300:]); c=depart('--activer'); verifier('A6 planificateur refusé : pas allumé, rien écrit',c in(5,7),c); dire(ps1("$s=New-Object -ComObject Schedule.Service;$s.Connect();$s.GetFolder('\\').SetSecurityDescriptor('"+sd+"',0)")); propre('A6')
     scenario_(); panne_cas("A7-Barre.exe absente et Depart.exe qui plante aussitôt",'plante@avant',barre=False,veut='windows',apres_veut='windows',raison=OUB)
 if LOT=='garde1':
     scenario_(); panne_cas('B1-plante avant tout','plante@avant',veut='windows',apres_veut='windows',raison=OUB); panne_cas('B2-se fige avant tout','fige@avant',veut='windows',apres_veut='windows',raison=OUB); panne_cas('B3-panique au début','panique@debut',veut='windows',suivante=False); panne_cas('B4-se fige au début','fige@debut',veut='windows')
@@ -437,4 +437,79 @@ if LOT=='veilleur':
 if LOT=='longue':
     # L'Explorateur ouvert par la tâche planifiée vit-il encore après la limite de celle-ci (15 minutes) ?
     scenario_(); allumer_(); panne_('plante@avant'); la,s,d,v=chrono('T1-ouvert par la tâche',150); panne_(None); verifier('T1 un bureau',s is not None,s); p0=[x for x in vies(d) if x['nom']=='explorer.exe' and not x['fin']]; dire([(x['pid'],x['de'],x['commande']) for x in p0]); att_=min(16.5*60,reste()-60); dire('attente',round(att_)); time.sleep(max(1,att_)); v=vies(d); q_=[x for x in v if x['nom']=='explorer.exe']; dire([(x['pid'],x['fin'] and round(x['fin']-d),x['code']) for x in q_]); e=un_seul('T1-seize minutes après',d); verifier("T1 le même Explorateur est toujours là",p0 and any(x['pid']==p0[0]['pid'] and not x['fin'] for x in q_)); dire(tache())
+# ---- Partie E : Paramètres et applications du Store pendant que le veilleur regarde, secours lent, planificateur muet, jeu, Depart.exe en retard.
+HOTE='ShellAppRuntime.exe'
+def dans(nom): s_=la_session(); return [x for x in processus() if x['nom'].lower()==nom.lower() and x['ses']==s_]
+def barres_():
+    """Le numéro de la barre elle-même, celui de son gardien et de tous ses aides."""
+    v=json.loads(ps1("ConvertTo-Json -Compress @(Get-CimInstance Win32_Process -Filter \"Name='Barre.exe' or Name='cmd.exe' or Name='ShellAppRuntime.exe'\" | ?{$_.SessionId -eq "+str(la_session())+"} | select ProcessId,Name,CommandLine)") or '[]'); q=lambda x: (x.get('CommandLine') or '')
+    b=[x for x in v if x['Name'].lower()=='barre.exe']; return dict(la_barre=[x['ProcessId'] for x in b if not any(m in q(x) for m in('--aide','--garde','--secours','--bureau','--veiller'))],toutes=[x['ProcessId'] for x in b],gardien=[x['ProcessId'] for x in v if x['Name'].lower()=='cmd.exe' and 'OM_BARRE' in q(x)],hote=[x['ProcessId'] for x in v if x['Name']==HOTE])
+def notes_secours(): return {os.path.basename(f):(lu_(f) or b'').decode('utf-8','replace').splitlines() for f in glob.glob(DON+r'\secours-*.tsv')}
+def parametres(par_la_barre=True,quoi='ms-settings:display'):
+    """Ouverts par la barre (Windows + I), comme la personne ; sinon par un autre programme."""
+    if par_la_barre: dedans('touches','0x5B','0x49'); return d1('cadres',60)
+    return d1('ouvrir',60,quoi=quoi)
+def prete_(nom):
+    e=dedans('etat'); b=barres_(); ok=bool(b['hote']) and bool(e.get('interface')) and e['interface'][2]!='le nôtre' and bool(e['notre'] and e['notre'][0]); verifier(nom+" : la place du bureau est bien prêtée, sinon l'essai ne prouve rien",ok,(e.get('interface'),b)); return ok,b
+def e1_cas(nom,a,ouvrir,jusqu=62):
+    if reste()<170: dire('plus le temps :',nom); return
+    if not allumer_(): return
+    n0=len(log_depuis(0)); la,s,d,v=chrono(nom); b0=barres_(); z=next((q for q,n,*_ in v if n=='userinit.exe'),d)
+    attendre(lambda: time.time()-z>=a,40,.05); dire('ouvert',ouvrir(),'demandé à',a,'s, là à',round(time.time()-z,1),'s après userinit'); prete_(nom); vus=[]
+    while time.time()-z<jusqu: e=dedans('etat'); vus.append((round(time.time()-z),'nous' if a_nous(e) else 'windows' if a_windows(e) else 'prêté, barre là' if e.get('notre') and e['notre'][0] else 'NI BARRE NI BUREAU')); time.sleep(1.5)
+    b1=barres_(); dire(vus); photo_session(nom.split('-')[0]); w=vies(d); ex=[(round(x['ne']-z,1),x['de'],x['commande']) for x in w if x['nom']=='explorer.exe']; t=tache(); v_=[(round(x['ne']-z,1),x['nom'],x['fin'] and round(x['fin']-z,1),x['code']) for x in w if '--veiller-l-ouverture' in x['commande']]; l=log_depuis(n0); dire('veilleur',v_,'barre',b0,b1); print('   depart.log',*l,sep='\n      ')
+    verifier(nom+' : la tâche est passée, et a fini avec 0',t and t['resultat']==0 and len(v_)>=2 and all(x[2] and x[3] in('0x0','0') for x in v_),(t and t['resultat'],v_)); verifier(nom+' : la même barre, toujours là',b0['la_barre'] and b0['la_barre']==b1['la_barre'],(b0['la_barre'],b1['la_barre'])); verifier(nom+" : aucun Explorateur, rien du veilleur dans le journal",not ex and not any('veilleur' in x for x in l),(ex,[x for x in l if 'veilleur' in x])); c=d1('cadres',30); verifier(nom+" : l'application est toujours ouverte",bool(c),c); verifier(nom+' : le réglage est toujours allumé',allume_() and not toutes_notes()['Rates'],valeur())
+    d1('fermer_cadres'); time.sleep(2); r=attendre_etat(a_nous,40); verifier(nom+" : l'application fermée, le bureau est de nouveau à nous",r is not None,r)
+if LOT=='e1a':
+    calc=d1('protocoles',noms=['calculator','ms-clock','ms-windows-store']); store={'calculator':'calculator:','ms-clock':'ms-clock:','ms-windows-store':'ms-windows-store:'}[calc[0]] if calc else 'windowsdefender:'; dire('application du Store :',store)
+    e1_cas('E1a-Paramètres tôt, par la barre',6,lambda: parametres()); e1_cas("E1b-application du Store tôt, par un autre programme",6,lambda: parametres(False,store)); e1_cas('E1c-Paramètres à 23,5 s, par la barre',23.5,lambda: parametres()); e1_cas('E1d-Paramètres à 24,5 s, par un autre programme',24.5,lambda: parametres(False))
+def tout_couper(nom):
+    """Toutes nos barres et leur gardien, d'un coup."""
+    b=barres_(); c=cmd('taskkill','/f',*[y for x in b['gardien']+b['toutes'] for y in('/pid',str(x))]); time.sleep(1.5); a=barres_(); n=notes_secours(); dire('coupé',b,'reste',a,n); ok=not a['toutes'] and not a['gardien'] and a['hote']==b['hote'] and bool(b['hote']); verifier(nom+' : plus aucune barre à nous, et le programme prêté vit encore',ok,(a,n)); return b['hote'],n
+def vers_prete(nom):
+    d1('fermer_cadres'); e=dedans('etat')
+    if not a_nous(e): dire('remise en place : on repart d\'une session neuve'); cmd('taskkill','/f','/im',HOTE); cmd('taskkill','/f','/im','Barre.exe'); time.sleep(1); allumer_() or depart('--activer')
+    verifier(nom+' : notre barre au départ',attendre_etat(a_nous,60) is not None); parametres(False); time.sleep(3); return prete_(nom)
+def explorateur_entier(nom,d):
+    e=montrer(nom); v=[x for x in vies(d) if x['nom']=='explorer.exe' and not x['fin'] and '/factory' not in x['commande'].lower()]; verifier(nom+" : l'Explorateur tient le bureau et la barre, un seul, aucun dossier ouvert",a_windows(e) and len(v)==1 and not any(f[0]=='CabinetWClass' for f in e['fenetres']),(e['interface'],e['barre'],[x['commande'] for x in v],[f[:2] for f in e['fenetres'] if f[0]=='CabinetWClass']))
+if LOT=='e1b':
+    nous('0-ouverture',calme=32,photo_=False); q='E1e-plus aucune barre, Paramètres ouverts, la tâche passe'; ok,b=vers_prete(q); h,n=tout_couper(q); d=time.time(); cmd('schtasks','/run','/tn',TACHE); r=attendre_etat(a_windows,90); dire('bureau de Windows après',r); time.sleep(8); explorateur_entier(q,d); verifier(q+' : le programme prêté est parti',not set(h)&set(barres_()['hote']),(h,barres_()['hote'])); photo_session('E1e'); print(*log_depuis(0)[-4:],sep='\n      '); dire('ensuite',valeur(),toutes_notes(),tache())
+    d1('fermer_cadres'); allumer_(); cmd('schtasks','/change','/tn',TACHE,'/disable')
+    for q,args,t_,explo in(('E1f-barre neuve, --sans-explorateur',['--sans-explorateur','--donnees',DON],15,False),('E1g-barre neuve, sans rien',[],90,True)):
+        ok,b=vers_prete(q); cmd('schtasks','/change','/tn',TACHE,'/disable'); h,n=tout_couper(q); verifier(q+" : la ligne « hote » est notée",any(l.startswith('hote\t') for v in n.values() for l in v),n); d=time.time(); dedans('lancer',BAR,*args); r=attendre_etat(a_nous,t_+30); dt=round(time.time()-d,1); verifier(q+f' : notre bureau et notre barre en moins de {t_} s',r is not None and dt<=t_,dt); time.sleep(3); b=barres_(); n=notes_secours(); verifier(q+' : l\'ancien programme prêté est parti, sa ligne aussi',not set(h)&set(b['hote']) and not any(l.startswith('hote\t'+str(h[0] if h else '')+'\t') for v in n.values() for l in v),(h,b['hote'],n)); ex=[(round(x['ne']-d,1),x['commande']) for x in vies(d) if x['nom']=='explorer.exe']; dire('explorer.exe ouverts',ex); explo or verifier(q+' : aucun explorer.exe',not ex,ex); photo_session(q.split('-')[0]); journal(12)
+    q="E1h-programme prêté sans sa ligne : pas à nous"; ok,b=vers_prete(q); h,n=tout_couper(q)
+    for f in glob.glob(DON+r'\secours-*.tsv'): x=(lu_(f) or b'').decode('utf-8','replace'); open(f,'w',encoding='utf-8',newline='').write(''.join(l for l in x.splitlines(True) if not l.startswith('hote\t')))
+    d=time.time(); dedans('lancer',BAR,'--sans-explorateur','--donnees',DON); time.sleep(20); b=barres_(); verifier(q+" : il n'est pas arrêté",set(h)<=set(b['hote']),(h,b['hote'])); montrer(q); photo_session('E1h'); journal(12); cmd('taskkill','/f','/im',HOTE); r=attendre_etat(lambda e: a_nous(e) or a_windows(e),60); dire('une fois ce programme arrêté à la main',r); cmd('schtasks','/change','/tn',TACHE,'/enable')
+if LOT=='e2':
+    for q,sec,gagne in(('E2a-Barre.exe refusée 2,5 s juste après son ouverture',2.5,True),('E2b-refusée 20 s',20,False)):
+        allumer_(); i0=lu_(DON+r'\barre.ini').decode('utf-8','replace'); dire(dedans('commande',BAR,'--quitter',attente=70)); dire("l'Explorateur",attendre_etat(a_windows,60)); dedans('lancer',BAR); attendre(lambda: dans('Barre.exe'),10,.01); refuser(BAR,True); time.sleep(sec); refuser(BAR,False); r=attendre_etat(a_nous,200 if gagne else 25); i1=lu_(DON+r'\barre.ini').decode('utf-8','replace'); g=lambda i: [l for l in i.splitlines() if l.startswith(('Remplacer','Tous'))]; l=(lu_(DON+r'\barre.log') or b'').decode('utf-8','replace').splitlines()[-25:]; dire('place',r,g(i0),g(i1),valeur(),toutes_notes()); print(*l,sep='\n      '); vu=[x for x in l if "ne s'ouvre pas" in x]; verifier(q+' : le secours a bien tardé',bool(vu),vu)
+        if gagne: verifier(q+' : la place est prise ensuite, rien de changé',r is not None and g(i0)==g(i1) and allume_() and toutes_notes()['Voulu']=='1',(r,g(i1)))
+        else: verifier(q+' : elle renonce, et le dit',r is None and 'Remplacer=0' in g(i1) and a_windows(dedans('etat')),(r,g(i1))); montrer(q); photo_session('E2b'); dedans('commande',BAR,'--remplacer','oui'); dire('remise',attendre_etat(a_nous,200))
+def planificateur(fige):
+    p=int(re.search(r'PID\s*:\s*(\d+)',cmd('sc','queryex','Schedule')[1])[1]); k.OpenProcess.restype=C.c_void_p; h=k.OpenProcess(0x800,False,p); f=nt.NtSuspendProcess if fige else nt.NtResumeProcess; f.argtypes=[C.c_void_p]; r=f(h); dire('planificateur','figé' if fige else 'rendu',p,hex(r&0xffffffff)); k.CloseHandle(h); return r==0
+if LOT=='e3':
+    dedans('commande',BAR,'--remplacer','oui'); dire(depart('--revenir')); propre('E3 au départ')
+    try:
+        verifier('E3a planificateur figé',planificateur(True)); d=time.time(); c=dedans('commande',DEP,'--activer',attente=90); dt=round(time.time()-d,1); d=time.time(); x=dedans('commande',BAR,'--etat'); dx=round(time.time()-d,2); planificateur(False); verifier('E3a --activer : code 7',isinstance(c,list) and c[0]==7,(c,dt)); verifier('E3a la barre répond pendant ce temps',isinstance(x,list) and x[0]==2 and dx<3,(x,dx)); propre('E3a rien écrit')
+        verifier('E3b allumé',depart('--activer')==0); planificateur(True); d=time.time(); c=dedans('commande',DEP,'--revenir',attente=90); dt=round(time.time()-d,1); v=valeur(); n=toutes_notes(); planificateur(False); verifier('E3b éteint pendant le blocage : valeur et réglage partis',v is None and n['Voulu'] is None,(c,dt,v,n)); t=attendre(lambda: tache() is None,80,3); dire('tâche partie après',t,tache())
+        if tache(): la,s,d,v=chrono('E3b-ouverture suivante'); time.sleep(40); verifier('E3b la tâche part au plus tard à l\'ouverture suivante',tache() is None,tache()); allumer_(); depart('--revenir')
+        c=[(depart('--activer'),depart('--revenir')) for _ in range(10)]; verifier('E3c dix fois de suite',all(x==(0,0) for x in c),c); propre('E3c')
+        depart('--activer'); ouvrir_appli(); planificateur(True); x=d1('installer',260,exe=TELE+r'\installer.exe',dossier=RACINE); dire({k_:v for k_,v in x.items() if k_!='frise'}); time.sleep(50); u_=d1('clics',60,noms=['*']); mots=' '.join(str(y) for y in u_); planificateur(False); dire('textes de l\'application',[l for l in mots.split('\n') if 'Text' in l][:40]); photo_session('E3d'); verifier("E3d le message parle des tâches planifiées, jamais d'un antivirus",('tâches planifiées' in mots or 'planificateur' in mots) and 'antivirus' not in mots); fermer_appli(); ouvrir_appli(); b=attendre(allume_,260,2); verifier('E3d service rendu et Opti Monor rouvert : rallumé',b is not None and tache(),(b,toutes_notes(),tache()))
+    finally: planificateur(False)
+if LOT=='e4':
+    nous('0-ouverture',photo_=False)
+    for essai in(1,2,3): x=d1('jeu',60); dire(x); verifier(f'E4 essai {essai} : le jeu revient devant dès qu\'il répond',x.get('fin')=='jeu',x)
+    print(*[l for l in (lu_(DON+r'\barre.log') or b'').decode('utf-8','replace').splitlines()[-20:]],sep='\n      '); photo_session('E4')
+if LOT=='e5':
+    scenario_(); n0=len(log_depuis(0)); panne_cas('E5a-Depart.exe en retard au travail','lent@travail',veut='nous',max_noir=25,suivante=False); l=log_depuis(n0); verifier('E5a le retardataire s\'en va, réglage remis',any('trop tard' in x for x in l) and allume_() and not toutes_notes()['Rates'],(l[-5:],toutes_notes()))
+    panne_cas('E5b-en retard, et Barre.exe absente','lent@travail',barre=False,max_noir=40,suivante=False); dire(toutes_notes())
+if LOT=='appli':
+    # L'écran reste noir (tâche supprimée à la main) : la personne ouvre Opti Monor par le Gestionnaire des tâches.
+    scenario_(); allumer_(); panne_('plante@avant'); cmd('schtasks','/delete','/tn',TACHE,'/f'); q='D1-Opti Monor ouvert sur un écran noir'; la,s,d,v=chrono(q,45); dire('bureau',s); panne_(None); verifier(q+" : l'écran était bien noir",s is None,s); dire(ouvrir_appli()); time.sleep(12); x=d1('clics',60,noms=['*']); mots=' '.join(str(y) for y in x); dire([l for l in mots.split('\n') if 'Explorateur' in l or 'Windows' in l][:12]); photo_session('D1'); n=toutes_notes(); verifier(q+' : la valeur est rendue, raison notée, plus de tâche',valeur() is None and OUB in (n['Raison'] or '') and tache() is None,(valeur(),n)); verifier(q+" : et c'est dit",'Explorateur' in mots)
+if LOT=='accident2':
+    for i in range(2):
+        for nom,geste in((f'{i}a-lanceur arrêté net',lambda: dire(dedans('tuer','Depart.exe','1'))),(f'{i}b-tout arrêté net',lambda: dire(dedans('tuer','Depart.exe','1'),dedans('tuer','Barre.exe','1')))):
+            if reste()<230: dire('plus le temps :',nom); break
+            if not allumer_(): break
+            titre(nom); fermer_session(); bouchon('Thread.Sleep(600000);return 0;'); marques(); d=DEBUT[0]=time.time(); ouvrir_session(); attendre(lambda: any(x['nom'].lower()=='depart.exe' for x in processus()),15); time.sleep(4); verifier(nom+' : la valeur est déjà retirée',valeur() is None,valeur()); geste(); r=attendre_etat(a_windows,100); verifier(nom+" : l'Explorateur est là",r is not None,r); time.sleep(40); un_seul(nom,d); dire(valeur(),toutes_notes()); remettre()
 bilan(); fermer_session(); fin(); os._exit(0)

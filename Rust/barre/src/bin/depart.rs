@@ -4,7 +4,8 @@
 //!   Depart.exe --ouvrir-la-session   le travail de Windows seulement : ouvre la barre, attend la preuve qu'elle tient la place, sinon l'Explorateur
 //!   Depart.exe --travail ...         la suite, sous la garde d'un interpréteur de commandes (voir `depart::garde`)
 //!   Depart.exe --veiller-l-ouverture ouvert par la tâche planifiée, si `Barre.exe` n'a pas pu le faire (voir `veilleur.rs`)
-//!   Depart.exe --activer             0 fait ; 2 dossier, 3 un autre programme, 4 une règle, 5 pas pu écrire, 6 la barre ne remplace pas encore l'Explorateur
+//!   Depart.exe --activer             0 fait ; 2 dossier, 3 un autre programme, 4 une règle, 5 pas pu écrire, 6 la barre ne remplace pas encore l'Explorateur,
+//!                                    7 le planificateur de tâches refuse ou ne répond pas
 //!   Depart.exe --revenir             remet l'ouverture comme avant ; 0 fait
 //!   Depart.exe --etat                0 éteint, 1 allumé, 2 allumé mais pas prêt (la dernière ouverture n'a pas fini)
 //!   Depart.exe --programmes          les programmes du démarrage de la personne (voir `ouverture.rs`)
@@ -112,7 +113,7 @@ fn fin_nette(code: u32) {
 fn l_explorateur_seul() -> std::io::Result<Child> {
     sans_tuyaux(&mut Command::new(veilleur::dossier_de_windows().join("explorer.exe"))).spawn()
 }
-/// Les pannes que les essais provoquent, par la variable `OPTI_DEPART_PANNE` : « plante@retire », « fige@travail »... plusieurs avec des
+/// Les pannes que les essais provoquent, par la variable `OPTI_DEPART_PANNE` : « plante@retire », « fige@travail », « lent@travail »... plusieurs avec des
 /// virgules. Jamais dans la version donnée : là, cette fonction est vide et la variable n'est lue nulle part.
 #[cfg(feature = "scenario")]
 fn panne(ou: &str) {
@@ -125,6 +126,8 @@ fn panne(ou: &str) {
                 std::thread::sleep(Duration::from_secs(3600));
             },
             "panique" => panic!("essai"),
+            // Plus que `SIGNE`, moins que `PREPARER`.
+            "lent" => std::thread::sleep(Duration::from_secs(14)),
             _ => {}
         }
     }
@@ -193,6 +196,25 @@ fn attendre_la_preuve(mut b: Child) -> Fin {
             return Fin::Ratee("la barre n'a pas tenu la place à temps".into());
         }
         unsafe { WaitForSingleObject(HANDLE(b.as_raw_handle() as _), 60) };
+    }
+}
+/// `--travail` s'ouvre parfois après qu'on a cessé de l'attendre (un antivirus qui regarde l'interpréteur de commandes) : l'autre a pu tout finir,
+/// et une seconde barre ou un second Explorateur ferait du désordre.
+#[derive(Debug, PartialEq)]
+enum Tour {
+    AMoi,
+    /// Un bureau est déjà là, et personne n'a pris ce travail : il ne reste qu'à préparer la prochaine ouverture.
+    DejaTenue,
+    /// Un autre `Depart.exe` l'a pris, et finira ou a fini.
+    AUnAutre,
+}
+/// `a_lui` : ce travail n'a encore été pris par personne. Une nouvelle demande de Windows en pleine session, elle, n'est pas un retard.
+fn a_qui_le_tour(tenue: bool, premiere: bool, a_lui: impl FnOnce() -> bool) -> Tour {
+    match () {
+        _ if !premiere => Tour::AMoi,
+        _ if !a_lui() => Tour::AUnAutre,
+        _ if tenue => Tour::DejaTenue,
+        _ => Tour::AMoi,
     }
 }
 /// Un seul programme ouvre la session à la fois : l'interpréteur de commandes a pu ouvrir `--travail` juste quand on ne l'attendait plus.
@@ -274,6 +296,20 @@ enum Apres {
 /// Zéro seulement si un bureau est là : le nôtre ou celui de Windows. Tout autre code, et l'interpréteur de commandes ouvre l'Explorateur.
 fn ouvrir_la_session(l: &Lieux, etait_arme: bool, premiere: bool) -> i32 {
     let r = Racine::la_personne();
+    match a_qui_le_tour(veilleur::quelqu_un_tient(), premiere, || depart::ouverture().is_none_or(|n| depart::prendre_le_travail(r, n))) {
+        Tour::AMoi => {}
+        Tour::AUnAutre => {
+            l.noter("arrivé trop tard : un autre Depart.exe ouvre ou a ouvert la session");
+            return 0;
+        }
+        Tour::DejaTenue => {
+            encore(AU_PLUS);
+            depart::ne_pas_compter(r);
+            let arme = etait_arme && depart::armer(r);
+            l.noter(if arme { "un bureau est déjà là : rien à ouvrir, prêt pour la prochaine fois" } else { "un bureau est déjà là : rien à ouvrir" });
+            return 0;
+        }
+    }
     let _ = std::fs::create_dir_all(&l.donnees);
     let voulu = depart::est_voulu(r);
     // Lui d'abord, toujours : la valeur est déjà retirée, et le reste demande parfois un service de Windows qui n'est pas encore prêt.
@@ -401,5 +437,24 @@ fn activer(r: Racine, l: &Lieux) -> i32 {
         Err(depart::Refus::Autre) => 3,
         Err(depart::Refus::Regle) => 4,
         Err(depart::Refus::Ecriture | depart::Refus::Bloque) => 5,
+        Err(depart::Refus::Veilleur) => 7,
+    }
+}
+
+#[cfg(test)]
+mod essais {
+    use super::*;
+    #[test]
+    fn un_travail_en_retard_ne_recommence_rien() {
+        let f = depart::essais::Faux::nouveau("retard");
+        let r = f.0;
+        let prendre = |n| move || depart::prendre_le_travail(r, n);
+        assert_eq!(a_qui_le_tour(false, true, prendre(7)), Tour::AMoi, "le premier fait le travail");
+        assert_eq!(a_qui_le_tour(false, true, prendre(7)), Tour::AUnAutre, "fini par l'autre, et l'Explorateur s'ouvre encore");
+        assert_eq!(a_qui_le_tour(true, true, prendre(7)), Tour::AUnAutre, "fini par l'autre, et la barre est là");
+        assert_eq!(a_qui_le_tour(true, true, prendre(8)), Tour::DejaTenue, "un bureau est déjà là : la valeur reste à remettre");
+        for tenue in [true, false] {
+            assert_eq!(a_qui_le_tour(tenue, false, prendre(8)), Tour::AMoi, "l'interface a planté en pleine session : il faut bien la rouvrir");
+        }
     }
 }

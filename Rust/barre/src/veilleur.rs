@@ -113,11 +113,20 @@ pub fn tenue_par(barre: u32) -> bool {
 }
 pub fn l_explorateur_tient() -> bool {
     let f = unsafe { GetShellWindow() };
-    !f.is_invalid() && !marquee(f, w!("OptiMonor.Bureau")) && plateau(false).is_some_and(|b| unsafe { IsWindowVisible(b) }.as_bool())
+    !f.is_invalid() && !marquee(f, w!("OptiMonor.Bureau")) && plateau(false).is_some_and(|b| unsafe { IsWindowVisible(b) }.as_bool() && du_meme(programme(b), programme(f), chemin))
 }
-/// Un bureau et une barre sont là : les nôtres, ou ceux de Windows.
+/// Le programme de Windows à qui nous prêtons la place du bureau (voir `magasin`).
+pub fn hote() -> PathBuf {
+    dossier_de_windows().join("System32\\ShellAppRuntime.exe")
+}
+/// La barre de Windows est là, mais est-ce le bureau qui va avec ? Resté seul à la place du bureau, le programme prêté en donnerait l'illusion.
+pub fn du_meme(barre: u32, bureau: u32, chemin: impl Fn(u32) -> String) -> bool {
+    barre == bureau || !hote().as_os_str().eq_ignore_ascii_case(chemin(bureau))
+}
+/// Un bureau et une barre sont là : les nôtres, ou ceux de Windows. Tant que Paramètres ou une application du Store est ouverte, la place du
+/// bureau est prêtée à un programme de Windows (voir `magasin`) : notre barre, installée et qui répond, fait alors foi.
 pub fn quelqu_un_tient() -> bool {
-    l_explorateur_tient() || marquee(unsafe { GetShellWindow() }, w!("OptiMonor.Bureau")) && plateau(true).is_some()
+    l_explorateur_tient() || plateau(true).is_some() && (marquee(unsafe { GetShellWindow() }, w!("OptiMonor.Bureau")) || la_barre().is_some_and(|b| installee(programme(b)).is_some()))
 }
 
 // ------------------------------------------------------------- Ouvrir et arrêter ------
@@ -157,19 +166,56 @@ fn arreter(v: Vec<u32>) {
         }
     }
 }
-/// Plus aucune barre à nous, et rien de noté qui ferait rouvrir l'Explorateur une seconde fois par le secours.
+/// Plus aucune barre à nous, et rien de noté qui ferait rouvrir l'Explorateur une seconde fois par le secours. Le programme de Windows à qui nous
+/// avons prêté la place du bureau s'en va en dernier : à côté de lui, l'Explorateur n'ouvrirait qu'un dossier.
 pub fn tout_arreter(l: &Lieux) {
+    tout_arreter_avec(l, &hote());
+}
+fn tout_arreter_avec(l: &Lieux, hote: &Path) {
     let notes = l.donnees.join(format!("secours-{}.tsv", session()));
     for _ in 0..4 {
         // Le réglage de la barre de Windows qui attend d'être remis, lui, reste noté.
-        let garde: String = std::fs::read_to_string(&notes).unwrap_or_default().lines().filter(|x| x.starts_with("etat\t")).map(|x| format!("{x}\n")).collect();
-        let _ = if garde.is_empty() { std::fs::remove_file(&notes) } else { std::fs::write(&notes, garde) };
+        garder_les_notes(&notes, &["etat\t", "hote\t"]);
         let v = de_cette_session("Barre.exe", Some(&l.barre));
         if v.is_empty() {
             break;
         }
         arreter(v);
     }
+    if hote_note(&std::fs::read_to_string(&notes).unwrap_or_default()).is_none_or(|n| arreter_l_hote(n, hote)) {
+        garder_les_notes(&notes, &["etat\t"]);
+    }
+}
+fn garder_les_notes(notes: &Path, debuts: &[&str]) {
+    let garde: String = std::fs::read_to_string(notes).unwrap_or_default().lines().filter(|x| debuts.iter().any(|d| x.starts_with(d))).map(|x| format!("{x}\n")).collect();
+    let _ = if garde.is_empty() { std::fs::remove_file(notes) } else { std::fs::write(notes, garde) };
+}
+/// Son numéro et sa naissance, tels que la barre les a notés.
+pub fn hote_note(notes: &str) -> Option<(u32, u64)> {
+    let (pid, ne) = notes.lines().find_map(|l| l.strip_prefix("hote\t")?.split_once('\t'))?;
+    Some((pid.parse().ok()?, ne.parse().ok()?))
+}
+/// Seulement celui que la barre a ouvert et noté (`secours::noter_hote`) : son numéro, sa naissance et son fichier sont vérifiés, car Windows
+/// ressert les numéros. Vrai s'il n'y en a plus.
+pub fn arreter_l_hote((pid, ne): (u32, u64), hote: &Path) -> bool {
+    unsafe {
+        let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid) else { return naissance(pid) != ne };
+        let lui = naissance(pid) == ne && hote.as_os_str().eq_ignore_ascii_case(chemin(pid));
+        // Le code d'une fin voulue : Windows ne rouvre rien de lui-même.
+        let fini = !lui || TerminateProcess(p, 1).is_ok() && WaitForSingleObject(p, 2000) == WAIT_OBJECT_0;
+        let _ = CloseHandle(p);
+        fini
+    }
+}
+/// Zéro : il n'est plus là.
+fn naissance(pid: u32) -> u64 {
+    let mut t = [FILETIME::default(); 4];
+    let [a, b, c, d] = &mut t;
+    unsafe {
+        let Ok(p) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return 0 };
+        let _ = (GetProcessTimes(p, a, b, c, d), CloseHandle(p));
+    }
+    (t[0].dwHighDateTime as u64) << 32 | t[0].dwLowDateTime as u64
 }
 /// Le temps laissé à l'Explorateur pour tenir la place.
 const EXPLORATEUR: Duration = Duration::from_secs(60);
@@ -324,8 +370,8 @@ mod planificateur {
     fn nom(sid: &str) -> String {
         format!("Opti Monor - Ouverture de Windows {sid}")
     }
-    /// À part, et pas sans fin : ce service peut tarder juste après l'allumage, et l'ouverture de la session ne l'attend pas.
-    fn demander(quoi: impl FnOnce(&ITaskFolder, &str) -> Result<bool> + Send + 'static) -> bool {
+    /// À part, et pas sans fin : ce service peut tarder juste après l'allumage, et l'ouverture de la session ne l'attend pas. Rien : il ne répond pas.
+    fn demander(au_plus: Duration, quoi: impl FnOnce(&ITaskFolder, &str) -> Result<bool> + Send + 'static) -> Option<bool> {
         let (dire, entendre) = std::sync::mpsc::channel();
         let fil = std::thread::Builder::new().spawn(move || {
             let r = unsafe {
@@ -339,18 +385,19 @@ mod planificateur {
             };
             let _ = dire.send(r);
         });
-        fil.is_ok() && entendre.recv_timeout(Duration::from_secs(8)).is_ok_and(|r| r.unwrap_or(false))
+        fil.ok()?;
+        entendre.recv_timeout(au_plus).ok().map(|r| r.unwrap_or(false))
     }
-    pub fn la(depart: &str) -> bool {
+    pub fn la(depart: &str, au_plus: Duration) -> Option<bool> {
         let depart = depart.to_string();
-        demander(move |d, nom| unsafe {
+        demander(au_plus, move |d, nom| unsafe {
             let t = d.GetTask(&BSTR::from(nom))?;
             Ok(t.Enabled()?.as_bool() && est_la_bonne(&t.Xml()?.to_string(), &depart))
         })
     }
-    pub fn poser(depart: &str) -> bool {
+    pub fn poser(depart: &str, au_plus: Duration) -> Option<bool> {
         let chemin = depart.to_string();
-        demander(move |d, nom| unsafe {
+        demander(au_plus, move |d, nom| unsafe {
             let sid = depart::sid().unwrap_or_default();
             let xml = BSTR::from(tache(&sid, &chemin).unwrap_or_default());
             let vide = VARIANT::default();
@@ -359,43 +406,60 @@ mod planificateur {
             let mettre = |droits: &VARIANT| d.RegisterTask(&BSTR::from(nom), &xml, TASK_CREATE_OR_UPDATE.0, &vide, &vide, TASK_LOGON_INTERACTIVE_TOKEN, droits);
             mettre(&droits).or_else(|_| mettre(&vide))?;
             Ok(true)
-        }) && la(depart)
+        })
     }
     pub fn retirer() -> bool {
-        demander(|d, nom| unsafe {
+        demander(Duration::from_secs(8), |d, nom| unsafe {
             match d.DeleteTask(&BSTR::from(nom), 0) {
                 Err(e) if e.code() != ERROR_FILE_NOT_FOUND.to_hresult() => Err(e),
                 _ => Ok(true),
             }
-        })
+        }) == Some(true)
     }
 }
 #[cfg(test)]
 pub mod planificateur {
     use std::cell::{Cell, RefCell};
+    use std::time::Duration;
     thread_local! {
-        /// Ce que la fausse tâche ouvre, et si Windows la refuse.
+        /// Ce que la fausse tâche ouvre, si Windows la refuse, s'il ne répond pas, et combien de fois ce fil le lui a demandé.
         pub static TACHE: RefCell<Option<String>> = const { RefCell::new(None) };
         pub static REFUSE: Cell<bool> = const { Cell::new(false) };
+        pub static MUET: Cell<bool> = const { Cell::new(false) };
+        pub static DEMANDES: Cell<u32> = const { Cell::new(0) };
     }
-    pub fn la(depart: &str) -> bool {
-        TACHE.with(|t| t.borrow().as_deref() == Some(depart))
+    fn demander(quoi: impl FnOnce() -> bool) -> Option<bool> {
+        DEMANDES.set(DEMANDES.get() + 1);
+        (!MUET.get()).then(quoi)
     }
-    pub fn poser(depart: &str) -> bool {
-        !REFUSE.get() && {
-            TACHE.with(|t| *t.borrow_mut() = Some(depart.into()));
-            true
-        }
+    pub fn la(depart: &str, _: Duration) -> Option<bool> {
+        demander(|| TACHE.with(|t| t.borrow().as_deref() == Some(depart)))
+    }
+    pub fn poser(depart: &str, _: Duration) -> Option<bool> {
+        demander(|| {
+            if !REFUSE.get() {
+                TACHE.with(|t| *t.borrow_mut() = Some(depart.into()));
+            }
+            !REFUSE.get()
+        })
     }
     pub fn retirer() -> bool {
-        !REFUSE.get() && TACHE.with(|t| t.borrow_mut().take()).is_none_or(|_| true)
+        demander(|| !REFUSE.get() && TACHE.with(|t| t.borrow_mut().take()).is_none_or(|_| true)) == Some(true)
     }
 }
+/// Le temps laissé au planificateur, en tout, pour regarder, poser la tâche et la relire.
+const PLANIFIER: Duration = Duration::from_secs(16);
 /// Le veilleur est-il là pour ce dossier ? Sinon, il est posé. Faux : le réglage ne doit pas être allumé.
 pub fn assurer(depart: &str) -> bool {
-    planificateur::la(depart) || planificateur::poser(depart)
+    let debut = Instant::now();
+    let reste = || PLANIFIER.saturating_sub(debut.elapsed()).min(PLANIFIER / 2);
+    match planificateur::la(depart, reste()) {
+        Some(true) => true,
+        Some(false) => planificateur::poser(depart, reste()) == Some(true) && planificateur::la(depart, reste()) == Some(true),
+        None => false, // il ne répond pas : lui demander autre chose n'y ferait rien
+    }
 }
-/// Vrai s'il n'y a plus de tâche à nous.
+/// Vrai s'il n'y a plus de tâche à nous. Huit secondes au plus.
 pub fn retirer() -> bool {
     planificateur::retirer()
 }
@@ -452,6 +516,69 @@ mod essais {
         assert_eq!(vu(false, false, false, false, true), Vu::PasEncore);
         assert_eq!(vu(false, true, false, true, false), Vu::SOuvre);
     }
+    /// Pendant que Paramètres ou une application du Store est ouverte, la place du bureau est prêtée à un programme de Windows (voir `magasin`) :
+    /// le bureau n'a plus notre marque, mais la barre est là et répond. L'Explorateur ne doit pas s'ouvrir par-dessus.
+    #[test]
+    fn la_place_pretee_reste_tenue() {
+        use windows::Win32::System::StationsAndDesktops::*;
+        let fil = std::thread::spawn(|| unsafe {
+            let bureau = CreateDesktopW(&HSTRING::from(format!("OptiMonorEssai-pretee-{}", std::process::id())), None, None, DESKTOP_CONTROL_FLAGS(0), 0x1000_0000, None).unwrap();
+            SetThreadDesktop(bureau).unwrap();
+            unsafe extern "system" fn suite(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+                DefWindowProcW(f, m, w, l)
+            }
+            let ouvrir = |classe: PCWSTR, nom: PCWSTR| {
+                RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(suite), lpszClassName: classe, ..Default::default() });
+                CreateWindowExW(WS_EX_TOOLWINDOW, classe, nom, WS_POPUP, 0, 0, 10, 10, None, None, None, None).unwrap()
+            };
+            assert!(!quelqu_un_tient(), "rien du tout");
+            let plateau = ouvrir(w!("Shell_TrayWnd"), w!(""));
+            SetPropW(plateau, w!("OptiMonor.Plateau"), Some(HANDLE(1 as _))).unwrap();
+            assert!(!quelqu_un_tient(), "le plateau seul : ni bureau, ni barre");
+            let barre = ouvrir(w!("OptiMonor.Barre"), w!("Barre Opti Monor"));
+            assert!(!quelqu_un_tient(), "la barre s'ouvre encore");
+            SetPropW(barre, INSTALLEE, Some(HANDLE(1 as _))).unwrap();
+            assert!(!marquee(GetShellWindow(), w!("OptiMonor.Bureau")), "la place est prêtée");
+            assert!(quelqu_un_tient(), "la barre tient toujours la place");
+            let _ = DestroyWindow(plateau);
+            assert!(!quelqu_un_tient(), "elle a rendu la place");
+            let _ = DestroyWindow(barre);
+        });
+        fil.join().unwrap();
+    }
+    /// Le programme prêté s'arrête, s'il est bien celui que nous avons noté. Un autre, qui porte le même numéro ou le même nom, jamais.
+    #[test]
+    fn seul_le_programme_prete_et_note_s_arrete() {
+        use std::os::windows::process::CommandExt;
+        let d = std::env::temp_dir().join(format!("opti-hote-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let l = Lieux { depart: d.join("Depart.exe"), barre: d.join("Barre.exe"), donnees: d.clone() };
+        let notes = d.join(format!("secours-{}.tsv", session()));
+        // Un programme à nous, ouvert pour l'essai, sans fenêtre.
+        let hote = dossier_de_windows().join("System32\\PING.EXE");
+        let mut p = sans_tuyaux(Command::new(&hote).args(["-n", "60", "127.0.0.1"])).creation_flags(CREATE_NO_WINDOW.0).spawn().unwrap();
+        let (pid, ne) = (p.id(), naissance(p.id()));
+        assert!(ne > 0);
+        let noter = |ne: u64| std::fs::write(&notes, format!("interface\t1\netat\t2\nhote\t{pid}\t{ne}\n")).unwrap();
+        noter(ne + 1);
+        tout_arreter_avec(&l, &hote);
+        assert!(p.try_wait().unwrap().is_none(), "un autre programme a repris ce numéro");
+        noter(ne);
+        tout_arreter_avec(&l, &dossier_de_windows().join("System32\\ShellAppRuntime.exe"));
+        assert!(p.try_wait().unwrap().is_none(), "ce n'est pas ce fichier-là");
+        noter(ne);
+        tout_arreter_avec(&l, &hote);
+        assert_eq!(p.wait().unwrap().code(), Some(1), "arrêté, comme une fin voulue");
+        assert_eq!(std::fs::read_to_string(&notes).unwrap(), "etat\t2\n", "le réglage de Windows reste à remettre, le reste est oublié");
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    /// La barre de Windows, à côté du programme prêté resté à la place du bureau : l'Explorateur ne tient pas la place.
+    #[test]
+    fn le_programme_prete_n_est_pas_l_explorateur() {
+        let c = |pid| if pid == 7 { hote().to_string_lossy().to_uppercase() } else { "C:\\Windows\\explorer.exe".to_string() };
+        assert!(du_meme(5, 5, c) && du_meme(5, 6, c));
+        assert!(!du_meme(5, 7, c));
+    }
     /// La barre cachée par ses propres réglages est quand même « installée » ; une barre sans sa marque, ou d'un autre programme, non.
     #[test]
     fn une_barre_cachee_est_installee() {
@@ -464,7 +591,7 @@ mod essais {
                 DefWindowProcW(f, m, w, l)
             }
             let c = WNDCLASSW { lpfnWndProc: Some(suite), lpszClassName: w!("OptiMonor.Barre"), ..Default::default() };
-            assert!(RegisterClassW(&c) != 0);
+            RegisterClassW(&c); // peut-être déjà faite par l'essai d'à côté
             let moi = std::process::id();
             assert!(la_barre().is_none() && installee(moi).is_none(), "pas de fenêtre");
             let f = CreateWindowExW(WS_EX_TOOLWINDOW, w!("OptiMonor.Barre"), w!("Barre Opti Monor"), WS_POPUP, 0, 0, 10, 10, None, None, None, None).unwrap();

@@ -160,6 +160,8 @@ pub const M_DEPOT: u32 = WM_APP + 15;
 pub const DU_RESTE: usize = 1000;
 /// Un programme change son avancement ou sa pastille (`taches`).
 pub const M_TACHES: u32 = WM_APP + 18;
+/// « Ouvrir Windows sans l'Explorateur » a fini de s'allumer, ou n'a pas pu (`depart_panneau`).
+pub const M_DEPART: u32 = WM_APP + 22;
 /// La souris est-elle encore là ? Vérifié après un menu.
 pub const T_SOURIS_VIDE: usize = 1;
 /// Relire les fenêtres : posée par `evenements::bientot`, une seule fois pour toute une rafale.
@@ -398,19 +400,27 @@ fn accorder() -> Option<Result<()>> {
         if voulu && !remplacer::actif() {
             // Windows avait une barre sur chaque écran : la nôtre aussi.
             let partout = vient_d_etre_choisi && explorateur::barres().len() > 1;
-            let pris = remplacer::prendre(chef(), haut, libre, seul, &moniteurs(&b));
+            let accord = remplacer::prendre(chef(), haut, libre, seul, &moniteurs(&b));
+            if accord == remplacer::Accord::Bientot {
+                // Rien n'est décidé, ni écrit : cet essai-ci ne compte pas.
+                OUVERTE.store(vient_d_etre_choisi, Ordering::Relaxed);
+                unsafe { SetTimer(Some(chef()), T_GARDE, remplacer::REDEMANDER, None) };
+            }
+            let pris = accord == remplacer::Accord::Pris;
             if pris {
                 // Refait à chaque fois : le dossier d'Opti Monor a pu changer de place.
                 b[0].c.aide.demander(Demande::Raccourci(remplacer::raccourci().to_string_lossy().into_owned()));
             }
-            for b in b.iter_mut() {
-                b.reglages.mettre(Champ::Remplacer, pris as i32);
-                if partout && pris {
-                    b.reglages.mettre(Champ::Tous, 1);
+            if let Some(oui) = accord.a_garder() {
+                for b in b.iter_mut() {
+                    b.reglages.mettre(Champ::Remplacer, oui as i32);
+                    if partout && pris {
+                        b.reglages.mettre(Champ::Tous, 1);
+                    }
                 }
-            }
-            if let Err(e) = b[0].reglages.garder() {
-                noter(&format!("réglages non gardés : {e}"));
+                if let Err(e) = b[0].reglages.garder() {
+                    noter(&format!("réglages non gardés : {e}"));
+                }
             }
             replacer = pris;
             if pris {
@@ -1483,6 +1493,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             return LRESULT(0);
         }
         M_SECOURS => return fait("secours", accorder()),
+        M_DEPART => return fait("ouverture de Windows", toutes(|b| b.replacer_panneau())),
         M_BUREAU if premier => {
             if w.0 == bureau::PLUS_D_HOTE {
                 magasin::mort();
@@ -2055,7 +2066,9 @@ fn main() {
     }
     if let Some(n) = args.iter().position(|a| a == "--secours") {
         let lire = |i: usize| args.get(n + i).and_then(|a| a.parse::<isize>().ok()).unwrap_or(0);
-        return secours::garder(lire(1) as u32, lire(2), lire(3) as u32);
+        secours::garder(lire(1) as u32, lire(2), lire(3) as u32);
+        depart_panneau::finir(Duration::from_secs(9));
+        return;
     }
     let _commande = ["--quitter", "--rendre", "--etat", "--remplacer"].iter().any(|c| demande(c)).then(|| unsafe { CreateMutexW(None, false, &HSTRING::from(format!("{COMMANDE}{}", std::process::id()))) });
     let code = if demande("--quitter") {
@@ -2072,6 +2085,8 @@ fn main() {
         })
     };
     if let Some(c) = code {
+        // La tâche planifiée de « Ouvrir Windows sans l'Explorateur » se retire à part : ce programme finit ça avant de se fermer.
+        depart_panneau::finir(Duration::from_secs(9));
         std::process::exit(c);
     }
     let sans_lui = demande("--sans-explorateur");

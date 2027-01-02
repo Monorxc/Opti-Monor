@@ -415,19 +415,23 @@ pub fn rendre() {
 }
 /// La même chose depuis n'importe lequel de nos programmes, d'après ce qui a été noté. Seulement celui que nous avons ouvert.
 pub fn ecarter() -> bool {
-    let Some((pid, ne)) = secours::hote_note() else { return true };
-    let lui = fenetres::chemin(pid).is_some_and(|c| programme().as_os_str().eq_ignore_ascii_case(&c)) && crate::ancien::ne_le(pid) == ne;
-    let fini = !lui || interface::le_vrai_bureau() && unsafe {
-        OpenProcess(PROCESS_TERMINATE | PROCESS_SYNCHRONIZE, false, pid).is_ok_and(|p| {
-            let r = TerminateProcess(p, bureau::FIN_VOULUE as u32).is_ok() && WaitForSingleObject(p, 3000) == WAIT_OBJECT_0;
-            let _ = CloseHandle(p);
-            r
-        })
-    };
+    ecarter_si(interface::le_vrai_bureau(), &programme())
+}
+fn ecarter_si(permis: bool, programme: &std::path::Path) -> bool {
+    let Some(n) = secours::hote_note() else { return true };
+    let fini = permis && crate::veilleur::arreter_l_hote(n, programme);
     if fini {
         secours::noter_hote(None);
     }
     fini
+}
+/// Une barre s'ouvre pour une place vide : l'est-elle ? Celle d'avant, arrêtée d'un coup, y a peut-être laissé le programme prêté : il s'en va.
+/// `barre_la` : une autre barre est ouverte, et s'en sert.
+pub fn liberer_la_place(vide: impl Fn() -> bool, barre_la: bool) -> bool {
+    liberer(vide, barre_la, ecarter)
+}
+fn liberer(vide: impl Fn() -> bool, barre_la: bool, ecarter: impl FnOnce() -> bool) -> bool {
+    vide() || !barre_la && secours::hote_note().is_some() && ecarter() && crate::explorateur::patienter(1000, None, vide)
 }
 
 // ------------------------------------------------- Lesquelles en ont besoin ? ------
@@ -520,6 +524,27 @@ fn du_manifeste(m: &str, application: &str) -> bool {
 #[cfg(test)]
 mod essais {
     use super::*;
+    /// Le 02/01/2027, sur une vraie machine : la barre arrêtée pendant que Paramètres était ouvert, le programme prêté gardait la place, et aucune
+    /// autre barre ne la reprenait. Un programme à nous, sans fenêtre, joue son rôle.
+    #[test]
+    fn une_barre_neuve_reprend_la_place_pretee_par_une_disparue() {
+        use std::os::windows::process::CommandExt;
+        let faux = crate::veilleur::dossier_de_windows().join("System32\\PING.EXE");
+        let p = RefCell::new(Command::new(&faux).args(["-n", "60", "127.0.0.1"]).stdin(Stdio::null()).stdout(Stdio::null()).creation_flags(0x0800_0000).spawn().unwrap());
+        let vide = || p.borrow_mut().try_wait().unwrap().is_some();
+        let (pid, ecarter) = (p.borrow().id(), || ecarter_si(true, &faux));
+        secours::noter_hote(None);
+        assert!(!liberer(vide, false, ecarter) && !vide(), "pas noté : il n'est pas à nous");
+        secours::noter_hote(Some((pid, crate::ancien::ne_le(pid) + 1)));
+        assert!(!liberer(vide, false, ecarter) && !vide(), "un autre programme a repris ce numéro");
+        secours::noter_hote(Some((pid, crate::ancien::ne_le(pid))));
+        // Ce qui repart de zéro à l'ouverture ne l'oublie pas, tant qu'il est là.
+        secours::session_neuve();
+        assert!(!liberer(vide, true, ecarter) && !vide(), "une autre barre s'en sert");
+        assert!(!ecarter_si(false, &faux) && secours::hote_note().is_some(), "pas arrêté : il reste noté, pour un autre essai");
+        assert!(liberer(vide, false, ecarter) && vide(), "la place est libre");
+        assert_eq!(secours::hote_note(), None);
+    }
     #[test]
     fn les_programmes_ordinaires_n_en_ont_pas_besoin() {
         let m = r#"<Package><Applications>

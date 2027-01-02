@@ -54,7 +54,7 @@ n'est gardé par Windows, sauf « se cacher toute seule » quand la nôtre est e
 | La barre plante ou est arrêtée de force | la barre de Windows revient, puis la nôtre se rouvre |
 | Deuxième fois en cinq minutes | la barre de Windows reste, `Remplacer` repasse à 0 |
 | La barre se fige | le secours l'arrête au bout de 10 à 15 secondes, puis comme un plantage |
-| Le secours est arrêté | la barre en rouvre un, ou réessaie une seconde après si ça rate ; après cinq fois en une minute, elle rend la place. Quand Windows s'arrête, elle n'y touche pas |
+| Le secours est arrêté, ou tarde à s'ouvrir la première fois | la barre en rouvre un, ou réessaie une seconde après si ça rate ; après cinq fois en une minute, elle rend la place. Quand Windows s'arrête, elle n'y touche pas |
 | La barre est arrêtée par « arrêter l'arborescence » | le secours n'en fait pas partie : il reste et fait son travail |
 | Les deux sont arrêtés d'un coup (antivirus, `taskkill /IM Barre.exe`) | plus personne ne peut agir : rouvrir la barre, le raccourci, ou redémarrer l'Explorateur |
 | L'Explorateur est figé ou absent | tout reste en place, un essai toutes les deux secondes, sans limite, jusqu'à ce qu'il réponde |
@@ -88,6 +88,9 @@ s'allume pas.
 | `Depart.exe` arrêté net ensuite | l'interpréteur de commandes ouvre l'Explorateur |
 | L'interpréteur de commandes est bloqué | `Depart.exe` continue sans lui |
 | La barre manque, plante, est refusée ou ne répond pas | l'Explorateur s'ouvre ; un autre essai la fois suivante |
+| Paramètres ou une application du Store est ouverte quand la tâche regarde | la place du bureau est prêtée à un programme de Windows : la barre, installée et qui répond, suffit. Il n'est arrêté que si l'Explorateur doit vraiment revenir, et seulement celui que la barre a noté |
+| Le planificateur de tâches de Windows ne répond pas | le réglage ne s'allume pas, et le dit ; l'éteindre marche quand même tout de suite, et la tâche part plus tard. La barre n'attend jamais |
+| `--travail` arrive quand l'autre a déjà ouvert la session | il s'en va sans rien ouvrir |
 | La barre est réglée pour se cacher | ce n'est pas une panne : elle dit elle-même quand elle est installée |
 | Deux ouvertures ratées de suite | tout est rendu à Windows, et le panneau le dit |
 | Le PC s'éteint au milieu | l'ouverture suivante est celle de Windows |

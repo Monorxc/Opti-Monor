@@ -37,6 +37,16 @@ enum Devant {
     Personne,
     UneAutre,
 }
+/// Un jeu qui se réduit laisse passer devant ce qui reste : souvent notre barre ou notre bureau. La personne n'a rien choisi, c'est comme s'il n'y
+/// avait personne. Sauf si elle vient d'ouvrir notre menu : là, c'est elle.
+fn qui(elle: bool, devant: Option<HWND>, menu: bool) -> Devant {
+    match devant {
+        _ if elle => Devant::Elle,
+        None => Devant::Personne,
+        Some(d) if !menu && (fenetres::a_nous(d) || crate::interface::a_nous(d)) => Devant::Personne,
+        Some(_) => Devant::UneAutre,
+    }
+}
 #[derive(Default)]
 pub struct Demandee {
     f: isize,
@@ -261,11 +271,7 @@ impl Barre {
             return Ok(());
         }
         let (f, avant) = (fenetres::h(d.f), d.attentes);
-        let devant = match () {
-            _ if est_devant(d.f) => Devant::Elle,
-            _ if unsafe { GetForegroundWindow() }.is_invalid() => Devant::Personne,
-            _ => Devant::UneAutre,
-        };
+        let devant = qui(est_devant(d.f), Some(unsafe { GetForegroundWindow() }).filter(|d| !d.is_invalid()), self.recherche.p.ouverte);
         if d.regarder(devant, || repond(f)) {
             fenetres::montrer(d.f);
             donner_le_clavier(f);
@@ -301,6 +307,33 @@ mod essais {
                 None => return (d.redites, d.bien > 1, t),
             }
         }
+    }
+    /// Notre barre ou notre bureau passe devant pendant que le jeu reprend l'écran : on continue de l'attendre, sans le bousculer.
+    #[test]
+    fn nos_fenetres_devant_comptent_pour_personne() {
+        use windows::core::w;
+        use windows::Win32::Foundation::{HANDLE, LPARAM, LRESULT, WPARAM};
+        use windows::Win32::System::StationsAndDesktops::*;
+        let fil = std::thread::spawn(|| unsafe {
+            let bureau = CreateDesktopW(&windows::core::HSTRING::from(format!("OptiMonorEssai-devant-{}", std::process::id())), None, None, DESKTOP_CONTROL_FLAGS(0), 0x1000_0000, None).unwrap();
+            SetThreadDesktop(bureau).unwrap();
+            unsafe extern "system" fn suite(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+                DefWindowProcW(f, m, w, l)
+            }
+            RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(suite), lpszClassName: w!("OptiMonor.EssaiDevant"), ..Default::default() });
+            let notre = CreateWindowExW(WS_EX_TOOLWINDOW, w!("OptiMonor.EssaiDevant"), w!(""), WS_POPUP, 0, 0, 10, 10, None, None, None, None).unwrap();
+            // Celle d'un autre programme : le bureau de Windows ; puis la même, avec la marque de notre bureau, qui est lui aussi un programme à part.
+            let autre = GetDesktopWindow();
+            assert!(!fenetres::a_nous(autre));
+            let vu = |elle, d, menu| match qui(elle, d, menu) { Devant::Elle => "elle", Devant::Personne => "personne", Devant::UneAutre => "une autre" };
+            assert_eq!([vu(true, Some(autre), false), vu(false, None, false), vu(false, Some(autre), false)], ["elle", "personne", "une autre"]);
+            assert_eq!([vu(false, Some(notre), false), vu(false, Some(notre), true)], ["personne", "une autre"], "notre barre ; et notre menu, ouvert par la personne");
+            assert!(!crate::interface::a_nous(notre));
+            SetPropW(notre, w!("OptiMonor.Bureau"), Some(HANDLE(1 as _))).unwrap();
+            assert!(crate::interface::a_nous(notre) && vu(false, Some(notre), false) == "personne");
+            let _ = DestroyWindow(notre);
+        });
+        fil.join().unwrap();
     }
     /// Le 01/01/2027 : aucune fenêtre devant, cinq demandes de plus en moins d'une seconde, puis l'abandon.
     #[test]

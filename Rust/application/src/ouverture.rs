@@ -22,6 +22,7 @@ pub const TEXTES: &[(&str, &str)] = &[
     ("« Ouvrir Windows sans l'Explorateur » n'a pas pu être éteint. Éteins-le dans les réglages de la barre, « Écrans », puis recommence", "\"Open Windows without Explorer\" could not be turned off. Turn it off in the taskbar settings, \"Displays\", then try again"),
     ("« Ouvrir Windows sans l'Explorateur » est éteint depuis la mise à jour : %1. Il est dans les réglages de la barre, « Écrans », quand elle a la place de celle de Windows.", "\"Open Windows without Explorer\" has been off since the update: %1. It is in the taskbar settings, \"Displays\", when it has the place of the Windows one."),
     ("« Ouvrir Windows sans l'Explorateur » est encore éteint depuis la mise à jour : la barre n'a pas repris la place de l'Explorateur à temps. Opti Monor réessaiera à sa prochaine ouverture.", "\"Open Windows without Explorer\" is still off since the update: the taskbar did not take Explorer's place in time. Opti Monor will try again the next time it opens."),
+    ("« Ouvrir Windows sans l'Explorateur » est encore éteint depuis la mise à jour : les tâches planifiées de Windows, dont il a besoin, ne répondent pas pour l'instant. Opti Monor réessaiera à sa prochaine ouverture.", "\"Open Windows without Explorer\" is still off since the update: Windows scheduled tasks, which it needs, are not responding for now. Opti Monor will try again the next time it opens."),
     ("la barre ne remplace plus l'Explorateur", "the taskbar no longer replaces Explorer"),
     ("« Ouvrir Windows sans l'Explorateur » n'a pas marché à cette ouverture, peut-être à cause d'un antivirus. Il est éteint : l'Explorateur ouvre de nouveau ta session.", "\"Open Windows without Explorer\" did not work this time, maybe because of an antivirus. It is off: Explorer opens your session again."),
     ("Opti Monor doit être dans un dossier de ce PC, sans signe spécial dans son nom", "Opti Monor must be in a folder on this PC, with no special character in its name"),
@@ -44,6 +45,16 @@ const OUBLIEE: &str = "Depart.exe n'a pas fait son travail";
 /// La barre a mis jusqu'à 64 secondes à prendre la place sur les machines d'essai.
 const PATIENCE: Duration = Duration::from_secs(240);
 const PAUSE: Duration = Duration::from_secs(2);
+/// Ce que `Monde::depart` rend quand `Depart.exe` s'est ouvert, mais n'a pas fini à temps : il a été arrêté.
+const TROP_LONG: i32 = i32::MIN;
+/// Le temps laissé à `Depart.exe`. Il pose et retire une tâche planifiée, et ce service de Windows répond parfois après de longues secondes.
+fn patience(quoi: &str) -> Duration {
+    Duration::from_secs(match quoi {
+        "--activer" => 30,
+        "--revenir" => 20,
+        _ => 10,
+    })
+}
 
 /// Un seul à la fois : rien ne se rallume pendant que les fichiers changent, ni pendant qu'Opti Monor se retire.
 static SEUL: Mutex<()> = Mutex::new(());
@@ -55,7 +66,7 @@ pub fn seul() -> MutexGuard<'static, ()> {
 pub trait Monde {
     /// `Depart.exe` est-il là ?
     fn present(&self) -> bool;
-    /// Sa réponse. Rien : absent, refusé par Windows, ou arrêté parce qu'il ne répondait pas.
+    /// Sa réponse, ou `TROP_LONG`. Rien : absent, ou refusé par Windows.
     fn depart(&mut self, quoi: &str) -> Option<i32>;
     fn lire(&self, cle: &str, nom: &str) -> Option<Reg>;
     fn ecrire(&mut self, cle: &str, nom: &str, v: &Reg) -> Rendu<()>;
@@ -181,6 +192,7 @@ pub fn avant_la_mise_a_jour(m: &mut dyn Monde) -> Rendu<()> {
 /// tarde trop : la note reste, et ce sera refait à la prochaine ouverture d'Opti Monor.
 pub fn rallumer(m: &mut dyn Monde) -> Option<String> {
     let mut debut = m.heure();
+    let mut planificateur_muet = false;
     loop {
         m.a_rallumer()?;
         let tient = m.barre_tient();
@@ -202,6 +214,14 @@ pub fn rallumer(m: &mut dyn Monde) -> Option<String> {
                         return None;
                     }
                     Some(6) => None, // pas encore
+                    // Le planificateur de tâches de Windows. Arrêté au milieu, `Depart.exe` en a peut-être laissé une moitié : elle s'en va, et la note
+                    // suit, sinon ce serait pris pour un choix de la personne.
+                    Some(7 | TROP_LONG) => {
+                        planificateur_muet = true;
+                        let _ = rendre(m);
+                        let _ = m.noter(Some(m.marque()));
+                        None
+                    }
                     Some(2) => Some("Opti Monor doit être dans un dossier de ce PC, sans signe spécial dans son nom"),
                     Some(3) => Some("un autre programme ouvre ta session"),
                     Some(4) => Some("ce PC est réglé par une entreprise, une école ou un autre outil"),
@@ -213,6 +233,9 @@ pub fn rallumer(m: &mut dyn Monde) -> Option<String> {
             };
             let fini = m.heure().saturating_sub(debut) >= PATIENCE;
             if fini && pourquoi.is_none() && m.veut_la_barre() {
+                if planificateur_muet {
+                    return Some(t("« Ouvrir Windows sans l'Explorateur » est encore éteint depuis la mise à jour : les tâches planifiées de Windows, dont il a besoin, ne répondent pas pour l'instant. Opti Monor réessaiera à sa prochaine ouverture."));
+                }
                 return Some(t("« Ouvrir Windows sans l'Explorateur » est encore éteint depuis la mise à jour : la barre n'a pas repris la place de l'Explorateur à temps. Opti Monor réessaiera à sa prochaine ouverture."));
             }
             if let Some(p) = pourquoi.or(fini.then_some("la barre ne remplace plus l'Explorateur")) {
@@ -324,10 +347,13 @@ fn ouvertures() -> Vec<u64> {
     }
     v
 }
-/// Sans fenêtre, dix secondes au plus. Trop long : arrêté, pour qu'il ne change rien après coup.
+/// Sans fenêtre, et pas sans fin. Trop long : arrêté, pour qu'il ne change rien après coup.
 fn demander(exe: &std::path::Path, quoi: &str) -> std::io::Result<Option<i32>> {
+    demander_avant(exe, quoi, patience(quoi))
+}
+fn demander_avant(exe: &std::path::Path, quoi: &str, au_plus: Duration) -> std::io::Result<Option<i32>> {
     let mut p = std::process::Command::new(exe).arg(quoi).current_dir(exe.parent().unwrap_or(exe)).creation_flags(0x0800_0000).spawn()?;
-    let fin = Instant::now() + Duration::from_secs(10);
+    let fin = Instant::now() + au_plus;
     loop {
         if let Some(s) = p.try_wait()? {
             return Ok(s.code());
@@ -335,7 +361,7 @@ fn demander(exe: &std::path::Path, quoi: &str) -> std::io::Result<Option<i32>> {
         if Instant::now() > fin {
             let _ = p.kill();
             let _ = p.wait();
-            return Ok(None);
+            return Ok(Some(TROP_LONG));
         }
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -428,8 +454,12 @@ mod essais {
                 return None;
             }
             self.demandes.push(quoi.into());
-            if let Some(c) = self.forces.get(quoi) {
-                return *c;
+            if let Some(c) = self.forces.get(quoi).copied() {
+                // Arrêté au milieu, il avait déjà écrit ce que la personne veut, sans la valeur : ce n'est pas « allumé ».
+                if (quoi, c) == ("--activer", Some(TROP_LONG)) {
+                    self.mettre(NOTES, "Voulu", Some(Reg::Mot(1)));
+                }
+                return c;
             }
             Some(match quoi {
                 "--etat" => if !voulu(self) { 0 } else if tient_la_session(self) { 1 } else { 2 },
@@ -674,6 +704,32 @@ mod essais {
         f.eteindre();
         f.tient_a = Some(Duration::ZERO);
         assert_eq!((a_l_ouverture(&mut f), f.note, f.shell()), (None, None, None));
+    }
+    /// Le planificateur de tâches de Windows refuse, ou ne répond pas : ni l'antivirus ni la personne n'y sont pour rien, et ce sera réessayé.
+    #[test]
+    fn planificateur_muet_rien_n_est_perdu() {
+        crate::langue::forcer(None);
+        for reponse in [7, TROP_LONG] {
+            let mut f = Faux::allume(true);
+            avant_la_mise_a_jour(&mut f).unwrap();
+            f.forces.insert("--activer", Some(reponse));
+            let s = a_l_ouverture(&mut f).unwrap();
+            assert!(s.contains("tâches planifiées") && s.contains("réessaiera") && !s.contains("antivirus"), "{s}");
+            assert!(f.note.is_some() && f.shell().is_none() && !voulu(&f));
+            // Il répond de nouveau : rallumé.
+            f.forces.clear();
+            assert_eq!(a_l_ouverture(&mut f), None);
+            assert!(tient_la_session(&f) && f.note.is_none());
+        }
+    }
+    /// Lent n'est pas absent : il est arrêté, et c'est dit autrement. Un programme de Windows joue son rôle.
+    #[test]
+    fn lent_n_est_pas_absent() {
+        assert!(patience("--activer") == Duration::from_secs(30) && patience("--revenir") > Duration::from_secs(16) && patience("--etat") == Duration::from_secs(10));
+        let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join("System32");
+        // Trois secondes à lui seul.
+        assert_eq!(demander_avant(&windows.join("PING.EXE"), "127.0.0.1", Duration::from_millis(400)).unwrap(), Some(TROP_LONG));
+        assert!(demander_avant(&windows.join("pas-la.exe"), "x", Duration::from_millis(400)).is_err());
     }
     /// `Depart.exe` s'ouvre, puis plante avant d'avoir rien fait : la personne ouvre Opti Monor comme elle peut, et c'est réparé.
     #[test]

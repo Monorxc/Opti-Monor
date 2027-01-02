@@ -146,6 +146,19 @@ if act=='installer': r=installer()
 if act=='clics': r=clics()
 if act=='store': r=ouvrir_de_loin()
 if act=='ouvrir': os.startfile(P_['quoi']); r=attendre(lambda: [texte(f) for f in cadres()],30)
+if act=='cadres': attendre(cadres,20); r=[texte(f) for f in cadres()]
+if act=='fermer_cadres': r=[(texte(f),u.PostMessageW(f,0x10,0,0)) for f in cadres()]; attendre(lambda: not cadres(),8)
+if act=='jeu':
+    # Un jeu en plein écran : il se réduit quand il perd la main, et n'écoute rien pendant 2,5 s quand on y revient.
+    JEU="import tkinter as t,time\nr=t.Tk();r.title('essai-jeu');r.configure(bg='#204060');r.attributes('-fullscreen',1,'-topmost',1);S=[0]\ndef perdu(e):\n    if e.widget is r and S[0]==0: S[0]=1;r.attributes('-topmost',0);r.iconify()\ndef revenu(e):\n    if e.widget is r and S[0]==1 and r.state()!='iconic': S[0]=2;time.sleep(2.5);r.after(300,lambda:S.__setitem__(0,0))\nr.bind('<FocusOut>',perdu);r.bind('<FocusIn>',revenu);r.bind('<Map>',revenu);r.after(30000,r.destroy);r.focus_force();r.mainloop()"
+    AUTRE="import tkinter as t\nr=t.Tk();r.title('essai-autre');r.geometry('500x300+100+100');r.after(30000,r.destroy);r.focus_force();r.mainloop()"
+    la=lambda n: next((f for f in fenetres(False) if texte(f)==n),None); q=[S.Popen([sys.executable,'-c',JEU],stdin=S.DEVNULL,creationflags=8)]; attendre(lambda: la('essai-jeu'),15); time.sleep(1.5); q.append(S.Popen([sys.executable,'-c',AUTRE],stdin=S.DEVNULL,creationflags=8)); attendre(lambda: la('essai-autre'),15); time.sleep(1.5)
+    u.SetForegroundWindow.argtypes=[H]; u.keybd_event(0x87,0,0,0); u.keybd_event(0x87,0,2,0); u.SetForegroundWindow(la('essai-autre')); time.sleep(1.5); depart_=texte(u.GetForegroundWindow()); u.keybd_event(0x12,0,0,0); time.sleep(.05); u.keybd_event(9,0,0,0); time.sleep(.05); u.keybd_event(9,0,2,0); time.sleep(.35); u.keybd_event(0x12,0,2,0); d=time.time(); suite=[]
+    while time.time()-d<10:
+        f=u.GetForegroundWindow(); n='aucune' if not f else 'jeu' if f==la('essai-jeu') else 'autre' if f==la('essai-autre') else classe(f)
+        if not suite or suite[-1][1]!=n: suite.append((round(time.time()-d,2),n))
+        time.sleep(.01)
+    r=dict(depart=depart_,suite=suite,fin=suite[-1][1],reduit=bool(u.IsIconic(la('essai-jeu')))); [x.kill() for x in q]
 if act=='protocoles': r=[x for x in P_['noms'] if protocole(x)]
 if act=='gestionnaire': r=gestionnaire()
 if act=='registre': r=registre()

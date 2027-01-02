@@ -148,6 +148,8 @@ pub enum Refus {
     Bloque,
     /// Windows n'a pas voulu l'écrire.
     Ecriture,
+    /// Le planificateur de tâches de Windows refuse notre tâche ou ne répond pas : sans elle, rien ne surveille l'ouverture.
+    Veilleur,
 }
 /// Ce qui est propre à ce PC, lu par `verifier_le_pc`.
 #[derive(Clone, Default)]
@@ -193,11 +195,11 @@ pub fn activer(r: Racine, depart: &str, pc: &Pc) -> std::result::Result<(), Refu
         }
     }
     let notes = r.noter(w!("Rates"), None) && r.noter(w!("Raison"), None) && r.noter(w!("Ligne"), Some(&Valeur::texte(&ligne(depart)))) && r.noter(w!("Voulu"), Some(&Valeur::nombre(1)));
-    if notes && armer(r) {
-        return Ok(());
+    let fait = if notes { armer_ou_pourquoi(r) } else { Err(Refus::Ecriture) };
+    if fait.is_err() {
+        revenir(r);
     }
-    revenir(r);
-    Err(Refus::Ecriture)
+    fait
 }
 /// La personne l'a-t-elle demandé ? Vrai aussi pendant l'ouverture, quand la valeur est retirée.
 pub fn est_voulu(r: Racine) -> bool {
@@ -214,16 +216,26 @@ pub fn est_arme(r: Racine) -> bool {
 /// Remet notre ligne, si la personne le veut toujours et si personne d'autre n'a pris la place entre-temps. Jamais sans le veilleur : un
 /// outil de nettoyage a pu retirer sa tâche.
 pub fn armer(r: Racine) -> bool {
-    let libre = r.lire(WINLOGON, SHELL).is_none_or(|v| a_nous(&v.en_texte()) || celle_de_windows(&v.en_texte()));
-    let Some(l) = r.note(w!("Ligne")).filter(|_| est_voulu(r) && libre) else { return false };
+    armer_ou_pourquoi(r).is_ok()
+}
+fn armer_ou_pourquoi(r: Racine) -> std::result::Result<(), Refus> {
+    let libre = || r.lire(WINLOGON, SHELL).is_none_or(|v| a_nous(&v.en_texte()) || celle_de_windows(&v.en_texte()));
+    let l = r.note(w!("Ligne")).filter(|_| est_voulu(r) && libre()).ok_or(Refus::Ecriture)?;
     // Noté d'abord : ce qui a peut-être été posé devra être retiré.
-    if !r.noter(w!("Veilleur"), Some(&Valeur::nombre(1))) || !programme_de(&l.en_texte()).is_some_and(|d| veilleur::assurer(&d)) {
-        return false;
+    if !r.noter(w!("Veilleur"), Some(&Valeur::nombre(1))) {
+        return Err(Refus::Ecriture);
+    }
+    if !programme_de(&l.en_texte()).is_some_and(|d| veilleur::assurer(&d)) {
+        return Err(Refus::Veilleur);
+    }
+    // Le planificateur a pu prendre des secondes : la personne a pu l'éteindre pendant ce temps.
+    if !est_voulu(r) || !libre() {
+        return Err(Refus::Ecriture);
     }
     if let Some(n) = ouverture() {
         marquer(r, w!("Armee"), n);
     }
-    r.mettre(WINLOGON, SHELL, Some(&l))
+    if r.mettre(WINLOGON, SHELL, Some(&l)) { Ok(()) } else { Err(Refus::Ecriture) }
 }
 /// Le `Depart.exe` que nomme notre ligne.
 fn programme_de(ligne: &str) -> Option<String> {
@@ -235,25 +247,42 @@ pub fn desarmer(r: Racine) -> bool {
 }
 /// « Revenir comme avant », pour de bon. Vrai si rien de nous ne reste dans l'ouverture de Windows.
 pub fn revenir(r: Racine) -> bool {
+    let fait = rendre_la_valeur(r);
+    if fait {
+        congedier_le_veilleur(r);
+    }
+    fait
+}
+/// Le registre seulement : fait tout de suite, sans rien demander au planificateur. La tâche part ensuite, avec `congedier_le_veilleur`.
+pub fn rendre_la_valeur(r: Racine) -> bool {
     let fait = desarmer(r);
     if fait {
         for n in [w!("Voulu"), w!("Ligne"), w!("Avant"), w!("Rates")] {
             r.noter(n, None);
         }
-        // En dernier : tant que la valeur est là, le veilleur reste. Pas retiré cette fois, il s'en va de lui-même à la prochaine ouverture.
-        if r.note(w!("Veilleur")).is_some() && veilleur::retirer() {
-            r.noter(w!("Veilleur"), None);
-        }
     }
     fait
+}
+/// La tâche est-elle encore à retirer ?
+pub fn veilleur_a_congedier(r: Racine) -> bool {
+    !est_voulu(r) && !est_arme(r) && r.note(w!("Veilleur")).is_some()
+}
+/// Tant que la valeur est là, le veilleur reste. Pas retiré cette fois, il s'en va de lui-même à la prochaine ouverture. Prend parfois des secondes.
+pub fn congedier_le_veilleur(r: Racine) {
+    if veilleur_a_congedier(r) && veilleur::retirer() {
+        r.noter(w!("Veilleur"), None);
+    }
 }
 /// La personne l'éteint elle-même : ce qui n'allait pas avant ne la regarde plus.
 pub fn eteindre(r: Racine) -> bool {
     let fait = revenir(r);
     if fait {
-        r.noter(w!("Raison"), None);
+        oublier_la_raison(r);
     }
     fait
+}
+pub fn oublier_la_raison(r: Racine) {
+    r.noter(w!("Raison"), None);
 }
 
 // ------------------------------------------------------- Les ouvertures ratées ------
@@ -384,6 +413,10 @@ fn marquee(r: Racine, quoi: PCWSTR, ici: &[u64]) -> bool {
 /// bureau plante ; ce n'est alors plus une ouverture, et la personne a déjà ses programmes.
 pub fn commence(r: Racine, ouverture: u64) -> bool {
     marquer(r, w!("Ouverte"), ouverture)
+}
+/// Un seul programme ouvre la session, même si l'autre arrive quand le travail est déjà fini. Vrai pour le premier.
+pub fn prendre_le_travail(r: Racine, ouverture: u64) -> bool {
+    marquer(r, w!("Travail"), ouverture)
 }
 pub fn a_commence(r: Racine, ici: &[u64]) -> bool {
     marquee(r, w!("Ouverte"), ici)
@@ -575,6 +608,32 @@ pub mod essais {
         assert!(revenir(r) && !oubliee(r, &ici) && shell(r).is_none());
         assert_eq!(raison(r).as_deref(), Some(OUBLIEE), "la raison reste, pour le dire");
     }
+    /// Le planificateur peut mettre des secondes à répondre : rendre l'ouverture à Windows ne l'attend pas, et ne l'interroge même pas.
+    #[test]
+    fn rendre_la_valeur_n_attend_pas_le_planificateur() {
+        use crate::veilleur::planificateur::{DEMANDES, MUET, TACHE};
+        let f = Faux::nouveau("sans-attendre");
+        let r = f.0;
+        activer(r, DEPART, &pc()).unwrap();
+        MUET.set(true);
+        let avant = DEMANDES.get();
+        assert!(rendre_la_valeur(r) && shell(r).is_none() && !est_voulu(r));
+        assert_eq!(DEMANDES.get(), avant);
+        assert!(veilleur_a_congedier(r), "la tâche est encore à retirer : c'est noté");
+        congedier_le_veilleur(r);
+        assert!(veilleur_a_congedier(r), "muet : une autre fois");
+        // Muet, il n'est pas interrogé trois fois de suite : la personne attendrait pour rien.
+        let avant = DEMANDES.get();
+        assert_eq!(activer(r, DEPART, &pc()), Err(Refus::Veilleur));
+        assert_eq!(DEMANDES.get() - avant, 2, "une question, puis un essai pour retirer la tâche");
+        MUET.set(false);
+        congedier_le_veilleur(r);
+        assert!(!veilleur_a_congedier(r) && TACHE.with(|t| t.borrow().is_none()));
+        // Rallumé entre-temps : la tâche n'est plus à retirer.
+        activer(r, DEPART, &pc()).unwrap();
+        congedier_le_veilleur(r);
+        assert!(est_arme(r) && TACHE.with(|t| t.borrow().is_some()));
+    }
     #[test]
     fn jamais_sans_le_veilleur() {
         use crate::veilleur::planificateur::{REFUSE, TACHE};
@@ -582,7 +641,7 @@ pub mod essais {
         let f = Faux::nouveau("veilleur");
         let r = f.0;
         REFUSE.set(true);
-        assert_eq!(activer(r, DEPART, &pc()), Err(Refus::Ecriture), "pas de veilleur, pas de réglage");
+        assert_eq!(activer(r, DEPART, &pc()), Err(Refus::Veilleur), "pas de veilleur, pas de réglage");
         assert!(shell(r).is_none() && !est_voulu(r));
         REFUSE.set(false);
         activer(r, DEPART, &pc()).unwrap();
