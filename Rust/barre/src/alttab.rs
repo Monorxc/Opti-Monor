@@ -268,14 +268,15 @@ impl Barre {
         }
         self.fermer_bascule()
     }
+    pub fn relacher_alt(&mut self) -> Result<()> {
+        Trace::noter(|t| t.fin = ", fermée au relâchement");
+        self.choisir_bascule()
+    }
     /// Alt est-il encore tenu ?
     pub fn guetter_alt(&mut self) -> Result<()> {
         match &self.bascule {
             None => self.arreter(T_BASCULE),
-            Some(_) if !self.alt_tenu() => {
-                Trace::noter(|t| t.fin = ", fermée au relâchement");
-                return self.choisir_bascule();
-            }
+            Some(_) if !self.alt_tenu() => return self.relacher_alt(),
             Some(_) => {}
         }
         // Une fois sur trois : au plus huit demandes, en trois quarts de seconde.

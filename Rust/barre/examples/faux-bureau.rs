@@ -2,6 +2,7 @@
 //! Refuse de s'ouvrir sur le bureau de la personne : seulement sur un bureau à part.
 //!
 //!   faux-bureau --barres --journal o.txt [--fenetres 8] [--relance] [--auto 1]
+//!   faux-bureau --barres --annonce 1500   un Explorateur qui revient : ses barres se montrent, il ne l'annonce que plus tard
 //!   faux-bureau --appli 3 --journal o.txt [--sourde 1]      n'entend pas la première fois qu'on lui demande ses icônes
 #![windows_subsystem = "windows"]
 use std::cell::RefCell;
@@ -241,6 +242,11 @@ extern "system" fn barre(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     }
 }
 
+unsafe extern "system" fn annoncer(_: HWND, _: u32, n: usize, _: u32) {
+    let _ = KillTimer(None, n);
+    dire("explorateur relance");
+    let _ = SendNotifyMessageW(HWND_BROADCAST, RegisterWindowMessageW(w!("TaskbarCreated")), WPARAM(0), LPARAM(0));
+}
 fn notifier(f: HWND, quoi: NOTIFY_ICON_MESSAGE, n: u32, texte: &str) -> bool {
     unsafe {
         let i = [IDI_INFORMATION, IDI_WARNING, IDI_ERROR, IDI_SHIELD][n as usize % 4];
@@ -304,6 +310,9 @@ fn main() {
         if a.iter().any(|x| x == "--barres") {
             E.with(|e| e.borrow_mut().auto = apres("--auto").and_then(|a| a.parse().ok()).unwrap_or(0));
             naitre(0);
+            if let Some(ms) = apres("--annonce").and_then(|n| n.parse().ok()) {
+                SetTimer(None, 0, ms, Some(annoncer));
+            }
             if a.iter().any(|x| x == "--relance") {
                 dire("explorateur relance");
                 let _ = SendNotifyMessageW(HWND_BROADCAST, RegisterWindowMessageW(w!("TaskbarCreated")), WPARAM(0), LPARAM(0));

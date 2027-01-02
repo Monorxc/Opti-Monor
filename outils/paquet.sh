@@ -1,9 +1,17 @@
 # L'installateur, par les mêmes scripts que le vrai ; puis l'ancienne version, et un installateur dont l'application ne s'ouvre pas.
 set -euo pipefail
-for d in parts/*/*/; do p=$(basename "$d"); [ $p = vieux ] || { mkdir -p Rust/$p/target/release; cp "$d"*.exe Rust/$p/target/release/; }; done
+for d in parts/*/*/; do p=$(basename "$d"); [ $p = vieux ] || [ $p = panne ] || { mkdir -p Rust/$p/target/release; cp "$d"*.exe Rust/$p/target/release/; }; done
 V=$(sed -n 's/^version = "\(.*\)"/\1/p' Rust/application/Cargo.toml | head -1)
-bash outils/installer.sh "$(pwd -W)" "$V"; cat v43/zip.txt
-mkdir -p prog; cp "v43/Opti Monor - installer $V.exe" prog/installer.exe; cp "v43/Opti Monor - essai $V.zip" prog/paquet.zip
+mkdir -p prog
+if [ -f Rust/paquet/faire.sh ]; then
+  # Le lecteur de musique ne vient jamais sur une branche d'essai : un autre petit programme tient sa place.
+  mkdir -p Rust/musique/target/release; cp Rust/lecture/target/release/Lecture.exe Rust/musique/target/release/Musique.exe; echo essai > Rust/musique/Licences-musique.txt
+  python Rust/paquet/verifier.py --essai | tail -1; bash Rust/paquet/faire.sh "$V" v43
+  cp "v43/Opti-Monor-installer-$V.exe" prog/installer.exe; python -c "import sys;i=open('prog/installer.exe','rb').read();b=open('Rust/application/target/release/OptiMonorRust.exe','rb').read();open('prog/paquet.zip','wb').write(i[len(b):])"
+else
+  bash outils/installer.sh "$(pwd -W)" "$V"; cat v43/zip.txt
+  cp "v43/Opti Monor - installer $V.exe" prog/installer.exe; cp "v43/Opti Monor - essai $V.zip" prog/paquet.zip
+fi
 python - "$V" <<'P'
 import io,os,sys,zipfile,glob
 z=zipfile.ZipFile('prog/paquet.zip'); base=z.read('Opti Monor Rust/OptiMonorRust.exe'); entier=open('prog/installer.exe','rb').read(); assert entier==base+open('prog/paquet.zip','rb').read()
@@ -24,4 +32,5 @@ plante=open(r'C:\Windows\System32\where.exe','rb').read()
 refaire('prog/mauvais.exe',lambda n,d: plante if n.endswith('/OptiMonorRust.exe') else d,base)
 open('prog/version.txt','w').write(sys.argv[1])
 P
+cp parts/*/panne/Depart.exe prog/depart-panne.exe 2>/dev/null || true
 ls -la prog

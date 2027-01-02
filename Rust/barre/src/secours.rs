@@ -182,6 +182,7 @@ impl Gardien {
             .args(["--ouvrir-secours", &moi.to_string(), &(chef.0 as isize).to_string(), &n.to_string(), "--langue", if langue::anglais() { "en" } else { "fr" }, "--donnees"])
             .arg(lieux::donnees())
             .spawn()
+            .map_err(|e| noter(&format!("le secours ne s'ouvre pas : {e}")))
             .ok()?;
         // Un antivirus qui le retient ne doit pas figer la barre.
         if !patienter(6000, Some(HANDLE(autre.as_raw_handle() as _)), || matches!(autre.try_wait(), Ok(Some(_)))) {
@@ -190,7 +191,8 @@ impl Gardien {
             return None;
         }
         let pid = autre.wait().ok()?.code()? as u32;
-        g.lui = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }.ok()?;
+        // Pendant l'arrêt de Windows, ce n'est pas un numéro mais l'erreur qui a empêché l'intermédiaire de s'ouvrir.
+        g.lui = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }.map_err(|_| noter(&format!("le secours ne s'est pas ouvert (code {pid:#x})"))).ok()?;
         if !crate::fenetres::chemin(pid).is_some_and(|c| exe.as_os_str().eq_ignore_ascii_case(&c)) {
             return None;
         }

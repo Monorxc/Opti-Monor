@@ -339,6 +339,10 @@ fn echanger(source: &Path, d: &Dossier, exe: &Path, v: &mut Echanges, pause: Dur
         if nom.starts_with("Application\\Donnees") {
             continue;
         }
+        // La passerelle ne sert qu'aux versions d'avant celle-ci.
+        if nom == Path::new(crate::donnees::ANCIEN) && pareils(&f, &source.join(PROGRAMME)) {
+            continue;
+        }
         let nous = nom == Path::new(PROGRAMME);
         let cible = if nous { exe.to_path_buf() } else { d.0.join(&nom) };
         // Le programme normal ne prend pas la place de celui-ci s'il porte son nom.
@@ -526,6 +530,24 @@ fn faire(source: &Path, d: &Dossier, exe: &Path, avant: &str, pause: Duration, o
     b
 }
 
+/// Les versions 0.8.3 à 0.8.25 refusent un paquet sans « Opti Monor.exe ». Celui de la mise à jour en a donc un : ce programme-ci, sous ce nom-là.
+/// Ouvert, il laisse la place au vrai. Vrai : c'est fait, il n'y a plus rien à ouvrir.
+pub fn passerelle(args: &[String]) -> bool {
+    let Ok(moi) = std::env::current_exe() else { return false };
+    let vrai = moi.with_file_name(PROGRAMME);
+    moi.file_name().is_some_and(|n| n.eq_ignore_ascii_case(crate::donnees::ANCIEN)) && pareils(&moi, &vrai) && std::process::Command::new(vrai).args(args).spawn().is_ok()
+}
+/// Une fois la mise à jour finie, elle ne sert plus. Le vrai « Opti Monor.exe » de la 1.11.x n'est pas le même fichier : il reste.
+fn retirer_passerelle(d: &Dossier) {
+    if pareils(&d.ancien(), &d.0.join(PROGRAMME)) {
+        let _ = patient(8, 250, || std::fs::remove_file(d.ancien()));
+    }
+}
+fn pareils(a: &Path, b: &Path) -> bool {
+    let taille = |f: &Path| std::fs::metadata(f).ok().filter(|m| m.is_file()).map(|m| m.len());
+    taille(a).is_some_and(|n| Some(n) == taille(b)) && std::fs::read(a).ok().is_some_and(|x| std::fs::read(b).is_ok_and(|y| x == y))
+}
+
 /// C'est l'ancienne version qui échange les fichiers : elle ne connaît pas ceux qui sont arrivés après elle. La nouvelle finit, avec le paquet déballé qui est encore là. Un fichier déjà en place ne bouge pas.
 fn completer(d: &Dossier) {
     let paquets: Vec<PathBuf> = std::fs::read_dir(d.donnee("maj")).into_iter().flatten().flatten().filter(|x| x.file_name().to_string_lossy().starts_with("contenu")).flat_map(|x| std::fs::read_dir(x.path()).into_iter().flatten().flatten()).map(|x| x.path()).filter(|p| p.join(PROGRAMME).is_file()).collect();
@@ -590,6 +612,7 @@ pub struct Bilan {
     pub incomplet: bool,
 }
 pub fn bilan(d: &Dossier) -> Option<Bilan> {
+    retirer_passerelle(d);
     let f = d.donnee(BILAN);
     if !f.is_file() {
         return None;
@@ -725,6 +748,23 @@ mod essais {
         assert!(A_COTE.contains(&"Application\\Lanceur\\Depart.exe") && A_COTE.contains(&"Application\\Lanceur\\Barre.exe"));
     }
     /// Lancée à côté d'une version normale : elle ne change qu'elle-même et ses petits programmes.
+    /// Une version d'avant pose la passerelle à la place de l'ancien programme ; celle-ci la retire, et ne la pose jamais. Le vrai programme de la 1.11.x n'est pas touché.
+    #[test]
+    fn la_passerelle() {
+        let (b, d) = base("passerelle");
+        let (ancien, neuf) = (d.ancien(), d.0.join(PROGRAMME));
+        bilan(&d);
+        assert_eq!(lire(ancien.clone()), "ancien");
+        std::fs::copy(&neuf, &ancien).unwrap();
+        bilan(&d);
+        assert!(!ancien.exists() && neuf.is_file());
+        // Le même paquet, reçu par cette version-ci.
+        let m = recu(&d, &deballer::emballer(&[("X/Opti Monor.exe", b"neuf rust"), ("X/OptiMonorRust.exe", b"neuf rust"), ("X/Application/a.ps1", b"deux")]));
+        let source = preparer(&d, &m, Duration::ZERO).unwrap();
+        assert!(faire(&source, &d, &neuf, "2.1", Duration::ZERO, &|| Ok(()))["Ok"] == json!(true));
+        assert_eq!([lire(ancien), lire(neuf), lire(d.0.join("Application\\a.ps1"))], ["absent", "neuf rust", "deux"]);
+        std::fs::remove_dir_all(&b).unwrap();
+    }
     #[test]
     fn a_cote() {
         crate::langue::forcer(None);
@@ -769,6 +809,18 @@ mod essais {
         std::fs::remove_dir_all(&b).unwrap();
     }
     /// Un vrai remplacement : ce programme d'essai, copié sous le nom d'Opti Monor, change sa propre place pendant qu'il tourne, puis ouvre le nouveau. Lancé par essai-remplacement.sh.
+    /// Un dossier qu'une vraie version d'avant vient de mettre à jour : celle-ci finit le travail. OPTI_ESSAI_ICI : ce dossier, toujours une copie.
+    #[test]
+    #[ignore = "demande un dossier mis à jour par une version d'avant"]
+    fn apres_une_version_d_avant() {
+        let d = Dossier(PathBuf::from(std::env::var("OPTI_ESSAI_ICI").unwrap()));
+        let b = bilan(&d).unwrap();
+        println!("{b:?}");
+        assert!(b.ok && !b.incomplet && !d.donnee("maj").exists() && bilan(&d).is_none());
+        for f in A_COTE {
+            assert!(d.0.join(f).is_file(), "il manque {f}");
+        }
+    }
     #[test]
     #[ignore = "se remplace lui-même"]
     fn pour_de_vrai() {

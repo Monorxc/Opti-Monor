@@ -9,7 +9,7 @@
 //! ce soit, et retirée une fois tout remis : pour l'application et les logos, elle veut dire « une barre remplace celle de Windows ».
 use crate::explorateur::*;
 use crate::plateau::Plateau;
-use crate::{interface, lieux, noter, secours, M_SECOURS};
+use crate::{interface, lieux, noter, secours, M_SECOURS, T_GARDE};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -43,6 +43,10 @@ pub fn remettre(auto_avant: Option<u32>, ms: u64, sauf: &[isize]) -> bool {
     let etat = auto_avant.is_none_or(mettre_etat);
     entieres && etat && !barres().is_empty()
 }
+/// Le secours est là : l'Explorateur peut laisser sa place.
+pub fn gardee() -> bool {
+    ICI.with(|i| i.try_borrow().is_ok_and(|i| i.as_ref().and_then(|r| r.gardien.as_ref()).is_some_and(|g| g.vivant())))
+}
 /// Une barre, la nôtre ou une autre, tient la place en ce moment.
 pub fn tenue() -> bool {
     crate::plateau::ouvert().is_some()
@@ -57,8 +61,9 @@ struct Reprises {
     /// La dernière, et combien d'affilée sans deux secondes de calme.
     derniere: Option<Instant>,
     suite: u32,
-    /// Combien depuis le dernier mot dans le journal.
+    /// Combien depuis le dernier mot dans le journal, et combien où elle pouvait se voir : restée transparente, elle n'a que refait sa découpe.
     total: u32,
+    vues: u32,
     /// La vérification prévue.
     minuteur: usize,
 }
@@ -79,18 +84,58 @@ impl Reprises {
         };
         Duration::from_millis(pause).saturating_sub(depuis)
     }
-    fn faite(&mut self, la: Instant) {
+    fn faite(&mut self, la: Instant, vue: bool) {
         self.derniere = Some(la);
         self.suite += 1;
         self.total += 1;
+        self.vues += vue as u32;
     }
-    /// Le calme est revenu : combien de fois a-t-il fallu recommencer, si c'est beaucoup ?
-    fn calme(&mut self, la: Instant) -> Option<u32> {
+    /// Le calme est revenu : combien de fois a-t-il fallu recommencer, si c'est beaucoup ? Et combien de fois a-t-elle pu se voir ?
+    fn calme(&mut self, la: Instant) -> Option<(u32, u32)> {
         if self.derniere.is_some_and(|d| la.saturating_duration_since(d) < CALME) {
             return None;
         }
-        Some(std::mem::take(&mut self.total)).filter(|n| *n > TOUT_DE_SUITE)
+        Some((std::mem::take(&mut self.total), std::mem::take(&mut self.vues))).filter(|n| n.0 > TOUT_DE_SUITE)
     }
+}
+/// Rouvrir le secours quand il s'arrête. Une ouverture ratée (un antivirus qui le retient, un fichier qu'on remplace, Windows qui se ferme)
+/// n'est pas un renoncement : elle est retentée. Cinq fois en une minute, c'est trop.
+#[derive(Default)]
+struct Ouvertures {
+    debut: Option<Instant>,
+    fois: u32,
+    /// Le dernier essai raté.
+    ratee: Option<Instant>,
+}
+const FOIS: u32 = 5;
+/// Entre deux essais ratés. Un essai qui a figé la barre tout ce temps en vaut trois.
+const ENTRE_ESSAIS: Duration = Duration::from_secs(1);
+const TRES_LONG: Duration = Duration::from_secs(3);
+impl Ouvertures {
+    /// Trop tôt après un essai raté : la barre demande souvent plusieurs fois par seconde, et les cinq essais y passeraient d'un coup.
+    fn trop_tot(&self, la: Instant) -> bool {
+        self.ratee.is_some_and(|r| la.saturating_duration_since(r) < ENTRE_ESSAIS * 9 / 10)
+    }
+    /// Peut-on en ouvrir encore un ?
+    fn encore(&mut self, la: Instant) -> bool {
+        if self.debut.is_none_or(|d| la.saturating_duration_since(d) > Duration::from_secs(60)) {
+            (self.debut, self.fois) = (Some(la), 0);
+        }
+        self.fois += 1;
+        self.fois <= FOIS
+    }
+    fn rater(&mut self, debut: Instant, duree: Duration) {
+        self.ratee = Some(debut + duree);
+        self.fois += if duree >= TRES_LONG { 2 } else { 0 };
+    }
+}
+#[derive(Clone, Copy, PartialEq)]
+enum Garde {
+    La,
+    /// Pas cette fois : à retenter bientôt.
+    Bientot,
+    /// Il s'arrête sans cesse, ou ne s'ouvre jamais.
+    Jamais,
 }
 /// Une vérification un peu plus tard, si aucune n'est déjà prévue.
 fn revenir_voir(r: &mut Reprises, dans: Duration) {
@@ -129,7 +174,11 @@ pub enum Suite {
 struct Remplacement {
     chef: HWND,
     crochet: HWINEVENTHOOK,
+    /// Le programme qu'il écoute.
+    ecoute: u32,
     connues: Vec<isize>,
+    /// L'Explorateur est revenu, et sa barre a été cachée avant qu'il l'annonce : la place est quand même à redemander.
+    renee: bool,
     /// Les écrans où il y a la nôtre : ailleurs, celle de Windows reste.
     ecrans: Vec<isize>,
     reprises: Reprises,
@@ -139,8 +188,7 @@ struct Remplacement {
     seul: bool,
     auto_avant: Option<u32>,
     gardien: Option<secours::Gardien>,
-    /// Combien de fois le secours a été rouvert depuis cette heure.
-    rouvert: (Option<Instant>, u32),
+    rouvert: Ouvertures,
     plateau: Option<Plateau>,
     /// On la rend, mais l'Explorateur n'a pas encore répondu.
     rend: bool,
@@ -160,12 +208,32 @@ unsafe extern "system" fn regarder(_: HWINEVENTHOOK, quoi: u32, f: HWND, objet: 
             if quoi != EVENT_OBJECT_SHOW || !est_une_barre(f) {
                 return;
             }
+            r.renee |= crate::fenetres::classe(f) == "Shell_TrayWnd";
             r.connues.push(n);
         }
         if r.rend || vide(n) || !r.ecrans.contains(&ecran_de(n)) {
             return;
         }
         r.recacher();
+    });
+}
+
+/// Une fenêtre vient de naître quelque part. L'Explorateur revient : il n'annonce sa barre qu'une fois prêt, et elle se verrait jusque-là.
+/// Il est donc écouté dès maintenant, et elle est cachée dès qu'elle se montre. Rien ne lui est demandé avant.
+pub fn naissance(f: HWND) {
+    if !actif() || !est_une_barre(f) || !de_windows(f) {
+        return;
+    }
+    ICI.with(|i| {
+        if let Some(r) = i.try_borrow_mut().ok().as_mut().and_then(|i| i.as_mut()).filter(|r| !r.rend && !r.connues.contains(&(f.0 as isize))) {
+            r.ecouter(Some(f.0 as isize));
+            // Cette nouvelle arrive un peu après : elle est peut-être déjà à l'écran.
+            if unsafe { IsWindowVisible(f) }.as_bool() {
+                r.renee |= crate::fenetres::classe(f) == "Shell_TrayWnd";
+                r.connues.push(f.0 as isize);
+                r.recacher();
+            }
+        }
     });
 }
 
@@ -178,8 +246,8 @@ impl Remplacement {
         let la = Instant::now();
         let v: Vec<isize> = self.connues.iter().copied().filter(|f| !vide(*f) && !en_route(*f) && unsafe { IsWindow(Some(HWND(*f as _))) }.as_bool() && self.ecrans.contains(&ecran_de(*f))).collect();
         if v.is_empty() {
-            if let Some(n) = self.reprises.calme(la) {
-                noter(&format!("la barre de Windows s'est remontrée {n} fois de suite : elle a été recachée à chaque fois"));
+            if let Some((n, vues)) = self.reprises.calme(la) {
+                noter(&format!("l'Explorateur a refait la découpe de sa barre {n} fois de suite : vidée à chaque fois, {}", if vues == 0 { "elle est restée transparente".into() } else { format!("et elle a pu se voir {vues} fois") }));
             } else if self.reprises.total > 0 {
                 revenir_voir(&mut self.reprises, CALME);
             }
@@ -187,8 +255,9 @@ impl Remplacement {
         }
         let attente = self.reprises.attente(la);
         if attente.is_zero() {
+            let vue = v.iter().any(|f| !transparente(*f));
             v.iter().for_each(|f| decouper(*f, false));
-            self.reprises.faite(la);
+            self.reprises.faite(la, vue);
             revenir_voir(&mut self.reprises, Duration::from_millis(250));
         } else {
             revenir_voir(&mut self.reprises, attente);
@@ -208,17 +277,21 @@ impl Remplacement {
             self.ecouter(v.first().copied());
         }
         self.connues = v;
-        premiere
+        std::mem::take(&mut self.renee) | premiere
     }
     fn ecouter(&mut self, barre: Option<isize>) {
+        let pid = barre.map_or(0, |f| interface::programme(HWND(f as _)));
+        // Poser de nouveau le même crochet perdrait ce qu'il était en train de dire.
+        if pid != 0 && pid == self.ecoute && !self.crochet.is_invalid() {
+            return;
+        }
+        self.ecoute = pid;
         unsafe {
             if !self.crochet.is_invalid() {
                 let _ = UnhookWinEvent(self.crochet);
                 self.crochet = HWINEVENTHOOK::default();
             }
-            if let Some(f) = barre {
-                let mut pid = 0;
-                GetWindowThreadProcessId(HWND(f as _), Some(&mut pid));
+            if pid != 0 {
                 // Montrée, déplacée ou changée de taille : l'Explorateur refait alors sa découpe. Celles des autres écrans peuvent avoir leur propre fil.
                 self.crochet = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_LOCATIONCHANGE, None, Some(regarder), pid, 0, WINEVENT_OUTOFCONTEXT);
             }
@@ -250,20 +323,25 @@ impl Remplacement {
             }
         }
     }
-    /// Le secours est là, ou vient d'être rouvert. Non : il s'arrête sans cesse.
-    fn garder(&mut self) -> bool {
+    /// Le secours est là, ou vient d'être rouvert.
+    fn garder(&mut self) -> Garde {
         if self.gardien.as_ref().is_some_and(|g| g.vivant()) {
-            return true;
+            return Garde::La;
         }
-        if self.rouvert.0.is_none_or(|d| d.elapsed() > Duration::from_secs(60)) {
-            self.rouvert = (Some(Instant::now()), 0);
-        }
-        self.rouvert.1 += 1;
         self.gardien = None;
-        if self.rouvert.1 <= 5 {
-            self.gardien = secours::Gardien::ouvrir(self.chef, M_SECOURS, self.seul);
+        let la = Instant::now();
+        if self.rouvert.trop_tot(la) {
+            return Garde::Bientot;
         }
-        self.gardien.is_some()
+        if !self.rouvert.encore(la) {
+            return Garde::Jamais;
+        }
+        self.gardien = secours::Gardien::ouvrir(self.chef, M_SECOURS, self.seul);
+        if self.gardien.is_some() {
+            return Garde::La;
+        }
+        self.rouvert.rater(la, la.elapsed());
+        Garde::Bientot
     }
 }
 
@@ -279,9 +357,9 @@ pub fn prendre(chef: HWND, haut: bool, libre: bool, seul: bool, ecrans: &[isize]
     }
     // Ce qu'une barre d'avant n'a pas pu remettre reste dû : c'est ce réglage-là qui est celui de la personne.
     let auto_avant = secours::etat_note();
-    let mut r = Remplacement { chef, crochet: HWINEVENTHOOK::default(), connues: vec![], ecrans: ecrans.to_vec(), reprises: Reprises::default(), haut, libre, seul, auto_avant, gardien: None, rouvert: (None, 0), plateau: None, rend: false };
+    let mut r = Remplacement { chef, crochet: HWINEVENTHOOK::default(), ecoute: 0, connues: vec![], renee: false, ecrans: ecrans.to_vec(), reprises: Reprises::default(), haut, libre, seul, auto_avant, gardien: None, rouvert: Ouvertures::default(), plateau: None, rend: false };
     // Le secours d'abord : si la suite se passe mal, il est déjà là.
-    if !r.garder() {
+    if r.garder() != Garde::La {
         noter("remplacement refusé : le secours n'a pas pu s'ouvrir");
         return false;
     }
@@ -369,8 +447,10 @@ pub fn verifier(haut: bool, libre: bool) -> Suite {
         let Some(r) = i.as_mut() else { return Suite::Rien };
         // On la rendait, et la personne a changé d'avis avant la fin.
         r.rend = false;
-        if !r.garder() {
-            return Suite::Abandon;
+        match r.garder() {
+            Garde::La => {}
+            Garde::Bientot => _ = unsafe { SetTimer(Some(r.chef), T_GARDE, ENTRE_ESSAIS.as_millis() as u32, None) },
+            Garde::Jamais => return Suite::Abandon,
         }
         let neuves = r.cacher();
         // Il part : ce réglage redevient celui de la personne avant, sinon il l'enregistrerait changé.
@@ -491,7 +571,7 @@ mod essais {
         while t < 120_000 {
             let la = t0 + Duration::from_millis(t);
             if r.attente(la).is_zero() {
-                r.faite(la);
+                r.faite(la, t < 20);
                 fois.push(t);
             }
             t += 10;
@@ -501,11 +581,36 @@ mod essais {
         assert!(fois.iter().filter(|t| **t > 60_000).count() <= 61, "et l'obstination ne coûte presque rien");
         let fin = t0 + Duration::from_millis(*fois.last().unwrap());
         assert_eq!(r.calme(fin), None, "encore trop tôt");
-        assert_eq!(r.calme(fin + CALME), Some(fois.len() as u32));
+        assert_eq!(r.calme(fin + CALME), Some((fois.len() as u32, 2)), "et seules deux ont pu se voir");
         assert_eq!(r.calme(fin + CALME), None, "dit une seule fois");
         assert!(r.attente(fin + CALME).is_zero(), "après le calme, tout de suite de nouveau");
-        r.faite(fin + CALME);
+        r.faite(fin + CALME, true);
         assert_eq!(r.calme(fin + CALME * 3), None, "une fois de temps en temps ne se dit pas");
+    }
+    /// Le 01/01/2027, à l'extinction du PC : une seule ouverture ratée, et la barre rendait la place pour de bon.
+    #[test]
+    fn un_secours_qui_ne_s_ouvre_pas_est_retente() {
+        let t0 = Instant::now();
+        // Un essai dure `duree` millisecondes, et la barre repasse toutes les `ecart` : quand renonce-t-elle ?
+        let renonce = |duree: u64, ecart: u64| {
+            let (mut o, mut t) = (Ouvertures::default(), 0);
+            while t < 120_000 {
+                let la = t0 + Duration::from_millis(t);
+                if !o.trop_tot(la) {
+                    if !o.encore(la) {
+                        return Some(t);
+                    }
+                    o.rater(la, Duration::from_millis(duree));
+                    t += duree;
+                }
+                t += ecart;
+            }
+            None
+        };
+        assert_eq!(renonce(10, 1000), Some(5050), "cinq essais, une seconde entre deux");
+        assert!(renonce(10, 50).is_some_and(|t| t > 4500), "demandé vingt fois par seconde, il lui faut autant de temps");
+        assert_eq!(renonce(6000, 1000), Some(14_000), "chacun fige la barre six secondes : deux suffisent");
+        assert_eq!(renonce(10, 20_000), None, "trois par minute : il y a toujours un essai de plus");
     }
     #[test]
     fn place_tenue() {

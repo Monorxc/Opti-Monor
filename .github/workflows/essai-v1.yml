@@ -57,8 +57,8 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
+        lot: [garde0, vrai2, garde1, vrai1]
         machine: [windows-11-arm, windows-2025]
-        lot: [maj, retour, store]
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 25
     env:

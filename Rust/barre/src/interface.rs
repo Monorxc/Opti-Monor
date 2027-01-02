@@ -592,6 +592,10 @@ fn un_pas() -> (Option<u32>, Option<String>) {
                     }
                     return (Some(if p == Pourquoi::Fond { 10_000 } else { 2000 }), None);
                 }
+                // Il se rouvre : personne ne saurait relancer l'Explorateur d'ici là.
+                if !crate::remplacer::gardee() {
+                    return (Some(1000), None);
+                }
                 if i.ouvrir_le_bureau() {
                     i.passer(Etat::Prepare);
                     Some(8000) // il prévient quand il est prêt

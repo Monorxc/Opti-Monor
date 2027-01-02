@@ -437,9 +437,10 @@ impl Ici {
     }
 
     /// Une mise à jour a éteint « Ouvrir Windows sans l'Explorateur » : il revient quand la barre tient de nouveau la place. Rien s'il ne l'était pas avant.
+    /// Et s'il n'a pas marché à cette ouverture de Windows, il s'éteint.
     fn rallumer(&self, c: &mut Ctx) {
         let Some(d) = c.dossier().filter(|_| !pc::a_blanc()) else { return };
-        c.faire("depart", move || sauf(|| crate::ouverture::rallumer(&mut crate::ouverture::Vrai::nouveau(&d))).flatten());
+        c.faire("depart", move || sauf(|| crate::ouverture::a_l_ouverture(&mut crate::ouverture::Vrai::nouveau(&d))).flatten());
     }
     fn garder(&mut self, retrait: bool, c: &mut Ctx) {
         let Some(d) = c.dossier() else { return };

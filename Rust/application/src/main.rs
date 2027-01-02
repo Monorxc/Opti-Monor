@@ -90,6 +90,9 @@ fn main() {
     if poser::executer() {
         return;
     }
+    if remplacer::passerelle(&args) {
+        return;
+    }
     if admin::executer(&args) || spotify::executer(&args) || gpu::executer(&args) || disque::executer(&args) || chercheur::executer(&args) || archives::executer(&args) {
         return;
     }

@@ -6,5 +6,6 @@ if [ "$PART" = application ]; then
   faire application; mkdir sorti/vieux
   sed -i '0,/^version = .*/s//version = "0.8.31"/' Rust/application/Cargo.toml
   (cd Rust/application && cargo +1.101.0 build --release 2>&1 | tail -2); cp Rust/application/target/release/OptiMonorRust.exe sorti/vieux/
-else for p in barre logos lecture carte explorateur melangeur taches; do faire $p; done; fi
+else for p in barre logos lecture carte explorateur melangeur taches; do faire $p; done
+  if grep -q OPTI_DEPART_PANNE Rust/barre/src/bin/depart.rs; then (cd Rust/barre && cargo +1.101.0 build --release --locked --features scenario --bin Depart --target-dir target/panne 2>&1 | tail -1); mkdir -p sorti/panne; cp Rust/barre/target/panne/release/Depart.exe sorti/panne/; fi; fi
 ls -la sorti/*

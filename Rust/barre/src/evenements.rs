@@ -41,6 +41,7 @@ unsafe extern "system" fn nouvelle(_: HWINEVENTHOOK, quoi: u32, f: HWND, objet: 
         return;
     }
     if quoi == EVENT_OBJECT_CREATE {
+        crate::remplacer::naissance(f);
         return crate::magasin::remarquer(f);
     }
     if quoi == EVENT_SYSTEM_FOREGROUND {

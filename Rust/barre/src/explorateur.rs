@@ -112,7 +112,7 @@ pub fn barres() -> Vec<isize> {
 }
 /// D'autres barres prennent le même nom pour recevoir les icônes : les cacher ou leur parler comme à celle de Windows les abîmerait. Un
 /// programme qui ne dit pas son nom est cru : mieux vaut ça que perdre la vraie.
-fn de_windows(f: HWND) -> bool {
+pub fn de_windows(f: HWND) -> bool {
     use std::sync::Mutex;
     static CONNUES: Mutex<Vec<(isize, u32, bool)>> = Mutex::new(vec![]);
     if cfg!(any(test, feature = "scenario")) {

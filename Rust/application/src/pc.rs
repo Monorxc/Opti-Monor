@@ -521,6 +521,14 @@ pub fn tache_regler(chemin: &str, oui: bool) -> Rendu<()> {
     }
     effet(&format!("tâche {chemin} {}", if oui { "activée" } else { "désactivée" }), || trouver_tache(chemin).and_then(|t| unsafe { t.SetEnabled(oui.into()) }).map_err(dire))
 }
+/// Retire une tâche à nous. Absente : il n'y a rien à faire.
+pub fn tache_enlever(chemin: &str) -> Rendu<()> {
+    let nom = chemin.trim_start_matches('\\');
+    match trouver_tache(chemin) {
+        Err(e) if e.code() == ERROR_FILE_NOT_FOUND.to_hresult() => Ok(()),
+        _ => effet(&format!("tâche {chemin} retirée"), || planificateur().and_then(|s| unsafe { s.GetFolder(&BSTR::from("\\"))?.DeleteTask(&BSTR::from(nom), 0) }).map_err(dire)),
+    }
+}
 #[derive(Clone, Debug, Default)]
 pub struct Tache {
     pub chemin: String,

@@ -9,7 +9,8 @@
 //!   Barre.exe --remplacer oui|non     garde ce choix et l'applique tout de suite
 //!   Barre.exe --rendre                remet celle de Windows quoi qu'il arrive, même si aucune barre n'est ouverte ; 1 si l'Explorateur n'a pas répondu
 //!   Barre.exe --etat                  0 fermée, 1 ouverte à côté, 2 ouverte à la place de celle de Windows
-//!   Barre.exe --sans-explorateur      ouverte par `Depart.exe` à la place de l'Explorateur (voir `depart`) ; 20 si elle ne doit pas le remplacer
+//!   Barre.exe --sans-explorateur      ouverte par `Depart.exe` à la place de l'Explorateur (voir `depart`) ; 20 si elle ne doit pas le remplacer, 21 si ses réglages sont tenus par un autre programme
+//!   Barre.exe --veiller-l-ouverture    ouvre l'Explorateur si aucun bureau n'est là après l'ouverture de la session (voir `veilleur`)
 //!   --langue fr|en, --donnees <dossier> avec chacune
 //!   Barre.exe --remontrer             remontre les fenêtres des autres bureaux, si plus aucune barre ne les garde
 //!   --aide, --bureau, --secours et --capture : pour elle-même (voir `aide`, `bureau`, `secours` et `capture`)
@@ -100,6 +101,8 @@ mod toast_base;
 mod toast_clic;
 mod touches;
 mod traycompact;
+#[allow(dead_code)] // le reste sert à `Depart.exe`
+mod veilleur;
 mod widgets;
 
 use aide::Demande;
@@ -223,6 +226,8 @@ const T_ANNULE: usize = 46;
 const ANNULE: u32 = 7000;
 /// Une commande arrivée pendant que la barre faisait autre chose : elle est suivie dès qu'elle est libre.
 const T_ORDRE: usize = 47;
+/// Le secours ne s'est pas rouvert du premier coup, ou la session se ferme : à revoir bientôt.
+pub const T_GARDE: usize = 48;
 static ORDRE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
 /// Ce que Windows a dit des écrans en dernier.
 static ETEINTS: AtomicBool = AtomicBool::new(false);
@@ -367,6 +372,12 @@ fn moniteurs(b: &[Barre]) -> Vec<isize> {
 /// Met le nombre de barres et la barre de Windows d'accord avec les réglages.
 fn accorder() -> Option<Result<()>> {
     if FINIE.load(Ordering::Relaxed) {
+        return None;
+    }
+    // Windows arrête les programmes un par un, le secours parfois avant nous : en rouvrir un est alors impossible, et ce n'est pas une raison de
+    // rendre la place, encore moins de l'écrire dans les réglages. Annulé, l'arrêt laisse tout reprendre.
+    if unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) } != 0 {
+        unsafe { SetTimer(Some(chef()), T_GARDE, 2000, None) };
         return None;
     }
     // À l'ouverture, « une barre sur chaque écran » reste comme la personne l'a laissé.
@@ -1237,7 +1248,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             let _ = unsafe { DestroyWindow(f) };
             return LRESULT(0);
         }
-        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE | T_ALLUMES | T_ANNULE | T_ORDRE) => {
+        WM_TIMER if matches!(w.0, T_FENETRES | T_HEURE | T_ECRANS | T_FICHIERS | T_AVIS | T_MENAGE | T_RENDRE | T_NEES | T_COUVERTES | T_REVEIL | T_PLACE | T_ICONES | T_BUREAU | T_INTERFACE | T_DIRE | T_ALLUMES | T_ANNULE | T_ORDRE | T_GARDE) => {
             let _ = unsafe { KillTimer(Some(f), w.0) };
             return match w.0 {
                 T_FENETRES | T_COUVERTES => fait("fenêtres", fenetres()),
@@ -1289,6 +1300,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                     LRESULT(0)
                 }
                 T_RENDRE => fait("barre de Windows", finir_de_rendre()),
+                T_GARDE => fait("secours", accorder()),
                 T_ORDRE => {
                     remplacer_ici(f, ORDRE.swap(usize::MAX, Ordering::Relaxed));
                     LRESULT(0)
@@ -1482,7 +1494,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 ECRANS_CHANGES.store(true, Ordering::Relaxed);
                 unsafe { SetTimer(Some(f), T_ECRANS, 50, None) };
                 demander_encore();
-                depart_panneau::apres_une_coupure();
+                depart_panneau::installee(f);
             }
             return LRESULT(0);
         }
@@ -1645,7 +1657,7 @@ fn traiter(f: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT {
         }
         // Avec Alt tenu, les touches arrivent sous un autre nom. Aucune ne va plus loin : Alt + F4 fermerait la liste, Alt seul ouvrirait un menu.
         WM_KEYDOWN | WM_SYSKEYDOWN if ici == Some(Ou::Bascule) => return fait("Alt + Tab", avec(f, |b| b.touche_bascule(VIRTUAL_KEY(w.0 as u16)))),
-        WM_KEYUP | WM_SYSKEYUP if ici == Some(Ou::Bascule) => return if w.0 == VK_MENU.0 as usize { fait("Alt + Tab", avec(f, |b| b.choisir_bascule())) } else { LRESULT(0) },
+        WM_KEYUP | WM_SYSKEYUP if ici == Some(Ou::Bascule) => return if w.0 == VK_MENU.0 as usize { fait("Alt + Tab", avec(f, |b| b.relacher_alt())) } else { LRESULT(0) },
         WM_SYSCHAR | WM_CHAR if ici == Some(Ou::Bascule) => return LRESULT(0),
         WM_ACTIVATE if ici == Some(Ou::Bascule) && w.0 & 0xffff == WA_INACTIVE as usize => return fait("Alt + Tab", avec(f, |b| b.quitter_bascule())),
         WM_ACTIVATE if ici == Some(Ou::Recherche) && w.0 & 0xffff == WA_INACTIVE as usize => return fait("recherche", avec(f, |b| b.menu_sans_clavier())),
@@ -2024,6 +2036,10 @@ fn main() {
         }
         return;
     }
+    // Demandé par la tâche planifiée, un peu après l'ouverture de la session.
+    if demande(veilleur::VEILLER) {
+        std::process::exit(veilleur::veiller(&veilleur::Lieux::ici(Some(lieux::donnees()))));
+    }
     if demande("--ouvrir-secours") {
         std::process::exit(secours::ouvrir(&args));
     }
@@ -2059,6 +2075,9 @@ fn main() {
         std::process::exit(c);
     }
     let sans_lui = demande("--sans-explorateur");
+    if sans_lui && !depart_panneau::reglages_lisibles() {
+        std::process::exit(21);
+    }
     if sans_lui && !interface::place_vide() {
         std::process::exit(20);
     }

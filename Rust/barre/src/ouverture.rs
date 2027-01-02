@@ -76,9 +76,12 @@ fn regle(moi: Racine, tous: Racine, nom: PCWSTR) -> bool {
     let c = HSTRING::from(format!("{VERSION}\\Policies\\Explorer"));
     [moi, tous].iter().any(|r| r.lire(PCWSTR(c.as_ptr()), nom).is_some_and(|v| v.en_nombre() != 0))
 }
-/// Tous ceux de chaque ouverture, dans l'ordre de l'Explorateur : ceux du PC, ceux de la personne, ceux de 32 bits, puis les dossiers.
+/// Tous ceux de chaque ouverture, dans l'ordre de l'Explorateur : ceux d'une règle, ceux du PC, ceux de la personne, ceux de 32 bits, puis
+/// les dossiers.
 pub fn a_chaque_fois(moi: Racine, tous: Racine, dossiers: &[(Racine, PathBuf)]) -> Vec<Programme> {
-    let mut v = vec![];
+    // « Exécuter ces programmes à l'ouverture de session » : une règle à part. Ni le Gestionnaire des tâches, ni les règles qui coupent les
+    // listes ordinaires ne les éteignent.
+    let mut v: Vec<Programme> = [tous, moi].into_iter().flat_map(|r| valeurs(r, &format!("{VERSION}\\Policies\\Explorer\\Run"))).map(|(nom, c)| Programme { nom, quoi: Quoi::Commande(c) }).collect();
     for (r, version, rayon, interdit) in [
         (tous, VERSION, "Run", w!("DisableLocalMachineRun")),
         (moi, VERSION, "Run", w!("DisableCurrentUserRun")),
@@ -364,6 +367,12 @@ mod essais {
         assert!(matches!(&v[1].quoi, Quoi::Commande(c) if c.to_lowercase().ends_with("windows\\a.exe /b")), "{:?}", v[1]);
         mettre(moi, &format!("{VERSION}\\Policies\\Explorer"), "DisableLocalMachineRun", Valeur::nombre(1));
         assert_eq!(noms(&a_chaque_fois(moi, tous, &[])), ["moi"]);
+        // Ceux d'une règle : d'abord, et quoi que disent les autres réglages.
+        let regle = format!("{VERSION}\\Policies\\Explorer\\Run");
+        mettre(moi, &regle, "1", Valeur::texte("regle-moi.exe"));
+        mettre(tous, &regle, "2", Valeur::texte("regle-pc.exe"));
+        mettre(tous, &format!("{VERSION}\\Explorer\\StartupApproved\\Run"), "2", non());
+        assert_eq!(noms(&a_chaque_fois(moi, tous, &[])), ["2", "1", "moi"]);
         let _ = std::fs::remove_dir_all(d);
     }
     #[test]
