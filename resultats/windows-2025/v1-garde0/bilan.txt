@@ -1,0 +1,259 @@
+début v1 garde0, essai 4
+
+===== Préparer la machine
+00:33:22 déjà ouvertes [(0, '', 'Services', 4), (2, 'runneradmin', 'Console', 0), (65536, '', '31C5CE94259D4006A9E4', 6), (65537, '', 'RDP-Tcp', 6)] moi runneradmin admin 1
+00:33:22 compte 0 0 [('Users', 0), ('Remote Desktop Users', 0)] 0
+00:33:22 audit (0, 'The command was successfully executed.') (0, 'The command was successfully executed.') (0, '')
+00:33:25 service (0, 'Running') identité 0
+00:33:25 SYSTEM 0 0
+00:33:27    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+00:33:46 photo mstsc-1 {X=0,Y=0,Width=1024,Height=768}
+00:33:46    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+00:33:46 photo mstsc-2 {X=0,Y=0,Width=1024,Height=768}
+00:33:49 session 1 en 23.9 s
+00:33:49 OK     une vraie session s'ouvre 
+00:34:15 droits 0
+00:34:15 marques ['écrit', 'écrit', 'écrit', 'écrit'] écrit écrit
+00:34:16 OK     refus tant que la barre ne tient pas la place 6
+00:35:20 OK     la barre remplace l'Explorateur, comme aujourd'hui 63.5
+00:35:21 OK     activer (0, '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 1)
+00:35:25 {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']} {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': None, 'Armee': '3162414'}
+00:35:25 OK     A1 compte ordinaire : la tâche est posée, sans droits de plus {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+00:35:25 OK     A1 notée {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': None, 'Armee': '3162414'}
+00:35:25 groupes User name                    essai
+Full Name                    essai
+Comment                      
+User's comment               
+Country/region code          000 (System Default)
+Account active               Yes
+Account expires              Never
+
+Password last set            1/2/2027 12:33
+
+===== A2-ouverture ordinaire
+00:35:26 session fermée 0.0
+00:35:28    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+00:35:30 photo mstsc-3 {X=0,Y=0,Width=1024,Height=768}
+00:35:30 session 3 en 2.2 s
+   programmes ouverts, en secondes après userinit :
+        -0.30 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.29 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.26 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.19 sihost.exe                   < svchost.exe        sihost.exe
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.04 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.04 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.06 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 8292 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.07 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.09 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 8292 
+         0.11 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.18 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.30 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 10172 65696 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.31 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 10172 65696 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in
+         0.34 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 10172 65696 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.35 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 10172 65696 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+00:35:30    BUREAU LÀ 0.9 s après userinit ; explorer.exe ouvert à None
+00:35:30 OK     A2 notre bureau 0.9
+   programmes ouverts, en secondes après userinit :
+        -0.30 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.29 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.26 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.19 sihost.exe                   < svchost.exe        sihost.exe
+        -0.15 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.14 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.04 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.04 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.06 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 8292 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.07 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.09 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 8292 
+         0.11 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.18 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.30 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 10172 65696 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.31 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 10172 65696 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in
+         0.34 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 10172 65696 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.35 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 10172 65696 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.20 depart.exe                   < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --programmes --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         1.22 azurearcsystray.exe          < depart.exe         C:\Windows\AzureArcSetup\Systray\AzureArcSysTray.exe
+         1.63 securityhealthsystray.exe    < depart.exe         C:\Windows\system32\SecurityHealthSystray.exe
+         1.96 rundll32.exe                 < svchost.exe        C:\Windows\System32\rundll32.exe shell32.dll,SHCreateLocalServerRunDll {9BA05972-F6A8-11CF-A442-00A0C90A8F39} -Embedding
+         2.03 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run.txt
+         2.06 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.21 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         2.43 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-Run.txt
+         2.46 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.83 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\M-Run32.txt
+         2.86 ctfmon.exe                   < svchost.exe        /QuitInfo:0000000000000178;0000000000000300; 
+         2.86 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         2.99 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         3.16 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         3.28 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup\M-Demarrage.cmd" "
+         3.32 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.41 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         3.70 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         3.71 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\M-Demarrage-lnk.txt
+         3.75 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         3.84 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         4.12 servicefabriclocalclustermanager.exe < depart.exe         "C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager\ServiceFabricLocalClusterManager.exe" 
+         4.55 cmd.exe                      < depart.exe         C:\Windows\system32\cmd.exe /c ""C:\Users\essai\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup\U-Demarrage.cmd" "
+         4.57 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         4.66 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         4.95 cmd.exe                      < cmd.exe            cmd.exe  /d /c cd
+         4.97 cmd.exe                      < depart.exe         "C:\Windows\system32\cmd.exe" /d /c cd>>C:\essai-session\marques\U-Demarrage-lnk.txt
+         5.01 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.06 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.38 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce.txt
+         5.42 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.48 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+         5.76 cmd.exe                      < depart.exe         cmd.exe /d /c cd>>C:\essai-session\marques\U-RunOnce-point.txt
+         5.80 openconsole.exe              < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\OpenConsole.exe" -Embedding
+         5.90 windowsterminal.exe          < svchost.exe        "C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe\WindowsTerminal.exe" -Embedding
+        25.37 barre.exe                    < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --veiller-l-ouverture
+        25.39 depart.exe                   < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.37 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+00:36:16 OK     A2 la tâche passe vers 25 s, ses deux actions, et finit avec 0 ({'droits': 'Limited', 'attente': 'PT25S', 'passee': '2027-01-02T00:35:55.0000000+00:00', 'etat': 'Ready', 'resultat': 0, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}, [(25.4, 'barre.exe', '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe" --veiller-l-ouverture'), (25.4, 'depart.exe', '"C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe" --veiller-l-ouverture')])
+00:36:16 ÉTAT A2-après le passage du veilleur
+   interface ['Progman', 'Barre.exe', 'le nôtre'] | barre de Windows ['Barre.exe', False, True] | la nôtre [True, True] | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:25 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:5 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:2 ShellHost.exe<sihost.exe:6 Barre.exe<parti:17 svchost.exe<services.exe:2 cmd.exe<parti:2 conhost.exe<cmd.exe:1 Barre.exe<cmd.exe:1 Barre.exe<Barre.exe:6 rundll32.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 ServiceFabricLocalClusterManager.exe<parti:25 conhost.exe<python.exe:1
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor - souris', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['OptiMonor.Barre', 'Barre Opti Monor', [0, 602, 1024, 700], 'Barre.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'Barre.exe']
+00:36:16 OK     A2-après le passage du veilleur : un bureau et une barre, pas deux (['Progman', 'Barre.exe', 'le nôtre'], ['Barre.exe', False, True], [True, True])
+00:36:16 OK     A2-après le passage du veilleur : un seul Explorateur au plus, aucun dossier ouvert []
+00:36:16 OK     A2-après le passage du veilleur : aucun programme du démarrage ouvert deux fois {}
+00:36:18 OK     A2 rien ne change 
+00:36:18 photo A2 [True, 1024, 700, 'couleurs', 627, 'noir', 0.0]
+00:36:19 OK     A3 la tâche est supprimée à la main 
+
+===== A3-ouverture sans la tâche
+00:36:20 session fermée 0.0
+00:36:22    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Securing remote connection...')]
+00:36:24 photo mstsc-4 {X=0,Y=0,Width=1024,Height=768}
+00:36:24 session 4 en 2.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.25 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.24 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.21 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.16 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+        -0.01 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         0.06 cmd.exe                      < depart.exe         "C:\Windows\System32\cmd.exe" /d /s /c ""C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --travail --arme --signe 8436 || (start %SystemRoot%\explorer.exe & exit 77)"
+         0.08 depart.exe                   < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe"  --travail --arme --signe 8436 
+         0.10 barre.exe                    < depart.exe         "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --sans-explorateur --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.10 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.16 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --aide
+         0.22 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.30 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --garde --ouvrir-secours 9756 131216 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+         0.32 cmd.exe                      < barre.exe          "C:\Windows\System32\cmd.exe" /d /v:on /s /c "start "" /b /wait "!OM_BARRE!" --secours 9756 131216 1 --langue fr --donnees "!OM_DONNEES!" & if not !errorlevel!==0 (%SystemRoot%\System32\ping.exe -n 2 127.0.0.1 >nul & (for /l %i in
+         0.33 taskhostw.exe                < svchost.exe        taskhostw.exe USER
+         0.34 barre.exe                    < cmd.exe            "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe"  --secours 9756 131216 1 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre" 
+         0.36 barre.exe                    < barre.exe          "C:\essai-session\Opti Monor\Application\Lanceur\Barre.exe" --bureau 9756 131216 --langue fr --donnees "C:\essai-session\Opti Monor\Application\Donnees\barre"
+00:36:24    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à None
+00:36:30 OK     A3 elle est reposée ({'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}, ['02/01 00:35:30.991 la barre tient la place après 1095 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois', '02/01 00:35:43.975 programmes du démarrage : 10 demandés', '02/01 00:36:24.926 la barre tient la place après 1107 ms ; Windows prévenu (1 sur 2) ; prêt pour la prochaine fois'])
+00:36:30 OK     A4 --revenir : code 0 0
+00:36:32 OK     A4 : ni valeur, ni note, ni tâche (None, {'Voulu': None, 'Rates': None, 'Raison': None, 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': '4946607', 'Armee': '4946607'}, None)
+00:36:34 reposée par un administrateur 0 Opti Monor - Ouverture de Windows S-1-5-21-1326781838-1725453237-3268527573-1003 {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']}
+00:36:36 OK     A5 posée par un administrateur, retirée par la personne (0, None)
+00:36:37 planificateur refusé  ... iptor(4);$d;$f.SetSecurityDescriptor($d.Replace('D:','D:(D;;FA;;;S-1- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], COMException
+    + FullyQualifiedErrorId : System.Runtime.InteropServices.COMException
+00:36:37 ECHEC  A6 planificateur refusé : pas allumé, rien écrit 0
+00:36:37 
+00:36:40 ECHEC  A6 : ni valeur, ni note, ni tâche ('\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', {'Voulu': '1', 'Rates': None, 'Raison': None, 'Veilleur': '1', 'Ligne': '\'"C:\\\\essai-session\\\\Opti Monor\\\\Application\\\\Lanceur\\\\Depart.exe" --ouvrir-la-session\'', 'Avant': None, 'Ouverte': '4946607', 'Armee': '4946607'}, {'droits': 'Limited', 'attente': 'PT25S', 'passee': '1999-11-30T00:00:00.0000000+00:00', 'etat': 'Ready', 'resultat': 267011, 'ouvre': ['C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Barre.exe --veiller-l-ouverture', 'C:\\essai-session\\Opti Monor\\Application\\Lanceur\\Depart.exe --veiller-l-ouverture']})
+00:36:40 OK     le Depart.exe d'essai est en place, et le vrai ne connaît pas ces pannes 
+00:36:41 panne écrite 'plante@avant'
+00:36:41 session fermée 0.0
+
+===== A7-Barre.exe absente et Depart.exe qui plante aussitôt
+00:36:44 session fermée 0.0
+00:36:47    mstsc : ('TscShellContainerClass', '127.0.0.2 - Remote Desktop Connection') [('TscShellAxHostClass', '')]
+00:36:48 photo mstsc-5 {X=0,Y=0,Width=1024,Height=768}
+00:36:48 session 5 en 1.8 s
+   programmes ouverts, en secondes après userinit :
+        -0.26 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.26 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.22 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.16 sihost.exe                   < svchost.exe        sihost.exe
+        -0.13 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.12 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.02 depart.exe                   < userinit.exe       "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --ouvrir-la-session
+         0.04 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+         2.88 ctfmon.exe                   < svchost.exe        /QuitInfo:00000000000002FC;00000000000002F8; 
+        25.39 depart.exe                   < svchost.exe        "C:\essai-session\Opti Monor\Application\Lanceur\Depart.exe" --veiller-l-ouverture
+        30.02 wlrmdr.exe                   < winlogon.exe        -c -s 0 -f 0 -t Empty -m Empty -a 0 -u Empty
+        30.39 taskhostw.exe                < svchost.exe        taskhostw.exe SyncFromCloud
+        31.50 explorer.exe                 < depart.exe         "C:\Windows\explorer.exe"
+        31.64 rundll32.exe                 < svchost.exe        C:\Windows\system32\rundll32.exe C:\Windows\system32\AppXDeploymentExtensions.OneCore.dll,ShellRefresh
+        32.12 startmenuexperiencehost.exe  < svchost.exe        "C:\Windows\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe" -ServerName:FullTrustApp.AppXykjsye98af63ez2annt9djke8trg8stn.mca
+        32.12 searchhost.exe               < svchost.exe        "C:\Windows\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe" -ServerName:CortanaUI.AppXstmwaab17q5s3y22tp6apqz7a45vwv65.mca
+00:37:20    BUREAU LÀ 32.2 s après userinit ; explorer.exe ouvert à 31.5
+00:37:20 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt : la panne a bien eu lieu ['02/01 00:36:48.115 essai : plante@avant', "02/01 00:37:19.578 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur", "02/01 00:37:20.034 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows"]
+00:37:20 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt : un bureau et une barre, en moins de 45 s 32.2
+00:37:33 ÉTAT A7-Barre.exe absente et Depart.exe qui plante aussitôt
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:29 DefenderSessionHelper.exe<MsMpEng.exe:1 rdpclip.exe<svchost.exe:2 sihost.exe<svchost.exe:6 svchost.exe<services.exe:8 taskhostw.exe<svchost.exe:3 ShellHost.exe<sihost.exe:6 ctfmon.exe<svchost.exe:3 explorer.exe<parti:37 StartMenuExperienceHost.exe<svchost.exe:44 SearchHost.exe<svchost.exe:30 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 smartscreen.exe<svchost.exe:2 mobsync.exe<svchost.exe:2 ServiceFabricLocalClusterManager.exe<explorer.exe:24 dllhost.exe<svchost.exe:1 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+00:37:33 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+00:37:33 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt : un seul Explorateur au plus, aucun dossier ouvert ['"C:\\Windows\\explorer.exe"']
+00:37:33 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt : aucun programme du démarrage ouvert deux fois {}
+00:37:33 photo A7-Barre.exe [True, 1024, 700, 'couleurs', 532, 'noir', 0.0]
+00:37:33 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt : tenu par windows 
+00:37:35    après : valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None} tâche None
+   depart.log
+      02/01 00:36:48.115 essai : plante@avant
+      02/01 00:37:19.578 veilleur : aucun bureau après l'ouverture de la session (Personne) : l'Explorateur
+      02/01 00:37:20.034 Depart.exe n'a pas fait son travail à cette ouverture : elle est rendue à Windows
+00:37:35 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt : la raison est notée, et tout est rendu ({'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}, None)
+
+===== A7-Barre.exe absente et Depart.exe qui plante aussitôt, ouverture suivante
+00:37:36 session fermée 0.0
+00:37:39    mstsc : ('#32770', 'Remote Desktop Connection') [('Static', ''), ('Static', 'Connecting to:'), ('Static', '127.0.0.2'), ('msctls_progress32', ''), ('Button', 'Cancel'), ('Static', 'Configuring remote session...')]
+00:37:40 photo mstsc-6 {X=0,Y=0,Width=1024,Height=768}
+00:37:40 session 6 en 2.0 s
+   programmes ouverts, en secondes après userinit :
+        -0.24 defendersessionhelper.exe    < msmpeng.exe        "C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe"
+        -0.23 tstheme.exe                  < svchost.exe        C:\Windows\system32\TSTheme.exe -Embedding
+        -0.20 rdpclip.exe                  < svchost.exe        rdpclip
+        -0.14 sihost.exe                   < svchost.exe        sihost.exe
+        -0.11 taskhostw.exe                < svchost.exe        taskhostw.exe
+        -0.10 taskhostw.exe                < svchost.exe        taskhostw.exe {222A245B-E637-4AE9-A93F-A59CA119A75E}
+         0.00 userinit.exe                 < winlogon.exe       C:\Windows\system32\userinit.exe
+         0.00 taskhostw.exe                < svchost.exe        taskhostw.exe
+         0.03 explorer.exe                 < userinit.exe       C:\Windows\Explorer.EXE
+         0.03 shellhost.exe                < sihost.exe         "C:\Windows\System32\ShellHost.exe"
+00:37:41    BUREAU LÀ 0.8 s après userinit ; explorer.exe ouvert à 0.0
+00:37:41 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt, ouverture suivante : un bureau tout de suite 0.8
+00:37:44 ÉTAT A7-Barre.exe absente et Depart.exe qui plante aussitôt, ouverture suivante
+   interface ['Progman', 'explorer.exe', ''] | barre de Windows ['explorer.exe', True, True] | la nôtre None | devant Program Manager
+   programmes csrss.exe<parti:2 winlogon.exe<parti:2 fontdrvhost.exe<winlogon.exe:1 dwm.exe<winlogon.exe:34 DefenderSessionHelper.exe<MsMpEng.exe:1 TSTheme.exe<svchost.exe:1 rdpclip.exe<svchost.exe:3 sihost.exe<svchost.exe:6 svchost.exe<services.exe:7 taskhostw.exe<svchost.exe:3 userinit.exe<winlogon.exe:1 explorer.exe<userinit.exe:36 ShellHost.exe<sihost.exe:6 rundll32.exe<svchost.exe:1 SearchHost.exe<svchost.exe:30 StartMenuExperienceHost.exe<svchost.exe:44 RuntimeBroker.exe<svchost.exe:6 svchost.exe<services.exe:4 dllhost.exe<svchost.exe:1 smartscreen.exe<svchost.exe:2 ctfmon.exe<svchost.exe:3 conhost.exe<python.exe:1
+   fenêtre ['Shell_TrayWnd', '', [0, 652, 1024, 700], 'explorer.exe']
+   fenêtre ['EdgeUiInputTopWndClass', '', [15, 0, 1024, 4], 'explorer.exe']
+   fenêtre ['Progman', 'Program Manager', [0, 0, 1024, 700], 'explorer.exe']
+00:37:44 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt, ouverture suivante : un bureau et une barre, pas deux (['Progman', 'explorer.exe', ''], ['explorer.exe', True, True], None)
+00:37:44 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt, ouverture suivante : un seul Explorateur au plus, aucun dossier ouvert ['C:\\Windows\\Explorer.EXE']
+00:37:44 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt, ouverture suivante : aucun programme du démarrage ouvert deux fois {}
+00:37:44 OK     A7-Barre.exe absente et Depart.exe qui plante aussitôt, ouverture suivante : tenue par windows 
+00:37:45    valeur None {'Voulu': None, 'Rates': None, 'Raison': '"Depart.exe n\'a pas fait son travail"', 'Veilleur': None, 'Ligne': None, 'Avant': None, 'Ouverte': None, 'Armee': None}
+
+===== BILAN
+30 réussis, 2 ratés
+   raté : A6 planificateur refusé : pas allumé, rien écrit
+   raté : A6 : ni valeur, ni note, ni tâche
+00:37:46 session fermée 0.0
+code de fin : 0
